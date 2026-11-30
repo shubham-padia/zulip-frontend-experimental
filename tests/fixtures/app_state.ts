@@ -45,6 +45,9 @@ const message_defaults = {
     is_read: true,
     is_starred: false,
     is_mentioned: false,
+    is_stream_wildcard_mentioned: false,
+    is_topic_wildcard_mentioned: false,
+    is_me_message: false,
     is_local_echo: false,
     last_edit_timestamp: undefined,
 };
