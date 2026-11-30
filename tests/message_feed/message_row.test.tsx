@@ -16,13 +16,21 @@ afterEach(() => {
     document.body.replaceChildren();
 });
 
-function render_row(message: Message, include_sender = true): ReturnType<typeof render_with_app> {
+function render_row(
+    message: Message,
+    include_sender = true,
+    twenty_four_hour_time = false,
+): ReturnType<typeof render_with_app> {
     function Row(): JSX.Element {
         const {state} = use_app();
         return <MessageRow message={state.messages[message.id]!} include_sender={include_sender} />;
     }
     return render_with_app(() => <Row />, {
-        state: {...make_app_state(), messages: {[message.id]: message}},
+        state: {
+            ...make_app_state(),
+            messages: {[message.id]: message},
+            user_settings: {enter_sends: false, twenty_four_hour_time},
+        },
     });
 }
 
@@ -44,10 +52,19 @@ it("shows the sender, time and content on the first message of a run", () => {
     expect(row.querySelector(".message-avatar")!.getAttribute("src")).toBe("/avatar/8");
     expect(row.querySelector(".message-sender-name")!.textContent).toBe("King Hamlet");
     expect(row.querySelector(".message-time")!.textContent).toBe(
-        format_message_time(message.timestamp),
+        format_message_time(message.timestamp, false),
     );
     expect(row.querySelector(".message-body")!.textContent).toBe("Hello");
     expect(row.querySelector(".message-edited-notice")).toBeNull();
+    app.dispose();
+});
+
+it("shows the time in 24-hour time when the user prefers it", () => {
+    const timestamp = new Date(2026, 6, 27, 13, 5).getTime() / 1000;
+    const app = render_row(make_channel_message({id: 1, timestamp}), true, true);
+    const time = app.container.querySelector(".message-time")!;
+    expect(time.textContent).toBe("13:05");
+    expect(time.getAttribute("title")).toBe("Monday, July 27, 2026 at 13:05");
     app.dispose();
 });
 
