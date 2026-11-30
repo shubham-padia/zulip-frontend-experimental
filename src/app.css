@@ -1,0 +1,53 @@
+.app-status {
+    box-sizing: border-box;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1em;
+    padding: 2em 16px;
+    text-align: center;
+}
+
+.app-status-message {
+    margin: 0;
+    color: var(--color-text-placeholder);
+}
+
+.app-status-error {
+    color: var(--color-text-danger-banner);
+}
+
+.app-status-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5em;
+}
+
+.app-status-button {
+    padding: 0.375em 1em;
+    font: inherit;
+    color: inherit;
+    background-color: var(--color-background);
+    border: 1px solid var(--color-message-list-border);
+    border-radius: var(--border-radius-button);
+    cursor: pointer;
+    transition: background-color 120ms ease-out;
+
+    &:hover {
+        background-color: var(--color-background-hover-popover-menu);
+    }
+}
+
+.app-status-button-primary {
+    font-weight: 600;
+    color: var(--color-unread-counter-prominent);
+    background-color: var(--color-background-unread-counter-prominent);
+    border-color: transparent;
+
+    &:hover {
+        background-color: var(--color-accent);
+    }
+}
