@@ -1,0 +1,160 @@
+/* Recipient headers in the channel color; Frosted item 2. Adapted
+   from the Frosted restyle of zulip/zulip's
+   web/styles/message_header.css (Apache-2.0). */
+:root {
+    --color-background: light-dark(hsl(0deg 0% 100%), hsl(232deg 14% 12%));
+    --color-date: light-dark(hsl(0deg 0% 15% / 75%), hsl(0deg 0% 100% / 75%));
+    --color-text-message-header: light-dark(
+        hsl(222deg 47% 11%),
+        hsl(0deg 0% 100% / 88%)
+    );
+    --color-background-private-message-header: light-dark(
+        hsl(250deg 45% 94%),
+        hsl(250deg 16% 21%)
+    );
+    --color-private-message-header-border-bottom: light-dark(
+        hsl(0deg 0% 0% / 7%),
+        hsl(0deg 0% 0% / 37%)
+    );
+    --color-recipient-channel-fallback: hsl(0deg 0% 60%);
+    --color-focus-ring: light-dark(hsl(223deg 100% 59%), hsl(223deg 100% 72%));
+}
+
+.recipient-header {
+    /* Headers stick to the top of the feed while their messages
+       scroll under them, as in Zulip. */
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    /* 15px at 14px/1em */
+    font-size: 1.0714em;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    padding: 8px 16px 8px 20px;
+    border-radius: 7px 7px 0 0;
+    color: var(--color-text-message-header);
+
+    & a {
+        color: inherit;
+        text-decoration: none;
+        border-radius: 3px;
+
+        &:hover {
+            text-decoration: underline;
+            text-decoration-thickness: 1px;
+            text-underline-offset: 0.2em;
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--color-focus-ring);
+            outline-offset: 2px;
+        }
+    }
+}
+
+.recipient-header-channel {
+    --color-recipient-bar-channel: var(
+        --color-recipient-channel,
+        var(--color-recipient-channel-fallback)
+    );
+
+    /* The channel color at 14% over the sheet, so the header itself
+       names the channel. */
+    background-color: color-mix(
+        in srgb,
+        var(--color-recipient-bar-channel) 14%,
+        var(--color-background)
+    );
+    border-bottom: 1px solid
+        color-mix(in srgb, var(--color-recipient-bar-channel) 22%, transparent);
+}
+
+/* Plain colored text, never a pill. */
+.recipient-header-channel-name {
+    /* The topic gives way first; a long channel name keeps at most
+       40% of the header. */
+    flex: 0 0 auto;
+    max-width: 40%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 650;
+
+    /* Beats the header's own link color. */
+    .recipient-header & {
+        color: color-mix(
+            in srgb,
+            var(--color-recipient-bar-channel) 65%,
+            var(--color-text-message-header)
+        );
+    }
+}
+
+.recipient-header-divider {
+    flex: none;
+    width: 1px;
+    height: 1.05em;
+    margin: 0 8px;
+    background-color: color-mix(
+        in srgb,
+        var(--color-recipient-bar-channel) 45%,
+        transparent
+    );
+}
+
+.recipient-header-topic {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    /* Keep spaces in topic names, as Zulip does. */
+    white-space: pre;
+
+    .recipient-header & {
+        color: color-mix(
+            in oklab,
+            var(--color-recipient-bar-channel) 30%,
+            var(--color-text-message-header)
+        );
+    }
+
+    &.recipient-header-topic-empty {
+        font-style: italic;
+    }
+}
+
+.recipient-header-dm {
+    background-color: var(--color-background-private-message-header);
+    border-bottom: 1px solid var(--color-private-message-header-border-bottom);
+}
+
+.recipient-header-dm-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.recipient-header-date {
+    flex: none;
+    margin-left: auto;
+    padding-left: 12px;
+    font-size: calc(12em / 15);
+    font-weight: 600;
+    color: var(--color-date);
+
+    .recipient-header-channel & {
+        color: color-mix(
+            in srgb,
+            var(--color-recipient-bar-channel) 55%,
+            var(--color-date)
+        );
+    }
+
+    /* The block starts on the day the previous one ends. */
+    &.recipient-header-date-unchanged {
+        visibility: hidden;
+    }
+}
