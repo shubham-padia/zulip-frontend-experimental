@@ -19,6 +19,8 @@ export type PostprocessContext = {
     is_topic_wildcard_mentioned: boolean;
     user_full_name: (user_id: number) => string | undefined;
     channel_color: (channel_id: number) => string | undefined;
+    // The user's twenty_four_hour_time setting.
+    twenty_four_hour_time: boolean;
 };
 
 // An image or video of an uploaded file, waiting for its URL.
@@ -258,19 +260,21 @@ function process_channel_links(content: DocumentFragment, context: PostprocessCo
 }
 
 // A <time> in message content, such as "Wed, Jul 27, 2016, 1:30
-// PM", in the user's time zone.
-export function format_markdown_time(time: Date): string {
+// PM" or "Wed, Jul 27, 2016, 13:30", in the user's time zone, as
+// Zulip's timerender.format_markdown_time.
+export function format_markdown_time(time: Date, twenty_four_hour_time: boolean): string {
     return intl.formatDate(time, {
         weekday: "short",
         year: "numeric",
         month: "short",
         day: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
+        ...(twenty_four_hour_time
+            ? {hourCycle: "h23", hour: "2-digit", minute: "2-digit"}
+            : {hourCycle: "h12", hour: "numeric", minute: "2-digit"}),
     });
 }
 
-function process_times(content: DocumentFragment): void {
+function process_times(content: DocumentFragment, twenty_four_hour_time: boolean): void {
     for (const time of content.querySelectorAll("time")) {
         const datetime = time.getAttribute("datetime");
         if (datetime === null) {
@@ -282,7 +286,7 @@ function process_times(content: DocumentFragment): void {
         }
         const wrapper = document.createElement("span");
         wrapper.className = "timestamp-content-wrapper";
-        wrapper.textContent = format_markdown_time(date);
+        wrapper.textContent = format_markdown_time(date, twenty_four_hour_time);
         time.replaceChildren(wrapper);
     }
 }
@@ -333,7 +337,7 @@ export function postprocess_content(html: string, context: PostprocessContext): 
     const upload_media = process_media(content);
     process_mentions(content, context);
     process_channel_links(content, context);
-    process_times(content);
+    process_times(content, context.twenty_four_hour_time);
     process_emoji(content);
     process_spoilers(content);
 

@@ -15,6 +15,7 @@ const context: PostprocessContext = {
     is_topic_wildcard_mentioned: false,
     user_full_name: (user_id) => new Map([[8, "King Hamlet"]]).get(user_id),
     channel_color: (channel_id) => (channel_id === 9 ? "#76ce90" : undefined),
+    twenty_four_hour_time: false,
 };
 
 function process(
@@ -210,10 +211,22 @@ describe("postprocess_content", () => {
             '<p><time datetime="2017-06-05T22:30:00Z">2017-06-05T22:30</time><time datetime="soon">soon</time><time>bare</time></p>',
         );
         const [valid, invalid, bare] = root.querySelectorAll("time");
-        expect(valid!.textContent).toBe(format_markdown_time(new Date("2017-06-05T22:30:00Z")));
+        expect(valid!.textContent).toBe(
+            format_markdown_time(new Date("2017-06-05T22:30:00Z"), false),
+        );
         expect(valid!.querySelector(".timestamp-content-wrapper")).not.toBeNull();
         expect(invalid!.textContent).toBe("soon");
         expect(bare!.textContent).toBe("bare");
+    });
+
+    it("shows timestamps in 24-hour time when the user prefers it", () => {
+        const time = new Date(2017, 5, 5, 13, 5);
+        expect(format_markdown_time(time, false)).toBe("Mon, Jun 5, 2017, 1:05 PM");
+        expect(format_markdown_time(time, true)).toBe("Mon, Jun 5, 2017, 13:05");
+        const {root} = process(`<p><time datetime="${time.toISOString()}">x</time></p>`, {
+            twenty_four_hour_time: true,
+        });
+        expect(root.textContent).toBe("Mon, Jun 5, 2017, 13:05");
     });
 
     it("shows Unicode emoji as text", () => {
