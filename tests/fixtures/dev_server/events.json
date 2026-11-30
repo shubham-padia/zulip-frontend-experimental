@@ -1,0 +1,155 @@
+{
+    "result": "success",
+    "msg": "",
+    "events": [
+        {
+            "type": "message",
+            "message": {
+                "id": 103,
+                "sender_id": 11,
+                "content": "<p>Captured <strong>message</strong></p>",
+                "recipient_id": 3,
+                "timestamp": 1796054774,
+                "client": "curl",
+                "subject": "capture",
+                "topic_links": [],
+                "is_me_message": false,
+                "reactions": [],
+                "submessages": [],
+                "sender_full_name": "Iago",
+                "sender_email": "user11@zulipdev.com",
+                "sender_realm_str": "zulip",
+                "display_recipient": "Verona",
+                "type": "stream",
+                "stream_id": 3,
+                "avatar_url": "/user_avatars/2/8bd502186042d1132c31e91af76754e1ac788b6a.png",
+                "content_type": "text/html"
+            },
+            "flags": [],
+            "local_message_id": "1.01",
+            "id": 0
+        },
+        {
+            "message_id": 103,
+            "emoji_name": "tada",
+            "emoji_code": "1f389",
+            "reaction_type": "unicode_emoji",
+            "user_id": 11,
+            "type": "reaction",
+            "op": "add",
+            "id": 1
+        },
+        {
+            "stream_id": 3,
+            "stream_name": "Verona",
+            "is_me_message": false,
+            "orig_content": "Captured **message**",
+            "orig_rendered_content": "<p>Captured <strong>message</strong></p>",
+            "content": "Captured, edited",
+            "rendered_content": "<p>Captured, edited</p>",
+            "user_id": 11,
+            "edit_timestamp": 1796054774,
+            "message_id": 103,
+            "rendering_only": false,
+            "message_ids": [103],
+            "type": "update_message",
+            "flags": [],
+            "id": 2
+        },
+        {
+            "stream_id": 3,
+            "stream_name": "Verona",
+            "topic_links": [],
+            "subject": "capture moved",
+            "propagate_mode": "change_all",
+            "orig_subject": "capture",
+            "user_id": 11,
+            "edit_timestamp": 1796054774,
+            "message_id": 103,
+            "rendering_only": false,
+            "message_ids": [103],
+            "type": "update_message",
+            "flags": [],
+            "id": 3
+        },
+        {
+            "type": "message",
+            "message": {
+                "id": 104,
+                "sender_id": 4,
+                "content": "<p>This topic was moved here from <a class=\"stream-topic\" data-stream-id=\"3\" href=\"/#narrow/channel/3-Verona/topic/capture\">#Verona &gt; capture</a> by <span class=\"user-mention silent\" data-user-id=\"11\">Iago</span>.</p>",
+                "recipient_id": 3,
+                "timestamp": 1796054774,
+                "client": "Internal",
+                "subject": "capture moved",
+                "topic_links": [],
+                "is_me_message": false,
+                "reactions": [],
+                "submessages": [],
+                "sender_full_name": "Notification Bot",
+                "sender_email": "notification-bot@zulip.com",
+                "sender_realm_str": "zulipinternal",
+                "display_recipient": "Verona",
+                "type": "stream",
+                "stream_id": 3,
+                "avatar_url": "http://localhost:9991/static/images/static_avatars/notification-bot.png",
+                "content_type": "text/html"
+            },
+            "flags": ["read"],
+            "id": 4
+        },
+        {
+            "flag": "read",
+            "messages": [],
+            "all": false,
+            "message_details": {},
+            "type": "update_message_flags",
+            "op": "remove",
+            "operation": "remove",
+            "id": 5
+        },
+        {
+            "flag": "read",
+            "messages": [103],
+            "all": false,
+            "type": "update_message_flags",
+            "op": "add",
+            "operation": "add",
+            "id": 6
+        },
+        {
+            "message_id": 103,
+            "emoji_name": "tada",
+            "emoji_code": "1f389",
+            "reaction_type": "unicode_emoji",
+            "user_id": 11,
+            "type": "reaction",
+            "op": "remove",
+            "id": 7
+        },
+        {
+            "message_type": "stream",
+            "message_ids": [103],
+            "stream_id": 3,
+            "topic": "capture moved",
+            "type": "delete_message",
+            "id": 8
+        },
+        {
+            "property": "color",
+            "stream_id": 3,
+            "value": "#a6c7e5",
+            "type": "subscription",
+            "op": "update",
+            "id": 9
+        },
+        {
+            "property": "color",
+            "stream_id": 3,
+            "value": "#a6c7e5",
+            "type": "subscription",
+            "op": "update",
+            "id": 10
+        }
+    ]
+}
