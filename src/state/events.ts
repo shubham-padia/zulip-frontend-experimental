@@ -21,7 +21,13 @@ import {
 } from "./messages.ts";
 import type {AppState, Channel} from "./types.ts";
 import type {UnreadChannelMessage} from "./unread.ts";
-import {add_unread, remove_all_unreads, remove_unread, unread_channel_of} from "./unread.ts";
+import {
+    add_unread,
+    remove_all_unreads,
+    remove_unread,
+    set_unread_channel,
+    unread_channel_of,
+} from "./unread.ts";
 
 export type EventEffects = {
     // Channels whose topic lists may be out of date, because the
@@ -78,10 +84,7 @@ function apply_move(draft: AppState, event: UpdateMessageEvent, effects: EventEf
             message.topic = new_topic;
         }
         if (draft.unread_channel_messages[message_id] !== undefined) {
-            draft.unread_channel_messages[message_id] = {
-                stream_id: new_stream_id,
-                topic: new_topic,
-            };
+            set_unread_channel(draft, message_id, {stream_id: new_stream_id, topic: new_topic});
         }
     }
 

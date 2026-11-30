@@ -298,6 +298,18 @@ describe("update_message events", () => {
         topic_links: [],
     };
 
+    it("keeps the objects of unread messages it moves", () => {
+        const state = moved_state();
+        const unread = state.unread_channel_messages[6];
+        apply(state, {...move, subject: "dinner", propagate_mode: "change_one", message_ids: [6]});
+        expect(state.unread_channel_messages[6]).toBe(unread);
+        expect(unread).toEqual({stream_id: 9, topic: "dinner"});
+        // A message event for a message already known as unread.
+        apply(state, message_event(server_stream_message({id: 6, subject: "tea"})));
+        expect(state.unread_channel_messages[6]).toBe(unread);
+        expect(unread).toEqual({stream_id: 9, topic: "tea"});
+    });
+
     it("renames a whole topic", () => {
         const state = moved_state();
         const effects = apply(state, {

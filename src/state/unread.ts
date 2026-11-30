@@ -12,6 +12,25 @@ export function unread_channel_of(message: Message): UnreadChannelMessage | unde
         : undefined;
 }
 
+// Records where an unread channel message is. An existing entry
+// keeps its object, so readers of unchanged fields do not run again.
+export function set_unread_channel(
+    draft: AppState,
+    message_id: number,
+    channel: UnreadChannelMessage,
+): void {
+    const existing = draft.unread_channel_messages[message_id];
+    if (existing === undefined) {
+        draft.unread_channel_messages[message_id] = {
+            stream_id: channel.stream_id,
+            topic: channel.topic,
+        };
+        return;
+    }
+    existing.stream_id = channel.stream_id;
+    existing.topic = channel.topic;
+}
+
 // Marks a message as unread; channel is undefined for a direct
 // message.
 export function add_unread(
@@ -21,7 +40,7 @@ export function add_unread(
 ): void {
     draft.unread_message_ids[message_id] = true;
     if (channel !== undefined) {
-        draft.unread_channel_messages[message_id] = channel;
+        set_unread_channel(draft, message_id, channel);
     }
     const message = draft.messages[message_id];
     if (message !== undefined) {
