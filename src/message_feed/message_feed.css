@@ -20,7 +20,8 @@
        below each block. It sits
        inside the virtualized item, so it counts toward the item's
        measured size. */
-    padding: var(--header-padding-bottom) 10px 1px;
+    padding: var(--header-padding-bottom) var(--message-sheet-padding-inline)
+        1px;
 }
 
 .recipient-block-messages {
