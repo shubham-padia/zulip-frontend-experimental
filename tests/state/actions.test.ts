@@ -158,6 +158,7 @@ describe("load_narrow", () => {
                     avatar_url: null,
                     timestamp: 1,
                     content: "<p>hi</p>",
+                    is_me_message: false,
                     reactions: [],
                     display_recipient: [
                         {id: 8, email: "hamlet@zulip.com", full_name: "King Hamlet"},
@@ -458,6 +459,9 @@ describe("send_message", () => {
             is_read: true,
             is_starred: false,
             is_mentioned: false,
+            is_stream_wildcard_mentioned: false,
+            is_topic_wildcard_mentioned: false,
+            is_me_message: false,
             is_local_echo: true,
             last_edit_timestamp: undefined,
         });
@@ -503,6 +507,7 @@ describe("send_message", () => {
                     avatar_url: null,
                     timestamp: 1,
                     content: "<p>hi</p>",
+                    is_me_message: false,
                     reactions: [],
                     display_recipient: [
                         {id: 8, email: "hamlet@zulip.com", full_name: "King Hamlet"},
