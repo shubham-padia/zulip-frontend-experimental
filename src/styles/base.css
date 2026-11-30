@@ -1,0 +1,33 @@
+/* Base styles for the whole app. */
+
+body {
+    margin: 0;
+    font-family: "Source Sans 3 VF", sans-serif;
+    font-size: var(--base-font-size-px);
+    /* As in Zulip, the line height is at least its legacy value,
+       and expands with larger base line heights. */
+    line-height: max(
+        var(--legacy-body-line-height-unitless),
+        var(--base-line-height-unitless)
+    );
+    color: var(--color-text-default);
+    background-color: var(--color-background-canvas);
+}
+
+/* One focus ring for every control, shown only for keyboard
+   focus. */
+:focus-visible {
+    outline: var(--focus-ring-outline);
+    outline-offset: var(--focus-ring-outline-offset);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0s !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0s !important;
+        scroll-behavior: auto !important;
+    }
+}
