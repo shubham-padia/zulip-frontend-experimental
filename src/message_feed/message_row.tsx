@@ -108,9 +108,15 @@ export function MessageRow(props: {
             <time
                 class="message-time"
                 datetime={new Date(props.message.timestamp * 1000).toISOString()}
-                title={format_full_time(props.message.timestamp)}
+                title={format_full_time(
+                    props.message.timestamp,
+                    state.user_settings.twenty_four_hour_time,
+                )}
             >
-                {format_message_time(props.message.timestamp)}
+                {format_message_time(
+                    props.message.timestamp,
+                    state.user_settings.twenty_four_hour_time,
+                )}
             </time>
             <div class="message-body">
                 <Show when={status_message() === undefined}>
