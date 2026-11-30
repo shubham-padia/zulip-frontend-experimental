@@ -32,6 +32,44 @@ export function direct_message_title(user_ids: number[], state: AppState): strin
     return intl.formatList(names, {style: "long", type: "conjunction"});
 }
 
+// The browser tab's title, in the Zulip web app's format, such as
+// "#Verona > castle - Zulip Dev - Zulip". The web app builds it by
+// concatenation too, so translations keep its shape.
+export function narrow_document_title(narrow: Narrow | undefined, state: AppState): string {
+    const suffix = `${state.realm.realm_name} - Zulip`;
+    if (narrow === undefined) {
+        return suffix;
+    }
+    return `${narrow_tab_title(narrow, state)} - ${suffix}`;
+}
+
+function narrow_tab_title(narrow: Narrow, state: AppState): string {
+    switch (narrow.kind) {
+        case "combined_feed":
+            return $t({defaultMessage: "Combined feed"});
+        case "channel":
+        case "topic": {
+            const channel = state.channels[narrow.channel_id];
+            if (channel === undefined) {
+                return $t({defaultMessage: "Unknown channel"});
+            }
+            if (narrow.kind === "channel") {
+                return `#${channel.name}`;
+            }
+            const topic = narrow.topic === "" ? $t({defaultMessage: "general chat"}) : narrow.topic;
+            return `#${channel.name} > ${topic}`;
+        }
+    }
+    // Unlike the navbar, the web app's tab title names the current
+    // user in a conversation with themselves.
+    const names = narrow.user_ids.map(
+        (user_id) =>
+            state.users[user_id]?.full_name ??
+            $t({defaultMessage: "Unknown user ({user_id})"}, {user_id}),
+    );
+    return intl.formatList(names, {style: "long", type: "conjunction"});
+}
+
 function ChannelTitle(props: {channel_id: number; topic: string | undefined}): JSX.Element {
     const {state} = use_app();
     const channel = createMemo(() => state.channels[props.channel_id]);

@@ -1,7 +1,8 @@
 import {afterEach, describe, expect, it} from "vitest";
 
-import {NarrowTitle} from "../../src/layout/narrow_title.tsx";
+import {NarrowTitle, narrow_document_title} from "../../src/layout/narrow_title.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
 import {type RenderedApp, render_with_app} from "../fixtures/render_app.tsx";
 
 let rendered: RenderedApp | undefined;
@@ -94,5 +95,27 @@ describe("NarrowTitle", () => {
     ])("names the participants %j", (user_ids, title) => {
         const {container} = render_title({kind: "dm", user_ids});
         expect(text(container, ".narrow-title-name")).toBe(title);
+    });
+});
+
+describe("narrow_document_title", () => {
+    const state = make_app_state();
+
+    it.each<[Narrow | undefined, string]>([
+        [{kind: "combined_feed"}, "Combined feed - Zulip Dev - Zulip"],
+        [{kind: "channel", channel_id: 10}, "#Verona - Zulip Dev - Zulip"],
+        [{kind: "topic", channel_id: 10, topic: "castle"}, "#Verona > castle - Zulip Dev - Zulip"],
+        [{kind: "topic", channel_id: 10, topic: ""}, "#Verona > general chat - Zulip Dev - Zulip"],
+        [{kind: "channel", channel_id: 99}, "Unknown channel - Zulip Dev - Zulip"],
+        [{kind: "topic", channel_id: 99, topic: "x"}, "Unknown channel - Zulip Dev - Zulip"],
+        [
+            {kind: "dm", user_ids: [8, 12]},
+            "King Hamlet and Othello, the Moor of Venice - Zulip Dev - Zulip",
+        ],
+        [{kind: "dm", user_ids: [11]}, "Iago - Zulip Dev - Zulip"],
+        [{kind: "dm", user_ids: [99]}, "Unknown user (99) - Zulip Dev - Zulip"],
+        [undefined, "Zulip Dev - Zulip"],
+    ])("titles %j as in the web app", (narrow, title) => {
+        expect(narrow_document_title(narrow, state)).toBe(title);
     });
 });
