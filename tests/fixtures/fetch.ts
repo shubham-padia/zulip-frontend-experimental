@@ -1,0 +1,50 @@
+// A fetch stub that answers by request path, for tests of code that
+// calls the Zulip API.
+
+import {vi} from "vitest";
+
+export type FetchRoute = (init: RequestInit) => Response | Promise<Response>;
+
+export function json_response(status: number, body: unknown): Response {
+    return Response.json(body, {status});
+}
+
+export function success_response(data: Record<string, unknown>): Response {
+    return json_response(200, {result: "success", msg: "", ...data});
+}
+
+export function stub_fetch_routes(
+    routes: Record<string, FetchRoute>,
+): ReturnType<typeof vi.fn<typeof fetch>> {
+    const fetch_mock = vi.fn<typeof fetch>(async (input, init) => {
+        const url = input instanceof Request ? input.url : input.toString();
+        const path = url.split("?", 1)[0]!;
+        const route = routes[path];
+        if (route === undefined) {
+            throw new Error(`No stubbed route for ${path}`);
+        }
+        return await route(init ?? {});
+    });
+    vi.stubGlobal("fetch", fetch_mock);
+    return fetch_mock;
+}
+
+// Example payloads from zerver/openapi/zulip.yaml.
+export const server_settings_payload = {
+    realm_url: "http://localhost:9991",
+    realm_name: "Zulip Dev",
+    realm_icon: "/static/images/logo/zulip-icon-square.svg",
+    zulip_feature_level: 527,
+};
+
+export const dev_list_users_payload = {
+    direct_admins: [
+        {email: "iago@zulip.com", realm_url: "http://localhost:9991"},
+        {email: "desdemona@zulip.com", realm_url: "http://localhost:9991"},
+        {email: "iago@zephyr.example.com", realm_url: "http://zephyr.localhost:9991"},
+    ],
+    direct_users: [
+        {email: "hamlet@zulip.com", realm_url: "http://localhost:9991"},
+        {email: "aaron@zulip.com", realm_url: "http://localhost:9991"},
+    ],
+};
