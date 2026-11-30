@@ -1,0 +1,215 @@
+// Server payloads shaped like the examples in zulip/zulip's
+// zerver/openapi/zulip.yaml, including fields the client ignores,
+// so tests check that unknown fields do not fail validation.
+
+import {vi} from "vitest";
+
+export type FetchMock = ReturnType<typeof vi.fn<typeof fetch>>;
+
+export function server_stream_message(
+    fields: Record<string, unknown> & {id: number},
+): Record<string, unknown> {
+    return {
+        sender_id: 8,
+        content: "<p>Hello</p>",
+        recipient_id: 23,
+        timestamp: 1_764_500_000,
+        client: "website",
+        subject: "lunch",
+        topic_links: [],
+        is_me_message: false,
+        reactions: [],
+        submessages: [],
+        sender_full_name: "King Hamlet",
+        sender_email: "hamlet@zulip.com",
+        sender_realm_str: "zulip",
+        display_recipient: "Denmark",
+        type: "stream",
+        stream_id: 9,
+        avatar_url: "/avatar/8",
+        content_type: "text/html",
+        ...fields,
+    };
+}
+
+export function server_private_message(
+    fields: Record<string, unknown> & {id: number},
+): Record<string, unknown> {
+    return {
+        sender_id: 8,
+        content: "<p>Hi</p>",
+        recipient_id: 30,
+        timestamp: 1_764_500_000,
+        client: "website",
+        subject: "",
+        topic_links: [],
+        is_me_message: false,
+        reactions: [],
+        submessages: [],
+        sender_full_name: "King Hamlet",
+        sender_email: "hamlet@zulip.com",
+        sender_realm_str: "zulip",
+        display_recipient: [
+            {id: 11, email: "iago@zulip.com", full_name: "Iago", is_mirror_dummy: false},
+            {id: 8, email: "hamlet@zulip.com", full_name: "King Hamlet", is_mirror_dummy: false},
+        ],
+        type: "private",
+        avatar_url: "/avatar/8",
+        content_type: "text/html",
+        ...fields,
+    };
+}
+
+export function server_subscription(
+    stream_id: number,
+    name: string,
+    color: string,
+): Record<string, unknown> {
+    return {
+        name,
+        stream_id,
+        is_archived: false,
+        creator_id: null,
+        description: "",
+        rendered_description: "",
+        invite_only: false,
+        is_web_public: false,
+        stream_post_policy: 1,
+        history_public_to_subscribers: true,
+        first_message_id: 1,
+        folder_id: null,
+        is_recently_active: true,
+        message_retention_days: null,
+        is_announcement_only: false,
+        color,
+        is_muted: false,
+        pin_to_top: false,
+        audible_notifications: null,
+        desktop_notifications: null,
+        email_notifications: null,
+        push_notifications: null,
+        wildcard_mentions_notify: null,
+        in_home_view: true,
+        stream_weekly_traffic: null,
+        subscriber_count: 10,
+        can_remove_subscribers_group: 2,
+    };
+}
+
+export function server_user(
+    user_id: number,
+    full_name: string,
+    email: string,
+): Record<string, unknown> {
+    return {
+        email,
+        user_id,
+        avatar_version: 1,
+        is_admin: false,
+        is_owner: false,
+        is_guest: false,
+        role: 400,
+        is_bot: false,
+        full_name,
+        timezone: "",
+        is_active: true,
+        date_joined: "2026-01-01T00:00:00+00:00",
+        avatar_url: `/avatar/${user_id}`,
+        delivery_email: null,
+        profile_data: {},
+    };
+}
+
+export function register_payload(fields: Record<string, unknown> = {}): Record<string, unknown> {
+    return {
+        result: "success",
+        msg: "",
+        queue_id: "1764500000:1",
+        last_event_id: -1,
+        zulip_feature_level: 527,
+        idle_queue_timeout_secs: 600,
+        realm_name: "Zulip Dev",
+        realm_icon_url: "/static/images/logo/zulip-icon-square.svg",
+        realm_icon_source: "G",
+        max_message_length: 10_000,
+        event_queue_longpoll_timeout_seconds: 90,
+        realm_empty_topic_display_name: "general chat",
+        user_id: 11,
+        email: "iago@zulip.com",
+        full_name: "Iago",
+        realm_users: [
+            server_user(8, "King Hamlet", "hamlet@zulip.com"),
+            server_user(11, "Iago", "iago@zulip.com"),
+            server_user(12, "Othello, the Moor of Venice", "othello@zulip.com"),
+        ],
+        realm_non_active_users: [server_user(20, "Former user", "former@zulip.com")],
+        cross_realm_bots: [
+            {
+                ...server_user(1, "Notification Bot", "notification-bot@zulip.com"),
+                is_bot: true,
+                is_system_bot: true,
+            },
+        ],
+        subscriptions: [
+            server_subscription(9, "Denmark", "#76ce90"),
+            server_subscription(10, "Verona", "#c2726a"),
+        ],
+        never_subscribed: [],
+        unsubscribed: [],
+        max_message_id: 40,
+        unread_msgs: {
+            count: 5,
+            pms: [{other_user_id: 8, sender_id: 8, unread_message_ids: [31, 35]}],
+            streams: [
+                {stream_id: 9, topic: "lunch", unread_message_ids: [30]},
+                {stream_id: 9, topic: "dinner", unread_message_ids: [33, 34]},
+            ],
+            huddles: [{user_ids_string: "8,11,12", unread_message_ids: [36]}],
+            mentions: [34],
+            old_unreads_missing: false,
+        },
+        ...fields,
+    };
+}
+
+// Stubs fetch with responses taken in order; each is a status and a
+// JSON body, or an error to throw.
+export function stub_fetch_sequence(responses: ([number, unknown] | Error)[]): FetchMock {
+    const queue = [...responses];
+    const fetch_mock = vi.fn<typeof fetch>(async () => {
+        await Promise.resolve();
+        const next = queue.shift();
+        if (next === undefined) {
+            throw new Error("Unexpected fetch");
+        }
+        if (next instanceof Error) {
+            throw next;
+        }
+        return Response.json(next[1], {status: next[0]});
+    });
+    vi.stubGlobal("fetch", fetch_mock);
+    return fetch_mock;
+}
+
+export function success(fields: Record<string, unknown> = {}): [number, unknown] {
+    return [200, {result: "success", msg: "", ...fields}];
+}
+
+export type RecordedRequest = {method: string; path: string; params: Record<string, string>};
+
+// The method, path and decoded parameters of each request.
+export function requests_of(fetch_mock: FetchMock): RecordedRequest[] {
+    return fetch_mock.mock.calls.map(([input, init]) => {
+        if (typeof input !== "string") {
+            throw new TypeError("Expected a URL string");
+        }
+        const url = new URL(input, "http://zulip.test");
+        const body = init?.body;
+        const params = body instanceof URLSearchParams ? body : url.searchParams;
+        return {
+            method: init?.method ?? "GET",
+            path: url.pathname.replace(/^\/api\/v1/, ""),
+            params: Object.fromEntries(params),
+        };
+    });
+}
