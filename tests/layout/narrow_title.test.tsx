@@ -1,0 +1,98 @@
+import {afterEach, describe, expect, it} from "vitest";
+
+import {NarrowTitle} from "../../src/layout/narrow_title.tsx";
+import type {Narrow} from "../../src/narrow_url.ts";
+import {type RenderedApp, render_with_app} from "../fixtures/render_app.tsx";
+
+let rendered: RenderedApp | undefined;
+
+afterEach(() => {
+    rendered?.dispose();
+    rendered = undefined;
+});
+
+function render_title(narrow: Narrow): RenderedApp {
+    rendered = render_with_app(() => <NarrowTitle narrow={narrow} />);
+    return rendered;
+}
+
+function text(container: HTMLElement, selector: string): string | null | undefined {
+    return container.querySelector(selector)?.textContent;
+}
+
+describe("NarrowTitle", () => {
+    it("names the combined feed, with its description", () => {
+        const {container} = render_title({kind: "combined_feed"});
+        expect(text(container, ".narrow-title-name")).toBe("Combined feed");
+        expect(text(container, ".narrow-title-description")).toBe(
+            "All your messages except those in muted channels and topics.",
+        );
+    });
+
+    it("names a channel in its color, without its Markdown description", () => {
+        const {container, set_state} = render_title({kind: "channel", channel_id: 9});
+        set_state((draft) => {
+            draft.channels[9]!.description = "Something is **rotten**";
+        });
+        const name = container.querySelector<HTMLElement>(".narrow-title-name")!;
+        expect(name.textContent).toBe("Denmark");
+        expect(name.style.getPropertyValue("--color-channel")).toBe("#76ce90");
+        expect(container.querySelector<HTMLElement>(".narrow-title-icon")!.style.color).not.toBe(
+            "",
+        );
+        expect(container.querySelector(".narrow-title-description")).toBeNull();
+    });
+
+    it("shows a lock for a private channel", () => {
+        const {container, set_state} = render_title({kind: "channel", channel_id: 9});
+        const public_icon = container.querySelector(".narrow-title-icon")!.innerHTML;
+        set_state((draft) => {
+            draft.channels[9]!.invite_only = true;
+        });
+        expect(container.querySelector(".narrow-title-icon")!.innerHTML).not.toBe(public_icon);
+    });
+
+    it("follows a renamed channel", () => {
+        const {container, set_state} = render_title({kind: "channel", channel_id: 9});
+        set_state((draft) => {
+            draft.channels[9]!.name = "Elsinore";
+        });
+        expect(text(container, ".narrow-title-name")).toBe("Elsinore");
+    });
+
+    it("names the channel and topic of a topic", () => {
+        const {container} = render_title({kind: "topic", channel_id: 9, topic: "lunch"});
+        expect(text(container, ".narrow-title-channel-name")).toBe("Denmark");
+        expect(text(container, ".narrow-title-topic")).toBe("lunch");
+        expect(container.querySelector(".narrow-title-description")).toBeNull();
+    });
+
+    it("shows the empty topic as general chat", () => {
+        const {container} = render_title({kind: "topic", channel_id: 9, topic: ""});
+        expect(text(container, ".narrow-title-empty-topic")).toBe("general chat");
+    });
+
+    it("names an unknown channel", () => {
+        const {container} = render_title({kind: "channel", channel_id: 99});
+        expect(text(container, ".narrow-title-name")).toBe("Unknown channel");
+        expect(text(container, ".narrow-title-description")).toBe(
+            "This channel does not exist or is private.",
+        );
+    });
+
+    it("names an unknown channel's topic without the description", () => {
+        const {container} = render_title({kind: "topic", channel_id: 99, topic: "lunch"});
+        expect(text(container, ".narrow-title-name")).toBe("Unknown channel");
+        expect(container.querySelector(".narrow-title-description")).toBeNull();
+    });
+
+    it.each([
+        [[8], "King Hamlet"],
+        [[8, 12], "King Hamlet and Othello, the Moor of Venice"],
+        [[11], "Messages with yourself"],
+        [[99], "Unknown user (99)"],
+    ])("names the participants %j", (user_ids, title) => {
+        const {container} = render_title({kind: "dm", user_ids});
+        expect(text(container, ".narrow-title-name")).toBe(title);
+    });
+});
