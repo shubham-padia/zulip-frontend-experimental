@@ -1,0 +1,176 @@
+.app-navbar {
+    position: relative;
+    z-index: 30;
+    display: flex;
+    /* Content passing under the navbar shows through, softly. */
+    background-color: var(--color-background-navbar-frosted);
+    backdrop-filter: blur(16px) saturate(170%);
+    box-shadow: inset 0 -1px 0 var(--color-navbar-bottom-border);
+}
+
+.app-navbar-inner {
+    align-items: center;
+    height: var(--header-height);
+}
+
+.app-navbar-left {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    padding-left: var(--left-sidebar-padding-left);
+}
+
+.app-navbar-middle {
+    min-width: 0;
+    padding-inline: 0.5em;
+}
+
+.left-sidebar-toggle-button,
+.realm-menu-button {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    border-radius: var(--border-radius-button);
+    cursor: pointer;
+    transition: background-color 120ms ease-out;
+
+    &:hover {
+        background-color: var(--color-background-hover-popover-menu);
+    }
+}
+
+.left-sidebar-toggle-button {
+    display: none;
+    flex: none;
+    justify-content: center;
+    width: 2em;
+    height: 2em;
+    padding: 0;
+    color: var(--color-navbar-icon);
+
+    .app-icon {
+        width: 1.125em;
+        height: 1.125em;
+    }
+}
+
+.realm-menu-button {
+    gap: 0.5em;
+    height: 2em;
+    padding: 0 0.5em 0 0.25em;
+}
+
+.realm-icon {
+    flex: none;
+    width: 1.5em;
+    height: 1.5em;
+    border-radius: 6px;
+}
+
+.realm-name {
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.realm-menu {
+    /* Placed under the realm icon when opened. */
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    min-width: 13em;
+    max-width: calc(100vw - 16px);
+    box-sizing: border-box;
+    padding: 6px 0;
+    color: var(--color-text-default);
+    background-color: var(--color-background-popover-menu-frosted);
+    backdrop-filter: blur(18px) saturate(170%);
+    border: 1px solid var(--color-border-popover-menu);
+    border-radius: var(--border-radius-popover-menu);
+    box-shadow: var(--box-shadow-popover-menu);
+
+    &:popover-open {
+        animation: popover-menu-enter 160ms var(--easing-reveal);
+    }
+}
+
+.realm-menu-user {
+    display: flex;
+    flex-direction: column;
+    padding: 4px 14px 8px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--color-border-popover-menu);
+}
+
+.realm-menu-user-name {
+    font-weight: 600;
+}
+
+.realm-menu-user-email {
+    font-size: 0.875em;
+    color: var(--color-text-sidebar-heading);
+    overflow-wrap: anywhere;
+}
+
+.realm-menu-item {
+    display: block;
+    box-sizing: border-box;
+    width: calc(100% - 12px);
+    margin: 0 6px;
+    padding: 5px 8px;
+    font: inherit;
+    text-align: start;
+    color: inherit;
+    background: none;
+    border: 0;
+    border-radius: var(--border-radius-popover-menu-item);
+    cursor: pointer;
+    transition: background-color 120ms ease-out;
+
+    &:hover {
+        background-color: var(--color-background-hover-popover-menu);
+    }
+
+    &:active {
+        background-color: var(--color-background-active-popover-menu);
+    }
+}
+
+@keyframes popover-menu-enter {
+    from {
+        opacity: 0;
+        transform: scale(0.96);
+    }
+}
+
+@media (width < 768px) {
+    .app-navbar-left {
+        gap: 0.25em;
+    }
+
+    .left-sidebar-toggle-button {
+        display: flex;
+    }
+
+    .app-navbar-inner {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+}
+
+/* Zulip's sm breakpoint: the realm name gives its room to the
+   title. It stays in the accessibility tree as the button's name. */
+@media (width <= 576px) {
+    .realm-name {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
