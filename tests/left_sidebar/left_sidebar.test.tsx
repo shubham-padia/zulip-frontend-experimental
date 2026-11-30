@@ -1,12 +1,11 @@
-import {render} from "@solidjs/web";
-import {createSignal, createStore, flush} from "solid-js";
+import {createSignal, flush} from "solid-js";
 import {afterEach, expect, it} from "vitest";
 
 import {LeftSidebar} from "../../src/left_sidebar/left_sidebar.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
-import {AppContext} from "../../src/state/app_context.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {make_app_state, make_channel, make_fake_actions} from "../fixtures/app_state.ts";
+import {make_app_state, make_channel} from "../fixtures/app_state.ts";
+import {render_with_app} from "../fixtures/render_with_app.tsx";
 
 let dispose: (() => void) | undefined;
 
@@ -54,31 +53,12 @@ function render_sidebar(
     set_state: (update: (draft: AppState) => void) => void;
     set_narrow: (narrow: Narrow | undefined) => void;
 } {
-    const [store, set_store] = createStore(state);
     const [current_narrow, set_current_narrow] = createSignal(narrow);
-    const container = document.createElement("div");
-    document.body.append(container);
-    const dispose_render = render(
-        () => (
-            <AppContext value={{state: store, actions: make_fake_actions()}}>
-                <LeftSidebar narrow={current_narrow()} />
-            </AppContext>
-        ),
-        container,
-    );
-    flush();
-    dispose = () => {
-        dispose_render();
-        container.remove();
-    };
+    const app = render_with_app(() => <LeftSidebar narrow={current_narrow()} />, {state});
+    dispose = app.dispose;
     return {
-        container,
-        set_state(update) {
-            set_store((draft) => {
-                update(draft);
-            });
-            flush();
-        },
+        container: app.container,
+        set_state: app.update,
         set_narrow(new_narrow) {
             set_current_narrow(new_narrow);
             flush();

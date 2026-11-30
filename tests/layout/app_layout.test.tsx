@@ -2,7 +2,8 @@ import {flush} from "solid-js";
 import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {AppLayout} from "../../src/layout/app_layout.tsx";
-import {type RenderedApp, render_with_app} from "../fixtures/render_app.tsx";
+import type {RenderedApp} from "../fixtures/render_with_app.tsx";
+import {render_with_app} from "../fixtures/render_with_app.tsx";
 
 // The views other streams build are replaced by stubs that show the
 // narrow they get.
@@ -99,14 +100,14 @@ describe("AppLayout", () => {
     });
 
     it("counts unread messages in the tab's title as they change", async () => {
-        const {set_state} = await render_at("#narrow/channel/10-Verona");
+        const {update} = await render_at("#narrow/channel/10-Verona");
         expect(document.title).toBe("#Verona - Zulip Dev - Zulip");
-        set_state((draft) => {
+        update((draft) => {
             draft.unread_message_ids[1] = true;
             draft.unread_channel_messages[1] = {stream_id: 9, topic: "lunch"};
         });
         expect(document.title).toBe("(1) #Verona - Zulip Dev - Zulip");
-        set_state((draft) => {
+        update((draft) => {
             Reflect.deleteProperty(draft.unread_message_ids, 1);
         });
         expect(document.title).toBe("#Verona - Zulip Dev - Zulip");

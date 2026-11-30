@@ -1,13 +1,12 @@
-import {render} from "@solidjs/web";
 import {createSignal, flush} from "solid-js";
 import {afterEach, describe, expect, it} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
 import {ComposeBox, should_enter_send} from "../../src/compose/compose_box.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
-import {AppContext} from "../../src/state/app_context.ts";
 import type {AppActions, AppState} from "../../src/state/types.ts";
 import {make_app_state, make_channel, make_fake_actions} from "../fixtures/app_state.ts";
+import {render_with_app} from "../fixtures/render_with_app.tsx";
 
 let cleanup: (() => void) | undefined;
 
@@ -25,23 +24,12 @@ function mount(
     calls: unknown[][];
     set_narrow: (narrow: Narrow) => void;
 } {
-    const state = options.state ?? make_app_state();
-    const actions = options.actions ?? make_fake_actions();
     const [current_narrow, set_current_narrow] = createSignal<Narrow>(narrow);
-    const container = document.createElement("div");
-    document.body.append(container);
-    cleanup = render(
-        () => (
-            <AppContext value={{state, actions}}>
-                <ComposeBox narrow={current_narrow()} />
-            </AppContext>
-        ),
-        container,
-    );
-    flush();
+    const app = render_with_app(() => <ComposeBox narrow={current_narrow()} />, options);
+    cleanup = app.dispose;
     return {
-        container,
-        calls: actions.calls,
+        container: app.container,
+        calls: app.actions.calls,
         set_narrow(next) {
             set_current_narrow(next);
             flush();

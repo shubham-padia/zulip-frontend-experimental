@@ -3,7 +3,8 @@ import {afterEach, describe, expect, it} from "vitest";
 import {NarrowTitle, narrow_document_title} from "../../src/layout/narrow_title.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
 import {make_app_state, make_channel} from "../fixtures/app_state.ts";
-import {type RenderedApp, render_with_app} from "../fixtures/render_app.tsx";
+import type {RenderedApp} from "../fixtures/render_with_app.tsx";
+import {render_with_app} from "../fixtures/render_with_app.tsx";
 
 let rendered: RenderedApp | undefined;
 
@@ -31,8 +32,8 @@ describe("NarrowTitle", () => {
     });
 
     it("shows a channel's rendered description on one line", () => {
-        const {container, set_state} = render_title({kind: "channel", channel_id: 9});
-        set_state((draft) => {
+        const {container, update} = render_title({kind: "channel", channel_id: 9});
+        update((draft) => {
             draft.channels[9]!.description = "Something is **rotten**";
             draft.channels[9]!.rendered_description =
                 '<p>Something is <strong>rotten</strong>, see <a href="https://example.com/">this</a></p>\n<p>and <a href="#narrow/channel/10-Verona">#Verona</a></p>';
@@ -46,23 +47,23 @@ describe("NarrowTitle", () => {
         expect(external!.getAttribute("rel")).toBe("noopener noreferrer");
         expect(internal!.getAttribute("target")).toBeNull();
 
-        set_state((draft) => {
+        update((draft) => {
             draft.channels[9]!.rendered_description = "<p>Fresh</p>";
         });
         expect(text(container, ".narrow-title-description")).toBe("Fresh");
     });
 
     it("shows the channel's description in a topic too", () => {
-        const {container, set_state} = render_title({kind: "topic", channel_id: 9, topic: "lunch"});
-        set_state((draft) => {
+        const {container, update} = render_title({kind: "topic", channel_id: 9, topic: "lunch"});
+        update((draft) => {
             draft.channels[9]!.rendered_description = "<p>Danish things</p>";
         });
         expect(text(container, ".narrow-title-description")).toBe("Danish things");
     });
 
     it("shows current names and colors in the description", () => {
-        const {container, set_state} = render_title({kind: "channel", channel_id: 9});
-        set_state((draft) => {
+        const {container, update} = render_title({kind: "channel", channel_id: 9});
+        update((draft) => {
             draft.channels[9]!.rendered_description =
                 '<p>Ask <span class="user-mention" data-user-id="8">@Hamlet</span> in <a class="stream" data-stream-id="10" href="#narrow/channel/10-Verona">#Verona</a></p>';
         });
@@ -75,8 +76,8 @@ describe("NarrowTitle", () => {
     });
 
     it("names a channel in its color, without its Markdown description", () => {
-        const {container, set_state} = render_title({kind: "channel", channel_id: 9});
-        set_state((draft) => {
+        const {container, update} = render_title({kind: "channel", channel_id: 9});
+        update((draft) => {
             draft.channels[9]!.description = "Something is **rotten**";
         });
         const name = container.querySelector<HTMLElement>(".narrow-title-name")!;
@@ -89,17 +90,17 @@ describe("NarrowTitle", () => {
     });
 
     it("shows a lock for a private channel", () => {
-        const {container, set_state} = render_title({kind: "channel", channel_id: 9});
+        const {container, update} = render_title({kind: "channel", channel_id: 9});
         const public_icon = container.querySelector(".narrow-title-icon")!.innerHTML;
-        set_state((draft) => {
+        update((draft) => {
             draft.channels[9]!.invite_only = true;
         });
         expect(container.querySelector(".narrow-title-icon")!.innerHTML).not.toBe(public_icon);
     });
 
     it("follows a renamed channel", () => {
-        const {container, set_state} = render_title({kind: "channel", channel_id: 9});
-        set_state((draft) => {
+        const {container, update} = render_title({kind: "channel", channel_id: 9});
+        update((draft) => {
             draft.channels[9]!.name = "Elsinore";
         });
         expect(text(container, ".narrow-title-name")).toBe("Elsinore");
@@ -113,9 +114,9 @@ describe("NarrowTitle", () => {
     });
 
     it("shows the empty topic by the organization's name for it", () => {
-        const {container, set_state} = render_title({kind: "topic", channel_id: 9, topic: ""});
+        const {container, update} = render_title({kind: "topic", channel_id: 9, topic: ""});
         expect(text(container, ".narrow-title-empty-topic")).toBe("general chat");
-        set_state((draft) => {
+        update((draft) => {
             draft.realm.realm_empty_topic_display_name = "misc";
         });
         expect(text(container, ".narrow-title-empty-topic")).toBe("misc");
