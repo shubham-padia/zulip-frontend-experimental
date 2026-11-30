@@ -3,6 +3,7 @@
 import type {RegisterResponse, ServerSubscription, ServerUser} from "../api/register.ts";
 
 import type {AppState, Channel, TopicSummary, User} from "./types.ts";
+import {count_unread_topics} from "./unread.ts";
 
 export function convert_subscription(subscription: ServerSubscription): Channel {
     return {
@@ -89,6 +90,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
         narrows: {},
         unread_message_ids,
         unread_channel_messages,
+        unread_topic_counts: count_unread_topics(unread_channel_messages),
         user_settings: {
             enter_sends: response.user_settings.enter_sends,
             twenty_four_hour_time: response.user_settings.twenty_four_hour_time,

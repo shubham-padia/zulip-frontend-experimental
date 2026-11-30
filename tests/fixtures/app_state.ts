@@ -9,6 +9,7 @@ import type {
     DirectMessage,
     User,
 } from "../../src/state/types.ts";
+import {count_unread_topics} from "../../src/state/unread.ts";
 
 export function make_user(fields: Partial<User> & {user_id: number}): User {
     return {
@@ -64,8 +65,10 @@ export function make_direct_message(fields: Partial<DirectMessage> & {id: number
     return {...message_defaults, type: "private", recipient_ids: [8, 11], ...fields};
 }
 
+// The unread topic counts follow fields.unread_channel_messages,
+// unless fields gives them.
 export function make_app_state(fields: Partial<AppState> = {}): AppState {
-    return {
+    const state: Omit<AppState, "unread_topic_counts"> & Partial<AppState> = {
         realm: {
             realm_name: "Zulip Dev",
             realm_icon_url: "/static/images/logo/zulip-icon-square.svg",
@@ -95,6 +98,11 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
         unread_channel_messages: {},
         user_settings: {enter_sends: false, twenty_four_hour_time: false},
         ...fields,
+    };
+    return {
+        ...state,
+        unread_topic_counts:
+            state.unread_topic_counts ?? count_unread_topics(state.unread_channel_messages),
     };
 }
 

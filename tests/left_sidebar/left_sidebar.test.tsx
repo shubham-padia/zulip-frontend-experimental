@@ -4,6 +4,7 @@ import {afterEach, expect, it} from "vitest";
 import {LeftSidebar} from "../../src/left_sidebar/left_sidebar.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {AppState} from "../../src/state/types.ts";
+import {add_unread, remove_unread} from "../../src/state/unread.ts";
 import {make_app_state, make_channel} from "../fixtures/app_state.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -287,8 +288,7 @@ it("updates counts live and pops changed counts", () => {
     expect(denmark_count()?.classList.contains("unread-count-pop")).toBe(false);
 
     set_state((draft) => {
-        draft.unread_message_ids[6] = true;
-        draft.unread_channel_messages[6] = {stream_id: 9, topic: "plans"};
+        add_unread(draft, 6, {stream_id: 9, topic: "plans"});
     });
     expect(denmark_count()?.textContent).toBe("3");
     expect(denmark_count()?.classList.contains("unread-count-pop")).toBe(true);
@@ -303,9 +303,9 @@ it("updates counts live and pops changed counts", () => {
 
     // Counts that drop to zero clear without a pop.
     set_state((draft) => {
-        delete draft.unread_message_ids[1];
-        delete draft.unread_message_ids[2];
-        delete draft.unread_message_ids[6];
+        for (const message_id of [1, 2, 6]) {
+            remove_unread(draft, message_id);
+        }
     });
     expect(denmark_count()?.textContent).toBe("");
     expect(denmark_count()?.classList.contains("unread-count-pop")).toBe(false);
@@ -315,8 +315,7 @@ it("keeps topic rows across updates, so their counts pop", () => {
     const {container, set_state} = render_sidebar({kind: "channel", channel_id: 9});
     const plans_row = container.querySelectorAll(".topic-row")[1];
     set_state((draft) => {
-        draft.unread_message_ids[6] = true;
-        draft.unread_channel_messages[6] = {stream_id: 9, topic: "✔ plans"};
+        add_unread(draft, 6, {stream_id: 9, topic: "✔ plans"});
     });
     const rows = container.querySelectorAll(".topic-row");
     expect(rows[1]).toBe(plans_row);

@@ -135,6 +135,10 @@ export type AppState = {
     // messages are not listed), from register's unread_msgs and live
     // events, so that unread counts don't need the messages loaded.
     unread_channel_messages: Record<number, {stream_id: number; topic: string}>;
+    // The number of unread_channel_messages in each topic, by channel
+    // id, then by topic in lower case. Kept with them, so that a count
+    // reads one number rather than every unread message.
+    unread_topic_counts: Record<number, Record<string, number>>;
     // The current user's settings that the client uses.
     user_settings: UserSettings;
 };

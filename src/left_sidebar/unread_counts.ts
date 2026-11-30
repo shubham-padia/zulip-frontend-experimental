@@ -12,29 +12,28 @@ export type UnreadCounts = {
     direct_messages: number;
 };
 
+// Reads the per-topic counts the state keeps, and only the number
+// of unread ids, so that a computation of the counts tracks a few
+// values rather than every unread message.
 export function get_unread_counts(
-    state: Pick<AppState, "messages" | "unread_channel_messages" | "unread_message_ids">,
+    state: Pick<AppState, "unread_channel_messages" | "unread_message_ids" | "unread_topic_counts">,
 ): UnreadCounts {
-    const counts: UnreadCounts = {channels: new Map(), topics: new Map(), direct_messages: 0};
-    for (const key of Object.keys(state.unread_message_ids)) {
-        const message_id = Number(key);
-        const message = state.messages[message_id];
-        const location =
-            state.unread_channel_messages[message_id] ??
-            (message?.type === "stream" ? message : undefined);
-        if (location === undefined) {
-            counts.direct_messages += 1;
-            continue;
-        }
-        const {stream_id} = location;
-        counts.channels.set(stream_id, (counts.channels.get(stream_id) ?? 0) + 1);
-        let topic_counts = counts.topics.get(stream_id);
-        if (topic_counts === undefined) {
-            topic_counts = new Map();
-            counts.topics.set(stream_id, topic_counts);
-        }
-        const topic_key = location.topic.toLowerCase();
-        topic_counts.set(topic_key, (topic_counts.get(topic_key) ?? 0) + 1);
+    const counts: UnreadCounts = {
+        channels: new Map(),
+        topics: new Map(),
+        // Every unread message that is not a channel message.
+        direct_messages:
+            Object.keys(state.unread_message_ids).length -
+            Object.keys(state.unread_channel_messages).length,
+    };
+    for (const [channel_key, topic_counts] of Object.entries(state.unread_topic_counts)) {
+        const channel_id = Number(channel_key);
+        const topics = new Map(Object.entries(topic_counts));
+        counts.topics.set(channel_id, topics);
+        counts.channels.set(
+            channel_id,
+            topics.values().reduce((sum, count) => sum + count, 0),
+        );
     }
     return counts;
 }

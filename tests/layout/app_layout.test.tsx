@@ -2,6 +2,7 @@ import {flush} from "solid-js";
 import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {AppLayout} from "../../src/layout/app_layout.tsx";
+import {add_unread, remove_unread} from "../../src/state/unread.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -103,12 +104,11 @@ describe("AppLayout", () => {
         const {update} = await render_at("#narrow/channel/10-Verona");
         expect(document.title).toBe("#Verona - Zulip Dev - Zulip");
         update((draft) => {
-            draft.unread_message_ids[1] = true;
-            draft.unread_channel_messages[1] = {stream_id: 9, topic: "lunch"};
+            add_unread(draft, 1, {stream_id: 9, topic: "lunch"});
         });
         expect(document.title).toBe("(1) #Verona - Zulip Dev - Zulip");
         update((draft) => {
-            Reflect.deleteProperty(draft.unread_message_ids, 1);
+            remove_unread(draft, 1);
         });
         expect(document.title).toBe("#Verona - Zulip Dev - Zulip");
     });
