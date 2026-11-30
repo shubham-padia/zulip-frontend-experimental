@@ -1,0 +1,353 @@
+/* Variables from the Frosted restyle's app_variables.css, kept
+   here until src/styles/app_variables.css exists. */
+:root {
+    --base-line-height-unitless: 1.214;
+    --compose-recipient-box-min-height: 2em;
+    --color-text-default: light-dark(hsl(217deg 33% 17%), hsl(220deg 20% 88%));
+    --color-text-placeholder: light-dark(hsl(0deg 0% 45%), hsl(0deg 0% 55%));
+    --color-outline-focus: light-dark(
+        hsl(223deg 100% 59%),
+        hsl(223deg 100% 72%)
+    );
+    --focus-ring-width-in-views: 2px;
+    --focus-ring-outline: var(--focus-ring-width-in-views) solid
+        var(--color-outline-focus);
+    --focus-ring-outline-offset: 1px;
+    --color-outline-input-focus: light-dark(
+        hsl(223deg 100% 55% / 75%),
+        hsl(223deg 100% 72% / 75%)
+    );
+    --color-box-shadow-input-focus: light-dark(
+        hsl(223deg 100% 59% / 18%),
+        hsl(223deg 100% 72% / 22%)
+    );
+    --color-compose-box-background: light-dark(
+        hsl(228deg 45% 94%),
+        hsl(230deg 13% 16%)
+    );
+    --color-compose-box-background-frosted: light-dark(
+        hsl(228deg 45% 95% / 84%),
+        hsl(230deg 13% 16% / 86%)
+    );
+    --box-shadow-compose-box: 0 -6px 24px
+        light-dark(hsl(230deg 50% 25% / 8%), hsl(0deg 0% 0% / 30%));
+    --color-border-compose-content: light-dark(
+        hsl(228deg 40% 20% / 12%),
+        hsl(0deg 0% 0% / 40%)
+    );
+    --color-compose-message-content-background: light-dark(
+        hsl(0deg 0% 100%),
+        color-mix(
+            in srgb,
+            var(--color-compose-box-background),
+            hsl(0deg 0% 0%) 20%
+        )
+    );
+    --color-message-content-container-border: light-dark(
+        hsl(228deg 30% 25% / 12%),
+        hsl(228deg 40% 90% / 8%)
+    );
+    --color-message-content-container-border-focus: var(
+        --color-outline-input-focus
+    );
+    --color-compose-recipient-box-text-color: inherit;
+    --color-compose-recipient-box-background-color: light-dark(
+        hsl(0deg 0% 100% / 80%),
+        hsl(0deg 0% 0% / 20%)
+    );
+    --color-compose-recipient-box-border-color: light-dark(
+        hsl(228deg 30% 25% / 12%),
+        hsl(228deg 40% 90% / 8%)
+    );
+    --color-compose-recipient-box-hover: light-dark(
+        hsl(228deg 30% 25% / 28%),
+        hsl(228deg 40% 90% / 18%)
+    );
+    --color-compose-recipient-box-has-focus: var(--color-outline-input-focus);
+    --color-compose-chevron-arrow: hsl(0deg 0% 58%);
+    --color-background-modal-confirm-button: light-dark(
+        hsl(240deg 80% 66%),
+        hsl(245deg 55% 50%)
+    );
+    --color-background-modal-confirm-button-hover: light-dark(
+        hsl(240deg 63% 59%),
+        hsl(245deg 60% 58%)
+    );
+    --color-compose-send-button-icon-color: hsl(0deg 0% 100%);
+    --color-compose-send-button-background: var(
+        --color-background-modal-confirm-button
+    );
+    --color-compose-send-button-background-interactive: var(
+        --color-background-modal-confirm-button-hover
+    );
+    --box-shadow-compose-send-button: 0 2px 8px
+        light-dark(hsl(223deg 90% 50% / 28%), hsl(223deg 90% 30% / 45%));
+    --color-compose-missing-field-border: light-dark(
+        hsl(350deg 70% 51%),
+        hsl(350deg 85% 65%)
+    );
+    --color-compose-missing-field-ring: light-dark(
+        hsl(350deg 70% 51% / 15%),
+        hsl(350deg 85% 65% / 25%)
+    );
+}
+
+.compose-box {
+    box-sizing: border-box;
+    padding: 4px 4px 6px;
+    color: var(--color-text-default);
+    background-color: var(--color-compose-box-background-frosted);
+    backdrop-filter: blur(16px) saturate(160%);
+    border: 1px solid var(--color-border-compose-content);
+    border-radius: 12px 12px 0 0;
+    box-shadow: var(--box-shadow-compose-box);
+}
+
+.compose-pick-conversation {
+    margin: 0;
+    padding: 0.5em 6px;
+    color: var(--color-text-placeholder);
+}
+
+.compose-form {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.compose-recipient-row {
+    display: flex;
+    min-height: var(--compose-recipient-box-min-height);
+    line-height: 1;
+}
+
+.compose-channel {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: 5px;
+    height: var(--compose-recipient-box-min-height);
+    max-width: 40%;
+    padding: 0 2px 0 6px;
+    font-weight: 600;
+    /* The channel color mixed with ink, as for channel names in
+       recipient headers, keeps light colors readable. */
+    color: color-mix(
+        in oklch,
+        var(--compose-channel-color, var(--color-text-default)) 65%,
+        var(--color-text-default)
+    );
+}
+
+.compose-channel-icon {
+    flex: none;
+    width: 0.8571em; /* 12px at 14px/em */
+    height: 0.8571em;
+    fill: currentcolor;
+}
+
+.compose-channel-name {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.compose-recipient-chevron {
+    flex: none;
+    width: 1.1429em; /* 16px at 14px/em */
+    height: 1.1429em;
+    /* Center on the topic field, not on the field and its hint. */
+    margin: calc((var(--compose-recipient-box-min-height) - 1.1429em) / 2) 2px;
+    fill: none;
+    stroke: var(--color-compose-chevron-arrow);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.compose-topic-field {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.compose-topic-input {
+    box-sizing: border-box;
+    width: 100%;
+    height: var(--compose-recipient-box-min-height);
+    margin: 0;
+    padding: 0 6px;
+    font: inherit;
+    line-height: 1;
+    text-overflow: ellipsis;
+    color: var(--color-compose-recipient-box-text-color);
+    background: var(--color-compose-recipient-box-background-color);
+    border: 1px solid var(--color-compose-recipient-box-border-color);
+    border-radius: 8px;
+    outline: none;
+    transition:
+        border-color 150ms ease-out,
+        box-shadow 150ms ease-out;
+
+    &:hover {
+        border-color: var(--color-compose-recipient-box-hover);
+    }
+
+    &:focus {
+        border-color: var(--color-compose-recipient-box-has-focus);
+    }
+
+    &::placeholder {
+        color: var(--color-text-placeholder);
+    }
+}
+
+.compose-dm-recipient {
+    align-self: center;
+    margin: 0;
+    padding: 0 6px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-weight: 600;
+}
+
+.compose-message-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+}
+
+.compose-content-field {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    background-color: var(--color-compose-message-content-background);
+    border: 1px solid var(--color-message-content-container-border);
+    border-radius: 10px;
+    transition:
+        border-color 150ms ease-out,
+        box-shadow 150ms ease-out;
+
+    &:has(.compose-textarea:focus) {
+        border-color: var(--color-message-content-container-border-focus);
+        box-shadow: 0 0 0 3px var(--color-box-shadow-input-focus);
+    }
+}
+
+.compose-textarea {
+    flex: 1 1 auto;
+    box-sizing: border-box;
+    min-width: 0;
+    /* 7px + 7px of padding around one line of text. */
+    min-height: calc(var(--base-line-height-unitless) * 1em + 14px);
+    max-height: 22em;
+    margin: 0;
+    padding: 7px 8px;
+    font: inherit;
+    line-height: var(--base-line-height-unitless);
+    color: var(--color-text-default);
+    background: transparent;
+    border: none;
+    border-radius: 9px;
+    outline: 0;
+    resize: none;
+    overflow-y: auto;
+    scrollbar-width: thin;
+
+    &::placeholder {
+        color: var(--color-text-placeholder);
+    }
+}
+
+/* A field the user must fix before sending. It comes after the
+   focus styles so that it wins over them. */
+.compose-topic-input.compose-missing-field,
+.compose-content-field.compose-missing-field {
+    border-color: var(--color-compose-missing-field-border);
+    box-shadow: 0 0 0 3px var(--color-compose-missing-field-ring);
+}
+
+.compose-shake {
+    animation: compose-missing-field-shake 0.35s ease-in-out;
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+}
+
+@keyframes compose-missing-field-shake {
+    25% {
+        transform: translateX(-5px);
+    }
+
+    75% {
+        transform: translateX(5px);
+    }
+}
+
+.compose-field-hint {
+    margin: 4px 2px 0;
+    font-size: 12px;
+    line-height: 1.25;
+    color: var(--color-compose-missing-field-border);
+}
+
+.compose-send-button {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 74px;
+    height: calc(var(--base-line-height-unitless) * 1em + 16px);
+    margin: 0;
+    padding: 0;
+    /* Buttons do not inherit the font, and the height is in em. */
+    font: inherit;
+    color: var(--color-compose-send-button-icon-color);
+    background-color: var(--color-compose-send-button-background);
+    border: 0;
+    border-radius: 8px;
+    box-shadow: var(--box-shadow-compose-send-button);
+    cursor: pointer;
+    transition:
+        background-color 150ms ease-out,
+        transform 80ms;
+
+    &:hover {
+        background-color: var(
+            --color-compose-send-button-background-interactive
+        );
+    }
+
+    &:active {
+        transform: scale(0.96);
+    }
+
+    &:focus {
+        outline: 0;
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: var(--focus-ring-outline-offset);
+    }
+
+    @media (width < 849px) {
+        width: calc(var(--base-line-height-unitless) * 1em + 16px);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: background-color 150ms ease-out;
+
+        &:active {
+            transform: none;
+        }
+    }
+}
+
+.compose-send-icon {
+    width: 1.2143em; /* 17px at 14px/em */
+    height: 1.2143em;
+    fill: currentcolor;
+}

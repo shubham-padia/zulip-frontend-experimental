@@ -17,6 +17,7 @@ import {use_app} from "../state/app_context.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import type {AppActions, Channel} from "../state/types.ts";
 
+import "./compose_box.css";
 import {compose_drafts} from "./compose_drafts.ts";
 import {compose_recipient} from "./compose_recipient.ts";
 import type {ComposeField} from "./compose_validate.ts";
