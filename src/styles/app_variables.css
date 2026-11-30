@@ -238,12 +238,12 @@
     /* Compose. */
     --compose-recipient-box-min-height: 2em;
     --color-outline-input-focus: light-dark(
-        hsl(223deg 100% 55% / 75%),
-        hsl(223deg 100% 72% / 75%)
+        hsl(226deg 55% 55% / 75%),
+        hsl(226deg 68% 72% / 75%)
     );
     --color-box-shadow-input-focus: light-dark(
-        hsl(223deg 100% 59% / 18%),
-        hsl(223deg 100% 72% / 22%)
+        hsl(226deg 55% 59% / 18%),
+        hsl(226deg 68% 72% / 22%)
     );
     --color-compose-box-background: light-dark(
         hsl(228deg 45% 94%),
@@ -271,8 +271,11 @@
         hsl(228deg 30% 25% / 12%),
         hsl(228deg 40% 90% / 8%)
     );
-    --color-message-content-container-border-focus: var(
-        --color-outline-input-focus
+    /* The compose field takes a soft accent border on focus, with a
+       halo (--color-box-shadow-input-focus) rather than a hard one. */
+    --color-compose-message-content-border-focus: light-dark(
+        hsl(226deg 55% 55% / 40%),
+        hsl(226deg 68% 72% / 40%)
     );
     --color-compose-recipient-box-text-color: inherit;
     --color-compose-recipient-box-background-color: light-dark(
@@ -394,16 +397,16 @@
         hsl(0deg 0% 100% / 14%)
     );
     --color-message-reaction-border-reacted: light-dark(
-        hsl(223deg 100% 59% / 55%),
-        hsl(223deg 100% 72% / 60%)
+        hsl(226deg 55% 59% / 55%),
+        hsl(226deg 68% 72% / 60%)
     );
     --color-message-reaction-background: light-dark(
         hsl(222deg 47% 11% / 2.5%),
         hsl(0deg 0% 100% / 4%)
     );
     --color-message-reaction-background-reacted: light-dark(
-        hsl(223deg 100% 59% / 10%),
-        hsl(223deg 100% 72% / 16%)
+        hsl(226deg 55% 59% / 10%),
+        hsl(226deg 68% 72% / 16%)
     );
     --color-message-reaction-background-hover: light-dark(
         hsl(210deg 30% 96%),
@@ -414,8 +417,8 @@
         hsl(0deg 0% 100% / 75%)
     );
     --color-message-reaction-text-reacted: light-dark(
-        hsl(223deg 75% 45%),
-        hsl(223deg 100% 85%)
+        hsl(226deg 55% 45%),
+        hsl(226deg 68% 85%)
     );
     --font-weight-message-reaction: 600;
 
@@ -430,28 +433,28 @@
         hsl(0deg 0% 87% / 40%)
     );
     --color-text-other-mention: light-dark(
-        hsl(223deg 75% 47%),
+        hsl(226deg 55% 47%),
         hsl(0deg 0% 100% / 80%)
     );
     --color-text-self-direct-mention: light-dark(
-        hsl(223deg 75% 47%),
-        hsl(223deg 100% 85%)
+        hsl(226deg 55% 47%),
+        hsl(226deg 68% 85%)
     );
     --color-text-self-group-mention: light-dark(
         hsl(183deg 52% 26% / 100%),
         hsl(184deg 52% 63% / 100%)
     );
     --color-background-text-direct-mention: light-dark(
-        hsl(223deg 100% 59% / 10%),
-        hsl(223deg 100% 72% / 16%)
+        hsl(226deg 55% 59% / 10%),
+        hsl(226deg 68% 72% / 16%)
     );
     --color-background-text-self-direct-mention: light-dark(
-        hsl(223deg 100% 59% / 20%),
-        hsl(223deg 100% 72% / 28%)
+        hsl(226deg 55% 59% / 20%),
+        hsl(226deg 68% 72% / 28%)
     );
     --color-background-text-hover-direct-mention: light-dark(
-        hsl(223deg 100% 59% / 24%),
-        hsl(223deg 100% 72% / 34%)
+        hsl(226deg 55% 59% / 24%),
+        hsl(226deg 68% 72% / 34%)
     );
     --color-background-text-group-mention: light-dark(
         hsl(183deg 60% 45% / 18%),
