@@ -141,3 +141,25 @@ it("shows a /me message as a status after the sender's name", () => {
     expect(row.querySelector(".message-body")!.textContent).toBe("");
     app.dispose();
 });
+
+it("highlights rows that mention the current user", () => {
+    const direct = render_row(
+        make_channel_message({
+            id: 1,
+            is_mentioned: true,
+            content: '<p><span class="user-mention" data-user-id="11">@Iago</span></p>',
+        }),
+    );
+    expect(
+        direct.container
+            .querySelector(".message-row")!
+            .classList.contains("message-row-direct-mention"),
+    ).toBe(true);
+    direct.dispose();
+
+    const group = render_row(make_channel_message({id: 2, is_stream_wildcard_mentioned: true}));
+    const row = group.container.querySelector(".message-row")!;
+    expect(row.classList.contains("message-row-group-mention")).toBe(true);
+    expect(row.classList.contains("message-row-direct-mention")).toBe(false);
+    group.dispose();
+});

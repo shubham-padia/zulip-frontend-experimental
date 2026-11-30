@@ -13,6 +13,26 @@
         hsl(228deg 60% 50% / 4%),
         hsl(228deg 60% 85% / 4%)
     );
+    --color-background-direct-mention: light-dark(
+        hsl(240deg 52% 95%),
+        hsl(240deg 13% 16%)
+    );
+    --color-background-group-mention: light-dark(
+        hsl(180deg 40% 94%),
+        hsl(180deg 13% 14%)
+    );
+    --color-markdown-code-background-mentions: light-dark(
+        hsl(0deg 0% 0% / 7%),
+        var(--color-markdown-code-background)
+    );
+    --color-markdown-pre-background-mentions: light-dark(
+        hsl(0deg 0% 0% / 4%),
+        hsl(0deg 0% 100% / 5%)
+    );
+    --color-markdown-pre-border-mentions: light-dark(
+        transparent,
+        var(--color-markdown-pre-border)
+    );
 }
 
 .message-row {
@@ -36,6 +56,28 @@
     @media (hover: hover) {
         &:hover {
             background-color: var(--color-background-message-hover);
+        }
+    }
+
+    /* Messages that mention the current user, as Zulip's
+       .direct_mention and .group_mention; after the hover rule, so
+       the tint stays on hover. */
+    &.message-row-direct-mention {
+        background-color: var(--color-background-direct-mention);
+    }
+
+    &.message-row-group-mention {
+        background-color: var(--color-background-group-mention);
+    }
+
+    &:is(.message-row-direct-mention, .message-row-group-mention) {
+        .rendered-markdown pre {
+            background-color: var(--color-markdown-pre-background-mentions);
+            border-color: var(--color-markdown-pre-border-mentions);
+        }
+
+        .rendered-markdown code:not(pre > code) {
+            background-color: var(--color-markdown-code-background-mentions);
         }
     }
 
