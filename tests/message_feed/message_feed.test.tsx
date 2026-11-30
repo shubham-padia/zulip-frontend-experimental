@@ -4,6 +4,7 @@ import {afterEach, beforeEach, expect, it, vi} from "vitest";
 import {MessageFeed} from "../../src/message_feed/message_feed.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
 import {make_app_state, make_channel_message, make_direct_message} from "../fixtures/app_state.ts";
+import {set_visibility} from "../fixtures/fake_intersection.ts";
 import {install_fake_layout, report_resize} from "../fixtures/fake_layout.ts";
 import {make_feed_state, make_narrow_messages} from "../fixtures/feed_state.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -153,6 +154,7 @@ it("starts over when the narrow changes", async () => {
     expect(app.actions.calls).toContainEqual(["load_narrow", channel]);
     app.dispose();
 });
+
 it("stays at the bottom when the last rows grow, unless scrolled up", async () => {
     const app = render_with_app(() => <MessageFeed narrow={combined_feed} />, {
         // Alternating recipients, so that each message is a block,
@@ -182,6 +184,32 @@ it("stays at the bottom when the last rows grow, unless scrolled up", async () =
     report_resize(content, 1000);
     await settle();
     expect(scroll_to).not.toHaveBeenCalled();
+    app.dispose();
+    vi.restoreAllMocks();
+});
+
+it("marks unread messages on screen as read", async () => {
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    const narrow: Narrow = {kind: "channel", channel_id: 1};
+    const messages = [
+        make_channel_message({id: 1}),
+        make_channel_message({id: 2}),
+        make_channel_message({id: 3, is_local_echo: true}),
+    ];
+    const app = render_with_app(() => <MessageFeed narrow={narrow} />, {
+        state: {
+            ...make_feed_state(narrow, messages),
+            unread_message_ids: {1: true, 3: true},
+        },
+    });
+    await settle();
+    const rows = [...app.container.querySelectorAll(".message-row")];
+    expect(rows).toHaveLength(3);
+    set_visibility(rows.map((row) => [row, 1]));
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    expect(app.actions.calls.filter(([name]) => name === "mark_as_read")).toEqual([
+        ["mark_as_read", [1]],
+    ]);
     app.dispose();
     vi.restoreAllMocks();
 });

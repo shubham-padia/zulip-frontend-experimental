@@ -1,5 +1,5 @@
 import type {JSX} from "@solidjs/web";
-import {For, Show, createEffect, createMemo, createSignal, onSettled} from "solid-js";
+import {For, Show, createEffect, createMemo, createSignal, onCleanup, onSettled} from "solid-js";
 import {VList} from "virtua/solid";
 import type {VListHandle} from "virtua/solid";
 
@@ -7,11 +7,14 @@ import {$t} from "../i18n.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {narrow_key} from "../state/narrow_key.ts";
+import type {Message} from "../state/types.ts";
 
 import {empty_narrow_banner} from "./empty_narrow.ts";
 import {group_messages} from "./message_groups.ts";
 import type {RecipientBlock} from "./message_groups.ts";
 import {MessageRow} from "./message_row.tsx";
+import {create_read_tracker} from "./read_tracker.ts";
+import type {ReadTracker} from "./read_tracker.ts";
 import {RecipientHeader} from "./recipient_header.tsx";
 import "./message_feed.css";
 
@@ -51,7 +54,35 @@ function create_now(): () => Date {
     return now;
 }
 
-function BlockView(props: {block: RecipientBlock; narrow: Narrow; now: Date}): JSX.Element {
+function TrackedMessageRow(props: {
+    message: Message;
+    include_sender: boolean;
+    read_tracker: ReadTracker;
+}): JSX.Element {
+    let row: HTMLDivElement | undefined;
+    onSettled(() => {
+        if (row === undefined) {
+            return undefined;
+        }
+        return props.read_tracker.observe(row, props.message.id);
+    });
+    return (
+        <MessageRow
+            message={props.message}
+            include_sender={props.include_sender}
+            ref={(element) => {
+                row = element;
+            }}
+        />
+    );
+}
+
+function BlockView(props: {
+    block: RecipientBlock;
+    narrow: Narrow;
+    now: Date;
+    read_tracker: ReadTracker;
+}): JSX.Element {
     const {state} = use_app();
     return (
         <section
@@ -80,9 +111,10 @@ function BlockView(props: {block: RecipientBlock; narrow: Narrow; now: Date}): J
                             {(message_id, index) => (
                                 <Show when={state.messages[message_id]}>
                                     {(message) => (
-                                        <MessageRow
+                                        <TrackedMessageRow
                                             message={message()}
                                             include_sender={index() === 0}
+                                            read_tracker={props.read_tracker}
                                         />
                                     )}
                                 </Show>
@@ -135,6 +167,18 @@ function NarrowFeed(props: {narrow: Narrow}): JSX.Element {
 
     onSettled(() => {
         void load();
+    });
+
+    const read_tracker = create_read_tracker({
+        is_unread: (message_id) =>
+            state.unread_message_ids[message_id] === true &&
+            state.messages[message_id]?.is_local_echo === false,
+        async mark_as_read(message_ids) {
+            await actions.mark_as_read(message_ids);
+        },
+    });
+    onCleanup(() => {
+        read_tracker.dispose();
     });
 
     // Solid's compiler assigns this from the list's ref, while the
@@ -282,7 +326,12 @@ function NarrowFeed(props: {narrow: Narrow}): JSX.Element {
                     {(key) => (
                         <Show when={block_by_key().get(key)}>
                             {(block) => (
-                                <BlockView block={block()} narrow={props.narrow} now={now()} />
+                                <BlockView
+                                    block={block()}
+                                    narrow={props.narrow}
+                                    now={now()}
+                                    read_tracker={read_tracker}
+                                />
                             )}
                         </Show>
                     )}

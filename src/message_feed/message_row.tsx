@@ -25,6 +25,7 @@ export function MessageRow(props: {
     // Whether this message starts a sender run, and so shows the
     // sender's avatar, name and the time.
     include_sender: boolean;
+    ref?: (element: HTMLDivElement) => void;
 }): JSX.Element {
     const {state} = use_app();
     const sender = createMemo(() => state.users[props.message.sender_id]);
@@ -32,6 +33,7 @@ export function MessageRow(props: {
 
     return (
         <div
+            ref={props.ref}
             class={[
                 "message-row",
                 {

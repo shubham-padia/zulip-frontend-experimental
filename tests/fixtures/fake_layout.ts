@@ -3,6 +3,8 @@
 
 import {vi} from "vitest";
 
+import {install_fake_intersection_observer} from "./fake_intersection.ts";
+
 export const VIEWPORT_HEIGHT = 600;
 
 // The part of a ResizeObserverEntry that the virtualizer reads.
@@ -55,6 +57,7 @@ function fake_scroll_to(this: Element, options?: ScrollToOptions | number): void
 export function install_fake_layout(): void {
     resize_observers.clear();
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    install_fake_intersection_observer();
     // jsdom has no scrolling methods.
     Element.prototype.scrollTo = fake_scroll_to;
 }
