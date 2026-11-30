@@ -151,9 +151,9 @@ describe("recipient row", () => {
         const state = make_app_state();
         state.channels[9] = make_channel({stream_id: 9, name: "Denmark", invite_only: true});
         const {container} = mount({kind: "channel", channel_id: 9}, {state});
-        expect(container.querySelector(".compose-channel-icon")!.getAttribute("viewBox")).toBe(
-            "0 0 1024 960",
-        );
+        expect(
+            container.querySelector(".compose-channel-icon")!.classList.contains("zulip-icon-lock"),
+        ).toBe(true);
     });
 
     it("names a channel that is not in the state", () => {

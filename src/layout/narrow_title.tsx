@@ -4,7 +4,13 @@ import type {JSX} from "@solidjs/web";
 import {Match, Show, Switch, createMemo} from "solid-js";
 
 import {$t, intl} from "../i18n.ts";
-import {AllMessagesIcon, ChannelIcon, ChevronRightIcon, HashtagIcon, UserIcon} from "../icons.tsx";
+import {
+    AllMessagesIcon,
+    ChannelIcon,
+    ChevronRightIcon,
+    DirectMessageIcon,
+    HashtagIcon,
+} from "../icons.tsx";
 import {combined_feed_unread_count, get_unread_counts} from "../left_sidebar/unread_counts.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
@@ -192,7 +198,7 @@ export function NarrowTitle(props: {narrow: Narrow}): JSX.Element {
                     {(narrow) => (
                         <>
                             <span class="narrow-title-icon">
-                                <UserIcon class="app-icon" />
+                                <DirectMessageIcon class="app-icon" />
                             </span>
                             <h1 class="narrow-title-name">
                                 {direct_message_title(narrow().user_ids, state)}

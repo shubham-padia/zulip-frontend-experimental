@@ -7,36 +7,16 @@ Comment:
  sources and licenses are copied from zulip/zulip's docs/THIRDPARTY.
 
 Files: src/icons.tsx
+Copyright: 2013-2022 Cole Bemis, 2022-2025 Lucide Contributors
+License: ISC License
+Comment: The icons are Lucide's (https://lucide.dev): hash, lock,
+ globe, text, message-circle, chevron-down, chevron-right,
+ panel-left and send.
+
+Files: src/rendered_markdown/rendered_markdown.css
 Copyright: 2012-2015 Dropbox, Inc., 2015-2023 Kandra Labs, Inc., and contributors
 License: Apache-2.0
-Comment: The hashtag, lock, heading-triangle-right, panel-left and send
- icons are zulip/zulip's own, from its web/icons directory. The other
- icons in this file are listed below.
-
-Files: src/icons.tsx (all-messages)
-Copyright: 2013-2023 Cole Bemis (https://feathericons.com)
-License: Expat
-Comment: From zulip/zulip's web/icons/all-messages.svg. Icon has been
- modified by Vlad Koborov.
-
-Files: src/icons.tsx (chevron-right)
-Copyright: 2013-2023 Cole Bemis, Lucide Contributors 2025 (https://lucide.dev/icons/chevron-right)
-License: ISC License
-Comment: From zulip/zulip's web/icons/chevron-right.svg. Icon has been
- modified by Vlad Koborov.
-
-Files: src/icons.tsx (globe)
-Source: https://github.com/ionic-team/ionicons/blob/v5.5.2/src/svg/earth.svg, modified to increase the width of the globe outline.
-Copyright: 2015-present Ionic (http://ionic.io/)
-License: Expat
-Comment: From zulip/zulip's web/icons/globe.svg.
-
-Files: src/icons.tsx (user)
-Source: https://lucide.dev/icons/users
-Copyright: 2013-2022 Cole Bemis
-License: ISC License
-Comment: From zulip/zulip's web/icons/user.svg. Icon has been modified
- by Vlad Koborov.
+Comment: Adapted from zulip/zulip's web/styles/rendered_markdown.css.
 
 License: Apache-2.0
  Licensed under the Apache License, Version 2.0 (the "License");
@@ -50,25 +30,6 @@ License: Apache-2.0
  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  See the License for the specific language governing permissions and
  limitations under the License.
-
-License: Expat
- Permission is hereby granted, free of charge, to any person obtaining a copy
- of this software and associated documentation files (the "Software"), to deal
- in the Software without restriction, including without limitation the rights
- to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- copies of the Software, and to permit persons to whom the Software is
- furnished to do so, subject to the following conditions:
- .
- The above copyright notice and this permission notice shall be included in
- all copies or substantial portions of the Software.
- .
- THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
- THE SOFTWARE.
 
 License: ISC License
  Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022

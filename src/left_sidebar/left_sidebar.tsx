@@ -6,7 +6,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createEffect, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {AllMessagesIcon, ChannelIcon, HeadingTriangleRightIcon} from "../icons.tsx";
+import {AllMessagesIcon, ChannelIcon, ChevronDownIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
@@ -82,7 +82,7 @@ function SectionHeader(props: {
                     props.on_toggle();
                 }}
             >
-                <HeadingTriangleRightIcon class="left-sidebar-section-chevron" />
+                <ChevronDownIcon class="left-sidebar-section-chevron" />
                 <span class="left-sidebar-title">{props.title}</span>
             </button>
         </h2>
