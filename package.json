@@ -46,6 +46,8 @@
     "@solidjs/web": "2.0.4",
     "intl-messageformat": "12.2.1",
     "solid-js": "2.0.4",
+    "source-code-pro": "2.42.0",
+    "source-sans": "3.52.0",
     "virtua": "0.56.0",
     "zod": "4.6.7"
   }
