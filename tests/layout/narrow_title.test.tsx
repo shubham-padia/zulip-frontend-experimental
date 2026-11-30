@@ -62,6 +62,24 @@ describe("NarrowTitle", () => {
         expect(text(rendered.container, ".narrow-title-description")).toBe("Danish things");
     });
 
+    it("shows current names and colors in the description", () => {
+        const state = make_app_state();
+        state.channels[9]!.rendered_description =
+            '<p>Ask <span class="user-mention" data-user-id="8">@Hamlet</span> in <a class="stream" data-stream-id="10" href="#narrow/channel/10-Verona">#Verona</a></p>';
+        rendered = render_with_app(
+            () => <NarrowTitle narrow={{kind: "channel", channel_id: 9}} />,
+            state,
+        );
+        expect(text(rendered.container, ".narrow-title-description")).toBe(
+            "Ask @King Hamlet in #Verona",
+        );
+        expect(
+            rendered.container
+                .querySelector<HTMLElement>("a.stream")!
+                .style.getPropertyValue("--color-channel-link"),
+        ).toBe("#c2726a");
+    });
+
     it("names a channel in its color, without its Markdown description", () => {
         const {container, set_state} = render_title({kind: "channel", channel_id: 9});
         set_state((draft) => {
