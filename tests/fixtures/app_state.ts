@@ -69,6 +69,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             max_message_length: 10_000,
             max_topic_length: 60,
             realm_topics_policy: "allow_empty_topic",
+            realm_empty_topic_display_name: "general chat",
         },
         current_user_id: 11,
         users: {
