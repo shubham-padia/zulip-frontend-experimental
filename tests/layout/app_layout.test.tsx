@@ -80,10 +80,36 @@ describe("AppLayout", () => {
         const {container} = await render_at("");
         await go_to("#narrow/channel/10-Verona");
         expect(text(container, ".narrow-title-name")).toBe("Verona");
+        expect(document.title).toBe("#Verona - Zulip Dev - Zulip");
         expect(narrow_shown(container, ".stub-compose-box")).toEqual({
             kind: "channel",
             channel_id: 10,
         });
+    });
+
+    it("titles the tab by the narrow, until it goes away", async () => {
+        document.title = "Zulip";
+        const {dispose} = await render_at("#narrow/channel/9-Denmark/topic/lunch");
+        expect(document.title).toBe("#Denmark > lunch - Zulip Dev - Zulip");
+        await go_to("#inbox");
+        expect(document.title).toBe("Zulip Dev - Zulip");
+        dispose();
+        rendered = undefined;
+        expect(document.title).toBe("Zulip");
+    });
+
+    it("counts unread messages in the tab's title as they change", async () => {
+        const {set_state} = await render_at("#narrow/channel/10-Verona");
+        expect(document.title).toBe("#Verona - Zulip Dev - Zulip");
+        set_state((draft) => {
+            draft.unread_message_ids[1] = true;
+            draft.unread_channel_messages[1] = {stream_id: 9, topic: "lunch"};
+        });
+        expect(document.title).toBe("(1) #Verona - Zulip Dev - Zulip");
+        set_state((draft) => {
+            Reflect.deleteProperty(draft.unread_message_ids, 1);
+        });
+        expect(document.title).toBe("#Verona - Zulip Dev - Zulip");
     });
 
     it("says when a view is not available yet", async () => {
