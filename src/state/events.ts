@@ -390,6 +390,21 @@ function apply_realm(draft: AppState, event: EventOf<"realm">): void {
     }
 }
 
+function apply_user_settings(draft: AppState, event: EventOf<"user_settings">): void {
+    const value = z.boolean().safeParse(event.value);
+    if (!value.success) {
+        return;
+    }
+    switch (event.property) {
+        case "enter_sends":
+            draft.user_settings.enter_sends = value.data;
+            break;
+        case "twenty_four_hour_time":
+            draft.user_settings.twenty_four_hour_time = value.data;
+            break;
+    }
+}
+
 function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects): void {
     switch (event.type) {
         case "message":
@@ -418,6 +433,9 @@ function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects)
             return;
         case "realm":
             apply_realm(draft, event);
+            return;
+        case "user_settings":
+            apply_user_settings(draft, event);
             return;
         case "heartbeat":
             return;

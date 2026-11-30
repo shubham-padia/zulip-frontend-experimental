@@ -137,6 +137,15 @@ export type AppState = {
     // messages are not listed), from register's unread_msgs and live
     // events, so that unread counts don't need the messages loaded.
     unread_channel_messages: Record<number, {stream_id: number; topic: string}>;
+    // The current user's settings that the client uses.
+    user_settings: UserSettings;
+};
+
+export type UserSettings = {
+    // Whether Enter sends a message, rather than Ctrl+Enter.
+    enter_sends: boolean;
+    // Whether times show as 14:30 rather than 2:30 PM.
+    twenty_four_hour_time: boolean;
 };
 
 export type Account = {

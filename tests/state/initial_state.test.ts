@@ -65,6 +65,10 @@ describe("build_initial_state", () => {
         expect(state.users[8]?.avatar_url).toBeNull();
     });
 
+    it("takes the user settings the client uses", () => {
+        expect(build().user_settings).toEqual({enter_sends: false, twenty_four_hour_time: true});
+    });
+
     it("keeps subscribed channels", () => {
         const state = build();
         expect(state.channels[10]).toEqual({
