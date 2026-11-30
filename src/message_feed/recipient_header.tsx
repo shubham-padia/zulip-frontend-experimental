@@ -1,9 +1,10 @@
 import type {JSX} from "@solidjs/web";
 import {Match, Show, Switch, createMemo} from "solid-js";
 
-import {$t} from "../i18n.ts";
+import {$t, intl} from "../i18n.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash, sorted_other_user_ids} from "../narrow_url.ts";
+import {get_recipient_names, is_conversation_with_self} from "../people.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {ChannelMessage, DirectMessage, Message} from "../state/types.ts";
@@ -100,20 +101,16 @@ function DirectMessageHeader(
     props: Omit<HeaderProps, "message"> & {message: DirectMessage},
 ): JSX.Element {
     const {state} = use_app();
-    const other_user_ids = createMemo(() =>
-        props.message.recipient_ids.filter((user_id) => user_id !== state.current_user_id),
-    );
     const label = createMemo(() => {
-        if (other_user_ids().length === 0) {
+        if (is_conversation_with_self(props.message.recipient_ids, state)) {
             return $t({defaultMessage: "Messages with yourself"});
         }
-        const names = other_user_ids()
-            .map(
-                (user_id) =>
-                    state.users[user_id]?.full_name ?? $t({defaultMessage: "Unknown user"}),
-            )
-            .toSorted((a, b) => a.localeCompare(b));
-        return $t({defaultMessage: "You and {recipients}"}, {recipients: names.join(", ")});
+        // Zulip joins these names with commas, after "You and".
+        const names = intl.formatList(get_recipient_names(props.message.recipient_ids, state), {
+            style: "long",
+            type: "unit",
+        });
+        return $t({defaultMessage: "You and {recipients}"}, {recipients: names});
     });
     const url = createMemo(() =>
         narrow_to_hash(
