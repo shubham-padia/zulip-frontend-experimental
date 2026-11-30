@@ -10,6 +10,7 @@ import {MessageFeed} from "../message_feed/message_feed.tsx";
 import {create_narrow_route} from "../routing/narrow_route.ts";
 import {use_app} from "../state/app_context.ts";
 
+import {narrow_document_title} from "./narrow_title.tsx";
 import {Navbar} from "./navbar.tsx";
 
 // The logged-in app: the navbar on top, the left sidebar, and the
@@ -22,6 +23,16 @@ export function AppLayout(): JSX.Element {
         return current.kind === "narrow" ? current.narrow : undefined;
     });
     const left_sidebar_id = createUniqueId();
+    createEffect(
+        () => narrow_document_title(narrow(), state),
+        (title) => {
+            const previous_title = document.title;
+            document.title = title;
+            return () => {
+                document.title = previous_title;
+            };
+        },
+    );
 
     // On narrow screens the left sidebar is an overlay, closed until
     // the navbar button opens it.
