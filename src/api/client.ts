@@ -58,7 +58,9 @@ export function encode_params(params: Params): URLSearchParams {
     return search_params;
 }
 
-function authorization_header(account: Account): string {
+// HTTP Basic auth with the API key. Also accepted outside /api/v1/,
+// such as for files under /user_uploads/.
+export function authorization_header(account: Account): string {
     const credentials = new TextEncoder().encode(`${account.email}:${account.api_key}`);
     return `Basic ${btoa(String.fromCodePoint(...credentials))}`;
 }
