@@ -198,7 +198,7 @@
     & code {
         /* 11.55px at 14px/1em */
         font-size: 0.825em;
-        font-family: ui-monospace, Menlo, Consolas, monospace;
+        font-family: "Source Code Pro", monospace;
         unicode-bidi: embed;
         direction: ltr;
         white-space: pre-wrap;
@@ -213,7 +213,7 @@
     & pre {
         direction: ltr;
         font-size: 0.825em;
-        font-family: ui-monospace, Menlo, Consolas, monospace;
+        font-family: "Source Code Pro", monospace;
         line-height: 1.4;
         white-space: pre;
         overflow-x: auto;
