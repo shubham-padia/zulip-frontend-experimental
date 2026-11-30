@@ -1,0 +1,155 @@
+import {createSignal, flush} from "solid-js";
+import {afterEach, beforeEach, expect, it, vi} from "vitest";
+
+import {MessageFeed} from "../../src/message_feed/message_feed.tsx";
+import type {Narrow} from "../../src/narrow_url.ts";
+import {make_app_state, make_channel_message, make_direct_message} from "../fixtures/app_state.ts";
+import {install_fake_layout} from "../fixtures/fake_layout.ts";
+import {make_feed_state, make_narrow_messages} from "../fixtures/feed_state.ts";
+import {render_with_app} from "../fixtures/render_with_app.tsx";
+
+beforeEach(() => {
+    install_fake_layout();
+});
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+    document.body.replaceChildren();
+});
+
+const combined_feed: Narrow = {kind: "combined_feed"};
+
+async function settle(): Promise<void> {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    flush();
+}
+
+it("loads the narrow when shown", async () => {
+    const app = render_with_app(() => <MessageFeed narrow={combined_feed} />);
+    await settle();
+    expect(app.actions.calls).toContainEqual(["load_narrow", combined_feed]);
+    expect(app.container.querySelector(".message-feed-status")!.textContent).toBe(
+        "Loading messages…",
+    );
+    app.dispose();
+});
+
+it("shows recipient blocks of messages", async () => {
+    const app = render_with_app(() => <MessageFeed narrow={combined_feed} />, {
+        state: make_feed_state(combined_feed, [
+            make_channel_message({id: 1, content: "<p>one</p>"}),
+            make_channel_message({id: 2, content: "<p>two</p>"}),
+            make_direct_message({id: 3, content: "<p>three</p>"}),
+        ]),
+    });
+    await settle();
+    const blocks = app.container.querySelectorAll(".recipient-block");
+    expect(blocks).toHaveLength(2);
+    expect(blocks[0]!.querySelector(".recipient-header-topic")!.textContent).toBe("lunch");
+    expect(
+        [...blocks[0]!.querySelectorAll(".message-row")].map((row) => [
+            row.textContent.includes("King Hamlet"),
+            row.querySelector(".message-body")!.textContent,
+        ]),
+    ).toEqual([
+        [true, "one"],
+        [false, "two"],
+    ]);
+    expect(blocks[1]!.classList.contains("recipient-block-dm")).toBe(true);
+    app.dispose();
+});
+
+it("shows Zulip's message for an empty narrow", async () => {
+    const app = render_with_app(() => <MessageFeed narrow={{kind: "dm", user_ids: [11]}} />, {
+        state: make_feed_state({kind: "dm", user_ids: [11]}, []),
+    });
+    await settle();
+    expect(app.container.querySelector(".message-feed-empty")!.textContent).toBe(
+        "You haven't sent yourself any notes yet!Use this space for personal notes, or to test out Zulip features.",
+    );
+    app.dispose();
+});
+
+it("offers to retry when loading fails", async () => {
+    let fail = true;
+    const app = render_with_app(() => <MessageFeed narrow={combined_feed} />, {
+        actions: {
+            async load_narrow() {
+                await Promise.resolve();
+                if (fail) {
+                    throw new Error("network");
+                }
+            },
+        },
+    });
+    await settle();
+    const retry = app.container.querySelector<HTMLButtonElement>(".message-feed-retry")!;
+    expect(app.container.querySelector("[role=alert]")!.textContent).toContain(
+        "Messages could not be loaded.",
+    );
+    fail = false;
+    retry.click();
+    await settle();
+    expect(app.container.querySelector(".message-feed-retry")).toBeNull();
+    app.dispose();
+});
+
+it("shows messages that arrive, and adds rows without replacing those shown", async () => {
+    const app = render_with_app(() => <MessageFeed narrow={combined_feed} />, {
+        state: make_feed_state(combined_feed, [make_channel_message({id: 1})]),
+    });
+    await settle();
+    const first_row = app.container.querySelector(".message-row");
+    app.update((state) => {
+        state.messages[2] = make_channel_message({id: 2, content: "<p>new</p>"});
+        state.narrows["combined_feed"]!.message_ids.push(2);
+    });
+    await settle();
+    const rows = app.container.querySelectorAll(".message-row");
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toBe(first_row);
+    expect(rows[1]!.textContent).toContain("new");
+    app.dispose();
+});
+
+it("loads older messages while the top of a short feed is in view", async () => {
+    const app = render_with_app(() => <MessageFeed narrow={combined_feed} />, {
+        state: make_feed_state(combined_feed, [make_channel_message({id: 5})], {
+            fields: {found_oldest: false},
+        }),
+    });
+    await settle();
+    expect(app.actions.calls).toContainEqual(["load_older", combined_feed]);
+    app.dispose();
+});
+
+it("does not load older messages when it has the oldest", async () => {
+    const app = render_with_app(() => <MessageFeed narrow={combined_feed} />, {
+        state: make_feed_state(combined_feed, [make_channel_message({id: 5})]),
+    });
+    await settle();
+    expect(app.actions.calls.filter(([name]) => name === "load_older")).toEqual([]);
+    app.dispose();
+});
+
+it("starts over when the narrow changes", async () => {
+    const channel: Narrow = {kind: "channel", channel_id: 9};
+    const [narrow, set_narrow] = createSignal<Narrow>(combined_feed);
+    const app = render_with_app(() => <MessageFeed narrow={narrow()} />, {
+        state: make_app_state({
+            narrows: {combined_feed: make_narrow_messages(), "channel:9": make_narrow_messages()},
+        }),
+    });
+    await settle();
+    const feed = app.container.querySelector(".message-feed");
+    expect(feed!.getAttribute("data-narrow-kind")).toBe("combined_feed");
+
+    set_narrow(channel);
+    await settle();
+    expect(app.container.querySelector(".message-feed")).not.toBe(feed);
+    expect(app.container.querySelector(".message-feed")!.getAttribute("data-narrow-kind")).toBe(
+        "channel",
+    );
+    expect(app.actions.calls).toContainEqual(["load_narrow", channel]);
+    app.dispose();
+});
