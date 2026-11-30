@@ -6,6 +6,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createEffect, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {$t} from "../i18n.ts";
+import {AllMessagesIcon, ChannelIcon, HeadingTriangleRightIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
@@ -13,7 +14,6 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Channel} from "../state/types.ts";
 
 import {sort_channel_sections} from "./channel_sort.ts";
-import {AllMessagesIcon, GlobeIcon, HashtagIcon, HeadingTriangleIcon, LockIcon} from "./icons.tsx";
 import "./left_sidebar.css";
 import {get_topic_list} from "./topic_list_data.ts";
 import type {TopicListItem} from "./topic_list_data.ts";
@@ -82,28 +82,10 @@ function SectionHeader(props: {
                     props.on_toggle();
                 }}
             >
-                <HeadingTriangleIcon class="left-sidebar-section-chevron" />
+                <HeadingTriangleRightIcon class="left-sidebar-section-chevron" />
                 <span class="left-sidebar-title">{props.title}</span>
             </button>
         </h2>
-    );
-}
-
-function ChannelIcon(props: {channel: Channel}): JSX.Element {
-    return (
-        <Show
-            when={props.channel.invite_only}
-            fallback={
-                <Show
-                    when={props.channel.is_web_public}
-                    fallback={<HashtagIcon class="channel-icon channel-icon-public" />}
-                >
-                    <GlobeIcon class="channel-icon channel-icon-web-public" />
-                </Show>
-            }
-        >
-            <LockIcon class="channel-icon channel-icon-private" />
-        </Show>
     );
 }
 
@@ -243,7 +225,7 @@ export function LeftSidebar(props: {narrow: Narrow | undefined}): JSX.Element {
                                         is_channel_view(channel.stream_id) ? "page" : undefined
                                     }
                                 >
-                                    <ChannelIcon channel={channel} />
+                                    <ChannelIcon class="channel-icon" channel={channel} />
                                     <span class="row-name">{channel.name}</span>
                                     <UnreadCount
                                         count={channel_unread_count(counts(), channel.stream_id)}
