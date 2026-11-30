@@ -12,6 +12,83 @@ with no server, database or API changes.
 Early planning. The UI framework, build tooling and visual design
 have not been chosen yet. There is no application code.
 
+## Local Zulip server
+
+Development and all tests run against a local Zulip development
+server: an unmodified checkout of
+[zulip/zulip](https://github.com/zulip/zulip), run with Vagrant and
+the Docker provider, as in Zulip's
+[recommended development setup](https://zulip.readthedocs.io/en/latest/development/setup-recommended.html).
+
+One-time setup:
+
+1. Install [Docker Desktop](https://docs.docker.com/desktop/) and
+   [Vagrant](https://developer.hashicorp.com/vagrant/install), and
+   start Docker Desktop.
+2. Clone Zulip next to this repository:
+
+   ```console
+   $ git clone https://github.com/zulip/zulip.git ../zulip-server
+   ```
+
+   To use a checkout somewhere else, set `ZULIP_SERVER_DIR` to its
+   path.
+
+Then start and stop the server with:
+
+```console
+$ tools/dev-server start
+$ tools/dev-server status
+$ tools/dev-server stop
+```
+
+The first `start` builds the container and provisions it, which takes
+20 to 40 minutes. Later starts take about a minute. The server listens
+on <http://localhost:9991>, and you can log in as any test user at
+<http://localhost:9991/devlogin/>. `stop` halts the container and
+keeps its database.
+
+After you pull new changes into the Zulip checkout, run
+`vagrant ssh -c 'cd <checkout> && ./tools/provision'` from the
+checkout, where `<checkout>` is the checkout's absolute path,
+before starting the server again.
+
+Only one Zulip development container can use port 9991 at a time, so
+stop any other Zulip development environment first.
+
+### Troubleshooting Vagrant 2.4.1 on macOS
+
+Two bugs in Vagrant 2.4.1 can stop the first `start`:
+
+- The Docker image build fails because Vagrant cannot parse
+  BuildKit's output. Run `DOCKER_BUILDKIT=0 tools/dev-server start`.
+- Vagrant reports that port 9991 (or 9994) is already in use when
+  it is not, because its port check misreads closed ports. Vagrant
+  only runs this check when it creates the container. Save this
+  wrapper outside the checkout, for example as
+  `~/vagrant-port-check-fix.rb`:
+
+  ```ruby
+  require "socket"
+  require "vagrant/util/is_port_open"
+
+  module LocalPortCheckFix
+    def is_port_open?(host, port)
+      Socket.tcp(host, port).close
+      true
+    rescue SystemCallError
+      false
+    end
+  end
+
+  Vagrant::Util::IsPortOpen.singleton_class.prepend(LocalPortCheckFix)
+  load File.join(Dir.pwd, "Vagrantfile")
+  ```
+
+  Then run
+  `VAGRANT_VAGRANTFILE=~/vagrant-port-check-fix.rb tools/dev-server start`
+  once. Later starts don't need it.
+
 ## Contributing
 
 We follow Zulip's own engineering standards. Before contributing,
