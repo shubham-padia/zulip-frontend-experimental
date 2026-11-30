@@ -98,6 +98,20 @@ describe("AppLayout", () => {
         expect(document.title).toBe("Zulip");
     });
 
+    it("counts unread messages in the tab's title as they change", async () => {
+        const {set_state} = await render_at("#narrow/channel/10-Verona");
+        expect(document.title).toBe("#Verona - Zulip Dev - Zulip");
+        set_state((draft) => {
+            draft.unread_message_ids[1] = true;
+            draft.unread_channel_messages[1] = {stream_id: 9, topic: "lunch"};
+        });
+        expect(document.title).toBe("(1) #Verona - Zulip Dev - Zulip");
+        set_state((draft) => {
+            Reflect.deleteProperty(draft.unread_message_ids, 1);
+        });
+        expect(document.title).toBe("#Verona - Zulip Dev - Zulip");
+    });
+
     it("says when a view is not available yet", async () => {
         const {container} = await render_at("#inbox");
         expect(text(container, ".unsupported-view-message")).toBe(

@@ -2,7 +2,7 @@ import {afterEach, describe, expect, it} from "vitest";
 
 import {NarrowTitle, narrow_document_title} from "../../src/layout/narrow_title.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
-import {make_app_state} from "../fixtures/app_state.ts";
+import {make_app_state, make_channel} from "../fixtures/app_state.ts";
 import {type RenderedApp, render_with_app} from "../fixtures/render_app.tsx";
 
 let rendered: RenderedApp | undefined;
@@ -153,5 +153,26 @@ describe("narrow_document_title", () => {
         [undefined, "Zulip Dev - Zulip"],
     ])("titles %j as in the web app", (narrow, title) => {
         expect(narrow_document_title(narrow, state)).toBe(title);
+    });
+
+    it("starts with the combined feed's unread count", () => {
+        const unread = make_app_state({
+            channels: {
+                ...state.channels,
+                10: make_channel({stream_id: 10, name: "Verona", is_muted: true}),
+            },
+            // Two in Denmark, one in muted Verona and one direct
+            // message.
+            unread_message_ids: {1: true, 2: true, 3: true, 4: true},
+            unread_channel_messages: {
+                1: {stream_id: 9, topic: "lunch"},
+                2: {stream_id: 9, topic: "dinner"},
+                3: {stream_id: 10, topic: "castle"},
+            },
+        });
+        expect(narrow_document_title({kind: "channel", channel_id: 10}, unread)).toBe(
+            "(3) #Verona - Zulip Dev - Zulip",
+        );
+        expect(narrow_document_title(undefined, unread)).toBe("(3) Zulip Dev - Zulip");
     });
 });
