@@ -342,6 +342,9 @@
     );
 
     /* Message feed. */
+    /* The inset of the recipient blocks, and of the compose box
+       below them, from the sides of the message sheet. */
+    --message-sheet-padding-inline: 10px;
     --color-text-empty-list-message: light-dark(
         hsl(0deg 0% 38%),
         hsl(0deg 0% 67%)
