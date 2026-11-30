@@ -41,12 +41,10 @@
 
     /* Corner radii. The restyle writes these as literal values; they
        are named here so components share them. */
-    --border-radius-message: 10px;
     --border-radius-sheet: 12px;
     --border-radius-popover-menu: 12px;
     --border-radius-popover-menu-item: 7px;
     --border-radius-button: 8px;
-    --border-radius-pill: 99px;
 
     /* Motion used for elements that appear in place. */
     --duration-reveal: 180ms;
@@ -88,14 +86,6 @@
         hsl(250deg 50% 98.5%),
         hsl(250deg 10% 15.5%)
     );
-    --color-selected-message-outline: light-dark(
-        hsl(226deg 55% 52% / 12%),
-        hsl(226deg 70% 74% / 16%)
-    );
-    --color-background-selected-message: light-dark(
-        hsl(226deg 55% 52% / 5%),
-        hsl(226deg 70% 74% / 6%)
-    );
 
     /* Text. */
     --color-text-default: light-dark(hsl(217deg 33% 17%), hsl(220deg 20% 88%));
@@ -121,10 +111,6 @@
     --color-text-sidebar-heading: light-dark(
         hsl(226deg 16% 47%),
         hsl(226deg 18% 62%)
-    );
-    --color-text-sidebar-action-heading: light-dark(
-        hsl(223deg 70% 48%),
-        hsl(226deg 68% 74%)
     );
     --color-text-danger-banner: light-dark(
         hsl(359deg 94% 35%),
@@ -185,13 +171,6 @@
         hsl(222deg 16% 38%),
         hsl(222deg 14% 76%)
     );
-    --color-text-unread-mention-card: light-dark(
-        hsl(226deg 50% 44%),
-        hsl(226deg 70% 80%)
-    );
-    --color-unread-counter-sidebar-prominent: var(
-        --color-text-unread-mention-card
-    );
     --color-unread-counter-sidebar-normal: var(--color-text-unread-count-card);
     --color-unread-counter-sidebar-quiet: light-dark(
         hsl(226deg 12% 52%),
@@ -201,15 +180,7 @@
         hsl(226deg 55% 56%),
         hsl(223deg 70% 52%)
     );
-    --color-background-unread-counter-normal: light-dark(
-        hsl(226deg 55% 59% / 12%),
-        hsl(226deg 68% 72% / 18%)
-    );
     --color-unread-counter-prominent: hsl(0deg 0% 100%);
-    --color-unread-counter-normal: light-dark(
-        hsl(226deg 55% 42%),
-        hsl(226deg 68% 84%)
-    );
 
     /* Popover menus. */
     /* Translucent menu background, blurred over the content beneath
