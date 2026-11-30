@@ -1,0 +1,496 @@
+/* Adapted from the Frosted restyle of zulip/zulip's
+   web/styles/rendered_markdown.css (Apache-2.0). Variables are
+   named as in its app_variables.css, until they move to
+   src/styles/app_variables.css. */
+:root {
+    color-scheme: light dark;
+
+    --media-preview-max-height: 10em;
+    --markdown-interelement-space-px: 5px;
+    --markdown-interelement-doubled-space-px: calc(
+        var(--markdown-interelement-space-px) * 2
+    );
+    --color-text-message-default: light-dark(
+        hsl(222deg 47% 11%),
+        hsl(220deg 20% 88%)
+    );
+    --color-text-message-blockquote-border: light-dark(
+        hsl(0deg 0% 15% / 25%),
+        hsl(0deg 0% 87% / 40%)
+    );
+    --color-text-other-mention: light-dark(
+        hsl(223deg 75% 47%),
+        hsl(0deg 0% 100% / 80%)
+    );
+    --color-text-self-direct-mention: light-dark(
+        hsl(223deg 75% 47%),
+        hsl(223deg 100% 85%)
+    );
+    --color-text-self-group-mention: light-dark(
+        hsl(183deg 52% 26%),
+        hsl(184deg 52% 63%)
+    );
+    --color-background-text-direct-mention: light-dark(
+        hsl(223deg 100% 59% / 10%),
+        hsl(223deg 100% 72% / 16%)
+    );
+    --color-background-text-self-direct-mention: light-dark(
+        hsl(223deg 100% 59% / 20%),
+        hsl(223deg 100% 72% / 28%)
+    );
+    --color-background-text-hover-direct-mention: light-dark(
+        hsl(223deg 100% 59% / 24%),
+        hsl(223deg 100% 72% / 34%)
+    );
+    --color-background-text-group-mention: light-dark(
+        hsl(183deg 60% 45% / 18%),
+        hsl(183deg 52% 40% / 20%)
+    );
+    --color-markdown-link: light-dark(
+        hsl(200deg 100% 36%),
+        hsl(200deg 100% 50%)
+    );
+    --color-markdown-link-decoration: color-mix(
+        in oklch,
+        var(--color-markdown-link) 30%,
+        transparent
+    );
+    --color-markdown-link-hover: light-dark(
+        hsl(200deg 100% 25%),
+        hsl(200deg 100% 60%)
+    );
+    --color-markdown-code-text: light-dark(
+        hsl(0deg 0% 0%),
+        hsl(0deg 0% 100% / 85%)
+    );
+    --color-markdown-code-background: light-dark(
+        hsl(222deg 47% 11% / 4.5%),
+        hsl(0deg 0% 100% / 7%)
+    );
+    --color-markdown-code-border: light-dark(
+        hsl(222deg 47% 11% / 8%),
+        hsl(0deg 0% 100% / 9%)
+    );
+    --color-markdown-pre-border: light-dark(
+        hsl(222deg 47% 11% / 8%),
+        hsl(0deg 0% 100% / 8%)
+    );
+    --color-markdown-pre-background: light-dark(
+        hsl(232deg 45% 97.5%),
+        hsl(232deg 14% 10%)
+    );
+    --color-background-rendered-markdown-thead: light-dark(
+        hsl(0deg 0% 93%),
+        hsl(0deg 0% 0% / 50%)
+    );
+    --color-border-rendered-markdown-table: light-dark(
+        hsl(0deg 0% 80%),
+        hsl(0deg 0% 33%)
+    );
+    --color-background-rendered-markdown-time: light-dark(
+        hsl(0deg 0% 93%),
+        hsl(0deg 0% 0% / 20%)
+    );
+    --color-box-shadow-rendered-markdown-time: light-dark(
+        hsl(0deg 0% 80%),
+        hsl(0deg 0% 0% / 40%)
+    );
+    --color-background-image-thumbnail: light-dark(
+        hsl(0deg 0% 0% / 3%),
+        hsl(0deg 0% 100% / 3%)
+    );
+    --color-background-image-thumbnail-hover: light-dark(
+        hsl(0deg 0% 0% / 30%),
+        hsl(0deg 0% 100% / 35%)
+    );
+    --color-border-spoiler: hsl(0deg 0% 50%);
+    --color-outline-focus: light-dark(hsl(226deg 55% 59%), hsl(226deg 68% 72%));
+}
+
+.rendered-markdown {
+    color: var(--color-text-message-default);
+    overflow-wrap: break-word;
+
+    & p {
+        margin: 0 0 var(--markdown-interelement-space-px);
+    }
+
+    & p + p {
+        margin-top: var(--markdown-interelement-doubled-space-px);
+    }
+
+    & > :last-child {
+        margin-bottom: 0;
+    }
+
+    & ul,
+    & ol {
+        margin: 0 0 var(--markdown-interelement-space-px);
+        padding-inline-start: 2.1ch;
+    }
+
+    & ul {
+        list-style-type: "•";
+
+        & > li {
+            padding-inline-start: 0.7em;
+        }
+    }
+
+    & hr {
+        border: 0;
+        border-top: 1px solid var(--color-border-rendered-markdown-table);
+        margin: var(--markdown-interelement-doubled-space-px) 0;
+    }
+
+    & h1,
+    & h2,
+    & h3,
+    & h4,
+    & h5,
+    & h6 {
+        font-weight: 600;
+        line-height: 1.4;
+        margin: 15px 0 var(--markdown-interelement-space-px);
+
+        &:first-child {
+            margin-top: 0;
+        }
+    }
+
+    & h1 {
+        font-size: 1.4em;
+    }
+
+    & h2 {
+        font-size: 1.3em;
+    }
+
+    & h3 {
+        font-size: 1.2em;
+    }
+
+    & h4 {
+        font-size: 1.1em;
+    }
+
+    & h5 {
+        font-size: 1.05em;
+    }
+
+    & h6 {
+        font-size: 1em;
+    }
+
+    & blockquote {
+        margin: 0 0 var(--markdown-interelement-space-px);
+        margin-inline-start: 0.2188em;
+        padding: 0;
+        padding-inline-start: 0.775em;
+        border-inline-start: 4px solid
+            var(--color-text-message-blockquote-border);
+    }
+
+    & table {
+        display: block;
+        max-width: fit-content;
+        overflow-x: auto;
+        margin: 0 5px var(--markdown-interelement-space-px);
+        border-collapse: collapse;
+    }
+
+    & thead {
+        background-color: var(--color-background-rendered-markdown-thead);
+    }
+
+    & th,
+    & td {
+        border: 1px solid var(--color-border-rendered-markdown-table);
+        padding: 4px;
+        text-align: left;
+        vertical-align: top;
+    }
+
+    /* Mentions; Frosted item 9. */
+    .user-group-mention,
+    .user-mention,
+    .topic-mention {
+        padding: 0 3px;
+        border-radius: 5px;
+        white-space: nowrap;
+        font-size: 0.95em;
+    }
+
+    .user-mention {
+        color: var(--color-text-other-mention);
+        background-color: var(--color-background-text-direct-mention);
+        font-weight: 600;
+
+        &.user-mention-me {
+            color: var(--color-text-self-direct-mention);
+            background-color: var(--color-background-text-self-direct-mention);
+        }
+
+        &:hover {
+            background-color: var(--color-background-text-hover-direct-mention);
+        }
+    }
+
+    .user-mention[data-user-id="*"],
+    .user-group-mention,
+    .topic-mention {
+        color: var(--color-text-other-mention);
+        background-color: var(--color-background-text-group-mention);
+
+        &.user-mention-me {
+            color: var(--color-text-self-group-mention);
+            font-weight: 600;
+        }
+    }
+
+    & a {
+        color: var(--color-markdown-link);
+        text-decoration: underline;
+        text-decoration-color: var(--color-markdown-link-decoration);
+        text-decoration-thickness: 1px;
+        /* 3px at 14px/1em */
+        text-underline-offset: 0.2143em;
+
+        &:hover {
+            color: var(--color-markdown-link-hover);
+        }
+    }
+
+    /* Channel links in their channel's color; Frosted item 9. */
+    & a.stream {
+        color: color-mix(
+            in oklab,
+            var(--color-channel-link, var(--color-markdown-link)) 55%,
+            var(--color-text-message-default)
+        );
+        font-weight: 600;
+        text-decoration: none;
+        border-bottom: 1px solid
+            color-mix(
+                in srgb,
+                var(--color-channel-link, var(--color-markdown-link)) 40%,
+                transparent
+            );
+
+        &:hover {
+            border-bottom-color: currentcolor;
+        }
+    }
+
+    & a.media-anchor-element {
+        text-decoration: none;
+    }
+
+    & time {
+        background: var(--color-background-rendered-markdown-time);
+        border-radius: 3px;
+        box-shadow: 0 0 0 1px var(--color-box-shadow-rendered-markdown-time);
+        white-space: nowrap;
+        margin: 0 2px;
+        font-size: 0.95em;
+
+        .timestamp-content-wrapper {
+            font-size: 1.0526em;
+            padding: 0 0.2em;
+        }
+    }
+
+    /* Code; Frosted item 11. */
+    & code {
+        /* 11.55px at 14px/1em */
+        font-size: 0.825em;
+        font-family: "Source Code Pro", monospace;
+        unicode-bidi: embed;
+        direction: ltr;
+        white-space: pre-wrap;
+        /* 1px at 14px/1em */
+        padding: 0.0714em 0.35em;
+        color: var(--color-markdown-code-text);
+        background-color: var(--color-markdown-code-background);
+        border: 1px solid var(--color-markdown-code-border);
+        border-radius: 5px;
+    }
+
+    & pre {
+        direction: ltr;
+        font-size: 0.825em;
+        font-family: "Source Code Pro", monospace;
+        line-height: 1.4;
+        white-space: pre;
+        overflow-x: auto;
+        margin: 0 0 var(--markdown-interelement-space-px);
+        padding: 8px 12px 6px;
+        border-radius: 9px;
+        color: var(--color-markdown-code-text);
+        background-color: var(--color-markdown-pre-background);
+        border: 1px solid var(--color-markdown-pre-border);
+
+        & code {
+            font-size: inherit;
+            padding: 0;
+            white-space: inherit;
+            background-color: unset;
+            border: 0;
+        }
+    }
+
+    .message-media-preview-image,
+    .message-media-preview-video {
+        display: inline-block;
+        margin: 3px 0;
+        border: 3px solid transparent;
+        border-radius: 4px;
+        background: var(--color-background-image-thumbnail);
+        transition: background 0.3s ease;
+
+        &:hover {
+            background: var(--color-background-image-thumbnail-hover);
+        }
+
+        & .media-anchor-element {
+            display: block;
+        }
+
+        & img,
+        & video {
+            display: block;
+            object-fit: scale-down;
+            min-width: 4em;
+            min-height: 4em;
+            max-height: var(--media-preview-max-height);
+            max-width: 100%;
+            width: auto;
+            height: auto;
+        }
+    }
+
+    /* As Zulip: video previews have a landscape box, since their
+       dimensions are not known ahead. */
+    .message-media-preview-video video {
+        height: var(--media-preview-max-height);
+        width: calc(var(--media-preview-max-height) * 1.5);
+    }
+
+    .message-media-preview-video.video-format-unsupported {
+        display: none;
+    }
+
+    /* A play button over videos and still animated images, as in
+       Zulip. */
+    .message-media-preview-video,
+    .message-media-animated-still {
+        position: relative;
+
+        &::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            margin: auto;
+            width: 2.2857em; /* 32px at 14px/1em */
+            height: 2.2857em;
+            border-radius: 50%;
+            background:
+                conic-gradient(
+                        from 240deg at 80% 50%,
+                        hsl(0deg 0% 100%) 0deg 60deg,
+                        transparent 60deg
+                    )
+                    center / 45% 45% no-repeat,
+                hsl(0deg 0% 0% / 55%);
+            pointer-events: none;
+            transform: scale(0.8);
+            transition: transform 0.2s;
+        }
+
+        &:hover::after {
+            transform: scale(1);
+        }
+    }
+
+    .message-media-animated-still.animated-preview-hover::after {
+        display: none;
+    }
+
+    & .upload-media-loading,
+    & .upload-media-failed {
+        background: var(--color-background-image-thumbnail);
+    }
+
+    /* Unicode emoji are shown as text, at the size of Zulip's
+       emoji images. */
+    & span.emoji {
+        font-size: 1.25em;
+        line-height: 1;
+    }
+
+    & img.emoji {
+        height: 1.4em;
+        width: 1.4em;
+        vertical-align: -0.3em;
+    }
+
+    .spoiler-block {
+        border: 1px solid var(--color-border-spoiler);
+        padding: 2px 8px 2px 10px;
+        border-radius: 10px;
+        margin: 0 0 var(--markdown-interelement-doubled-space-px);
+
+        .spoiler-header {
+            display: flex;
+            align-items: center;
+            padding: 8px 5px;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 6px;
+
+            &:focus-visible {
+                outline: 2px solid var(--color-outline-focus);
+                outline-offset: 1px;
+            }
+
+            .spoiler-header-text {
+                margin-bottom: 0;
+                flex: 1 1 auto;
+            }
+        }
+
+        .spoiler-content {
+            display: none;
+            padding: 5px;
+            border-top: 1px solid var(--color-border-spoiler);
+
+            &.spoiler-content-open {
+                display: block;
+            }
+        }
+
+        .spoiler-arrow {
+            display: block;
+            width: 0.5em;
+            height: 0.5em;
+            border-right: 2px solid currentcolor;
+            border-bottom: 2px solid currentcolor;
+            transform: rotate(45deg);
+            transition: transform 0.2s ease;
+        }
+
+        .spoiler-header[aria-expanded="true"] .spoiler-arrow {
+            transform: rotate(225deg);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .message-media-preview-image,
+        .message-media-preview-video,
+        .message-media-preview-video::after,
+        .message-media-animated-still::after,
+        .spoiler-block .spoiler-arrow {
+            transition: none;
+        }
+    }
+}
