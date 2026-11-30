@@ -135,7 +135,7 @@
         box-shadow 150ms ease-out;
 
     &:has(.compose-textarea:focus) {
-        border-color: var(--color-message-content-container-border-focus);
+        border-color: var(--color-compose-message-content-border-focus);
         box-shadow: 0 0 0 3px var(--color-box-shadow-input-focus);
     }
 }
