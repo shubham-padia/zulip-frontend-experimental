@@ -21,7 +21,13 @@ import "./compose_box.css";
 import {compose_drafts} from "./compose_drafts.ts";
 import {compose_recipient} from "./compose_recipient.ts";
 import type {ComposeField} from "./compose_validate.ts";
-import {content_to_send, topic_to_send, validate_compose} from "./compose_validate.ts";
+import {
+    can_use_empty_topic,
+    content_to_send,
+    is_empty_topic_only_channel,
+    topic_to_send,
+    validate_compose,
+} from "./compose_validate.ts";
 
 type ComposeBoxError = {
     // The narrow the error belongs to, so it is shown only there.
@@ -63,6 +69,22 @@ function ChevronIcon(): JSX.Element {
     );
 }
 
+// As Zulip's composebox_typeahead.should_enter_send, for an Enter
+// key press. With the enter_sends setting, Enter without a modifier
+// sends. Without it, which is Zulip's default, Enter adds a newline
+// and Ctrl, Cmd or Alt+Enter sends; Shift+Enter still adds a
+// newline, as people used to other chat apps expect.
+export function should_enter_send(
+    event: Pick<KeyboardEvent, "shiftKey" | "ctrlKey" | "metaKey" | "altKey">,
+    enter_sends: boolean,
+): boolean {
+    const has_non_shift_modifier_key = event.ctrlKey || event.metaKey || event.altKey;
+    if (enter_sends) {
+        return !event.shiftKey && !has_non_shift_modifier_key;
+    }
+    return has_non_shift_modifier_key;
+}
+
 export function ComposeBox(props: {narrow: Narrow}): JSX.Element {
     const {state, actions} = use_app();
     const drafts = compose_drafts(state);
@@ -75,13 +97,19 @@ export function ComposeBox(props: {narrow: Narrow}): JSX.Element {
     const key = createMemo(() => narrow_key(props.narrow));
     const recipient = createMemo(() => compose_recipient(props.narrow));
     const content = (): string => drafts.get(key()).content;
-    const topic = (): string => {
-        const current = recipient();
-        return drafts.get(key()).topic ?? (current.kind === "channel" ? current.topic : "");
-    };
     const channel = (): Channel | undefined => {
         const current = recipient();
         return current.kind === "channel" ? state.channels[current.channel_id] : undefined;
+    };
+    // In a channel whose messages all go to the empty topic, the
+    // topic field is disabled and empty, as in the Zulip web app.
+    const empty_topic_only = (): boolean => is_empty_topic_only_channel(channel(), state.realm);
+    const topic = (): string => {
+        const current = recipient();
+        if (current.kind !== "channel" || empty_topic_only()) {
+            return "";
+        }
+        return drafts.get(key()).topic ?? current.topic;
     };
 
     const [error, set_error] = createSignal<ComposeBoxError | undefined>(undefined);
@@ -121,9 +149,12 @@ export function ComposeBox(props: {narrow: Narrow}): JSX.Element {
         if (channel_name === undefined) {
             return $t({defaultMessage: "Compose your message here"});
         }
-        const topic_name = topic_to_send(topic());
+        let topic_name = topic_to_send(topic());
         if (topic_name === "") {
-            return $t({defaultMessage: "Message #{channel_name}"}, {channel_name});
+            if (!can_use_empty_topic(channel(), state.realm)) {
+                return $t({defaultMessage: "Message #{channel_name}"}, {channel_name});
+            }
+            topic_name = state.realm.realm_empty_topic_display_name;
         }
         return $t(
             {defaultMessage: "Message #{channel_name} > {topic_name}"},
@@ -161,6 +192,7 @@ export function ComposeBox(props: {narrow: Narrow}): JSX.Element {
         const typed = content();
         const invalid = validate_compose({
             kind: current.kind,
+            channel: channel(),
             topic: topic(),
             content: typed,
             realm: state.realm,
@@ -207,6 +239,12 @@ export function ComposeBox(props: {narrow: Narrow}): JSX.Element {
                           }),
             });
         }
+    }
+
+    function insert_newline(field: HTMLTextAreaElement): void {
+        field.setRangeText("\n", field.selectionStart, field.selectionEnd, "end");
+        drafts.set_content(key(), field.value);
+        clear_error("content", "send");
     }
 
     function clear_error(...fields: ComposeBoxError["field"][]): void {
@@ -266,7 +304,12 @@ export function ComposeBox(props: {narrow: Narrow}): JSX.Element {
                                         ]}
                                         type="text"
                                         value={topic()}
-                                        placeholder={$t({defaultMessage: "Topic"})}
+                                        disabled={empty_topic_only()}
+                                        placeholder={
+                                            empty_topic_only()
+                                                ? state.realm.realm_empty_topic_display_name
+                                                : $t({defaultMessage: "Topic"})
+                                        }
                                         aria-label={$t({defaultMessage: "Topic"})}
                                         aria-invalid={
                                             field_error("topic") === undefined ? undefined : "true"
@@ -349,19 +392,22 @@ export function ComposeBox(props: {narrow: Narrow}): JSX.Element {
                                     clear_error("content", "send");
                                 }}
                                 onKeyDown={(event) => {
-                                    // Enter sends and Shift+Enter adds a
-                                    // newline, Zulip's default. Ctrl or
-                                    // Cmd+Enter also sends.
-                                    if (
-                                        event.key !== "Enter" ||
-                                        event.isComposing ||
-                                        event.shiftKey ||
-                                        event.altKey
-                                    ) {
+                                    if (event.key !== "Enter" || event.isComposing) {
                                         return;
                                     }
-                                    event.preventDefault();
-                                    void send();
+                                    if (should_enter_send(event, state.user_settings.enter_sends)) {
+                                        event.preventDefault();
+                                        void send();
+                                        return;
+                                    }
+                                    // The browser adds a newline on Enter
+                                    // and Shift+Enter, but not with Ctrl,
+                                    // Cmd or Alt, which add one in Zulip
+                                    // when Enter sends.
+                                    if (event.ctrlKey || event.metaKey || event.altKey) {
+                                        event.preventDefault();
+                                        insert_newline(event.currentTarget);
+                                    }
                                 }}
                             />
                         </div>
