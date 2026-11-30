@@ -7,6 +7,7 @@ import {$t, intl} from "../i18n.ts";
 import {AllMessagesIcon, ChannelIcon, ChevronRightIcon, HashtagIcon, UserIcon} from "../icons.tsx";
 import {combined_feed_unread_count, get_unread_counts} from "../left_sidebar/unread_counts.ts";
 import type {Narrow} from "../narrow_url.ts";
+import {get_recipient_names, is_conversation_with_self} from "../people.ts";
 import {postprocess_content} from "../rendered_markdown/postprocess_content.ts";
 import {use_app} from "../state/app_context.ts";
 import type {AppState} from "../state/types.ts";
@@ -14,17 +15,10 @@ import type {AppState} from "../state/types.ts";
 // The names of a direct message conversation's other participants,
 // as in the Zulip web app's navbar.
 export function direct_message_title(user_ids: number[], state: AppState): string {
-    if (user_ids.length === 1 && user_ids[0] === state.current_user_id) {
+    if (is_conversation_with_self(user_ids, state)) {
         return $t({defaultMessage: "Messages with yourself"});
     }
-    const names = user_ids
-        .map(
-            (user_id) =>
-                state.users[user_id]?.full_name ??
-                $t({defaultMessage: "Unknown user ({user_id})"}, {user_id}),
-        )
-        .toSorted(new Intl.Collator(intl.locale).compare);
-    return intl.formatList(names, {style: "long", type: "conjunction"});
+    return intl.formatList(get_recipient_names(user_ids, state));
 }
 
 // The browser tab's title, in the Zulip web app's format, such as

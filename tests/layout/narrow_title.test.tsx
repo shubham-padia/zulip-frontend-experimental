@@ -140,7 +140,7 @@ describe("NarrowTitle", () => {
         [[8], "King Hamlet"],
         [[8, 12], "King Hamlet and Othello, the Moor of Venice"],
         [[11], "Messages with yourself"],
-        [[99], "Unknown user (99)"],
+        [[99], "Unknown user"],
     ])("names the participants %j", (user_ids, title) => {
         const {container} = render_title({kind: "dm", user_ids});
         expect(text(container, ".narrow-title-name")).toBe(title);
