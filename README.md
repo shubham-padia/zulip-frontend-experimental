@@ -118,8 +118,10 @@ $ pnpm test:e2e
 
 They use the installed Google Chrome, so no browser download is
 needed. They start their own Vite server on port 9950, so a
-`pnpm dev` server can keep running. Set `ZULIP_SERVER_URL` to run
-them against another development server. To debug a failure,
+`pnpm dev` server can keep running. Each test file logs in as its
+own development user and posts in new topics in the `Verona`
+channel, so the tests can run again on the same data. Set
+`ZULIP_SERVER_URL` to run them against another development server. To debug a failure,
 record a trace with `pnpm test:e2e --trace on`, and open it with
 `pnpm exec playwright show-trace`.
 
