@@ -4,6 +4,7 @@ import type {JSX} from "@solidjs/web";
 import {Match, Show, Switch, createMemo} from "solid-js";
 
 import {$t, intl} from "../i18n.ts";
+import {combined_feed_unread_count, get_unread_counts} from "../left_sidebar/unread_counts.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {postprocess_content} from "../rendered_markdown/postprocess_content.ts";
 import {use_app} from "../state/app_context.ts";
@@ -34,14 +35,19 @@ export function direct_message_title(user_ids: number[], state: AppState): strin
 }
 
 // The browser tab's title, in the Zulip web app's format, such as
-// "#Verona > castle - Zulip Dev - Zulip". The web app builds it by
-// concatenation too, so translations keep its shape.
+// "(3) #Verona > castle - Zulip Dev - Zulip". The web app builds it
+// by concatenation too, so translations keep its shape. As in its
+// narrow_title.redraw_title, the count is the unread messages of the
+// combined feed, which is what Zulip counts with the default
+// desktop_icon_count_display setting.
 export function narrow_document_title(narrow: Narrow | undefined, state: AppState): string {
+    const unread_count = combined_feed_unread_count(get_unread_counts(state), state.channels);
+    const prefix = unread_count > 0 ? `(${unread_count}) ` : "";
     const suffix = `${state.realm.realm_name} - Zulip`;
     if (narrow === undefined) {
-        return suffix;
+        return prefix + suffix;
     }
-    return `${narrow_tab_title(narrow, state)} - ${suffix}`;
+    return `${prefix}${narrow_tab_title(narrow, state)} - ${suffix}`;
 }
 
 function narrow_tab_title(narrow: Narrow, state: AppState): string {
@@ -57,7 +63,8 @@ function narrow_tab_title(narrow: Narrow, state: AppState): string {
             if (narrow.kind === "channel") {
                 return `#${channel.name}`;
             }
-            const topic = narrow.topic === "" ? $t({defaultMessage: "general chat"}) : narrow.topic;
+            const topic =
+                narrow.topic === "" ? state.realm.realm_empty_topic_display_name : narrow.topic;
             return `#${channel.name} > ${topic}`;
         }
     }
