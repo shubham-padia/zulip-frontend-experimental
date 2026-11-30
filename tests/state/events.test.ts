@@ -1,0 +1,765 @@
+import {describe, expect, it} from "vitest";
+
+import type {ServerEvent} from "../../src/api/server_events.ts";
+import {server_event_schema} from "../../src/api/server_events.ts";
+import type {EventEffects} from "../../src/state/events.ts";
+import {apply_events} from "../../src/state/events.ts";
+import type {AppState} from "../../src/state/types.ts";
+import {
+    make_app_state,
+    make_channel,
+    make_channel_message,
+    make_direct_message,
+} from "../fixtures/app_state.ts";
+import {
+    server_private_message,
+    server_stream_message,
+    server_subscription,
+    server_user,
+} from "../fixtures/server_payloads.ts";
+
+function loaded(
+    message_ids: number[],
+    found_newest = true,
+    found_oldest = false,
+): AppState["narrows"][string] {
+    return {message_ids, found_oldest, found_newest, loading: false};
+}
+
+function apply(state: AppState, ...raw_events: Record<string, unknown>[]): EventEffects {
+    const events: ServerEvent[] = raw_events.map((raw_event, index) =>
+        server_event_schema.parse({id: index, ...raw_event}),
+    );
+    return apply_events(state, events);
+}
+
+function message_event(
+    message: Record<string, unknown>,
+    flags: string[] = [],
+    local_message_id?: string,
+): Record<string, unknown> {
+    return {
+        type: "message",
+        message,
+        flags,
+        ...(local_message_id !== undefined && {local_message_id}),
+    };
+}
+
+describe("message events", () => {
+    it("adds a message to each loaded narrow it belongs to", () => {
+        const state = make_app_state({
+            messages: {
+                5: make_channel_message({id: 5, topic: "lunch"}),
+            },
+            narrows: {
+                combined_feed: loaded([5]),
+                "channel:9": loaded([5]),
+                "topic:9:lunch": loaded([5]),
+                "topic:9:dinner": loaded([], true, true),
+                "channel:10": loaded([]),
+                "dm:8": loaded([4], false),
+                "topic:9:breakfast": {
+                    message_ids: [],
+                    found_oldest: false,
+                    found_newest: false,
+                    loading: true,
+                },
+            },
+        });
+        apply(state, message_event(server_stream_message({id: 41, subject: "LUNCH"})));
+        expect(state.messages[41]).toMatchObject({
+            id: 41,
+            type: "stream",
+            stream_id: 9,
+            topic: "LUNCH",
+            avatar_url: "/avatar/8",
+            is_read: false,
+            is_local_echo: false,
+        });
+        expect(state.narrows).toEqual({
+            combined_feed: loaded([5, 41]),
+            "channel:9": loaded([5, 41]),
+            "topic:9:lunch": loaded([5, 41]),
+            "topic:9:dinner": loaded([], true, true),
+            "channel:10": loaded([]),
+            "dm:8": loaded([4], false),
+            "topic:9:breakfast": {
+                message_ids: [],
+                found_oldest: false,
+                found_newest: false,
+                loading: true,
+            },
+        });
+    });
+
+    it("leaves a narrow alone when the message is beyond what it loaded", () => {
+        const state = make_app_state({narrows: {"channel:9": loaded([5], false)}});
+        apply(state, message_event(server_stream_message({id: 41})));
+        expect(state.narrows["channel:9"]?.message_ids).toEqual([5]);
+    });
+
+    it("tracks the newest message of each topic, newest topic first", () => {
+        const state = make_app_state({
+            topics: {
+                9: [
+                    {topic: "lunch", max_message_id: 3},
+                    {topic: "dinner", max_message_id: 2},
+                ],
+                10: [],
+            },
+        });
+        apply(
+            state,
+            message_event(server_stream_message({id: 41, subject: "Dinner"}), ["read"]),
+            message_event(server_stream_message({id: 42, subject: "tea"}), ["read"]),
+            message_event(server_stream_message({id: 2, subject: "LUNCH"}), ["read"]),
+            message_event(server_stream_message({id: 43, subject: "elsewhere", stream_id: 99}), [
+                "read",
+            ]),
+        );
+        expect(state.topics[9]).toEqual([
+            {topic: "tea", max_message_id: 42},
+            {topic: "Dinner", max_message_id: 41},
+            {topic: "lunch", max_message_id: 3},
+        ]);
+        expect(state.topics[99]).toBeUndefined();
+    });
+
+    it("records unread messages with their channel and topic", () => {
+        const state = make_app_state();
+        apply(
+            state,
+            message_event(server_stream_message({id: 41}), ["mentioned"]),
+            message_event(server_private_message({id: 42})),
+            message_event(server_stream_message({id: 43}), ["read", "starred"]),
+        );
+        expect(state.unread_message_ids).toEqual({41: true, 42: true});
+        expect(state.unread_channel_messages).toEqual({41: {stream_id: 9, topic: "lunch"}});
+        expect(state.messages[41]?.is_mentioned).toBe(true);
+        expect(state.messages[42]).toMatchObject({type: "private", recipient_ids: [8, 11]});
+        expect(state.messages[43]).toMatchObject({is_read: true, is_starred: true});
+    });
+
+    it("replaces the local echo of a message sent by this client", () => {
+        const state = make_app_state({
+            messages: {
+                40.01: make_channel_message({id: 40.01, is_local_echo: true, content: "<p>hi</p>"}),
+            },
+            narrows: {"channel:9": loaded([5, 40.01])},
+        });
+        apply(
+            state,
+            message_event(
+                server_stream_message({id: 41, content: "<p>hi!</p>"}),
+                ["read"],
+                "40.01",
+            ),
+        );
+        expect(Object.keys(state.messages)).toEqual(["41"]);
+        expect(state.messages[41]?.content).toBe("<p>hi!</p>");
+        expect(state.narrows["channel:9"]?.message_ids).toEqual([5, 41]);
+    });
+
+    it("updates a sent message the send response already confirmed", () => {
+        const state = make_app_state({
+            messages: {41: make_channel_message({id: 41, content: "<p>hi</p>"})},
+            narrows: {"channel:9": loaded([5, 41])},
+        });
+        apply(
+            state,
+            message_event(
+                server_stream_message({id: 41, content: "<p>hi!</p>"}),
+                ["read"],
+                "40.01",
+            ),
+        );
+        expect(state.messages[41]?.content).toBe("<p>hi!</p>");
+        expect(state.narrows["channel:9"]?.message_ids).toEqual([5, 41]);
+    });
+});
+
+describe("update_message events", () => {
+    const edit = {
+        type: "update_message",
+        user_id: 8,
+        edit_timestamp: 1_764_600_000,
+        message_id: 5,
+        message_ids: [5],
+        flags: ["read", "mentioned"],
+        rendering_only: false,
+        rendered_content: "<p>edited</p>",
+        content: "edited",
+    };
+
+    it("updates a message's content, edit time and mention", () => {
+        const state = make_app_state({messages: {5: make_channel_message({id: 5})}});
+        apply(state, edit);
+        expect(state.messages[5]).toMatchObject({
+            content: "<p>edited</p>",
+            last_edit_timestamp: 1_764_600_000,
+            is_mentioned: true,
+        });
+    });
+
+    it("does not mark a rendering-only update as an edit", () => {
+        const state = make_app_state({messages: {5: make_channel_message({id: 5})}});
+        apply(state, {...edit, rendering_only: true, flags: []});
+        expect(state.messages[5]).toMatchObject({
+            content: "<p>edited</p>",
+            last_edit_timestamp: undefined,
+            is_mentioned: false,
+        });
+    });
+
+    it("ignores edits of messages that are not loaded", () => {
+        const state = make_app_state();
+        apply(state, edit);
+        expect(state.messages).toEqual({});
+    });
+
+    function moved_state(): AppState {
+        return make_app_state({
+            messages: {
+                5: make_channel_message({id: 5, topic: "lunch"}),
+                6: make_channel_message({id: 6, topic: "lunch"}),
+                7: make_channel_message({id: 7, topic: "lunch"}),
+            },
+            topics: {
+                9: [
+                    {topic: "lunch", max_message_id: 7},
+                    {topic: "dinner", max_message_id: 4},
+                ],
+                10: [],
+            },
+            narrows: {
+                "channel:9": loaded([5, 6, 7]),
+                "topic:9:lunch": loaded([5, 6, 7]),
+                "topic:9:dinner": loaded([4]),
+                "topic:10:lunch": loaded([], true, true),
+                // Not a key narrow_key() makes, so never matched.
+                "search:lunch": loaded([]),
+            },
+            unread_message_ids: {6: true, 8: true},
+            unread_channel_messages: {
+                6: {stream_id: 9, topic: "lunch"},
+                8: {stream_id: 9, topic: "lunch"},
+            },
+        });
+    }
+
+    const move = {
+        type: "update_message",
+        user_id: 8,
+        edit_timestamp: 1_764_600_000,
+        message_id: 6,
+        flags: [],
+        rendering_only: false,
+        stream_id: 9,
+        orig_subject: "lunch",
+        topic_links: [],
+    };
+
+    it("renames a whole topic", () => {
+        const state = moved_state();
+        const effects = apply(state, {
+            ...move,
+            subject: "dinner",
+            propagate_mode: "change_all",
+            message_ids: [5, 6, 7, 8],
+        });
+        expect(state.messages[6]).toMatchObject({stream_id: 9, topic: "dinner"});
+        expect(state.topics[9]).toEqual([{topic: "dinner", max_message_id: 8}]);
+        expect(state.unread_channel_messages).toEqual({
+            6: {stream_id: 9, topic: "dinner"},
+            8: {stream_id: 9, topic: "dinner"},
+        });
+        expect(state.narrows["channel:9"]?.message_ids).toEqual([5, 6, 7]);
+        expect(state.narrows["topic:9:lunch"]?.message_ids).toEqual([]);
+        expect(state.narrows["topic:9:dinner"]?.message_ids).toEqual([4, 5, 6, 7]);
+        expect(effects.stale_topic_channel_ids).toEqual(new Set());
+    });
+
+    it("moves later messages to another channel", () => {
+        const state = moved_state();
+        const effects = apply(state, {
+            ...move,
+            new_stream_id: 10,
+            propagate_mode: "change_later",
+            message_ids: [6, 7],
+        });
+        expect(state.messages[7]).toMatchObject({stream_id: 10, topic: "lunch"});
+        expect(state.narrows["channel:9"]?.message_ids).toEqual([5]);
+        expect(state.narrows["topic:10:lunch"]?.message_ids).toEqual([6, 7]);
+        expect(state.topics[10]).toEqual([{topic: "lunch", max_message_id: 7}]);
+        // The old topic's newest message moved, so its topics are stale.
+        expect(effects.stale_topic_channel_ids).toEqual(new Set([9]));
+    });
+
+    it("moves one older message without touching the old topic", () => {
+        const state = moved_state();
+        const effects = apply(state, {
+            ...move,
+            subject: "tea",
+            propagate_mode: "change_one",
+            message_ids: [6],
+        });
+        expect(state.topics[9]).toEqual([
+            {topic: "lunch", max_message_id: 7},
+            {topic: "tea", max_message_id: 6},
+            {topic: "dinner", max_message_id: 4},
+        ]);
+        expect(effects.stale_topic_channel_ids).toEqual(new Set());
+    });
+
+    it("changes the case of a topic in place", () => {
+        const state = moved_state();
+        apply(state, {
+            ...move,
+            subject: "Lunch",
+            propagate_mode: "change_all",
+            message_ids: [5, 6, 7],
+        });
+        expect(state.messages[5]).toMatchObject({topic: "Lunch"});
+        expect(state.topics[9]?.[0]).toEqual({topic: "Lunch", max_message_id: 7});
+        expect(state.narrows["topic:9:lunch"]?.message_ids).toEqual([5, 6, 7]);
+    });
+
+    it("changes the case of a topic it does not list", () => {
+        const state = moved_state();
+        apply(state, {
+            ...move,
+            stream_id: 10,
+            subject: "Lunch",
+            propagate_mode: "change_all",
+            message_ids: [50],
+        });
+        expect(state.topics[10]).toEqual([]);
+    });
+
+    it("fetches again a loaded narrow that unloaded messages moved into", () => {
+        const state = moved_state();
+        const effects = apply(state, {
+            ...move,
+            new_stream_id: 10,
+            propagate_mode: "change_all",
+            message_ids: [3, 5, 6, 7],
+        });
+        // Message 3 was never loaded, and now belongs to topic:10:lunch,
+        // which has loaded everything.
+        expect(effects.stale_narrow_keys).toEqual(new Set(["topic:10:lunch"]));
+        const loaded_only = moved_state();
+        expect(
+            apply(loaded_only, {
+                ...move,
+                new_stream_id: 10,
+                propagate_mode: "change_all",
+                message_ids: [5, 6, 7],
+            }).stale_narrow_keys,
+        ).toEqual(new Set());
+    });
+
+    it("ignores a move without its origin", () => {
+        const state = moved_state();
+        apply(state, {...move, orig_subject: undefined, subject: "tea", message_ids: [6]});
+        expect(state.messages[6]).toMatchObject({topic: "lunch"});
+    });
+});
+
+describe("delete_message events", () => {
+    it("removes messages from the state, narrows and unreads", () => {
+        const state = make_app_state({
+            messages: {
+                5: make_channel_message({id: 5}),
+                6: make_channel_message({id: 6}),
+            },
+            narrows: {"channel:9": loaded([5, 6])},
+            topics: {9: [{topic: "lunch", max_message_id: 6}], 10: []},
+            unread_message_ids: {6: true},
+            unread_channel_messages: {6: {stream_id: 9, topic: "lunch"}},
+        });
+        const effects = apply(state, {
+            type: "delete_message",
+            message_type: "stream",
+            message_ids: [6],
+            stream_id: 9,
+            topic: "lunch",
+        });
+        expect(Object.keys(state.messages)).toEqual(["5"]);
+        expect(state.narrows["channel:9"]?.message_ids).toEqual([5]);
+        expect(state.unread_message_ids).toEqual({});
+        expect(state.unread_channel_messages).toEqual({});
+        expect(effects.stale_topic_channel_ids).toEqual(new Set([9]));
+    });
+
+    it("deletes direct messages", () => {
+        const state = make_app_state({
+            messages: {4: make_direct_message({id: 4})},
+            narrows: {"dm:8": loaded([4])},
+        });
+        const effects = apply(state, {
+            type: "delete_message",
+            message_type: "private",
+            message_ids: [4],
+        });
+        expect(state.messages).toEqual({});
+        expect(state.narrows["dm:8"]?.message_ids).toEqual([]);
+        expect(effects.stale_topic_channel_ids).toEqual(new Set());
+    });
+});
+
+describe("reaction events", () => {
+    const tada = {emoji_name: "tada", emoji_code: "1f389", reaction_type: "unicode_emoji"};
+
+    it("adds and removes a user's reaction once", () => {
+        const state = make_app_state({messages: {5: make_channel_message({id: 5})}});
+        apply(
+            state,
+            {type: "reaction", op: "add", message_id: 5, user_id: 8, ...tada},
+            {type: "reaction", op: "add", message_id: 5, user_id: 8, ...tada},
+            {type: "reaction", op: "add", message_id: 5, user_id: 11, ...tada},
+        );
+        expect(state.messages[5]?.reactions).toEqual([
+            {...tada, user_id: 8},
+            {...tada, user_id: 11},
+        ]);
+        apply(
+            state,
+            {type: "reaction", op: "remove", message_id: 5, user_id: 8, ...tada},
+            {type: "reaction", op: "remove", message_id: 5, user_id: 8, ...tada},
+            {type: "reaction", op: "add", message_id: 99, user_id: 8, ...tada},
+        );
+        expect(state.messages[5]?.reactions).toEqual([{...tada, user_id: 11}]);
+    });
+});
+
+describe("update_message_flags events", () => {
+    function unread_state(): AppState {
+        return make_app_state({
+            messages: {
+                5: make_channel_message({id: 5, is_read: false}),
+                6: make_direct_message({id: 6, is_read: false}),
+                7: make_channel_message({id: 7, topic: "tea"}),
+            },
+            unread_message_ids: {5: true, 6: true, 30: true},
+            unread_channel_messages: {
+                5: {stream_id: 9, topic: "lunch"},
+                30: {stream_id: 9, topic: "x"},
+            },
+        });
+    }
+
+    it("marks messages as read", () => {
+        const state = unread_state();
+        apply(state, {
+            type: "update_message_flags",
+            op: "add",
+            flag: "read",
+            messages: [5, 6],
+            all: false,
+        });
+        expect(state.unread_message_ids).toEqual({30: true});
+        expect(state.unread_channel_messages).toEqual({30: {stream_id: 9, topic: "x"}});
+        expect(state.messages[5]?.is_read).toBe(true);
+        expect(state.messages[6]?.is_read).toBe(true);
+    });
+
+    it("marks all messages as read", () => {
+        const state = unread_state();
+        apply(state, {
+            type: "update_message_flags",
+            op: "add",
+            flag: "read",
+            messages: [],
+            all: true,
+        });
+        expect(state.unread_message_ids).toEqual({});
+        expect(state.unread_channel_messages).toEqual({});
+        expect(Object.values(state.messages).every((message) => message.is_read)).toBe(true);
+    });
+
+    it("marks messages as unread from the event's details or the loaded message", () => {
+        const state = make_app_state({
+            messages: {
+                7: make_channel_message({id: 7, topic: "tea"}),
+                8: make_direct_message({id: 8}),
+            },
+        });
+        apply(state, {
+            type: "update_message_flags",
+            op: "remove",
+            flag: "read",
+            messages: [7, 8, 31, 32, 33],
+            message_details: {
+                "31": {type: "stream", stream_id: 9, topic: "dinner", unmuted_stream_msg: true},
+                "32": {type: "private", user_ids: [8]},
+            },
+            all: false,
+        });
+        expect(state.unread_message_ids).toEqual({7: true, 8: true, 31: true, 32: true});
+        expect(state.unread_channel_messages).toEqual({
+            7: {stream_id: 9, topic: "tea"},
+            31: {stream_id: 9, topic: "dinner"},
+        });
+        expect(state.messages[7]?.is_read).toBe(false);
+        expect(state.topics[9]).toEqual([
+            {topic: "dinner", max_message_id: 31},
+            {topic: "tea", max_message_id: 7},
+            {topic: "lunch", max_message_id: 3},
+        ]);
+    });
+
+    it("stars and unstars loaded messages and ignores other flags", () => {
+        const state = unread_state();
+        apply(
+            state,
+            {
+                type: "update_message_flags",
+                op: "add",
+                flag: "starred",
+                messages: [5, 99],
+                all: false,
+            },
+            {type: "update_message_flags", op: "add", flag: "collapsed", messages: [6], all: false},
+        );
+        expect(state.messages[5]?.is_starred).toBe(true);
+        apply(state, {type: "update_message_flags", op: "remove", flag: "starred", messages: [5]});
+        expect(state.messages[5]?.is_starred).toBe(false);
+    });
+});
+
+describe("subscription and stream events", () => {
+    it("adds and removes subscriptions", () => {
+        const state = make_app_state();
+        apply(state, {
+            type: "subscription",
+            op: "add",
+            subscriptions: [server_subscription(11, "Scotland", "#e79ab5")],
+        });
+        expect(state.channels[11]).toMatchObject({
+            stream_id: 11,
+            name: "Scotland",
+            color: "#e79ab5",
+        });
+        expect(state.topics[11]).toEqual([]);
+        apply(state, {
+            type: "subscription",
+            op: "remove",
+            subscriptions: [{name: "Denmark", stream_id: 9}],
+        });
+        expect(state.channels[9]).toBeUndefined();
+        expect(state.topics[9]).toBeUndefined();
+    });
+
+    it("keeps the topics of a channel subscribed again", () => {
+        const state = make_app_state();
+        apply(state, {
+            type: "subscription",
+            op: "add",
+            subscriptions: [server_subscription(9, "Denmark", "#76ce90")],
+        });
+        expect(state.topics[9]).toEqual([{topic: "lunch", max_message_id: 3}]);
+    });
+
+    it("updates personal channel properties", () => {
+        const state = make_app_state();
+        const update = {type: "subscription", op: "update", stream_id: 9};
+        apply(
+            state,
+            {...update, property: "color", value: "#a6c7e5"},
+            {...update, property: "pin_to_top", value: true},
+        );
+        expect(state.channels[9]).toMatchObject({color: "#a6c7e5", pin_to_top: true});
+        apply(state, {...update, property: "is_muted", value: true});
+        expect(state.channels[9]?.is_muted).toBe(true);
+        // Servers also send the legacy in_home_view, which is ignored.
+        apply(state, {...update, property: "in_home_view", value: true});
+        expect(state.channels[9]?.is_muted).toBe(true);
+        const before = structuredClone(state.channels);
+        apply(
+            state,
+            {...update, property: "desktop_notifications", value: null},
+            {...update, property: "color", value: 3},
+            {...update, property: "audible_notifications", value: true},
+            {...update, stream_id: 99, property: "color", value: "#a6c7e5"},
+        );
+        expect(state.channels).toEqual(before);
+    });
+
+    it("takes a muted channel out of the combined feed and fetches it again on unmute", () => {
+        const state = make_app_state({
+            messages: {
+                5: make_channel_message({id: 5}),
+                6: make_direct_message({id: 6}),
+                7: make_channel_message({id: 7, stream_id: 10}),
+            },
+            narrows: {combined_feed: loaded([5, 6, 7]), "channel:9": loaded([5])},
+        });
+        const update = {type: "subscription", op: "update", stream_id: 9, property: "is_muted"};
+        let effects = apply(state, {...update, value: true});
+        expect(state.narrows["combined_feed"]?.message_ids).toEqual([6, 7]);
+        expect(state.narrows["channel:9"]?.message_ids).toEqual([5]);
+        expect(effects.stale_narrow_keys).toEqual(new Set());
+        // Muting again changes nothing.
+        effects = apply(state, {...update, value: true});
+        expect(effects.stale_narrow_keys).toEqual(new Set());
+        effects = apply(state, {...update, value: false});
+        // Message 5 is before the loaded range now, so it waits for
+        // the new fetch.
+        expect(state.narrows["combined_feed"]?.message_ids).toEqual([6, 7]);
+        expect(effects.stale_narrow_keys).toEqual(new Set(["combined_feed"]));
+        Reflect.deleteProperty(state.narrows, "combined_feed");
+        apply(state, {...update, value: true});
+        effects = apply(state, {...update, value: false});
+        expect(effects.stale_narrow_keys).toEqual(new Set());
+    });
+
+    it("updates global channel properties", () => {
+        const state = make_app_state();
+        const update = {type: "stream", op: "update", stream_id: 9};
+        apply(
+            state,
+            {...update, property: "name", value: "Danmark"},
+            {...update, property: "description", value: "Hamlet's home"},
+            {...update, property: "invite_only", value: true, is_web_public: false},
+            {...update, property: "is_web_public", value: true},
+        );
+        expect(state.channels[9]).toMatchObject({
+            name: "Danmark",
+            description: "Hamlet's home",
+            invite_only: true,
+            is_web_public: true,
+        });
+        const before = structuredClone(state.channels);
+        apply(
+            state,
+            {...update, property: "rendered_description", value: "<p>x</p>"},
+            {...update, property: "is_announcement_only", value: false},
+            {...update, property: "message_retention_days", value: 30},
+            {...update, stream_id: 99, property: "name", value: "Nowhere"},
+        );
+        expect(state.channels).toEqual(before);
+    });
+
+    it("removes deleted channels", () => {
+        const state = make_app_state();
+        apply(state, {type: "stream", op: "delete", streams: [{stream_id: 10}], stream_ids: [10]});
+        expect(Object.keys(state.channels)).toEqual(["9"]);
+        expect(Object.keys(state.topics)).toEqual(["9"]);
+    });
+});
+
+describe("realm_user events", () => {
+    it("adds, updates and removes users", () => {
+        const state = make_app_state({
+            messages: {
+                5: make_channel_message({id: 5, sender_id: 8}),
+                6: make_channel_message({id: 6, sender_id: 12}),
+            },
+        });
+        apply(state, {
+            type: "realm_user",
+            op: "add",
+            person: server_user(38, "Foo", "foo@zulip.com"),
+        });
+        expect(state.users[38]).toEqual({
+            user_id: 38,
+            full_name: "Foo",
+            email: "foo@zulip.com",
+            avatar_url: "/avatar/38",
+            is_bot: false,
+            is_active: true,
+        });
+        apply(
+            state,
+            {type: "realm_user", op: "update", person: {user_id: 8, full_name: "Prince Hamlet"}},
+            {type: "realm_user", op: "update", person: {user_id: 8, new_email: "prince@zulip.com"}},
+            {
+                type: "realm_user",
+                op: "update",
+                person: {user_id: 8, avatar_url: "/avatar/8?v=2", avatar_version: 2},
+            },
+            {type: "realm_user", op: "update", person: {user_id: 8, is_active: false}},
+            {type: "realm_user", op: "update", person: {user_id: 99, full_name: "Nobody"}},
+        );
+        expect(state.users[8]).toMatchObject({
+            full_name: "Prince Hamlet",
+            email: "prince@zulip.com",
+            avatar_url: "/avatar/8?v=2",
+            is_active: false,
+        });
+        expect(state.messages[5]).toMatchObject({
+            sender_full_name: "Prince Hamlet",
+            avatar_url: "/avatar/8?v=2",
+        });
+        // Messages keep the email they were sent with, as on the server.
+        expect(state.messages[5]?.sender_email).not.toBe("prince@zulip.com");
+        expect(state.messages[6]?.sender_full_name).toBe("King Hamlet");
+        expect(state.users[99]).toBeUndefined();
+        apply(state, {type: "realm_user", op: "remove", person: {user_id: 38, full_name: "Foo"}});
+        expect(state.users[38]).toBeUndefined();
+    });
+});
+
+describe("realm events", () => {
+    it("updates the realm's name, icon and topics policy", () => {
+        const state = make_app_state();
+        apply(
+            state,
+            {type: "realm", op: "update", property: "name", value: "Elsinore"},
+            {type: "realm", op: "update", property: "topics_policy", value: "disable_empty_topic"},
+            {type: "realm", op: "update", property: "topics_policy", value: "weird"},
+            {type: "realm", op: "update", property: "description", value: "Castle"},
+            {
+                type: "realm",
+                op: "update_dict",
+                property: "icon",
+                data: {icon_url: "/icon.png", icon_source: "U"},
+            },
+            {
+                type: "realm",
+                op: "update_dict",
+                property: "default",
+                data: {allow_edit_history: true},
+            },
+            {type: "heartbeat"},
+        );
+        expect(state.realm).toMatchObject({
+            realm_name: "Elsinore",
+            realm_icon_url: "/icon.png",
+            realm_topics_policy: "disable_empty_topic",
+        });
+    });
+});
+
+describe("apply_events", () => {
+    it("applies a mixed batch in order", () => {
+        const state = make_app_state({narrows: {"topic:9:lunch": loaded([3])}});
+        apply(
+            state,
+            message_event(server_stream_message({id: 41})),
+            {
+                type: "reaction",
+                op: "add",
+                message_id: 41,
+                user_id: 8,
+                emoji_name: "tada",
+                emoji_code: "1f389",
+                reaction_type: "unicode_emoji",
+            },
+            {type: "update_message_flags", op: "add", flag: "read", messages: [41], all: false},
+        );
+        expect(state.messages[41]).toMatchObject({is_read: true, reactions: [{user_id: 8}]});
+        expect(state.narrows["topic:9:lunch"]?.message_ids).toEqual([3, 41]);
+        expect(state.unread_message_ids).toEqual({});
+    });
+
+    it("works on a channel unknown to the combined feed", () => {
+        const state = make_app_state({
+            channels: {9: make_channel({stream_id: 9, is_muted: true})},
+            narrows: {combined_feed: loaded([])},
+        });
+        apply(state, message_event(server_stream_message({id: 41})));
+        expect(state.narrows["combined_feed"]?.message_ids).toEqual([]);
+    });
+});
