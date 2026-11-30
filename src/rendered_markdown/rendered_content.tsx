@@ -97,6 +97,7 @@ export function RenderedContent(props: {
             is_topic_wildcard_mentioned: props.message.is_topic_wildcard_mentioned,
             user_full_name: (user_id) => state.users[user_id]?.full_name,
             channel_color: (channel_id) => state.channels[channel_id]?.color,
+            twenty_four_hour_time: state.user_settings.twenty_four_hour_time,
         }),
     );
 
