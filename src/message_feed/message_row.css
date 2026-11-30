@@ -1,0 +1,122 @@
+/* Message rows, inset in their card; Frosted items 1 and 7. Adapted
+   from the Frosted restyle of zulip/zulip's
+   web/styles/message_row.css (Apache-2.0). */
+:root {
+    --message-box-avatar-width: 2.5em;
+    --message-box-avatar-column-width: 3.2857em;
+    --color-text-default: light-dark(hsl(217deg 33% 17%), hsl(220deg 20% 88%));
+    --color-text-sender-name: light-dark(
+        hsl(222deg 47% 11%),
+        hsl(0deg 0% 100% / 85%)
+    );
+    --color-background-message-hover: light-dark(
+        hsl(228deg 60% 50% / 4%),
+        hsl(228deg 60% 85% / 4%)
+    );
+}
+
+.message-row {
+    display: grid;
+    grid-template-columns:
+        var(--message-box-avatar-column-width) minmax(0, 1fr)
+        max-content;
+    grid-template-areas: "left body time";
+    column-gap: 4px;
+    padding: 3px 14px;
+    border-radius: 10px;
+    transition: background-color 150ms ease-out;
+
+    &.message-row-includes-sender {
+        grid-template-areas:
+            "left sender time"
+            "left body   body";
+        padding-top: 7px;
+    }
+
+    @media (hover: hover) {
+        &:hover {
+            background-color: var(--color-background-message-hover);
+        }
+    }
+
+    /* A message sent from here, not yet confirmed by the server. */
+    &.message-row-local-echo {
+        opacity: 0.55;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+    }
+}
+
+.message-avatar {
+    grid-area: left;
+    width: var(--message-box-avatar-width);
+    height: var(--message-box-avatar-width);
+    border-radius: 6px;
+    object-fit: cover;
+}
+
+.message-left-column {
+    grid-area: left;
+    align-self: start;
+    padding-top: 0.25em;
+}
+
+.message-sender {
+    grid-area: sender;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+}
+
+.message-sender-name {
+    font-weight: 700;
+    color: var(--color-text-sender-name);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.message-edited-notice {
+    /* 10px at 14px/1em */
+    font-size: 0.7143em;
+    opacity: 0.5;
+    user-select: none;
+    white-space: nowrap;
+}
+
+.message-time {
+    grid-area: time;
+    align-self: start;
+    padding-left: 8px;
+    /* 13px at 14px/1em */
+    font-size: 0.9286em;
+    line-height: 1.6;
+    color: var(--color-text-default);
+    opacity: 0.8;
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    transition: opacity 150ms ease-out;
+
+    /* Later messages in a sender run show their time only on hover
+       or focus. */
+    .message-row:not(.message-row-includes-sender) & {
+        opacity: 0;
+    }
+
+    .message-row:not(.message-row-includes-sender):is(:hover, :focus-within) & {
+        opacity: 0.8;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+    }
+}
+
+.message-body {
+    grid-area: body;
+    min-width: 0;
+}
