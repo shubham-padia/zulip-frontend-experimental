@@ -151,14 +151,14 @@
     color: var(--color-sidebar-channel);
 }
 
-.channel-icon-public,
-.channel-icon-private {
+.channel-icon.zulip-icon-hashtag,
+.channel-icon.zulip-icon-lock {
     /* 13px at 14px/1em */
     width: 0.9286em;
     height: 0.9286em;
 }
 
-.channel-icon-web-public {
+.channel-icon.zulip-icon-globe {
     /* 12px at 14px/1em */
     width: 0.8571em;
     height: 0.8571em;

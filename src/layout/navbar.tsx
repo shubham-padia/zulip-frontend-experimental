@@ -4,10 +4,10 @@ import type {JSX} from "@solidjs/web";
 import {Show, createUniqueId} from "solid-js";
 
 import {$t} from "../i18n.ts";
+import {PanelLeftIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 
-import {PanelLeftIcon} from "./icons.tsx";
 import {NarrowTitle} from "./narrow_title.tsx";
 
 // The menu under the realm icon. It is a popover, so the browser
@@ -94,7 +94,7 @@ export function Navbar(props: {
                             props.on_toggle_left_sidebar();
                         }}
                     >
-                        <PanelLeftIcon />
+                        <PanelLeftIcon class="app-icon" />
                     </button>
                     <RealmMenu />
                 </div>
