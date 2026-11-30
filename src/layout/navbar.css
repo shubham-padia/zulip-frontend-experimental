@@ -2,9 +2,7 @@
     position: relative;
     z-index: 30;
     display: flex;
-    /* Content passing under the navbar shows through, softly. */
     background-color: var(--color-background-navbar-frosted);
-    backdrop-filter: blur(16px) saturate(170%);
     box-shadow: inset 0 -1px 0 var(--color-navbar-bottom-border);
 }
 

@@ -69,12 +69,8 @@
         hsl(238deg 60% 98%),
         hsl(234deg 16% 12%)
     );
-    /* Content scrolls under the navbar, so it is the canvas color,
-       slightly translucent and blurred. */
-    --color-background-navbar-frosted: light-dark(
-        hsl(228deg 33% 96% / 88%),
-        hsl(232deg 14% 8.5% / 88%)
-    );
+    /* The navbar sits on the canvas, with no border between them. */
+    --color-background-navbar-frosted: var(--color-background-canvas);
     --color-background-stream-message-content: light-dark(
         hsl(0deg 0% 100%),
         hsl(230deg 12% 13.5%)
@@ -119,7 +115,7 @@
     );
     --color-text-placeholder: light-dark(hsl(0deg 0% 45%), hsl(0deg 0% 55%));
     --color-text-sidebar-row: light-dark(
-        hsl(0deg 0% 20%),
+        hsl(217deg 33% 17%),
         hsl(0deg 0% 100% / 85%)
     );
     --color-text-sidebar-heading: light-dark(
@@ -149,10 +145,7 @@
         hsl(228deg 40% 20% / 12%),
         hsl(0deg 0% 0% / 40%)
     );
-    --color-navbar-bottom-border: light-dark(
-        hsl(228deg 22% 87%),
-        hsl(0deg 0% 0% / 60%)
-    );
+    --color-navbar-bottom-border: transparent;
     --color-border-sidebar: light-dark(
         hsl(228deg 25% 88%),
         hsl(0deg 0% 0% / 20%)
@@ -224,13 +217,14 @@
         hsl(228deg 40% 20% / 14%),
         hsl(228deg 40% 90% / 10%)
     );
+    /* Menu rows highlight on a neutral step. */
     --color-background-hover-popover-menu: light-dark(
-        hsl(228deg 80% 50% / 7%),
-        hsl(228deg 80% 85% / 8%)
+        hsl(228deg 20% 25% / 7%),
+        hsl(228deg 30% 92% / 8%)
     );
     --color-background-active-popover-menu: light-dark(
-        hsl(228deg 80% 50% / 11%),
-        hsl(228deg 80% 85% / 12%)
+        hsl(228deg 20% 25% / 11%),
+        hsl(228deg 30% 92% / 12%)
     );
     --box-shadow-popover-menu:
         0 2px 8px 0 hsl(230deg 50% 25% / 8%),
@@ -290,23 +284,17 @@
     );
     --color-compose-recipient-box-has-focus: var(--color-outline-input-focus);
     --color-compose-chevron-arrow: hsl(0deg 0% 58%);
-    --color-background-modal-confirm-button: light-dark(
-        hsl(240deg 80% 66%),
-        hsl(245deg 55% 50%)
-    );
-    --color-background-modal-confirm-button-hover: light-dark(
-        hsl(240deg 63% 59%),
-        hsl(245deg 60% 58%)
-    );
     --color-compose-send-button-icon-color: hsl(0deg 0% 100%);
-    --color-compose-send-button-background: var(
-        --color-background-modal-confirm-button
+    --color-compose-send-button-background: light-dark(
+        hsl(226deg 55% 55%),
+        hsl(226deg 55% 58%)
     );
-    --color-compose-send-button-background-interactive: var(
-        --color-background-modal-confirm-button-hover
+    --color-compose-send-button-background-interactive: light-dark(
+        hsl(226deg 55% 49%),
+        hsl(226deg 60% 64%)
     );
-    --box-shadow-compose-send-button: 0 2px 8px
-        light-dark(hsl(223deg 90% 50% / 28%), hsl(223deg 90% 30% / 45%));
+    --box-shadow-compose-send-button: 0 1px 2px
+        light-dark(hsl(226deg 55% 40% / 20%), hsl(0deg 0% 0% / 30%));
     --color-compose-missing-field-border: light-dark(
         hsl(350deg 70% 51%),
         hsl(350deg 85% 65%)
@@ -383,9 +371,12 @@
     --color-date: light-dark(hsl(0deg 0% 15% / 75%), hsl(0deg 0% 100% / 75%));
 
     /* Recipient headers. */
-    --color-private-message-header-border-bottom: light-dark(
-        hsl(0deg 0% 0% / 7%),
-        hsl(0deg 0% 0% / 37%)
+    --color-message-header-contents-border-bottom: light-dark(
+        hsl(228deg 40% 20% / 8%),
+        hsl(0deg 0% 0% / 40%)
+    );
+    --color-private-message-header-border-bottom: var(
+        --color-message-header-contents-border-bottom
     );
     --color-recipient-channel-fallback: hsl(0deg 0% 60%);
 
@@ -411,7 +402,7 @@
         hsl(0deg 0% 100% / 10%)
     );
     --color-message-reaction-text: light-dark(
-        hsl(210deg 20% 25%),
+        hsl(210deg 20% 25% / 100%),
         hsl(0deg 0% 100% / 75%)
     );
     --color-message-reaction-text-reacted: light-dark(
@@ -439,8 +430,8 @@
         hsl(223deg 100% 85%)
     );
     --color-text-self-group-mention: light-dark(
-        hsl(183deg 52% 26%),
-        hsl(184deg 52% 63%)
+        hsl(183deg 52% 26% / 100%),
+        hsl(184deg 52% 63% / 100%)
     );
     --color-background-text-direct-mention: light-dark(
         hsl(223deg 100% 59% / 10%),
@@ -458,18 +449,15 @@
         hsl(183deg 60% 45% / 18%),
         hsl(183deg 52% 40% / 20%)
     );
-    --color-markdown-link: light-dark(
-        hsl(200deg 100% 36%),
-        hsl(200deg 100% 50%)
-    );
+    --color-markdown-link: light-dark(hsl(226deg 55% 48%), hsl(226deg 68% 76%));
     --color-markdown-link-decoration: color-mix(
         in oklch,
         var(--color-markdown-link) 30%,
         transparent
     );
     --color-markdown-link-hover: light-dark(
-        hsl(200deg 100% 25%),
-        hsl(200deg 100% 60%)
+        hsl(200deg 100% 33%),
+        hsl(200deg 100% 66%)
     );
     --color-markdown-code-text: light-dark(
         hsl(0deg 0% 0%),
