@@ -8,6 +8,7 @@ import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import type {Message} from "../state/types.ts";
+import {same_ids} from "../util.ts";
 
 import {DateDivider} from "./date_divider.tsx";
 import {empty_narrow_banner} from "./empty_narrow.ts";
@@ -24,10 +25,6 @@ const LOAD_OLDER_THRESHOLD_PX = 600;
 // The feed counts as scrolled to the bottom within this distance,
 // to absorb subpixel rounding.
 const AT_BOTTOM_TOLERANCE_PX = 2;
-
-function same_keys(a: readonly number[], b: readonly number[]): boolean {
-    return a.length === b.length && a.every((key, index) => key === b[index]);
-}
 
 // The current time, updated at each local midnight so that "Today"
 // and "Yesterday" stay right.
@@ -153,7 +150,7 @@ function NarrowFeed(props: {narrow: Narrow}): JSX.Element {
     const message_ids = createMemo(() => narrow_messages()?.message_ids ?? []);
     const blocks = createMemo(() => group_messages(message_ids(), state.messages));
     const block_keys = createMemo(() => blocks().map((block) => block.key), {
-        equals: same_keys,
+        equals: same_ids,
     });
     const block_by_key = createMemo(() => new Map(blocks().map((block) => [block.key, block])));
 
