@@ -13,10 +13,12 @@
     "lint": "eslint . && stylelint --allow-empty-input \"src/**/*.css\" && prettier --check .",
     "format": "prettier --write . && eslint --fix . && stylelint --allow-empty-input --fix \"src/**/*.css\"",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.1",
     "@solidjs/vite-plugin": "3.0.1",
     "@types/confusing-browser-globals": "1.0.3",
     "@types/node": "24.19.4",

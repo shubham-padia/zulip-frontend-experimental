@@ -179,6 +179,7 @@ pnpm check      # Type check with tsc
 pnpm lint       # Run ESLint, stylelint and Prettier
 pnpm format     # Fix what the linters can fix
 pnpm test       # Run the unit tests
+pnpm test:e2e   # Run the end-to-end tests (needs tools/dev-server start)
 pnpm dev        # Serve the app on http://localhost:9900
 tools/dev-server start   # Start the local Zulip server
 ```

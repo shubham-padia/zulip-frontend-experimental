@@ -228,6 +228,13 @@ export default defineConfig(
         },
     },
     {
+        // End-to-end tests run in Node, and pass functions to the page.
+        files: ["e2e/**"],
+        languageOptions: {
+            globals: {...globals.node, ...globals.browser},
+        },
+    },
+    {
         files: ["tests/**"],
         languageOptions: {
             globals: globals.browser,

@@ -1,0 +1,254 @@
+/// <reference types="node" />
+
+// A small client for the Zulip server's REST API, used to set up test
+// data and to act as other users while a test drives the app.
+
+import * as z from "zod/mini";
+
+// The same server that `vite.config.ts` forwards API requests to.
+export const zulip_server_url = process.env["ZULIP_SERVER_URL"] ?? "http://localhost:9991";
+
+type Params = Record<string, string | number | boolean | object>;
+
+const success_schema = z.object({result: z.literal("success")});
+
+async function request<T>(options: {
+    auth: {email: string; api_key: string} | undefined;
+    method: "GET" | "POST" | "PATCH" | "DELETE";
+    path: string;
+    params?: Params;
+    schema: z.ZodMiniType<T>;
+}): Promise<T> {
+    const params = new URLSearchParams();
+    const entries = Object.entries(options.params ?? {});
+    for (const [key, value] of entries) {
+        params.append(key, typeof value === "object" ? JSON.stringify(value) : String(value));
+    }
+    const url = new URL(`/api/v1${options.path}`, zulip_server_url);
+    const headers = new Headers();
+    if (options.auth !== undefined) {
+        headers.set(
+            "Authorization",
+            `Basic ${Buffer.from(`${options.auth.email}:${options.auth.api_key}`).toString("base64")}`,
+        );
+    }
+    let body: URLSearchParams | null = null;
+    if (options.method === "GET") {
+        url.search = params.toString();
+    } else {
+        body = params;
+    }
+    const response = await fetch(url, {method: options.method, headers, body});
+    const json: unknown = await response.json();
+    if (!response.ok) {
+        throw new Error(
+            `${options.method} ${options.path} failed with ${response.status}: ${JSON.stringify(json)}`,
+        );
+    }
+    return options.schema.parse(json);
+}
+
+export type ZulipUser = {
+    email: string;
+    api_key: string;
+    user_id: number;
+    full_name: string;
+};
+
+const api_key_schema = z.object({api_key: z.string()});
+const own_user_schema = z.object({user_id: z.number(), full_name: z.string()});
+
+// Logs in as a user of the development server, through the
+// development-only endpoint that its /devlogin/ page uses.
+export async function dev_login(email: string): Promise<ZulipUser> {
+    const {api_key} = await request({
+        auth: undefined,
+        method: "POST",
+        path: "/dev_fetch_api_key",
+        params: {username: email},
+        schema: api_key_schema,
+    });
+    const {user_id, full_name} = await request({
+        auth: {email, api_key},
+        method: "GET",
+        path: "/users/me",
+        schema: own_user_schema,
+    });
+    return {email, api_key, user_id, full_name};
+}
+
+const subscriptions_schema = z.object({
+    subscriptions: z.array(
+        z.object({
+            stream_id: z.number(),
+            name: z.string(),
+            is_archived: z.optional(z.boolean()),
+        }),
+    ),
+});
+
+export async function get_subscriptions(
+    user: ZulipUser,
+): Promise<{stream_id: number; name: string}[]> {
+    const {subscriptions} = await request({
+        auth: user,
+        method: "GET",
+        path: "/users/me/subscriptions",
+        schema: subscriptions_schema,
+    });
+    return subscriptions.filter((subscription) => subscription.is_archived !== true);
+}
+
+export async function get_channel_id(user: ZulipUser, name: string): Promise<number> {
+    const channel = (await get_subscriptions(user)).find(
+        (subscription) => subscription.name === name,
+    );
+    if (channel === undefined) {
+        throw new Error(`${user.email} is not subscribed to ${name}.`);
+    }
+    return channel.stream_id;
+}
+
+const send_schema = z.object({id: z.number()});
+
+export async function send_channel_message(
+    user: ZulipUser,
+    to: {channel: string; topic: string},
+    content: string,
+): Promise<number> {
+    const {id} = await request({
+        auth: user,
+        method: "POST",
+        path: "/messages",
+        params: {type: "channel", to: to.channel, topic: to.topic, content},
+        schema: send_schema,
+    });
+    return id;
+}
+
+export async function send_direct_message(
+    user: ZulipUser,
+    to_user_ids: number[],
+    content: string,
+): Promise<number> {
+    const {id} = await request({
+        auth: user,
+        method: "POST",
+        path: "/messages",
+        params: {type: "direct", to: to_user_ids, content},
+        schema: send_schema,
+    });
+    return id;
+}
+
+export async function edit_message(
+    user: ZulipUser,
+    message_id: number,
+    content: string,
+): Promise<void> {
+    await request({
+        auth: user,
+        method: "PATCH",
+        path: `/messages/${message_id}`,
+        params: {content},
+        schema: success_schema,
+    });
+}
+
+export async function delete_message(user: ZulipUser, message_id: number): Promise<void> {
+    await request({
+        auth: user,
+        method: "DELETE",
+        path: `/messages/${message_id}`,
+        schema: success_schema,
+    });
+}
+
+export async function add_reaction(
+    user: ZulipUser,
+    message_id: number,
+    emoji_name: string,
+): Promise<void> {
+    await request({
+        auth: user,
+        method: "POST",
+        path: `/messages/${message_id}/reactions`,
+        params: {emoji_name},
+        schema: success_schema,
+    });
+}
+
+const message_schema = z.object({
+    message: z.object({content: z.string()}),
+    raw_content: z.optional(z.string()),
+});
+const message_flags_schema = z.object({message: z.object({flags: z.array(z.string())})});
+
+// The flags of a message, such as "read", for the user.
+export async function get_message_flags(user: ZulipUser, message_id: number): Promise<string[]> {
+    const {message} = await request({
+        auth: user,
+        method: "GET",
+        path: `/messages/${message_id}`,
+        schema: message_flags_schema,
+    });
+    return message.flags;
+}
+
+// The Markdown source of a message, as the server stored it.
+export async function get_raw_content(user: ZulipUser, message_id: number): Promise<string> {
+    const result = await request({
+        auth: user,
+        method: "GET",
+        path: `/messages/${message_id}`,
+        params: {apply_markdown: false},
+        schema: message_schema,
+    });
+    return result.message.content;
+}
+
+const user_settings_schema = z.object({user_settings: z.object({enter_sends: z.boolean()})});
+
+export async function get_enter_sends(user: ZulipUser): Promise<boolean> {
+    const {user_settings} = await request({
+        auth: user,
+        method: "POST",
+        path: "/register",
+        params: {fetch_event_types: ["user_settings"]},
+        schema: user_settings_schema,
+    });
+    return user_settings.enter_sends;
+}
+
+export async function set_enter_sends(user: ZulipUser, enter_sends: boolean): Promise<void> {
+    await request({
+        auth: user,
+        method: "PATCH",
+        path: "/settings",
+        params: {enter_sends},
+        schema: success_schema,
+    });
+}
+
+// Oldest first: the messages of a topic, as the server has them.
+export async function get_topic_message_ids(
+    user: ZulipUser,
+    to: {channel: string; topic: string},
+): Promise<number[]> {
+    const {messages} = await request({
+        auth: user,
+        method: "GET",
+        path: "/messages",
+        params: {
+            anchor: "newest",
+            num_before: 100,
+            num_after: 0,
+            narrow: [
+                {operator: "channel", operand: to.channel},
+                {operator: "topic", operand: to.topic},
+            ],
+        },
+        schema: z.object({messages: z.array(z.object({id: z.number()}))}),
+    });
+    return messages.map((message) => message.id);
+}

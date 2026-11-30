@@ -102,7 +102,26 @@ browser sees one origin and the server needs no CORS settings. To use
 another server, set `ZULIP_SERVER_URL`, for example
 `ZULIP_SERVER_URL=https://chat.example.com pnpm dev`.
 
-Run the tests with `pnpm test`.
+## Tests
+
+Run the unit tests with `pnpm test`. They run offline, against API
+fixtures.
+
+The end-to-end tests drive the app in a headless Google Chrome with
+[Playwright](https://playwright.dev). They need the local Zulip
+server, so start it first:
+
+```console
+$ tools/dev-server start
+$ pnpm test:e2e
+```
+
+They use the installed Google Chrome, so no browser download is
+needed. They start their own Vite server on port 9950, so a
+`pnpm dev` server can keep running. Set `ZULIP_SERVER_URL` to run
+them against another development server. To debug a failure,
+record a trace with `pnpm test:e2e --trace on`, and open it with
+`pnpm exec playwright show-trace`.
 
 ## Contributing
 
