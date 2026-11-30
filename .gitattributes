@@ -1,0 +1,20 @@
+# Maintain LF (Unix-style) newlines in text files.
+*   text=auto eol=lf
+
+# Make sure media files never get auto-detected as text and
+# newline-converted.
+*.gif binary
+*.jpg binary
+*.jpeg binary
+*.eot binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.png binary
+*.otf binary
+*.ogg binary
+*.mp3 binary
+*.pdf binary
+
+# Treat SVG files as code for diffing purposes.
+*.svg diff

@@ -1,0 +1,13 @@
+# Commit message rules, matching zulip/zulip's .gitlint.
+# Run with `gitlint` (pip install gitlint).
+[general]
+ignore=title-trailing-punctuation, body-min-length, body-is-missing
+
+[title-match-regex]
+regex=^(.+:\ )?[A-Z].+\.$
+
+[title-max-length]
+line-length=72
+
+[body-max-line-length]
+line-length=76

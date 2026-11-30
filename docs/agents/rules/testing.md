@@ -1,0 +1,24 @@
+---
+paths:
+  - "tests/**"
+---
+
+# Testing philosophy
+
+Adapted from zulip/zulip's testing docs and `.claude/rules/testing.md`
+(Apache-2.0).
+
+- Test against stable interfaces: Zulip API payloads in (register
+  state, events, REST responses), user-visible behavior out. Avoid
+  tests of internal helper signatures.
+- Tests run offline. Build fixtures from the documented API
+  (`zerver/openapi/zulip.yaml` examples), never a live server.
+- Mock time explicitly; tests must be deterministic.
+- Write a failing test first when fixing a bug, so test and code
+  verify each other.
+- Assert that state actually changed, not just that a call succeeded.
+- Cover error conditions, including `BAD_EVENT_QUEUE_ID`, rate limits
+  and failed sends.
+- Data and logic modules need 100% line coverage; check the coverage
+  report for the lines you added.
+- Flaky tests are priority bugs. Never skip a test to get green.

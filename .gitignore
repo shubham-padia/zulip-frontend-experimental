@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Test and tool output
+playwright-report/
+test-results/
+.eslintcache
+.stylelintcache
+
+# Local environment and secrets (API keys, zuliprc files)
+.env
+.env.*
+!.env.example
+zuliprc
+*.zuliprc
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+
+# Claude Code local settings
+.claude/settings.local.json

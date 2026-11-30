@@ -1,0 +1,26 @@
+---
+paths:
+  - "**/*.css"
+---
+
+# Writing CSS
+
+Adapted from zulip/zulip `.claude/rules/css.md` (Apache-2.0).
+
+- Use `em` units instead of `px` for values that must scale with the
+  user's font size and line height settings.
+- Colors come from named CSS variables, defined with `hsl()`. No hex,
+  named or `rgb()` colors outside the palette definition. Dark theme
+  overrides colors only.
+- Review CSS for redundant rules: rules immediately overridden by a
+  more specific selector, duplicated selector lists, or overrides
+  that scoping (for example `:not()`) would remove.
+- Check change scope: `git grep` every class you touch and check
+  every component that uses it. Prefer scoped overrides over editing
+  shared rules.
+- Use class or ID selectors, not bare tag or attribute selectors.
+- Kebab-case class names that are unique and greppable.
+- No `style=` attributes except for dynamic values such as channel
+  colors.
+- Animate only cheap properties (transform, opacity). Load nothing
+  from external URLs.
