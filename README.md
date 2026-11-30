@@ -55,6 +55,39 @@ checkout, where `<checkout>` is the checkout's absolute path, before starting th
 Only one Zulip development container can use port 9991 at a time, so
 stop any other Zulip development environment first.
 
+### Troubleshooting Vagrant 2.4.1 on macOS
+
+Two bugs in Vagrant 2.4.1 can stop the first `start`:
+
+- The Docker image build fails because Vagrant cannot parse
+  BuildKit's output. Run `DOCKER_BUILDKIT=0 tools/dev-server start`.
+- Vagrant reports that port 9991 (or 9994) is already in use when
+  it is not, because its port check misreads closed ports. Vagrant
+  only runs this check when it creates the container. Save this
+  wrapper outside the checkout, for example as
+  `~/vagrant-port-check-fix.rb`:
+
+  ```ruby
+  require "socket"
+  require "vagrant/util/is_port_open"
+
+  module LocalPortCheckFix
+    def is_port_open?(host, port)
+      Socket.tcp(host, port).close
+      true
+    rescue SystemCallError
+      false
+    end
+  end
+
+  Vagrant::Util::IsPortOpen.singleton_class.prepend(LocalPortCheckFix)
+  load File.join(Dir.pwd, "Vagrantfile")
+  ```
+
+  Then run
+  `VAGRANT_VAGRANTFILE=~/vagrant-port-check-fix.rb tools/dev-server start`
+  once. Later starts don't need it.
+
 ## Running the client
 
 ```console
