@@ -2,23 +2,14 @@ import type {JSX} from "@solidjs/web";
 import {Match, Show, Switch, createMemo} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import type {Narrow, NarrowUrlContext} from "../narrow_url.ts";
+import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash, sorted_other_user_ids} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
-import type {AppState, ChannelMessage, DirectMessage, Message} from "../state/types.ts";
+import {make_narrow_url_context} from "../state/narrow_url_context.ts";
+import type {ChannelMessage, DirectMessage, Message} from "../state/types.ts";
 
 import {format_recipient_date} from "./time_format.ts";
 import "./recipient_header.css";
-
-export function narrow_url_context(state: AppState): NarrowUrlContext {
-    return {
-        channel_name: (channel_id) => state.channels[channel_id]?.name,
-        channel_id_by_name: (name) =>
-            Object.values(state.channels).find((channel) => channel.name === name)?.stream_id,
-        user_full_name: (user_id) => state.users[user_id]?.full_name,
-        current_user_id: state.current_user_id,
-    };
-}
 
 type HeaderProps = {
     // The block's first message.
@@ -62,13 +53,13 @@ function ChannelHeader(
     const channel_url = createMemo(() =>
         narrow_to_hash(
             {kind: "channel", channel_id: props.message.stream_id},
-            narrow_url_context(state),
+            make_narrow_url_context(state),
         ),
     );
     const topic_url = createMemo(() =>
         narrow_to_hash(
             {kind: "topic", channel_id: props.message.stream_id, topic: props.message.topic},
-            narrow_url_context(state),
+            make_narrow_url_context(state),
         ),
     );
     return (
@@ -130,7 +121,7 @@ function DirectMessageHeader(
                 kind: "dm",
                 user_ids: sorted_other_user_ids(props.message.recipient_ids, state.current_user_id),
             },
-            narrow_url_context(state),
+            make_narrow_url_context(state),
         ),
     );
     return (
