@@ -1,0 +1,36 @@
+import {expect, it} from "vitest";
+
+import {narrow_to_hash, parse_narrow_hash} from "../../src/narrow_url.ts";
+import {make_narrow_url_context} from "../../src/state/narrow_url_context.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+
+it("builds and parses narrow URLs from the app state", () => {
+    const context = make_narrow_url_context(make_app_state());
+    expect(narrow_to_hash({kind: "topic", channel_id: 9, topic: "lunch"}, context)).toBe(
+        "#narrow/channel/9-Denmark/topic/lunch",
+    );
+    expect(narrow_to_hash({kind: "dm", user_ids: [8]}, context)).toBe("#narrow/dm/8-King-Hamlet");
+    expect(parse_narrow_hash("#narrow/dm/me", context)).toEqual({kind: "dm", user_ids: [11]});
+    expect(context.user_full_name(99)).toBeUndefined();
+    expect(context.channel_name(99)).toBeUndefined();
+});
+
+it("finds channels by name without regard to case", () => {
+    const context = make_narrow_url_context(make_app_state());
+    expect(context.channel_id_by_name("denmark")).toBe(9);
+    expect(context.channel_id_by_name("VERONA")).toBe(10);
+    expect(context.channel_id_by_name("Elsinore")).toBeUndefined();
+    expect(parse_narrow_hash("#narrow/stream/verona", context)).toEqual({
+        kind: "channel",
+        channel_id: 10,
+    });
+});
+
+it("reads the state when called, so it sees later changes", () => {
+    const state = make_app_state();
+    const context = make_narrow_url_context(state);
+    state.channels[9]!.name = "Elsinore";
+    state.current_user_id = 8;
+    expect(context.channel_name(9)).toBe("Elsinore");
+    expect(context.current_user_id).toBe(8);
+});
