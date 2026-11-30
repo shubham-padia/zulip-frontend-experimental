@@ -169,7 +169,12 @@ export type AppActions = {
     mark_as_read: (message_ids: number[]) => Promise<void>;
     // Toggles the current user's reaction.
     toggle_reaction: (message_id: number, reaction: Omit<Reaction, "user_id">) => Promise<void>;
-    // Fetches a temporary URL for a file under /user_uploads/.
+    // An object URL (blob:) with the contents of a file under
+    // /user_uploads/, such as "/user_uploads/2/4e/m2A3MSq/zulip.txt"
+    // or a thumbnail under "/user_uploads/thumbnail/". The file is
+    // fetched with the API key, once per path for the session; calls
+    // for one path share the request. The URLs stop working when the
+    // session stops.
     get_upload_url: (path: string) => Promise<string>;
     log_out: () => void;
 };
