@@ -56,8 +56,8 @@ export const event_types = [
 export const client_capabilities = {
     notification_settings_null: true,
     bulk_message_deletion: true,
-    // Users and messages need an avatar URL, as this client does
-    // not use GET /avatar/{user_id} yet.
+    // Every user needs an avatar URL: an <img> cannot send the API
+    // key, so GET /avatar/{user_id} works only as a last resort.
     user_avatar_url_field_optional: false,
     stream_typing_notifications: true,
     user_settings_object: true,
