@@ -1,0 +1,382 @@
+// Pure reducers that apply server events to a draft of the state.
+// They follow zulip/zulip's web/src/server_events_dispatch.js,
+// message_events.ts and unread.ts (Apache-2.0).
+
+import * as z from "zod/mini";
+
+import type {MessageDetails, ServerEvent, UpdateMessageEvent} from "../api/server_events.ts";
+
+import {convert_subscription, convert_user} from "./initial_state.ts";
+import {
+    add_to_narrows,
+    convert_message,
+    is_mentioned,
+    note_topic_message,
+    refresh_narrows,
+    remove_from_narrows,
+    remove_topic,
+    topic_lost_newest,
+} from "./messages.ts";
+import type {AppState} from "./types.ts";
+import type {UnreadChannelMessage} from "./unread.ts";
+import {add_unread, remove_all_unreads, remove_unread, unread_channel_of} from "./unread.ts";
+
+export type EventEffects = {
+    // Channels whose topic lists may be out of date, because the
+    // newest message of one of their topics was deleted or moved.
+    stale_topic_channel_ids: Set<number>;
+};
+
+type EventOf<T extends ServerEvent["type"]> = Extract<ServerEvent, {type: T}>;
+
+function apply_message(draft: AppState, event: EventOf<"message">): void {
+    const message = convert_message(event.message, event.flags);
+    if (event.local_message_id !== undefined) {
+        // Our own message, sent with this local id. Replace the local
+        // echo, unless the send response already did.
+        const local_id = Number.parseFloat(event.local_message_id);
+        if (draft.messages[local_id]?.is_local_echo === true) {
+            Reflect.deleteProperty(draft.messages, local_id);
+            remove_from_narrows(draft, new Set([local_id]));
+        }
+    }
+    draft.messages[message.id] = message;
+    add_to_narrows(draft, message);
+    if (message.type === "stream") {
+        note_topic_message(draft, message.stream_id, message.topic, message.id);
+    }
+    if (!message.is_read) {
+        add_unread(draft, message.id, unread_channel_of(message));
+    }
+}
+
+function apply_move(draft: AppState, event: UpdateMessageEvent, effects: EventEffects): void {
+    const old_stream_id = event.stream_id;
+    const orig_topic = event.orig_subject;
+    if (old_stream_id === undefined || orig_topic === undefined) {
+        return;
+    }
+    const new_stream_id = event.new_stream_id ?? old_stream_id;
+    const new_topic = event.subject ?? orig_topic;
+    for (const message_id of event.message_ids) {
+        const message = draft.messages[message_id];
+        if (message?.type === "stream") {
+            message.stream_id = new_stream_id;
+            message.topic = new_topic;
+        }
+        if (draft.unread_channel_messages[message_id] !== undefined) {
+            draft.unread_channel_messages[message_id] = {
+                stream_id: new_stream_id,
+                topic: new_topic,
+            };
+        }
+    }
+
+    const only_case_changed =
+        new_stream_id === old_stream_id && new_topic.toLowerCase() === orig_topic.toLowerCase();
+    if (only_case_changed) {
+        const summary = draft.topics[old_stream_id]?.find(
+            (topic) => topic.topic.toLowerCase() === orig_topic.toLowerCase(),
+        );
+        if (summary !== undefined) {
+            summary.topic = new_topic;
+        }
+        return;
+    }
+
+    if (event.propagate_mode === "change_all") {
+        remove_topic(draft, old_stream_id, orig_topic);
+    } else if (topic_lost_newest(draft, old_stream_id, orig_topic, event.message_ids)) {
+        effects.stale_topic_channel_ids.add(old_stream_id);
+    }
+    note_topic_message(draft, new_stream_id, new_topic, Math.max(...event.message_ids));
+    refresh_narrows(draft, event.message_ids);
+}
+
+function apply_update_message(
+    draft: AppState,
+    event: UpdateMessageEvent,
+    effects: EventEffects,
+): void {
+    const message = draft.messages[event.message_id];
+    if (message !== undefined) {
+        message.is_mentioned = is_mentioned(event.flags);
+        if (event.rendered_content !== undefined) {
+            message.content = event.rendered_content;
+            // rendering_only events come from server-side rendering
+            // updates, not from a user's edit.
+            if (!event.rendering_only) {
+                message.last_edit_timestamp = event.edit_timestamp;
+            }
+        }
+    }
+    if (event.subject !== undefined || event.new_stream_id !== undefined) {
+        apply_move(draft, event, effects);
+    }
+}
+
+function apply_delete_message(
+    draft: AppState,
+    event: EventOf<"delete_message">,
+    effects: EventEffects,
+): void {
+    if (
+        event.stream_id !== undefined &&
+        event.topic !== undefined &&
+        topic_lost_newest(draft, event.stream_id, event.topic, event.message_ids)
+    ) {
+        effects.stale_topic_channel_ids.add(event.stream_id);
+    }
+    for (const message_id of event.message_ids) {
+        remove_unread(draft, message_id);
+        Reflect.deleteProperty(draft.messages, message_id);
+    }
+    remove_from_narrows(draft, new Set(event.message_ids));
+}
+
+function apply_reaction(draft: AppState, event: EventOf<"reaction">): void {
+    const message = draft.messages[event.message_id];
+    if (message === undefined) {
+        return;
+    }
+    // A user reacts at most once with each emoji, identified by its
+    // type and code, as in the web app's reactions.ts.
+    const index = message.reactions.findIndex(
+        (reaction) =>
+            reaction.user_id === event.user_id &&
+            reaction.reaction_type === event.reaction_type &&
+            reaction.emoji_code === event.emoji_code,
+    );
+    if (event.op === "add" && index === -1) {
+        message.reactions.push({
+            emoji_name: event.emoji_name,
+            emoji_code: event.emoji_code,
+            reaction_type: event.reaction_type,
+            user_id: event.user_id,
+        });
+    } else if (event.op === "remove" && index !== -1) {
+        message.reactions.splice(index, 1);
+    }
+}
+
+// Where a message marked as unread is: its channel, or undefined
+// for a direct message; null if the client cannot tell.
+function unread_channel_from_details(
+    draft: AppState,
+    message_id: number,
+    details: MessageDetails | undefined,
+): UnreadChannelMessage | undefined | null {
+    const detail = details?.[String(message_id)];
+    if (detail !== undefined) {
+        return detail.type === "stream"
+            ? {stream_id: detail.stream_id, topic: detail.topic}
+            : undefined;
+    }
+    const message = draft.messages[message_id];
+    return message === undefined ? null : unread_channel_of(message);
+}
+
+function apply_update_message_flags(draft: AppState, event: EventOf<"update_message_flags">): void {
+    if (event.flag === "read") {
+        if (event.op === "add") {
+            if (event.all) {
+                remove_all_unreads(draft);
+            }
+            for (const message_id of event.messages) {
+                remove_unread(draft, message_id);
+            }
+            return;
+        }
+        for (const message_id of event.messages) {
+            const channel = unread_channel_from_details(draft, message_id, event.message_details);
+            if (channel === null) {
+                continue;
+            }
+            add_unread(draft, message_id, channel);
+            if (channel !== undefined) {
+                note_topic_message(draft, channel.stream_id, channel.topic, message_id);
+            }
+        }
+    } else if (event.flag === "starred") {
+        for (const message_id of event.messages) {
+            const message = draft.messages[message_id];
+            if (message !== undefined) {
+                message.is_starred = event.op === "add";
+            }
+        }
+    }
+}
+
+function apply_subscription(draft: AppState, event: EventOf<"subscription">): void {
+    switch (event.op) {
+        case "add":
+            for (const subscription of event.subscriptions) {
+                draft.channels[subscription.stream_id] = convert_subscription(subscription);
+                draft.topics[subscription.stream_id] ??= [];
+            }
+            return;
+        case "remove":
+            for (const {stream_id} of event.subscriptions) {
+                Reflect.deleteProperty(draft.channels, stream_id);
+                Reflect.deleteProperty(draft.topics, stream_id);
+            }
+            return;
+    }
+    const channel = draft.channels[event.stream_id];
+    if (channel === undefined) {
+        return;
+    }
+    const string_value = z.string().safeParse(event.value);
+    const boolean_value = z.boolean().safeParse(event.value);
+    if (event.property === "color" && string_value.success) {
+        channel.color = string_value.data;
+    } else if (boolean_value.success) {
+        switch (event.property) {
+            case "is_muted":
+                channel.is_muted = boolean_value.data;
+                break;
+            // The legacy inverse of is_muted, still sent by servers.
+            case "in_home_view":
+                channel.is_muted = !boolean_value.data;
+                break;
+            case "pin_to_top":
+                channel.pin_to_top = boolean_value.data;
+                break;
+        }
+    }
+}
+
+function apply_stream(draft: AppState, event: EventOf<"stream">): void {
+    if (event.op === "delete") {
+        for (const stream_id of event.stream_ids) {
+            Reflect.deleteProperty(draft.channels, stream_id);
+            Reflect.deleteProperty(draft.topics, stream_id);
+        }
+        return;
+    }
+    const channel = draft.channels[event.stream_id];
+    if (channel === undefined) {
+        return;
+    }
+    const string_value = z.string().safeParse(event.value);
+    const boolean_value = z.boolean().safeParse(event.value);
+    if (string_value.success) {
+        switch (event.property) {
+            case "name":
+                channel.name = string_value.data;
+                break;
+            case "description":
+                channel.description = string_value.data;
+                break;
+        }
+    } else if (boolean_value.success) {
+        switch (event.property) {
+            case "invite_only":
+                channel.invite_only = boolean_value.data;
+                break;
+            case "is_web_public":
+                channel.is_web_public = boolean_value.data;
+                break;
+        }
+    }
+    if (event.is_web_public !== undefined) {
+        channel.is_web_public = event.is_web_public;
+    }
+}
+
+function apply_realm_user(draft: AppState, event: EventOf<"realm_user">): void {
+    switch (event.op) {
+        case "add":
+            draft.users[event.person.user_id] = convert_user(event.person, true);
+            return;
+        case "remove":
+            Reflect.deleteProperty(draft.users, event.person.user_id);
+            return;
+    }
+    const person = event.person;
+    const user = draft.users[person.user_id];
+    if (user === undefined) {
+        return;
+    }
+    if (person.full_name !== undefined) {
+        user.full_name = person.full_name;
+    }
+    if (person.email !== undefined) {
+        user.email = person.email;
+    }
+    if (person.avatar_url !== undefined) {
+        user.avatar_url = person.avatar_url;
+    }
+    if (person.is_active !== undefined) {
+        user.is_active = person.is_active;
+    }
+    // Loaded messages carry their sender's name and avatar.
+    for (const message of Object.values(draft.messages)) {
+        if (message.sender_id === person.user_id) {
+            message.sender_full_name = user.full_name;
+            message.avatar_url = user.avatar_url;
+        }
+    }
+}
+
+function apply_realm(draft: AppState, event: EventOf<"realm">): void {
+    if (event.op === "update") {
+        const name = z.string().safeParse(event.value);
+        const topics_policy = z
+            .enum(["allow_empty_topic", "disable_empty_topic"])
+            .safeParse(event.value);
+        if (event.property === "name" && name.success) {
+            draft.realm.realm_name = name.data;
+        } else if (event.property === "topics_policy" && topics_policy.success) {
+            draft.realm.realm_topics_policy = topics_policy.data;
+        }
+        return;
+    }
+    const icon_url = z.string().safeParse(event.data["icon_url"]);
+    if (icon_url.success) {
+        draft.realm.realm_icon_url = icon_url.data;
+    }
+}
+
+function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects): void {
+    switch (event.type) {
+        case "message":
+            apply_message(draft, event);
+            return;
+        case "update_message":
+            apply_update_message(draft, event, effects);
+            return;
+        case "delete_message":
+            apply_delete_message(draft, event, effects);
+            return;
+        case "reaction":
+            apply_reaction(draft, event);
+            return;
+        case "update_message_flags":
+            apply_update_message_flags(draft, event);
+            return;
+        case "subscription":
+            apply_subscription(draft, event);
+            return;
+        case "stream":
+            apply_stream(draft, event);
+            return;
+        case "realm_user":
+            apply_realm_user(draft, event);
+            return;
+        case "realm":
+            apply_realm(draft, event);
+            return;
+        case "heartbeat":
+            return;
+    }
+}
+
+// Applies one poll's events, in order, to a draft of the state.
+export function apply_events(draft: AppState, events: ServerEvent[]): EventEffects {
+    const effects: EventEffects = {stale_topic_channel_ids: new Set()};
+    for (const event of events) {
+        apply_event(draft, event, effects);
+    }
+    return effects;
+}

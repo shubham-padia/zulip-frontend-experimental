@@ -1,0 +1,79 @@
+import {afterEach, describe, expect, it, vi} from "vitest";
+
+import {register} from "../../src/api/register.ts";
+import {register_payload, requests_of, stub_fetch_sequence} from "../fixtures/server_payloads.ts";
+
+const account = {email: "iago@zulip.com", api_key: "abcd1234"};
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+});
+
+describe("register", () => {
+    it("asks only for the state and events the client uses", async () => {
+        const fetch_mock = stub_fetch_sequence([[200, register_payload()]]);
+        await register(account);
+        const [request] = requests_of(fetch_mock);
+        expect(request!.method).toBe("POST");
+        expect(request!.path).toBe("/register");
+        const params = request!.params;
+        expect(params["apply_markdown"]).toBe("true");
+        expect(params["client_gravatar"]).toBe("false");
+        expect(JSON.parse(params["fetch_event_types"]!)).toEqual([
+            "message",
+            "realm",
+            "realm_user",
+            "subscription",
+            "update_message_flags",
+        ]);
+        expect(JSON.parse(params["event_types"]!)).toEqual([
+            "delete_message",
+            "message",
+            "reaction",
+            "realm",
+            "realm_user",
+            "stream",
+            "subscription",
+            "update_message",
+            "update_message_flags",
+        ]);
+        expect(JSON.parse(params["client_capabilities"]!)).toMatchObject({
+            bulk_message_deletion: true,
+            empty_topic_name: true,
+            user_avatar_url_field_optional: false,
+            archived_channels: false,
+        });
+    });
+
+    it("parses a response with fields the client ignores", async () => {
+        stub_fetch_sequence([[200, register_payload()]]);
+        const response = await register(account);
+        expect(response.queue_id).toBe("1764500000:1");
+        expect(response.user_id).toBe(11);
+        expect(response.subscriptions[0]).toEqual({
+            stream_id: 9,
+            name: "Denmark",
+            description: "",
+            color: "#76ce90",
+            invite_only: false,
+            is_web_public: false,
+            is_muted: false,
+            pin_to_top: false,
+        });
+        expect(response.unread_msgs.huddles).toEqual([
+            {user_ids_string: "8,11,12", unread_message_ids: [36]},
+        ]);
+    });
+
+    it("passes an abort signal through", async () => {
+        const fetch_mock = stub_fetch_sequence([[200, register_payload()]]);
+        const controller = new AbortController();
+        await register(account, controller.signal);
+        expect(fetch_mock.mock.calls[0]![1]!.signal).toBe(controller.signal);
+    });
+
+    it("rejects a response without the requested state", async () => {
+        stub_fetch_sequence([[200, register_payload({unread_msgs: undefined})]]);
+        await expect(register(account)).rejects.toThrow();
+    });
+});

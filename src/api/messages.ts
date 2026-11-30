@@ -1,0 +1,136 @@
+// REST endpoints for messages, flags, reactions, topics and
+// uploaded files. See https://zulip.com/api/.
+
+import * as z from "zod/mini";
+
+import type {Account} from "./client.ts";
+import {api_request} from "./client.ts";
+import type {FetchedMessage} from "./server_message.ts";
+import {fetched_message_schema} from "./server_message.ts";
+
+export type NarrowTerm = {operator: string; operand: string | number | number[]};
+
+const get_messages_response_schema = z.object({
+    messages: z.array(fetched_message_schema),
+    found_oldest: z.boolean(),
+    found_newest: z.boolean(),
+});
+export type GetMessagesResponse = {
+    messages: FetchedMessage[];
+    found_oldest: boolean;
+    found_newest: boolean;
+};
+
+export async function get_messages(options: {
+    account: Account;
+    narrow: NarrowTerm[];
+    anchor: "newest" | number;
+    num_before: number;
+    num_after: number;
+    signal?: AbortSignal;
+}): Promise<GetMessagesResponse> {
+    return api_request({
+        account: options.account,
+        method: "GET",
+        path: "/messages",
+        params: {
+            narrow: options.narrow,
+            anchor: options.anchor,
+            include_anchor: false,
+            num_before: options.num_before,
+            num_after: options.num_after,
+            apply_markdown: true,
+            client_gravatar: false,
+            allow_empty_topic_name: true,
+        },
+        schema: get_messages_response_schema,
+        ...(options.signal !== undefined && {signal: options.signal}),
+    });
+}
+
+export async function send_message(options: {
+    account: Account;
+    to: {type: "stream"; stream_id: number; topic: string} | {type: "private"; user_ids: number[]};
+    content: string;
+    queue_id: string;
+    local_id: string;
+}): Promise<{id: number}> {
+    return api_request({
+        account: options.account,
+        method: "POST",
+        path: "/messages",
+        params: {
+            ...(options.to.type === "stream"
+                ? {type: "stream", to: options.to.stream_id, topic: options.to.topic}
+                : {type: "direct", to: options.to.user_ids}),
+            content: options.content,
+            queue_id: options.queue_id,
+            local_id: options.local_id,
+        },
+        schema: z.object({id: z.number()}),
+    });
+}
+
+export async function add_read_flag(account: Account, message_ids: number[]): Promise<void> {
+    await api_request({
+        account,
+        method: "POST",
+        path: "/messages/flags",
+        params: {messages: message_ids, op: "add", flag: "read"},
+        schema: z.object({}),
+    });
+}
+
+export async function update_reaction(options: {
+    account: Account;
+    op: "add" | "remove";
+    message_id: number;
+    emoji_name: string;
+    emoji_code: string;
+    reaction_type: string;
+}): Promise<void> {
+    await api_request({
+        account: options.account,
+        method: options.op === "add" ? "POST" : "DELETE",
+        path: `/messages/${options.message_id}/reactions`,
+        params: {
+            emoji_name: options.emoji_name,
+            emoji_code: options.emoji_code,
+            reaction_type: options.reaction_type,
+        },
+        schema: z.object({}),
+    });
+}
+
+const topics_response_schema = z.object({
+    topics: z.array(z.object({name: z.string(), max_id: z.number()})),
+});
+
+export async function get_channel_topics(
+    account: Account,
+    channel_id: number,
+): Promise<{name: string; max_id: number}[]> {
+    const response = await api_request({
+        account,
+        method: "GET",
+        path: `/users/me/${channel_id}/topics`,
+        params: {allow_empty_topic_name: true},
+        schema: topics_response_schema,
+    });
+    return response.topics;
+}
+
+// Takes a file's path_id, such as "2/4e/m2A3MSq/zulip.txt", whose
+// first component is the realm id.
+export async function get_temporary_upload_url(account: Account, path_id: string): Promise<string> {
+    const separator = path_id.indexOf("/");
+    const realm_id_str = path_id.slice(0, separator);
+    const filename = path_id.slice(separator + 1);
+    const response = await api_request({
+        account,
+        method: "GET",
+        path: `/user_uploads/${realm_id_str}/${filename}`,
+        schema: z.object({url: z.string()}),
+    });
+    return response.url;
+}
