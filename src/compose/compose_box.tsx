@@ -276,6 +276,8 @@ export function ComposeBox(props: {narrow: Narrow}): JSX.Element {
                                                 "compose-missing-field":
                                                     field_error("topic") !== undefined,
                                                 "compose-shake": shaking(),
+                                                "compose-topic-input-empty-topic":
+                                                    empty_topic_only(),
                                             },
                                         ]}
                                         type="text"

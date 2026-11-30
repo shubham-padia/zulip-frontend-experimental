@@ -150,6 +150,7 @@ describe("recipient row", () => {
         expect(topic.disabled).toBe(true);
         expect(topic.value).toBe("");
         expect(topic.placeholder).toBe("general chat");
+        expect(topic.classList.contains("compose-topic-input-empty-topic")).toBe(true);
         expect(textarea(container).placeholder).toBe("Message #Denmark > general chat");
         type(textarea(container), "Hi");
         press_enter(textarea(container), {ctrlKey: true});
