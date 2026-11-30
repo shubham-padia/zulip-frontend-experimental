@@ -98,6 +98,9 @@ export type Realm = {
     // realm_mandatory_topics boolean instead, where true means
     // "disable_empty_topic".
     realm_topics_policy: "allow_empty_topic" | "disable_empty_topic";
+    // How to show the empty topic, such as "general chat". Topics
+    // in the state are "" for it.
+    realm_empty_topic_display_name: string;
 };
 
 export type AppState = {
