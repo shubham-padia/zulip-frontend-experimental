@@ -4,31 +4,14 @@ import {afterEach, describe, expect, it, vi} from "vitest";
 import {
     type NarrowRoute,
     create_narrow_route,
-    make_narrow_url_context,
     parse_route,
 } from "../../src/routing/narrow_route.ts";
+import {make_narrow_url_context} from "../../src/state/narrow_url_context.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state, make_channel} from "../fixtures/app_state.ts";
 
 afterEach(() => {
     window.location.hash = "";
-});
-
-describe("make_narrow_url_context", () => {
-    const context = make_narrow_url_context(make_app_state());
-
-    it("looks up channels by id and by name, regardless of case", () => {
-        expect(context.channel_name(9)).toBe("Denmark");
-        expect(context.channel_name(99)).toBeUndefined();
-        expect(context.channel_id_by_name("denmark")).toBe(9);
-        expect(context.channel_id_by_name("Nowhere")).toBeUndefined();
-    });
-
-    it("looks up users and the current user", () => {
-        expect(context.user_full_name(8)).toBe("King Hamlet");
-        expect(context.user_full_name(99)).toBeUndefined();
-        expect(context.current_user_id).toBe(11);
-    });
 });
 
 describe("parse_route", () => {

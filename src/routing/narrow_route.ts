@@ -4,6 +4,7 @@
 import {type Accessor, createMemo, createSignal, onSettled} from "solid-js";
 
 import {type Narrow, type NarrowUrlContext, parse_narrow_hash} from "../narrow_url.ts";
+import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState} from "../state/types.ts";
 
 export type NarrowRoute =
@@ -11,24 +12,6 @@ export type NarrowRoute =
     // A hash this client has no view for yet, such as #inbox or
     // #settings.
     | {kind: "unsupported"; hash: string};
-
-// Reads the store, so a memo that calls these is updated when
-// channels or users change.
-export function make_narrow_url_context(state: AppState): NarrowUrlContext {
-    return {
-        channel_name: (channel_id) => state.channels[channel_id]?.name,
-        // Channel names are unique regardless of case, and the web app
-        // looks them up that way.
-        channel_id_by_name(name) {
-            const folded = name.toLowerCase();
-            return Object.values(state.channels).find(
-                (channel) => channel.name.toLowerCase() === folded,
-            )?.stream_id;
-        },
-        user_full_name: (user_id) => state.users[user_id]?.full_name,
-        current_user_id: state.current_user_id,
-    };
-}
 
 export function parse_route(hash: string, context: NarrowUrlContext): NarrowRoute {
     const narrow = parse_narrow_hash(hash, context);
@@ -58,6 +41,8 @@ export function create_location_hash(): Accessor<string> {
 // views are not rebuilt.
 export function create_narrow_route(state: AppState): Accessor<NarrowRoute> {
     const hash = create_location_hash();
+    // The context reads the store, so the route is updated when
+    // channels or users change.
     return createMemo(() => parse_route(hash(), make_narrow_url_context(state)), {
         equals: (a, b) => JSON.stringify(a) === JSON.stringify(b),
     });
