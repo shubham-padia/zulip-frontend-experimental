@@ -1,24 +1,6 @@
 /* Recipient headers in the channel color; Frosted item 2. Adapted
    from the Frosted restyle of zulip/zulip's
    web/styles/message_header.css (Apache-2.0). */
-:root {
-    --color-background: light-dark(hsl(0deg 0% 100%), hsl(232deg 14% 12%));
-    --color-date: light-dark(hsl(0deg 0% 15% / 75%), hsl(0deg 0% 100% / 75%));
-    --color-text-message-header: light-dark(
-        hsl(222deg 47% 11%),
-        hsl(0deg 0% 100% / 88%)
-    );
-    --color-background-private-message-header: light-dark(
-        hsl(250deg 45% 94%),
-        hsl(250deg 16% 21%)
-    );
-    --color-private-message-header-border-bottom: light-dark(
-        hsl(0deg 0% 0% / 7%),
-        hsl(0deg 0% 0% / 37%)
-    );
-    --color-recipient-channel-fallback: hsl(0deg 0% 60%);
-    --color-focus-ring: light-dark(hsl(223deg 100% 59%), hsl(223deg 100% 72%));
-}
 
 .recipient-header {
     /* Headers stick to the top of the feed while their messages
@@ -50,7 +32,7 @@
         }
 
         &:focus-visible {
-            outline: 2px solid var(--color-focus-ring);
+            outline: var(--focus-ring-outline);
             outline-offset: 2px;
         }
     }

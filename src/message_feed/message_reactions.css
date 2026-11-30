@@ -1,37 +1,5 @@
 /* Reactions as full pills; Frosted item 10. Adapted from the Frosted
    restyle of zulip/zulip's web/styles/reactions.css (Apache-2.0). */
-:root {
-    --color-message-reaction-border: light-dark(
-        hsl(222deg 47% 11% / 12%),
-        hsl(0deg 0% 100% / 14%)
-    );
-    --color-message-reaction-border-reacted: light-dark(
-        hsl(223deg 100% 59% / 55%),
-        hsl(223deg 100% 72% / 60%)
-    );
-    --color-message-reaction-background: light-dark(
-        hsl(222deg 47% 11% / 2.5%),
-        hsl(0deg 0% 100% / 4%)
-    );
-    --color-message-reaction-background-reacted: light-dark(
-        hsl(223deg 100% 59% / 10%),
-        hsl(223deg 100% 72% / 16%)
-    );
-    --color-message-reaction-background-hover: light-dark(
-        hsl(210deg 30% 96%),
-        hsl(0deg 0% 100% / 10%)
-    );
-    --color-message-reaction-text: light-dark(
-        hsl(210deg 20% 25%),
-        hsl(0deg 0% 100% / 75%)
-    );
-    --color-message-reaction-text-reacted: light-dark(
-        hsl(223deg 75% 45%),
-        hsl(223deg 100% 85%)
-    );
-    --font-weight-message-reaction: 600;
-    --color-focus-ring: light-dark(hsl(223deg 100% 59%), hsl(223deg 100% 72%));
-}
 
 .message-reactions {
     display: flex;
@@ -72,7 +40,7 @@
     }
 
     &:focus-visible {
-        outline: 2px solid var(--color-focus-ring);
+        outline: var(--focus-ring-outline);
         outline-offset: 1px;
     }
 
