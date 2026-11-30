@@ -1,0 +1,60 @@
+// jsdom does no layout. These fakes give the virtualized feed a
+// viewport, so it renders items in tests.
+
+import {vi} from "vitest";
+
+export const VIEWPORT_HEIGHT = 600;
+
+// The part of a ResizeObserverEntry that the virtualizer reads.
+type FakeEntry = {target: Element; contentRect: {width: number; height: number}};
+
+const resize_observers = new Set<FakeResizeObserver>();
+
+class FakeResizeObserver {
+    readonly callback: (entries: FakeEntry[]) => void;
+    readonly targets = new Set<Element>();
+
+    constructor(callback: (entries: FakeEntry[]) => void) {
+        this.callback = callback;
+        resize_observers.add(this);
+    }
+
+    observe(target: Element): void {
+        this.targets.add(target);
+        // Real observers report after the current task.
+        queueMicrotask(() => {
+            this.callback([{target, contentRect: {width: 800, height: VIEWPORT_HEIGHT}}]);
+        });
+    }
+
+    unobserve(target: Element): void {
+        this.targets.delete(target);
+    }
+
+    disconnect(): void {
+        this.targets.clear();
+        resize_observers.delete(this);
+    }
+}
+
+// Reports a new size for an element to the observers watching it.
+export function report_resize(target: Element, height: number): void {
+    for (const observer of resize_observers) {
+        if (observer.targets.has(target)) {
+            observer.callback([{target, contentRect: {width: 800, height}}]);
+        }
+    }
+}
+
+function fake_scroll_to(this: Element, options?: ScrollToOptions | number): void {
+    if (typeof options === "object" && options.top !== undefined) {
+        this.scrollTop = options.top;
+    }
+}
+
+export function install_fake_layout(): void {
+    resize_observers.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    // jsdom has no scrolling methods.
+    Element.prototype.scrollTo = fake_scroll_to;
+}
