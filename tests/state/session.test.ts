@@ -1,0 +1,245 @@
+import {afterEach, describe, expect, it, vi} from "vitest";
+
+import {start_session} from "../../src/state/session.ts";
+import {register_payload, server_stream_message} from "../fixtures/server_payloads.ts";
+
+const account = {email: "iago@zulip.com", api_key: "abcd1234"};
+
+type Reply = [number, unknown] | Promise<[number, unknown]> | "hang";
+
+// A fetch stub that answers each "METHOD /path" from its own list of
+// replies, in order. A poll with no reply left waits until aborted.
+function stub_server(routes: Record<string, Reply[]>): {
+    calls: () => string[];
+    params: (route: string) => Record<string, string>[];
+} {
+    const log: {route: string; params: Record<string, string>}[] = [];
+    const fetch_mock = vi.fn<typeof fetch>(async (input, init) => {
+        if (typeof input !== "string") {
+            throw new TypeError("Expected a URL string");
+        }
+        const url = new URL(input, "http://zulip.test");
+        const route = `${init?.method ?? "GET"} ${url.pathname.replace(/^\/api\/v1/, "")}`;
+        const body = init?.body;
+        const params = body instanceof URLSearchParams ? body : url.searchParams;
+        log.push({route, params: Object.fromEntries(params)});
+        const reply = routes[route]?.shift() ?? "hang";
+        if (reply === "hang") {
+            return new Promise<Response>((_resolve, reject) => {
+                init?.signal?.addEventListener("abort", () => {
+                    reject(new DOMException("Aborted", "AbortError"));
+                });
+            });
+        }
+        const [status, body_json] = await reply;
+        return Response.json(body_json, {status});
+    });
+    vi.stubGlobal("fetch", fetch_mock);
+    return {
+        calls: () => log.map((entry) => entry.route),
+        params: (route) =>
+            log.filter((entry) => entry.route === route).map((entry) => entry.params),
+    };
+}
+
+function events(...list: Record<string, unknown>[]): Reply {
+    return [200, {result: "success", msg: "", events: list}];
+}
+
+function ok(fields: Record<string, unknown> = {}): Reply {
+    return [200, {result: "success", msg: "", ...fields}];
+}
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+});
+
+describe("start_session", () => {
+    it("builds the state from register and applies events to the store", async () => {
+        const server = stub_server({
+            "POST /register": [[200, register_payload()]],
+            "GET /events": [
+                events({
+                    type: "message",
+                    message: server_stream_message({id: 41}),
+                    flags: [],
+                    id: 0,
+                }),
+                events({
+                    type: "delete_message",
+                    message_type: "stream",
+                    message_ids: [41],
+                    stream_id: 9,
+                    topic: "lunch",
+                    id: 1,
+                }),
+            ],
+            "GET /users/me/9/topics": [ok({topics: [{name: "lunch", max_id: 30}]})],
+        });
+        const on_end = vi.fn();
+        const session = await start_session(account, {on_end});
+        const {state} = session.context;
+        expect(state.current_user_id).toBe(11);
+        expect(state.realm.realm_name).toBe("Zulip Dev");
+        await vi.waitFor(() => {
+            expect(server.params("GET /events")).toHaveLength(3);
+        });
+        expect(state.messages[41]).toBeUndefined();
+        expect(state.unread_message_ids[41]).toBeUndefined();
+        expect(server.params("GET /events").map((params) => params["last_event_id"])).toEqual([
+            "-1",
+            "0",
+            "1",
+        ]);
+        // The deleted message was its topic's newest.
+        await vi.waitFor(() => {
+            expect(state.topics[9]).toEqual([
+                {topic: "dinner", max_message_id: 34},
+                {topic: "lunch", max_message_id: 30},
+            ]);
+        });
+        session.stop();
+        session.stop();
+        await vi.waitFor(() => {
+            expect(server.calls().filter((call) => call === "DELETE /events")).toHaveLength(1);
+        });
+        expect(server.params("DELETE /events")).toEqual([{queue_id: "1764500000:1"}]);
+        expect(on_end).not.toHaveBeenCalled();
+    });
+
+    it("applies a poll's events in one update", async () => {
+        stub_server({
+            "POST /register": [[200, register_payload()]],
+            "GET /events": [
+                events(
+                    {type: "message", message: server_stream_message({id: 41}), flags: [], id: 0},
+                    {
+                        type: "update_message_flags",
+                        op: "add",
+                        flag: "read",
+                        messages: [41],
+                        all: false,
+                        id: 1,
+                    },
+                ),
+            ],
+        });
+        const session = await start_session(account, {on_end: vi.fn()});
+        const {state} = session.context;
+        await vi.waitFor(() => {
+            expect(state.messages[41]?.is_read).toBe(true);
+        });
+        expect(state.unread_message_ids[41]).toBeUndefined();
+        session.stop();
+    });
+
+    it("re-registers and replaces the state when the queue is gone", async () => {
+        const {promise: first_poll, resolve: expire_queue} =
+            Promise.withResolvers<[number, unknown]>();
+        const fetched = (id: number): Reply =>
+            ok({
+                messages: [{...server_stream_message({id}), flags: ["read"]}],
+                found_oldest: true,
+                found_newest: true,
+            });
+        const server = stub_server({
+            "POST /register": [
+                [200, register_payload()],
+                [
+                    200,
+                    register_payload({
+                        queue_id: "q2",
+                        last_event_id: 7,
+                        realm_name: "Elsinore",
+                        event_queue_longpoll_timeout_seconds: undefined,
+                    }),
+                ],
+            ],
+            "GET /users/me/9/topics": [ok({topics: []}), ok({topics: []})],
+            "GET /messages": [fetched(30), fetched(31)],
+            "GET /events": [first_poll],
+        });
+        const session = await start_session(account, {on_end: vi.fn()});
+        const {state, actions} = session.context;
+        await actions.load_narrow({kind: "channel", channel_id: 9});
+        expect(state.narrows["channel:9"]?.message_ids).toEqual([30]);
+
+        expire_queue([400, {result: "error", msg: "", code: "BAD_EVENT_QUEUE_ID"}]);
+        await vi.waitFor(() => {
+            expect(state.narrows["channel:9"]?.message_ids).toEqual([31]);
+        });
+        expect(state.realm.realm_name).toBe("Elsinore");
+        expect(Object.keys(state.messages)).toEqual(["31"]);
+        expect(server.params("GET /events").at(-1)).toEqual({
+            queue_id: "q2",
+            last_event_id: "7",
+            dont_block: "false",
+        });
+        session.stop();
+        await vi.waitFor(() => {
+            expect(server.params("DELETE /events")).toEqual([{queue_id: "q2"}]);
+        });
+    });
+
+    it("ends the session when the API key stops working", async () => {
+        stub_server({
+            "POST /register": [[200, register_payload()]],
+            "GET /events": [[401, {result: "error", msg: "", code: "UNAUTHORIZED"}]],
+        });
+        const on_end = vi.fn();
+        const session = await start_session(account, {on_end});
+        await vi.waitFor(() => {
+            expect(on_end).toHaveBeenCalledWith("unauthorized");
+        });
+        // The shell stops the session after it ended.
+        session.stop();
+        session.stop();
+        expect(on_end).toHaveBeenCalledTimes(1);
+    });
+
+    it("rejects with the ApiError when register fails", async () => {
+        stub_server({
+            "POST /register": [
+                [401, {result: "error", msg: "", code: "UNAUTHORIZED"}],
+                [502, {}],
+            ],
+        });
+        const on_end = vi.fn();
+        await expect(start_session(account, {on_end})).rejects.toMatchObject({
+            name: "ApiError",
+            http_status: 401,
+        });
+        await expect(start_session(account, {on_end})).rejects.toMatchObject({http_status: 502});
+        expect(on_end).not.toHaveBeenCalled();
+    });
+
+    it("sends messages with the queue id and a local id", async () => {
+        const server = stub_server({
+            "POST /register": [[200, register_payload()]],
+            "POST /messages": [ok({id: 42})],
+        });
+        const session = await start_session(account, {on_end: vi.fn()});
+        await session.context.actions.send_message({kind: "dm", user_ids: [8]}, "hi");
+        expect(server.params("POST /messages")[0]).toMatchObject({
+            queue_id: "1764500000:1",
+            local_id: "40.01",
+        });
+        expect(session.context.state.messages[42]?.is_local_echo).toBe(false);
+        session.stop();
+    });
+
+    it("logs out", async () => {
+        const server = stub_server({
+            "POST /register": [[200, register_payload()]],
+            "DELETE /events": [[400, {result: "error", msg: "", code: "BAD_EVENT_QUEUE_ID"}]],
+        });
+        const on_end = vi.fn();
+        const session = await start_session(account, {on_end});
+        session.context.actions.log_out();
+        expect(on_end).toHaveBeenCalledWith("log_out");
+        session.stop();
+        await vi.waitFor(() => {
+            expect(server.calls()).toContain("DELETE /events");
+        });
+    });
+});
