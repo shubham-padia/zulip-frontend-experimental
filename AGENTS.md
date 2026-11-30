@@ -178,13 +178,16 @@ pnpm install    # Install dependencies
 pnpm check      # Type check with tsc
 pnpm lint       # Run ESLint, stylelint and Prettier
 pnpm format     # Fix what the linters can fix
+pnpm test       # Run the unit tests
+pnpm dev        # Serve the app on http://localhost:9900
+tools/dev-server start   # Start the local Zulip server
 ```
 
 ## Status
 
-The UI framework has not been set up yet. When it is, add the
-commands for the dev server and tests above, plus `docs/setup.md`
-as in zulip-flutter.
+Stage one: a SolidJS 2 client that logs in with dev login, lists
+channels, shows channel, topic and DM narrows, updates live and
+sends messages.
 
 Research, design explorations and screenshots live in the separate
 `zulip-new-frontend-research` repository, not here. This repository
