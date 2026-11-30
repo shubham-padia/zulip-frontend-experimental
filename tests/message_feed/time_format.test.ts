@@ -51,7 +51,18 @@ describe("format_recipient_date", () => {
 describe("message times", () => {
     it("formats the time and the full date and time", () => {
         const timestamp = seconds(new Date(2026, 6, 27, 13, 5));
-        expect(format_message_time(timestamp)).toBe("1:05 PM");
-        expect(format_full_time(timestamp)).toBe("Monday, July 27, 2026 at 1:05 PM");
+        expect(format_message_time(timestamp, false)).toBe("1:05 PM");
+        expect(format_full_time(timestamp, false)).toBe("Monday, July 27, 2026 at 1:05 PM");
+    });
+
+    it("follows the twenty_four_hour_time setting", () => {
+        const afternoon = seconds(new Date(2026, 6, 27, 13, 5));
+        const morning = seconds(new Date(2026, 6, 27, 9, 5));
+        const midnight = seconds(new Date(2026, 6, 27, 0, 5));
+        expect(format_message_time(afternoon, true)).toBe("13:05");
+        expect(format_message_time(morning, true)).toBe("09:05");
+        expect(format_message_time(midnight, true)).toBe("00:05");
+        expect(format_message_time(midnight, false)).toBe("12:05 AM");
+        expect(format_full_time(afternoon, true)).toBe("Monday, July 27, 2026 at 13:05");
     });
 });
