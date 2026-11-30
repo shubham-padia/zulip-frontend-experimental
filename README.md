@@ -12,6 +12,49 @@ with no server, database or API changes.
 Early planning. The UI framework, build tooling and visual design
 have not been chosen yet. There is no application code.
 
+## Local Zulip server
+
+Development and all tests run against a local Zulip development
+server: an unmodified checkout of
+[zulip/zulip](https://github.com/zulip/zulip), run with Vagrant and
+the Docker provider, as in Zulip's
+[recommended development setup](https://zulip.readthedocs.io/en/latest/development/setup-recommended.html).
+
+One-time setup:
+
+1. Install [Docker Desktop](https://docs.docker.com/desktop/) and
+   [Vagrant](https://developer.hashicorp.com/vagrant/install), and
+   start Docker Desktop.
+2. Clone Zulip next to this repository:
+
+   ```console
+   $ git clone https://github.com/zulip/zulip.git ../zulip-server
+   ```
+
+   To use a checkout somewhere else, set `ZULIP_SERVER_DIR` to its
+   path.
+
+Then start and stop the server with:
+
+```console
+$ tools/dev-server start
+$ tools/dev-server status
+$ tools/dev-server stop
+```
+
+The first `start` builds the container and provisions it, which takes
+20 to 40 minutes. Later starts take about a minute. The server listens
+on <http://localhost:9991>, and you can log in as any test user at
+<http://localhost:9991/devlogin/>. `stop` halts the container and
+keeps its database.
+
+After you pull new changes into the Zulip checkout, run
+`vagrant ssh -c 'cd <checkout> && ./tools/provision'` from the
+checkout, where `<checkout>` is the checkout's absolute path, before starting the server again.
+
+Only one Zulip development container can use port 9991 at a time, so
+stop any other Zulip development environment first.
+
 ## Contributing
 
 We follow Zulip's own engineering standards. Before contributing,

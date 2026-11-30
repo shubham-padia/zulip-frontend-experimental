@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+# Starts and stops the local Zulip development server that this
+# client is developed and tested against.
+#
+# The server is an unmodified checkout of zulip/zulip, run with
+# Vagrant and the Docker provider as in Zulip's recommended
+# development setup. By default the checkout is ../zulip-server,
+# next to this repository; set ZULIP_SERVER_DIR to use another one.
+#
+# Usage: tools/dev-server start|stop|status
+set -euo pipefail
+
+repo_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+server_dir=${ZULIP_SERVER_DIR:-"$repo_dir/../zulip-server"}
+server_url=http://localhost:9991
+run_dev_log=var/log/new-frontend-run-dev.log
+
+usage() {
+    echo "Usage: tools/dev-server start|stop|status" >&2
+    exit 2
+}
+
+check_server_dir() {
+    if [ ! -f "$server_dir/Vagrantfile" ] || [ ! -f "$server_dir/tools/run-dev" ]; then
+        cat >&2 <<END
+No zulip/zulip checkout found at $server_dir.
+Clone one with:
+
+    git clone https://github.com/zulip/zulip.git "$server_dir"
+
+or set ZULIP_SERVER_DIR to an existing checkout.
+END
+        exit 1
+    fi
+    server_dir=$(cd "$server_dir" && pwd)
+}
+
+server_is_up() {
+    curl -fsS -o /dev/null --max-time 5 "$server_url/api/v1/server_settings"
+}
+
+# The bracket keeps pgrep from matching the shell that runs this
+# command, whose own command line contains the pattern.
+run_dev_is_running() {
+    (cd "$server_dir" && vagrant ssh -c "pgrep -f '[t]ools/run-dev' >/dev/null" -- -q) 2>/dev/null
+}
+
+print_run_dev_log() {
+    echo "The last lines of $server_dir/$run_dev_log:" >&2
+    tail -n 20 "$server_dir/$run_dev_log" >&2 || true
+}
+
+start() {
+    check_server_dir
+    cd "$server_dir"
+    # The first `vagrant up` builds the container and provisions it,
+    # which takes a while; later ones only start the container.
+    vagrant up --provider=docker
+    if run_dev_is_running; then
+        echo "tools/run-dev is already running."
+    else
+        # setsid detaches run-dev from the SSH session, so it keeps
+        # running after `vagrant ssh` returns.
+        vagrant ssh -c "cd $(printf %q "$server_dir") && mkdir -p var/log && setsid nohup ./tools/run-dev > $run_dev_log 2>&1 < /dev/null &" -- -q
+    fi
+    echo "Waiting for the Zulip server at $server_url ..."
+    for _ in $(seq 1 60); do
+        if server_is_up; then
+            echo "The Zulip server is up at $server_url"
+            return 0
+        fi
+        if ! run_dev_is_running; then
+            echo "tools/run-dev exited before the server came up." >&2
+            print_run_dev_log
+            exit 1
+        fi
+        sleep 5
+    done
+    echo "The Zulip server did not respond within 5 minutes." >&2
+    print_run_dev_log
+    exit 1
+}
+
+stop() {
+    check_server_dir
+    cd "$server_dir"
+    # Halting the container stops run-dev along with PostgreSQL and
+    # the other services; the database is kept for the next start.
+    vagrant halt
+}
+
+status() {
+    check_server_dir
+    if server_is_up; then
+        echo "The Zulip server is up at $server_url"
+        return 0
+    fi
+    echo "The Zulip server is not responding at $server_url"
+    (cd "$server_dir" && vagrant status --machine-readable | grep -q ',state,running$') || {
+        echo "The development container is not running."
+        return 1
+    }
+    if run_dev_is_running; then
+        echo "tools/run-dev is running; the server may still be starting."
+    else
+        echo "tools/run-dev is not running."
+    fi
+    return 1
+}
+
+[ $# -eq 1 ] || usage
+case "$1" in
+    start) start ;;
+    stop) stop ;;
+    status) status ;;
+    *) usage ;;
+esac
