@@ -18,13 +18,21 @@ export type Channel = {
     stream_id: number;
     name: string;
     description: string;
+    // Server-rendered HTML of the description.
+    rendered_description: string;
     // A CSS color, such as "#76ce90".
     color: string;
     invite_only: boolean;
     is_web_public: boolean;
     is_muted: boolean;
     pin_to_top: boolean;
+    // Whether the channel allows messages in the empty topic
+    // ("general chat"); "inherit" follows realm_topics_policy.
+    topics_policy: ChannelTopicsPolicy;
 };
+
+export type ChannelTopicsPolicy =
+    "inherit" | "allow_empty_topic" | "disable_empty_topic" | "empty_topic_only";
 
 export type Reaction = {
     emoji_name: string;
