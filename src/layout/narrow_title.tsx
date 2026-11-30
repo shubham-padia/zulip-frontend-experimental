@@ -4,17 +4,10 @@ import type {JSX} from "@solidjs/web";
 import {Match, Show, Switch, createMemo} from "solid-js";
 
 import {$t, intl} from "../i18n.ts";
+import {AllMessagesIcon, ChannelIcon, ChevronRightIcon, HashtagIcon, UserIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import type {AppState} from "../state/types.ts";
-
-import {
-    ChannelIcon,
-    ChevronRightIcon,
-    CombinedFeedIcon,
-    DirectMessageIcon,
-    PrivateChannelIcon,
-} from "./icons.tsx";
 
 // The names of a direct message conversation's other participants,
 // as in the Zulip web app's navbar.
@@ -79,7 +72,7 @@ function ChannelTitle(props: {channel_id: number; topic: string | undefined}): J
             fallback={
                 <>
                     <span class="narrow-title-icon">
-                        <ChannelIcon />
+                        <HashtagIcon class="app-icon" />
                     </span>
                     <h1 class="narrow-title-name">{$t({defaultMessage: "Unknown channel"})}</h1>
                     <Show when={props.topic === undefined}>
@@ -93,9 +86,7 @@ function ChannelTitle(props: {channel_id: number; topic: string | undefined}): J
             {(channel) => (
                 <>
                     <span class="narrow-title-icon" style={{color: channel().color}}>
-                        <Show when={channel().invite_only} fallback={<ChannelIcon />}>
-                            <PrivateChannelIcon />
-                        </Show>
+                        <ChannelIcon class="app-icon" channel={channel()} />
                     </span>
                     <Show
                         when={props.topic !== undefined}
@@ -123,7 +114,7 @@ function ChannelTitle(props: {channel_id: number; topic: string | undefined}): J
                                 {channel().name}
                             </span>
                             <span class="narrow-title-separator">
-                                <ChevronRightIcon />
+                                <ChevronRightIcon class="app-icon" />
                             </span>
                             <Show
                                 when={props.topic !== ""}
@@ -151,7 +142,7 @@ export function NarrowTitle(props: {narrow: Narrow}): JSX.Element {
             <Switch>
                 <Match when={props.narrow.kind === "combined_feed"}>
                     <span class="narrow-title-icon">
-                        <CombinedFeedIcon />
+                        <AllMessagesIcon class="app-icon" />
                     </span>
                     <h1 class="narrow-title-name">{$t({defaultMessage: "Combined feed"})}</h1>
                     <p class="narrow-title-description">
@@ -175,7 +166,7 @@ export function NarrowTitle(props: {narrow: Narrow}): JSX.Element {
                     {(narrow) => (
                         <>
                             <span class="narrow-title-icon">
-                                <DirectMessageIcon />
+                                <UserIcon class="app-icon" />
                             </span>
                             <h1 class="narrow-title-name">
                                 {direct_message_title(narrow().user_ids, state)}

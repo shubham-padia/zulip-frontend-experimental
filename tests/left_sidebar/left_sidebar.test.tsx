@@ -133,11 +133,11 @@ it("shows each channel's privacy icon in its color", () => {
         (row) => row.querySelector(".channel-icon")?.classList[1],
     );
     expect(icons).toEqual([
-        "channel-icon-public",
-        "channel-icon-web-public",
-        "channel-icon-private",
-        "channel-icon-public",
-        "channel-icon-public",
+        "zulip-icon-hashtag",
+        "zulip-icon-globe",
+        "zulip-icon-lock",
+        "zulip-icon-hashtag",
+        "zulip-icon-hashtag",
     ]);
     const denmark = channel_rows(container)[3]?.closest<HTMLElement>(".channel-item");
     expect(denmark?.style.getPropertyValue("--color-sidebar-channel")).toBe("#76ce90");
