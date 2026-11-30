@@ -69,7 +69,6 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
         realm: {
             realm_name: "Zulip Dev",
             realm_icon_url: "/static/images/logo/zulip-icon-square.svg",
-            realm_id: 2,
             zulip_feature_level: 527,
             max_message_length: 10_000,
             max_topic_length: 60,

@@ -104,8 +104,6 @@ export type NarrowMessages = {
 export type Realm = {
     realm_name: string;
     realm_icon_url: string;
-    // For temporary URLs of uploaded files.
-    realm_id: number;
     zulip_feature_level: number;
     // Limits in Unicode code points.
     max_message_length: number;
