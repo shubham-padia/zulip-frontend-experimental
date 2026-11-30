@@ -90,7 +90,14 @@ export type Realm = {
     // For temporary URLs of uploaded files.
     realm_id: number;
     zulip_feature_level: number;
+    // Limits in Unicode code points.
     max_message_length: number;
+    max_topic_length: number;
+    // Whether channel messages may go to the empty "general chat"
+    // topic. Servers before feature level 392 send the deprecated
+    // realm_mandatory_topics boolean instead, where true means
+    // "disable_empty_topic".
+    realm_topics_policy: "allow_empty_topic" | "disable_empty_topic";
 };
 
 export type AppState = {
