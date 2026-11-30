@@ -2,7 +2,7 @@
 // consistent with each other. Used by the event reducers and the
 // actions.
 
-import type {ServerMessage} from "../api/server_message.ts";
+import type {FetchedMessage, ServerMessage} from "../api/server_message.ts";
 
 import {message_matches_narrow, narrow_from_key} from "./narrow_filter.ts";
 import type {AppState, Message, NarrowMessages, TopicSummary} from "./types.ts";
@@ -46,6 +46,10 @@ export function convert_message(server_message: ServerMessage, flags: string[]):
             .map((recipient) => recipient.id)
             .toSorted((a, b) => a - b),
     };
+}
+
+export function convert_fetched_message(fetched: FetchedMessage): Message {
+    return convert_message(fetched, fetched.flags);
 }
 
 // Whether a message with this id falls inside the contiguous range
@@ -174,4 +178,39 @@ export function topic_lost_newest(
     const topics = draft.topics[channel_id];
     const summary = topics && find_topic(topics, topic);
     return summary !== undefined && message_ids.includes(summary.max_message_id);
+}
+
+// Merges a topic list fetched from the server. A topic whose newest
+// message is newer than the server's list knew of, and still known,
+// came from an event during the request, and is kept.
+export function set_channel_topics(
+    draft: AppState,
+    channel_id: number,
+    server_topics: {name: string; max_id: number}[],
+): void {
+    const current = draft.topics[channel_id];
+    if (current === undefined) {
+        return;
+    }
+    const server_max_id = Math.max(0, ...server_topics.map((topic) => topic.max_id));
+    const topics = server_topics.map((topic) => ({
+        topic: topic.name,
+        max_message_id: topic.max_id,
+    }));
+    for (const summary of current) {
+        const id = summary.max_message_id;
+        const still_known =
+            draft.messages[id] !== undefined || draft.unread_message_ids[id] !== undefined;
+        if (id > server_max_id && still_known) {
+            const existing = find_topic(topics, summary.topic);
+            if (existing === undefined) {
+                topics.push({...summary});
+            } else {
+                existing.topic = summary.topic;
+                existing.max_message_id = summary.max_message_id;
+            }
+        }
+    }
+    sort_topics(topics);
+    draft.topics[channel_id] = topics;
 }

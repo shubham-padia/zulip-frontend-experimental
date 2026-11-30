@@ -1,0 +1,580 @@
+import {afterEach, describe, expect, it, vi} from "vitest";
+
+import type {DataActions} from "../../src/state/actions.ts";
+import {create_actions} from "../../src/state/actions.ts";
+import {apply_events} from "../../src/state/events.ts";
+import type {AppState} from "../../src/state/types.ts";
+import {make_app_state, make_channel_message} from "../fixtures/app_state.ts";
+import {
+    requests_of,
+    server_stream_message,
+    stub_fetch_sequence,
+    success,
+} from "../fixtures/server_payloads.ts";
+
+const account = {email: "iago@zulip.com", api_key: "abcd1234"};
+
+function setup(state: AppState = make_app_state()): {
+    state: AppState;
+    actions: DataActions;
+    on_log_out: ReturnType<typeof vi.fn>;
+} {
+    const on_log_out = vi.fn();
+    const actions = create_actions({
+        account,
+        state,
+        update(change) {
+            change(state);
+        },
+        queue_id: () => "q1",
+        max_message_id: () => 40,
+        on_log_out,
+    });
+    return {state, actions, on_log_out};
+}
+
+function messages_reply(
+    ids: number[],
+    found: {found_oldest?: boolean; found_newest?: boolean} = {},
+): [number, unknown] {
+    return success({
+        messages: ids.map((id) => ({...server_stream_message({id}), flags: ["read"]})),
+        found_oldest: found.found_oldest ?? false,
+        found_newest: found.found_newest ?? true,
+        found_anchor: false,
+        history_limited: false,
+    });
+}
+
+function error_reply(code: string, status = 400): [number, unknown] {
+    return [status, {result: "error", msg: "", code}];
+}
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+});
+
+describe("load_narrow", () => {
+    it("fetches the newest messages and the channel's topics", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            success({
+                topics: [
+                    {name: "lunch", max_id: 31},
+                    {name: "dinner", max_id: 30},
+                ],
+            }),
+            messages_reply([30, 31]),
+        ]);
+        const {state, actions} = setup();
+        await actions.load_narrow({kind: "channel", channel_id: 9});
+        await vi.waitFor(() => {
+            expect(state.topics[9]).toEqual([
+                {topic: "lunch", max_message_id: 31},
+                {topic: "dinner", max_message_id: 30},
+            ]);
+        });
+        const [topics_request, messages_request] = requests_of(fetch_mock);
+        expect(topics_request).toEqual({
+            method: "GET",
+            path: "/users/me/9/topics",
+            params: {allow_empty_topic_name: "true"},
+        });
+        expect(messages_request?.path).toBe("/messages");
+        expect(messages_request?.params).toMatchObject({
+            narrow: '[{"operator":"channel","operand":9}]',
+            anchor: "newest",
+            num_before: "100",
+            num_after: "0",
+        });
+        expect(state.narrows["channel:9"]).toEqual({
+            message_ids: [30, 31],
+            found_oldest: false,
+            found_newest: true,
+            loading: false,
+        });
+        expect(state.messages[31]).toMatchObject({id: 31, topic: "lunch", is_read: true});
+    });
+
+    it("loads a narrow once, and a channel's topics once", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            success({topics: []}),
+            messages_reply([30]),
+            messages_reply([30]),
+        ]);
+        const {actions} = setup();
+        await actions.load_narrow({kind: "channel", channel_id: 9});
+        await actions.load_narrow({kind: "channel", channel_id: 9});
+        await actions.load_narrow({kind: "topic", channel_id: 9, topic: "lunch"});
+        expect(requests_of(fetch_mock).map((request) => request.path)).toEqual([
+            "/users/me/9/topics",
+            "/messages",
+            "/messages",
+        ]);
+    });
+
+    it("tries the topics again after they failed to load", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            error_reply("BAD_REQUEST", 500),
+            messages_reply([30]),
+            success({topics: [{name: "lunch", max_id: 30}]}),
+            messages_reply([30]),
+        ]);
+        const {state, actions} = setup();
+        await actions.load_narrow({kind: "channel", channel_id: 9});
+        await actions.load_narrow({kind: "topic", channel_id: 9, topic: "lunch"});
+        await vi.waitFor(() => {
+            expect(state.topics[9]).toEqual([{topic: "lunch", max_message_id: 30}]);
+        });
+        expect(fetch_mock).toHaveBeenCalledTimes(4);
+    });
+
+    it("keeps messages that arrived while loading", async () => {
+        const fetch_mock = stub_fetch_sequence([messages_reply([30])]);
+        const {state, actions} = setup(
+            make_app_state({
+                messages: {
+                    5: make_channel_message({id: 5}),
+                    6: make_channel_message({id: 6, stream_id: 10}),
+                },
+            }),
+        );
+        const loading = actions.load_narrow({kind: "dm", user_ids: [8]});
+        expect(state.narrows["dm:8"]?.loading).toBe(true);
+        apply_events(state, [
+            {
+                id: 1,
+                type: "message",
+                flags: [],
+                message: {
+                    id: 41,
+                    type: "private",
+                    sender_id: 8,
+                    sender_full_name: "King Hamlet",
+                    sender_email: "hamlet@zulip.com",
+                    avatar_url: null,
+                    timestamp: 1,
+                    content: "<p>hi</p>",
+                    reactions: [],
+                    display_recipient: [
+                        {id: 8, email: "hamlet@zulip.com", full_name: "King Hamlet"},
+                        {id: 11, email: "iago@zulip.com", full_name: "Iago"},
+                    ],
+                },
+            },
+        ]);
+        await loading;
+        // The response's message 30 is a channel message, which the
+        // test server returns for any narrow.
+        expect(state.narrows["dm:8"]?.message_ids).toEqual([30, 41]);
+        expect(fetch_mock).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not add newer messages when the server has more", async () => {
+        stub_fetch_sequence([messages_reply([30], {found_newest: false})]);
+        const {state, actions} = setup(
+            make_app_state({messages: {41: make_channel_message({id: 41})}}),
+        );
+        await actions.load_narrow({kind: "combined_feed"});
+        expect(state.narrows["combined_feed"]?.message_ids).toEqual([30]);
+    });
+
+    it("keeps a stored message rather than its fetched copy", async () => {
+        stub_fetch_sequence([messages_reply([30], {found_newest: true})]);
+        const {state, actions} = setup(
+            make_app_state({
+                messages: {30: make_channel_message({id: 30, content: "<p>edited</p>"})},
+            }),
+        );
+        await actions.load_narrow({kind: "combined_feed"});
+        expect(state.messages[30]?.content).toBe("<p>edited</p>");
+    });
+
+    it("forgets a narrow that failed to load", async () => {
+        stub_fetch_sequence([error_reply("BAD_NARROW")]);
+        const {state, actions} = setup();
+        await expect(actions.load_narrow({kind: "dm", user_ids: [8]})).rejects.toMatchObject({
+            code: "BAD_NARROW",
+        });
+        expect(state.narrows).toEqual({});
+    });
+});
+
+describe("load_older", () => {
+    const narrow = {kind: "topic", channel_id: 9, topic: "lunch"} as const;
+
+    function with_narrow(fields: Partial<AppState["narrows"][string]> = {}): AppState {
+        return make_app_state({
+            narrows: {
+                "topic:9:lunch": {
+                    message_ids: [30, 31],
+                    found_oldest: false,
+                    found_newest: true,
+                    loading: false,
+                    ...fields,
+                },
+            },
+        });
+    }
+
+    it("fetches the messages before the oldest loaded one", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            messages_reply([10, 20, 30], {found_oldest: true}),
+        ]);
+        const {state, actions} = setup(with_narrow());
+        await actions.load_older(narrow);
+        expect(requests_of(fetch_mock)[0]!.params).toMatchObject({
+            narrow: '[{"operator":"channel","operand":9},{"operator":"topic","operand":"lunch"}]',
+            anchor: "30",
+            include_anchor: "false",
+            num_before: "100",
+        });
+        expect(state.narrows["topic:9:lunch"]).toEqual({
+            message_ids: [10, 20, 30, 31],
+            found_oldest: true,
+            found_newest: true,
+            loading: false,
+        });
+    });
+
+    it("does nothing when there is nothing older to load", async () => {
+        const fetch_mock = stub_fetch_sequence([]);
+        await setup(with_narrow({found_oldest: true})).actions.load_older(narrow);
+        await setup(with_narrow({loading: true})).actions.load_older(narrow);
+        await setup(with_narrow({message_ids: []})).actions.load_older(narrow);
+        await setup().actions.load_older(narrow);
+        expect(fetch_mock).not.toHaveBeenCalled();
+    });
+
+    it("stops loading after a failure", async () => {
+        stub_fetch_sequence([error_reply("BAD_REQUEST", 500)]);
+        const {state, actions} = setup(with_narrow());
+        await expect(actions.load_older(narrow)).rejects.toThrow();
+        expect(state.narrows["topic:9:lunch"]?.loading).toBe(false);
+    });
+
+    it("drops the response of a narrow that was replaced", async () => {
+        stub_fetch_sequence([messages_reply([10]), error_reply("BAD_REQUEST", 500)]);
+        const state = with_narrow();
+        const {actions} = setup(state);
+        const loading = actions.load_older(narrow);
+        state.narrows = {};
+        await loading;
+        expect(state.narrows).toEqual({});
+        state.narrows = with_narrow().narrows;
+        const failing = actions.load_older(narrow);
+        state.narrows = {};
+        await expect(failing).rejects.toThrow();
+        expect(state.narrows).toEqual({});
+    });
+});
+
+describe("refresh_topics", () => {
+    it("keeps topics newer than the server's list", async () => {
+        stub_fetch_sequence([
+            success({
+                topics: [
+                    {name: "lunch", max_id: 30},
+                    {name: "dinner", max_id: 20},
+                ],
+            }),
+            success({topics: []}),
+        ]);
+        const {state, actions} = setup(
+            make_app_state({
+                messages: {41: make_channel_message({id: 41, topic: "Lunch"})},
+                unread_message_ids: {40: true},
+                topics: {
+                    9: [
+                        // A deleted message, no longer known.
+                        {topic: "gone", max_message_id: 50},
+                        {topic: "Lunch", max_message_id: 41},
+                        {topic: "tea", max_message_id: 40},
+                        {topic: "old", max_message_id: 10},
+                    ],
+                },
+            }),
+        );
+        await actions.refresh_topics(9);
+        expect(state.topics[9]).toEqual([
+            {topic: "Lunch", max_message_id: 41},
+            {topic: "tea", max_message_id: 40},
+            {topic: "dinner", max_message_id: 20},
+        ]);
+        // The channel was unsubscribed meanwhile.
+        await actions.refresh_topics(10);
+        expect(state.topics[10]).toBeUndefined();
+    });
+});
+
+describe("reload_narrows", () => {
+    it("fetches loaded narrows again, with their channels' topics", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            success({topics: []}),
+            messages_reply([30]),
+            messages_reply([31]),
+        ]);
+        const {state, actions} = setup();
+        await actions.reload_narrows(["topic:9:lunch", "dm:8", "search:x"]);
+        expect(requests_of(fetch_mock).map((request) => request.path)).toEqual([
+            "/users/me/9/topics",
+            "/messages",
+            "/messages",
+        ]);
+        expect(state.narrows["topic:9:lunch"]?.message_ids).toEqual([30]);
+        expect(state.narrows["dm:8"]?.message_ids).toEqual([31]);
+    });
+});
+
+describe("send_message", () => {
+    it("shows a local echo, then moves it to the server id", async () => {
+        vi.useFakeTimers({now: 1_764_500_000_500, toFake: ["Date"]});
+        const fetch_mock = stub_fetch_sequence([success({id: 42})]);
+        const state = make_app_state({
+            narrows: {
+                "topic:9:lunch": {
+                    message_ids: [3],
+                    found_oldest: true,
+                    found_newest: true,
+                    loading: false,
+                },
+            },
+        });
+        const {actions} = setup(state);
+        const sending = actions.send_message(
+            {kind: "channel", channel_id: 9, topic: "lunch"},
+            '1 < 2 & "yes"\nI\'m sure',
+        );
+        expect(state.messages[40.01]).toEqual({
+            id: 40.01,
+            type: "stream",
+            stream_id: 9,
+            topic: "lunch",
+            sender_id: 11,
+            sender_full_name: "Iago",
+            sender_email: "iago@zulip.com",
+            avatar_url: null,
+            timestamp: 1_764_500_000,
+            content: "<p>1 &lt; 2 &amp; &quot;yes&quot;<br>\nI&#39;m sure</p>",
+            reactions: [],
+            is_read: true,
+            is_starred: false,
+            is_mentioned: false,
+            is_local_echo: true,
+            last_edit_timestamp: undefined,
+        });
+        expect(state.narrows["topic:9:lunch"]?.message_ids).toEqual([3, 40.01]);
+        await sending;
+        expect(requests_of(fetch_mock)).toEqual([
+            {
+                method: "POST",
+                path: "/messages",
+                params: {
+                    type: "stream",
+                    to: "9",
+                    topic: "lunch",
+                    content: '1 < 2 & "yes"\nI\'m sure',
+                    queue_id: "q1",
+                    local_id: "40.01",
+                },
+            },
+        ]);
+        expect(state.messages[40.01]).toBeUndefined();
+        expect(state.messages[42]).toMatchObject({id: 42, is_local_echo: false});
+        expect(state.narrows["topic:9:lunch"]?.message_ids).toEqual([3, 42]);
+    });
+
+    it("keeps the server's message when its event came first", async () => {
+        stub_fetch_sequence([success({id: 42})]);
+        const {state, actions} = setup();
+        const sending = actions.send_message({kind: "dm", user_ids: [8]}, "hi");
+        expect(state.messages[40.01]).toMatchObject({type: "private", recipient_ids: [8, 11]});
+        apply_events(state, [
+            {
+                id: 1,
+                type: "message",
+                flags: ["read"],
+                local_message_id: "40.01",
+                message: {
+                    id: 42,
+                    type: "private",
+                    sender_id: 11,
+                    sender_full_name: "Iago",
+                    sender_email: "iago@zulip.com",
+                    avatar_url: null,
+                    timestamp: 1,
+                    content: "<p>hi</p>",
+                    reactions: [],
+                    display_recipient: [
+                        {id: 8, email: "hamlet@zulip.com", full_name: "King Hamlet"},
+                        {id: 11, email: "iago@zulip.com", full_name: "Iago"},
+                    ],
+                },
+            },
+        ]);
+        await sending;
+        expect(Object.keys(state.messages)).toEqual(["42"]);
+        expect(state.messages[42]?.timestamp).toBe(1);
+    });
+
+    it("drops a confirmed echo whose server message is already stored", async () => {
+        stub_fetch_sequence([success({id: 42})]);
+        const {state, actions} = setup();
+        const sending = actions.send_message(
+            {kind: "channel", channel_id: 9, topic: "lunch"},
+            "hi",
+        );
+        state.messages[42] = make_channel_message({id: 42, content: "<p>server</p>"});
+        await sending;
+        expect(Object.keys(state.messages)).toEqual(["42"]);
+        expect(state.messages[42]?.content).toBe("<p>server</p>");
+    });
+
+    it("uses ids above every known message and survives an unknown sender", async () => {
+        stub_fetch_sequence([error_reply("BAD_REQUEST")]);
+        const {state, actions} = setup(
+            make_app_state({users: {}, messages: {50: make_channel_message({id: 50})}}),
+        );
+        const sending = actions.send_message(
+            {kind: "channel", channel_id: 9, topic: "lunch"},
+            "hi",
+        );
+        expect(state.messages[50.01]).toMatchObject({sender_full_name: "", sender_email: ""});
+        await expect(sending).rejects.toMatchObject({code: "BAD_REQUEST"});
+        expect(state.messages[50.01]).toBeUndefined();
+    });
+});
+
+describe("mark_as_read", () => {
+    function unread_state(): AppState {
+        return make_app_state({
+            messages: {
+                30: make_channel_message({id: 30, is_read: false}),
+                31: make_channel_message({id: 31, is_read: false}),
+            },
+            unread_message_ids: {30: true, 31: true, 32: true},
+            unread_channel_messages: {30: {stream_id: 9, topic: "lunch"}},
+        });
+    }
+
+    it("marks messages as read at once and sends one batch", async () => {
+        const fetch_mock = stub_fetch_sequence([success()]);
+        const {state, actions} = setup(unread_state());
+        const first = actions.mark_as_read([30, 30, 99]);
+        const second = actions.mark_as_read([31, 40.01]);
+        expect(state.unread_message_ids).toEqual({32: true});
+        expect(state.unread_channel_messages).toEqual({});
+        expect(state.messages[30]?.is_read).toBe(true);
+        await Promise.all([first, second]);
+        expect(requests_of(fetch_mock)).toEqual([
+            {
+                method: "POST",
+                path: "/messages/flags",
+                params: {messages: "[30,31]", op: "add", flag: "read"},
+            },
+        ]);
+        await actions.mark_as_read([30]);
+        expect(fetch_mock).toHaveBeenCalledTimes(1);
+    });
+
+    it("sends large sets in batches", async () => {
+        const fetch_mock = stub_fetch_sequence([success(), success()]);
+        const ids = Array.from({length: 1500}, (_, index) => index + 1);
+        const {actions} = setup(
+            make_app_state({unread_message_ids: Object.fromEntries(ids.map((id) => [id, true]))}),
+        );
+        await actions.mark_as_read(ids);
+        expect(
+            requests_of(fetch_mock).map((request) => request.params["messages"]!.split(",").length),
+        ).toEqual([1000, 500]);
+    });
+
+    it("sends the messages again after a failure", async () => {
+        const fetch_mock = stub_fetch_sequence([error_reply("BAD_REQUEST", 500), success()]);
+        const {actions} = setup(unread_state());
+        await expect(actions.mark_as_read([30])).rejects.toThrow();
+        await actions.mark_as_read([]);
+        expect(requests_of(fetch_mock).map((request) => request.params["messages"])).toEqual([
+            "[30]",
+            "[30]",
+        ]);
+    });
+});
+
+describe("toggle_reaction", () => {
+    const tada = {emoji_name: "tada", emoji_code: "1f389", reaction_type: "unicode_emoji"} as const;
+
+    function reaction_state(): AppState {
+        return make_app_state({
+            messages: {
+                30: make_channel_message({id: 30, reactions: [{...tada, user_id: 8}]}),
+                40.01: make_channel_message({id: 40.01, is_local_echo: true}),
+            },
+        });
+    }
+
+    it("adds and removes the current user's reaction", async () => {
+        const fetch_mock = stub_fetch_sequence([success(), success()]);
+        const {state, actions} = setup(reaction_state());
+        const adding = actions.toggle_reaction(30, tada);
+        expect(state.messages[30]?.reactions).toEqual([
+            {...tada, user_id: 8},
+            {...tada, user_id: 11},
+        ]);
+        // A second click while the first is pending is ignored.
+        await actions.toggle_reaction(30, tada);
+        await adding;
+        await actions.toggle_reaction(30, tada);
+        expect(state.messages[30]?.reactions).toEqual([{...tada, user_id: 8}]);
+        expect(requests_of(fetch_mock).map((request) => request.method)).toEqual([
+            "POST",
+            "DELETE",
+        ]);
+    });
+
+    it("keeps the change when the server already had it", async () => {
+        stub_fetch_sequence([error_reply("REACTION_ALREADY_EXISTS")]);
+        const {state, actions} = setup(reaction_state());
+        await actions.toggle_reaction(30, tada);
+        expect(state.messages[30]?.reactions).toHaveLength(2);
+    });
+
+    it("reverts the change when the request fails", async () => {
+        stub_fetch_sequence([error_reply("BAD_REQUEST")]);
+        const {state, actions} = setup(reaction_state());
+        await expect(actions.toggle_reaction(30, tada)).rejects.toThrow();
+        expect(state.messages[30]?.reactions).toEqual([{...tada, user_id: 8}]);
+    });
+
+    it("ignores unknown and unconfirmed messages", async () => {
+        const fetch_mock = stub_fetch_sequence([]);
+        const {actions} = setup(reaction_state());
+        await actions.toggle_reaction(99, tada);
+        await actions.toggle_reaction(40.01, tada);
+        expect(fetch_mock).not.toHaveBeenCalled();
+    });
+});
+
+describe("get_upload_url and log_out", () => {
+    it("fetches temporary URLs for upload paths", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            success({url: "/user_uploads/temporary/a"}),
+            success({url: "/user_uploads/temporary/b"}),
+        ]);
+        const {actions} = setup();
+        expect(await actions.get_upload_url("/user_uploads/2/ab/x.png")).toBe(
+            "/user_uploads/temporary/a",
+        );
+        expect(await actions.get_upload_url("2/cd/y.png")).toBe("/user_uploads/temporary/b");
+        expect(requests_of(fetch_mock).map((request) => request.path)).toEqual([
+            "/user_uploads/2/ab/x.png",
+            "/user_uploads/2/cd/y.png",
+        ]);
+    });
+
+    it("logs out", () => {
+        const {actions, on_log_out} = setup();
+        actions.log_out();
+        expect(on_log_out).toHaveBeenCalledTimes(1);
+    });
+});
