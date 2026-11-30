@@ -48,6 +48,10 @@ type MessageBase = {
     is_read: boolean;
     is_starred: boolean;
     is_mentioned: boolean;
+    is_stream_wildcard_mentioned: boolean;
+    is_topic_wildcard_mentioned: boolean;
+    // A /me message, shown as a status line after the sender's name.
+    is_me_message: boolean;
     // A message sent from this client that the server has not
     // confirmed yet. Its id is a local id, not a server id.
     is_local_echo: boolean;
@@ -129,7 +133,9 @@ export type AppActions = {
     mark_as_read: (message_ids: number[]) => Promise<void>;
     // Toggles the current user's reaction.
     toggle_reaction: (message_id: number, reaction: Omit<Reaction, "user_id">) => Promise<void>;
-    // Fetches a temporary URL for a file under /user_uploads/.
+    // A cached blob object URL for a file under /user_uploads/,
+    // including thumbnails, fetched with the API key. Calls after the
+    // first for a path are cheap.
     get_upload_url: (path: string) => Promise<string>;
     log_out: () => void;
 };
