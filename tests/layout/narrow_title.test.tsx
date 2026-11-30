@@ -1,0 +1,146 @@
+import {afterEach, describe, expect, it} from "vitest";
+
+import {NarrowTitle} from "../../src/layout/narrow_title.tsx";
+import type {Narrow} from "../../src/narrow_url.ts";
+import {type RenderedApp, render_with_app} from "../fixtures/render_app.tsx";
+
+let rendered: RenderedApp | undefined;
+
+afterEach(() => {
+    rendered?.dispose();
+    rendered = undefined;
+});
+
+function render_title(narrow: Narrow): RenderedApp {
+    rendered = render_with_app(() => <NarrowTitle narrow={narrow} />);
+    return rendered;
+}
+
+function text(container: HTMLElement, selector: string): string | null | undefined {
+    return container.querySelector(selector)?.textContent;
+}
+
+describe("NarrowTitle", () => {
+    it("names the combined feed, with its description", () => {
+        const {container} = render_title({kind: "combined_feed"});
+        expect(text(container, ".narrow-title-name")).toBe("Combined feed");
+        expect(text(container, ".narrow-title-description")).toBe(
+            "All your messages except those in muted channels and topics.",
+        );
+    });
+
+    it("shows a channel's rendered description on one line", () => {
+        const {container, set_state} = render_title({kind: "channel", channel_id: 9});
+        set_state((draft) => {
+            draft.channels[9]!.description = "Something is **rotten**";
+            draft.channels[9]!.rendered_description =
+                '<p>Something is <strong>rotten</strong>, see <a href="https://example.com/">this</a></p>\n<p>and <a href="#narrow/channel/10-Verona">#Verona</a></p>';
+        });
+        const description = container.querySelector(".narrow-title-description")!;
+        expect(description.tagName).toBe("P");
+        expect(description.querySelector("p")).toBeNull();
+        expect(description.textContent).toBe("Something is rotten, see this\n and #Verona");
+        const [external, internal] = description.querySelectorAll("a");
+        expect(external!.getAttribute("target")).toBe("_blank");
+        expect(external!.getAttribute("rel")).toBe("noopener noreferrer");
+        expect(internal!.getAttribute("target")).toBeNull();
+
+        set_state((draft) => {
+            draft.channels[9]!.rendered_description = "<p>Fresh</p>";
+        });
+        expect(text(container, ".narrow-title-description")).toBe("Fresh");
+    });
+
+    it("shows the channel's description in a topic too", () => {
+        const {container, set_state} = render_title({kind: "topic", channel_id: 9, topic: "lunch"});
+        set_state((draft) => {
+            draft.channels[9]!.rendered_description = "<p>Danish things</p>";
+        });
+        expect(text(container, ".narrow-title-description")).toBe("Danish things");
+    });
+
+    it("shows current names and colors in the description", () => {
+        const {container, set_state} = render_title({kind: "channel", channel_id: 9});
+        set_state((draft) => {
+            draft.channels[9]!.rendered_description =
+                '<p>Ask <span class="user-mention" data-user-id="8">@Hamlet</span> in <a class="stream" data-stream-id="10" href="#narrow/channel/10-Verona">#Verona</a></p>';
+        });
+        expect(text(container, ".narrow-title-description")).toBe("Ask @King Hamlet in #Verona");
+        expect(
+            container
+                .querySelector<HTMLElement>("a.stream")!
+                .style.getPropertyValue("--color-channel-link"),
+        ).toBe("#c2726a");
+    });
+
+    it("names a channel in its color, without its Markdown description", () => {
+        const {container, set_state} = render_title({kind: "channel", channel_id: 9});
+        set_state((draft) => {
+            draft.channels[9]!.description = "Something is **rotten**";
+        });
+        const name = container.querySelector<HTMLElement>(".narrow-title-name")!;
+        expect(name.textContent).toBe("Denmark");
+        expect(name.style.getPropertyValue("--color-channel")).toBe("#76ce90");
+        expect(container.querySelector<HTMLElement>(".narrow-title-icon")!.style.color).not.toBe(
+            "",
+        );
+        expect(container.querySelector(".narrow-title-description")).toBeNull();
+    });
+
+    it("shows a lock for a private channel", () => {
+        const {container, set_state} = render_title({kind: "channel", channel_id: 9});
+        const public_icon = container.querySelector(".narrow-title-icon")!.innerHTML;
+        set_state((draft) => {
+            draft.channels[9]!.invite_only = true;
+        });
+        expect(container.querySelector(".narrow-title-icon")!.innerHTML).not.toBe(public_icon);
+    });
+
+    it("follows a renamed channel", () => {
+        const {container, set_state} = render_title({kind: "channel", channel_id: 9});
+        set_state((draft) => {
+            draft.channels[9]!.name = "Elsinore";
+        });
+        expect(text(container, ".narrow-title-name")).toBe("Elsinore");
+    });
+
+    it("names the channel and topic of a topic", () => {
+        const {container} = render_title({kind: "topic", channel_id: 9, topic: "lunch"});
+        expect(text(container, ".narrow-title-channel-name")).toBe("Denmark");
+        expect(text(container, ".narrow-title-topic")).toBe("lunch");
+        expect(container.querySelector(".narrow-title-description")).toBeNull();
+    });
+
+    it("shows the empty topic by the organization's name for it", () => {
+        const {container, set_state} = render_title({kind: "topic", channel_id: 9, topic: ""});
+        expect(text(container, ".narrow-title-empty-topic")).toBe("general chat");
+        set_state((draft) => {
+            draft.realm.realm_empty_topic_display_name = "misc";
+        });
+        expect(text(container, ".narrow-title-empty-topic")).toBe("misc");
+    });
+
+    it("names an unknown channel", () => {
+        const {container} = render_title({kind: "channel", channel_id: 99});
+        expect(text(container, ".narrow-title-name")).toBe("Unknown channel");
+        expect(text(container, ".narrow-title-description")).toBe(
+            "This channel does not exist or is private.",
+        );
+    });
+
+    it("names an unknown channel's topic without the description", () => {
+        const {container} = render_title({kind: "topic", channel_id: 99, topic: "lunch"});
+        expect(text(container, ".narrow-title-name")).toBe("Unknown channel");
+        expect(container.querySelector(".narrow-title-description")).toBeNull();
+    });
+
+    it.each([
+        [[8], "King Hamlet"],
+        [[8, 12], "King Hamlet and Othello, the Moor of Venice"],
+        [[11], "Messages with yourself"],
+        [[99], "Unknown user (99)"],
+    ])("names the participants %j", (user_ids, title) => {
+        const {container} = render_title({kind: "dm", user_ids});
+        expect(text(container, ".narrow-title-name")).toBe(title);
+    });
+});

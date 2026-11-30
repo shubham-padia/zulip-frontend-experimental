@@ -1,0 +1,181 @@
+import "./narrow_title.css";
+
+import type {JSX} from "@solidjs/web";
+import {Match, Show, Switch, createMemo} from "solid-js";
+
+import {$t, intl} from "../i18n.ts";
+import type {Narrow} from "../narrow_url.ts";
+import {postprocess_content} from "../rendered_markdown/postprocess_content.ts";
+import {use_app} from "../state/app_context.ts";
+import type {AppState} from "../state/types.ts";
+
+import {
+    ChannelIcon,
+    ChevronRightIcon,
+    CombinedFeedIcon,
+    DirectMessageIcon,
+    PrivateChannelIcon,
+} from "./icons.tsx";
+
+// The names of a direct message conversation's other participants,
+// as in the Zulip web app's navbar.
+export function direct_message_title(user_ids: number[], state: AppState): string {
+    if (user_ids.length === 1 && user_ids[0] === state.current_user_id) {
+        return $t({defaultMessage: "Messages with yourself"});
+    }
+    const names = user_ids
+        .map(
+            (user_id) =>
+                state.users[user_id]?.full_name ??
+                $t({defaultMessage: "Unknown user ({user_id})"}, {user_id}),
+        )
+        .toSorted(new Intl.Collator(intl.locale).compare);
+    return intl.formatList(names, {style: "long", type: "conjunction"});
+}
+
+function ChannelTitle(props: {channel_id: number; topic: string | undefined}): JSX.Element {
+    const {state} = use_app();
+    const channel = createMemo(() => state.channels[props.channel_id]);
+    return (
+        <Show
+            when={channel()}
+            fallback={
+                <>
+                    <span class="narrow-title-icon">
+                        <ChannelIcon />
+                    </span>
+                    <h1 class="narrow-title-name">{$t({defaultMessage: "Unknown channel"})}</h1>
+                    <Show when={props.topic === undefined}>
+                        <p class="narrow-title-description">
+                            {$t({defaultMessage: "This channel does not exist or is private."})}
+                        </p>
+                    </Show>
+                </>
+            }
+        >
+            {(channel) => (
+                <>
+                    <span class="narrow-title-icon" style={{color: channel().color}}>
+                        <Show when={channel().invite_only} fallback={<ChannelIcon />}>
+                            <PrivateChannelIcon />
+                        </Show>
+                    </span>
+                    <Show
+                        when={props.topic !== undefined}
+                        fallback={
+                            <h1
+                                class="narrow-title-name narrow-title-channel-name"
+                                style={{"--color-channel": channel().color}}
+                            >
+                                {channel().name}
+                            </h1>
+                        }
+                    >
+                        <h1 class="narrow-title-name">
+                            <span
+                                class="narrow-title-channel-name"
+                                style={{"--color-channel": channel().color}}
+                            >
+                                {channel().name}
+                            </span>
+                            <span class="narrow-title-separator">
+                                <ChevronRightIcon />
+                            </span>
+                            <Show
+                                when={props.topic !== ""}
+                                fallback={
+                                    <span class="narrow-title-empty-topic">
+                                        {state.realm.realm_empty_topic_display_name}
+                                    </span>
+                                }
+                            >
+                                <span class="narrow-title-topic">{props.topic}</span>
+                            </Show>
+                        </h1>
+                    </Show>
+                    <Show when={channel().rendered_description !== ""}>
+                        <ChannelDescription rendered_description={channel().rendered_description} />
+                    </Show>
+                </>
+            )}
+        </Show>
+    );
+}
+
+// The channel's server-rendered description, on one line, as the
+// web app's navbar shows it beside the channel's name. It goes
+// through the same post-processing as message content, so links
+// outside the app open in a new tab without access to this window.
+function ChannelDescription(props: {rendered_description: string}): JSX.Element {
+    const {state} = use_app();
+    const element = createMemo(() => {
+        const {fragment} = postprocess_content(props.rendered_description, {
+            current_user_id: state.current_user_id,
+            is_stream_wildcard_mentioned: false,
+            is_topic_wildcard_mentioned: false,
+            user_full_name: (user_id) => state.users[user_id]?.full_name,
+            channel_color: (channel_id) => state.channels[channel_id]?.color,
+            twenty_four_hour_time: state.user_settings.twenty_four_hour_time,
+        });
+        const description = document.createElement("p");
+        description.className = "narrow-title-description";
+        // Paragraphs run together on the one line.
+        for (const [index, node] of [...fragment.childNodes].entries()) {
+            if (index > 0 && node instanceof HTMLParagraphElement) {
+                description.append(" ");
+            }
+            if (node instanceof HTMLParagraphElement) {
+                description.append(...node.childNodes);
+            } else {
+                description.append(node);
+            }
+        }
+        return description;
+    });
+    return <>{element()}</>;
+}
+
+// The navbar's title for a narrow: what the message feed shows.
+export function NarrowTitle(props: {narrow: Narrow}): JSX.Element {
+    const {state} = use_app();
+    return (
+        <div class="narrow-title">
+            <Switch>
+                <Match when={props.narrow.kind === "combined_feed"}>
+                    <span class="narrow-title-icon">
+                        <CombinedFeedIcon />
+                    </span>
+                    <h1 class="narrow-title-name">{$t({defaultMessage: "Combined feed"})}</h1>
+                    <p class="narrow-title-description">
+                        {$t({
+                            defaultMessage:
+                                "All your messages except those in muted channels and topics.",
+                        })}
+                    </p>
+                </Match>
+                <Match when={props.narrow.kind === "channel" && props.narrow}>
+                    {(narrow) => (
+                        <ChannelTitle channel_id={narrow().channel_id} topic={undefined} />
+                    )}
+                </Match>
+                <Match when={props.narrow.kind === "topic" && props.narrow}>
+                    {(narrow) => (
+                        <ChannelTitle channel_id={narrow().channel_id} topic={narrow().topic} />
+                    )}
+                </Match>
+                <Match when={props.narrow.kind === "dm" && props.narrow}>
+                    {(narrow) => (
+                        <>
+                            <span class="narrow-title-icon">
+                                <DirectMessageIcon />
+                            </span>
+                            <h1 class="narrow-title-name">
+                                {direct_message_title(narrow().user_ids, state)}
+                            </h1>
+                        </>
+                    )}
+                </Match>
+            </Switch>
+        </div>
+    );
+}
