@@ -748,6 +748,26 @@ describe("realm_user events", () => {
     });
 });
 
+describe("user_settings events", () => {
+    it("updates the settings the client uses", () => {
+        const state = make_app_state();
+        const update = {type: "user_settings", op: "update"};
+        apply(
+            state,
+            {...update, property: "enter_sends", value: true},
+            {...update, property: "twenty_four_hour_time", value: true},
+        );
+        expect(state.user_settings).toEqual({enter_sends: true, twenty_four_hour_time: true});
+        apply(
+            state,
+            {...update, property: "enter_sends", value: "yes"},
+            {...update, property: "left_side_userlist", value: false},
+            {...update, property: "default_language", value: "de", language_name: "Deutsch"},
+        );
+        expect(state.user_settings).toEqual({enter_sends: true, twenty_four_hour_time: true});
+    });
+});
+
 describe("realm events", () => {
     it("updates the realm's name, icon and topics policy", () => {
         const state = make_app_state();

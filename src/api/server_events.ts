@@ -178,6 +178,14 @@ const realm_event_schema = z.discriminatedUnion("op", [
     }),
 ]);
 
+const user_settings_event_schema = z.object({
+    id: z.number(),
+    type: z.literal("user_settings"),
+    op: z.literal("update"),
+    property: z.string(),
+    value: z.unknown(),
+});
+
 const heartbeat_event_schema = z.object({id: z.number(), type: z.literal("heartbeat")});
 
 export const server_event_schema = z.union([
@@ -190,6 +198,7 @@ export const server_event_schema = z.union([
     stream_event_schema,
     realm_user_event_schema,
     realm_event_schema,
+    user_settings_event_schema,
     heartbeat_event_schema,
 ]);
 export type ServerEvent = z.infer<typeof server_event_schema>;
