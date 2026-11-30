@@ -4,6 +4,7 @@
 
 import * as z from "zod/mini";
 
+import {channel_topics_policy_schema} from "../api/register.ts";
 import type {MessageDetails, ServerEvent, UpdateMessageEvent} from "../api/server_events.ts";
 
 import {convert_subscription, convert_user} from "./initial_state.ts";
@@ -323,6 +324,13 @@ function apply_stream(draft: AppState, event: EventOf<"stream">): void {
     }
     if (event.is_web_public !== undefined) {
         channel.is_web_public = event.is_web_public;
+    }
+    if (event.rendered_description !== undefined) {
+        channel.rendered_description = event.rendered_description;
+    }
+    const topics_policy = channel_topics_policy_schema.safeParse(event.value);
+    if (event.property === "topics_policy" && topics_policy.success) {
+        channel.topics_policy = topics_policy.data;
     }
 }
 

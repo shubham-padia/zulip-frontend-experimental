@@ -658,21 +658,30 @@ describe("subscription and stream events", () => {
         apply(
             state,
             {...update, property: "name", value: "Danmark"},
-            {...update, property: "description", value: "Hamlet's home"},
+            {
+                ...update,
+                property: "description",
+                value: "Hamlet's home",
+                rendered_description: "<p>Hamlet's home</p>",
+            },
             {...update, property: "invite_only", value: true, is_web_public: false},
             {...update, property: "is_web_public", value: true},
+            {...update, property: "topics_policy", value: "empty_topic_only"},
         );
         expect(state.channels[9]).toMatchObject({
             name: "Danmark",
             description: "Hamlet's home",
+            rendered_description: "<p>Hamlet's home</p>",
             invite_only: true,
             is_web_public: true,
+            topics_policy: "empty_topic_only",
         });
         const before = structuredClone(state.channels);
         apply(
             state,
             {...update, property: "rendered_description", value: "<p>x</p>"},
             {...update, property: "is_announcement_only", value: false},
+            {...update, property: "topics_policy", value: "weird"},
             {...update, property: "message_retention_days", value: 30},
             {...update, stream_id: 99, property: "name", value: "Nowhere"},
         );

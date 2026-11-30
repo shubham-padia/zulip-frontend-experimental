@@ -9,11 +9,13 @@ export function convert_subscription(subscription: ServerSubscription): Channel 
         stream_id: subscription.stream_id,
         name: subscription.name,
         description: subscription.description,
+        rendered_description: subscription.rendered_description,
         color: subscription.color,
         invite_only: subscription.invite_only,
         is_web_public: subscription.is_web_public,
         is_muted: subscription.is_muted,
         pin_to_top: subscription.pin_to_top,
+        topics_policy: subscription.topics_policy ?? "inherit",
     };
 }
 

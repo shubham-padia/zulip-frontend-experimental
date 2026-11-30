@@ -25,11 +25,13 @@ export function make_channel(fields: Partial<Channel> & {stream_id: number}): Ch
     return {
         name: `channel ${fields.stream_id}`,
         description: "",
+        rendered_description: "",
         color: "#76ce90",
         invite_only: false,
         is_web_public: false,
         is_muted: false,
         pin_to_top: false,
+        topics_policy: "inherit",
         ...fields,
     };
 }

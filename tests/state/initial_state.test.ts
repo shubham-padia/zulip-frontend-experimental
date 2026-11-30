@@ -2,7 +2,7 @@ import {describe, expect, it} from "vitest";
 
 import {register_response_schema} from "../../src/api/register.ts";
 import {build_initial_state} from "../../src/state/initial_state.ts";
-import {register_payload} from "../fixtures/server_payloads.ts";
+import {register_payload, server_subscription} from "../fixtures/server_payloads.ts";
 
 function build(fields: Record<string, unknown> = {}): ReturnType<typeof build_initial_state> {
     return build_initial_state(register_response_schema.parse(register_payload(fields)));
@@ -71,12 +71,28 @@ describe("build_initial_state", () => {
             stream_id: 10,
             name: "Verona",
             description: "",
+            rendered_description: "",
             color: "#c2726a",
             invite_only: false,
             is_web_public: false,
             is_muted: false,
             pin_to_top: false,
+            topics_policy: "inherit",
         });
+    });
+
+    it("takes each channel's topics policy, or inherit from older servers", () => {
+        const state = build({
+            subscriptions: [
+                {...server_subscription(9, "Denmark", "#76ce90"), topics_policy: undefined},
+                {
+                    ...server_subscription(10, "Verona", "#c2726a"),
+                    topics_policy: "disable_empty_topic",
+                },
+            ],
+        });
+        expect(state.channels[9]?.topics_policy).toBe("inherit");
+        expect(state.channels[10]?.topics_policy).toBe("disable_empty_topic");
     });
 
     it("seeds each channel's topics from its unread messages", () => {

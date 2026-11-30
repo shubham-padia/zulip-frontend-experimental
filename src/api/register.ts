@@ -79,15 +79,27 @@ export const server_user_schema = z.object({
 });
 export type ServerUser = z.infer<typeof server_user_schema>;
 
+export const channel_topics_policy_schema = z.enum([
+    "inherit",
+    "allow_empty_topic",
+    "disable_empty_topic",
+    // From feature level 404.
+    "empty_topic_only",
+]);
+
 export const server_subscription_schema = z.object({
     stream_id: z.number(),
     name: z.string(),
     description: z.string(),
+    rendered_description: z.string(),
     color: z.string(),
     invite_only: z.boolean(),
     is_web_public: z.boolean(),
     is_muted: z.boolean(),
     pin_to_top: z.boolean(),
+    // From feature level 392; before, every channel followed the
+    // realm's policy.
+    topics_policy: z.optional(channel_topics_policy_schema),
 });
 export type ServerSubscription = z.infer<typeof server_subscription_schema>;
 
