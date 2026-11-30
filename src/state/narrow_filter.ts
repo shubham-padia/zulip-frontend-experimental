@@ -5,18 +5,13 @@
 import type {NarrowTerm} from "../api/messages.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {sorted_other_user_ids} from "../narrow_url.ts";
+import {same_ids} from "../util.ts";
 
 import type {AppState} from "./types.ts";
 
 // Where a message is: enough to tell which narrows it belongs to.
 export type MessagePlace =
     {type: "stream"; stream_id: number; topic: string} | {type: "private"; recipient_ids: number[]};
-
-// The other participants of a direct message, sorted, as in a "dm"
-// Narrow.
-export function dm_user_ids(recipient_ids: number[], current_user_id: number): number[] {
-    return sorted_other_user_ids(recipient_ids, current_user_id);
-}
 
 export function narrow_terms(narrow: Narrow): NarrowTerm[] {
     switch (narrow.kind) {
@@ -54,10 +49,6 @@ export function narrow_from_key(key: string): Narrow | undefined {
     return undefined;
 }
 
-function same_user_ids(a: number[], b: number[]): boolean {
-    return a.length === b.length && a.every((user_id, index) => user_id === b[index]);
-}
-
 export function message_matches_narrow(
     message: MessagePlace,
     narrow: Narrow,
@@ -81,6 +72,9 @@ export function message_matches_narrow(
     }
     return (
         message.type === "private" &&
-        same_user_ids(dm_user_ids(message.recipient_ids, state.current_user_id), narrow.user_ids)
+        same_ids(
+            sorted_other_user_ids(message.recipient_ids, state.current_user_id),
+            narrow.user_ids,
+        )
     );
 }
