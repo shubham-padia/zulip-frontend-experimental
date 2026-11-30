@@ -52,9 +52,9 @@
     --duration-reveal: 180ms;
     --easing-reveal: cubic-bezier(0.2, 0.8, 0.2, 1);
 
-    /* The accent of the Frosted restyle, used for focus, selection
-       and unread counts. */
-    --color-accent: light-dark(hsl(223deg 100% 59%), hsl(223deg 100% 72%));
+    /* The calm blue accent of the Frosted restyle, used for focus,
+       selection, mentions and the counts that need attention. */
+    --color-accent: light-dark(hsl(226deg 55% 59%), hsl(226deg 68% 72%));
 
     /* The app has two surfaces: one flat canvas shared by the page
        margins, the navbar and the sidebars, and one sheet for the
@@ -89,12 +89,12 @@
         hsl(250deg 10% 15.5%)
     );
     --color-selected-message-outline: light-dark(
-        hsl(223deg 100% 59% / 22%),
-        hsl(223deg 100% 72% / 30%)
+        hsl(226deg 55% 52% / 12%),
+        hsl(226deg 70% 74% / 16%)
     );
     --color-background-selected-message: light-dark(
-        hsl(223deg 100% 59% / 3.5%),
-        hsl(223deg 100% 72% / 5%)
+        hsl(226deg 55% 52% / 5%),
+        hsl(226deg 70% 74% / 6%)
     );
 
     /* Text. */
@@ -124,7 +124,7 @@
     );
     --color-text-sidebar-action-heading: light-dark(
         hsl(223deg 70% 48%),
-        hsl(223deg 90% 74%)
+        hsl(226deg 68% 74%)
     );
     --color-text-danger-banner: light-dark(
         hsl(359deg 94% 35%),
@@ -174,36 +174,41 @@
     /* The current topic gets a soft accent fill; the channel color
        marks it on the guide line. */
     --color-background-active-topic: light-dark(
-        hsl(223deg 100% 59% / 7%),
-        hsl(223deg 100% 72% / 9%)
+        hsl(226deg 55% 59% / 7%),
+        hsl(226deg 68% 72% / 9%)
     );
 
     /* Unread counts. The sidebars show them as plain numbers, so the
-       sidebar colors are text colors without a fill behind them. */
-    --color-unread-counter-sidebar-prominent: light-dark(
-        hsl(223deg 100% 50%),
-        hsl(223deg 100% 78%)
+       sidebar colors are text colors without a fill behind them. Most
+       counts are neutral ink; only prominent counts take the accent. */
+    --color-text-unread-count-card: light-dark(
+        hsl(222deg 16% 38%),
+        hsl(222deg 14% 76%)
     );
-    --color-unread-counter-sidebar-normal: light-dark(
-        hsl(223deg 100% 59%),
-        hsl(223deg 100% 72%)
+    --color-text-unread-mention-card: light-dark(
+        hsl(226deg 50% 44%),
+        hsl(226deg 70% 80%)
     );
+    --color-unread-counter-sidebar-prominent: var(
+        --color-text-unread-mention-card
+    );
+    --color-unread-counter-sidebar-normal: var(--color-text-unread-count-card);
     --color-unread-counter-sidebar-quiet: light-dark(
         hsl(226deg 12% 52%),
         hsl(226deg 12% 62%)
     );
     --color-background-unread-counter-prominent: light-dark(
-        hsl(223deg 85% 56%),
+        hsl(226deg 55% 56%),
         hsl(223deg 70% 52%)
     );
     --color-background-unread-counter-normal: light-dark(
-        hsl(223deg 100% 59% / 12%),
-        hsl(223deg 100% 72% / 18%)
+        hsl(226deg 55% 59% / 12%),
+        hsl(226deg 68% 72% / 18%)
     );
     --color-unread-counter-prominent: hsl(0deg 0% 100%);
     --color-unread-counter-normal: light-dark(
-        hsl(223deg 75% 42%),
-        hsl(223deg 100% 84%)
+        hsl(226deg 55% 42%),
+        hsl(226deg 68% 84%)
     );
 
     /* Popover menus. */
