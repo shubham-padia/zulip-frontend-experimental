@@ -1,0 +1,49 @@
+// The current view, from the location's hash. The hash formats are
+// the Zulip web app's, so links between the two keep working.
+
+import {type Accessor, createMemo, createSignal, onSettled} from "solid-js";
+
+import {type Narrow, type NarrowUrlContext, parse_narrow_hash} from "../narrow_url.ts";
+import {make_narrow_url_context} from "../state/narrow_url_context.ts";
+import type {AppState} from "../state/types.ts";
+
+export type NarrowRoute =
+    | {kind: "narrow"; narrow: Narrow}
+    // A hash this client has no view for yet, such as #inbox or
+    // #settings.
+    | {kind: "unsupported"; hash: string};
+
+export function parse_route(hash: string, context: NarrowUrlContext): NarrowRoute {
+    const narrow = parse_narrow_hash(hash, context);
+    return narrow === undefined ? {kind: "unsupported", hash} : {kind: "narrow", narrow};
+}
+
+// location.hash, updated on each hashchange. Must be called in a
+// reactive owner, which removes the listener when disposed.
+export function create_location_hash(): Accessor<string> {
+    const [hash, set_hash] = createSignal(window.location.hash);
+    onSettled(() => {
+        const update = (): void => {
+            set_hash(window.location.hash);
+        };
+        // The hash may have changed before the listener was added.
+        update();
+        window.addEventListener("hashchange", update);
+        return () => {
+            window.removeEventListener("hashchange", update);
+        };
+    });
+    return hash;
+}
+
+// The route for the current hash. It keeps its identity while the
+// narrow stays the same, such as when unrelated state changes, so
+// views are not rebuilt.
+export function create_narrow_route(state: AppState): Accessor<NarrowRoute> {
+    const hash = create_location_hash();
+    // The context reads the store, so the route is updated when
+    // channels or users change.
+    return createMemo(() => parse_route(hash(), make_narrow_url_context(state)), {
+        equals: (a, b) => JSON.stringify(a) === JSON.stringify(b),
+    });
+}
