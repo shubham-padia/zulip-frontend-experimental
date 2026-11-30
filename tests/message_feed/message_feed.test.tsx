@@ -21,6 +21,11 @@ afterEach(() => {
 
 const combined_feed: Narrow = {kind: "combined_feed"};
 
+async function next_frame(): Promise<void> {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    flush();
+}
+
 async function settle(): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 0));
     flush();
@@ -174,7 +179,9 @@ it("stays at the bottom when the last rows grow, unless scrolled up", async () =
     const list = app.container.querySelector(".message-feed-list")!;
     const content = list.firstElementChild!;
     report_resize(content, 900);
-    await settle();
+    // The feed scrolls in the next frame, not in the resize callback.
+    expect(scroll_to).not.toHaveBeenCalled();
+    await next_frame();
     expect(scroll_to).toHaveBeenCalled();
 
     // Scrolled up, the feed stays where the user put it.
@@ -183,7 +190,7 @@ it("stays at the bottom when the last rows grow, unless scrolled up", async () =
     await settle();
     scroll_to.mockClear();
     report_resize(content, 1000);
-    await settle();
+    await next_frame();
     expect(scroll_to).not.toHaveBeenCalled();
     app.dispose();
     vi.restoreAllMocks();

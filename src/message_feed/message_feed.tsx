@@ -274,12 +274,24 @@ function NarrowFeed(props: {narrow: Narrow}): JSX.Element {
     // Rows at the bottom grow when an image loads, a reaction is
     // added or a message is edited. A feed scrolled to the bottom
     // stays there. A grown row does not scroll the feed, so at_bottom
-    // still holds what the user last saw.
+    // still holds what the user last saw. The scroll waits for the
+    // next frame: scrolling inside a resize callback changes the
+    // layout the browser is still reporting, which it reports as a
+    // "ResizeObserver loop" error.
+    let bottom_frame: number | undefined;
     function keep_at_bottom(): void {
-        if (at_bottom && block_count > 0) {
-            scroll_to_bottom(block_count);
-        }
+        bottom_frame ??= requestAnimationFrame(() => {
+            bottom_frame = undefined;
+            if (at_bottom && block_count > 0) {
+                scroll_to_bottom(block_count);
+            }
+        });
     }
+    onSettled(() => () => {
+        if (bottom_frame !== undefined) {
+            cancelAnimationFrame(bottom_frame);
+        }
+    });
 
     const state_view = createMemo(() => {
         const narrow = narrow_messages();
