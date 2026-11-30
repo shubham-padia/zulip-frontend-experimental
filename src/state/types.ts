@@ -106,6 +106,10 @@ export type AppState = {
     narrows: Record<string, NarrowMessages>;
     // Unread message ids, kept from register and live events.
     unread_message_ids: Record<number, true>;
+    // The channel and topic of each unread channel message (direct
+    // messages are not listed), from register's unread_msgs and live
+    // events, so that unread counts don't need the messages loaded.
+    unread_channel_messages: Record<number, {stream_id: number; topic: string}>;
 };
 
 export type Account = {
