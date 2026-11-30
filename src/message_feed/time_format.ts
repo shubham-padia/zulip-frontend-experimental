@@ -53,20 +53,28 @@ export function format_recipient_date(
     return {text, title};
 }
 
-// The time beside a message, such as "1:30 PM".
-export function format_message_time(timestamp: number): string {
-    return intl.formatTime(new Date(timestamp * 1000), {hour: "numeric", minute: "2-digit"});
+// As timerender.get_format_options_for_type's "time": the hour and
+// minute, in 24-hour or 12-hour time as the user's
+// twenty_four_hour_time setting says.
+export function time_format_options(twenty_four_hour_time: boolean): Intl.DateTimeFormatOptions {
+    return twenty_four_hour_time
+        ? {hourCycle: "h23", hour: "2-digit", minute: "2-digit"}
+        : {hourCycle: "h12", hour: "numeric", minute: "2-digit"};
+}
+
+// The time beside a message, such as "1:30 PM" or "13:30".
+export function format_message_time(timestamp: number, twenty_four_hour_time: boolean): string {
+    return intl.formatTime(new Date(timestamp * 1000), time_format_options(twenty_four_hour_time));
 }
 
 // The full date and time, such as "Wednesday, July 27, 2016 at
 // 1:30 PM", for tooltips.
-export function format_full_time(timestamp: number): string {
+export function format_full_time(timestamp: number, twenty_four_hour_time: boolean): string {
     return intl.formatDate(new Date(timestamp * 1000), {
         weekday: "long",
         year: "numeric",
         month: "long",
         day: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
+        ...time_format_options(twenty_four_hour_time),
     });
 }
