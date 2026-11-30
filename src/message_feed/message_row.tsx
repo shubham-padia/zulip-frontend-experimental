@@ -20,6 +20,18 @@ function EditedNotice(): JSX.Element {
     return <span class="message-edited-notice">{$t({defaultMessage: "(edited)"})}</span>;
 }
 
+// As Zulip's _maybe_get_me_message: the HTML of a /me message
+// without "/me " and the first paragraph's tags, so that its first
+// line follows the sender's name.
+export function status_message_content(content: string): string | undefined {
+    const prefix = "<p>/me ";
+    const end = content.indexOf("</p>");
+    if (!content.startsWith(prefix) || end === -1) {
+        return undefined;
+    }
+    return content.slice(prefix.length, end) + content.slice(end + "</p>".length);
+}
+
 export function MessageRow(props: {
     message: Message;
     // Whether this message starts a sender run, and so shows the
@@ -30,6 +42,9 @@ export function MessageRow(props: {
     const {state} = use_app();
     const sender = createMemo(() => state.users[props.message.sender_id]);
     const is_edited = createMemo(() => props.message.last_edit_timestamp !== undefined);
+    const status_message = createMemo(() =>
+        props.message.is_me_message ? status_message_content(props.message.content) : undefined,
+    );
 
     return (
         <div
@@ -39,6 +54,7 @@ export function MessageRow(props: {
                 {
                     "message-row-includes-sender": props.include_sender,
                     "message-row-local-echo": props.message.is_local_echo,
+                    "message-row-status": status_message() !== undefined,
                 },
             ]}
             data-message-id={props.message.id}
@@ -65,6 +81,15 @@ export function MessageRow(props: {
                     <span class="message-sender-name">
                         {sender()?.full_name ?? props.message.sender_full_name}
                     </span>
+                    <Show when={status_message()}>
+                        {(content) => (
+                            <RenderedContent
+                                message={props.message}
+                                content={content()}
+                                class="message-status-text"
+                            />
+                        )}
+                    </Show>
                     <Show when={is_edited()}>
                         <EditedNotice />
                     </Show>
@@ -84,7 +109,9 @@ export function MessageRow(props: {
                 )}
             </time>
             <div class="message-body">
-                <RenderedContent message={props.message} />
+                <Show when={status_message() === undefined}>
+                    <RenderedContent message={props.message} />
+                </Show>
                 <MessageReactions message={props.message} />
             </div>
         </div>
