@@ -1,0 +1,93 @@
+import type {JSX} from "@solidjs/web";
+import {afterEach, describe, expect, it} from "vitest";
+
+import {MessageRow, avatar_url} from "../../src/message_feed/message_row.tsx";
+import {format_message_time} from "../../src/message_feed/time_format.ts";
+import {use_app} from "../../src/state/app_context.ts";
+import type {Message} from "../../src/state/types.ts";
+import {make_app_state, make_channel_message, make_user} from "../fixtures/app_state.ts";
+import {render_with_app} from "../fixtures/render_with_app.tsx";
+
+afterEach(() => {
+    document.body.replaceChildren();
+});
+
+function render_row(message: Message, include_sender = true): ReturnType<typeof render_with_app> {
+    function Row(): JSX.Element {
+        const {state} = use_app();
+        return <MessageRow message={state.messages[message.id]!} include_sender={include_sender} />;
+    }
+    return render_with_app(() => <Row />, {
+        state: {...make_app_state(), messages: {[message.id]: message}},
+    });
+}
+
+describe("avatar_url", () => {
+    it("prefers the message's, then the sender's, then the server's fallback", () => {
+        const message = make_channel_message({id: 1, sender_id: 8});
+        const sender = make_user({user_id: 8, avatar_url: "/user_avatars/2/hamlet.png"});
+        expect(avatar_url({...message, avatar_url: "/a.png"}, sender)).toBe("/a.png");
+        expect(avatar_url(message, sender)).toBe("/user_avatars/2/hamlet.png");
+        expect(avatar_url(message, undefined)).toBe("/avatar/8");
+    });
+});
+
+it("shows the sender, time and content on the first message of a run", () => {
+    const message = make_channel_message({id: 1, content: "<p>Hello</p>"});
+    const app = render_row(message);
+    const row = app.container.querySelector(".message-row")!;
+    expect(row.classList.contains("message-row-includes-sender")).toBe(true);
+    expect(row.querySelector(".message-avatar")!.getAttribute("src")).toBe("/avatar/8");
+    expect(row.querySelector(".message-sender-name")!.textContent).toBe("King Hamlet");
+    expect(row.querySelector(".message-time")!.textContent).toBe(
+        format_message_time(message.timestamp),
+    );
+    expect(row.querySelector(".message-body")!.textContent).toBe("Hello");
+    expect(row.querySelector(".message-edited-notice")).toBeNull();
+    app.dispose();
+});
+
+it("uses the message's sender name for a sender it does not know", () => {
+    const app = render_row(make_channel_message({id: 1, sender_id: 99, sender_full_name: "Ghost"}));
+    expect(app.container.querySelector(".message-sender-name")!.textContent).toBe("Ghost");
+    app.dispose();
+});
+
+it("leaves out the sender on later messages of a run", () => {
+    const app = render_row(make_channel_message({id: 1}), false);
+    const row = app.container.querySelector(".message-row")!;
+    expect(row.classList.contains("message-row-includes-sender")).toBe(false);
+    expect(row.querySelector(".message-avatar")).toBeNull();
+    expect(row.querySelector(".message-time")).not.toBeNull();
+    app.dispose();
+});
+
+it("marks edited messages, beside the sender or in the left column", () => {
+    const edited = make_channel_message({id: 1, last_edit_timestamp: 1_764_500_100});
+    const with_sender = render_row(edited);
+    expect(
+        with_sender.container
+            .querySelector(".message-sender")!
+            .querySelector(".message-edited-notice")!.textContent,
+    ).toBe("(edited)");
+    with_sender.dispose();
+
+    const without_sender = render_row(edited, false);
+    expect(
+        without_sender.container
+            .querySelector(".message-left-column")!
+            .querySelector(".message-edited-notice"),
+    ).not.toBeNull();
+    without_sender.dispose();
+});
+
+it("shows a local echo as pending until the server confirms it", () => {
+    const app = render_row(make_channel_message({id: 1.01, is_local_echo: true}));
+    const row = app.container.querySelector(".message-row")!;
+    expect(row.classList.contains("message-row-local-echo")).toBe(true);
+    app.update((state) => {
+        state.messages[1.01]!.is_local_echo = false;
+    });
+    expect(row.classList.contains("message-row-local-echo")).toBe(false);
+    app.dispose();
+});

@@ -1,0 +1,51 @@
+// Renders a component inside an AppContext with a Solid store of
+// fixture state and fake actions.
+
+import type {JSX} from "@solidjs/web";
+import {render} from "@solidjs/web";
+import {createStore, flush} from "solid-js";
+
+import {AppContext} from "../../src/state/app_context.ts";
+import type {AppActions, AppState} from "../../src/state/types.ts";
+
+import {make_app_state, make_fake_actions} from "./app_state.ts";
+
+export type RenderedApp = {
+    container: HTMLElement;
+    state: AppState;
+    // Changes the state, as the data layer would, and flushes the
+    // update to the DOM.
+    update: (change: (draft: AppState) => void) => void;
+    actions: ReturnType<typeof make_fake_actions>;
+    dispose: () => void;
+};
+
+export function render_with_app(
+    ui: () => JSX.Element,
+    options: {state?: AppState; actions?: Partial<AppActions>} = {},
+): RenderedApp {
+    const [state, set_state] = createStore(options.state ?? make_app_state());
+    const actions = {...make_fake_actions(), ...options.actions};
+    const container = document.createElement("div");
+    document.body.append(container);
+    const dispose_render = render(
+        () => <AppContext value={{state, actions}}>{ui()}</AppContext>,
+        container,
+    );
+    flush();
+    return {
+        container,
+        state,
+        update(change) {
+            set_state((draft) => {
+                change(draft);
+            });
+            flush();
+        },
+        actions,
+        dispose() {
+            dispose_render();
+            container.remove();
+        },
+    };
+}

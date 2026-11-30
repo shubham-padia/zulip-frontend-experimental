@@ -1,7 +1,353 @@
 import type {JSX} from "@solidjs/web";
+import {For, Show, createEffect, createMemo, createSignal, onCleanup, onSettled} from "solid-js";
+import {VList} from "virtua/solid";
+import type {VListHandle} from "virtua/solid";
 
+import {$t} from "../i18n.ts";
 import type {Narrow} from "../narrow_url.ts";
+import {use_app} from "../state/app_context.ts";
+import {narrow_key} from "../state/narrow_key.ts";
+import type {Message} from "../state/types.ts";
 
+import {empty_narrow_banner} from "./empty_narrow.ts";
+import {group_messages} from "./message_groups.ts";
+import type {RecipientBlock} from "./message_groups.ts";
+import {MessageRow} from "./message_row.tsx";
+import {create_read_tracker} from "./read_tracker.ts";
+import type {ReadTracker} from "./read_tracker.ts";
+import {RecipientHeader} from "./recipient_header.tsx";
+import "./message_feed.css";
+
+// Older messages load once the top of the feed is this close.
+const LOAD_OLDER_THRESHOLD_PX = 600;
+// The feed counts as scrolled to the bottom within this distance,
+// to absorb subpixel rounding.
+const AT_BOTTOM_TOLERANCE_PX = 2;
+
+function same_keys(a: readonly number[], b: readonly number[]): boolean {
+    return a.length === b.length && a.every((key, index) => key === b[index]);
+}
+
+// The current time, updated at each local midnight so that "Today"
+// and "Yesterday" stay right.
+function create_now(): () => Date {
+    const [now, set_now] = createSignal(new Date());
+    onSettled(() => {
+        let timer: ReturnType<typeof setTimeout>;
+        const schedule = (): void => {
+            const current = new Date();
+            const next_midnight = new Date(
+                current.getFullYear(),
+                current.getMonth(),
+                current.getDate() + 1,
+            );
+            timer = setTimeout(() => {
+                set_now(new Date());
+                schedule();
+            }, next_midnight.getTime() - current.getTime());
+        };
+        schedule();
+        return () => {
+            clearTimeout(timer);
+        };
+    });
+    return now;
+}
+
+function TrackedMessageRow(props: {
+    message: Message;
+    include_sender: boolean;
+    read_tracker: ReadTracker;
+}): JSX.Element {
+    let row: HTMLDivElement | undefined;
+    onSettled(() => {
+        if (row === undefined) {
+            return undefined;
+        }
+        return props.read_tracker.observe(row, props.message.id);
+    });
+    return (
+        <MessageRow
+            message={props.message}
+            include_sender={props.include_sender}
+            ref={(element) => {
+                row = element;
+            }}
+        />
+    );
+}
+
+function BlockView(props: {
+    block: RecipientBlock;
+    narrow: Narrow;
+    now: Date;
+    read_tracker: ReadTracker;
+}): JSX.Element {
+    const {state} = use_app();
+    return (
+        <section
+            class={[
+                "recipient-block",
+                {"recipient-block-dm": state.messages[props.block.key]?.type === "private"},
+            ]}
+        >
+            <Show when={state.messages[props.block.key]}>
+                {(first_message) => (
+                    <RecipientHeader
+                        message={first_message()}
+                        narrow={props.narrow}
+                        date_unchanged={props.block.date_unchanged}
+                        year_changed={props.block.year_changed}
+                        now={props.now}
+                    />
+                )}
+            </Show>
+            <div class="recipient-block-messages">
+                {/* Rows are keyed by message id, so regrouping keeps
+                    the rows already on screen. */}
+                <For each={props.block.sender_runs} keyed={(run) => run.message_ids[0]}>
+                    {(run) => (
+                        <For each={run().message_ids}>
+                            {(message_id, index) => (
+                                <Show when={state.messages[message_id]}>
+                                    {(message) => (
+                                        <TrackedMessageRow
+                                            message={message()}
+                                            include_sender={index() === 0}
+                                            read_tracker={props.read_tracker}
+                                        />
+                                    )}
+                                </Show>
+                            )}
+                        </For>
+                    )}
+                </For>
+            </div>
+        </section>
+    );
+}
+
+function NarrowFeed(props: {narrow: Narrow}): JSX.Element {
+    const {state, actions} = use_app();
+    const now = create_now();
+
+    const narrow_messages = createMemo(() => state.narrows[narrow_key(props.narrow)]);
+    const message_ids = createMemo(() => narrow_messages()?.message_ids ?? []);
+    const blocks = createMemo(() => group_messages(message_ids(), state.messages));
+    const block_keys = createMemo(() => blocks().map((block) => block.key), {
+        equals: same_keys,
+    });
+    const block_by_key = createMemo(() => new Map(blocks().map((block) => [block.key, block])));
+
+    // Loading older messages adds blocks before the first one, and
+    // the list then keeps its position from the end, so what is on
+    // screen stays still.
+    let previous_keys: readonly number[] = [];
+    const prepended = createMemo(() => {
+        const keys = block_keys();
+        const result =
+            previous_keys.length > 0 &&
+            keys.at(-1) === previous_keys.at(-1) &&
+            keys[0] !== previous_keys[0];
+        previous_keys = keys;
+        return result;
+    });
+
+    const [load_error, set_load_error] = createSignal(false);
+    const [loading_older, set_loading_older] = createSignal(false);
+
+    async function load(): Promise<void> {
+        set_load_error(false);
+        try {
+            await actions.load_narrow(props.narrow);
+        } catch {
+            set_load_error(true);
+        }
+    }
+
+    onSettled(() => {
+        void load();
+    });
+
+    const read_tracker = create_read_tracker({
+        is_unread: (message_id) =>
+            state.unread_message_ids[message_id] === true &&
+            state.messages[message_id]?.is_local_echo === false,
+        async mark_as_read(message_ids) {
+            await actions.mark_as_read(message_ids);
+        },
+    });
+    onCleanup(() => {
+        read_tracker.dispose();
+    });
+
+    // Solid's compiler assigns this from the list's ref, while the
+    // list is mounted.
+    // eslint-disable-next-line no-unassigned-vars
+    let list!: VListHandle;
+    let at_bottom = true;
+    let scrolled_to_start = false;
+    let auto_loaded_before: number | undefined;
+
+    const can_load_older = createMemo(() => {
+        const narrow = narrow_messages();
+        return narrow !== undefined && !narrow.found_oldest && !narrow.loading && !loading_older();
+    });
+
+    async function load_older_near_top(can_load: boolean): Promise<void> {
+        if (!can_load || list === undefined || list.scrollOffset > LOAD_OLDER_THRESHOLD_PX) {
+            return;
+        }
+        set_loading_older(true);
+        try {
+            await actions.load_older(props.narrow);
+        } catch {
+            // Scrolling to the top again retries.
+        } finally {
+            set_loading_older(false);
+        }
+    }
+
+    function on_scroll(offset: number): void {
+        if (list === undefined) {
+            return;
+        }
+        at_bottom = offset >= list.scrollSize - list.viewportSize - AT_BOTTOM_TOLERANCE_PX;
+        void load_older_near_top(can_load_older());
+    }
+
+    function scroll_to_bottom(count: number): void {
+        if (list !== undefined) {
+            list.scrollToIndex(count - 1, {align: "end"});
+        }
+    }
+
+    // Stage one opens a narrow at its newest message, and follows
+    // new messages while the feed is scrolled to the bottom.
+    createEffect(
+        () => ({
+            count: block_keys().length,
+            first: message_ids()[0],
+            last: message_ids().at(-1),
+            can_load: can_load_older(),
+        }),
+        ({count, first, last, can_load}, previous) => {
+            if (count === 0) {
+                scrolled_to_start = false;
+                return;
+            }
+            if (!scrolled_to_start) {
+                scrolled_to_start = true;
+                at_bottom = true;
+                scroll_to_bottom(count);
+            } else if (at_bottom && last !== previous?.last) {
+                scroll_to_bottom(count);
+            }
+            // A feed shorter than its viewport cannot be scrolled up
+            // to load more. Try once for each oldest message, so a load
+            // that brings nothing does not repeat forever.
+            if (can_load && first !== auto_loaded_before) {
+                auto_loaded_before = first;
+                void load_older_near_top(true);
+            }
+        },
+    );
+
+    const state_view = createMemo(() => {
+        const narrow = narrow_messages();
+        if (message_ids().length > 0) {
+            return "messages";
+        }
+        if (load_error()) {
+            return "error";
+        }
+        if (
+            narrow === undefined ||
+            narrow.loading ||
+            !narrow.found_oldest ||
+            !narrow.found_newest
+        ) {
+            return "loading";
+        }
+        return "empty";
+    });
+
+    return (
+        <div class="message-feed" data-narrow-kind={props.narrow.kind}>
+            <Show when={state_view() === "messages"}>
+                <VList
+                    ref={list}
+                    class="message-feed-list"
+                    data={block_keys()}
+                    shift={prepended()}
+                    onScroll={on_scroll}
+                    onResize={() => {
+                        void load_older_near_top(can_load_older());
+                    }}
+                >
+                    {(key) => (
+                        <Show when={block_by_key().get(key)}>
+                            {(block) => (
+                                <BlockView
+                                    block={block()}
+                                    narrow={props.narrow}
+                                    now={now()}
+                                    read_tracker={read_tracker}
+                                />
+                            )}
+                        </Show>
+                    )}
+                </VList>
+                <Show when={loading_older()}>
+                    <div class="message-feed-loading-older" role="status">
+                        {$t({defaultMessage: "Loading older messages…"})}
+                    </div>
+                </Show>
+            </Show>
+            <Show when={state_view() === "loading"}>
+                <div class="message-feed-status" role="status">
+                    <span class="message-feed-spinner" aria-hidden="true" />
+                    {$t({defaultMessage: "Loading messages…"})}
+                </div>
+            </Show>
+            <Show when={state_view() === "error"}>
+                <div class="message-feed-status" role="alert">
+                    <p>{$t({defaultMessage: "Messages could not be loaded."})}</p>
+                    <button
+                        type="button"
+                        class="message-feed-retry"
+                        onClick={() => {
+                            void load();
+                        }}
+                    >
+                        {$t({defaultMessage: "Try again"})}
+                    </button>
+                </div>
+            </Show>
+            <Show when={state_view() === "empty"}>
+                <div class="message-feed-status message-feed-empty">
+                    <p class="message-feed-empty-title">
+                        {empty_narrow_banner(props.narrow, state).title}
+                    </p>
+                    <Show when={empty_narrow_banner(props.narrow, state).description}>
+                        {(description) => (
+                            <p class="message-feed-empty-description">{description()}</p>
+                        )}
+                    </Show>
+                </div>
+            </Show>
+        </div>
+    );
+}
+
+// The messages of a narrow, oldest first, in a virtualized list of
+// recipient blocks.
 export function MessageFeed(props: {narrow: Narrow}): JSX.Element {
-    return <div data-narrow-kind={props.narrow.kind} />;
+    // A new narrow gets a fresh feed, with its own scroll position
+    // and loading state.
+    return (
+        <Show when={narrow_key(props.narrow)} keyed>
+            {(_key) => <NarrowFeed narrow={props.narrow} />}
+        </Show>
+    );
 }
