@@ -9,10 +9,10 @@ import {
     add_read_flag,
     get_channel_topics,
     get_messages,
-    get_temporary_upload_url,
     send_message,
     update_reaction,
 } from "../api/messages.ts";
+import {get_upload} from "../api/uploads.ts";
 import type {Narrow} from "../narrow_url.ts";
 
 import {apply_events} from "./events.ts";
@@ -89,6 +89,28 @@ export function create_actions(context: ActionContext): DataActions {
     const read_queue = new Map<number, UnreadChannelMessage | undefined>();
     let read_sending: Promise<void> | undefined;
     const pending_reactions = new Set<string>();
+    // Object URLs of uploaded files, by path, kept for the session.
+    const upload_urls = new Map<string, Promise<string>>();
+    const object_urls: string[] = [];
+    signal.addEventListener(
+        "abort",
+        () => {
+            for (const url of object_urls) {
+                URL.revokeObjectURL(url);
+            }
+        },
+        {once: true},
+    );
+
+    async function fetch_upload_url(path: string): Promise<string> {
+        const blob = await get_upload(account, path, signal);
+        // A request does not always notice an abort that comes as
+        // it finishes.
+        signal.throwIfAborted();
+        const url = URL.createObjectURL(blob);
+        object_urls.push(url);
+        return url;
+    }
 
     async function refresh_topics(channel_id: number): Promise<void> {
         topics_fetched.add(channel_id);
@@ -480,8 +502,21 @@ export function create_actions(context: ActionContext): DataActions {
         },
 
         async get_upload_url(path) {
-            const path_id = path.replace(/^\/?(user_uploads\/)?/, "");
-            return get_temporary_upload_url(account, path_id, signal);
+            const upload_path = `/user_uploads/${path.replace(/^\/?(user_uploads\/)?/, "")}`;
+            let url = upload_urls.get(upload_path);
+            if (url === undefined) {
+                url = fetch_upload_url(upload_path);
+                upload_urls.set(upload_path, url);
+            }
+            try {
+                return await url;
+            } catch (error) {
+                // The next call tries again.
+                if (upload_urls.get(upload_path) === url) {
+                    upload_urls.delete(upload_path);
+                }
+                throw error;
+            }
         },
 
         log_out() {

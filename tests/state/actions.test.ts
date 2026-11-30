@@ -679,20 +679,71 @@ describe("toggle_reaction", () => {
 });
 
 describe("get_upload_url and log_out", () => {
-    it("fetches temporary URLs for upload paths", async () => {
-        const fetch_mock = stub_fetch_sequence([
-            success({url: "/user_uploads/temporary/a"}),
-            success({url: "/user_uploads/temporary/b"}),
-        ]);
-        const {actions} = setup();
-        expect(await actions.get_upload_url("/user_uploads/2/ab/x.png")).toBe(
-            "/user_uploads/temporary/a",
+    function stub_object_urls(): {created: Blob[]; revoked: string[]} {
+        const created: Blob[] = [];
+        const revoked: string[] = [];
+        vi.stubGlobal(
+            "URL",
+            Object.assign(class extends URL {}, {
+                createObjectURL(blob: Blob): string {
+                    created.push(blob);
+                    return `blob:zulip.test/${created.length}`;
+                },
+                revokeObjectURL(url: string): void {
+                    revoked.push(url);
+                },
+            }),
         );
-        expect(await actions.get_upload_url("2/cd/y.png")).toBe("/user_uploads/temporary/b");
+        return {created, revoked};
+    }
+
+    it("serves uploads as object URLs, fetched once per path", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            [200, "x"],
+            [200, "thumbnail"],
+        ]);
+        const {created} = stub_object_urls();
+        const {actions} = setup();
+        // Concurrent calls for one path share one request.
+        const urls = await Promise.all([
+            actions.get_upload_url("/user_uploads/2/ab/x.png"),
+            actions.get_upload_url("user_uploads/2/ab/x.png"),
+            actions.get_upload_url("/user_uploads/thumbnail/2/ab/x.png/840x560.webp"),
+        ]);
+        expect(urls).toEqual(["blob:zulip.test/1", "blob:zulip.test/1", "blob:zulip.test/2"]);
+        expect(await actions.get_upload_url("2/ab/x.png")).toBe("blob:zulip.test/1");
         expect(requests_of(fetch_mock).map((request) => request.path)).toEqual([
             "/user_uploads/2/ab/x.png",
-            "/user_uploads/2/cd/y.png",
+            "/user_uploads/thumbnail/2/ab/x.png/840x560.webp",
         ]);
+        expect(await created[1]?.text()).toBe('"thumbnail"');
+    });
+
+    it("fetches an upload again after a failure", async () => {
+        stub_fetch_sequence([
+            [500, {}],
+            [200, "x"],
+        ]);
+        stub_object_urls();
+        const {actions} = setup();
+        await expect(actions.get_upload_url("/user_uploads/2/ab/x.png")).rejects.toThrow();
+        expect(await actions.get_upload_url("/user_uploads/2/ab/x.png")).toBe("blob:zulip.test/1");
+    });
+
+    it("revokes the object URLs when the session stops", async () => {
+        stub_fetch_sequence([
+            [200, "x"],
+            [200, "y"],
+        ]);
+        const {revoked} = stub_object_urls();
+        const {actions, controller} = setup();
+        await actions.get_upload_url("/user_uploads/2/ab/x.png");
+        // The stub's response does not watch the signal, like a
+        // request that finishes as the session stops.
+        const late = actions.get_upload_url("/user_uploads/2/cd/y.png");
+        controller.abort();
+        await expect(late).rejects.toThrow();
+        expect(revoked).toEqual(["blob:zulip.test/1"]);
     });
 
     it("logs out", () => {
