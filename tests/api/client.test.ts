@@ -128,6 +128,18 @@ describe("api_request", () => {
         await expect(promise).rejects.toBeInstanceOf(ApiError);
     });
 
+    it("reports how long to wait after a rate limit", async () => {
+        stub_fetch(429, {
+            result: "error",
+            msg: "API usage exceeded rate limit",
+            code: "RATE_LIMIT_HIT",
+            "retry-after": 28.7,
+        });
+        await expect(
+            api_request({account, method: "GET", path: "/events", schema: z.object({})}),
+        ).rejects.toMatchObject({code: "RATE_LIMIT_HIT", http_status: 429, retry_after: 28.7});
+    });
+
     it("uses BAD_REQUEST for an error without a code", async () => {
         stub_fetch(400, {result: "error", msg: "Invalid narrow"});
         await expect(

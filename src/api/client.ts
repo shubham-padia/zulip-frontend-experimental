@@ -16,19 +16,29 @@ const error_response_schema = z.object({
     msg: z.string(),
     code: z.optional(z.string()),
     queue_id: z.optional(z.string()),
+    // Seconds to wait, with code RATE_LIMIT_HIT.
+    "retry-after": z.optional(z.number()),
 });
 
 export class ApiError extends Error {
     readonly code: string;
     readonly http_status: number;
     readonly queue_id: string | undefined;
+    readonly retry_after: number | undefined;
 
-    constructor(options: {msg: string; code: string; http_status: number; queue_id?: string}) {
+    constructor(options: {
+        msg: string;
+        code: string;
+        http_status: number;
+        queue_id?: string;
+        retry_after?: number;
+    }) {
         super(options.msg);
         this.name = "ApiError";
         this.code = options.code;
         this.http_status = options.http_status;
         this.queue_id = options.queue_id;
+        this.retry_after = options.retry_after;
     }
 }
 
@@ -102,6 +112,9 @@ export async function api_request<T>(options: {
             code: error.data.code ?? "BAD_REQUEST",
             http_status: response.status,
             ...(error.data.queue_id !== undefined && {queue_id: error.data.queue_id}),
+            ...(error.data["retry-after"] !== undefined && {
+                retry_after: error.data["retry-after"],
+            }),
         });
     }
     if (!response.ok) {
