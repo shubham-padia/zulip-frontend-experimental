@@ -3,7 +3,7 @@
 // recipient fields first, then the message content.
 
 import {$t} from "../i18n.ts";
-import type {Realm} from "../state/types.ts";
+import type {Channel, Realm} from "../state/types.ts";
 
 export type ComposeField = "topic" | "content";
 
@@ -26,13 +26,48 @@ function code_point_length(text: string): number {
     return [...text].length;
 }
 
-function is_topic_considered_empty(topic: string): boolean {
+// As Zulip's util.is_topic_name_considered_empty: where the empty
+// topic is not allowed, neither are "(no topic)" and the name the
+// empty topic is shown with, such as "general chat".
+export function is_topic_considered_empty(topic: string, realm: Realm): boolean {
     const trimmed = topic_to_send(topic);
-    return trimmed === "" || trimmed === "(no topic)";
+    return (
+        trimmed === "" ||
+        trimmed === "(no topic)" ||
+        trimmed === realm.realm_empty_topic_display_name
+    );
+}
+
+function channel_topics_policy(
+    channel: Channel,
+    realm: Realm,
+): Exclude<Channel["topics_policy"], "inherit"> {
+    return channel.topics_policy === "inherit" ? realm.realm_topics_policy : channel.topics_policy;
+}
+
+// As Zulip's stream_data.can_use_empty_topic. Zulip also checks the
+// channel's can_create_topic_group permission, which the app state
+// does not carry; everyone may create topics by default.
+export function can_use_empty_topic(channel: Channel | undefined, realm: Realm): boolean {
+    if (channel === undefined) {
+        return false;
+    }
+    return channel_topics_policy(channel, realm) !== "disable_empty_topic";
+}
+
+// As Zulip's stream_data.is_empty_topic_only_channel: messages in
+// the channel can only go to the empty topic.
+export function is_empty_topic_only_channel(channel: Channel | undefined, realm: Realm): boolean {
+    if (channel === undefined) {
+        return false;
+    }
+    return channel_topics_policy(channel, realm) === "empty_topic_only";
 }
 
 export function validate_compose(options: {
     kind: "channel" | "dm";
+    // The channel a channel message goes to, if it is in the state.
+    channel: Channel | undefined;
     topic: string;
     content: string;
     realm: Realm;
@@ -40,12 +75,18 @@ export function validate_compose(options: {
     const {realm} = options;
     if (options.kind === "channel") {
         if (
-            realm.realm_topics_policy === "disable_empty_topic" &&
-            is_topic_considered_empty(options.topic)
+            !can_use_empty_topic(options.channel, realm) &&
+            is_topic_considered_empty(options.topic, realm)
         ) {
             return {
                 field: "topic",
-                message: $t({defaultMessage: "Topics are required in this organization."}),
+                message: $t(
+                    {
+                        defaultMessage:
+                            "Sending messages to the {empty_topic_display_name} topic is not allowed in this channel.",
+                    },
+                    {empty_topic_display_name: realm.realm_empty_topic_display_name},
+                ),
             };
         }
         if (code_point_length(topic_to_send(options.topic)) > realm.max_topic_length) {
