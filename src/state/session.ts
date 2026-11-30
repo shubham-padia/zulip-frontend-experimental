@@ -60,11 +60,13 @@ export async function start_session(account: Account, options: SessionOptions): 
     let max_message_id = response.max_message_id;
 
     const [state, set_state] = createStore<AppState>(build_initial_state(response));
+    // Writes become readable at the next microtask. Actions don't
+    // flush, since a component may call them while Solid runs a
+    // computation, where flush() is not allowed.
     function update(change: (draft: AppState) => void): void {
         set_state((draft) => {
             change(draft);
         });
-        flush();
     }
 
     // Safe to call in any state, more than once, and after on_end.
@@ -99,6 +101,8 @@ export async function start_session(account: Account, options: SessionOptions): 
             update((draft) => {
                 stale_topic_channel_ids = apply_events(draft, events).stale_topic_channel_ids;
             });
+            // Each poll is applied as one batch, readable at once.
+            flush();
             for (const channel_id of stale_topic_channel_ids) {
                 run_in_background(async () => actions.refresh_topics(channel_id));
             }
