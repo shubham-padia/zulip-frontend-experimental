@@ -59,8 +59,10 @@
     overflow-y: auto;
 }
 
+/* The compose box lines up with the recipient blocks above it. */
 .compose-area {
     flex: none;
+    padding-inline: var(--message-sheet-padding-inline);
 }
 
 .unsupported-view {
