@@ -85,7 +85,9 @@ describe("group_messages", () => {
             make_channel_message({id: 5, sender_id: 8, timestamp: day + 3 * 60 * 60}),
         ]);
         expect(blocks).toHaveLength(1);
-        expect(blocks[0]!.sender_runs).toEqual([
+        expect(
+            blocks[0]!.sender_runs.map(({sender_id, message_ids}) => ({sender_id, message_ids})),
+        ).toEqual([
             {sender_id: 8, message_ids: [1, 2]},
             {sender_id: 12, message_ids: [3]},
             {sender_id: 12, message_ids: [4]},
@@ -100,8 +102,36 @@ describe("group_messages", () => {
             make_channel_message({id: 2, topic: "b", timestamp: day}),
         ]);
         expect(blocks.map((block) => block.sender_runs)).toEqual([
-            [{sender_id: 8, message_ids: [1]}],
-            [{sender_id: 8, message_ids: [2]}],
+            [{sender_id: 8, message_ids: [1], date_divider: false, year_changed: false}],
+            [{sender_id: 8, message_ids: [2], date_divider: false, year_changed: false}],
+        ]);
+    });
+
+    it("puts a date divider where the day changes inside a block", () => {
+        const blocks = group([
+            make_channel_message({id: 1, timestamp: at(2025, 12, 31, 23)}),
+            make_channel_message({id: 2, sender_id: 12, timestamp: at(2025, 12, 31, 23)}),
+            make_channel_message({id: 3, sender_id: 12, timestamp: at(2026, 1, 1, 1)}),
+            make_channel_message({id: 4, sender_id: 12, timestamp: at(2026, 1, 2)}),
+            make_channel_message({id: 5, topic: "tea", timestamp: at(2026, 1, 3)}),
+        ]);
+        expect(
+            blocks.map((block) =>
+                block.sender_runs.map(({message_ids, date_divider, year_changed}) => ({
+                    message_ids,
+                    date_divider,
+                    year_changed,
+                })),
+            ),
+        ).toEqual([
+            [
+                {message_ids: [1], date_divider: false, year_changed: false},
+                {message_ids: [2], date_divider: false, year_changed: false},
+                {message_ids: [3], date_divider: true, year_changed: true},
+                {message_ids: [4], date_divider: true, year_changed: false},
+            ],
+            // A new block has the date in its header instead.
+            [{message_ids: [5], date_divider: false, year_changed: false}],
         ]);
     });
 
@@ -127,7 +157,9 @@ describe("group_messages", () => {
         expect(group_messages([1, 2, 3], by_id(messages))).toEqual([
             {
                 key: 1,
-                sender_runs: [{sender_id: 8, message_ids: [1, 3]}],
+                sender_runs: [
+                    {sender_id: 8, message_ids: [1, 3], date_divider: false, year_changed: false},
+                ],
                 date_unchanged: false,
                 year_changed: false,
             },

@@ -9,6 +9,7 @@ import {use_app} from "../state/app_context.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import type {Message} from "../state/types.ts";
 
+import {DateDivider} from "./date_divider.tsx";
 import {empty_narrow_banner} from "./empty_narrow.ts";
 import {group_messages} from "./message_groups.ts";
 import type {RecipientBlock} from "./message_groups.ts";
@@ -107,19 +108,36 @@ function BlockView(props: {
                     the rows already on screen. */}
                 <For each={props.block.sender_runs} keyed={(run) => run.message_ids[0]}>
                     {(run) => (
-                        <For each={run().message_ids}>
-                            {(message_id, index) => (
-                                <Show when={state.messages[message_id]}>
-                                    {(message) => (
-                                        <TrackedMessageRow
-                                            message={message()}
-                                            include_sender={index() === 0}
-                                            read_tracker={props.read_tracker}
-                                        />
-                                    )}
-                                </Show>
-                            )}
-                        </For>
+                        <>
+                            <Show
+                                when={
+                                    run().date_divider
+                                        ? state.messages[run().message_ids[0]!]
+                                        : undefined
+                                }
+                            >
+                                {(first_message) => (
+                                    <DateDivider
+                                        timestamp={first_message().timestamp}
+                                        year_changed={run().year_changed}
+                                        now={props.now}
+                                    />
+                                )}
+                            </Show>
+                            <For each={run().message_ids}>
+                                {(message_id, index) => (
+                                    <Show when={state.messages[message_id]}>
+                                        {(message) => (
+                                            <TrackedMessageRow
+                                                message={message()}
+                                                include_sender={index() === 0}
+                                                read_tracker={props.read_tracker}
+                                            />
+                                        )}
+                                    </Show>
+                                )}
+                            </For>
+                        </>
                     )}
                 </For>
             </div>

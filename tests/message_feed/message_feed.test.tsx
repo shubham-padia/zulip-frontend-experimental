@@ -2,6 +2,7 @@ import {createSignal, flush} from "solid-js";
 import {afterEach, beforeEach, expect, it, vi} from "vitest";
 
 import {MessageFeed} from "../../src/message_feed/message_feed.tsx";
+import {format_recipient_date} from "../../src/message_feed/time_format.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import {make_app_state, make_channel_message, make_direct_message} from "../fixtures/app_state.ts";
 import {set_visibility} from "../fixtures/fake_intersection.ts";
@@ -212,4 +213,26 @@ it("marks unread messages on screen as read", async () => {
     ]);
     app.dispose();
     vi.restoreAllMocks();
+});
+
+it("shows the date where the day changes inside a block", async () => {
+    const day_one = new Date(2025, 0, 1, 23).getTime() / 1000;
+    const day_two = new Date(2025, 0, 2, 1).getTime() / 1000;
+    const app = render_with_app(() => <MessageFeed narrow={combined_feed} />, {
+        state: make_feed_state(combined_feed, [
+            make_channel_message({id: 1, timestamp: day_one}),
+            make_channel_message({id: 2, timestamp: day_two}),
+        ]),
+    });
+    await settle();
+    const block = app.container.querySelector(".recipient-block-messages")!;
+    expect([...block.children].map((child) => child.className)).toEqual([
+        "message-row message-row-includes-sender",
+        "date-divider",
+        "message-row message-row-includes-sender",
+    ]);
+    expect(block.querySelector(".date-divider")!.textContent).toBe(
+        format_recipient_date(day_two, new Date(), false).text,
+    );
+    app.dispose();
 });

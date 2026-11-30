@@ -9,6 +9,11 @@ import type {Message} from "../state/types.ts";
 export type SenderRun = {
     sender_id: number;
     message_ids: number[];
+    // The run starts a new day inside its block, so a date divider
+    // goes above it, as Zulip's want_date_divider. The date shows the
+    // year when it changed.
+    date_divider: boolean;
+    year_changed: boolean;
 };
 
 export type RecipientBlock = {
@@ -64,7 +69,12 @@ export function group_messages(
         }
 
         if (block === undefined || previous === undefined || !same_recipient(previous, message)) {
-            run = {sender_id: message.sender_id, message_ids: [message.id]};
+            run = {
+                sender_id: message.sender_id,
+                message_ids: [message.id],
+                date_divider: false,
+                year_changed: false,
+            };
             block = {
                 key: message.id,
                 sender_runs: [run],
@@ -79,7 +89,13 @@ export function group_messages(
         ) {
             run.message_ids.push(message.id);
         } else {
-            run = {sender_id: message.sender_id, message_ids: [message.id]};
+            const new_day = !same_day(previous, message);
+            run = {
+                sender_id: message.sender_id,
+                message_ids: [message.id],
+                date_divider: new_day,
+                year_changed: new_day && !same_year(previous, message),
+            };
             block.sender_runs.push(run);
         }
         previous = message;
