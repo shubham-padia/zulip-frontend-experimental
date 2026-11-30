@@ -37,6 +37,7 @@ export const fetch_event_types = [
     "realm_user",
     "subscription",
     "update_message_flags",
+    "user_settings",
 ];
 
 export const event_types = [
@@ -49,6 +50,7 @@ export const event_types = [
     "subscription",
     "update_message",
     "update_message_flags",
+    "user_settings",
 ];
 
 export const client_capabilities = {
@@ -146,6 +148,11 @@ export const register_response_schema = z.object({
     subscriptions: z.array(server_subscription_schema),
     // From "message".
     max_message_id: z.number(),
+    // From "user_settings", with the user_settings_object capability.
+    user_settings: z.object({
+        enter_sends: z.boolean(),
+        twenty_four_hour_time: z.boolean(),
+    }),
     // From "message" with "update_message_flags".
     unread_msgs: unread_msgs_schema,
 });

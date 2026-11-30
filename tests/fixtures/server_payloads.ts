@@ -161,6 +161,12 @@ export function register_payload(fields: Record<string, unknown> = {}): Record<s
         never_subscribed: [],
         unsubscribed: [],
         max_message_id: 40,
+        user_settings: {
+            twenty_four_hour_time: true,
+            enter_sends: false,
+            default_language: "en",
+            emojiset: "google",
+        },
         unread_msgs: {
             count: 5,
             pms: [{other_user_id: 8, sender_id: 8, unread_message_ids: [31, 35]}],
