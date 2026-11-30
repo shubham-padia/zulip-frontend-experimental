@@ -1,0 +1,67 @@
+// What an empty narrow says, following zulip/zulip's
+// web/src/narrow_banner.ts for the narrows this client supports.
+
+import {$t} from "../i18n.ts";
+import type {Narrow} from "../narrow_url.ts";
+import type {AppState} from "../state/types.ts";
+
+export type EmptyNarrowBanner = {
+    title: string;
+    description?: string;
+};
+
+export function empty_narrow_banner(narrow: Narrow, state: AppState): EmptyNarrowBanner {
+    switch (narrow.kind) {
+        case "combined_feed":
+            return {title: $t({defaultMessage: "There are no messages in your combined feed."})};
+        case "channel":
+        case "topic":
+            if (state.channels[narrow.channel_id] === undefined) {
+                return {
+                    title: $t({
+                        defaultMessage:
+                            "This channel doesn't exist, or you are not allowed to view it.",
+                    }),
+                };
+            }
+            return {title: $t({defaultMessage: "There are no messages here."})};
+    }
+
+    const users = narrow.user_ids.map((user_id) => state.users[user_id]);
+    if (users.length === 1 && users[0] === undefined) {
+        return {title: $t({defaultMessage: "This user does not exist!"})};
+    }
+    if (users.includes(undefined)) {
+        return {title: $t({defaultMessage: "One or more of these users do not exist!"})};
+    }
+    const [user] = users;
+    if (users.length === 1 && user !== undefined) {
+        if (user.user_id === state.current_user_id) {
+            return {
+                title: $t({defaultMessage: "You haven't sent yourself any notes yet!"}),
+                description: $t({
+                    defaultMessage:
+                        "Use this space for personal notes, or to test out Zulip features.",
+                }),
+            };
+        }
+        if (!user.is_active) {
+            return {
+                title: $t(
+                    {defaultMessage: "You have no direct messages with {person}."},
+                    {person: user.full_name},
+                ),
+            };
+        }
+        return {
+            title: $t(
+                {defaultMessage: "You have no direct messages with {person} yet."},
+                {person: user.full_name},
+            ),
+        };
+    }
+    if (users.some((other) => other?.is_active === false)) {
+        return {title: $t({defaultMessage: "You have no direct messages with these users."})};
+    }
+    return {title: $t({defaultMessage: "You have no direct messages with these users yet."})};
+}
