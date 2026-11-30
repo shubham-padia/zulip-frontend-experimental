@@ -9,8 +9,13 @@ import type {UploadMedia} from "./postprocess_content.ts";
 import "./rendered_markdown.css";
 
 // A message's server-rendered content. This is the one place the
-// client inserts HTML it did not build itself.
-export function RenderedContent(props: {message: Message}): JSX.Element {
+// client inserts HTML it did not build itself. `content` replaces the
+// message's own HTML, such as the status of a /me message.
+export function RenderedContent(props: {
+    message: Message;
+    content?: string;
+    class?: string;
+}): JSX.Element {
     const {state, actions} = use_app();
 
     async function load_media(
@@ -86,7 +91,7 @@ export function RenderedContent(props: {message: Message}): JSX.Element {
     }
 
     const processed = createMemo(() =>
-        postprocess_content(props.message.content, {
+        postprocess_content(props.content ?? props.message.content, {
             current_user_id: state.current_user_id,
             is_stream_wildcard_mentioned: props.message.is_stream_wildcard_mentioned,
             is_topic_wildcard_mentioned: props.message.is_topic_wildcard_mentioned,
@@ -97,7 +102,7 @@ export function RenderedContent(props: {message: Message}): JSX.Element {
 
     const element = createMemo(() => {
         const div = document.createElement("div");
-        div.className = "rendered-markdown message-content";
+        div.className = ["rendered-markdown", props.class ?? "message-content"].join(" ");
         div.addEventListener("click", on_click);
         div.addEventListener("keydown", on_keydown);
         div.append(processed().fragment);

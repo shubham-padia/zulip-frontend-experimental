@@ -95,6 +95,17 @@ describe("group_messages", () => {
         ]);
     });
 
+    it("gives each /me message its own sender run", () => {
+        const day = at(2026, 11, 30);
+        const blocks = group([
+            make_channel_message({id: 1, timestamp: day}),
+            make_channel_message({id: 2, timestamp: day, is_me_message: true}),
+            make_channel_message({id: 3, timestamp: day}),
+            make_channel_message({id: 4, timestamp: day}),
+        ]);
+        expect(blocks[0]!.sender_runs.map((run) => run.message_ids)).toEqual([[1], [2], [3, 4]]);
+    });
+
     it("repeats the sender at the start of each block", () => {
         const day = at(2026, 11, 30);
         const blocks = group([
