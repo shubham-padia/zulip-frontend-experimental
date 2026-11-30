@@ -1,0 +1,123 @@
+import {describe, expect, it} from "vitest";
+
+import {register_response_schema} from "../../src/api/register.ts";
+import {build_initial_state} from "../../src/state/initial_state.ts";
+import {register_payload} from "../fixtures/server_payloads.ts";
+
+function build(fields: Record<string, unknown> = {}): ReturnType<typeof build_initial_state> {
+    return build_initial_state(register_response_schema.parse(register_payload(fields)));
+}
+
+describe("build_initial_state", () => {
+    it("takes the realm and the current user from register", () => {
+        const state = build();
+        expect(state.realm).toEqual({
+            realm_name: "Zulip Dev",
+            realm_icon_url: "/static/images/logo/zulip-icon-square.svg",
+            realm_id: 0,
+            zulip_feature_level: 527,
+            max_message_length: 10_000,
+            max_topic_length: 60,
+            realm_topics_policy: "allow_empty_topic",
+            realm_empty_topic_display_name: "general chat",
+        });
+        expect(state.current_user_id).toBe(11);
+        expect(state.messages).toEqual({});
+        expect(state.narrows).toEqual({});
+    });
+
+    it("reads the topics policy from realm_mandatory_topics on old servers", () => {
+        for (const mandatory of [true, false]) {
+            const state = build({
+                realm_topics_policy: undefined,
+                realm_mandatory_topics: mandatory,
+            });
+            expect(state.realm.realm_topics_policy).toBe(
+                mandatory ? "disable_empty_topic" : "allow_empty_topic",
+            );
+        }
+        expect(build({realm_topics_policy: "disable_empty_topic"}).realm.realm_topics_policy).toBe(
+            "disable_empty_topic",
+        );
+    });
+
+    it("keeps active, deactivated and cross-realm users", () => {
+        const state = build();
+        expect(Object.keys(state.users).map(Number)).toEqual([1, 8, 11, 12, 20]);
+        expect(state.users[8]).toEqual({
+            user_id: 8,
+            full_name: "King Hamlet",
+            email: "hamlet@zulip.com",
+            avatar_url: "/avatar/8",
+            is_bot: false,
+            is_active: true,
+        });
+        expect(state.users[20]?.is_active).toBe(false);
+        expect(state.users[1]?.is_bot).toBe(true);
+    });
+
+    it("defaults a missing avatar URL to null", () => {
+        const state = build({
+            realm_users: [
+                {user_id: 8, full_name: "King Hamlet", email: "hamlet@zulip.com", is_bot: false},
+            ],
+        });
+        expect(state.users[8]?.avatar_url).toBeNull();
+    });
+
+    it("keeps subscribed channels", () => {
+        const state = build();
+        expect(state.channels[10]).toEqual({
+            stream_id: 10,
+            name: "Verona",
+            description: "",
+            color: "#c2726a",
+            invite_only: false,
+            is_web_public: false,
+            is_muted: false,
+            pin_to_top: false,
+        });
+    });
+
+    it("seeds each channel's topics from its unread messages", () => {
+        const state = build();
+        expect(state.topics).toEqual({
+            9: [
+                {topic: "dinner", max_message_id: 34},
+                {topic: "lunch", max_message_id: 30},
+            ],
+            10: [],
+        });
+    });
+
+    it("records where each unread message is", () => {
+        const state = build();
+        expect(state.unread_message_ids).toEqual({
+            30: true,
+            31: true,
+            33: true,
+            34: true,
+            35: true,
+            36: true,
+        });
+        expect(state.unread_channel_messages).toEqual({
+            30: {stream_id: 9, topic: "lunch"},
+            33: {stream_id: 9, topic: "dinner"},
+            34: {stream_id: 9, topic: "dinner"},
+        });
+    });
+
+    it("lists no topics for channels that are not subscribed", () => {
+        const state = build({
+            unread_msgs: {
+                pms: [],
+                streams: [{stream_id: 77, topic: "old", unread_message_ids: [5]}],
+                huddles: [],
+                mentions: [],
+                old_unreads_missing: false,
+            },
+        });
+        expect(state.unread_channel_messages[5]).toEqual({stream_id: 77, topic: "old"});
+        expect(state.topics[77]).toBeUndefined();
+    });
+});
