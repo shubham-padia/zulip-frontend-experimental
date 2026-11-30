@@ -84,6 +84,7 @@ export function server_subscription(
         color,
         is_muted: false,
         pin_to_top: false,
+        topics_policy: "inherit",
         audible_notifications: null,
         desktop_notifications: null,
         email_notifications: null,

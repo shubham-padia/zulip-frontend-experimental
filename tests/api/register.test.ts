@@ -54,11 +54,13 @@ describe("register", () => {
             stream_id: 9,
             name: "Denmark",
             description: "",
+            rendered_description: "",
             color: "#76ce90",
             invite_only: false,
             is_web_public: false,
             is_muted: false,
             pin_to_top: false,
+            topics_policy: "inherit",
         });
         expect(response.unread_msgs.huddles).toEqual([
             {user_ids_string: "8,11,12", unread_message_ids: [36]},
