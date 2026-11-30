@@ -30,6 +30,7 @@ const server_message_base_schema = {
     avatar_url: z.nullish(z.string()),
     timestamp: z.number(),
     content: z.string(),
+    is_me_message: z.boolean(),
     reactions: z.array(server_reaction_schema),
     last_edit_timestamp: z.optional(z.number()),
 };

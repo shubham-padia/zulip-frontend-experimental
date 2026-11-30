@@ -29,6 +29,9 @@ export function convert_message(server_message: ServerMessage, flags: string[]):
         is_read: flags.includes("read"),
         is_starred: flags.includes("starred"),
         is_mentioned: is_mentioned(flags),
+        is_stream_wildcard_mentioned: flags.includes("stream_wildcard_mentioned"),
+        is_topic_wildcard_mentioned: flags.includes("topic_wildcard_mentioned"),
+        is_me_message: server_message.is_me_message,
         is_local_echo: false,
         last_edit_timestamp: server_message.last_edit_timestamp,
     };

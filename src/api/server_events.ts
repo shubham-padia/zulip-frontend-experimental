@@ -28,6 +28,8 @@ const update_message_event_schema = z.object({
     edit_timestamp: z.number(),
     rendering_only: z.boolean(),
     rendered_content: z.optional(z.string()),
+    // Sent with rendered_content.
+    is_me_message: z.optional(z.boolean()),
     stream_id: z.optional(z.number()),
     new_stream_id: z.optional(z.number()),
     propagate_mode: z.optional(z.enum(["change_one", "change_later", "change_all"])),

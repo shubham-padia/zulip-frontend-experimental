@@ -133,12 +133,29 @@ describe("message events", () => {
             message_event(server_stream_message({id: 41}), ["mentioned"]),
             message_event(server_private_message({id: 42})),
             message_event(server_stream_message({id: 43}), ["read", "starred"]),
+            message_event(server_stream_message({id: 44, is_me_message: true}), [
+                "read",
+                "stream_wildcard_mentioned",
+            ]),
+            message_event(server_stream_message({id: 45}), ["read", "topic_wildcard_mentioned"]),
         );
         expect(state.unread_message_ids).toEqual({41: true, 42: true});
         expect(state.unread_channel_messages).toEqual({41: {stream_id: 9, topic: "lunch"}});
         expect(state.messages[41]?.is_mentioned).toBe(true);
         expect(state.messages[42]).toMatchObject({type: "private", recipient_ids: [8, 11]});
         expect(state.messages[43]).toMatchObject({is_read: true, is_starred: true});
+        expect(state.messages[44]).toMatchObject({
+            is_mentioned: true,
+            is_stream_wildcard_mentioned: true,
+            is_topic_wildcard_mentioned: false,
+            is_me_message: true,
+        });
+        expect(state.messages[45]).toMatchObject({
+            is_mentioned: true,
+            is_stream_wildcard_mentioned: false,
+            is_topic_wildcard_mentioned: true,
+            is_me_message: false,
+        });
     });
 
     it("replaces the local echo of a message sent by this client", () => {
@@ -199,6 +216,27 @@ describe("update_message events", () => {
             content: "<p>edited</p>",
             last_edit_timestamp: 1_764_600_000,
             is_mentioned: true,
+        });
+    });
+
+    it("updates wildcard mentions and /me from an edit", () => {
+        const state = make_app_state({messages: {5: make_channel_message({id: 5})}});
+        apply(state, {
+            ...edit,
+            flags: ["read", "topic_wildcard_mentioned"],
+            is_me_message: true,
+        });
+        expect(state.messages[5]).toMatchObject({
+            is_mentioned: true,
+            is_stream_wildcard_mentioned: false,
+            is_topic_wildcard_mentioned: true,
+            is_me_message: true,
+        });
+        apply(state, {...edit, flags: ["stream_wildcard_mentioned"]});
+        expect(state.messages[5]).toMatchObject({
+            is_stream_wildcard_mentioned: true,
+            is_topic_wildcard_mentioned: false,
+            is_me_message: true,
         });
     });
 

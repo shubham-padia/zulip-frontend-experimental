@@ -47,7 +47,16 @@ type MessageBase = {
     // From the message's flags.
     is_read: boolean;
     is_starred: boolean;
+    // Mentioned in any way: personally, by a user group, or by a
+    // wildcard such as @**all** or @**topic**.
     is_mentioned: boolean;
+    // From the stream_wildcard_mentioned flag: @**all**,
+    // @**everyone** or @**channel**.
+    is_stream_wildcard_mentioned: boolean;
+    // From the topic_wildcard_mentioned flag: @**topic**.
+    is_topic_wildcard_mentioned: boolean;
+    // A "/me" message, whose content starts with "/me ".
+    is_me_message: boolean;
     // A message sent from this client that the server has not
     // confirmed yet. Its id is a local id, not a server id.
     is_local_echo: boolean;
