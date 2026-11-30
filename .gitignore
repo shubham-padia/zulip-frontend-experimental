@@ -34,3 +34,4 @@ zuliprc
 # Local Zulip checkout and tooling used for restyle experiments
 /zulip-restyle/
 /restyle-tools/
+/wt/
