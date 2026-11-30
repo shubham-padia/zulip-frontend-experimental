@@ -93,6 +93,23 @@ describe("parse_narrow_hash", () => {
         });
     });
 
+    it("stops at an empty operator, as the web app does", () => {
+        expect(parse_narrow_hash("#narrow/channel/9-Denmark/topic/lunch/", context)).toEqual({
+            kind: "topic",
+            channel_id: 9,
+            topic: "lunch",
+        });
+        expect(parse_narrow_hash("#narrow/channel/9-Denmark/", context)).toEqual({
+            kind: "channel",
+            channel_id: 9,
+        });
+        expect(parse_narrow_hash("#narrow/dm/8-King-Hamlet//topic/x", context)).toEqual({
+            kind: "dm",
+            user_ids: [8],
+        });
+        expect(parse_narrow_hash("#narrow/", context)).toBeUndefined();
+    });
+
     it("keeps the id of a channel the user cannot see", () => {
         expect(parse_narrow_hash("#narrow/channel/404-secret", context)).toEqual({
             kind: "channel",

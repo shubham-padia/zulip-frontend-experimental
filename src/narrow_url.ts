@@ -140,6 +140,11 @@ export function parse_narrow_hash(hash: string, context: NarrowUrlContext): Narr
     try {
         for (let i = 1; i < parts.length; i += 2) {
             const operator = decode_hash_component(parts[i]!);
+            // As in the web app, an empty operator ends the narrow,
+            // so a trailing slash is ignored.
+            if (operator === "") {
+                break;
+            }
             const operand = parts[i + 1];
             if (operand === undefined) {
                 return undefined;
