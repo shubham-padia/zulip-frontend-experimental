@@ -201,8 +201,10 @@
     box-sizing: border-box;
     width: 74px;
     height: calc(var(--base-line-height-unitless) * 1em + 16px);
-    margin: 0 0 1px;
+    margin: 0;
     padding: 0;
+    /* Buttons do not inherit the font, and the height is in em. */
+    font: inherit;
     color: var(--color-compose-send-button-icon-color);
     background-color: var(--color-compose-send-button-background);
     border: 0;
