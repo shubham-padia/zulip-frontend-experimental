@@ -85,6 +85,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
         messages: {},
         narrows: {},
         unread_message_ids: {},
+        unread_channel_messages: {},
         ...fields,
     };
 }
