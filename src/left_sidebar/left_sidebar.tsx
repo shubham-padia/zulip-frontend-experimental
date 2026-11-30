@@ -90,6 +90,7 @@ function SectionHeader(props: {
 }
 
 function TopicName(props: {topic: string}): JSX.Element {
+    const {state} = use_app();
     const is_resolved = (): boolean => props.topic.startsWith(RESOLVED_TOPIC_PREFIX);
     const bare_name = (): string =>
         is_resolved() ? props.topic.slice(RESOLVED_TOPIC_PREFIX.length) : props.topic;
@@ -104,7 +105,7 @@ function TopicName(props: {topic: string}): JSX.Element {
                 when={bare_name() !== ""}
                 fallback={
                     <span class="topic-name topic-name-empty">
-                        {$t({defaultMessage: "general chat"})}
+                        {state.realm.realm_empty_topic_display_name}
                     </span>
                 }
             >

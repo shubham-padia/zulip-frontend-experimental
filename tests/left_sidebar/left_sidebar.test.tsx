@@ -180,6 +180,13 @@ it("highlights the current channel and shows its topics", () => {
     expect(container.querySelectorAll(".topic-item.is-active")).toHaveLength(0);
 });
 
+it("names the empty topic as the realm does", () => {
+    const state = make_state();
+    state.realm.realm_empty_topic_display_name = "misc";
+    const {container} = render_sidebar({kind: "channel", channel_id: 9}, state);
+    expect(container.querySelector(".topic-name-empty")?.textContent).toBe("misc");
+});
+
 it("highlights the current topic, not its channel", () => {
     const {container} = render_sidebar({kind: "topic", channel_id: 9, topic: "LUNCH"});
     expect(container.querySelectorAll(".channel-item.is-active")).toHaveLength(0);
