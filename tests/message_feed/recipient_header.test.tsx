@@ -67,6 +67,22 @@ it("handles the empty topic and unknown channels", () => {
     expect(header.style.getPropertyValue("--color-recipient-channel")).toBe("");
 });
 
+it("names the empty topic as the realm does", () => {
+    const app = render_with_app(() => (
+        <RecipientHeader
+            message={make_channel_message({id: 1, topic: ""})}
+            narrow={combined_feed}
+            date_unchanged={false}
+            year_changed={false}
+            now={now}
+        />
+    ));
+    app.update((draft) => {
+        draft.realm.realm_empty_topic_display_name = "misc";
+    });
+    expect(app.container.querySelector(".recipient-header-topic")!.textContent).toBe("misc");
+});
+
 it("names the other people in a direct message conversation", () => {
     const header = render_header(
         make_direct_message({id: 1, recipient_ids: [8, 11, 12, 99], timestamp: today}),

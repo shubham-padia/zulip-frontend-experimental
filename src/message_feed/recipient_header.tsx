@@ -83,7 +83,7 @@ function ChannelHeader(
                 href={topic_url()}
             >
                 {props.message.topic === ""
-                    ? $t({defaultMessage: "general chat"})
+                    ? state.realm.realm_empty_topic_display_name
                     : props.message.topic}
             </a>
             <HeaderDate
