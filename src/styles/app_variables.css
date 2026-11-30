@@ -240,4 +240,285 @@
     --box-shadow-popover-menu:
         0 2px 8px 0 hsl(230deg 50% 25% / 8%),
         0 18px 50px 0 hsl(230deg 50% 25% / 18%);
+
+    /* Compose. */
+    --compose-recipient-box-min-height: 2em;
+    --color-outline-input-focus: light-dark(
+        hsl(223deg 100% 55% / 75%),
+        hsl(223deg 100% 72% / 75%)
+    );
+    --color-box-shadow-input-focus: light-dark(
+        hsl(223deg 100% 59% / 18%),
+        hsl(223deg 100% 72% / 22%)
+    );
+    --color-compose-box-background: light-dark(
+        hsl(228deg 45% 94%),
+        hsl(230deg 13% 16%)
+    );
+    --color-compose-box-background-frosted: light-dark(
+        hsl(228deg 45% 95% / 84%),
+        hsl(230deg 13% 16% / 86%)
+    );
+    --box-shadow-compose-box: 0 -6px 24px
+        light-dark(hsl(230deg 50% 25% / 8%), hsl(0deg 0% 0% / 30%));
+    --color-border-compose-content: light-dark(
+        hsl(228deg 40% 20% / 12%),
+        hsl(0deg 0% 0% / 40%)
+    );
+    --color-compose-message-content-background: light-dark(
+        hsl(0deg 0% 100%),
+        color-mix(
+            in srgb,
+            var(--color-compose-box-background),
+            hsl(0deg 0% 0%) 20%
+        )
+    );
+    --color-message-content-container-border: light-dark(
+        hsl(228deg 30% 25% / 12%),
+        hsl(228deg 40% 90% / 8%)
+    );
+    --color-message-content-container-border-focus: var(
+        --color-outline-input-focus
+    );
+    --color-compose-recipient-box-text-color: inherit;
+    --color-compose-recipient-box-background-color: light-dark(
+        hsl(0deg 0% 100% / 80%),
+        hsl(0deg 0% 0% / 20%)
+    );
+    --color-compose-recipient-box-border-color: light-dark(
+        hsl(228deg 30% 25% / 12%),
+        hsl(228deg 40% 90% / 8%)
+    );
+    --color-compose-recipient-box-hover: light-dark(
+        hsl(228deg 30% 25% / 28%),
+        hsl(228deg 40% 90% / 18%)
+    );
+    --color-compose-recipient-box-has-focus: var(--color-outline-input-focus);
+    --color-compose-chevron-arrow: hsl(0deg 0% 58%);
+    --color-background-modal-confirm-button: light-dark(
+        hsl(240deg 80% 66%),
+        hsl(245deg 55% 50%)
+    );
+    --color-background-modal-confirm-button-hover: light-dark(
+        hsl(240deg 63% 59%),
+        hsl(245deg 60% 58%)
+    );
+    --color-compose-send-button-icon-color: hsl(0deg 0% 100%);
+    --color-compose-send-button-background: var(
+        --color-background-modal-confirm-button
+    );
+    --color-compose-send-button-background-interactive: var(
+        --color-background-modal-confirm-button-hover
+    );
+    --box-shadow-compose-send-button: 0 2px 8px
+        light-dark(hsl(223deg 90% 50% / 28%), hsl(223deg 90% 30% / 45%));
+    --color-compose-missing-field-border: light-dark(
+        hsl(350deg 70% 51%),
+        hsl(350deg 85% 65%)
+    );
+    --color-compose-missing-field-ring: light-dark(
+        hsl(350deg 70% 51% / 15%),
+        hsl(350deg 85% 65% / 25%)
+    );
+
+    /* Left sidebar. */
+    /* 7px at 16px/1em */
+    --left-sidebar-icon-content-gap: 0.4375em;
+    --left-sidebar-header-icon-toggle-width: 20px;
+    --left-sidebar-toggle-width-offset: var(
+        --left-sidebar-header-icon-toggle-width
+    );
+    --left-sidebar-icon-column-width: 1em;
+    --left-sidebar-unread-offset: 6.5px;
+    --left-sidebar-before-unread-count-padding: 3px;
+    --left-sidebar-sections-vertical-gutter: 8px;
+    --line-height-sidebar-row-prominent: 1.7142em; /* 24px / 14px em */
+    --line-height-sidebar-row: 1.5714em; /* 22px / 14px em */
+    --line-height-sidebar-topic-inner: 1.2em;
+    /* This spacing value is to compensate for the
+       additional space of the prominent row-height
+       from within the inner topic value. */
+    --spacing-top-bottom-sidebar-topic-inner: calc(
+        (
+                var(--line-height-sidebar-row-prominent) -
+                    var(--line-height-sidebar-topic-inner)
+            ) /
+            2
+    );
+    --color-text-active-narrow-filter: light-dark(
+        hsl(0deg 0% 15%),
+        hsl(0deg 0% 90%)
+    );
+
+    /* Message feed. */
+    --color-text-empty-list-message: light-dark(
+        hsl(0deg 0% 38%),
+        hsl(0deg 0% 67%)
+    );
+    --message-box-avatar-width: 2.5em;
+    --message-box-avatar-column-width: 3.2857em;
+    --color-text-sender-name: light-dark(
+        hsl(222deg 47% 11%),
+        hsl(0deg 0% 100% / 85%)
+    );
+    --color-background-direct-mention: light-dark(
+        hsl(240deg 52% 95%),
+        hsl(240deg 13% 16%)
+    );
+    --color-background-group-mention: light-dark(
+        hsl(180deg 40% 94%),
+        hsl(180deg 13% 14%)
+    );
+    --color-markdown-code-background-mentions: light-dark(
+        hsl(0deg 0% 0% / 7%),
+        var(--color-markdown-code-background)
+    );
+    --color-markdown-pre-background-mentions: light-dark(
+        hsl(0deg 0% 0% / 4%),
+        hsl(0deg 0% 100% / 5%)
+    );
+    --color-markdown-pre-border-mentions: light-dark(
+        transparent,
+        var(--color-markdown-pre-border)
+    );
+    --color-border-message-group-spacer-line: light-dark(
+        color-mix(in oklch, hsl(0deg 0% 0%) 15%, transparent),
+        color-mix(in oklch, hsl(0deg 0% 100%) 15%, transparent)
+    );
+    --color-date: light-dark(hsl(0deg 0% 15% / 75%), hsl(0deg 0% 100% / 75%));
+
+    /* Recipient headers. */
+    --color-private-message-header-border-bottom: light-dark(
+        hsl(0deg 0% 0% / 7%),
+        hsl(0deg 0% 0% / 37%)
+    );
+    --color-recipient-channel-fallback: hsl(0deg 0% 60%);
+
+    /* Reactions. */
+    --color-message-reaction-border: light-dark(
+        hsl(222deg 47% 11% / 12%),
+        hsl(0deg 0% 100% / 14%)
+    );
+    --color-message-reaction-border-reacted: light-dark(
+        hsl(223deg 100% 59% / 55%),
+        hsl(223deg 100% 72% / 60%)
+    );
+    --color-message-reaction-background: light-dark(
+        hsl(222deg 47% 11% / 2.5%),
+        hsl(0deg 0% 100% / 4%)
+    );
+    --color-message-reaction-background-reacted: light-dark(
+        hsl(223deg 100% 59% / 10%),
+        hsl(223deg 100% 72% / 16%)
+    );
+    --color-message-reaction-background-hover: light-dark(
+        hsl(210deg 30% 96%),
+        hsl(0deg 0% 100% / 10%)
+    );
+    --color-message-reaction-text: light-dark(
+        hsl(210deg 20% 25%),
+        hsl(0deg 0% 100% / 75%)
+    );
+    --color-message-reaction-text-reacted: light-dark(
+        hsl(223deg 75% 45%),
+        hsl(223deg 100% 85%)
+    );
+    --font-weight-message-reaction: 600;
+
+    /* Rendered message content. */
+    --media-preview-max-height: 10em;
+    --markdown-interelement-space-px: 5px;
+    --markdown-interelement-doubled-space-px: calc(
+        var(--markdown-interelement-space-px) * 2
+    );
+    --color-text-message-blockquote-border: light-dark(
+        hsl(0deg 0% 15% / 25%),
+        hsl(0deg 0% 87% / 40%)
+    );
+    --color-text-other-mention: light-dark(
+        hsl(223deg 75% 47%),
+        hsl(0deg 0% 100% / 80%)
+    );
+    --color-text-self-direct-mention: light-dark(
+        hsl(223deg 75% 47%),
+        hsl(223deg 100% 85%)
+    );
+    --color-text-self-group-mention: light-dark(
+        hsl(183deg 52% 26%),
+        hsl(184deg 52% 63%)
+    );
+    --color-background-text-direct-mention: light-dark(
+        hsl(223deg 100% 59% / 10%),
+        hsl(223deg 100% 72% / 16%)
+    );
+    --color-background-text-self-direct-mention: light-dark(
+        hsl(223deg 100% 59% / 20%),
+        hsl(223deg 100% 72% / 28%)
+    );
+    --color-background-text-hover-direct-mention: light-dark(
+        hsl(223deg 100% 59% / 24%),
+        hsl(223deg 100% 72% / 34%)
+    );
+    --color-background-text-group-mention: light-dark(
+        hsl(183deg 60% 45% / 18%),
+        hsl(183deg 52% 40% / 20%)
+    );
+    --color-markdown-link: light-dark(
+        hsl(200deg 100% 36%),
+        hsl(200deg 100% 50%)
+    );
+    --color-markdown-link-decoration: color-mix(
+        in oklch,
+        var(--color-markdown-link) 30%,
+        transparent
+    );
+    --color-markdown-link-hover: light-dark(
+        hsl(200deg 100% 25%),
+        hsl(200deg 100% 60%)
+    );
+    --color-markdown-code-text: light-dark(
+        hsl(0deg 0% 0%),
+        hsl(0deg 0% 100% / 85%)
+    );
+    --color-markdown-code-background: light-dark(
+        hsl(222deg 47% 11% / 4.5%),
+        hsl(0deg 0% 100% / 7%)
+    );
+    --color-markdown-code-border: light-dark(
+        hsl(222deg 47% 11% / 8%),
+        hsl(0deg 0% 100% / 9%)
+    );
+    --color-markdown-pre-border: light-dark(
+        hsl(222deg 47% 11% / 8%),
+        hsl(0deg 0% 100% / 8%)
+    );
+    --color-markdown-pre-background: light-dark(
+        hsl(232deg 45% 97.5%),
+        hsl(232deg 14% 10%)
+    );
+    --color-background-rendered-markdown-thead: light-dark(
+        hsl(0deg 0% 93%),
+        hsl(0deg 0% 0% / 50%)
+    );
+    --color-border-rendered-markdown-table: light-dark(
+        hsl(0deg 0% 80%),
+        hsl(0deg 0% 33%)
+    );
+    --color-background-rendered-markdown-time: light-dark(
+        hsl(0deg 0% 93%),
+        hsl(0deg 0% 0% / 20%)
+    );
+    --color-box-shadow-rendered-markdown-time: light-dark(
+        hsl(0deg 0% 80%),
+        hsl(0deg 0% 0% / 40%)
+    );
+    --color-background-image-thumbnail: light-dark(
+        hsl(0deg 0% 0% / 3%),
+        hsl(0deg 0% 100% / 3%)
+    );
+    --color-background-image-thumbnail-hover: light-dark(
+        hsl(0deg 0% 0% / 30%),
+        hsl(0deg 0% 100% / 35%)
+    );
+    --color-border-spoiler: hsl(0deg 0% 50%);
 }
