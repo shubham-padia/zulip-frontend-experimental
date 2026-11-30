@@ -162,7 +162,7 @@ describe("narrow_document_title", () => {
             "King Hamlet and Othello, the Moor of Venice - Zulip Dev - Zulip",
         ],
         [{kind: "dm", user_ids: [11]}, "Iago - Zulip Dev - Zulip"],
-        [{kind: "dm", user_ids: [99]}, "Unknown user (99) - Zulip Dev - Zulip"],
+        [{kind: "dm", user_ids: [99]}, "Unknown user - Zulip Dev - Zulip"],
         [undefined, "Zulip Dev - Zulip"],
     ])("titles %j as in the web app", (narrow, title) => {
         expect(narrow_document_title(narrow, state)).toBe(title);

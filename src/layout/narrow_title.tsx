@@ -57,12 +57,7 @@ function narrow_tab_title(narrow: Narrow, state: AppState): string {
     }
     // Unlike the navbar, the web app's tab title names the current
     // user in a conversation with themselves.
-    const names = narrow.user_ids.map(
-        (user_id) =>
-            state.users[user_id]?.full_name ??
-            $t({defaultMessage: "Unknown user ({user_id})"}, {user_id}),
-    );
-    return intl.formatList(names, {style: "long", type: "conjunction"});
+    return intl.formatList(get_recipient_names(narrow.user_ids, state));
 }
 
 function ChannelTitle(props: {channel_id: number; topic: string | undefined}): JSX.Element {
