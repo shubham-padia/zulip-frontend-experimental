@@ -12,6 +12,7 @@ import {
 
 import {ApiError} from "../api/client.ts";
 import {$t, intl} from "../i18n.ts";
+import {ChannelIcon, ChevronRightIcon, HashtagIcon, SendIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {narrow_key} from "../state/narrow_key.ts";
@@ -35,39 +36,6 @@ type ComposeBoxError = {
     field: ComposeField | "send";
     message: string;
 };
-
-// Icons from zulip/zulip's web/icons (Apache-2.0).
-function HashtagIcon(): JSX.Element {
-    return (
-        <svg class="compose-channel-icon" viewBox="0 0 1024 1024" aria-hidden="true">
-            <path d="M365.714 0c40.395 0 73.143 32.747 73.143 73.143v219.429h146.286v-219.429c0-40.396 32.747-73.143 73.143-73.143s73.143 32.747 73.143 73.143v219.429h219.429c40.397 0 73.143 32.748 73.143 73.143s-32.746 73.143-73.143 73.143h-219.429v146.286h219.429c40.397 0 73.143 32.747 73.143 73.143s-32.746 73.143-73.143 73.143h-219.429v219.429c0 40.397-32.747 73.143-73.143 73.143s-73.143-32.746-73.143-73.143v-219.429h-146.286v219.429c0 40.397-32.748 73.143-73.143 73.143s-73.143-32.746-73.143-73.143v-219.429h-219.429c-40.396 0-73.143-32.747-73.143-73.143s32.747-73.143 73.143-73.143h219.429v-146.286h-219.429c-40.396 0-73.143-32.748-73.143-73.143s32.747-73.143 73.143-73.143h219.429v-219.429c0-40.396 32.748-73.143 73.143-73.143zM585.143 585.143v-146.286h-146.286v146.286z" />
-        </svg>
-    );
-}
-
-function LockIcon(): JSX.Element {
-    return (
-        <svg class="compose-channel-icon" viewBox="0 0 1024 960" aria-hidden="true">
-            <path d="M 241.06 271.66 C 241.06 199.81 269.61 130.89 320.42 80.08 C 371.23 29.27 440.14 0.73 512 0.73 C 583.85 0.73 652.76 29.28 703.57 80.08 C 754.38 130.89 782.93 199.81 782.93 271.66 L 782.93 394.33 L 810.66 394.33 C 884.30 394.33 944.00 454.03 944.00 527.66 L 944.00 826.33 C 944.00 899.96 884.30 959.66 810.66 959.66 L 213.33 959.66 C 139.69 959.66 80.00 899.96 80.00 826.33 L 80.00 527.66 C 80.00 454.03 139.69 394.33 213.33 394.33 L 241.06 394.33 L 241.06 271.66 Z M 512 115.93 C 470.69 115.93 431.08 132.34 401.88 161.54 C 372.67 190.75 356.26 230.36 356.26 271.66 L 356.26 394.33 L 667.73 394.33 L 667.73 271.66 C 667.73 230.36 651.32 190.75 622.11 161.54 C 592.91 132.34 553.30 115.93 512 115.93 Z M 544 767.54 C 581.28 754.35 608 718.79 608 677 C 608 623.98 565.02 581.00 512 581.00 C 458.98 581.00 416 623.98 416 677 C 416 718.79 442.71 754.35 480 767.54 L 480 837 L 544 837 L 544 767.54 Z" />
-        </svg>
-    );
-}
-
-function SendIcon(): JSX.Element {
-    return (
-        <svg class="compose-send-icon" viewBox="0 -1 17 15" aria-hidden="true">
-            <path d="M1.818 13.814 16.167 7.663c.666-.288.666-1.225 0-1.513L1.818-.001C1.275-.239.675.164.675.747L.667 4.538c0 .411.304.765.715.814l11.619 1.554L1.382 8.452c-.411.058-.715.411-.715.823l.008 3.791c0 .584.6.987 1.143.748" />
-        </svg>
-    );
-}
-
-function ChevronIcon(): JSX.Element {
-    return (
-        <svg class="compose-recipient-chevron" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M6 3.5 10.5 8 6 12.5" />
-        </svg>
-    );
-}
 
 // As Zulip's composebox_typeahead.should_enter_send, for an Enter
 // key press. With the enter_sends setting, Enter without a modifier
@@ -281,14 +249,22 @@ export function ComposeBox(props: {narrow: Narrow}): JSX.Element {
                                     class="compose-channel"
                                     style={{"--compose-channel-color": channel()?.color}}
                                 >
-                                    <Show when={channel()?.invite_only} fallback={<HashtagIcon />}>
-                                        <LockIcon />
+                                    <Show
+                                        when={channel()}
+                                        fallback={<HashtagIcon class="compose-channel-icon" />}
+                                    >
+                                        {(channel) => (
+                                            <ChannelIcon
+                                                class="compose-channel-icon"
+                                                channel={channel()}
+                                            />
+                                        )}
                                     </Show>
                                     <span class="compose-channel-name">
                                         {channel()?.name ?? $t({defaultMessage: "Unknown channel"})}
                                     </span>
                                 </span>
-                                <ChevronIcon />
+                                <ChevronRightIcon class="compose-recipient-chevron" />
                                 <div class="compose-topic-field">
                                     <input
                                         ref={(element) => {
@@ -417,7 +393,7 @@ export function ComposeBox(props: {narrow: Narrow}): JSX.Element {
                             aria-label={$t({defaultMessage: "Send"})}
                             title={$t({defaultMessage: "Send"})}
                         >
-                            <SendIcon />
+                            <SendIcon class="compose-send-icon" />
                         </button>
                     </div>
                     <Show when={field_error("content", "send")}>
