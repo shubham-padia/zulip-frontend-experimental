@@ -1,0 +1,133 @@
+/* The message feed: recipient blocks as cards on the message sheet.
+   Variables are named as in the Frosted restyle's
+   app_variables.css. */
+:root {
+    color-scheme: light dark;
+
+    --header-padding-bottom: 10px;
+    --color-background: light-dark(hsl(0deg 0% 100%), hsl(232deg 14% 12%));
+    --color-background-stream-message-content: light-dark(
+        hsl(0deg 0% 100%),
+        hsl(230deg 12% 13.5%)
+    );
+    --color-background-private-message-content: light-dark(
+        hsl(250deg 50% 98.5%),
+        hsl(250deg 10% 15.5%)
+    );
+    --color-message-list-border: light-dark(
+        hsl(228deg 40% 20% / 12%),
+        hsl(0deg 0% 0% / 40%)
+    );
+    --color-text-default: light-dark(hsl(217deg 33% 17%), hsl(220deg 20% 88%));
+    --color-text-empty-list-message: light-dark(
+        hsl(0deg 0% 38%),
+        hsl(0deg 0% 67%)
+    );
+    --color-accent: light-dark(hsl(223deg 100% 59%), hsl(223deg 100% 72%));
+    --color-focus-ring: var(--color-accent);
+}
+
+.message-feed {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    background-color: var(--color-background);
+    color: var(--color-text-default);
+}
+
+.message-feed-list {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.recipient-block {
+    /* Zulip's spacing: room above each recipient header and 1px
+       below each block. It sits
+       inside the virtualized item, so it counts toward the item's
+       measured size. */
+    padding: var(--header-padding-bottom) 10px 1px;
+}
+
+.recipient-block-messages {
+    /* Messages inset in the card; Frosted item 1. */
+    padding: 4px 8px 6px;
+    background-color: var(--color-background-stream-message-content);
+    border: 1px solid var(--color-message-list-border);
+    border-top: 0;
+    border-radius: 0 0 7px 7px;
+
+    .recipient-block-dm & {
+        background-color: var(--color-background-private-message-content);
+    }
+}
+
+.message-feed-status {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 48px 16px;
+    text-align: center;
+    color: var(--color-text-empty-list-message);
+
+    & p {
+        margin: 0;
+    }
+}
+
+.message-feed-empty-title {
+    font-size: 1.1em;
+    font-weight: 600;
+}
+
+.message-feed-spinner {
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--color-message-list-border);
+    border-top-color: var(--color-accent);
+    border-radius: 50%;
+    animation: message-feed-spin 0.8s linear infinite;
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+}
+
+.message-feed-retry {
+    font: inherit;
+    padding: 4px 12px;
+    color: var(--color-accent);
+    background: none;
+    border: 1px solid currentcolor;
+    border-radius: 7px;
+    cursor: pointer;
+
+    &:focus-visible {
+        outline: 2px solid var(--color-focus-ring);
+        outline-offset: 2px;
+    }
+}
+
+.message-feed-loading-older {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    z-index: 2;
+    transform: translateX(-50%);
+    padding: 3px 12px;
+    font-size: 0.8571em;
+    color: var(--color-text-empty-list-message);
+    background-color: var(--color-background);
+    border: 1px solid var(--color-message-list-border);
+    border-radius: 99px;
+    pointer-events: none;
+}
+
+@keyframes message-feed-spin {
+    to {
+        transform: rotate(1turn);
+    }
+}
