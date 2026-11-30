@@ -81,7 +81,7 @@ Before writing code, know:
   `web/src`. Names must be clear and greppable.
 - Prefer code that reads without explanation over clever code with
   comments.
-- Comments explain *why*, sit on their own line (except CSS px math),
+- Comments explain _why_, sit on their own line (except CSS px math),
   never describe the diff or the bug being fixed, never cite line
   numbers, and match the comment density of nearby code.
 - No debugging code, commented-out code or temporary TODOs in commits.
