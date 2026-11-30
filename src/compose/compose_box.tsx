@@ -14,6 +14,7 @@ import {ApiError} from "../api/client.ts";
 import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, ChevronRightIcon, HashtagIcon, SendIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
+import {get_recipient_names, is_conversation_with_self} from "../people.ts";
 import {use_app} from "../state/app_context.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import type {AppActions, Channel} from "../state/types.ts";
@@ -92,23 +93,16 @@ export function ComposeBox(props: {narrow: Narrow}): JSX.Element {
 
     const dm_names = (): string => {
         const current = recipient();
-        if (current.kind !== "dm") {
-            return "";
-        }
-        return intl.formatList(
-            current.user_ids.map(
-                (user_id) =>
-                    state.users[user_id]?.full_name ?? $t({defaultMessage: "Unknown user"}),
-            ),
-            {type: "conjunction"},
-        );
+        return current.kind === "dm"
+            ? intl.formatList(get_recipient_names(current.user_ids, state))
+            : "";
     };
 
     // The same placeholders as the Zulip web app.
     const placeholder = (): string => {
         const current = recipient();
         if (current.kind === "dm") {
-            if (current.user_ids.length === 1 && current.user_ids[0] === state.current_user_id) {
+            if (is_conversation_with_self(current.user_ids, state)) {
                 return $t({defaultMessage: "Write yourself a note"});
             }
             return $t({defaultMessage: "Message {recipient_names}"}, {recipient_names: dm_names()});
