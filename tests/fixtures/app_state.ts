@@ -1,0 +1,117 @@
+// Builders for test state. Values look like the dev server's test
+// data, so screenshots and tests read the same.
+
+import type {
+    AppActions,
+    AppState,
+    Channel,
+    ChannelMessage,
+    DirectMessage,
+    User,
+} from "../../src/state/types.ts";
+
+export function make_user(fields: Partial<User> & {user_id: number}): User {
+    return {
+        full_name: `User ${fields.user_id}`,
+        email: `user${fields.user_id}@zulip.com`,
+        avatar_url: null,
+        is_bot: false,
+        is_active: true,
+        ...fields,
+    };
+}
+
+export function make_channel(fields: Partial<Channel> & {stream_id: number}): Channel {
+    return {
+        name: `channel ${fields.stream_id}`,
+        description: "",
+        color: "#76ce90",
+        invite_only: false,
+        is_web_public: false,
+        is_muted: false,
+        pin_to_top: false,
+        ...fields,
+    };
+}
+
+const message_defaults = {
+    sender_id: 8,
+    sender_full_name: "King Hamlet",
+    sender_email: "hamlet@zulip.com",
+    avatar_url: null,
+    timestamp: 1_764_500_000,
+    content: "<p>Hello</p>",
+    reactions: [],
+    is_read: true,
+    is_starred: false,
+    is_mentioned: false,
+    is_local_echo: false,
+    last_edit_timestamp: undefined,
+};
+
+export function make_channel_message(
+    fields: Partial<ChannelMessage> & {id: number},
+): ChannelMessage {
+    return {...message_defaults, type: "stream", stream_id: 9, topic: "lunch", ...fields};
+}
+
+export function make_direct_message(fields: Partial<DirectMessage> & {id: number}): DirectMessage {
+    return {...message_defaults, type: "private", recipient_ids: [8, 11], ...fields};
+}
+
+export function make_app_state(fields: Partial<AppState> = {}): AppState {
+    return {
+        realm: {
+            realm_name: "Zulip Dev",
+            realm_icon_url: "/static/images/logo/zulip-icon-square.svg",
+            realm_id: 2,
+            zulip_feature_level: 527,
+            max_message_length: 10_000,
+        },
+        current_user_id: 11,
+        users: {
+            8: make_user({user_id: 8, full_name: "King Hamlet", email: "hamlet@zulip.com"}),
+            11: make_user({user_id: 11, full_name: "Iago", email: "iago@zulip.com"}),
+            12: make_user({user_id: 12, full_name: "Othello, the Moor of Venice"}),
+        },
+        channels: {
+            9: make_channel({stream_id: 9, name: "Denmark", color: "#76ce90"}),
+            10: make_channel({stream_id: 10, name: "Verona", color: "#c2726a"}),
+        },
+        topics: {
+            9: [{topic: "lunch", max_message_id: 3}],
+            10: [],
+        },
+        messages: {},
+        narrows: {},
+        unread_message_ids: {},
+        ...fields,
+    };
+}
+
+// Actions that record their calls and do nothing else.
+export function make_fake_actions(): AppActions & {calls: unknown[][]} {
+    const calls: unknown[][] = [];
+    const record =
+        (name: string) =>
+        async (...args: unknown[]): Promise<void> => {
+            calls.push([name, ...args]);
+            await Promise.resolve();
+        };
+    return {
+        calls,
+        load_narrow: record("load_narrow"),
+        load_older: record("load_older"),
+        send_message: record("send_message"),
+        mark_as_read: record("mark_as_read"),
+        toggle_reaction: record("toggle_reaction"),
+        async get_upload_url(path: string) {
+            calls.push(["get_upload_url", path]);
+            await Promise.resolve();
+            return `/temporary${path}`;
+        },
+        log_out() {
+            calls.push(["log_out"]);
+        },
+    };
+}
