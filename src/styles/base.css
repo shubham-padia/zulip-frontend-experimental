@@ -1,0 +1,48 @@
+/* Base styles for the whole app. */
+
+body {
+    margin: 0;
+    font-family: "Inter Variable", sans-serif;
+    /* Inter's alternate digits and rounded quotes read more evenly
+       in dense UI. */
+    font-feature-settings: "cv11", "ss01";
+    /* Inter has a taller x-height than Source Sans 3, which Zulip's
+       sizes were tuned for, so match Source Sans 3's x-height. */
+    font-size-adjust: 0.49;
+    font-size: var(--base-font-size-px);
+    /* As in Zulip, the line height is at least its legacy value,
+       and expands with larger base line heights. */
+    line-height: max(
+        var(--legacy-body-line-height-unitless),
+        var(--base-line-height-unitless)
+    );
+    color: var(--color-text-default);
+    background-color: var(--color-background-canvas);
+}
+
+/* Form controls take the x-height adjustment too, so they match
+   the text around them. */
+input,
+textarea,
+button,
+select {
+    font-size-adjust: inherit;
+}
+
+/* One focus ring for every control, shown only for keyboard
+   focus. */
+:focus-visible {
+    outline: var(--focus-ring-outline);
+    outline-offset: var(--focus-ring-outline-offset);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0s !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0s !important;
+        scroll-behavior: auto !important;
+    }
+}
