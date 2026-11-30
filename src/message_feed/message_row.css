@@ -1,39 +1,6 @@
 /* Message rows, inset in their card; Frosted items 1 and 7. Adapted
    from the Frosted restyle of zulip/zulip's
    web/styles/message_row.css (Apache-2.0). */
-:root {
-    --message-box-avatar-width: 2.5em;
-    --message-box-avatar-column-width: 3.2857em;
-    --color-text-default: light-dark(hsl(217deg 33% 17%), hsl(220deg 20% 88%));
-    --color-text-sender-name: light-dark(
-        hsl(222deg 47% 11%),
-        hsl(0deg 0% 100% / 85%)
-    );
-    --color-background-message-hover: light-dark(
-        hsl(228deg 60% 50% / 4%),
-        hsl(228deg 60% 85% / 4%)
-    );
-    --color-background-direct-mention: light-dark(
-        hsl(240deg 52% 95%),
-        hsl(240deg 13% 16%)
-    );
-    --color-background-group-mention: light-dark(
-        hsl(180deg 40% 94%),
-        hsl(180deg 13% 14%)
-    );
-    --color-markdown-code-background-mentions: light-dark(
-        hsl(0deg 0% 0% / 7%),
-        var(--color-markdown-code-background)
-    );
-    --color-markdown-pre-background-mentions: light-dark(
-        hsl(0deg 0% 0% / 4%),
-        hsl(0deg 0% 100% / 5%)
-    );
-    --color-markdown-pre-border-mentions: light-dark(
-        transparent,
-        var(--color-markdown-pre-border)
-    );
-}
 
 .message-row {
     display: grid;

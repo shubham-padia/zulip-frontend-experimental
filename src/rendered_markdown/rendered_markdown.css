@@ -1,111 +1,5 @@
 /* Adapted from the Frosted restyle of zulip/zulip's
-   web/styles/rendered_markdown.css (Apache-2.0). Variables are
-   named as in its app_variables.css, until they move to
-   src/styles/app_variables.css. */
-:root {
-    color-scheme: light dark;
-
-    --media-preview-max-height: 10em;
-    --markdown-interelement-space-px: 5px;
-    --markdown-interelement-doubled-space-px: calc(
-        var(--markdown-interelement-space-px) * 2
-    );
-    --color-text-message-default: light-dark(
-        hsl(222deg 47% 11%),
-        hsl(220deg 20% 88%)
-    );
-    --color-text-message-blockquote-border: light-dark(
-        hsl(0deg 0% 15% / 25%),
-        hsl(0deg 0% 87% / 40%)
-    );
-    --color-text-other-mention: light-dark(
-        hsl(223deg 75% 47%),
-        hsl(0deg 0% 100% / 80%)
-    );
-    --color-text-self-direct-mention: light-dark(
-        hsl(223deg 75% 47%),
-        hsl(223deg 100% 85%)
-    );
-    --color-text-self-group-mention: light-dark(
-        hsl(183deg 52% 26%),
-        hsl(184deg 52% 63%)
-    );
-    --color-background-text-direct-mention: light-dark(
-        hsl(223deg 100% 59% / 10%),
-        hsl(223deg 100% 72% / 16%)
-    );
-    --color-background-text-self-direct-mention: light-dark(
-        hsl(223deg 100% 59% / 20%),
-        hsl(223deg 100% 72% / 28%)
-    );
-    --color-background-text-hover-direct-mention: light-dark(
-        hsl(223deg 100% 59% / 24%),
-        hsl(223deg 100% 72% / 34%)
-    );
-    --color-background-text-group-mention: light-dark(
-        hsl(183deg 60% 45% / 18%),
-        hsl(183deg 52% 40% / 20%)
-    );
-    --color-markdown-link: light-dark(
-        hsl(200deg 100% 36%),
-        hsl(200deg 100% 50%)
-    );
-    --color-markdown-link-decoration: color-mix(
-        in oklch,
-        var(--color-markdown-link) 30%,
-        transparent
-    );
-    --color-markdown-link-hover: light-dark(
-        hsl(200deg 100% 25%),
-        hsl(200deg 100% 60%)
-    );
-    --color-markdown-code-text: light-dark(
-        hsl(0deg 0% 0%),
-        hsl(0deg 0% 100% / 85%)
-    );
-    --color-markdown-code-background: light-dark(
-        hsl(222deg 47% 11% / 4.5%),
-        hsl(0deg 0% 100% / 7%)
-    );
-    --color-markdown-code-border: light-dark(
-        hsl(222deg 47% 11% / 8%),
-        hsl(0deg 0% 100% / 9%)
-    );
-    --color-markdown-pre-border: light-dark(
-        hsl(222deg 47% 11% / 8%),
-        hsl(0deg 0% 100% / 8%)
-    );
-    --color-markdown-pre-background: light-dark(
-        hsl(232deg 45% 97.5%),
-        hsl(232deg 14% 10%)
-    );
-    --color-background-rendered-markdown-thead: light-dark(
-        hsl(0deg 0% 93%),
-        hsl(0deg 0% 0% / 50%)
-    );
-    --color-border-rendered-markdown-table: light-dark(
-        hsl(0deg 0% 80%),
-        hsl(0deg 0% 33%)
-    );
-    --color-background-rendered-markdown-time: light-dark(
-        hsl(0deg 0% 93%),
-        hsl(0deg 0% 0% / 20%)
-    );
-    --color-box-shadow-rendered-markdown-time: light-dark(
-        hsl(0deg 0% 80%),
-        hsl(0deg 0% 0% / 40%)
-    );
-    --color-background-image-thumbnail: light-dark(
-        hsl(0deg 0% 0% / 3%),
-        hsl(0deg 0% 100% / 3%)
-    );
-    --color-background-image-thumbnail-hover: light-dark(
-        hsl(0deg 0% 0% / 30%),
-        hsl(0deg 0% 100% / 35%)
-    );
-    --color-border-spoiler: hsl(0deg 0% 50%);
-    --color-outline-focus: light-dark(hsl(226deg 55% 59%), hsl(226deg 68% 72%));
-}
+   web/styles/rendered_markdown.css (Apache-2.0). */
 
 .rendered-markdown {
     color: var(--color-text-message-default);
@@ -449,7 +343,7 @@
             border-radius: 6px;
 
             &:focus-visible {
-                outline: 2px solid var(--color-outline-focus);
+                outline: var(--focus-ring-outline);
                 outline-offset: 1px;
             }
 
