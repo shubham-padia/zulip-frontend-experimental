@@ -7,7 +7,11 @@ import * as z from "zod/mini";
 
 import type {Account} from "./client.ts";
 import {api_request} from "./client.ts";
-import {server_subscription_schema, server_user_schema} from "./register.ts";
+import {
+    server_subscription_schema,
+    server_user_schema,
+    server_user_topic_schema,
+} from "./register.ts";
 import {reaction_type_schema, server_message_schema} from "./server_message.ts";
 
 const message_event_schema = z.object({
@@ -186,6 +190,11 @@ const user_settings_event_schema = z.object({
     value: z.unknown(),
 });
 
+const user_topic_event_schema = z.extend(server_user_topic_schema, {
+    id: z.number(),
+    type: z.literal("user_topic"),
+});
+
 const heartbeat_event_schema = z.object({id: z.number(), type: z.literal("heartbeat")});
 
 export const server_event_schema = z.union([
@@ -199,6 +208,7 @@ export const server_event_schema = z.union([
     realm_user_event_schema,
     realm_event_schema,
     user_settings_event_schema,
+    user_topic_event_schema,
     heartbeat_event_schema,
 ]);
 export type ServerEvent = z.infer<typeof server_event_schema>;

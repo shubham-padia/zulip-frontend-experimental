@@ -150,6 +150,22 @@
             "type": "subscription",
             "op": "update",
             "id": 10
+        },
+        {
+            "stream_id": 3,
+            "topic_name": "fixture capture",
+            "last_updated": 1796062553,
+            "visibility_policy": 1,
+            "type": "user_topic",
+            "id": 11
+        },
+        {
+            "stream_id": 3,
+            "topic_name": "fixture capture",
+            "last_updated": 1796062553,
+            "visibility_policy": 0,
+            "type": "user_topic",
+            "id": 12
         }
     ]
 }

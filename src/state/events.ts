@@ -28,6 +28,7 @@ import {
     set_unread_channel,
     unread_channel_of,
 } from "./unread.ts";
+import {convert_visibility_policy, set_visibility_policy} from "./user_topics.ts";
 
 export type EventEffects = {
     // Channels whose topic lists may be out of date, because the
@@ -408,6 +409,15 @@ function apply_user_settings(draft: AppState, event: EventOf<"user_settings">): 
     }
 }
 
+function apply_user_topic(draft: AppState, event: EventOf<"user_topic">): void {
+    set_visibility_policy(
+        draft,
+        event.stream_id,
+        event.topic_name,
+        convert_visibility_policy(event.visibility_policy),
+    );
+}
+
 function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects): void {
     switch (event.type) {
         case "message":
@@ -439,6 +449,9 @@ function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects)
             return;
         case "user_settings":
             apply_user_settings(draft, event);
+            return;
+        case "user_topic":
+            apply_user_topic(draft, event);
             return;
         case "heartbeat":
             return;

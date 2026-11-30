@@ -68,6 +68,22 @@ describe("build_initial_state", () => {
         expect(build().user_settings).toEqual({enter_sends: false, twenty_four_hour_time: true});
     });
 
+    it("takes the topic visibility policies by lower-case topic", () => {
+        const state = build({
+            user_topics: [
+                {stream_id: 9, topic_name: "Dinner", last_updated: 1, visibility_policy: 1},
+                {stream_id: 9, topic_name: "lunch", last_updated: 1, visibility_policy: 2},
+                {stream_id: 10, topic_name: "plays", last_updated: 1, visibility_policy: 3},
+                // Not a policy this client knows.
+                {stream_id: 10, topic_name: "acts", last_updated: 1, visibility_policy: 7},
+            ],
+        });
+        expect(state.user_topics).toEqual({
+            9: {dinner: "muted", lunch: "unmuted"},
+            10: {plays: "followed"},
+        });
+    });
+
     it("keeps subscribed channels", () => {
         const state = build();
         expect(state.channels[10]).toEqual({

@@ -38,6 +38,7 @@ export const fetch_event_types = [
     "subscription",
     "update_message_flags",
     "user_settings",
+    "user_topic",
 ];
 
 export const event_types = [
@@ -51,6 +52,7 @@ export const event_types = [
     "update_message",
     "update_message_flags",
     "user_settings",
+    "user_topic",
 ];
 
 export const client_capabilities = {
@@ -105,6 +107,15 @@ export const server_subscription_schema = z.object({
 });
 export type ServerSubscription = z.infer<typeof server_subscription_schema>;
 
+// The user's visibility policy for a topic: 1 muted, 2 unmuted, 3
+// followed, and, in events, 0 for none.
+export const server_user_topic_schema = z.object({
+    stream_id: z.number(),
+    topic_name: z.string(),
+    last_updated: z.number(),
+    visibility_policy: z.number(),
+});
+
 const unread_ids_schema = z.array(z.number());
 
 export const unread_msgs_schema = z.object({
@@ -155,6 +166,8 @@ export const register_response_schema = z.object({
     }),
     // From "message" with "update_message_flags".
     unread_msgs: unread_msgs_schema,
+    // From "user_topic": only topics with a visibility policy.
+    user_topics: z.array(server_user_topic_schema),
 });
 export type RegisterResponse = z.infer<typeof register_response_schema>;
 

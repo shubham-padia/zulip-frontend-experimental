@@ -26,6 +26,7 @@ describe("register", () => {
             "subscription",
             "update_message_flags",
             "user_settings",
+            "user_topic",
         ]);
         expect(JSON.parse(params["event_types"]!)).toEqual([
             "delete_message",
@@ -38,6 +39,7 @@ describe("register", () => {
             "update_message",
             "update_message_flags",
             "user_settings",
+            "user_topic",
         ]);
         expect(JSON.parse(params["client_capabilities"]!)).toMatchObject({
             bulk_message_deletion: true,

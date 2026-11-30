@@ -4,6 +4,7 @@ import type {RegisterResponse, ServerSubscription, ServerUser} from "../api/regi
 
 import type {AppState, Channel, TopicSummary, User} from "./types.ts";
 import {count_unread_topics} from "./unread.ts";
+import {convert_visibility_policy} from "./user_topics.ts";
 
 export function convert_subscription(subscription: ServerSubscription): Channel {
     return {
@@ -68,6 +69,15 @@ export function build_initial_state(response: RegisterResponse): AppState {
         channel_topics.sort((a, b) => b.max_message_id - a.max_message_id);
     }
 
+    const user_topics: AppState["user_topics"] = {};
+    for (const user_topic of response.user_topics) {
+        const policy = convert_visibility_policy(user_topic.visibility_policy);
+        if (policy !== undefined) {
+            (user_topics[user_topic.stream_id] ??= {})[user_topic.topic_name.toLowerCase()] =
+                policy;
+        }
+    }
+
     return {
         realm: {
             realm_name: response.realm_name,
@@ -95,5 +105,6 @@ export function build_initial_state(response: RegisterResponse): AppState {
             enter_sends: response.user_settings.enter_sends,
             twenty_four_hour_time: response.user_settings.twenty_four_hour_time,
         },
+        user_topics,
     };
 }

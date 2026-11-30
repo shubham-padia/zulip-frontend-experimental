@@ -141,7 +141,14 @@ export type AppState = {
     unread_topic_counts: Record<number, Record<string, number>>;
     // The current user's settings that the client uses.
     user_settings: UserSettings;
+    // The current user's visibility policy for topics that have one,
+    // by channel id, then by topic in lower case.
+    user_topics: Record<number, Record<string, VisibilityPolicy>>;
 };
+
+// Whether the user muted, unmuted or followed a topic. Unmuting
+// shows a topic of a muted channel; following also unmutes.
+export type VisibilityPolicy = "muted" | "unmuted" | "followed";
 
 export type UserSettings = {
     // Whether Enter sends a message, rather than Ctrl+Enter.

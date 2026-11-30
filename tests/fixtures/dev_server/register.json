@@ -1904,5 +1904,55 @@
             "zing",
             "zulip"
         ]
-    }
+    },
+    "user_topics": [
+        {
+            "stream_id": 4,
+            "topic_name": "capture moved",
+            "visibility_policy": 3,
+            "last_updated": 1796054767
+        },
+        {
+            "stream_id": 3,
+            "topic_name": "capture moved",
+            "visibility_policy": 3,
+            "last_updated": 1796054774
+        },
+        {
+            "stream_id": 3,
+            "topic_name": "smoke test",
+            "visibility_policy": 3,
+            "last_updated": 1796055105
+        },
+        {
+            "stream_id": 3,
+            "topic_name": "review test",
+            "visibility_policy": 3,
+            "last_updated": 1796055205
+        },
+        {
+            "stream_id": 3,
+            "topic_name": "review-xss",
+            "visibility_policy": 3,
+            "last_updated": 1796055377
+        },
+        {
+            "stream_id": 4,
+            "topic_name": "feed review",
+            "visibility_policy": 3,
+            "last_updated": 1796056734
+        },
+        {
+            "stream_id": 3,
+            "topic_name": "feed review",
+            "visibility_policy": 3,
+            "last_updated": 1796056761
+        },
+        {
+            "stream_id": 3,
+            "topic_name": "review",
+            "visibility_policy": 3,
+            "last_updated": 1796059935
+        }
+    ]
 }

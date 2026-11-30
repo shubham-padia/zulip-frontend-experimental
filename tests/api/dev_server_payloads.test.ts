@@ -1,7 +1,8 @@
 // Payloads captured from the Zulip development server (feature level
 // 527) for iago@zulip.com, with the register parameters this client
 // sends. The events come from sending, reacting to, editing, moving,
-// marking and deleting a message, and changing a channel's color.
+// marking and deleting a message, changing a channel's color, and
+// muting a topic and clearing its policy.
 
 import {describe, expect, it} from "vitest";
 
@@ -19,6 +20,7 @@ describe("payloads from the development server", () => {
         expect(state.realm.zulip_feature_level).toBe(527);
         expect(state.users[state.current_user_id]?.full_name).toBe("Iago");
         expect(Object.keys(state.channels)).toHaveLength(10);
+        expect(state.user_topics[3]?.["smoke test"]).toBe("followed");
     });
 
     it("parse and apply every captured event", () => {
@@ -35,6 +37,8 @@ describe("payloads from the development server", () => {
             "delete_message",
             "subscription",
             "subscription",
+            "user_topic",
+            "user_topic",
         ]);
         expect(batch.last_event_id).toBe(events_payload.events.at(-1)?.id);
         const state = build_initial_state(register_response_schema.parse(register_payload));

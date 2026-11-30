@@ -780,6 +780,30 @@ describe("user_settings events", () => {
     });
 });
 
+describe("user_topic events", () => {
+    it("sets and clears a topic's visibility policy", () => {
+        const state = make_app_state();
+        const event = {type: "user_topic", stream_id: 9, last_updated: 1_764_000_000};
+        apply(
+            state,
+            {...event, topic_name: "Lunch", visibility_policy: 1},
+            {...event, topic_name: "dinner", visibility_policy: 3},
+            {...event, topic_name: "lunch", visibility_policy: 2},
+        );
+        expect(state.user_topics).toEqual({9: {lunch: "unmuted", dinner: "followed"}});
+        apply(
+            state,
+            {...event, topic_name: "LUNCH", visibility_policy: 0},
+            // Already without a policy.
+            {...event, topic_name: "tea", visibility_policy: 0},
+            {...event, stream_id: 10, topic_name: "plays", visibility_policy: 0},
+        );
+        expect(state.user_topics).toEqual({9: {dinner: "followed"}});
+        apply(state, {...event, topic_name: "dinner", visibility_policy: 0});
+        expect(state.user_topics).toEqual({});
+    });
+});
+
 describe("realm events", () => {
     it("updates the realm's name, icon and topics policy", () => {
         const state = make_app_state();
