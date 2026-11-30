@@ -7,14 +7,20 @@
     "node": ">=24"
   },
   "scripts": {
+    "dev": "vite",
+    "build": "vite build",
     "check": "tsc",
     "lint": "eslint . && stylelint --allow-empty-input \"src/**/*.css\" && prettier --check .",
-    "format": "prettier --write . && eslint --fix . && stylelint --allow-empty-input --fix \"src/**/*.css\""
+    "format": "prettier --write . && eslint --fix . && stylelint --allow-empty-input --fix \"src/**/*.css\"",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@solidjs/vite-plugin": "3.0.1",
     "@types/confusing-browser-globals": "1.0.3",
     "@types/node": "24.19.4",
+    "@vitest/coverage-v8": "5.1.2",
     "confusing-browser-globals": "1.0.11",
     "eslint": "10.16.0",
     "eslint-config-prettier": "10.1.9",
@@ -24,12 +30,22 @@
     "eslint-plugin-promise": "7.3.0",
     "eslint-plugin-unicorn": "80.0.0",
     "globals": "17.14.0",
+    "jsdom": "31.0.1",
     "prettier": "3.10.1",
     "stylelint": "18.1.0",
     "stylelint-config-standard": "41.1.0",
     "stylelint-high-performance-animation": "2.1.0",
     "type-fest": "5.10.0",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.74.0"
+    "typescript-eslint": "8.74.0",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@formatjs/intl": "6.2.1",
+    "@solidjs/web": "2.0.4",
+    "intl-messageformat": "12.2.1",
+    "solid-js": "2.0.4",
+    "zod": "4.6.7"
   }
 }

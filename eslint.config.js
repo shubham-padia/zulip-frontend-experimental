@@ -222,9 +222,15 @@ export default defineConfig(
         },
     },
     {
-        ignores: ["src/**"],
+        ignores: ["src/**", "tests/**"],
         languageOptions: {
             globals: globals.node,
+        },
+    },
+    {
+        files: ["tests/**"],
+        languageOptions: {
+            globals: globals.browser,
         },
     },
     {

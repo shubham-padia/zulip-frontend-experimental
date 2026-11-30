@@ -9,8 +9,8 @@ with no server, database or API changes.
 
 ## Status
 
-Early planning. The UI framework, build tooling and visual design
-have not been chosen yet. There is no application code.
+Stage one, in development. The client is built with SolidJS 2 and
+strict TypeScript, and it uses the Frosted visual design.
 
 ## Local Zulip server
 
@@ -54,6 +54,21 @@ checkout, where `<checkout>` is the checkout's absolute path, before starting th
 
 Only one Zulip development container can use port 9991 at a time, so
 stop any other Zulip development environment first.
+
+## Running the client
+
+```console
+$ pnpm install
+$ pnpm dev
+```
+
+This serves the client on <http://localhost:9900>. The Vite dev
+server proxies API requests to the local Zulip server, so the
+browser sees one origin and the server needs no CORS settings. To use
+another server, set `ZULIP_SERVER_URL`, for example
+`ZULIP_SERVER_URL=https://chat.example.com pnpm dev`.
+
+Run the tests with `pnpm test`.
 
 ## Contributing
 
