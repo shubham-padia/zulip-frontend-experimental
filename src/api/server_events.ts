@@ -1,0 +1,247 @@
+// The event types this client handles from GET /events, and the
+// requests that poll and delete an event queue. Adapted from
+// zulip/zulip's web/src/server_event_types.ts (Apache-2.0). See
+// https://zulip.com/api/get-events.
+
+import * as z from "zod/mini";
+
+import type {Account} from "./client.ts";
+import {api_request} from "./client.ts";
+import {server_subscription_schema, server_user_schema} from "./register.ts";
+import {reaction_type_schema, server_message_schema} from "./server_message.ts";
+
+const message_event_schema = z.object({
+    id: z.number(),
+    type: z.literal("message"),
+    message: server_message_schema,
+    flags: z.array(z.string()),
+    // Only for the client whose queue_id sent the message.
+    local_message_id: z.optional(z.string()),
+});
+
+const update_message_event_schema = z.object({
+    id: z.number(),
+    type: z.literal("update_message"),
+    message_id: z.number(),
+    message_ids: z.array(z.number()),
+    flags: z.array(z.string()),
+    edit_timestamp: z.number(),
+    rendering_only: z.boolean(),
+    rendered_content: z.optional(z.string()),
+    stream_id: z.optional(z.number()),
+    new_stream_id: z.optional(z.number()),
+    propagate_mode: z.optional(z.enum(["change_one", "change_later", "change_all"])),
+    // The server sends the topic as "subject".
+    orig_subject: z.optional(z.string()),
+    subject: z.optional(z.string()),
+});
+export type UpdateMessageEvent = z.infer<typeof update_message_event_schema>;
+
+const delete_message_event_schema = z.object({
+    id: z.number(),
+    type: z.literal("delete_message"),
+    message_type: z.enum(["stream", "private"]),
+    // The bulk_message_deletion capability sends message_ids.
+    message_ids: z.array(z.number()),
+    stream_id: z.optional(z.number()),
+    topic: z.optional(z.string()),
+});
+
+const reaction_event_schema = z.object({
+    id: z.number(),
+    type: z.literal("reaction"),
+    op: z.enum(["add", "remove"]),
+    message_id: z.number(),
+    user_id: z.number(),
+    emoji_name: z.string(),
+    emoji_code: z.string(),
+    reaction_type: reaction_type_schema,
+});
+
+export const message_details_schema = z.record(
+    z.string(),
+    z.discriminatedUnion("type", [
+        z.object({type: z.literal("private"), user_ids: z.array(z.number())}),
+        z.object({type: z.literal("stream"), stream_id: z.number(), topic: z.string()}),
+    ]),
+);
+export type MessageDetails = z.infer<typeof message_details_schema>;
+
+const update_message_flags_event_schema = z.discriminatedUnion("op", [
+    z.object({
+        id: z.number(),
+        type: z.literal("update_message_flags"),
+        op: z.literal("add"),
+        flag: z.string(),
+        messages: z.array(z.number()),
+        all: z.boolean(),
+    }),
+    z.object({
+        id: z.number(),
+        type: z.literal("update_message_flags"),
+        op: z.literal("remove"),
+        flag: z.string(),
+        messages: z.array(z.number()),
+        // Only for the "read" flag.
+        message_details: z.optional(message_details_schema),
+    }),
+]);
+
+const subscription_event_schema = z.discriminatedUnion("op", [
+    z.object({
+        id: z.number(),
+        type: z.literal("subscription"),
+        op: z.literal("add"),
+        subscriptions: z.array(server_subscription_schema),
+    }),
+    z.object({
+        id: z.number(),
+        type: z.literal("subscription"),
+        op: z.literal("remove"),
+        subscriptions: z.array(z.object({stream_id: z.number()})),
+    }),
+    z.object({
+        id: z.number(),
+        type: z.literal("subscription"),
+        op: z.literal("update"),
+        stream_id: z.number(),
+        property: z.string(),
+        value: z.unknown(),
+    }),
+]);
+
+const stream_event_schema = z.discriminatedUnion("op", [
+    z.object({
+        id: z.number(),
+        type: z.literal("stream"),
+        op: z.literal("update"),
+        stream_id: z.number(),
+        property: z.string(),
+        value: z.unknown(),
+        // Sent with changes to invite_only.
+        is_web_public: z.optional(z.boolean()),
+    }),
+    z.object({
+        id: z.number(),
+        type: z.literal("stream"),
+        op: z.literal("delete"),
+        stream_ids: z.array(z.number()),
+    }),
+]);
+
+const realm_user_event_schema = z.discriminatedUnion("op", [
+    z.object({
+        id: z.number(),
+        type: z.literal("realm_user"),
+        op: z.literal("add"),
+        person: server_user_schema,
+    }),
+    z.object({
+        id: z.number(),
+        type: z.literal("realm_user"),
+        op: z.literal("update"),
+        // Each update event carries the user_id and the changed fields.
+        person: z.object({
+            user_id: z.number(),
+            full_name: z.optional(z.string()),
+            new_email: z.optional(z.string()),
+            avatar_url: z.nullish(z.string()),
+            is_active: z.optional(z.boolean()),
+        }),
+    }),
+    z.object({
+        id: z.number(),
+        type: z.literal("realm_user"),
+        op: z.literal("remove"),
+        person: z.object({user_id: z.number()}),
+    }),
+]);
+
+const realm_event_schema = z.discriminatedUnion("op", [
+    z.object({
+        id: z.number(),
+        type: z.literal("realm"),
+        op: z.literal("update"),
+        property: z.string(),
+        value: z.unknown(),
+    }),
+    z.object({
+        id: z.number(),
+        type: z.literal("realm"),
+        op: z.literal("update_dict"),
+        property: z.string(),
+        data: z.record(z.string(), z.unknown()),
+    }),
+]);
+
+const heartbeat_event_schema = z.object({id: z.number(), type: z.literal("heartbeat")});
+
+export const server_event_schema = z.union([
+    message_event_schema,
+    update_message_event_schema,
+    delete_message_event_schema,
+    reaction_event_schema,
+    update_message_flags_event_schema,
+    subscription_event_schema,
+    stream_event_schema,
+    realm_user_event_schema,
+    realm_event_schema,
+    heartbeat_event_schema,
+]);
+export type ServerEvent = z.infer<typeof server_event_schema>;
+
+// Events are checked one at a time, so that one event of an unknown
+// type or shape does not stop the others from applying.
+const event_id_schema = z.looseObject({id: z.number()});
+const get_events_response_schema = z.object({events: z.array(event_id_schema)});
+
+export type EventBatch = {
+    // The highest event id in the response, handled or not.
+    last_event_id: number | undefined;
+    events: ServerEvent[];
+};
+
+export function parse_events(raw_events: z.infer<typeof event_id_schema>[]): EventBatch {
+    let last_event_id: number | undefined;
+    const events: ServerEvent[] = [];
+    for (const raw_event of raw_events) {
+        last_event_id = Math.max(last_event_id ?? raw_event.id, raw_event.id);
+        const parsed = server_event_schema.safeParse(raw_event);
+        if (parsed.success) {
+            events.push(parsed.data);
+        }
+    }
+    return {last_event_id, events};
+}
+
+export async function get_events(options: {
+    account: Account;
+    queue_id: string;
+    last_event_id: number;
+    dont_block: boolean;
+    signal: AbortSignal;
+}): Promise<EventBatch> {
+    const response = await api_request({
+        account: options.account,
+        method: "GET",
+        path: "/events",
+        params: {
+            queue_id: options.queue_id,
+            last_event_id: options.last_event_id,
+            dont_block: options.dont_block,
+        },
+        schema: get_events_response_schema,
+        signal: options.signal,
+    });
+    return parse_events(response.events);
+}
+
+export async function delete_queue(account: Account, queue_id: string): Promise<void> {
+    await api_request({
+        account,
+        method: "DELETE",
+        path: "/events",
+        params: {queue_id},
+        schema: z.object({}),
+    });
+}
