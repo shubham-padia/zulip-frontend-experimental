@@ -1,0 +1,58 @@
+// Schemas for messages as the server sends them, in GET /messages
+// and in message events. Adapted from zulip/zulip's
+// web/src/server_message.ts (Apache-2.0), keeping only the fields
+// this client uses. Unknown fields are dropped, not rejected.
+
+import * as z from "zod/mini";
+
+export const reaction_type_schema = z.enum(["unicode_emoji", "realm_emoji", "zulip_extra_emoji"]);
+
+export const server_reaction_schema = z.object({
+    emoji_name: z.string(),
+    emoji_code: z.string(),
+    reaction_type: reaction_type_schema,
+    user_id: z.number(),
+});
+
+const display_recipient_user_schema = z.object({
+    id: z.number(),
+    email: z.string(),
+    full_name: z.string(),
+});
+
+const server_message_base_schema = {
+    id: z.number(),
+    sender_id: z.number(),
+    sender_full_name: z.string(),
+    sender_email: z.string(),
+    // Null when the sender uses the default avatar and the client
+    // can compute it; absent for some inaccessible users.
+    avatar_url: z.nullish(z.string()),
+    timestamp: z.number(),
+    content: z.string(),
+    reactions: z.array(server_reaction_schema),
+    last_edit_timestamp: z.optional(z.number()),
+};
+
+export const server_message_schema = z.discriminatedUnion("type", [
+    z.object({
+        ...server_message_base_schema,
+        type: z.literal("stream"),
+        stream_id: z.number(),
+        // The topic. The server still calls it "subject" here.
+        subject: z.string(),
+    }),
+    z.object({
+        ...server_message_base_schema,
+        type: z.literal("private"),
+        display_recipient: z.array(display_recipient_user_schema),
+    }),
+]);
+export type ServerMessage = z.infer<typeof server_message_schema>;
+
+// GET /messages adds the current user's flags to each message.
+export const fetched_message_schema = z.intersection(
+    server_message_schema,
+    z.object({flags: z.array(z.string())}),
+);
+export type FetchedMessage = z.infer<typeof fetched_message_schema>;
