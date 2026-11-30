@@ -1,0 +1,135 @@
+// The client's view of the server state, after validation. The
+// fields follow the API's names (https://zulip.com/api/), so code can
+// be compared with the Zulip web app. "Channel" is the user-facing
+// name for what the API calls a stream.
+
+import type {Narrow} from "../narrow_url.ts";
+
+export type User = {
+    user_id: number;
+    full_name: string;
+    email: string;
+    avatar_url: string | null;
+    is_bot: boolean;
+    is_active: boolean;
+};
+
+export type Channel = {
+    stream_id: number;
+    name: string;
+    description: string;
+    // A CSS color, such as "#76ce90".
+    color: string;
+    invite_only: boolean;
+    is_web_public: boolean;
+    is_muted: boolean;
+    pin_to_top: boolean;
+};
+
+export type Reaction = {
+    emoji_name: string;
+    emoji_code: string;
+    reaction_type: "unicode_emoji" | "realm_emoji" | "zulip_extra_emoji";
+    user_id: number;
+};
+
+type MessageBase = {
+    id: number;
+    sender_id: number;
+    sender_full_name: string;
+    sender_email: string;
+    avatar_url: string | null;
+    // Seconds since the epoch.
+    timestamp: number;
+    // Server-rendered HTML; the only HTML the client inserts raw.
+    content: string;
+    reactions: Reaction[];
+    // From the message's flags.
+    is_read: boolean;
+    is_starred: boolean;
+    is_mentioned: boolean;
+    // A message sent from this client that the server has not
+    // confirmed yet. Its id is a local id, not a server id.
+    is_local_echo: boolean;
+    // Seconds since the epoch, when the content was last edited.
+    last_edit_timestamp: number | undefined;
+};
+
+export type ChannelMessage = MessageBase & {
+    type: "stream";
+    stream_id: number;
+    topic: string;
+};
+
+export type DirectMessage = MessageBase & {
+    type: "private";
+    // All participants, including the current user, sorted.
+    recipient_ids: number[];
+};
+
+export type Message = ChannelMessage | DirectMessage;
+
+export type TopicSummary = {
+    topic: string;
+    // The newest message id in the topic, for sorting.
+    max_message_id: number;
+};
+
+// The messages loaded for one narrow, oldest first.
+export type NarrowMessages = {
+    message_ids: number[];
+    // Whether the server has no older or newer messages.
+    found_oldest: boolean;
+    found_newest: boolean;
+    loading: boolean;
+};
+
+export type Realm = {
+    realm_name: string;
+    realm_icon_url: string;
+    // For temporary URLs of uploaded files.
+    realm_id: number;
+    zulip_feature_level: number;
+    max_message_length: number;
+};
+
+export type AppState = {
+    realm: Realm;
+    current_user_id: number;
+    users: Record<number, User>;
+    // Only channels the current user is subscribed to.
+    channels: Record<number, Channel>;
+    // Topics of subscribed channels, newest first.
+    topics: Record<number, TopicSummary[]>;
+    messages: Record<number, Message>;
+    // Keyed by narrow_key().
+    narrows: Record<string, NarrowMessages>;
+    // Unread message ids, kept from register and live events.
+    unread_message_ids: Record<number, true>;
+};
+
+export type Account = {
+    email: string;
+    api_key: string;
+};
+
+// What the UI can ask the data layer to do. Each returns when the
+// request is done; failures surface as rejected promises, with an
+// ApiError where the server answered.
+export type AppActions = {
+    // Loads messages for a narrow if they are not loaded yet.
+    load_narrow: (narrow: Narrow) => Promise<void>;
+    // Loads older messages for a narrow.
+    load_older: (narrow: Narrow) => Promise<void>;
+    // Sends a message with a local echo.
+    send_message: (
+        to: {kind: "channel"; channel_id: number; topic: string} | {kind: "dm"; user_ids: number[]},
+        content: string,
+    ) => Promise<void>;
+    mark_as_read: (message_ids: number[]) => Promise<void>;
+    // Toggles the current user's reaction.
+    toggle_reaction: (message_id: number, reaction: Omit<Reaction, "user_id">) => Promise<void>;
+    // Fetches a temporary URL for a file under /user_uploads/.
+    get_upload_url: (path: string) => Promise<string>;
+    log_out: () => void;
+};
