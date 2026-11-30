@@ -1,31 +1,4 @@
-/* The message feed: recipient blocks as cards on the message sheet.
-   Variables are named as in the Frosted restyle's
-   app_variables.css. */
-:root {
-    color-scheme: light dark;
-
-    --header-padding-bottom: 10px;
-    --color-background: light-dark(hsl(0deg 0% 100%), hsl(232deg 14% 12%));
-    --color-background-stream-message-content: light-dark(
-        hsl(0deg 0% 100%),
-        hsl(230deg 12% 13.5%)
-    );
-    --color-background-private-message-content: light-dark(
-        hsl(250deg 50% 98.5%),
-        hsl(250deg 10% 15.5%)
-    );
-    --color-message-list-border: light-dark(
-        hsl(228deg 40% 20% / 12%),
-        hsl(0deg 0% 0% / 40%)
-    );
-    --color-text-default: light-dark(hsl(217deg 33% 17%), hsl(220deg 20% 88%));
-    --color-text-empty-list-message: light-dark(
-        hsl(0deg 0% 38%),
-        hsl(0deg 0% 67%)
-    );
-    --color-accent: light-dark(hsl(223deg 100% 59%), hsl(223deg 100% 72%));
-    --color-focus-ring: var(--color-accent);
-}
+/* The message feed: recipient blocks as cards on the message sheet. */
 
 .message-feed {
     position: relative;
@@ -106,7 +79,7 @@
     cursor: pointer;
 
     &:focus-visible {
-        outline: 2px solid var(--color-focus-ring);
+        outline: var(--focus-ring-outline);
         outline-offset: 2px;
     }
 }

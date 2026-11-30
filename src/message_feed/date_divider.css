@@ -1,13 +1,5 @@
 /* A rule with the date at its right end, as Zulip's
-   .message_feed_divider. Variables are named as in the Frosted
-   restyle's app_variables.css. */
-:root {
-    --color-border-message-group-spacer-line: light-dark(
-        color-mix(in oklch, hsl(0deg 0% 0%) 15%, transparent),
-        color-mix(in oklch, hsl(0deg 0% 100%) 15%, transparent)
-    );
-    --color-date: light-dark(hsl(0deg 0% 15% / 75%), hsl(0deg 0% 100% / 75%));
-}
+   .message_feed_divider. */
 
 .date-divider {
     display: flex;
