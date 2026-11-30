@@ -5,6 +5,7 @@ import {Match, Show, Switch, createMemo} from "solid-js";
 
 import {$t, intl} from "../i18n.ts";
 import type {Narrow} from "../narrow_url.ts";
+import {postprocess_content} from "../rendered_markdown/postprocess_content.ts";
 import {use_app} from "../state/app_context.ts";
 import type {AppState} from "../state/types.ts";
 
@@ -100,19 +101,12 @@ function ChannelTitle(props: {channel_id: number; topic: string | undefined}): J
                     <Show
                         when={props.topic !== undefined}
                         fallback={
-                            <>
-                                <h1
-                                    class="narrow-title-name narrow-title-channel-name"
-                                    style={{"--color-channel": channel().color}}
-                                >
-                                    {channel().name}
-                                </h1>
-                                {/* The web app follows the name with the
-                                    channel's rendered_description, which
-                                    the app state does not carry yet. The
-                                    raw Markdown description is not shown
-                                    in its place. */}
-                            </>
+                            <h1
+                                class="narrow-title-name narrow-title-channel-name"
+                                style={{"--color-channel": channel().color}}
+                            >
+                                {channel().name}
+                            </h1>
                         }
                     >
                         <h1 class="narrow-title-name">
@@ -129,7 +123,7 @@ function ChannelTitle(props: {channel_id: number; topic: string | undefined}): J
                                 when={props.topic !== ""}
                                 fallback={
                                     <span class="narrow-title-empty-topic">
-                                        {$t({defaultMessage: "general chat"})}
+                                        {state.realm.realm_empty_topic_display_name}
                                     </span>
                                 }
                             >
@@ -137,10 +131,46 @@ function ChannelTitle(props: {channel_id: number; topic: string | undefined}): J
                             </Show>
                         </h1>
                     </Show>
+                    <Show when={channel().rendered_description !== ""}>
+                        <ChannelDescription rendered_description={channel().rendered_description} />
+                    </Show>
                 </>
             )}
         </Show>
     );
+}
+
+// The channel's server-rendered description, on one line, as the
+// web app's navbar shows it beside the channel's name. It goes
+// through the same post-processing as message content, so links
+// outside the app open in a new tab without access to this window.
+function ChannelDescription(props: {rendered_description: string}): JSX.Element {
+    const {state} = use_app();
+    const element = createMemo(() => {
+        const {fragment} = postprocess_content(props.rendered_description, {
+            current_user_id: state.current_user_id,
+            is_stream_wildcard_mentioned: false,
+            is_topic_wildcard_mentioned: false,
+            user_full_name: (user_id) => state.users[user_id]?.full_name,
+            channel_color: (channel_id) => state.channels[channel_id]?.color,
+            twenty_four_hour_time: state.user_settings.twenty_four_hour_time,
+        });
+        const description = document.createElement("p");
+        description.className = "narrow-title-description";
+        // Paragraphs run together on the one line.
+        for (const [index, node] of [...fragment.childNodes].entries()) {
+            if (index > 0 && node instanceof HTMLParagraphElement) {
+                description.append(" ");
+            }
+            if (node instanceof HTMLParagraphElement) {
+                description.append(...node.childNodes);
+            } else {
+                description.append(node);
+            }
+        }
+        return description;
+    });
+    return <>{element()}</>;
 }
 
 // The navbar's title for a narrow: what the message feed shows.
