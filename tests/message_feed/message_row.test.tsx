@@ -1,7 +1,11 @@
 import type {JSX} from "@solidjs/web";
 import {afterEach, describe, expect, it} from "vitest";
 
-import {MessageRow, avatar_url} from "../../src/message_feed/message_row.tsx";
+import {
+    MessageRow,
+    avatar_url,
+    status_message_content,
+} from "../../src/message_feed/message_row.tsx";
 import {format_message_time} from "../../src/message_feed/time_format.ts";
 import {use_app} from "../../src/state/app_context.ts";
 import type {Message} from "../../src/state/types.ts";
@@ -106,5 +110,34 @@ it("shows a local echo as pending until the server confirms it", () => {
         state.messages[1.01]!.is_local_echo = false;
     });
     expect(row.classList.contains("message-row-local-echo")).toBe(false);
+    app.dispose();
+});
+
+describe("status_message_content", () => {
+    it("removes /me and the first paragraph's tags", () => {
+        expect(status_message_content("<p>/me is <em>happy</em></p>\n<p>More</p>")).toBe(
+            "is <em>happy</em>\n<p>More</p>",
+        );
+    });
+
+    it("leaves other content alone", () => {
+        expect(status_message_content("<p>Hello</p>")).toBeUndefined();
+        expect(status_message_content("<p>/me broken")).toBeUndefined();
+    });
+});
+
+it("shows a /me message as a status after the sender's name", () => {
+    const app = render_row(
+        make_channel_message({
+            id: 1,
+            content: "<p>/me waves</p>",
+            is_me_message: true,
+            last_edit_timestamp: 1_764_500_100,
+        }),
+    );
+    const row = app.container.querySelector(".message-row")!;
+    expect(row.classList.contains("message-row-status")).toBe(true);
+    expect(row.querySelector(".message-sender")!.textContent).toBe("King Hamletwaves(edited)");
+    expect(row.querySelector(".message-body")!.textContent).toBe("");
     app.dispose();
 });
