@@ -59,9 +59,11 @@ start() {
     if run_dev_is_running; then
         echo "tools/run-dev is already running."
     else
-        # setsid detaches run-dev from the SSH session, so it keeps
-        # running after `vagrant ssh` returns.
-        vagrant ssh -c "cd $(printf %q "$server_dir") && mkdir -p var/log && setsid nohup ./tools/run-dev > $run_dev_log 2>&1 < /dev/null &" -- -q
+        # setsid moves run-dev into its own session, so `vagrant ssh`
+        # returns and run-dev keeps running. run-dev must not lead
+        # that session, since it makes its own process group, so a
+        # shell leads it instead.
+        vagrant ssh -c "cd $(printf %q "$server_dir") && mkdir -p var/log && setsid sh -c './tools/run-dev > $run_dev_log 2>&1 < /dev/null' &" -- -q
     fi
     echo "Waiting for the Zulip server at $server_url ..."
     for _ in $(seq 1 60); do
