@@ -1,0 +1,178 @@
+import {flush} from "solid-js";
+import {afterEach, describe, expect, it, vi} from "vitest";
+
+import {AppLayout} from "../../src/layout/app_layout.tsx";
+import {type RenderedApp, render_with_app} from "../fixtures/render_app.tsx";
+
+// The views other streams build are replaced by stubs that show the
+// narrow they get.
+vi.mock("../../src/left_sidebar/left_sidebar.tsx", () => ({
+    LeftSidebar: (props: {narrow: unknown}) => (
+        <div class="stub-left-sidebar">{JSON.stringify(props.narrow ?? null)}</div>
+    ),
+}));
+vi.mock("../../src/message_feed/message_feed.tsx", () => ({
+    MessageFeed: (props: {narrow: unknown}) => (
+        <div class="stub-message-feed">{JSON.stringify(props.narrow)}</div>
+    ),
+}));
+vi.mock("../../src/compose/compose_box.tsx", () => ({
+    ComposeBox: (props: {narrow: unknown}) => (
+        <div class="stub-compose-box">{JSON.stringify(props.narrow)}</div>
+    ),
+}));
+
+let rendered: RenderedApp | undefined;
+
+afterEach(async () => {
+    rendered?.dispose();
+    rendered = undefined;
+    window.location.hash = "";
+    await next_task();
+});
+
+async function next_task(): Promise<void> {
+    await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+    });
+}
+
+async function render_at(hash: string): Promise<RenderedApp> {
+    window.location.hash = hash;
+    await next_task();
+    rendered = render_with_app(() => <AppLayout />);
+    return rendered;
+}
+
+async function go_to(hash: string): Promise<void> {
+    window.location.hash = hash;
+    await next_task();
+    flush();
+}
+
+function text(container: HTMLElement, selector: string): string | null | undefined {
+    return container.querySelector(selector)?.textContent;
+}
+
+function narrow_shown(container: HTMLElement, selector: string): unknown {
+    const shown = text(container, selector);
+    return shown === null || shown === undefined ? undefined : JSON.parse(shown);
+}
+
+describe("AppLayout", () => {
+    it("shows the combined feed for an empty hash", async () => {
+        const {container} = await render_at("");
+        expect(text(container, ".narrow-title-name")).toBe("Combined feed");
+        expect(text(container, ".narrow-title-description")).toBe(
+            "All your messages except those in muted channels and topics.",
+        );
+        for (const selector of [".stub-left-sidebar", ".stub-message-feed", ".stub-compose-box"]) {
+            expect(narrow_shown(container, selector)).toEqual({kind: "combined_feed"});
+        }
+        const compose = container.querySelector(".stub-compose-box")!;
+        expect(compose.closest(".message-sheet")).not.toBeNull();
+        expect(compose.closest(".compose-area")?.previousElementSibling?.className).toBe(
+            "message-feed-area",
+        );
+    });
+
+    it("follows hash changes", async () => {
+        const {container} = await render_at("");
+        await go_to("#narrow/channel/10-Verona");
+        expect(text(container, ".narrow-title-name")).toBe("Verona");
+        expect(narrow_shown(container, ".stub-compose-box")).toEqual({
+            kind: "channel",
+            channel_id: 10,
+        });
+    });
+
+    it("says when a view is not available yet", async () => {
+        const {container} = await render_at("#inbox");
+        expect(text(container, ".unsupported-view-message")).toBe(
+            "This view is not available yet.",
+        );
+        const link = container.querySelector<HTMLAnchorElement>(".unsupported-view-link")!;
+        expect(link.textContent).toBe("Go to combined feed");
+        expect(link.getAttribute("href")).toBe("#feed");
+        expect(container.querySelector(".stub-message-feed")).toBeNull();
+        expect(container.querySelector(".stub-compose-box")).toBeNull();
+        expect(container.querySelector(".narrow-title")).toBeNull();
+        expect(narrow_shown(container, ".stub-left-sidebar")).toBeNull();
+
+        await go_to("#feed");
+        expect(text(container, ".narrow-title-name")).toBe("Combined feed");
+    });
+
+    it("opens and closes the left sidebar overlay", async () => {
+        const {container} = await render_at("");
+        const toggle = container.querySelector<HTMLButtonElement>(".left-sidebar-toggle-button")!;
+        const column = container.querySelector(".app-left-column")!;
+        expect(toggle.getAttribute("aria-controls")).toBe(column.id);
+        const is_open = (): boolean => {
+            flush();
+            return column.classList.contains("app-left-column-open");
+        };
+        expect(toggle.getAttribute("aria-expanded")).toBe("false");
+
+        toggle.click();
+        expect(is_open()).toBe(true);
+        expect(toggle.getAttribute("aria-expanded")).toBe("true");
+        toggle.click();
+        expect(is_open()).toBe(false);
+
+        toggle.click();
+        document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape"}));
+        expect(is_open()).toBe(false);
+
+        toggle.click();
+        expect(is_open()).toBe(true);
+        container.querySelector<HTMLElement>(".left-sidebar-backdrop")!.click();
+        expect(is_open()).toBe(false);
+        expect(container.querySelector(".left-sidebar-backdrop")).toBeNull();
+
+        toggle.click();
+        expect(is_open()).toBe(true);
+        await go_to("#narrow/channel/9-Denmark");
+        expect(is_open()).toBe(false);
+    });
+
+    it("moves focus into the opened sidebar and back to the button", async () => {
+        const {container} = await render_at("");
+        const toggle = container.querySelector<HTMLButtonElement>(".left-sidebar-toggle-button")!;
+        const column = container.querySelector<HTMLElement>(".app-left-column")!;
+        toggle.click();
+        flush();
+        expect(document.activeElement).toBe(column);
+
+        document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape"}));
+        flush();
+        expect(document.activeElement).toBe(toggle);
+    });
+
+    it("ignores other keys while the sidebar is open", async () => {
+        const {container} = await render_at("");
+        container.querySelector<HTMLButtonElement>(".left-sidebar-toggle-button")!.click();
+        document.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter"}));
+        flush();
+        expect(
+            container.querySelector(".app-left-column")!.classList.contains("app-left-column-open"),
+        ).toBe(true);
+    });
+
+    it("logs out from the realm menu", async () => {
+        const {container, actions} = await render_at("");
+        const button = container.querySelector<HTMLButtonElement>(".realm-menu-button")!;
+        expect(button.hasAttribute("aria-label")).toBe(false);
+        expect(button.textContent).toBe("Zulip Dev");
+        const menu = container.querySelector<HTMLElement>(".realm-menu")!;
+        expect(button.getAttribute("popovertarget")).toBe(menu.id);
+        expect(text(container, ".realm-menu-user-name")).toBe("Iago");
+        expect(text(container, ".realm-menu-user-email")).toBe("iago@zulip.com");
+
+        menu.dispatchEvent(new Event("beforetoggle"));
+        expect(menu.style.top).toBe("4px");
+
+        container.querySelector<HTMLButtonElement>(".realm-menu-item")!.click();
+        expect(actions.calls).toEqual([["log_out"]]);
+    });
+});
