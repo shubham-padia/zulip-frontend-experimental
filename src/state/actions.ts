@@ -1,0 +1,488 @@
+// What the UI asks the data layer to do. Requests follow the web
+// app's message_fetch.ts, echo.ts, message_flags.ts and
+// reactions.ts (Apache-2.0).
+
+import type {Account} from "../api/client.ts";
+import {ApiError} from "../api/client.ts";
+import type {GetMessagesResponse} from "../api/messages.ts";
+import {
+    add_read_flag,
+    get_channel_topics,
+    get_messages,
+    get_temporary_upload_url,
+    send_message,
+    update_reaction,
+} from "../api/messages.ts";
+import type {Narrow} from "../narrow_url.ts";
+
+import {apply_events} from "./events.ts";
+import {
+    add_to_narrows,
+    convert_fetched_message,
+    insert_sorted,
+    remove_from_narrows,
+    set_channel_topics,
+} from "./messages.ts";
+import {message_matches_narrow, narrow_from_key, narrow_terms} from "./narrow_filter.ts";
+import {narrow_key} from "./narrow_key.ts";
+import type {AppActions, AppState, Message, NarrowMessages, Reaction} from "./types.ts";
+import type {UnreadChannelMessage} from "./unread.ts";
+import {add_unread, remove_unread, unread_channel_of} from "./unread.ts";
+
+// Messages per GET /messages request, as in the web app's
+// message_fetch.ts.
+const fetch_batch_size = 100;
+// The most message ids per POST /messages/flags request, as in the
+// web app's message_flags.ts.
+const read_batch_size = 1000;
+
+export type ActionContext = {
+    account: Account;
+    // The store, for reading.
+    state: AppState;
+    // Applies a change to the store.
+    update: (change: (draft: AppState) => void) => void;
+    // Aborts every request when the session stops.
+    signal: AbortSignal;
+    // The current event queue, for local echo.
+    queue_id: () => string;
+    // The highest message id the server reported at register.
+    max_message_id: () => number;
+    on_log_out: () => void;
+};
+
+export type DataActions = AppActions & {
+    // Fetches a channel's topic list from the server.
+    refresh_topics: (channel_id: number) => Promise<void>;
+    // Fetches again the newest messages of these narrows, after the
+    // state was replaced.
+    reload_narrows: (keys: string[]) => Promise<void>;
+    // Fetches again the newest messages of a loaded narrow that may
+    // miss some, keeping what it shows until the response arrives.
+    refresh_narrow: (key: string) => Promise<void>;
+};
+
+function escape_html(text: string): string {
+    return text
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+}
+
+// The client does not render Markdown, so a local echo shows the
+// plain text until the server's rendered message arrives.
+function local_echo_content(content: string): string {
+    return `<p>${escape_html(content).replaceAll("\n", "<br>\n")}</p>`;
+}
+
+function same_reaction(a: Omit<Reaction, "user_id">, b: Omit<Reaction, "user_id">): boolean {
+    return a.reaction_type === b.reaction_type && a.emoji_code === b.emoji_code;
+}
+
+export function create_actions(context: ActionContext): DataActions {
+    const {account, state, update, signal} = context;
+    const topics_fetched = new Set<number>();
+    // Messages marked as read here but not yet on the server, with
+    // their channel, to restore them as unread if the request fails.
+    const read_queue = new Map<number, UnreadChannelMessage | undefined>();
+    let read_sending: Promise<void> | undefined;
+    const pending_reactions = new Set<string>();
+
+    async function refresh_topics(channel_id: number): Promise<void> {
+        topics_fetched.add(channel_id);
+        try {
+            const topics = await get_channel_topics(account, channel_id, signal);
+            update((draft) => {
+                set_channel_topics(draft, channel_id, topics);
+            });
+        } catch (error) {
+            topics_fetched.delete(channel_id);
+            throw error;
+        }
+    }
+
+    async function refresh_topics_in_background(channel_id: number): Promise<void> {
+        try {
+            await refresh_topics(channel_id);
+        } catch {
+            // A later narrow of the channel tries again.
+        }
+    }
+
+    function load_topics_once(narrow: Narrow): void {
+        if (
+            (narrow.kind === "channel" || narrow.kind === "topic") &&
+            !topics_fetched.has(narrow.channel_id)
+        ) {
+            // The narrow does not wait for its sidebar topics.
+            void refresh_topics_in_background(narrow.channel_id);
+        }
+    }
+
+    function store_messages(draft: AppState, response: GetMessagesResponse): number[] {
+        const ids: number[] = [];
+        for (const fetched of response.messages) {
+            // A stored message is already kept current by events.
+            if (draft.messages[fetched.id] === undefined) {
+                const message = convert_fetched_message(fetched);
+                draft.messages[fetched.id] = message;
+                // As the web app's unread.process_loaded_messages:
+                // register's unread data has a limit, and misses
+                // older unread messages.
+                if (!message.is_read) {
+                    add_unread(draft, message.id, unread_channel_of(message));
+                }
+            }
+            ids.push(fetched.id);
+        }
+        return ids;
+    }
+
+    function loading_narrow(): NarrowMessages {
+        return {message_ids: [], found_oldest: false, found_newest: false, loading: true};
+    }
+
+    // Replaces a narrow's ids with the newest ones from the server.
+    function store_newest(draft: AppState, narrow: Narrow, response: GetMessagesResponse): void {
+        const ids = store_messages(draft, response);
+        const newest = ids.at(-1) ?? 0;
+        // Messages that arrived by event while the request was in
+        // flight are newer than the response.
+        const arrived = !response.found_newest
+            ? []
+            : Object.values(draft.messages)
+                  .filter(
+                      (message) =>
+                          message.id > newest &&
+                          !message.is_local_echo &&
+                          message_matches_narrow(message, narrow, draft),
+                  )
+                  .map((message) => message.id);
+        const narrow_messages = (draft.narrows[narrow_key(narrow)] ??= loading_narrow());
+        // Mutate in place, so readers of unchanged ids do not run
+        // again.
+        narrow_messages.message_ids.splice(
+            0,
+            narrow_messages.message_ids.length,
+            ...[...ids, ...arrived].toSorted((a, b) => a - b),
+        );
+        narrow_messages.found_oldest = response.found_oldest;
+        narrow_messages.found_newest = response.found_newest;
+        narrow_messages.loading = false;
+    }
+
+    async function get_newest(narrow: Narrow): Promise<GetMessagesResponse> {
+        return get_messages({
+            account,
+            narrow: narrow_terms(narrow),
+            anchor: "newest",
+            num_before: fetch_batch_size,
+            num_after: 0,
+            signal,
+        });
+    }
+
+    async function fetch_newest(narrow: Narrow): Promise<void> {
+        try {
+            const response = await get_newest(narrow);
+            update((draft) => {
+                store_newest(draft, narrow, response);
+            });
+        } catch (error) {
+            update((draft) => {
+                Reflect.deleteProperty(draft.narrows, narrow_key(narrow));
+            });
+            throw error;
+        }
+    }
+
+    async function refresh_narrow(key: string): Promise<void> {
+        const narrow = narrow_from_key(key);
+        if (narrow === undefined || state.narrows[key] === undefined) {
+            return;
+        }
+        // On failure, the narrow keeps what it has.
+        const response = await get_newest(narrow);
+        update((draft) => {
+            if (draft.narrows[key] !== undefined) {
+                store_newest(draft, narrow, response);
+            }
+        });
+    }
+
+    async function load_narrow(narrow: Narrow): Promise<void> {
+        const key = narrow_key(narrow);
+        load_topics_once(narrow);
+        if (state.narrows[key] !== undefined) {
+            return;
+        }
+        update((draft) => {
+            draft.narrows[key] = loading_narrow();
+        });
+        await fetch_newest(narrow);
+    }
+
+    async function reload_narrows(keys: string[]): Promise<void> {
+        const narrows = keys
+            .map((key) => narrow_from_key(key))
+            .filter((narrow) => narrow !== undefined);
+        update((draft) => {
+            for (const narrow of narrows) {
+                const narrow_messages = (draft.narrows[narrow_key(narrow)] ??= loading_narrow());
+                narrow_messages.message_ids.length = 0;
+                narrow_messages.found_oldest = false;
+                narrow_messages.found_newest = false;
+                narrow_messages.loading = true;
+            }
+        });
+        topics_fetched.clear();
+        for (const narrow of narrows) {
+            load_topics_once(narrow);
+        }
+        await Promise.all(narrows.map(async (narrow) => fetch_newest(narrow)));
+    }
+
+    async function load_older(narrow: Narrow): Promise<void> {
+        const key = narrow_key(narrow);
+        const current = state.narrows[key];
+        const oldest = current?.message_ids[0];
+        if (
+            current === undefined ||
+            current.loading ||
+            current.found_oldest ||
+            oldest === undefined
+        ) {
+            return;
+        }
+        update((draft) => {
+            draft.narrows[key]!.loading = true;
+        });
+        try {
+            const response = await get_messages({
+                account,
+                narrow: narrow_terms(narrow),
+                anchor: oldest,
+                num_before: fetch_batch_size,
+                num_after: 0,
+                signal,
+            });
+            update((draft) => {
+                const ids = store_messages(draft, response);
+                const narrow_messages = draft.narrows[key];
+                if (narrow_messages === undefined) {
+                    return;
+                }
+                for (const id of ids) {
+                    insert_sorted(narrow_messages.message_ids, id);
+                }
+                narrow_messages.found_oldest = response.found_oldest;
+                narrow_messages.loading = false;
+            });
+        } catch (error) {
+            update((draft) => {
+                const narrow_messages = draft.narrows[key];
+                if (narrow_messages !== undefined) {
+                    narrow_messages.loading = false;
+                }
+            });
+            throw error;
+        }
+    }
+
+    // A local id just above every known message id, as in the web
+    // app's local_message.ts.
+    function next_local_id(): number {
+        const known_ids = Object.keys(state.messages).map(Number);
+        const latest = Math.max(context.max_message_id(), ...known_ids);
+        return Number.parseFloat((latest + 0.01).toFixed(3));
+    }
+
+    const actions: DataActions = {
+        load_narrow,
+        load_older,
+        refresh_topics,
+        reload_narrows,
+        refresh_narrow,
+
+        async send_message(to, content) {
+            const local_id = next_local_id();
+            const sender = state.users[state.current_user_id];
+            // A fresh message each call, so the store never shares one
+            // object, or its reactions, between two ids.
+            const make_echo = (id: number, is_local_echo: boolean): Message => {
+                const base = {
+                    id,
+                    sender_id: state.current_user_id,
+                    sender_full_name: sender?.full_name ?? "",
+                    sender_email: sender?.email ?? "",
+                    avatar_url: sender?.avatar_url ?? null,
+                    timestamp: Math.floor(Date.now() / 1000),
+                    content: local_echo_content(content),
+                    reactions: [],
+                    is_read: true,
+                    is_starred: false,
+                    is_mentioned: false,
+                    is_local_echo,
+                    last_edit_timestamp: undefined,
+                };
+                return to.kind === "channel"
+                    ? {...base, type: "stream", stream_id: to.channel_id, topic: to.topic}
+                    : {
+                          ...base,
+                          type: "private",
+                          recipient_ids: [
+                              ...new Set([...to.user_ids, state.current_user_id]),
+                          ].toSorted((a, b) => a - b),
+                      };
+            };
+            const echo = make_echo(local_id, true);
+            update((draft) => {
+                draft.messages[local_id] = echo;
+                add_to_narrows(draft, echo);
+            });
+
+            let server_id: number;
+            try {
+                const response = await send_message({
+                    account,
+                    to:
+                        to.kind === "channel"
+                            ? {type: "stream", stream_id: to.channel_id, topic: to.topic}
+                            : {type: "private", user_ids: to.user_ids},
+                    content,
+                    queue_id: context.queue_id(),
+                    local_id: String(local_id),
+                    signal,
+                });
+                server_id = response.id;
+            } catch (error) {
+                update((draft) => {
+                    Reflect.deleteProperty(draft.messages, local_id);
+                    remove_from_narrows(draft, new Set([local_id]));
+                });
+                throw error;
+            }
+
+            // Unless the message event came first, show the echo under
+            // its server id until the event brings the rendered message.
+            update((draft) => {
+                const local_echo = draft.messages[local_id];
+                if (local_echo?.is_local_echo !== true) {
+                    return;
+                }
+                Reflect.deleteProperty(draft.messages, local_id);
+                remove_from_narrows(draft, new Set([local_id]));
+                if (draft.messages[server_id] === undefined) {
+                    const confirmed = make_echo(server_id, false);
+                    draft.messages[server_id] = confirmed;
+                    add_to_narrows(draft, confirmed);
+                }
+            });
+        },
+
+        async mark_as_read(message_ids) {
+            const new_ids = [
+                ...new Set(
+                    message_ids.filter(
+                        (id) =>
+                            Number.isSafeInteger(id) &&
+                            state.unread_message_ids[id] !== undefined &&
+                            !read_queue.has(id),
+                    ),
+                ),
+            ];
+            if (new_ids.length > 0) {
+                for (const id of new_ids) {
+                    read_queue.set(id, state.unread_channel_messages[id]);
+                }
+                update((draft) => {
+                    for (const id of new_ids) {
+                        remove_unread(draft, id);
+                    }
+                });
+            }
+            if (read_queue.size === 0) {
+                return;
+            }
+            read_sending ??= (async () => {
+                try {
+                    // Let calls made in the same task join this batch.
+                    await Promise.resolve();
+                    while (read_queue.size > 0) {
+                        const batch = read_queue.keys().take(read_batch_size).toArray();
+                        await add_read_flag(account, batch, signal);
+                        for (const id of batch) {
+                            read_queue.delete(id);
+                        }
+                    }
+                } catch (error) {
+                    // Show as unread what the server still has as
+                    // unread. A later call marks them again.
+                    const failed = [...read_queue];
+                    read_queue.clear();
+                    update((draft) => {
+                        for (const [id, channel] of failed) {
+                            add_unread(draft, id, channel);
+                        }
+                    });
+                    throw error;
+                } finally {
+                    read_sending = undefined;
+                }
+            })();
+            await read_sending;
+        },
+
+        async toggle_reaction(message_id, reaction) {
+            const message = state.messages[message_id];
+            const request_id = [message_id, reaction.reaction_type, reaction.emoji_code].join(",");
+            if (
+                message === undefined ||
+                message.is_local_echo ||
+                pending_reactions.has(request_id)
+            ) {
+                return;
+            }
+            const user_id = state.current_user_id;
+            const has_reacted = message.reactions.some(
+                (existing) => existing.user_id === user_id && same_reaction(existing, reaction),
+            );
+            const op = has_reacted ? "remove" : "add";
+            const apply = (event_op: "add" | "remove"): void => {
+                update((draft) => {
+                    apply_events(draft, [
+                        {id: -1, type: "reaction", op: event_op, message_id, user_id, ...reaction},
+                    ]);
+                });
+            };
+            pending_reactions.add(request_id);
+            apply(op);
+            try {
+                await update_reaction({account, op, message_id, ...reaction, signal});
+            } catch (error) {
+                // The server already had what the user wanted.
+                const already_done =
+                    error instanceof ApiError &&
+                    ["REACTION_ALREADY_EXISTS", "REACTION_DOES_NOT_EXIST"].includes(error.code);
+                if (!already_done) {
+                    apply(op === "add" ? "remove" : "add");
+                    throw error;
+                }
+            } finally {
+                pending_reactions.delete(request_id);
+            }
+        },
+
+        async get_upload_url(path) {
+            const path_id = path.replace(/^\/?(user_uploads\/)?/, "");
+            return get_temporary_upload_url(account, path_id, signal);
+        },
+
+        log_out() {
+            context.on_log_out();
+        },
+    };
+    return actions;
+}
