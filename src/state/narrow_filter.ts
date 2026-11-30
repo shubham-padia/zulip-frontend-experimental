@@ -8,6 +8,7 @@ import {sorted_other_user_ids} from "../narrow_url.ts";
 import {same_ids} from "../util.ts";
 
 import type {AppState} from "./types.ts";
+import {is_topic_visible_in_home} from "./user_topics.ts";
 
 // Where a message is: enough to tell which narrows it belongs to.
 export type MessagePlace =
@@ -52,14 +53,15 @@ export function narrow_from_key(key: string): Narrow | undefined {
 export function message_matches_narrow(
     message: MessagePlace,
     narrow: Narrow,
-    state: Pick<AppState, "channels" | "current_user_id">,
+    state: Pick<AppState, "channels" | "current_user_id" | "user_topics">,
 ): boolean {
     switch (narrow.kind) {
         case "combined_feed":
-            // The combined feed is "in:home". Without per-topic
-            // visibility data, that means: not in a muted channel.
+            // The combined feed is "in:home", as the web app's
+            // filter.ts message_in_home.
             return (
-                message.type === "private" || state.channels[message.stream_id]?.is_muted !== true
+                message.type === "private" ||
+                is_topic_visible_in_home(state, message.stream_id, message.topic)
             );
         case "channel":
             return message.type === "stream" && message.stream_id === narrow.channel_id;

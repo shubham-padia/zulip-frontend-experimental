@@ -19,6 +19,10 @@ const state = make_app_state({
         9: make_channel({stream_id: 9, name: "Denmark"}),
         10: make_channel({stream_id: 10, name: "Verona", is_muted: true}),
     },
+    user_topics: {
+        9: {dinner: "muted"},
+        10: {plays: "unmuted", acts: "followed"},
+    },
 });
 
 const narrows: Narrow[] = [
@@ -80,6 +84,19 @@ describe("message_matches_narrow", () => {
 
     it("leaves muted channels out of the combined feed", () => {
         expect(matching_ids({kind: "combined_feed"})).toEqual([1, 3, 4, 5, 6]);
+    });
+
+    it("follows topic visibility policies in the combined feed", () => {
+        const in_feed = (stream_id: number, topic: string): boolean =>
+            message_matches_narrow(
+                make_channel_message({id: 7, stream_id, topic}),
+                {kind: "combined_feed"},
+                state,
+            );
+        expect(in_feed(9, "Dinner")).toBe(false);
+        expect(in_feed(10, "Plays")).toBe(true);
+        expect(in_feed(10, "acts")).toBe(true);
+        expect(in_feed(10, "scenes")).toBe(false);
     });
 
     it("matches a channel by id", () => {

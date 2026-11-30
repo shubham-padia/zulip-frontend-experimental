@@ -14,6 +14,30 @@ export function convert_visibility_policy(visibility_policy: number): Visibility
     return policy_by_number.get(visibility_policy);
 }
 
+export function get_visibility_policy(
+    state: Pick<AppState, "user_topics">,
+    channel_id: number,
+    topic: string,
+): VisibilityPolicy | undefined {
+    return state.user_topics[channel_id]?.[topic.toLowerCase()];
+}
+
+// Whether a topic's messages are in the combined feed ("in:home"),
+// as the web app's user_topics.is_topic_visible_in_home: not if the
+// topic is muted, and in a muted channel only if the topic is
+// unmuted or followed.
+export function is_topic_visible_in_home(
+    state: Pick<AppState, "channels" | "user_topics">,
+    channel_id: number,
+    topic: string,
+): boolean {
+    const policy = get_visibility_policy(state, channel_id, topic);
+    if (policy === "muted") {
+        return false;
+    }
+    return state.channels[channel_id]?.is_muted !== true || policy !== undefined;
+}
+
 // Sets a topic's policy; undefined removes it.
 export function set_visibility_policy(
     draft: AppState,

@@ -28,7 +28,7 @@ export function direct_message_title(user_ids: number[], state: AppState): strin
 // combined feed, which is what Zulip counts with the default
 // desktop_icon_count_display setting.
 export function narrow_document_title(narrow: Narrow | undefined, state: AppState): string {
-    const unread_count = combined_feed_unread_count(get_unread_counts(state), state.channels);
+    const unread_count = combined_feed_unread_count(get_unread_counts(state), state);
     const prefix = unread_count > 0 ? `(${unread_count}) ` : "";
     const suffix = `${state.realm.realm_name} - Zulip`;
     if (narrow === undefined) {

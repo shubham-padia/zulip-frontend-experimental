@@ -266,9 +266,7 @@ export function LeftSidebar(props: {narrow: Narrow | undefined}): JSX.Element {
                         >
                             <AllMessagesIcon class="view-icon" />
                             <span class="row-name">{$t({defaultMessage: "Combined feed"})}</span>
-                            <UnreadCount
-                                count={combined_feed_unread_count(counts(), state.channels)}
-                            />
+                            <UnreadCount count={combined_feed_unread_count(counts(), state)} />
                         </a>
                     </li>
                 </ul>

@@ -2,6 +2,7 @@
 // web/src/unread.ts (Apache-2.0).
 
 import type {AppState} from "../state/types.ts";
+import {is_topic_visible_in_home} from "../state/user_topics.ts";
 
 export type UnreadCounts = {
     // Keyed by channel id.
@@ -50,17 +51,23 @@ export function topic_unread_count(
     return counts.topics.get(channel_id)?.get(topic.toLowerCase()) ?? 0;
 }
 
-// The Combined feed count leaves out muted channels, and channels the
-// user is not subscribed to, as Zulip's home_unread_messages does.
+// The Combined feed count, as Zulip's home_unread_messages: direct
+// messages, and the topics of subscribed channels that the combined
+// feed shows, which leaves out muted topics, and the topics of muted
+// channels that are not unmuted or followed.
 export function combined_feed_unread_count(
     counts: UnreadCounts,
-    channels: AppState["channels"],
+    state: Pick<AppState, "channels" | "user_topics">,
 ): number {
     let count = counts.direct_messages;
-    for (const [channel_id, channel_count] of counts.channels) {
-        const channel = channels[channel_id];
-        if (channel !== undefined && !channel.is_muted) {
-            count += channel_count;
+    for (const [channel_id, topic_counts] of counts.topics) {
+        if (state.channels[channel_id] === undefined) {
+            continue;
+        }
+        for (const [topic, topic_count] of topic_counts) {
+            if (is_topic_visible_in_home(state, channel_id, topic)) {
+                count += topic_count;
+            }
         }
     }
     return count;

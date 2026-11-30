@@ -802,6 +802,60 @@ describe("user_topic events", () => {
         apply(state, {...event, topic_name: "dinner", visibility_policy: 0});
         expect(state.user_topics).toEqual({});
     });
+
+    it("moves a topic out of and into the combined feed", () => {
+        const state = make_app_state({
+            messages: {
+                5: make_channel_message({id: 5, topic: "Lunch"}),
+                6: make_direct_message({id: 6}),
+                7: make_channel_message({id: 7, topic: "dinner"}),
+            },
+            narrows: {combined_feed: loaded([5, 6, 7]), "topic:9:lunch": loaded([5])},
+        });
+        const event = {type: "user_topic", stream_id: 9, topic_name: "lunch", last_updated: 1};
+        let effects = apply(state, {...event, visibility_policy: 1});
+        expect(state.narrows["combined_feed"]?.message_ids).toEqual([6, 7]);
+        expect(state.narrows["topic:9:lunch"]?.message_ids).toEqual([5]);
+        expect(effects.stale_narrow_keys).toEqual(new Set());
+        // Still out of the feed.
+        effects = apply(state, {...event, visibility_policy: 1});
+        expect(effects.stale_narrow_keys).toEqual(new Set());
+        // Following it brings it back, and the feed may miss some of
+        // its messages.
+        effects = apply(state, {...event, visibility_policy: 3});
+        expect(effects.stale_narrow_keys).toEqual(new Set(["combined_feed"]));
+        // In the feed either way.
+        effects = apply(state, {...event, visibility_policy: 0});
+        expect(effects.stale_narrow_keys).toEqual(new Set());
+    });
+
+    it("shows unmuted topics of a muted channel in the combined feed", () => {
+        const state = make_app_state({
+            messages: {
+                5: make_channel_message({id: 5, topic: "lunch"}),
+                7: make_channel_message({id: 7, topic: "dinner"}),
+            },
+            narrows: {combined_feed: loaded([5, 7])},
+            user_topics: {9: {lunch: "unmuted"}},
+        });
+        apply(state, {
+            type: "subscription",
+            op: "update",
+            stream_id: 9,
+            property: "is_muted",
+            value: true,
+        });
+        expect(state.narrows["combined_feed"]?.message_ids).toEqual([5]);
+        const effects = apply(state, {
+            type: "user_topic",
+            stream_id: 9,
+            topic_name: "lunch",
+            last_updated: 1,
+            visibility_policy: 0,
+        });
+        expect(state.narrows["combined_feed"]?.message_ids).toEqual([]);
+        expect(effects.stale_narrow_keys).toEqual(new Set());
+    });
 });
 
 describe("realm events", () => {

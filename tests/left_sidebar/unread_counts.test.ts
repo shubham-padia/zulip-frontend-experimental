@@ -60,19 +60,30 @@ it("follows the counts as messages are read, unread and moved", () => {
     expect(state.unread_topic_counts).toEqual({});
 });
 
-it("leaves muted and unsubscribed channels out of the Combined feed count", () => {
+it("counts in the Combined feed what the combined feed shows", () => {
     const state = make_app_state({
         channels: {
             9: make_channel({stream_id: 9, name: "Denmark"}),
             10: make_channel({stream_id: 10, name: "Verona", is_muted: true}),
         },
-        unread_message_ids: unread(1, 2, 3, 4),
+        unread_message_ids: unread(1, 2, 3, 4, 5, 6, 7, 8),
         unread_channel_messages: {
             1: {stream_id: 9, topic: "lunch"},
             2: {stream_id: 10, topic: "plays"},
             3: {stream_id: 99, topic: "elsewhere"},
+            4: {stream_id: 9, topic: "Dinner"},
+            5: {stream_id: 10, topic: "Acts"},
+            6: {stream_id: 10, topic: "scenes"},
+            7: {stream_id: 9, topic: "tea"},
+        },
+        user_topics: {
+            9: {dinner: "muted", tea: "followed"},
+            10: {acts: "unmuted", scenes: "followed"},
         },
     });
     const counts = get_unread_counts(state);
-    expect(combined_feed_unread_count(counts, state.channels)).toBe(2);
+    // The direct message 8, lunch and tea in Denmark, and the unmuted
+    // and followed topics of the muted Verona; not the muted topic,
+    // the muted channel's other topic or the unsubscribed channel.
+    expect(combined_feed_unread_count(counts, state)).toBe(5);
 });

@@ -28,7 +28,11 @@ import {
     set_unread_channel,
     unread_channel_of,
 } from "./unread.ts";
-import {convert_visibility_policy, set_visibility_policy} from "./user_topics.ts";
+import {
+    convert_visibility_policy,
+    is_topic_visible_in_home,
+    set_visibility_policy,
+} from "./user_topics.ts";
 
 export type EventEffects = {
     // Channels whose topic lists may be out of date, because the
@@ -231,27 +235,45 @@ function apply_update_message_flags(draft: AppState, event: EventOf<"update_mess
     }
 }
 
-// Muting a channel takes its messages out of the combined feed.
-// Unmuting puts the loaded ones back, but the feed may miss others,
-// so it is fetched again.
+// After a change to which of a channel's topics the combined feed
+// shows: the loaded messages that left it are taken out, and those
+// that joined it put back. If topics joined it, the feed may miss
+// their other messages, so it is fetched again.
+function refresh_combined_feed(
+    draft: AppState,
+    channel_id: number,
+    topic: string | undefined,
+    topics_joined: boolean,
+    effects: EventEffects,
+): void {
+    const message_ids = Object.values(draft.messages)
+        .filter(
+            (message) =>
+                message.type === "stream" &&
+                message.stream_id === channel_id &&
+                (topic === undefined || message.topic.toLowerCase() === topic.toLowerCase()),
+        )
+        .map((message) => message.id);
+    refresh_narrows(draft, message_ids);
+    if (topics_joined && draft.narrows["combined_feed"] !== undefined) {
+        effects.stale_narrow_keys.add("combined_feed");
+    }
+}
+
+// Muting a channel takes its messages out of the combined feed,
+// except those of unmuted and followed topics. Unmuting puts back
+// those of topics that are not muted.
 function set_channel_muted(
     draft: AppState,
     channel: Channel,
     is_muted: boolean,
     effects: EventEffects,
 ): void {
-    const channel_id = channel.stream_id;
     if (channel.is_muted === is_muted) {
         return;
     }
     channel.is_muted = is_muted;
-    const message_ids = Object.values(draft.messages)
-        .filter((message) => message.type === "stream" && message.stream_id === channel_id)
-        .map((message) => message.id);
-    refresh_narrows(draft, message_ids);
-    if (!is_muted && draft.narrows["combined_feed"] !== undefined) {
-        effects.stale_narrow_keys.add("combined_feed");
-    }
+    refresh_combined_feed(draft, channel.stream_id, undefined, !is_muted, effects);
 }
 
 function apply_subscription(
@@ -409,13 +431,25 @@ function apply_user_settings(draft: AppState, event: EventOf<"user_settings">): 
     }
 }
 
-function apply_user_topic(draft: AppState, event: EventOf<"user_topic">): void {
+// A topic's policy can move it into or out of the combined feed, as
+// muting a channel does.
+function apply_user_topic(
+    draft: AppState,
+    event: EventOf<"user_topic">,
+    effects: EventEffects,
+): void {
+    const {stream_id, topic_name} = event;
+    const was_visible = is_topic_visible_in_home(draft, stream_id, topic_name);
     set_visibility_policy(
         draft,
-        event.stream_id,
-        event.topic_name,
+        stream_id,
+        topic_name,
         convert_visibility_policy(event.visibility_policy),
     );
+    const is_visible = is_topic_visible_in_home(draft, stream_id, topic_name);
+    if (is_visible !== was_visible) {
+        refresh_combined_feed(draft, stream_id, topic_name, is_visible, effects);
+    }
 }
 
 function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects): void {
@@ -451,7 +485,7 @@ function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects)
             apply_user_settings(draft, event);
             return;
         case "user_topic":
-            apply_user_topic(draft, event);
+            apply_user_topic(draft, event, effects);
             return;
         case "heartbeat":
             return;
