@@ -171,12 +171,20 @@ the linters catch style instead of reviewers:
 - i18n: FormatJS with ICU MessageFormat; literal `defaultMessage`
   only; sentence-case English strings.
 
+## Common commands
+
+```bash
+pnpm install    # Install dependencies
+pnpm check      # Type check with tsc
+pnpm lint       # Run ESLint, stylelint and Prettier
+pnpm format     # Fix what the linters can fix
+```
+
 ## Status
 
-The framework and build tooling have not been chosen yet. When they
-are, add the commands for install, dev server, lint, type check and
-tests to a "Common commands" section here, plus `docs/setup.md` as
-in zulip-flutter.
+The UI framework has not been set up yet. When it is, add the
+commands for the dev server and tests above, plus `docs/setup.md`
+as in zulip-flutter.
 
 Research, design explorations and screenshots live in the separate
 `zulip-new-frontend-research` repository, not here. This repository

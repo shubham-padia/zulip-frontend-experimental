@@ -1,0 +1,50 @@
+{
+    "compilerOptions": {
+        /* Type Checking */
+        "exactOptionalPropertyTypes": true,
+        "noFallthroughCasesInSwitch": true,
+        "noImplicitOverride": true,
+        "noImplicitReturns": true,
+        "noPropertyAccessFromIndexSignature": true,
+        "noUncheckedIndexedAccess": true,
+        "noUnusedLocals": true,
+        "noUnusedParameters": true,
+        "strict": true,
+
+        /* Modules */
+        "allowImportingTsExtensions": true,
+        "module": "preserve",
+        "moduleResolution": "bundler",
+        "paths": {
+            "*": ["./src/types/*"],
+        },
+        "resolveJsonModule": true,
+        "types": ["node"],
+
+        /* Emit */
+        "noEmit": true,
+
+        /* JavaScript support */
+        "allowJs": true,
+
+        /* Interop Constraints */
+        "erasableSyntaxOnly": true,
+        "esModuleInterop": true,
+        "forceConsistentCasingInFileNames": true,
+        "verbatimModuleSyntax": true,
+
+        /* Language and Environment */
+        "target": "ESNext",
+    },
+    "exclude": [
+        // Local checkouts and tools that are not part of this project.
+        "restyle-tools",
+        "wt",
+        "zulip-restyle",
+
+        // Skip walking large generated directories.
+        "coverage",
+        "dist",
+        "node_modules",
+    ],
+}

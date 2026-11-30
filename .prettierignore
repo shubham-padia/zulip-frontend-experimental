@@ -1,0 +1,6 @@
+/coverage
+/dist
+/pnpm-lock.yaml
+/restyle-tools
+/wt
+/zulip-restyle
