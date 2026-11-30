@@ -1,0 +1,359 @@
+// Prepares server-rendered message HTML for display. Adapted from
+// zulip/zulip's web/src/postprocess_content.ts and
+// web/src/rendered_markdown.ts (Apache-2.0), for what stage one of
+// this client shows.
+//
+// The server renders and sanitizes message content. We parse it in
+// an inert <template>, so nothing in it loads or runs until it is
+// processed, and insert the result into the page.
+
+import {$t, intl} from "../i18n.ts";
+
+import {emoji_code_to_text} from "./emoji.ts";
+
+export type PostprocessContext = {
+    current_user_id: number;
+    // Whether the message's @all, @everyone or @channel mention, or
+    // its @topic mention, notifies the current user.
+    is_stream_wildcard_mentioned: boolean;
+    is_topic_wildcard_mentioned: boolean;
+    user_full_name: (user_id: number) => string | undefined;
+    channel_color: (channel_id: number) => string | undefined;
+};
+
+// An image or video of an uploaded file, waiting for its URL.
+export type UploadMedia = {
+    element: HTMLImageElement | HTMLVideoElement;
+    attribute: "src" | "poster";
+    // The path to ask a URL for, such as
+    // "/user_uploads/thumbnail/2/ab/xyz/photo.png/840x560.webp".
+    path: string;
+    // For an animated image, which shows a still thumbnail until
+    // hovered: the animated thumbnail's path.
+    animated_path?: string;
+};
+
+export type ProcessedContent = {
+    fragment: DocumentFragment;
+    // Uploaded images and videos. They have no source yet: the
+    // browser sends no credentials with a media request, so each
+    // loads through a blob URL from get_upload_url.
+    upload_media: UploadMedia[];
+};
+
+// Image previews are this many ems tall, as in Zulip with the
+// default media preview size.
+const MEDIA_PREVIEW_SIZE_EM = 10;
+
+// Returns the path of a URL under /user_uploads/ on this server,
+// such as an original file, its thumbnail or its download link, or
+// undefined for any other URL.
+export function upload_path(href: string): string | undefined {
+    let url;
+    try {
+        url = new URL(href, window.location.href);
+    } catch {
+        return undefined;
+    }
+    if (url.origin !== window.location.origin) {
+        return undefined;
+    }
+    if (/^\/user_uploads\/(?:(?:thumbnail|download)\/)?\d+\//.test(url.pathname)) {
+        return url.pathname;
+    }
+    return undefined;
+}
+
+function remove_scripts(content: DocumentFragment): void {
+    for (const script of content.querySelectorAll("script")) {
+        script.remove();
+    }
+    for (const element of content.querySelectorAll("*")) {
+        for (const name of element.getAttributeNames()) {
+            if (name.toLowerCase().startsWith("on")) {
+                element.removeAttribute(name);
+            }
+        }
+    }
+}
+
+function process_links(content: DocumentFragment): void {
+    for (const link of content.querySelectorAll("a")) {
+        const href = link.getAttribute("href");
+        if (href === null) {
+            continue;
+        }
+        let url;
+        try {
+            url = new URL(href, window.location.href);
+        } catch {
+            link.removeAttribute("href");
+            link.removeAttribute("title");
+            continue;
+        }
+
+        // eslint-disable-next-line no-script-url
+        if (["data:", "javascript:", "vbscript:"].includes(url.protocol)) {
+            link.removeAttribute("href");
+            link.removeAttribute("title");
+            continue;
+        }
+
+        // Links within the app, such as "#narrow/channel/9-Denmark",
+        // navigate in place; every other link opens a new tab and
+        // cannot reach this window.
+        if (url.hash === "" || url.href !== new URL(url.hash, window.location.href).href) {
+            link.setAttribute("target", "_blank");
+            link.setAttribute("rel", "noopener noreferrer");
+        } else {
+            link.removeAttribute("target");
+        }
+
+        if (link.parentElement?.classList.contains("message_inline_image")) {
+            link.classList.add("media-anchor-element");
+            continue;
+        }
+        // The title always shows where a link goes, or the name of
+        // the file it downloads.
+        let title;
+        let legacy_title;
+        if (upload_path(href) === undefined) {
+            title = url.href;
+            legacy_title = href;
+        } else {
+            title = legacy_title = $t(
+                {defaultMessage: "Download {filename}"},
+                {
+                    filename: decodeURIComponent(
+                        url.pathname.slice(url.pathname.lastIndexOf("/") + 1),
+                    ),
+                },
+            );
+        }
+        link.setAttribute(
+            "title",
+            ["", legacy_title].includes(link.title) ? title : `${title}\n${link.title}`,
+        );
+    }
+}
+
+function take_upload_source(
+    element: HTMLImageElement | HTMLVideoElement,
+    attribute: "src" | "poster",
+    upload_media: UploadMedia[],
+): UploadMedia | undefined {
+    const source = element.getAttribute(attribute);
+    const path = source === null ? undefined : upload_path(source);
+    if (path === undefined) {
+        return undefined;
+    }
+    element.removeAttribute(attribute);
+    element.classList.add("upload-media-loading");
+    const media = {element, attribute, path};
+    upload_media.push(media);
+    return media;
+}
+
+// Thumbnail names follow the server's ThumbnailFormat, such as
+// "840x560.webp", or "840x560-anim.webp" for an animated one.
+const ANIMATED_THUMBNAIL = /^(\/user_uploads\/thumbnail\/.+\/\d+x\d+)-anim(\.\w+)$/;
+
+function process_media(content: DocumentFragment): UploadMedia[] {
+    // Zulip's legacy class name covers both kinds of preview.
+    for (const wrapper of content.querySelectorAll(".message_inline_image")) {
+        wrapper.classList.replace(
+            "message_inline_image",
+            wrapper.querySelector("video") === null
+                ? "message-media-preview-image"
+                : "message-media-preview-video",
+        );
+    }
+
+    const upload_media: UploadMedia[] = [];
+    for (const img of content.querySelectorAll("img")) {
+        if (img.classList.contains("emoji")) {
+            continue;
+        }
+        img.setAttribute("loading", "lazy");
+
+        // Reserve the preview's space before it loads, so the feed
+        // does not shift.
+        const dimensions = /^(\d+)x(\d+)$/.exec(img.dataset["originalDimensions"] ?? "");
+        if (dimensions) {
+            const width = Number(dimensions[1]);
+            const height = Number(dimensions[2]);
+            if (width > 0 && height > 0) {
+                img.setAttribute("width", String(width));
+                img.setAttribute("height", String(height));
+                img.style.setProperty("width", `${(MEDIA_PREVIEW_SIZE_EM * width) / height}em`);
+                img.style.setProperty("aspect-ratio", `${width} / ${height}`);
+            }
+        }
+
+        // The server writes the thumbnail near 840px wide that Zulip's
+        // thumbnail.ts prefers with the default formats; the link
+        // around it goes to the original. An animated image shows
+        // the still thumbnail of the same size until hovered, as
+        // with Zulip's default setting for animated previews.
+        const media = take_upload_source(img, "src", upload_media);
+        const animated =
+            media === undefined || img.dataset["animated"] !== "true"
+                ? null
+                : ANIMATED_THUMBNAIL.exec(media.path);
+        if (media !== undefined && animated !== null) {
+            media.animated_path = media.path;
+            media.path = `${animated[1]!}${animated[2]!}`;
+            img.closest(".message-media-preview-image")?.classList.add(
+                "message-media-animated-still",
+            );
+        }
+    }
+    for (const video of content.querySelectorAll("video")) {
+        take_upload_source(video, "src", upload_media);
+        take_upload_source(video, "poster", upload_media);
+    }
+    return upload_media;
+}
+
+function process_mentions(content: DocumentFragment, context: PostprocessContext): void {
+    for (const mention of content.querySelectorAll<HTMLElement>(".user-mention")) {
+        const user_id = mention.dataset["userId"];
+        if (user_id === "*") {
+            if (context.is_stream_wildcard_mentioned) {
+                mention.classList.add("user-mention-me");
+            }
+            continue;
+        }
+        if (user_id === undefined || !/^\d+$/.test(user_id)) {
+            continue;
+        }
+        if (Number(user_id) === context.current_user_id) {
+            mention.classList.add("user-mention-me");
+        }
+        // Show the user's current name.
+        const full_name = context.user_full_name(Number(user_id));
+        if (full_name !== undefined) {
+            mention.textContent = mention.classList.contains("silent")
+                ? full_name
+                : `@${full_name}`;
+        }
+    }
+    for (const mention of content.querySelectorAll(".topic-mention")) {
+        if (context.is_topic_wildcard_mentioned) {
+            mention.classList.add("user-mention-me");
+        }
+    }
+    // A .user-group-mention never gets user-mention-me here: Zulip
+    // highlights it when the current user is in the group, and stage
+    // one does not load group membership.
+}
+
+function process_channel_links(content: DocumentFragment, context: PostprocessContext): void {
+    for (const link of content.querySelectorAll<HTMLElement>("a.stream")) {
+        const color = context.channel_color(Number(link.dataset["streamId"]));
+        if (color !== undefined) {
+            link.style.setProperty("--color-channel-link", color);
+        }
+    }
+}
+
+// A <time> in message content, such as "Wed, Jul 27, 2016, 1:30
+// PM", in the user's time zone.
+export function format_markdown_time(time: Date): string {
+    return intl.formatDate(time, {
+        weekday: "short",
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+    });
+}
+
+function process_times(content: DocumentFragment): void {
+    for (const time of content.querySelectorAll("time")) {
+        const datetime = time.getAttribute("datetime");
+        if (datetime === null) {
+            continue;
+        }
+        const date = new Date(datetime);
+        if (Number.isNaN(date.getTime())) {
+            continue;
+        }
+        const wrapper = document.createElement("span");
+        wrapper.className = "timestamp-content-wrapper";
+        wrapper.textContent = format_markdown_time(date);
+        time.replaceChildren(wrapper);
+    }
+}
+
+function process_emoji(content: DocumentFragment): void {
+    for (const emoji of content.querySelectorAll("span.emoji")) {
+        const code = [...emoji.classList]
+            .find((name) => name.startsWith("emoji-"))
+            ?.slice("emoji-".length);
+        const text = code === undefined ? undefined : emoji_code_to_text(code);
+        if (text !== undefined) {
+            emoji.textContent = text;
+        }
+    }
+}
+
+function process_spoilers(content: DocumentFragment): void {
+    for (const header of content.querySelectorAll("div.spoiler-header")) {
+        // A spoiler without a header gets a default one, so it can
+        // be translated.
+        if (header.innerHTML.trim().length === 0) {
+            const text = document.createElement("p");
+            text.textContent = $t({defaultMessage: "Spoiler"});
+            header.append(text);
+        }
+        for (const text of header.querySelectorAll("p")) {
+            text.classList.add("spoiler-header-text");
+        }
+        // The header opens and closes the spoiler, by mouse or
+        // keyboard.
+        header.setAttribute("role", "button");
+        header.setAttribute("tabindex", "0");
+        header.setAttribute("aria-expanded", "false");
+        const arrow = document.createElement("span");
+        arrow.className = "spoiler-arrow";
+        arrow.setAttribute("aria-hidden", "true");
+        header.append(arrow);
+    }
+}
+
+export function postprocess_content(html: string, context: PostprocessContext): ProcessedContent {
+    const template = document.createElement("template");
+    template.innerHTML = html;
+    const content = template.content;
+
+    remove_scripts(content);
+    process_links(content);
+    const upload_media = process_media(content);
+    process_mentions(content, context);
+    process_channel_links(content, context);
+    process_times(content);
+    process_emoji(content);
+    process_spoilers(content);
+
+    return {fragment: content, upload_media};
+}
+
+// Toggles a spoiler when its header is clicked, except on a link in
+// the header. Returns whether the spoiler was toggled.
+export function toggle_spoiler(target: Element): boolean {
+    const header = target.closest(".spoiler-header");
+    const block = header?.closest(".spoiler-block");
+    const spoiler_content = block?.querySelector(":scope > .spoiler-content");
+    if (header === null || header === undefined || !spoiler_content) {
+        return false;
+    }
+    if (target.closest(".spoiler-header a") !== null) {
+        return false;
+    }
+    const open = spoiler_content.classList.toggle("spoiler-content-open");
+    spoiler_content.setAttribute("aria-hidden", String(!open));
+    header.setAttribute("aria-expanded", String(open));
+    return true;
+}
