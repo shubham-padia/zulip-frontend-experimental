@@ -71,8 +71,8 @@ export function build_initial_state(response: RegisterResponse): AppState {
         realm: {
             realm_name: response.realm_name,
             realm_icon_url: response.realm_icon_url,
-            // The register response has no realm id. Temporary upload
-            // URLs take it from the file's path instead.
+            // The register response has no realm id. Upload paths
+            // carry it instead.
             realm_id: 0,
             zulip_feature_level: response.zulip_feature_level,
             max_message_length: response.max_message_length,

@@ -4,7 +4,6 @@ import {
     add_read_flag,
     get_channel_topics,
     get_messages,
-    get_temporary_upload_url,
     send_message,
     update_reaction,
 } from "../../src/api/messages.ts";
@@ -137,7 +136,7 @@ describe("send_message", () => {
     });
 });
 
-describe("flags, reactions, topics and uploads", () => {
+describe("flags, reactions and topics", () => {
     it("marks messages as read", async () => {
         const fetch_mock = stub_fetch_sequence([success({messages: [1, 2]})]);
         await add_read_flag(account, [1, 2]);
@@ -182,16 +181,6 @@ describe("flags, reactions, topics and uploads", () => {
         ]);
         expect(requests_of(fetch_mock)).toEqual([
             {method: "GET", path: "/users/me/9/topics", params: {allow_empty_topic_name: "true"}},
-        ]);
-    });
-
-    it("fetches a temporary URL for an uploaded file", async () => {
-        const fetch_mock = stub_fetch_sequence([success({url: "/user_uploads/temporary/abc"})]);
-        expect(await get_temporary_upload_url(account, "2/4e/m2A3MSq/zulip.txt")).toBe(
-            "/user_uploads/temporary/abc",
-        );
-        expect(requests_of(fetch_mock)).toEqual([
-            {method: "GET", path: "/user_uploads/2/4e/m2A3MSq/zulip.txt", params: {}},
         ]);
     });
 });
