@@ -67,6 +67,8 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             realm_id: 2,
             zulip_feature_level: 527,
             max_message_length: 10_000,
+            max_topic_length: 60,
+            realm_topics_policy: "allow_empty_topic",
         },
         current_user_id: 11,
         users: {
