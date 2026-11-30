@@ -131,23 +131,3 @@ export async function get_channel_topics(
     });
     return response.topics;
 }
-
-// Takes a file's path_id, such as "2/4e/m2A3MSq/zulip.txt", whose
-// first component is the realm id.
-export async function get_temporary_upload_url(
-    account: Account,
-    path_id: string,
-    signal?: AbortSignal,
-): Promise<string> {
-    const separator = path_id.indexOf("/");
-    const realm_id_str = path_id.slice(0, separator);
-    const filename = path_id.slice(separator + 1);
-    const response = await api_request({
-        account,
-        method: "GET",
-        path: `/user_uploads/${realm_id_str}/${filename}`,
-        schema: z.object({url: z.string()}),
-        ...(signal !== undefined && {signal}),
-    });
-    return response.url;
-}
