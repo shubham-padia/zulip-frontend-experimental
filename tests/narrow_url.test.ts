@@ -1,0 +1,151 @@
+import {describe, expect, it} from "vitest";
+
+import {
+    decode_hash_component,
+    encode_hash_component,
+    narrow_to_hash,
+    parse_narrow_hash,
+    sorted_other_user_ids,
+} from "../src/narrow_url.ts";
+import type {NarrowUrlContext} from "../src/narrow_url.ts";
+
+const channels = new Map([
+    [9, "Denmark"],
+    [10, "Verona channel"],
+    [11, "日本語のチャンネル名前がとても長い"],
+]);
+const users = new Map([
+    [8, "King Hamlet"],
+    [11, "Iago"],
+    [12, "Othello, the Moor of Venice"],
+]);
+
+const context: NarrowUrlContext = {
+    channel_name: (channel_id) => channels.get(channel_id),
+    channel_id_by_name: (name) => [...channels].find(([, channel]) => channel === name)?.[0],
+    user_full_name: (user_id) => users.get(user_id),
+    current_user_id: 11,
+};
+
+describe("hash components", () => {
+    it("round-trips text with characters browsers rewrite", () => {
+        for (const text of ["topic.with.dots", "100% (done)!", "it's *bold*", "café"]) {
+            expect(decode_hash_component(encode_hash_component(text))).toBe(text);
+        }
+        expect(encode_hash_component("a.b c")).toBe("a.2Eb.20c");
+    });
+});
+
+describe("narrow_to_hash", () => {
+    it("builds the same URLs as the Zulip web app", () => {
+        expect(narrow_to_hash({kind: "combined_feed"}, context)).toBe("#feed");
+        expect(narrow_to_hash({kind: "channel", channel_id: 10}, context)).toBe(
+            "#narrow/channel/10-Verona-channel",
+        );
+        expect(narrow_to_hash({kind: "topic", channel_id: 9, topic: "lunch.time"}, context)).toBe(
+            "#narrow/channel/9-Denmark/topic/lunch.2Etime",
+        );
+        expect(narrow_to_hash({kind: "dm", user_ids: [8]}, context)).toBe(
+            "#narrow/dm/8-King-Hamlet",
+        );
+        expect(narrow_to_hash({kind: "dm", user_ids: [8, 12]}, context)).toBe(
+            "#narrow/dm/8,12-group",
+        );
+        expect(narrow_to_hash({kind: "dm", user_ids: [99]}, context)).toBe("#narrow/dm/99");
+    });
+
+    it("drops a channel name that encoding would make too long", () => {
+        expect(narrow_to_hash({kind: "channel", channel_id: 11}, context)).toBe(
+            "#narrow/channel/11",
+        );
+        expect(narrow_to_hash({kind: "channel", channel_id: 404}, context)).toBe(
+            "#narrow/channel/404-unknown",
+        );
+    });
+});
+
+describe("parse_narrow_hash", () => {
+    it("parses the combined feed and its old names", () => {
+        for (const hash of ["", "#", "#feed", "#all_messages"]) {
+            expect(parse_narrow_hash(hash, context)).toEqual({kind: "combined_feed"});
+        }
+    });
+
+    it("parses channel and topic narrows, including old forms", () => {
+        expect(parse_narrow_hash("#narrow/channel/9-Denmark", context)).toEqual({
+            kind: "channel",
+            channel_id: 9,
+        });
+        expect(parse_narrow_hash("#narrow/stream/Denmark/subject/lunch.2Etime", context)).toEqual({
+            kind: "topic",
+            channel_id: 9,
+            topic: "lunch.time",
+        });
+        expect(parse_narrow_hash("#narrow/channel/9-Denmark/topic/", context)).toEqual({
+            kind: "topic",
+            channel_id: 9,
+            topic: "",
+        });
+        expect(parse_narrow_hash("#narrow/channel/9-Denmark/topic/x/near/42", context)).toEqual({
+            kind: "topic",
+            channel_id: 9,
+            topic: "x",
+        });
+    });
+
+    it("keeps the id of a channel the user cannot see", () => {
+        expect(parse_narrow_hash("#narrow/channel/404-secret", context)).toEqual({
+            kind: "channel",
+            channel_id: 404,
+        });
+        expect(parse_narrow_hash("#narrow/channel/no-such-name", context)).toBeUndefined();
+    });
+
+    it("parses DM narrows", () => {
+        expect(parse_narrow_hash("#narrow/dm/8-King-Hamlet", context)).toEqual({
+            kind: "dm",
+            user_ids: [8],
+        });
+        expect(parse_narrow_hash("#narrow/pm-with/12,8,11-group", context)).toEqual({
+            kind: "dm",
+            user_ids: [8, 12],
+        });
+        expect(parse_narrow_hash("#narrow/dm/me", context)).toEqual({kind: "dm", user_ids: [11]});
+        expect(parse_narrow_hash("#narrow/dm/abc", context)).toBeUndefined();
+        expect(parse_narrow_hash("#narrow/dm/99999999999999999999", context)).toBeUndefined();
+    });
+
+    it("rejects narrows this client does not support yet", () => {
+        for (const hash of [
+            "#inbox",
+            "#settings/profile",
+            "#narrow/is/starred",
+            "#narrow/channel/9/channel/10",
+            "#narrow/topic/x/topic/y",
+            "#narrow/dm/8/dm/12",
+            "#narrow/topic/lunch",
+            "#narrow/channel/9-Denmark/dm/8",
+            "#narrow/channel",
+            "#narrow/channel/.E0",
+        ]) {
+            expect(parse_narrow_hash(hash, context)).toBeUndefined();
+        }
+    });
+
+    it("rethrows errors other than malformed escapes", () => {
+        const broken: NarrowUrlContext = {
+            ...context,
+            channel_name() {
+                throw new Error("broken lookup");
+            },
+        };
+        expect(() => parse_narrow_hash("#narrow/channel/9", broken)).toThrow("broken lookup");
+    });
+});
+
+describe("sorted_other_user_ids", () => {
+    it("drops the current user unless they are the only participant", () => {
+        expect(sorted_other_user_ids([12, 11, 8], 11)).toEqual([8, 12]);
+        expect(sorted_other_user_ids([11], 11)).toEqual([11]);
+    });
+});
