@@ -79,6 +79,17 @@
     white-space: nowrap;
 }
 
+/* A /me message's status follows the sender's name, in normal
+   weight, as in Zulip. */
+.message-status-text {
+    flex: 0 1 auto;
+    min-width: 0;
+
+    & > p {
+        margin: 0;
+    }
+}
+
 .message-edited-notice {
     /* 10px at 14px/1em */
     font-size: 0.7143em;

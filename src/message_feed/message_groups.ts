@@ -2,7 +2,7 @@
 // zulip/zulip's web/src/message_list_view.ts): consecutive messages
 // to the same conversation share one recipient header, and inside
 // it, consecutive messages from one sender on the same day share
-// one sender line.
+// one sender line, except /me messages.
 
 import type {Message} from "../state/types.ts";
 
@@ -85,7 +85,10 @@ export function group_messages(
         } else if (
             run !== undefined &&
             run.sender_id === message.sender_id &&
-            same_day(previous, message)
+            same_day(previous, message) &&
+            // A /me message always shows its sender, as in Zulip.
+            !previous.is_me_message &&
+            !message.is_me_message
         ) {
             run.message_ids.push(message.id);
         } else {
