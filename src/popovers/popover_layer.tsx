@@ -5,11 +5,34 @@
 import type {JSX} from "@solidjs/web";
 import {For} from "solid-js";
 
+import {ChannelPopover} from "./channel_popover.tsx";
 import type {PopoverRequest} from "./popover_state.ts";
 import {close_popover, open_popover} from "./popover_state.ts";
+import {TopicPopover} from "./topic_popover.tsx";
 import {UserCard} from "./user_card.tsx";
 
 function render_popover(request: PopoverRequest): JSX.Element {
+    if (request.kind === "channel") {
+        return (
+            <ChannelPopover
+                channel_id={request.channel_id}
+                anchor={request.anchor}
+                placement={request.placement}
+                on_close={close_popover}
+            />
+        );
+    }
+    if (request.kind === "topic") {
+        return (
+            <TopicPopover
+                channel_id={request.channel_id}
+                topic={request.topic}
+                anchor={request.anchor}
+                placement={request.placement}
+                on_close={close_popover}
+            />
+        );
+    }
     return (
         <UserCard
             user_id={request.user_id}

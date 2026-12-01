@@ -1,0 +1,285 @@
+// The menu of a channel in the left sidebar, as zulip/zulip's
+// left_sidebar_stream_actions_popover.hbs and color_picker_popover.hbs
+// (Apache-2.0), with the items this client supports, in the Frosted
+// look.
+
+import type {JSX} from "@solidjs/web";
+import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
+
+import {$t} from "../i18n.ts";
+import {
+    ChannelIcon,
+    DismissIcon,
+    LinkIcon,
+    MarkAsReadIcon,
+    MuteIcon,
+    PaletteIcon,
+    PinIcon,
+    UnmuteIcon,
+    UnpinIcon,
+} from "../icons.tsx";
+import {narrow_to_hash} from "../narrow_url.ts";
+import {use_app} from "../state/app_context.ts";
+import {make_narrow_url_context} from "../state/narrow_url_context.ts";
+
+import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
+import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "./popover.tsx";
+import "./channel_popover.css";
+import type {PopoverPlacement} from "./popover_position.ts";
+
+// Zulip's channel color palette, from stream_color.ts, by rows.
+export const channel_color_palette = [
+    ["#a47462", "#c2726a", "#e4523d", "#e7664d", "#ee7e4a", "#f4ae55"],
+    ["#76ce90", "#53a063", "#94c849", "#bfd56f", "#fae589", "#f5ce6e"],
+    ["#a6dcbf", "#addfe5", "#a6c7e5", "#4f8de4", "#95a5fd", "#b0a5fd"],
+    ["#c2c2c2", "#c8bebf", "#c6a8ad", "#e79ab5", "#bd86e5", "#9987e1"],
+];
+
+type ChannelPopoverView = "menu" | "color" | "confirm_unsubscribe";
+
+// A link to a narrow on the organization's server, for sharing.
+export function narrow_link(realm_url: string, hash: string): string {
+    return `${realm_url.replace(/\/$/, "")}/${hash}`;
+}
+
+// Runs an action whose result arrives as a server event; a failure
+// leaves the state as the server has it.
+export async function ignore_failure(action: Promise<void>): Promise<void> {
+    try {
+        await action;
+    } catch {
+        // The popover is closed, and the state shows the server's.
+    }
+}
+
+export function ChannelPopover(props: {
+    channel_id: number;
+    anchor: PopoverAnchor;
+    placement: PopoverPlacement;
+    on_close: (reason: PopoverCloseReason) => void;
+}): JSX.Element {
+    const {state, actions} = use_app();
+    const url_context = make_narrow_url_context(state);
+    const [view, set_view] = createSignal<ChannelPopoverView>("menu");
+    const channel = createMemo(() => state.channels[props.channel_id]);
+    const unread_count = (): number =>
+        Object.values(state.unread_topic_counts[props.channel_id] ?? {}).reduce(
+            (sum, count) => sum + count,
+            0,
+        );
+    let popover_root: HTMLElement | undefined;
+
+    // A new view focuses its first item, as the menu did.
+    function show_view(next: ChannelPopoverView): void {
+        set_view(next);
+        queueMicrotask(() => {
+            popover_root
+                ?.closest(".popover-menu")
+                ?.querySelector<HTMLElement>(".popover-menu-item")
+                ?.focus();
+        });
+    }
+
+    function unsubscribe(): void {
+        void ignore_failure(actions.unsubscribe(props.channel_id));
+    }
+
+    return (
+        <Show when={channel()}>
+            {(shown_channel) => (
+                <Popover
+                    anchor={props.anchor}
+                    placement={props.placement}
+                    label={shown_channel().name}
+                    role="menu"
+                    class="channel-popover"
+                    on_close={props.on_close}
+                >
+                    <div
+                        ref={(element) => {
+                            popover_root = element;
+                        }}
+                        class="popover-menu-header channel-popover-header"
+                        style={{"--color-popover-channel": shown_channel().color}}
+                    >
+                        <ChannelIcon class="channel-popover-icon" channel={shown_channel()} />
+                        <span class="channel-popover-name">{shown_channel().name}</span>
+                    </div>
+                    <PopoverMenuSeparator />
+                    <Switch>
+                        <Match when={view() === "menu"}>
+                            <Show when={unread_count() > 0}>
+                                <PopoverMenuItem
+                                    icon={<MarkAsReadIcon class="popover-menu-item-icon" />}
+                                    label={$t({defaultMessage: "Mark all messages as read"})}
+                                    on_click={() => {
+                                        void ignore_failure(
+                                            actions.mark_narrow_as_read({
+                                                kind: "channel",
+                                                channel_id: props.channel_id,
+                                            }),
+                                        );
+                                    }}
+                                />
+                            </Show>
+                            <PopoverMenuItem
+                                icon={<LinkIcon class="popover-menu-item-icon" />}
+                                label={$t({defaultMessage: "Copy link to channel"})}
+                                on_click={() => {
+                                    void navigator.clipboard.writeText(
+                                        narrow_link(
+                                            state.realm.realm_url,
+                                            narrow_to_hash(
+                                                {kind: "channel", channel_id: props.channel_id},
+                                                url_context,
+                                            ),
+                                        ),
+                                    );
+                                }}
+                            />
+                            <PopoverMenuSeparator />
+                            <PopoverMenuItem
+                                icon={
+                                    shown_channel().pin_to_top ? (
+                                        <UnpinIcon class="popover-menu-item-icon" />
+                                    ) : (
+                                        <PinIcon class="popover-menu-item-icon" />
+                                    )
+                                }
+                                label={
+                                    shown_channel().pin_to_top
+                                        ? $t({defaultMessage: "Unpin channel from top"})
+                                        : $t({defaultMessage: "Pin channel to top"})
+                                }
+                                on_click={() => {
+                                    void ignore_failure(
+                                        actions.set_subscription_property(props.channel_id, {
+                                            property: "pin_to_top",
+                                            value: !shown_channel().pin_to_top,
+                                        }),
+                                    );
+                                }}
+                            />
+                            <PopoverMenuItem
+                                icon={
+                                    shown_channel().is_muted ? (
+                                        <UnmuteIcon class="popover-menu-item-icon" />
+                                    ) : (
+                                        <MuteIcon class="popover-menu-item-icon" />
+                                    )
+                                }
+                                label={
+                                    shown_channel().is_muted
+                                        ? $t({defaultMessage: "Unmute channel"})
+                                        : $t({defaultMessage: "Mute channel"})
+                                }
+                                on_click={() => {
+                                    void ignore_failure(
+                                        actions.set_subscription_property(props.channel_id, {
+                                            property: "is_muted",
+                                            value: !shown_channel().is_muted,
+                                        }),
+                                    );
+                                }}
+                            />
+                            {/* As in Zulip, leaving a private channel asks
+                                first, since rejoining may not be possible. */}
+                            <PopoverMenuItem
+                                icon={<DismissIcon class="popover-menu-item-icon" />}
+                                label={$t({defaultMessage: "Unsubscribe"})}
+                                keep_open={shown_channel().invite_only}
+                                on_click={() => {
+                                    if (shown_channel().invite_only) {
+                                        show_view("confirm_unsubscribe");
+                                    } else {
+                                        unsubscribe();
+                                    }
+                                }}
+                            />
+                            <PopoverMenuSeparator />
+                            <PopoverMenuItem
+                                icon={<PaletteIcon class="popover-menu-item-icon" />}
+                                label={$t({defaultMessage: "Change color"})}
+                                keep_open
+                                on_click={() => {
+                                    show_view("color");
+                                }}
+                            />
+                        </Match>
+                        <Match when={view() === "color"}>
+                            <div
+                                class="channel-color-swatches"
+                                role="group"
+                                aria-label={$t({defaultMessage: "Channel color"})}
+                            >
+                                <For each={channel_color_palette.flat()}>
+                                    {(color) => (
+                                        <button
+                                            type="button"
+                                            class="popover-menu-item channel-color-swatch"
+                                            role="menuitemradio"
+                                            aria-checked={
+                                                shown_channel().color.toLowerCase() === color
+                                                    ? "true"
+                                                    : "false"
+                                            }
+                                            aria-label={color}
+                                            title={color}
+                                            style={{"--color-swatch": color}}
+                                            onClick={() => {
+                                                void ignore_failure(
+                                                    actions.set_subscription_property(
+                                                        props.channel_id,
+                                                        {property: "color", value: color},
+                                                    ),
+                                                );
+                                            }}
+                                        />
+                                    )}
+                                </For>
+                            </div>
+                        </Match>
+                        <Match when={view() === "confirm_unsubscribe"}>
+                            <div
+                                class="popover-menu-confirm"
+                                role="group"
+                                aria-label={$t({defaultMessage: "Confirm unsubscribe"})}
+                            >
+                                <p class="popover-menu-confirm-question">
+                                    {$t(
+                                        {
+                                            defaultMessage:
+                                                "Unsubscribe from #{channel_name}? Once you leave this channel, you might not be able to rejoin.",
+                                        },
+                                        {channel_name: shown_channel().name},
+                                    )}
+                                </p>
+                                <div class="popover-menu-confirm-buttons">
+                                    <button
+                                        type="button"
+                                        class="popover-menu-item popover-menu-confirm-button"
+                                        role="menuitem"
+                                        data-keep-open=""
+                                        onClick={() => {
+                                            show_view("menu");
+                                        }}
+                                    >
+                                        {$t({defaultMessage: "Cancel"})}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="popover-menu-item popover-menu-confirm-button popover-menu-confirm-button-danger"
+                                        role="menuitem"
+                                        onClick={unsubscribe}
+                                    >
+                                        {$t({defaultMessage: "Unsubscribe"})}
+                                    </button>
+                                </div>
+                            </div>
+                        </Match>
+                    </Switch>
+                </Popover>
+            )}
+        </Show>
+    );
+}

@@ -1,0 +1,52 @@
+/* The channel popover's title, with the channel's icon in its
+   color, and its color picker. */
+
+.channel-popover-header {
+    color: var(--color-text-default);
+}
+
+.channel-popover-icon {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    color: var(--color-popover-channel);
+}
+
+.channel-popover-name {
+    min-width: 0;
+}
+
+.channel-color-swatches {
+    display: grid;
+    grid-template-columns: repeat(6, 30px);
+    gap: 6px;
+    justify-content: center;
+    padding: 4px 6px 6px;
+}
+
+.channel-color-swatch.popover-menu-item {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    background-color: var(--color-swatch);
+    border-radius: 9px;
+    transition: transform 150ms var(--easing-frosted);
+
+    &:hover,
+    &:focus {
+        background-color: var(--color-swatch);
+        transform: scale(1.12);
+    }
+
+    &[aria-checked="true"] {
+        box-shadow:
+            0 0 0 2px var(--color-background-popover-menu),
+            0 0 0 4px var(--color-text-default);
+    }
+
+    &:focus-visible {
+        box-shadow:
+            0 0 0 2px var(--color-background-popover-menu),
+            0 0 0 4px var(--color-accent);
+    }
+}
