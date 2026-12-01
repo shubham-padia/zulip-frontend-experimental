@@ -1,0 +1,165 @@
+/* Floats over the top of the message sheet, centered on it, as the
+   web app's #popup_banners_wrapper. */
+.popup-banners {
+    position: absolute;
+    top: 20px;
+    right: 0;
+    left: 0;
+    z-index: 30;
+    display: flex;
+    justify-content: center;
+    padding: 0 16px;
+    pointer-events: none;
+}
+
+.popup-banner {
+    --color-popup-banner-intent: var(--color-accent-text);
+
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    box-sizing: border-box;
+    max-width: min(640px, 100%);
+    padding: 7px 8px 7px 14px;
+    font-size: calc(var(--base-font-size-px) - 1px);
+    line-height: 1.35;
+    color: var(--color-text-default);
+    background-color: color-mix(
+        in srgb,
+        var(--color-popup-banner-intent) 9%,
+        var(--color-background-popover-menu)
+    );
+    backdrop-filter: var(--backdrop-filter-glass);
+    border: 1px solid
+        color-mix(in srgb, var(--color-popup-banner-intent) 28%, transparent);
+    border-radius: var(--border-radius-popover-menu);
+    box-shadow: var(--box-shadow-popover-menu);
+    pointer-events: auto;
+    animation: popup-banner-enter var(--duration-reveal) var(--easing-frosted);
+}
+
+.popup-banner-danger {
+    --color-popup-banner-intent: var(--color-danger);
+}
+
+.popup-banner-info {
+    padding-right: 14px;
+}
+
+.popup-banner-label {
+    flex: 1;
+    min-width: 0;
+}
+
+.popup-banner-screen-reader-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.popup-banner-button {
+    position: relative;
+    flex: none;
+    height: 30px;
+    padding: 0 12px;
+    font: inherit;
+    font-weight: 600;
+    color: var(--color-popup-banner-intent);
+    background-color: color-mix(
+        in srgb,
+        var(--color-popup-banner-intent) 10%,
+        transparent
+    );
+    border: none;
+    border-radius: var(--border-radius-button);
+    cursor: pointer;
+    transition: background-color 150ms;
+
+    &:hover {
+        background-color: color-mix(
+            in srgb,
+            var(--color-popup-banner-intent) 18%,
+            transparent
+        );
+    }
+}
+
+.popup-banner-spinner {
+    position: absolute;
+    inset: 0;
+    width: 14px;
+    height: 14px;
+    margin: auto;
+    visibility: hidden;
+    border: 2px solid
+        color-mix(in srgb, var(--color-popup-banner-intent) 30%, transparent);
+    border-top-color: var(--color-popup-banner-intent);
+    border-radius: 50%;
+    animation: popup-banner-spin 0.8s linear infinite;
+}
+
+/* The spinner takes the label's place, so the button keeps its
+   width. */
+.popup-banner-button-trying {
+    .popup-banner-button-label {
+        visibility: hidden;
+    }
+
+    .popup-banner-spinner {
+        visibility: visible;
+    }
+}
+
+.popup-banner-close {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    color: var(--color-text-muted);
+    background: none;
+    border: none;
+    border-radius: var(--border-radius-button);
+    cursor: pointer;
+    transition:
+        color 150ms,
+        background-color 150ms;
+
+    &:hover {
+        color: var(--color-text-default);
+        background-color: var(--color-background-hover-popover-menu);
+    }
+}
+
+.popup-banner-close-icon {
+    width: 16px;
+    height: 16px;
+}
+
+@keyframes popup-banner-enter {
+    from {
+        opacity: 0;
+        transform: translateY(-12px);
+    }
+}
+
+@keyframes popup-banner-spin {
+    to {
+        transform: rotate(1turn);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .popup-banner {
+        animation: none;
+    }
+
+    .popup-banner-spinner {
+        animation: none;
+    }
+}

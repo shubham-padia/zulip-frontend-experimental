@@ -21,6 +21,7 @@ import {InboxView} from "../inbox/inbox_ui.tsx";
 import {LeftSidebar} from "../left_sidebar/left_sidebar.tsx";
 import {MessageFeed} from "../message_feed/message_feed.tsx";
 import {PopoverLayer} from "../popovers/popover_layer.tsx";
+import {PopupBanners} from "../popup_banners/popup_banners.tsx";
 import {RecentView} from "../recent_view/recent_view_ui.tsx";
 import {RightSidebar} from "../right_sidebar/right_sidebar.tsx";
 import {create_narrow_route} from "../routing/narrow_route.ts";
@@ -242,6 +243,7 @@ export function AppLayout(): JSX.Element {
                     <LeftSidebar narrow={narrow()} hash={view_hash()} />
                 </nav>
                 <main class="app-main-column">
+                    <PopupBanners />
                     <Show
                         when={narrow()}
                         fallback={
