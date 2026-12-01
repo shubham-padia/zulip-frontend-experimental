@@ -297,6 +297,11 @@
         hsl(183deg 52% 50% / 8%)
     );
     --color-text-empty-list-message: var(--color-text-muted);
+    /* Rows of Inbox and Recent conversations, under the pointer. */
+    --color-background-view-row-hover: light-dark(
+        hsl(223deg 100% 59% / 6%),
+        hsl(223deg 100% 72% / 8%)
+    );
     /* The tint of direct message headers, which have no channel
        color. */
     --color-recipient-dm: hsl(215deg 16% 47%);
