@@ -20,6 +20,37 @@ export function set_subscribed(
     }
 }
 
+// Counts subscribers who joined or left channels, as the web app's
+// peer_data.ts does. Must run before apply_peer_change. Where the
+// subscribers are loaded, changes they already show are skipped;
+// otherwise each event counts.
+export function update_subscriber_counts(
+    draft: AppState,
+    channel_ids: number[],
+    user_ids: number[],
+    is_subscribed: boolean,
+): void {
+    for (const channel_id of channel_ids) {
+        const channel = draft.channels[channel_id] ?? draft.unsubscribed_channels[channel_id];
+        if (channel?.subscriber_count === undefined) {
+            continue;
+        }
+        const subscribers = draft.channel_subscribers[channel_id];
+        for (const user_id of user_ids) {
+            const known = subscribers?.subscribed[user_id];
+            if (is_subscribed && known !== true) {
+                channel.subscriber_count += 1;
+            } else if (
+                !is_subscribed &&
+                (known === true || subscribers?.status !== "loaded") &&
+                channel.subscriber_count > 0
+            ) {
+                channel.subscriber_count -= 1;
+            }
+        }
+    }
+}
+
 export function apply_peer_change(
     draft: AppState,
     channel_ids: number[],

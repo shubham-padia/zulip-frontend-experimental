@@ -101,6 +101,11 @@ export const server_user_schema = z.object({
 });
 export type ServerUser = z.infer<typeof server_user_schema>;
 
+export const group_setting_value_schema = z.union([
+    z.number(),
+    z.object({direct_members: z.array(z.number()), direct_subgroups: z.array(z.number())}),
+]);
+
 export const channel_topics_policy_schema = z.enum([
     "inherit",
     "allow_empty_topic",
@@ -109,19 +114,32 @@ export const channel_topics_policy_schema = z.enum([
     "empty_topic_only",
 ]);
 
-export const server_subscription_schema = z.object({
+// A channel, as the server describes it to every user who can see
+// it, subscribed or not.
+export const server_channel_schema = z.object({
     stream_id: z.number(),
     name: z.string(),
     description: z.string(),
     rendered_description: z.string(),
-    color: z.string(),
     invite_only: z.boolean(),
     is_web_public: z.boolean(),
-    is_muted: z.boolean(),
-    pin_to_top: z.boolean(),
     // From feature level 392; before, every channel followed the
     // realm's policy.
     topics_policy: z.optional(channel_topics_policy_schema),
+    // From feature level 394.
+    subscriber_count: z.optional(z.number()),
+    // Who may subscribe themselves, and who may subscribe anyone.
+    can_subscribe_group: group_setting_value_schema,
+    can_add_subscribers_group: group_setting_value_schema,
+});
+export type ServerChannel = z.infer<typeof server_channel_schema>;
+
+// A channel the current user is subscribed to, with their own
+// settings for it.
+export const server_subscription_schema = z.extend(server_channel_schema, {
+    color: z.string(),
+    is_muted: z.boolean(),
+    pin_to_top: z.boolean(),
 });
 export type ServerSubscription = z.infer<typeof server_subscription_schema>;
 
@@ -162,11 +180,6 @@ export const realm_emoji_schema = z.object({
     still_url: z.nullable(z.string()),
     deactivated: z.boolean(),
 });
-
-export const group_setting_value_schema = z.union([
-    z.number(),
-    z.object({direct_members: z.array(z.number()), direct_subgroups: z.array(z.number())}),
-]);
 
 export const user_group_schema = z.object({
     id: z.number(),
@@ -233,6 +246,10 @@ export const register_response_schema = z.object({
     cross_realm_bots: z.array(server_user_schema),
     // From "subscription".
     subscriptions: z.array(server_subscription_schema),
+    // The channels the user can see but is not subscribed to: those
+    // they left, then the others.
+    unsubscribed: z.array(server_subscription_schema),
+    never_subscribed: z.array(server_channel_schema),
     // From "message".
     max_message_id: z.number(),
     // From "user_settings", with the user_settings_object capability.

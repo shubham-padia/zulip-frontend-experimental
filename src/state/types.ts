@@ -32,21 +32,33 @@ export type UserPresence = {
     server_timestamp: number;
 };
 
-export type Channel = {
+// A channel as every user who can see it sees it, subscribed or not.
+export type ChannelInfo = {
     stream_id: number;
     name: string;
     description: string;
     // Server-rendered HTML of the description.
     rendered_description: string;
-    // A CSS color, such as "#76ce90".
-    color: string;
     invite_only: boolean;
     is_web_public: boolean;
-    is_muted: boolean;
-    pin_to_top: boolean;
     // Whether the channel allows messages in the empty topic
     // ("general chat"); "inherit" follows realm_topics_policy.
     topics_policy: ChannelTopicsPolicy;
+    // The number of subscribers, kept current by peer events, or
+    // undefined from servers before feature level 394.
+    subscriber_count: number | undefined;
+    // Who may subscribe themselves, and who may subscribe anyone.
+    can_subscribe_group: GroupSettingValue;
+    can_add_subscribers_group: GroupSettingValue;
+};
+
+// A channel the current user is subscribed to, with their own
+// settings for it.
+export type Channel = ChannelInfo & {
+    // A CSS color, such as "#76ce90".
+    color: string;
+    is_muted: boolean;
+    pin_to_top: boolean;
 };
 
 // The subscribers of a channel the client fetched them for.
@@ -217,6 +229,9 @@ export type AppState = {
     users: Record<number, User>;
     // Only channels the current user is subscribed to.
     channels: Record<number, Channel>;
+    // The other channels the current user can see. Archived channels
+    // are left out.
+    unsubscribed_channels: Record<number, ChannelInfo>;
     // The subscribers of channels, by channel id, for the channels
     // whose subscribers the client fetched.
     channel_subscribers: Record<number, ChannelSubscribers>;

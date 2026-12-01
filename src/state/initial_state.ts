@@ -1,26 +1,40 @@
 // Builds the client state from a POST /register response.
 
-import type {RegisterResponse, ServerSubscription, ServerUser} from "../api/register.ts";
+import type {
+    RegisterResponse,
+    ServerChannel,
+    ServerSubscription,
+    ServerUser,
+} from "../api/register.ts";
 
 import {dm_conversation_key} from "./dm_conversations.ts";
 import {set_presences} from "./presence.ts";
-import type {AppState, Channel, TopicSummary, User} from "./types.ts";
+import type {AppState, Channel, ChannelInfo, TopicSummary, User} from "./types.ts";
 import {count_unread_topics, direct_message_key} from "./unread.ts";
 import {set_user_status} from "./user_status.ts";
 import {convert_visibility_policy} from "./user_topics.ts";
 
+export function convert_channel(channel: ServerChannel): ChannelInfo {
+    return {
+        stream_id: channel.stream_id,
+        name: channel.name,
+        description: channel.description,
+        rendered_description: channel.rendered_description,
+        invite_only: channel.invite_only,
+        is_web_public: channel.is_web_public,
+        topics_policy: channel.topics_policy ?? "inherit",
+        subscriber_count: channel.subscriber_count,
+        can_subscribe_group: channel.can_subscribe_group,
+        can_add_subscribers_group: channel.can_add_subscribers_group,
+    };
+}
+
 export function convert_subscription(subscription: ServerSubscription): Channel {
     return {
-        stream_id: subscription.stream_id,
-        name: subscription.name,
-        description: subscription.description,
-        rendered_description: subscription.rendered_description,
+        ...convert_channel(subscription),
         color: subscription.color,
-        invite_only: subscription.invite_only,
-        is_web_public: subscription.is_web_public,
         is_muted: subscription.is_muted,
         pin_to_top: subscription.pin_to_top,
-        topics_policy: subscription.topics_policy ?? "inherit",
     };
 }
 
@@ -52,6 +66,10 @@ export function build_initial_state(response: RegisterResponse): AppState {
     for (const subscription of response.subscriptions) {
         channels[subscription.stream_id] = convert_subscription(subscription);
         topics[subscription.stream_id] = [];
+    }
+    const unsubscribed_channels: Record<number, ChannelInfo> = {};
+    for (const channel of [...response.unsubscribed, ...response.never_subscribed]) {
+        unsubscribed_channels[channel.stream_id] = convert_channel(channel);
     }
 
     const unread_message_ids: Record<number, true> = {};
@@ -138,6 +156,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
         current_user_id: response.user_id,
         users,
         channels,
+        unsubscribed_channels,
         channel_subscribers: {},
         topics,
         messages: {},

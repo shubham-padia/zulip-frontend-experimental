@@ -7,9 +7,9 @@ import * as z from "zod/mini";
 import {channel_topics_policy_schema, group_setting_value_schema} from "../api/register.ts";
 import type {MessageDetails, ServerEvent, UpdateMessageEvent} from "../api/server_events.ts";
 
-import {apply_peer_change} from "./channel_subscribers.ts";
+import {apply_peer_change, update_subscriber_counts} from "./channel_subscribers.ts";
 import {note_dm_conversation} from "./dm_conversations.ts";
-import {convert_subscription, convert_user} from "./initial_state.ts";
+import {convert_channel, convert_subscription, convert_user} from "./initial_state.ts";
 import {
     add_to_narrows,
     convert_message,
@@ -291,7 +291,14 @@ function apply_subscription(
     switch (event.op) {
         case "add":
             for (const subscription of event.subscriptions) {
-                draft.channels[subscription.stream_id] = convert_subscription(subscription);
+                const channel = convert_subscription(subscription);
+                // The list of subscribers, where sent, is newer than
+                // the count.
+                if (subscription.subscribers !== undefined) {
+                    channel.subscriber_count = subscription.subscribers.length;
+                }
+                Reflect.deleteProperty(draft.unsubscribed_channels, subscription.stream_id);
+                draft.channels[subscription.stream_id] = channel;
                 draft.topics[subscription.stream_id] ??= [];
             }
             apply_peer_change(
@@ -301,20 +308,29 @@ function apply_subscription(
                 true,
             );
             return;
-        case "remove":
-            for (const {stream_id} of event.subscriptions) {
+        case "remove": {
+            const stream_ids = event.subscriptions.map(({stream_id}) => stream_id);
+            for (const stream_id of stream_ids) {
+                const channel = draft.channels[stream_id];
+                if (channel !== undefined) {
+                    const {color, is_muted, pin_to_top, ...info} = channel;
+                    draft.unsubscribed_channels[stream_id] = info;
+                }
                 Reflect.deleteProperty(draft.channels, stream_id);
                 Reflect.deleteProperty(draft.topics, stream_id);
             }
-            apply_peer_change(
-                draft,
-                event.subscriptions.map(({stream_id}) => stream_id),
-                [draft.current_user_id],
-                false,
-            );
+            update_subscriber_counts(draft, stream_ids, [draft.current_user_id], false);
+            apply_peer_change(draft, stream_ids, [draft.current_user_id], false);
             return;
+        }
         case "peer_add":
         case "peer_remove":
+            update_subscriber_counts(
+                draft,
+                event.stream_ids,
+                event.user_ids,
+                event.op === "peer_add",
+            );
             apply_peer_change(draft, event.stream_ids, event.user_ids, event.op === "peer_add");
             return;
     }
@@ -339,20 +355,30 @@ function apply_subscription(
 }
 
 function apply_stream(draft: AppState, event: EventOf<"stream">): void {
+    if (event.op === "create") {
+        for (const stream of event.streams) {
+            if (draft.channels[stream.stream_id] === undefined) {
+                draft.unsubscribed_channels[stream.stream_id] = convert_channel(stream);
+            }
+        }
+        return;
+    }
     if (event.op === "delete") {
         for (const stream_id of event.stream_ids) {
             Reflect.deleteProperty(draft.channels, stream_id);
+            Reflect.deleteProperty(draft.unsubscribed_channels, stream_id);
             Reflect.deleteProperty(draft.topics, stream_id);
             Reflect.deleteProperty(draft.channel_subscribers, stream_id);
         }
         return;
     }
-    const channel = draft.channels[event.stream_id];
+    const channel = draft.channels[event.stream_id] ?? draft.unsubscribed_channels[event.stream_id];
     if (channel === undefined) {
         return;
     }
     const string_value = z.string().safeParse(event.value);
     const boolean_value = z.boolean().safeParse(event.value);
+    const group_setting = group_setting_value_schema.safeParse(event.value);
     if (string_value.success) {
         switch (event.property) {
             case "name":
@@ -369,6 +395,15 @@ function apply_stream(draft: AppState, event: EventOf<"stream">): void {
                 break;
             case "is_web_public":
                 channel.is_web_public = boolean_value.data;
+                break;
+        }
+    } else if (group_setting.success) {
+        switch (event.property) {
+            case "can_subscribe_group":
+                channel.can_subscribe_group = group_setting.data;
+                break;
+            case "can_add_subscribers_group":
+                channel.can_add_subscribers_group = group_setting.data;
                 break;
         }
     }

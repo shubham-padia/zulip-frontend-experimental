@@ -11,6 +11,7 @@ import {
     group_setting_value_schema,
     muted_users_schema,
     realm_emoji_schema,
+    server_channel_schema,
     server_presence_schema,
     server_subscription_schema,
     server_user_schema,
@@ -104,7 +105,11 @@ const subscription_event_schema = z.discriminatedUnion("op", [
         id: z.number(),
         type: z.literal("subscription"),
         op: z.literal("add"),
-        subscriptions: z.array(server_subscription_schema),
+        // With the ids of the channel's subscribers, which the
+        // server may leave out.
+        subscriptions: z.array(
+            z.extend(server_subscription_schema, {subscribers: z.optional(z.array(z.number()))}),
+        ),
     }),
     z.object({
         id: z.number(),
@@ -130,6 +135,14 @@ const subscription_event_schema = z.discriminatedUnion("op", [
 ]);
 
 const stream_event_schema = z.discriminatedUnion("op", [
+    // A channel the user can now see, as a new or unarchived channel,
+    // or one they gained access to.
+    z.object({
+        id: z.number(),
+        type: z.literal("stream"),
+        op: z.literal("create"),
+        streams: z.array(server_channel_schema),
+    }),
     z.object({
         id: z.number(),
         type: z.literal("stream"),
