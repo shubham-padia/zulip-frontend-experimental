@@ -390,10 +390,19 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
     }
 
     // As the web app's hotkey.ts, "/" opens the search bar, except
-    // while typing.
+    // while typing, and Ctrl+K (Cmd+K on a Mac) even then.
     use_hotkeys({
         keys: ["/"],
         priority: hotkey_priority.app,
+        run() {
+            open();
+            return true;
+        },
+    });
+    use_hotkeys({
+        keys: ["Ctrl+K", "Cmd+K"],
+        priority: hotkey_priority.app,
+        while_typing: true,
         run() {
             open();
             return true;
