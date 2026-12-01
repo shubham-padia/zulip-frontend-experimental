@@ -61,7 +61,7 @@
         hsl(217deg 33% 17%),
         hsl(222deg 22% 86%)
     );
-    --color-text-muted: light-dark(hsl(225deg 16% 44%), hsl(225deg 16% 68%));
+    --color-text-muted: light-dark(hsl(225deg 16% 41%), hsl(225deg 16% 68%));
     --color-text-faint: light-dark(hsl(225deg 16% 60%), hsl(225deg 12% 52%));
 
     /* Hairlines. */
