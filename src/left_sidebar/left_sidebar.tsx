@@ -16,6 +16,7 @@ import {
     untrack,
 } from "solid-js";
 
+import {BrowseChannelsButton, BrowseChannelsLink} from "../channels/browse_channels_link.tsx";
 import {compose_drafts} from "../compose/compose_drafts.ts";
 import {$t} from "../i18n.ts";
 import {
@@ -121,7 +122,8 @@ function UnreadCount(props: {count: number; quiet?: boolean}): JSX.Element {
 
 // A collapsible section. A collapsed section shows its unread count
 // beside its title, and keeps the rows passed as pinned_rows, such as
-// the current channel.
+// the current channel. An action is a control beside the heading,
+// such as the button to browse channels.
 function SidebarSection(props: {
     title: string;
     class?: string;
@@ -130,6 +132,7 @@ function SidebarSection(props: {
     on_toggle: () => void;
     children: JSX.Element;
     pinned_rows?: JSX.Element;
+    action?: JSX.Element;
 }): JSX.Element {
     const list_id = createUniqueId();
     return (
@@ -156,6 +159,7 @@ function SidebarSection(props: {
                         <span class="left-sidebar-section-count">{props.unread_count}</span>
                     </Show>
                 </button>
+                {props.action}
             </h2>
             <div id={list_id} class="left-sidebar-section-body" hidden={props.collapsed}>
                 {props.children}
@@ -525,7 +529,10 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
         );
     }
 
-    function ChannelSectionView(section_props: {section: ChannelSection}): JSX.Element {
+    function ChannelSectionView(section_props: {
+        section: ChannelSection;
+        action?: JSX.Element;
+    }): JSX.Element {
         const section = (): ChannelSection => section_props.section;
         const hidden_channels = (): Channel[] => [
             ...section().muted_channels,
@@ -566,6 +573,7 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
                 on_toggle={() => {
                     toggle_section(section().id);
                 }}
+                action={section_props.action}
                 pinned_rows={
                     <Show when={current_channel()}>
                         {(channel) => (
@@ -848,8 +856,22 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
                         <hr class="left-sidebar-separator" />
                     </Show>
                     <For each={sections()} keyed={(section) => section.id}>
-                        {(section) => <ChannelSectionView section={section()} />}
+                        {(section, index) => (
+                            <ChannelSectionView
+                                section={section()}
+                                // As in Zulip, beside the last channels
+                                // heading.
+                                action={
+                                    index() === sections().length - 1 ? (
+                                        <BrowseChannelsButton />
+                                    ) : undefined
+                                }
+                            />
+                        )}
                     </For>
+                    <Show when={search_term() === ""}>
+                        <BrowseChannelsLink />
+                    </Show>
                     <Show when={!has_matches()}>
                         <p class="left-sidebar-empty">{$t({defaultMessage: "No matches."})}</p>
                     </Show>

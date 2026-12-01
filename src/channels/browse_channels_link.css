@@ -1,0 +1,32 @@
+/* Ways into the Channels overlay from the left sidebar: a quiet
+   button on the glass beside a section heading, and a link below
+   the channels. */
+
+.browse-channels-button {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    margin: 6px 2px 0 0;
+    border-radius: 7px;
+    color: var(--color-text-muted);
+    transition:
+        background-color 150ms,
+        color 150ms;
+
+    &:hover {
+        background: var(--color-background-hover-glass);
+        color: var(--color-text-default);
+    }
+}
+
+.browse-channels-button-icon {
+    width: 15px;
+    height: 15px;
+}
+
+/* The link takes the look of the sidebar's other "more" rows. */
+.left-sidebar-row.browse-channels-link {
+    margin-top: 4px;
+}

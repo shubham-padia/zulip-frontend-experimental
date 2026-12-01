@@ -6,7 +6,7 @@ import {LeftSidebar} from "../../src/left_sidebar/left_sidebar.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {add_unread, count_unread_topics, remove_unread} from "../../src/state/unread.ts";
-import {make_app_state, make_channel} from "../fixtures/app_state.ts";
+import {make_app_state, make_channel, make_channel_info} from "../fixtures/app_state.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
 let dispose: (() => void) | undefined;
@@ -608,4 +608,44 @@ it("follows narrow and channel changes", () => {
     expect(container.querySelector(".topic-row")?.getAttribute("href")).toBe(
         "#narrow/channel/9-Agincourt/topic/lunch",
     );
+});
+
+it("leads to the Channels overlay", () => {
+    const state = make_state();
+    state.channel_folders = {1: {id: 1, name: "Engineering", order: 1, is_archived: false}};
+    state.channels[11]!.folder_id = 1;
+    const {container, set_state} = render_sidebar({kind: "combined_feed"}, state);
+    const button_headings = (): (string | undefined)[] =>
+        [...container.querySelectorAll(".browse-channels-button")].map(
+            (button) => button.closest("h2")?.querySelector(".left-sidebar-title")?.textContent,
+        );
+    // Beside the last channels heading only.
+    expect(button_headings()).toEqual(["Other"]);
+    const button = container.querySelector(".browse-channels-button");
+    expect(button?.getAttribute("href")).toBe("#channels/all");
+    expect(button?.getAttribute("aria-label")).toBe("Browse channels");
+    expect(container.querySelector(".browse-channels-link")).toBeNull();
+
+    set_state((draft) => {
+        draft.unsubscribed_channels[20] = make_channel_info({stream_id: 20});
+    });
+    const link = container.querySelector(".browse-channels-link");
+    expect(link?.textContent).toBe("Browse 1 more channel");
+    expect(link?.getAttribute("href")).toBe("#channels/available");
+    set_state((draft) => {
+        draft.unsubscribed_channels[21] = make_channel_info({stream_id: 21});
+        // A private channel the user may not join is not counted.
+        draft.unsubscribed_channels[22] = make_channel_info({stream_id: 22, invite_only: true});
+    });
+    expect(container.querySelector(".browse-channels-link")?.textContent).toBe(
+        "Browse 2 more channels",
+    );
+
+    // Without other channels, it is beside the last folder.
+    set_state((draft) => {
+        for (const channel_id of [9, 10, 12]) {
+            Reflect.deleteProperty(draft.channels, channel_id);
+        }
+    });
+    expect(button_headings()).toEqual(["Engineering"]);
 });
