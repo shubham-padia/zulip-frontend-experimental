@@ -1,0 +1,247 @@
+/* The dropdown with a filter, in the look of the redesign's settings
+   dropdown widget (web/styles/settings.css, "Settings dropdowns" and
+   "The open dropdown list"): the button looks like .settings-select,
+   and the list is a rounded card with a soft shadow, whose rows
+   hover like left sidebar rows. The keyboard's row has a brand
+   hairline, and the current value a brand tint and check mark. */
+
+:root {
+    --color-background-settings-dropdown-popover: light-dark(
+        hsl(0deg 0% 100%),
+        hsl(240deg 5% 16%)
+    );
+    --color-border-settings-dropdown-popover: light-dark(
+        hsl(240deg 10% 20% / 12%),
+        hsl(0deg 0% 100% / 10%)
+    );
+    --color-shadow-settings-dropdown-popover: light-dark(
+        hsl(240deg 20% 15% / 14%),
+        hsl(0deg 0% 0% / 50%)
+    );
+    --color-background-settings-dropdown-search: light-dark(
+        hsl(0deg 0% 100%),
+        hsl(240deg 6% 7%)
+    );
+    --color-background-settings-dropdown-hover: light-dark(
+        hsl(240deg 100% 50% / 7%),
+        hsl(240deg 100% 75% / 20%)
+    );
+    --color-background-settings-dropdown-selected: light-dark(
+        hsl(254deg 99% 68% / 10%),
+        hsl(246deg 96% 79% / 14%)
+    );
+    --color-outline-settings-dropdown-keyboard: light-dark(
+        hsl(254deg 99% 68% / 45%),
+        hsl(246deg 96% 79% / 45%)
+    );
+    --color-text-settings-dropdown-selected: light-dark(
+        hsl(264deg 95% 34%),
+        hsl(244deg 96% 82%)
+    );
+}
+
+.settings-dropdown {
+    width: var(--settings-field-width);
+    max-width: 100%;
+}
+
+.settings-dropdown-button {
+    position: relative;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    width: 100%;
+    height: 34px;
+    padding: 0 36px 0 11px;
+    border: 1px solid var(--color-border-settings-field);
+    border-radius: 6px;
+    background-color: var(--color-background-settings-field);
+    color: var(--color-text-settings);
+    font: inherit;
+    font-size: 15px;
+    text-align: start;
+    box-shadow: 0 1px 2px 0 var(--color-shadow-settings-field);
+    cursor: pointer;
+}
+
+.settings-dropdown-button:hover {
+    border-color: var(--color-border-settings-field-hover);
+}
+
+.settings-dropdown-button:focus-visible,
+.settings-dropdown-button[aria-expanded="true"] {
+    border-color: var(--color-border-settings-field-focus);
+    outline: 0;
+    box-shadow: 0 0 0 3px var(--color-outline-settings-field-focus);
+}
+
+.settings-dropdown-button:disabled {
+    border-color: var(--color-border-settings-field);
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.settings-dropdown-chevron {
+    position: absolute;
+    top: 50%;
+    /* 9px from the right edge, as the redesign's 0.6em at 15px. */
+    right: 9px;
+    width: 16px;
+    height: 16px;
+    color: var(--color-icon-settings-select-chevron);
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.settings-dropdown-label {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    min-width: 0;
+}
+
+.settings-dropdown-button .settings-dropdown-name {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.settings-dropdown-italic {
+    font-style: italic;
+}
+
+.settings-dropdown-channel-icon {
+    display: flex;
+    flex: none;
+}
+
+.settings-dropdown-icon {
+    flex: none;
+    width: 15px;
+    height: 15px;
+}
+
+/* In the browser's top layer, placed next to the button by script. */
+.settings-dropdown-popover {
+    position: fixed;
+    inset: auto;
+    box-sizing: border-box;
+    width: max-content;
+    min-width: 180px;
+    max-width: min(350px, 100vw - 16px);
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--color-border-settings-dropdown-popover);
+    border-radius: 8px;
+    background-color: var(--color-background-settings-dropdown-popover);
+    color: var(--color-text-settings);
+    font-size: 15px;
+    box-shadow:
+        0 8px 24px -4px var(--color-shadow-settings-dropdown-popover),
+        0 2px 6px -1px var(--color-shadow-settings-dropdown-popover);
+}
+
+.settings-dropdown-search {
+    display: block;
+    box-sizing: border-box;
+    width: calc(100% - 8px);
+    height: 32px;
+    margin: 4px;
+    padding: 0 9px;
+    border: 1px solid var(--color-border-settings-field-focus);
+    border-radius: 6px;
+    background-color: var(--color-background-settings-dropdown-search);
+    color: var(--color-text-settings);
+    font: inherit;
+    font-size: 15px;
+    box-shadow: 0 0 0 3px var(--color-outline-settings-field-focus);
+}
+
+.settings-dropdown-search:focus {
+    outline: 0;
+}
+
+.settings-dropdown-viewport {
+    box-sizing: border-box;
+    max-height: calc(var(--settings-dropdown-list-height, 210px) + 8px);
+    padding: 4px 0;
+    overflow-y: auto;
+}
+
+.settings-dropdown-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.settings-dropdown-list:focus {
+    outline: 0;
+}
+
+.settings-dropdown-option {
+    position: relative;
+    display: flex;
+    align-items: center;
+    margin: 0 4px;
+    padding: 7px 9px;
+    border-radius: 6px;
+    line-height: 19px;
+    cursor: pointer;
+}
+
+.settings-dropdown-option:hover {
+    background-color: var(--color-background-settings-dropdown-hover);
+}
+
+.settings-dropdown-option[aria-selected="true"] {
+    /* Room for the check mark. */
+    padding-right: 28px;
+    background-color: var(--color-background-settings-dropdown-selected);
+}
+
+.settings-dropdown-option-active,
+.settings-dropdown-option-active:hover {
+    background-color: var(--color-background-settings-dropdown-hover);
+    box-shadow: inset 0 0 0 1px var(--color-outline-settings-dropdown-keyboard);
+}
+
+.settings-dropdown-option-active[aria-selected="true"] {
+    background-color: var(--color-background-settings-dropdown-selected);
+}
+
+.settings-dropdown-option-content {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.settings-dropdown-option[aria-selected="true"]
+    .settings-dropdown-disable-option
+    .settings-dropdown-name {
+    color: var(--color-text-settings-dropdown-selected);
+    font-weight: 500;
+}
+
+.settings-dropdown-description {
+    color: var(--color-text-settings-muted);
+    font-size: 13px;
+    line-height: 17px;
+}
+
+.settings-dropdown-check {
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    width: 15px;
+    height: 15px;
+    color: var(--color-text-settings-dropdown-selected);
+    transform: translateY(-50%);
+}
+
+.settings-dropdown-empty {
+    margin: 0;
+    padding: 5px 13px;
+    color: var(--color-text-settings-muted);
+    line-height: 20px;
+}
