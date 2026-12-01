@@ -34,6 +34,14 @@ function remove_diacritics(text: string): string {
     return text.normalize("NFKD").replaceAll(/\p{M}/gu, "");
 }
 
+// As people.dm_matches_search_string: whether a direct message
+// conversation with these users matches search text, such as the
+// left sidebar's filter.
+export function dm_matches_search_string(users: readonly User[], search_text: string): boolean {
+    const matcher = build_person_matcher(search_text.trim().toLowerCase());
+    return users.some((user) => matcher(user));
+}
+
 // As people.build_termlet_matcher: a lower-case word matches a user
 // whose name has a word starting with it. Diacritics in names are
 // ignored unless the word has some.
