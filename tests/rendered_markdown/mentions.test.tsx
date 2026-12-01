@@ -39,3 +39,18 @@ it("shows system groups by their display names", () => {
     expect(app.container.textContent).toBe("@Everyone except guests");
     app.dispose();
 });
+
+it("marks mentions of guests while the organization asks to", () => {
+    const state = make_app_state();
+    state.users[8]!.is_guest = true;
+    const app = render_content(
+        '<p><span class="user-mention" data-user-id="8">@King Hamlet</span> <span class="user-mention silent" data-user-id="8">King Hamlet</span></p>',
+        {state},
+    );
+    expect(app.container.textContent).toBe("@King Hamlet (guest) King Hamlet (guest)");
+    app.update((draft) => {
+        draft.realm.realm_enable_guest_user_indicator = false;
+    });
+    expect(app.container.textContent).toBe("@King Hamlet King Hamlet");
+    app.dispose();
+});

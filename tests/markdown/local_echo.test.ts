@@ -277,6 +277,7 @@ describe("a local echo's content", () => {
             is_stream_wildcard_mentioned: false,
             is_topic_wildcard_mentioned: false,
             user_full_name: () => "Prince Hamlet",
+            show_guest_indicator: () => false,
             user_group: () => undefined,
             channel_name: () => undefined,
             channel_color: () => undefined,

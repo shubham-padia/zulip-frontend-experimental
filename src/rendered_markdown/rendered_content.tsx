@@ -32,6 +32,14 @@ export function content_user_group(
     );
 }
 
+// Whether a mention of the user in content says "(guest)".
+export function content_show_guest_indicator(
+    user_id: number,
+    state: Pick<AppState, "users" | "realm">,
+): boolean {
+    return state.realm.realm_enable_guest_user_indicator && state.users[user_id]?.is_guest === true;
+}
+
 // A message's server-rendered content. This is the one place the
 // client inserts HTML it did not build itself. `content` replaces the
 // message's own HTML, such as the status of a /me message.
@@ -148,6 +156,7 @@ export function RenderedContent(props: {
             is_stream_wildcard_mentioned: props.message.is_stream_wildcard_mentioned,
             is_topic_wildcard_mentioned: props.message.is_topic_wildcard_mentioned,
             user_full_name: (user_id) => state.users[user_id]?.full_name,
+            show_guest_indicator: (user_id) => content_show_guest_indicator(user_id, state),
             user_group: (group_id) => content_user_group(group_id, state),
             channel_name: (channel_id) => state.channels[channel_id]?.name,
             channel_color: (channel_id) => vivid_channel_color(state.channels[channel_id]?.color),
