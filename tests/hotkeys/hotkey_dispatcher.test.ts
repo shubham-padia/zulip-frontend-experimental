@@ -108,6 +108,21 @@ describe("create_hotkey_dispatcher", () => {
         expect(run).toHaveBeenCalledTimes(2);
     });
 
+    it("gives Ctrl+[ to the handlers of Esc, by its own name", () => {
+        const dispatcher = make_dispatcher();
+        const run = vi.fn(() => true);
+        dispatcher.register({keys: ["Escape"], priority: hotkey_priority.app, run});
+        expect(press("[", {ctrlKey: true, code: "BracketLeft"}).defaultPrevented).toBe(true);
+        expect(run).toHaveBeenCalledWith("Ctrl+[", expect.any(KeyboardEvent));
+        press("Escape");
+        expect(run).toHaveBeenLastCalledWith("Escape", expect.any(KeyboardEvent));
+        // Ctrl+[ is no other key's name.
+        const bracket = vi.fn(() => true);
+        dispatcher.register({keys: ["["], priority: hotkey_priority.overlay, run: bracket});
+        press("[", {ctrlKey: true, code: "BracketLeft"});
+        expect(bracket).not.toHaveBeenCalled();
+    });
+
     it("keeps letters for text fields, unless the handler wants them", () => {
         const dispatcher = make_dispatcher();
         const input = document.createElement("input");

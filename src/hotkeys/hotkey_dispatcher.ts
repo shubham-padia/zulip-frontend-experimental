@@ -10,7 +10,8 @@ import {has_mac_keyboard} from "../compose/compose_textarea.ts";
 import {hotkey_name} from "./hotkey_name.ts";
 
 export type HotkeyHandler = {
-    // Names as hotkey_name gives them, such as "R" or "Shift+R".
+    // Names as hotkey_name gives them, such as "R" or "Shift+R". A
+    // handler of "Escape" also gets "Ctrl+[", which is Esc in Zulip.
     keys: readonly string[];
     // Handlers with a higher priority get a key first; see
     // hotkey_priority.
@@ -57,6 +58,12 @@ export function is_typing_target(target: EventTarget | null): boolean {
                 !["button", "checkbox", "radio", "reset", "submit"].includes(target.type)) ||
             target instanceof HTMLSelectElement)
     );
+}
+
+// Whether a handler's keys include the key, as Zulip's
+// KEYDOWN_MAPPINGS, where Ctrl+[ is another name for Esc.
+function handles_key(handler: HotkeyHandler, key: string): boolean {
+    return handler.keys.includes(key) || (key === "Ctrl+[" && handler.keys.includes("Escape"));
 }
 
 // Menus, dialogs and lists handle their own keys, such as the arrow
@@ -107,7 +114,7 @@ export function create_hotkey_dispatcher(options: {is_mac: () => boolean}): Hotk
         // A copy, since a handler can register or remove handlers.
         const current_handlers = [...handlers];
         for (const handler of current_handlers) {
-            if (!handler.keys.includes(key)) {
+            if (!handles_key(handler, key)) {
                 continue;
             }
             if (handler.overlay === undefined) {

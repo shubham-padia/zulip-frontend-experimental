@@ -183,6 +183,9 @@ describe("AppHotkeys", () => {
         render({kind: "channel", channel_id: 9}, state);
         expect(press("Escape").defaultPrevented).toBe(false);
         expect(window.location.hash).toBe("");
+        // Ctrl+[ goes home even then, as in Zulip.
+        expect(press("[", {ctrlKey: true, code: "BracketLeft"}).defaultPrevented).toBe(true);
+        expect(window.location.hash).toBe("#feed");
     });
 
     it("opens the keyboard shortcuts with ?", () => {
