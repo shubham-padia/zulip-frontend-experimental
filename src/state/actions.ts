@@ -4,6 +4,7 @@
 
 import {
     create_channel,
+    delete_topic,
     get_channel_subscribers,
     subscribe_to_channel,
     unsubscribe_from_channel,
@@ -35,6 +36,7 @@ import {update_muted_user} from "../api/users.ts";
 import {get_loaded_server_emoji_data} from "../emoji/use_emoji_data.ts";
 import {plain_text_local_echo, render_local_echo} from "../markdown/local_echo.ts";
 import type {Narrow} from "../narrow_url.ts";
+import {toggled_resolved_name} from "../resolved_topic.ts";
 
 import {set_channel_subscribers} from "./channel_subscribers.ts";
 import {apply_events} from "./events.ts";
@@ -66,6 +68,9 @@ const preload_batch_size = 1000;
 // fetch none.
 const first_narrow_wait_ms = 3000;
 
+// How often to repeat a request to delete a topic that timed out
+// before it was done, as the web app's message_delete.delete_topic.
+const delete_topic_max_attempts = 10;
 // The most message ids per POST /messages/flags request, as in the
 // web app's message_flags.ts.
 const read_batch_size = 1000;
@@ -138,6 +143,32 @@ export function create_actions(context: ActionContext): DataActions {
     >();
     // Object URLs of uploaded files, by path, kept for the session.
     const upload_urls = new Map<string, Promise<string>>();
+
+    // As the web app's unread_ops.bulk_update_read_flags_for_narrow:
+    // in batches from the oldest message, which the server's
+    // update_message_flags events then show.
+    async function update_read_flag_for_narrow(
+        terms: ReturnType<typeof narrow_terms>,
+        op: "add" | "remove",
+    ): Promise<void> {
+        let anchor: "oldest" | number = "oldest";
+        for (;;) {
+            const response = await update_message_flags_for_narrow({
+                account,
+                narrow: terms,
+                anchor,
+                include_anchor: false,
+                num_after: narrow_read_batch_size,
+                op,
+                flag: "read",
+                signal,
+            });
+            if (response.found_newest || response.last_processed_id === null) {
+                return;
+            }
+            anchor = response.last_processed_id;
+        }
+    }
     const object_urls: string[] = [];
     signal.addEventListener(
         "abort",
@@ -917,31 +948,23 @@ export function create_actions(context: ActionContext): DataActions {
             await read_sending;
         },
 
-        // As the web app's unread_ops.bulk_update_read_flags_for_narrow,
-        // in batches from the oldest message; the is:unread term lets
-        // the server use its index of unread messages.
+        // The is:unread term lets the server use its index of unread
+        // messages.
         async mark_narrow_as_read(narrow) {
-            const terms = [
-                {operator: "is", operand: "unread"},
-                ...narrow_terms(narrow, state.current_user_id),
-            ];
-            let anchor: "oldest" | number = "oldest";
-            for (;;) {
-                const response = await update_message_flags_for_narrow({
-                    account,
-                    narrow: terms,
-                    anchor,
-                    include_anchor: false,
-                    num_after: narrow_read_batch_size,
-                    op: "add",
-                    flag: "read",
-                    signal,
-                });
-                if (response.found_newest || response.last_processed_id === null) {
-                    return;
-                }
-                anchor = response.last_processed_id;
-            }
+            await update_read_flag_for_narrow(
+                [
+                    {operator: "is", operand: "unread"},
+                    ...narrow_terms(narrow, state.current_user_id),
+                ],
+                "add",
+            );
+        },
+
+        async mark_narrow_as_unread(narrow) {
+            await update_read_flag_for_narrow(
+                narrow_terms(narrow, state.current_user_id),
+                "remove",
+            );
         },
 
         async set_topic_visibility_policy(channel_id, topic, policy) {
@@ -1116,6 +1139,42 @@ export function create_actions(context: ActionContext): DataActions {
 
         async delete_message(message_id) {
             await delete_message(account, message_id, signal);
+        },
+
+        async get_topic_message_id(channel_id, topic) {
+            const response = await get_messages({
+                account,
+                narrow: narrow_terms({kind: "topic", channel_id, topic}, state.current_user_id),
+                anchor: "newest",
+                num_before: 1,
+                num_after: 0,
+                include_anchor: true,
+                signal,
+            });
+            return response.messages[0]?.id;
+        },
+
+        // As the web app's message_edit.toggle_resolve_topic: the
+        // notice goes to the topic under its new name only.
+        async toggle_topic_resolved(message_id, topic) {
+            await update_message({
+                account,
+                message_id,
+                topic: toggled_resolved_name(topic),
+                propagate_mode: "change_all",
+                send_notification_to_old_thread: false,
+                send_notification_to_new_thread: true,
+                signal,
+            });
+        },
+
+        async delete_topic(channel_id, topic) {
+            for (let attempt = 1; ; attempt += 1) {
+                const response = await delete_topic(account, channel_id, topic, signal);
+                if (response.complete || attempt >= delete_topic_max_attempts) {
+                    return;
+                }
+            }
         },
 
         // As Zulip's do_mark_unread_by_narrow: the server marks the

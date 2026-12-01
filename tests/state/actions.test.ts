@@ -1357,6 +1357,38 @@ describe("mark_narrow_as_read", () => {
     });
 });
 
+describe("mark_narrow_as_unread", () => {
+    it("marks all of a topic's messages as unread in batches from the oldest", async () => {
+        const batch = (last_processed_id: number, found_newest: boolean): [number, unknown] =>
+            success({
+                processed_count: 1000,
+                updated_count: 1000,
+                first_processed_id: 1,
+                last_processed_id,
+                found_oldest: true,
+                found_newest,
+            });
+        const fetch_mock = stub_fetch_sequence([batch(1500, false), batch(2400, true)]);
+        const {actions} = setup();
+        await actions.mark_narrow_as_unread({kind: "topic", channel_id: 9, topic: "lunch"});
+        const requests = requests_of(fetch_mock);
+        expect(requests[0]?.params).toEqual({
+            narrow: JSON.stringify([
+                {operator: "channel", operand: 9},
+                {operator: "topic", operand: "lunch"},
+            ]),
+            anchor: "oldest",
+            include_anchor: "false",
+            num_before: "0",
+            num_after: "1000",
+            op: "remove",
+            flag: "read",
+        });
+        expect(requests[1]?.params["anchor"]).toBe("1500");
+        expect(requests).toHaveLength(2);
+    });
+});
+
 describe("set_topic_visibility_policy", () => {
     it("sends the API's number for each policy", async () => {
         const fetch_mock = stub_fetch_sequence([success(), success(), success(), success()]);
@@ -1564,6 +1596,64 @@ describe("message edits, moves and deletes", () => {
         const empty_fetch = stub_fetch_sequence([batch(null, false)]);
         await actions.mark_as_unread_from({kind: "channel", channel_id: 9}, 30);
         expect(empty_fetch).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("topic actions", () => {
+    it("finds the newest message of a topic on the server", async () => {
+        const fetch_mock = stub_fetch_sequence([messages_reply([31]), messages_reply([])]);
+        const {actions} = setup();
+        expect(await actions.get_topic_message_id(9, "lunch")).toBe(31);
+        expect(requests_of(fetch_mock)[0]).toMatchObject({
+            method: "GET",
+            path: "/messages",
+            params: {
+                narrow: JSON.stringify([
+                    {operator: "channel", operand: 9},
+                    {operator: "topic", operand: "lunch"},
+                ]),
+                anchor: "newest",
+                include_anchor: "true",
+                num_before: "1",
+                num_after: "0",
+            },
+        });
+        expect(await actions.get_topic_message_id(9, "empty")).toBeUndefined();
+    });
+
+    it("resolves and unresolves a topic, with a notice to the new topic only", async () => {
+        const fetch_mock = stub_fetch_sequence([success(), success()]);
+        const {actions} = setup();
+        await actions.toggle_topic_resolved(30, "lunch");
+        await actions.toggle_topic_resolved(30, "✔ ✔ lunch");
+        const notifications = {
+            propagate_mode: "change_all",
+            send_notification_to_old_thread: "false",
+            send_notification_to_new_thread: "true",
+        };
+        expect(requests_of(fetch_mock)).toEqual([
+            {method: "PATCH", path: "/messages/30", params: {topic: "✔ lunch", ...notifications}},
+            {method: "PATCH", path: "/messages/30", params: {topic: "lunch", ...notifications}},
+        ]);
+    });
+
+    it("repeats deleting a topic until the server is done, at most ten times", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            success({complete: false}),
+            success({complete: true}),
+        ]);
+        const {actions} = setup();
+        await actions.delete_topic(9, "lunch");
+        expect(requests_of(fetch_mock)).toEqual([
+            {method: "POST", path: "/streams/9/delete_topic", params: {topic_name: "lunch"}},
+            {method: "POST", path: "/streams/9/delete_topic", params: {topic_name: "lunch"}},
+        ]);
+
+        const endless = stub_fetch_sequence(
+            Array.from({length: 12}, () => success({complete: false})),
+        );
+        await actions.delete_topic(9, "lunch");
+        expect(endless).toHaveBeenCalledTimes(10);
     });
 });
 
