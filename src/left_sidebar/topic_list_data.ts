@@ -1,7 +1,7 @@
 // Which topics the left sidebar shows under the current channel,
 // adapted from zulip/zulip's web/src/topic_list_data.ts (Apache-2.0).
 
-import type {TopicSummary} from "../state/types.ts";
+import type {TopicSummary, VisibilityPolicy} from "../state/types.ts";
 
 import {name_matches_search_term} from "./channel_sort.ts";
 
@@ -11,19 +11,44 @@ const MAX_TOPICS = 6;
 // this many topics.
 const MAX_TOPICS_WITH_UNREAD = 10;
 
+// Zulip marks a resolved topic by prefixing its name with this.
+export const RESOLVED_TOPIC_PREFIX = "✔ ";
+
+// The filters that the zoomed-in topic list's filter offers, by
+// their search syntax, as Zulip's topic_filter_pill.ts.
+export const topic_state_filters = [
+    "-is:resolved",
+    "is:resolved",
+    "is:followed",
+    "-is:followed",
+] as const;
+export type TopicStateFilter = (typeof topic_state_filters)[number];
+
 export type TopicListItem = {
     topic: string;
     unread_count: number;
     is_active: boolean;
+    // The user's own policy for the topic. In a muted channel, a
+    // topic is shown as muted unless it is unmuted or followed.
+    is_muted: boolean;
+    is_followed: boolean;
+    is_unmuted_or_followed: boolean;
+    contains_unread_mention: boolean;
 };
 
 export type TopicList = {
     items: TopicListItem[];
     // Whether some topics are left out until all are shown.
     has_more: boolean;
-    // The unread messages of the topics left out, not counting muted
-    // topics.
+    // The unread messages of the topics left out. In a muted channel
+    // whose left-out unread messages are all in muted topics, these
+    // are counted, and more_unread_count_muted says so; otherwise
+    // muted topics are not counted.
     more_unread_count: number;
+    more_unread_count_muted: boolean;
+    // Whether a topic left out has an unread message that mentions
+    // the user. Mentions count even in muted topics.
+    more_has_unread_mention: boolean;
 };
 
 export type TopicListOptions = {
@@ -31,14 +56,23 @@ export type TopicListOptions = {
     // no messages yet.
     active_topic: string | undefined;
     unread_count: (topic: string) => number;
-    is_muted: (topic: string) => boolean;
-    // Shows every topic, as Zulip's "Show all topics" does.
-    show_all: boolean;
-    // The left sidebar's filter, which shows only matching topics.
+    visibility_policy: (topic: string) => VisibilityPolicy | undefined;
+    channel_is_muted: boolean;
+    // In lower case.
+    topics_with_unread_mentions: ReadonlySet<string>;
+    // Shows every topic, muted ones too, as Zulip's zoomed-in topic
+    // list.
+    zoomed: boolean;
+    // A filter, which shows only matching topics.
     search_term: string;
+    topic_state_filter?: TopicStateFilter | undefined;
     // How the empty topic is named, for matching it.
     empty_topic_display_name: string;
 };
+
+export function is_resolved_topic(topic: string): boolean {
+    return topic.startsWith(RESOLVED_TOPIC_PREFIX);
+}
 
 // Whether a topic's name, or the empty topic's display name, matches
 // the left sidebar's filter.
@@ -50,9 +84,26 @@ export function topic_matches_search_term(
     return name_matches_search_term(topic === "" ? empty_topic_display_name : topic, search_term);
 }
 
-// Takes the channel's topics newest first. Unless all topics are
-// shown, muted topics are left out, as are older read topics.
-export function get_topic_list(topics: TopicSummary[], options: TopicListOptions): TopicList {
+function matches_topic_state_filter(
+    topic: string,
+    filter: TopicStateFilter,
+    policy: VisibilityPolicy | undefined,
+): boolean {
+    switch (filter) {
+        case "is:resolved":
+            return is_resolved_topic(topic);
+        case "-is:resolved":
+            return !is_resolved_topic(topic);
+        case "is:followed":
+            return policy === "followed";
+    }
+    return policy !== "followed";
+}
+
+// The topic names to choose from, newest first, as Zulip's
+// get_filtered_topic_names: a current topic with no messages comes
+// first, and filters leave out topics that do not match.
+function get_filtered_topic_names(topics: TopicSummary[], options: TopicListOptions): string[] {
     const active_key = options.active_topic?.toLowerCase();
     let topic_names = topics.map((summary) => summary.topic);
     if (
@@ -62,37 +113,84 @@ export function get_topic_list(topics: TopicSummary[], options: TopicListOptions
         topic_names.unshift(options.active_topic);
     }
     if (options.search_term !== "") {
-        topic_names = topic_names.filter(
-            (topic) =>
-                topic.toLowerCase() === active_key ||
-                topic_matches_search_term(
-                    topic,
-                    options.search_term,
-                    options.empty_topic_display_name,
-                ),
+        topic_names = topic_names.filter((topic) =>
+            topic_matches_search_term(topic, options.search_term, options.empty_topic_display_name),
         );
     }
-    const show_all = options.show_all || options.search_term !== "";
+    const state_filter = options.topic_state_filter;
+    if (state_filter !== undefined) {
+        topic_names = topic_names.filter((topic) =>
+            matches_topic_state_filter(topic, state_filter, options.visibility_policy(topic)),
+        );
+    }
+    return topic_names;
+}
+
+// Takes the channel's topics newest first. Unless zoomed in, muted
+// topics are left out, as are older read topics; in a muted channel,
+// the unmuted and followed topics come first.
+export function get_topic_list(topics: TopicSummary[], options: TopicListOptions): TopicList {
+    const active_key = options.active_topic?.toLowerCase();
+    let topic_names = get_filtered_topic_names(topics, options);
+    const is_unmuted_or_followed = (topic: string): boolean => {
+        const policy = options.visibility_policy(topic);
+        return policy === "unmuted" || policy === "followed";
+    };
+    if (!options.zoomed && options.channel_is_muted) {
+        topic_names = [
+            ...topic_names.filter((topic) => is_unmuted_or_followed(topic)),
+            ...topic_names.filter((topic) => !is_unmuted_or_followed(topic)),
+        ];
+    }
 
     const items: TopicListItem[] = [];
-    let more_unread_count = 0;
+    let more_unmuted_unreads = 0;
+    let more_muted_unreads = 0;
+    let more_has_unread_mention = false;
     for (const topic of topic_names) {
-        const count = options.unread_count(topic);
+        const unread_count = options.unread_count(topic);
         const is_active = topic.toLowerCase() === active_key;
-        // Whether a topic is muted is looked up only where it matters,
-        // since a channel may have thousands of topics.
-        if (show_all || is_active) {
-            items.push({topic, unread_count: count, is_active});
-        } else if (
+        const contains_unread_mention = options.topics_with_unread_mentions.has(
+            topic.toLowerCase(),
+        );
+        // A channel may have thousands of topics, so a read topic
+        // left out is not looked at further.
+        const fits =
+            options.zoomed ||
+            is_active ||
             items.length < MAX_TOPICS ||
-            (count > 0 && items.length < MAX_TOPICS_WITH_UNREAD)
-        ) {
-            if (!options.is_muted(topic)) {
-                items.push({topic, unread_count: count, is_active});
-            }
-        } else if (count > 0 && !options.is_muted(topic)) {
-            more_unread_count += count;
+            (unread_count > 0 && items.length < MAX_TOPICS_WITH_UNREAD);
+        if (!fits && unread_count === 0) {
+            continue;
         }
+        const policy = options.visibility_policy(topic);
+        const is_muted = policy === "muted";
+        if (options.zoomed || is_active || (fits && !is_muted)) {
+            items.push({
+                topic,
+                unread_count,
+                is_active,
+                is_muted,
+                is_followed: policy === "followed",
+                is_unmuted_or_followed: policy === "unmuted" || policy === "followed",
+                contains_unread_mention,
+            });
+            continue;
+        }
+        if (is_muted) {
+            more_muted_unreads += unread_count;
+        } else {
+            more_unmuted_unreads += unread_count;
+        }
+        more_has_unread_mention ||= contains_unread_mention;
     }
-    return {items, has_more: items.length < topic_names.length, more_unread_count};
+    const more_unread_count_muted =
+        options.channel_is_muted && more_unmuted_unreads === 0 && more_muted_unreads > 0;
+    return {
+        items,
+        has_more: items.length < topic_names.length,
+        more_unread_count: more_unread_count_muted ? more_muted_unreads : more_unmuted_unreads,
+        more_unread_count_muted,
+        more_has_unread_mention,
+    };
 }

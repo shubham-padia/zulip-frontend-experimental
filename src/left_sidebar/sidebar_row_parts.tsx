@@ -5,8 +5,7 @@ import {Show, createEffect} from "solid-js";
 
 import {use_app} from "../state/app_context.ts";
 
-// Zulip marks a resolved topic by prefixing its name with this.
-const RESOLVED_TOPIC_PREFIX = "✔ ";
+import {RESOLVED_TOPIC_PREFIX, is_resolved_topic} from "./topic_list_data.ts";
 
 // Plain-number counts; "quiet" ones, such as of starred messages and
 // drafts, are not unread messages, and read in the muted color.
@@ -49,7 +48,7 @@ export function UnreadCount(props: {count: number; quiet?: boolean}): JSX.Elemen
 
 export function TopicName(props: {topic: string}): JSX.Element {
     const {state} = use_app();
-    const is_resolved = (): boolean => props.topic.startsWith(RESOLVED_TOPIC_PREFIX);
+    const is_resolved = (): boolean => is_resolved_topic(props.topic);
     const bare_name = (): string =>
         is_resolved() ? props.topic.slice(RESOLVED_TOPIC_PREFIX.length) : props.topic;
     return (
