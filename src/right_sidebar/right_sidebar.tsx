@@ -27,7 +27,7 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {PresenceStatus} from "../state/presence.ts";
 import {presence_status} from "../state/presence.ts";
 import type {UserListStyle} from "../state/types.ts";
-import {get_status_emoji} from "../typeahead/person_typeahead_item.tsx";
+import {get_status_emoji} from "../user_status/status_emoji.ts";
 
 import type {BuddyListData} from "./buddy_data.ts";
 import {can_invite_to_organization, get_buddy_list_data, invite_hash} from "./buddy_data.ts";
