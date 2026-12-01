@@ -13,6 +13,7 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState, Message} from "../state/types.ts";
 
 import type {ComposeController, ComposeStartOptions} from "./compose_state.ts";
+import {get_mention_syntax} from "./compose_typeahead.ts";
 
 // As the web app's fenced_code.get_unused_fence: a fence of
 // backticks longer than any the content starts a line with. The
@@ -45,6 +46,16 @@ export function quote_content(message: Message, raw_content: string, state: AppS
     );
     const fence = get_unused_fence(raw_content);
     return `${said}\n${fence}quote\n${raw_content}\n${fence}`;
+}
+
+// The @ key's mention of a message's sender, as the web app's
+// reply_with_mention: by the name the message was sent with, and
+// with the sender's id when another user has the same name.
+export function sender_mention(message: Message, state: AppState): string {
+    const name = message.sender_full_name;
+    const duplicate =
+        Object.values(state.users).filter((user) => user.full_name === name).length > 1;
+    return get_mention_syntax(name, message.sender_id, false, duplicate);
 }
 
 // How the compose box opens to reply to a message: to its

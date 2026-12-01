@@ -801,6 +801,16 @@ describe("keyboard shortcuts", () => {
         expect(pills(container)).toEqual(["King Hamlet"]);
     });
 
+    it("replies with a mention of the sender with @", () => {
+        const {container, app} = mount({kind: "combined_feed"}, {open: false});
+        expect(press_key(document.body, "@", {shiftKey: true}).defaultPrevented).toBe(false);
+        select_message(app, make_channel_message({id: 5, stream_id: 10, topic: "plays"}));
+        expect(press_key(document.body, "@", {shiftKey: true}).defaultPrevented).toBe(true);
+        expect(topic_input(container).value).toBe("plays");
+        expect(textarea(container).value).toBe("@**King Hamlet** ");
+        expect(document.activeElement).toBe(textarea(container));
+    });
+
     it("marks a message read when replying to it", () => {
         const {calls, app} = mount({kind: "combined_feed"}, {open: false});
         select_message(app, make_channel_message({id: 5}), true);

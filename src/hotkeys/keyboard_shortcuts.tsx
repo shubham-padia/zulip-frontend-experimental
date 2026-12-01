@@ -180,6 +180,7 @@ const sections: ShortcutSection[] = [
                 description: () => $t({defaultMessage: "Reply directly to sender"}),
                 keys: [["Shift", "R"]],
             },
+            {description: () => $t({defaultMessage: "Reply @-mentioning sender"}), keys: [["@"]]},
             {
                 description: () => $t({defaultMessage: "Toggle preview mode"}),
                 keys: [["Alt", "P"]],
