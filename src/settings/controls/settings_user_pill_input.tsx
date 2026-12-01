@@ -84,15 +84,15 @@ export function SettingsUserPillInput(props: {
                 {(user_id) => (
                     <span
                         class={[
-                            "settings-user-pill",
+                            "settings-input-pill",
                             {
-                                "settings-user-pill-deactivated":
+                                "settings-input-pill-deactivated":
                                     state.users[user_id]?.is_active === false,
                             },
                         ]}
                     >
                         <img
-                            class="settings-user-pill-image"
+                            class="settings-input-pill-image"
                             src={
                                 state.users[user_id] === undefined
                                     ? `/avatar/${user_id}`
@@ -100,11 +100,11 @@ export function SettingsUserPillInput(props: {
                             }
                             alt=""
                         />
-                        <span class="settings-user-pill-name">{user_name(user_id)}</span>
+                        <span class="settings-input-pill-name">{user_name(user_id)}</span>
                         <Show when={props.disabled !== true}>
                             <button
                                 type="button"
-                                class="settings-user-pill-remove"
+                                class="settings-input-pill-remove"
                                 aria-label={$t(
                                     {defaultMessage: "Remove {name}"},
                                     {name: user_name(user_id)},
@@ -113,7 +113,7 @@ export function SettingsUserPillInput(props: {
                                     remove(user_id);
                                 }}
                             >
-                                <CloseIcon class="settings-user-pill-remove-icon" />
+                                <CloseIcon class="settings-input-pill-remove-icon" />
                             </button>
                         </Show>
                     </span>
