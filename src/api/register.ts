@@ -206,6 +206,7 @@ export const register_response_schema = z.object({
         // From feature level 105, below the client's minimum.
         send_private_typing_notifications: z.boolean(),
         send_stream_typing_notifications: z.boolean(),
+        emojiset: z.string(),
     }),
     // From "message" with "update_message_flags".
     unread_msgs: unread_msgs_schema,

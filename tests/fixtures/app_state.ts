@@ -121,6 +121,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             fluid_layout_width: false,
             send_private_typing_notifications: true,
             send_stream_typing_notifications: true,
+            emojiset: "google",
         },
         user_topics: {},
         presences: {},

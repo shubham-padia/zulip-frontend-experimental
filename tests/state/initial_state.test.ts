@@ -120,6 +120,7 @@ describe("build_initial_state", () => {
             fluid_layout_width: true,
             send_private_typing_notifications: true,
             send_stream_typing_notifications: false,
+            emojiset: "google",
         });
     });
 

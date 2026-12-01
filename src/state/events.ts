@@ -457,6 +457,13 @@ function apply_realm(draft: AppState, event: EventOf<"realm">): void {
 }
 
 function apply_user_settings(draft: AppState, event: EventOf<"user_settings">): void {
+    if (event.property === "emojiset") {
+        const emojiset = z.string().safeParse(event.value);
+        if (emojiset.success) {
+            draft.user_settings.emojiset = emojiset.data;
+        }
+        return;
+    }
     const value = z.boolean().safeParse(event.value);
     if (!value.success) {
         return;

@@ -237,6 +237,10 @@ export type UserSettings = {
     // Whether others see when the user types to them.
     send_private_typing_notifications: boolean;
     send_stream_typing_notifications: boolean;
+    // How to show emoji, such as "google" or "text". The client shows
+    // Unicode emoji with the system's emoji font, unless "text" asks
+    // for their names, as zulip-flutter does.
+    emojiset: string;
 };
 
 export type Account = {
