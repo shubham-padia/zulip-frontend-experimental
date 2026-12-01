@@ -178,6 +178,40 @@ it("puts the unread count on the user's home view", () => {
     expect(row_text(view_row(container, "Combined feed")).count).toBe("4");
 });
 
+it("hides the home view's unread count if the user hid it, live", () => {
+    const state = make_state();
+    const {container, set_state} = render_sidebar(undefined, state);
+    expect(row_text(view_row(container, "Inbox")).count).toBe("4");
+    set_state((draft) => {
+        draft.user_settings.web_left_sidebar_unreads_count_summary = false;
+    });
+    expect(row_text(view_row(container, "Inbox")).count).toBe("");
+});
+
+it("has a menu on the views that have one in Zulip", () => {
+    const {container, state} = render_sidebar(undefined);
+    const menus = (): (string | null)[] =>
+        [...container.querySelectorAll(":scope .view-item .sidebar-popover-trigger")].map(
+            (button) => button.getAttribute("aria-label"),
+        );
+    expect(menus()).toEqual([
+        "Inbox options",
+        "Recent conversations options",
+        "Combined feed options",
+        "Starred messages options",
+    ]);
+    compose_drafts(state).add({
+        kind: "channel",
+        channel_id: 9,
+        topic: "lunch",
+        content: "Pizza?",
+        updated_at: 1000,
+        is_sending_saving: false,
+    });
+    flush();
+    expect(menus().at(-1)).toBe("Drafts options");
+});
+
 it("hides the starred count unless the user shows it", () => {
     const state = make_state();
     state.starred_message_count = 7;

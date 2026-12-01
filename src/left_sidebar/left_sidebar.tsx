@@ -45,6 +45,7 @@ import {
     SidebarPopoverButton,
     open_sidebar_popover_at_pointer,
 } from "../popovers/sidebar_popover_buttons.tsx";
+import {sidebar_menu_view} from "../popovers/view_popover_data.ts";
 import {use_app} from "../state/app_context.ts";
 import {dm_conversation_key} from "../state/dm_conversations.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
@@ -485,9 +486,13 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
                 quiet: true,
             },
         ];
-        // As Zulip, the home view shows the combined unread count.
+        // As Zulip, the home view shows the combined unread count,
+        // unless the user hid it.
+        const show_home_count = state.user_settings.web_left_sidebar_unreads_count_summary;
         return all
-            .map((view) => (view.id === home_view ? {...view, count: home_count} : view))
+            .map((view) =>
+                view.id === home_view && show_home_count ? {...view, count: home_count} : view,
+            )
             .filter(
                 (view) =>
                     search_term() === "" || name_matches_search_term(view.label, search_term()),
@@ -938,6 +943,15 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
                                                     quiet={view().quiet}
                                                 />
                                             </a>
+                                            <Show
+                                                when={sidebar_menu_view(view().id, drafts.count())}
+                                            >
+                                                {(menu_view) => (
+                                                    <SidebarPopoverButton
+                                                        target={{kind: "view", view: menu_view()}}
+                                                    />
+                                                )}
+                                            </Show>
                                         </li>
                                     )}
                                 </For>

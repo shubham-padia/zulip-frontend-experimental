@@ -13,7 +13,11 @@ export type PopoverRequest = {anchor: PopoverAnchor; placement: PopoverPlacement
     | {kind: "channel"; channel_id: number}
     | {kind: "topic"; channel_id: number; topic: string}
     | {kind: "buddy_list_menu"}
+    | {kind: "view"; view: SidebarMenuView}
 );
+
+// The left sidebar's views that have a menu, as in the web app.
+export type SidebarMenuView = "inbox" | "recent" | "combined_feed" | "starred" | "drafts";
 
 const [open_popover, set_open_popover] = createSignal<PopoverRequest | undefined>(undefined);
 

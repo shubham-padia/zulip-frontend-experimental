@@ -1,6 +1,6 @@
-// What opens a channel's or a topic's popover from the left sidebar:
-// the vertical ellipsis at the end of its row, and a right click on
-// the row, as in Zulip.
+// What opens a channel's, a topic's or a view's popover from the left
+// sidebar: the vertical ellipsis at the end of its row, and a right
+// click on the row, as in Zulip.
 
 import "./sidebar_popover_trigger.css";
 
@@ -9,11 +9,24 @@ import type {JSX} from "@solidjs/web";
 import {$t} from "../i18n.ts";
 import {MoreVerticalIcon} from "../icons.tsx";
 
-import type {PopoverRequest} from "./popover_state.ts";
+import type {PopoverRequest, SidebarMenuView} from "./popover_state.ts";
 import {is_popover_open_from, toggle_popover} from "./popover_state.ts";
+import {view_menu_label} from "./view_popover.tsx";
 
 type SidebarRequest =
-    {kind: "channel"; channel_id: number} | {kind: "topic"; channel_id: number; topic: string};
+    | {kind: "channel"; channel_id: number}
+    | {kind: "topic"; channel_id: number; topic: string}
+    | {kind: "view"; view: SidebarMenuView};
+
+function trigger_label(target: SidebarRequest): string {
+    switch (target.kind) {
+        case "channel":
+            return $t({defaultMessage: "Channel actions"});
+        case "topic":
+            return $t({defaultMessage: "Topic actions"});
+    }
+    return view_menu_label(target.view);
+}
 
 function with_anchor(target: SidebarRequest, anchor: PopoverRequest["anchor"]): PopoverRequest {
     // A menu from the ellipsis opens beside the sidebar; one from a
@@ -31,11 +44,7 @@ export function SidebarPopoverButton(props: {target: SidebarRequest}): JSX.Eleme
             }}
             type="button"
             class="sidebar-popover-trigger"
-            aria-label={
-                props.target.kind === "channel"
-                    ? $t({defaultMessage: "Channel actions"})
-                    : $t({defaultMessage: "Topic actions"})
-            }
+            aria-label={trigger_label(props.target)}
             aria-haspopup="menu"
             aria-expanded={is_popover_open_from(button) ? "true" : "false"}
             onClick={(event) => {

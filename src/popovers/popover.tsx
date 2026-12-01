@@ -216,7 +216,8 @@ export function Popover(props: {
 
 export function PopoverMenuItem(props: {
     icon: JSX.Element;
-    label: string;
+    // Text, or text with markup, such as a name in bold.
+    label: JSX.Element;
     on_click?: () => void;
     // A link, such as to a narrow, instead of a button.
     href?: string;
