@@ -271,6 +271,33 @@ it("waits for the messages around the anchor before selecting", async () => {
     app.dispose();
 });
 
+it("opens a date narrow at the day's first message, selected", async () => {
+    const dated: Narrow = {
+        kind: "filter",
+        terms: [
+            {operator: "channel", operand: 9, negated: false},
+            {operator: "date", operand: "2025-11-30", negated: false},
+        ],
+    };
+    const seconds = new Date(2025, 10, 30).getTime() / 1000;
+    const app = render_with_app(() => <MessageFeed narrow={dated} />, {
+        state: make_feed_state(
+            dated,
+            [
+                make_channel_message({id: 5, timestamp: seconds - 60}),
+                make_channel_message({id: 7, timestamp: seconds + 60}),
+                make_channel_message({id: 9, timestamp: seconds + 120}),
+            ],
+            {fields: {found_newest: false}},
+        ),
+    });
+    await settle();
+    expect(app.actions.calls).toContainEqual(["load_narrow", dated]);
+    await next_frame();
+    expect(selected_ids(app.container)).toEqual([7]);
+    app.dispose();
+});
+
 it("does not load newer messages when it has the newest", async () => {
     const app = render_with_app(() => <MessageFeed narrow={combined_feed} />, {
         state: make_feed_state(combined_feed, [make_channel_message({id: 5})]),

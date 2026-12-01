@@ -497,6 +497,81 @@ describe("load_narrow with an anchor", () => {
     });
 });
 
+describe("load_narrow with a date", () => {
+    const dated: Narrow = {
+        kind: "filter",
+        terms: [
+            {operator: "channel", operand: 9, negated: false},
+            {operator: "date", operand: "2025-11-30", negated: false},
+        ],
+    };
+    const key = narrow_key(dated);
+    const midnight = new Date(2025, 10, 30);
+    const seconds = midnight.getTime() / 1000;
+
+    function timed_reply(timestamps: Record<number, number>): [number, unknown] {
+        return success({
+            messages: Object.entries(timestamps).map(([id, timestamp]) => ({
+                ...server_stream_message({id: Number(id), timestamp}),
+                flags: ["read"],
+            })),
+            found_oldest: false,
+            found_newest: false,
+            found_anchor: false,
+            history_limited: false,
+        });
+    }
+
+    it("fetches the messages around the day's local midnight", async () => {
+        const fetch_mock = stub_fetch_sequence([timed_reply({20: seconds - 60, 25: seconds + 60})]);
+        const {state, actions} = setup();
+        await actions.load_narrow(dated);
+        expect(requests_of(fetch_mock)[0]!.params).toMatchObject({
+            narrow: JSON.stringify([{operator: "channel", operand: 9}]),
+            anchor: "date",
+            anchor_date: midnight.toISOString(),
+            include_anchor: "true",
+            num_before: "50",
+            num_after: "50",
+        });
+        expect(state.narrows[key]?.message_ids).toEqual([20, 25]);
+    });
+
+    it("keeps a loaded narrow that has the day, and replaces one that does not", async () => {
+        const fetch_mock = stub_fetch_sequence([timed_reply({40: seconds + 60})]);
+        const state = make_app_state({
+            messages: {
+                30: make_channel_message({id: 30, timestamp: seconds - 60}),
+                31: make_channel_message({id: 31, timestamp: seconds + 60}),
+            },
+            narrows: {
+                [key]: {
+                    message_ids: [30, 31],
+                    found_oldest: false,
+                    found_newest: false,
+                    loading: false,
+                    failed: false,
+                },
+            },
+        });
+        const {actions} = setup(state);
+        await actions.load_narrow(dated);
+        expect(fetch_mock).not.toHaveBeenCalled();
+        state.messages[30] = make_channel_message({id: 30, timestamp: seconds + 30});
+        await actions.load_narrow(dated);
+        expect(state.narrows[key]?.message_ids).toEqual([40]);
+    });
+
+    it("opens at the newest messages on a server without the date anchor", async () => {
+        const fetch_mock = stub_fetch_sequence([messages_reply([30])]);
+        const state = make_app_state();
+        state.realm.zulip_feature_level = 444;
+        const {actions} = setup(state);
+        await actions.load_narrow(dated);
+        expect(requests_of(fetch_mock)[0]!.params).toMatchObject({anchor: "newest"});
+    });
+});
+
 describe("load_newer", () => {
     const narrow = {kind: "topic", channel_id: 9, topic: "lunch"} as const;
 

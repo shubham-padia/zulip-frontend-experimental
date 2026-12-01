@@ -480,8 +480,9 @@ export type Account = {
 // ApiError where the server answered.
 export type AppActions = {
     // Loads messages for a narrow if they are not loaded or loading
-    // yet, or if loading them failed. With an anchor, loads the
-    // messages around that message, unless they are loaded already.
+    // yet, or if loading them failed. With an anchor, or a "date"
+    // term, loads the messages around that message or day, unless
+    // they are loaded already.
     load_narrow: (narrow: Narrow, anchor_message_id?: number) => Promise<void>;
     // Loads older messages for a narrow.
     load_older: (narrow: Narrow) => Promise<void>;

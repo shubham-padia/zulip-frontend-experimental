@@ -12,6 +12,7 @@ import {MessagePopovers} from "../message_actions/message_popovers.tsx";
 import {MoveMessagesDialog} from "../message_actions/move_messages_dialog.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
+import {loaded_date_anchor_message_id, narrow_anchor_date} from "../state/date_anchor.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import type {Message, SearchMatch} from "../state/types.ts";
 import {same_ids} from "../util.ts";
@@ -265,6 +266,9 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
     // Below an older message, the bottom loads newer ones instead.
     const is_newest_loaded = (): boolean => narrow_messages()?.found_newest === true;
 
+    // A "date" term opens the view at the day's first message.
+    const anchor_date = createMemo(() => narrow_anchor_date(props.narrow, state));
+
     // A link to a message opens the view at it, selected, as in the
     // web app. If the message is not in the view, the next one is
     // selected, or the last.
@@ -272,6 +276,12 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
         const anchor = props.anchor_message_id;
         const ids = message_ids();
         const narrow = narrow_messages();
+        const date = anchor_date();
+        if (anchor === undefined && date !== undefined) {
+            return narrow?.loading === false && ids.length > 0
+                ? (loaded_date_anchor_message_id(props.narrow, date, state) ?? ids.at(-1))
+                : undefined;
+        }
         // Ids from before the narrow loaded around the anchor may not
         // reach it.
         if (
@@ -469,15 +479,16 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
             last: message_ids().at(-1),
             can_load: can_load_older(),
             target: anchor_target(),
+            date: anchor_date(),
         }),
-        ({count, first, last, can_load, target}, previous) => {
+        ({count, first, last, can_load, target, date}, previous) => {
             block_count = count;
             if (count === 0) {
                 scrolled_to_start = false;
                 return;
             }
             if (!scrolled_to_start) {
-                if (props.anchor_message_id === undefined) {
+                if (props.anchor_message_id === undefined && date === undefined) {
                     scrolled_to_start = true;
                     at_bottom = true;
                     scroll_to_bottom(count);
