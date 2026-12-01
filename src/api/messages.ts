@@ -148,3 +148,40 @@ export async function get_channel_topics(
     });
     return response.topics;
 }
+
+const update_flags_for_narrow_response_schema = z.object({
+    processed_count: z.number(),
+    updated_count: z.number(),
+    first_processed_id: z.nullable(z.number()),
+    last_processed_id: z.nullable(z.number()),
+    found_oldest: z.boolean(),
+    found_newest: z.boolean(),
+});
+
+// Marks as read up to num_after messages of a narrow, after the
+// anchor. The caller goes on from last_processed_id until
+// found_newest.
+export async function add_read_flag_for_narrow(options: {
+    account: Account;
+    narrow: NarrowTerm[];
+    anchor: "oldest" | number;
+    num_after: number;
+    signal?: AbortSignal;
+}): Promise<{last_processed_id: number | null; found_newest: boolean}> {
+    return api_request({
+        account: options.account,
+        method: "POST",
+        path: "/messages/flags/narrow",
+        params: {
+            narrow: options.narrow,
+            anchor: options.anchor,
+            include_anchor: false,
+            num_before: 0,
+            num_after: options.num_after,
+            op: "add",
+            flag: "read",
+        },
+        schema: update_flags_for_narrow_response_schema,
+        ...(options.signal !== undefined && {signal: options.signal}),
+    });
+}

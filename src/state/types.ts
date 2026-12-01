@@ -330,6 +330,19 @@ export type AppActions = {
     // Removes a failed message.
     dismiss_failed_message: (message_id: number) => void;
     mark_as_read: (message_ids: number[]) => Promise<void>;
+    // Marks every unread message of a channel, topic or direct
+    // message conversation as read on the server, including those
+    // the client does not know of. The server's events then update
+    // the state.
+    mark_narrow_as_read: (narrow: Narrow) => Promise<void>;
+    // Sets the current user's visibility policy for a topic on the
+    // server; undefined removes it. The server's event then updates
+    // the state.
+    set_topic_visibility_policy: (
+        channel_id: number,
+        topic: string,
+        policy: VisibilityPolicy | undefined,
+    ) => Promise<void>;
     // Fetches a channel's subscribers, unless they are loaded or
     // loading.
     load_channel_subscribers: (channel_id: number) => Promise<void>;

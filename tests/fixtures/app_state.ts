@@ -196,6 +196,8 @@ export function make_fake_actions(): AppActions & {
             calls.push(["load_channel_topics", channel_id]);
         },
         mark_as_read: record("mark_as_read"),
+        mark_narrow_as_read: record("mark_narrow_as_read"),
+        set_topic_visibility_policy: record("set_topic_visibility_policy"),
         load_channel_subscribers: record("load_channel_subscribers"),
         toggle_reaction: record("toggle_reaction"),
         set_enter_sends: record("set_enter_sends"),

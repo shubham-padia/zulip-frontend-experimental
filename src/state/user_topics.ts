@@ -14,6 +14,11 @@ export function convert_visibility_policy(visibility_policy: number): Visibility
     return policy_by_number.get(visibility_policy);
 }
 
+// The API's number for a policy, or 0 for none.
+export function visibility_policy_number(policy: VisibilityPolicy | undefined): number {
+    return policy_by_number.entries().find(([, value]) => value === policy)?.[0] ?? 0;
+}
+
 export function get_visibility_policy(
     state: Pick<AppState, "user_topics">,
     channel_id: number,
