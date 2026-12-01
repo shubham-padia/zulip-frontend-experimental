@@ -178,6 +178,10 @@ export const register_response_schema = z.object({
     realm_mandatory_topics: z.optional(z.boolean()),
     realm_empty_topic_display_name: z.string(),
     server_emoji_data_url: z.string(),
+    realm_default_code_block_language: z.string(),
+    realm_can_mention_many_users_group: group_setting_value_schema,
+    realm_direct_message_permission_group: group_setting_value_schema,
+    realm_direct_message_initiator_group: group_setting_value_schema,
     event_queue_longpoll_timeout_seconds: z.number(),
     // From "realm_user".
     user_id: z.number(),

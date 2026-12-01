@@ -20,6 +20,10 @@ describe("build_initial_state", () => {
             realm_topics_policy: "allow_empty_topic",
             realm_empty_topic_display_name: "general chat",
             server_emoji_data_url: "http://localhost:9991/static/generated/emoji/emoji_api.json",
+            realm_default_code_block_language: "",
+            realm_can_mention_many_users_group: 11,
+            realm_direct_message_permission_group: 15,
+            realm_direct_message_initiator_group: {direct_members: [8], direct_subgroups: [15]},
         });
         expect(state.current_user_id).toBe(11);
         expect(state.messages).toEqual({});

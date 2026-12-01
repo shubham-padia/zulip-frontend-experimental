@@ -122,6 +122,14 @@ export type Realm = {
     // A JSON file with the names of the Unicode emoji the server
     // knows; see emoji_data.ts.
     server_emoji_data_url: string;
+    // The language of a code block that names none, or "" for none.
+    realm_default_code_block_language: string;
+    // Who may use wildcard mentions in large channels and topics.
+    realm_can_mention_many_users_group: GroupSettingValue;
+    // Who may send direct messages, and who may start a direct
+    // message conversation; see dm_permission.ts.
+    realm_direct_message_permission_group: GroupSettingValue;
+    realm_direct_message_initiator_group: GroupSettingValue;
 };
 
 // Who has a permission: the members of one group, or some users
