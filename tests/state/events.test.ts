@@ -173,21 +173,34 @@ describe("message events", () => {
         expect(state.unread_channel_messages).toEqual({41: {stream_id: 9, topic: "lunch"}});
         expect(state.unread_direct_messages).toEqual({42: "8"});
         expect(state.unread_direct_message_counts).toEqual({"8": 1});
-        expect(state.messages[41]?.is_mentioned).toBe(true);
+        expect(state.messages[41]).toMatchObject({is_mentioned: true, is_mentioned_directly: true});
         expect(state.messages[42]).toMatchObject({type: "private", recipient_ids: [8, 11]});
         expect(state.messages[43]).toMatchObject({is_read: true, is_starred: true});
         expect(state.messages[44]).toMatchObject({
             is_mentioned: true,
             is_stream_wildcard_mentioned: true,
             is_topic_wildcard_mentioned: false,
+            is_mentioned_directly: false,
             is_me_message: true,
         });
         expect(state.messages[45]).toMatchObject({
             is_mentioned: true,
             is_stream_wildcard_mentioned: false,
             is_topic_wildcard_mentioned: true,
+            is_mentioned_directly: false,
             is_me_message: false,
         });
+    });
+
+    it("records alert words", () => {
+        const state = make_app_state();
+        apply(
+            state,
+            message_event(server_stream_message({id: 41}), ["has_alert_word"]),
+            message_event(server_stream_message({id: 42})),
+        );
+        expect(state.messages[41]?.has_alert_word).toBe(true);
+        expect(state.messages[42]?.has_alert_word).toBe(false);
     });
 
     it("replaces the local echo of a message sent by this client", () => {
@@ -280,6 +293,20 @@ describe("update_message events", () => {
             is_stream_wildcard_mentioned: true,
             is_topic_wildcard_mentioned: false,
             is_me_message: true,
+        });
+    });
+
+    it("updates direct mentions and alert words from an edit", () => {
+        const state = make_app_state({messages: {5: make_channel_message({id: 5})}});
+        apply(state, {...edit, flags: ["mentioned", "has_alert_word"]});
+        expect(state.messages[5]).toMatchObject({
+            is_mentioned_directly: true,
+            has_alert_word: true,
+        });
+        apply(state, {...edit, flags: ["read"]});
+        expect(state.messages[5]).toMatchObject({
+            is_mentioned_directly: false,
+            has_alert_word: false,
         });
     });
 

@@ -861,6 +861,8 @@ describe("send_message", () => {
             is_mentioned: false,
             is_stream_wildcard_mentioned: false,
             is_topic_wildcard_mentioned: false,
+            is_mentioned_directly: false,
+            has_alert_word: false,
             is_me_message: false,
             is_local_echo: true,
             last_edit_timestamp: undefined,
