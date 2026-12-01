@@ -22,6 +22,7 @@ import {
     MarkAsUnreadIcon,
     MoveIcon,
     QuoteIcon,
+    ReadReceiptsIcon,
     SmilePlusIcon,
     SourceIcon,
     TrashIcon,
@@ -214,6 +215,17 @@ export function menu_items(
             run() {
                 message_actions.close_menu();
                 message_actions.start_edit(id);
+            },
+        });
+    }
+    if (state.realm.realm_enable_read_receipts) {
+        last.push({
+            key: "read_receipts",
+            label: $t({defaultMessage: "View read receipts"}),
+            hotkey: "Shift V",
+            icon: ReadReceiptsIcon,
+            run() {
+                message_actions.toggle_read_receipts(id);
             },
         });
     }

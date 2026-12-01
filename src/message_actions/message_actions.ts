@@ -71,6 +71,13 @@ export type MessageActions = {
     start_move: (message_id: number) => void;
     stop_move: () => void;
 
+    // The message whose read receipts are open, if any.
+    read_receipts: Accessor<number | undefined>;
+    // Opens the message's read receipts, or closes them if they are
+    // open, as Shift+V does in the web app.
+    toggle_read_receipts: (message_id: number) => void;
+    close_read_receipts: () => void;
+
     // A short note for the user, such as a failure.
     notice: Accessor<{id: number; text: string} | undefined>;
     show_notice: (text: string) => void;
@@ -155,6 +162,7 @@ export function create_message_actions(options: {
         {message_id: number; anchor: HTMLElement | undefined} | undefined
     >(undefined);
     const [moving, set_moving] = createSignal<number | undefined>(undefined);
+    const [read_receipts, set_read_receipts] = createSignal<number | undefined>(undefined);
     const [notice, set_notice] = createSignal<{id: number; text: string} | undefined>(undefined);
     const [reading_prevented, set_reading_prevented] = createSignal(false);
     let notice_count = 0;
@@ -260,6 +268,21 @@ export function create_message_actions(options: {
         },
         stop_move() {
             set_moving(undefined);
+        },
+
+        read_receipts,
+        toggle_read_receipts(message_id) {
+            set_menu(undefined);
+            set_reaction_picker(undefined);
+            if (read_receipts() === message_id) {
+                set_read_receipts(undefined);
+                return;
+            }
+            selection.set_selected_id(message_id);
+            set_read_receipts(message_id);
+        },
+        close_read_receipts() {
+            set_read_receipts(undefined);
         },
 
         notice,
