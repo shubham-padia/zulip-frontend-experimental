@@ -226,4 +226,32 @@ describe("BotsSection", () => {
         expect(decodeURIComponent(link.href)).toContain("key=SECRET");
         click.mockRestore();
     });
+    it("generates an integration URL for an incoming webhook bot", async () => {
+        stub_fetch_routes({
+            "/api/v1/bots/31/api_key": () => success_response({api_key: "HOOKKEY"}),
+        });
+        rendered = render_with_app(() => <BotsSection />, {
+            state: bots_state({
+                incoming_webhook_integrations: [
+                    {
+                        name: "sentry",
+                        display_name: "Sentry",
+                        all_event_types: null,
+                        url_options: [],
+                    },
+                ],
+            }),
+        });
+        const generate = "[aria-label='Generate URL for integration']";
+        expect(row(rendered.container, "Commit Bot").querySelector(generate)).toBeNull();
+        row(rendered.container, "Hook Bot").querySelector<HTMLButtonElement>(generate)!.click();
+        await settle();
+        const dialog = rendered.container.querySelector("dialog")!;
+        expect(dialog.textContent).toContain("Generate URL for an integration");
+        const integration = dialog.querySelector("select")!;
+        integration.value = "sentry";
+        integration.dispatchEvent(new Event("change", {bubbles: true}));
+        flush();
+        expect(dialog.textContent).toContain("/api/v1/external/sentry?api_key=HOOKKEY");
+    });
 });

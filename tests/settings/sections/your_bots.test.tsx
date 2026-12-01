@@ -34,6 +34,9 @@ function render_section(
 ): RenderedApp {
     rendered = render_with_app(() => <YourBotsSection />, {
         state: make_app_state({
+            incoming_webhook_integrations: [
+                {name: "sentry", display_name: "Sentry", all_event_types: null, url_options: []},
+            ],
             users: {
                 8: make_user({user_id: 8, full_name: "King Hamlet"}),
                 11: make_user({user_id: 11, full_name: "Iago", role: options.role ?? 400}),
@@ -378,5 +381,34 @@ describe("YourBotsSection", () => {
         click(container.querySelector<HTMLButtonElement>("button[aria-label='Download zuliprc']")!);
         await settle();
         expect(container.querySelector(".settings-banner")!.textContent).toBe("No key");
+    });
+    it("generates an integration URL with an incoming webhook's API key", async () => {
+        stub_fetch_routes({
+            "/api/v1/bots/33/api_key": () => success_response({api_key: "hook-key"}),
+        });
+        const {container} = render_section();
+        const generate = "button[aria-label='Generate URL for integration']";
+        // Only for incoming webhooks: the active list has none.
+        expect(container.querySelector(generate)).toBeNull();
+        select_value(
+            container.querySelector<HTMLSelectElement>(".settings-select")!,
+            "deactivated",
+        );
+        click(container.querySelector<HTMLButtonElement>(generate)!);
+        await settle();
+        expect(dialog().textContent).toContain("Generate URL for an integration");
+        select_value(dialog().querySelector("select")!, "sentry");
+        expect(dialog().textContent).toContain("/api/v1/external/sentry?api_key=hook-key");
+    });
+
+    it("offers the integration URL only to who may manage the bot", () => {
+        const {container} = render_section();
+        choose_scope(container, "all");
+        const generate = "button[aria-label='Generate URL for integration']";
+        expect(container.querySelector(generate)).toBeNull();
+        rendered!.dispose();
+        const admin = render_section({role: 200});
+        choose_scope(admin.container, "all");
+        expect(admin.container.querySelectorAll(generate)).toHaveLength(1);
     });
 });
