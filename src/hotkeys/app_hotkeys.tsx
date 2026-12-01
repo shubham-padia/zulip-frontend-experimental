@@ -21,6 +21,7 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState, Message} from "../state/types.ts";
 import type {ViewKind} from "../views/view_title.tsx";
 
+import {adjacent_channel_id, narrow_channel_id} from "./channel_cycle.ts";
 import {hotkey_priority, is_typing_target, use_hotkeys} from "./hotkey_dispatcher.ts";
 import {KeyboardShortcutsDialog, keyboard_shortcuts_overlay} from "./keyboard_shortcuts.tsx";
 import {next_unread_direct_message, next_unread_topic} from "./next_unread.ts";
@@ -199,6 +200,23 @@ export function AppHotkeys(props: {
                     go_to({kind: "filter", terms: [direct_messages_term]}, state);
                     return true;
             }
+        },
+    });
+    // As Zulip's stream_cycle_backward and stream_cycle_forward,
+    // outside a channel these do nothing.
+    use_hotkeys({
+        keys: ["Shift+A", "Shift+D"],
+        priority: hotkey_priority.app,
+        run(key) {
+            const current_id = narrow_channel_id(props.narrow);
+            const channel_id =
+                current_id === undefined
+                    ? undefined
+                    : adjacent_channel_id(state, current_id, key === "Shift+D" ? 1 : -1);
+            if (channel_id !== undefined) {
+                go_to({kind: "channel", channel_id}, state);
+            }
+            return true;
         },
     });
     use_hotkeys({
