@@ -84,9 +84,9 @@ export function TypeaheadList<T>(props: {
     // A note after the item, such as "New".
     option_label?: (item: T) => string | undefined;
     footer?: string | undefined;
-    // Above the field, as the compose box's typeaheads open, or
-    // under it.
-    placement?: "above" | "below";
+    // Above the field, as the compose box's typeaheads open, under
+    // it, or in the flow of a popover that has its own frame.
+    placement?: "above" | "below" | "inline";
     class?: string;
 }): JSX.Element {
     // Keeps the highlighted item in view as the arrow keys move it.
@@ -100,13 +100,7 @@ export function TypeaheadList<T>(props: {
     );
     return (
         <Show when={props.items.length > 0}>
-            <div
-                class={[
-                    "typeahead-menu",
-                    props.placement === "below" ? "typeahead-below" : "typeahead-above",
-                    props.class,
-                ]}
-            >
+            <div class={["typeahead-menu", `typeahead-${props.placement ?? "above"}`, props.class]}>
                 <ul id={props.id} class="typeahead-list" role="listbox" aria-label={props.label}>
                     {/* Rows are kept by position: suggestions are rebuilt on
                         each keystroke, as fresh objects for the same items. */}
