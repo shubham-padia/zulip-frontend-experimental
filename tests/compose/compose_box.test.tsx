@@ -28,6 +28,7 @@ function mount(
 ): {
     container: HTMLElement;
     calls: unknown[][];
+    typing_calls: unknown[][];
     set_narrow: (narrow: Narrow) => void;
 } {
     const [current_narrow, set_current_narrow] = createSignal<Narrow>(narrow);
@@ -51,11 +52,17 @@ function mount(
     return {
         container: app.container,
         calls: app.actions.calls,
+        typing_calls: app.actions.typing_calls,
         set_narrow(next) {
             set_current_narrow(next);
             flush();
         },
     };
+}
+
+function unmount(): void {
+    cleanup?.();
+    cleanup = undefined;
 }
 
 function textarea(container: HTMLElement): HTMLTextAreaElement {
@@ -1234,5 +1241,42 @@ describe("uploads", () => {
         expect(opened).toBe(true);
         choose_files(container, []);
         expect(container.querySelector(".compose-uploads")).toBeNull();
+    });
+});
+
+describe("typing notifications", () => {
+    it("tells the recipients while the user types, and stops on send", async () => {
+        const {container, typing_calls} = mount({kind: "dm", user_ids: [8]});
+        type(textarea(container), "H");
+        type(textarea(container), "Hi");
+        expect(typing_calls).toEqual([[{type: "direct", user_ids: [8]}, "start"]]);
+        press_enter(textarea(container), {ctrlKey: true});
+        await settle();
+        expect(typing_calls).toEqual([
+            [{type: "direct", user_ids: [8]}, "start"],
+            [{type: "direct", user_ids: [8]}, "stop"],
+        ]);
+    });
+
+    it("stops when the text goes or the box closes", () => {
+        const {container, typing_calls} = mount({kind: "topic", channel_id: 9, topic: "lunch"});
+        const to = {type: "stream", stream_id: 9, topic: "lunch"};
+        type(textarea(container), "a");
+        type(textarea(container), "");
+        type(textarea(container), "b");
+        click(container, ".compose-close-button");
+        expect(typing_calls).toEqual([
+            [to, "start"],
+            [to, "stop"],
+            [to, "start"],
+            [to, "stop"],
+        ]);
+    });
+
+    it("stops when the box goes away", () => {
+        const {container, typing_calls} = mount({kind: "dm", user_ids: [8]});
+        type(textarea(container), "x");
+        unmount();
+        expect(typing_calls.at(-1)?.[1]).toBe("stop");
     });
 });

@@ -39,6 +39,7 @@ import type {ComposeFocus, ComposeStartOptions} from "./compose_state.ts";
 import {compose_controller} from "./compose_state.ts";
 import {apply_selection, has_mac_keyboard, textarea_selection} from "./compose_textarea.ts";
 import {ComposeToolbar} from "./compose_toolbar.tsx";
+import {create_typing_status, typing_recipient} from "./compose_typing.ts";
 import {
     contains_folder,
     folder_upload_error,
@@ -427,6 +428,36 @@ export function ComposeBox(props: {
         }
     }
 
+    // Typing notifications, as in Zulip's typing.ts.
+    const typing = create_typing_status({
+        now: () => Date.now(),
+        notify(to, op) {
+            actions.set_typing_status(to, op);
+        },
+        set_timeout: (callback, milliseconds) => window.setTimeout(callback, milliseconds),
+        clear_timeout(timer) {
+            window.clearTimeout(timer);
+        },
+    });
+
+    // The text is an argument, since the compose state shows a new
+    // text only after a flush.
+    function update_typing(message_content: string | undefined): void {
+        typing.update(
+            message_content === undefined
+                ? undefined
+                : typing_recipient(recipient(), message_content, state),
+            {
+                started_wait: state.realm.server_typing_started_wait_period_milliseconds,
+                stopped_wait: state.realm.server_typing_stopped_wait_period_milliseconds,
+            },
+        );
+    }
+
+    onSettled(() => () => {
+        update_typing(undefined);
+    });
+
     function start(options: ComposeStartOptions): void {
         hide_preview();
         set_error(undefined);
@@ -440,6 +471,7 @@ export function ComposeBox(props: {
         hide_preview();
         remove_upload_placeholders();
         abort_uploads();
+        update_typing(undefined);
         compose.cancel();
         if (had_focus) {
             flush();
@@ -587,6 +619,7 @@ export function ComposeBox(props: {
         // kept as a draft until then.
         const draft_id = compose.start_sending();
         hide_preview();
+        update_typing(undefined);
         set_error(undefined);
         textarea?.focus();
         try {
@@ -1050,6 +1083,7 @@ export function ComposeBox(props: {
                             onInput={(event) => {
                                 compose.set_content(event.currentTarget.value);
                                 clear_error("content", "send");
+                                update_typing(event.currentTarget.value);
                             }}
                             onPaste={(event) => {
                                 const files = event.clipboardData?.files;

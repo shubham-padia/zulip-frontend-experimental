@@ -14,6 +14,7 @@ import {
     update_reaction,
 } from "../api/messages.ts";
 import {update_settings} from "../api/settings.ts";
+import {set_typing_status} from "../api/typing.ts";
 import {get_upload, upload_file} from "../api/uploads.ts";
 import type {Narrow} from "../narrow_url.ts";
 
@@ -592,6 +593,17 @@ export function create_actions(context: ActionContext): DataActions {
                 signal: upload_signal,
                 ...(options.on_progress !== undefined && {on_progress: options.on_progress}),
             });
+        },
+
+        set_typing_status(to, op) {
+            void (async () => {
+                try {
+                    await set_typing_status(account, to, op, signal);
+                } catch {
+                    // As in Zulip, a lost notification is not worth
+                    // an error.
+                }
+            })();
         },
 
         // As Zulip's compose_send_menu_popover, the setting changes

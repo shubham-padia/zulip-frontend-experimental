@@ -18,6 +18,8 @@ describe("build_initial_state", () => {
             max_message_length: 10_000,
             max_topic_length: 60,
             max_file_upload_size_mib: 25,
+            server_typing_started_wait_period_milliseconds: 10_000,
+            server_typing_stopped_wait_period_milliseconds: 5000,
             realm_topics_policy: "allow_empty_topic",
             realm_empty_topic_display_name: "general chat",
         });
@@ -66,7 +68,12 @@ describe("build_initial_state", () => {
     });
 
     it("takes the user settings the client uses", () => {
-        expect(build().user_settings).toEqual({enter_sends: false, twenty_four_hour_time: true});
+        expect(build().user_settings).toEqual({
+            enter_sends: false,
+            twenty_four_hour_time: true,
+            send_private_typing_notifications: true,
+            send_stream_typing_notifications: false,
+        });
     });
 
     it("takes the topic visibility policies by lower-case topic", () => {

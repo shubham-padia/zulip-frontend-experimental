@@ -135,6 +135,8 @@ export function register_payload(fields: Record<string, unknown> = {}): Record<s
         max_message_length: 10_000,
         max_topic_length: 60,
         max_file_upload_size_mib: 25,
+        server_typing_started_wait_period_milliseconds: 10_000,
+        server_typing_stopped_wait_period_milliseconds: 5000,
         realm_topics_policy: "allow_empty_topic",
         realm_mandatory_topics: false,
         event_queue_longpoll_timeout_seconds: 90,
@@ -165,6 +167,8 @@ export function register_payload(fields: Record<string, unknown> = {}): Record<s
         user_settings: {
             twenty_four_hour_time: true,
             enter_sends: false,
+            send_private_typing_notifications: true,
+            send_stream_typing_notifications: false,
             default_language: "en",
             emojiset: "google",
         },

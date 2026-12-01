@@ -29,7 +29,10 @@ function render_row(
         state: {
             ...make_app_state(),
             messages: {[message.id]: message},
-            user_settings: {enter_sends: false, twenty_four_hour_time},
+            user_settings: {
+                ...make_app_state().user_settings,
+                twenty_four_hour_time,
+            },
         },
     });
 }

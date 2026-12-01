@@ -3,6 +3,7 @@
 // be compared with the Zulip web app. "Channel" is the user-facing
 // name for what the API calls a stream.
 
+import type {TypingRecipient} from "../api/typing.ts";
 import type {Narrow} from "../narrow_url.ts";
 
 export type User = {
@@ -116,6 +117,10 @@ export type Realm = {
     // The largest file the user may upload, in MiB; 0 when uploads
     // are off.
     max_file_upload_size_mib: number;
+    // How often to repeat a "start" typing notification, and how
+    // long after the last keystroke to send "stop".
+    server_typing_started_wait_period_milliseconds: number;
+    server_typing_stopped_wait_period_milliseconds: number;
     // Whether channel messages may go to the empty "general chat"
     // topic. Servers before feature level 392 send the deprecated
     // realm_mandatory_topics boolean instead, where true means
@@ -167,6 +172,9 @@ export type UserSettings = {
     enter_sends: boolean;
     // Whether times show as 14:30 rather than 2:30 PM.
     twenty_four_hour_time: boolean;
+    // Whether others see when the user types to them.
+    send_private_typing_notifications: boolean;
+    send_stream_typing_notifications: boolean;
 };
 
 export type Account = {
@@ -204,6 +212,9 @@ export type AppActions = {
         file: File,
         options: {on_progress?: (fraction: number) => void; signal?: AbortSignal},
     ) => Promise<{url: string; filename: string}>;
+    // Tells the recipients that the user started or stopped typing.
+    // Failures are ignored, as the notification only helps.
+    set_typing_status: (to: TypingRecipient, op: "start" | "stop") => void;
     // Changes the enter_sends setting at once, and on the server.
     set_enter_sends: (enter_sends: boolean) => Promise<void>;
     // Toggles the current user's reaction.

@@ -145,6 +145,9 @@ export const register_response_schema = z.object({
     max_message_length: z.number(),
     max_topic_length: z.number(),
     max_file_upload_size_mib: z.number(),
+    // From feature level 204, below the client's minimum.
+    server_typing_started_wait_period_milliseconds: z.number(),
+    server_typing_stopped_wait_period_milliseconds: z.number(),
     // From feature level 392; before, the deprecated
     // realm_mandatory_topics.
     realm_topics_policy: z.optional(z.enum(["allow_empty_topic", "disable_empty_topic"])),
@@ -164,6 +167,9 @@ export const register_response_schema = z.object({
     user_settings: z.object({
         enter_sends: z.boolean(),
         twenty_four_hour_time: z.boolean(),
+        // From feature level 105, below the client's minimum.
+        send_private_typing_notifications: z.boolean(),
+        send_stream_typing_notifications: z.boolean(),
     }),
     // From "message" with "update_message_flags".
     unread_msgs: unread_msgs_schema,

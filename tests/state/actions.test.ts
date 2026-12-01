@@ -836,6 +836,18 @@ describe("get_upload_url and log_out", () => {
 });
 
 describe("compose requests", () => {
+    it("sends typing notifications and ignores their failures", async () => {
+        const fetch_mock = stub_fetch_sequence([error_reply("BAD_REQUEST")]);
+        const {actions} = setup();
+        actions.set_typing_status({type: "direct", user_ids: [8]}, "start");
+        await new Promise((resolve) => {
+            setTimeout(resolve, 0);
+        });
+        expect(requests_of(fetch_mock)).toEqual([
+            {method: "POST", path: "/typing", params: {type: "direct", op: "start", to: "[8]"}},
+        ]);
+    });
+
     // Records the uploads, which use XMLHttpRequest.
     function stub_uploads(): {aborted: () => number; requests: () => number} {
         let requests = 0;
