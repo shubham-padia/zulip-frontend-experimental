@@ -302,7 +302,20 @@ export type UserSettings = {
     // Unicode emoji with the system's emoji font, unless "text" asks
     // for their names, as zulip-flutter does.
     emojiset: string;
+    // Whether the left sidebar shows the number of starred messages.
+    starred_message_counts: boolean;
+    // The view that the logo and an empty hash open, which the left
+    // sidebar gives the combined unread count.
+    web_home_view: WebHomeView;
+    // Whether to move channels without recent messages to the bottom
+    // of the left sidebar: always, never, or automatically once the
+    // user has many channels.
+    demote_inactive_streams: "automatic" | "always" | "never";
+    // Whether the left sidebar groups channels by channel folder.
+    web_left_sidebar_show_channel_folders: boolean;
 };
+
+export type WebHomeView = "inbox" | "recent_topics" | "all_messages";
 
 export type Account = {
     email: string;

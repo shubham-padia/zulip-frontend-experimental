@@ -245,6 +245,14 @@ export const register_response_schema = z.object({
         send_private_typing_notifications: z.boolean(),
         send_stream_typing_notifications: z.boolean(),
         emojiset: z.string(),
+        starred_message_counts: z.boolean(),
+        // "recent_topics", "inbox" or "all_messages"; see
+        // convert_web_home_view.
+        web_home_view: z.string(),
+        // 1 automatic, 2 always, 3 never.
+        demote_inactive_streams: z.number(),
+        // From feature level 411.
+        web_left_sidebar_show_channel_folders: z.optional(z.boolean()),
     }),
     // From "message" with "update_message_flags".
     unread_msgs: unread_msgs_schema,
