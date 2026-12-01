@@ -1,0 +1,13 @@
+/* A status emoji after a name. */
+
+.user-status-emoji {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    line-height: 1;
+}
+
+/* After a name in running text, where the gap is a space's width. */
+.user-status-emoji-spaced {
+    margin-inline-start: 0.25em;
+}

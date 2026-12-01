@@ -2,18 +2,14 @@
 
 import type {EmojiDict} from "../emoji/emoji_data.ts";
 import {zulip_emoji} from "../emoji/emoji_data.ts";
-import type {AppState} from "../state/types.ts";
+import type {AppState, StatusEmoji} from "../state/types.ts";
 
-// The emoji of a user's status, which the web app shows after the
-// name.
-export function get_status_emoji(
-    state: Pick<AppState, "user_status_emoji" | "realm_emoji">,
-    user_id: number,
+// A status emoji as the emoji glyph shows it. A custom emoji the
+// organization no longer has shows nothing.
+export function status_emoji_dict(
+    state: Pick<AppState, "realm_emoji">,
+    status: StatusEmoji,
 ): EmojiDict | undefined {
-    const status = state.user_status_emoji[user_id];
-    if (status === undefined) {
-        return undefined;
-    }
     switch (status.reaction_type) {
         case "unicode_emoji":
             return {
@@ -40,4 +36,14 @@ export function get_status_emoji(
         }
     }
     return undefined;
+}
+
+// The emoji of a user's status, which the web app shows after the
+// name.
+export function get_status_emoji(
+    state: Pick<AppState, "user_status_emoji" | "realm_emoji">,
+    user_id: number,
+): EmojiDict | undefined {
+    const status = state.user_status_emoji[user_id];
+    return status === undefined ? undefined : status_emoji_dict(state, status);
 }

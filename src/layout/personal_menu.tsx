@@ -6,14 +6,25 @@
 import "./personal_menu.css";
 
 import type {JSX} from "@solidjs/web";
-import {createMemo} from "solid-js";
+import {Show, createMemo} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {EyeIcon, EyeOffIcon, GearIcon, LogOutIcon, UserGroupIcon} from "../icons.tsx";
+import {
+    DismissIcon,
+    EyeIcon,
+    EyeOffIcon,
+    GearIcon,
+    LogOutIcon,
+    SmileIcon,
+    UserGroupIcon,
+} from "../icons.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {presence_status} from "../state/presence.ts";
+import {UserStatusDialog, user_status_overlay} from "../user_status/user_status_dialog.tsx";
+import {cleared_status} from "../user_status/user_status_data.ts";
+import {UserStatusEmoji} from "../user_status/user_status_emoji.tsx";
 
 import {NavbarMenu, NavbarMenuButton, NavbarMenuLink, NavbarMenuSeparator} from "./navbar_menu.tsx";
 
@@ -58,6 +69,10 @@ export function PersonalMenu(): JSX.Element {
     const url_context = make_narrow_url_context(state);
     const user = createMemo(() => state.users[state.current_user_id]);
     const invisible = (): boolean => !state.user_settings.presence_enabled;
+    const status_overlay = user_status_overlay(state);
+    const status_text = (): string | undefined => state.user_status_texts[state.current_user_id];
+    const has_status = (): boolean =>
+        status_text() !== undefined || state.user_status_emoji[state.current_user_id] !== undefined;
 
     const toggle_invisible = async (): Promise<void> => {
         try {
@@ -67,59 +82,115 @@ export function PersonalMenu(): JSX.Element {
         }
     };
 
+    const clear_status = async (): Promise<void> => {
+        try {
+            await actions.update_user_status(cleared_status);
+        } catch {
+            // The status stays, and the menu shows it.
+        }
+    };
+
     return (
-        <NavbarMenu
-            label={$t({defaultMessage: "Personal menu"})}
-            button_class="personal-menu-button"
-            menu_class="personal-menu"
-            button={<PersonalAvatar class="personal-avatar-navbar" />}
-            header={
-                <div class="personal-menu-header">
-                    <PersonalAvatar class="personal-avatar-large" />
-                    <div class="personal-menu-header-text">
-                        <div class="personal-menu-name">{user()?.full_name}</div>
-                        <div class="personal-menu-role">{user_role_label(user()?.role ?? 400)}</div>
+        <>
+            <NavbarMenu
+                label={$t({defaultMessage: "Personal menu"})}
+                button_class="personal-menu-button"
+                menu_class="personal-menu"
+                button={<PersonalAvatar class="personal-avatar-navbar" />}
+                header={
+                    <div class="personal-menu-header">
+                        <PersonalAvatar class="personal-avatar-large" />
+                        <div class="personal-menu-header-text">
+                            <div class="personal-menu-name">{user()?.full_name}</div>
+                            <div class="personal-menu-role">
+                                {user_role_label(user()?.role ?? 400)}
+                            </div>
+                        </div>
                     </div>
-                </div>
-            }
-        >
-            <NavbarMenuButton
-                icon={
-                    invisible() ? (
-                        <EyeIcon class="navbar-menu-item-icon" />
-                    ) : (
-                        <EyeOffIcon class="navbar-menu-item-icon" />
-                    )
                 }
-                label={
-                    invisible()
-                        ? $t({defaultMessage: "Turn off invisible mode"})
-                        : $t({defaultMessage: "Go invisible"})
-                }
-                on_click={() => {
-                    void toggle_invisible();
-                }}
-            />
-            <NavbarMenuSeparator />
-            <NavbarMenuLink
-                href={narrow_to_hash({kind: "dm", user_ids: [state.current_user_id]}, url_context)}
-                icon={<UserGroupIcon class="navbar-menu-item-icon" />}
-                label={$t({defaultMessage: "View messages with yourself"})}
-            />
-            <NavbarMenuSeparator />
-            <NavbarMenuLink
-                href="#settings/profile"
-                icon={<GearIcon class="navbar-menu-item-icon" />}
-                label={$t({defaultMessage: "Settings"})}
-            />
-            <NavbarMenuSeparator />
-            <NavbarMenuButton
-                icon={<LogOutIcon class="navbar-menu-item-icon" />}
-                label={$t({defaultMessage: "Log out"})}
-                on_click={() => {
-                    actions.log_out();
-                }}
-            />
-        </NavbarMenu>
+            >
+                <Show when={has_status()}>
+                    <div class="personal-menu-status" role="none">
+                        <span class="personal-menu-status-content">
+                            <UserStatusEmoji user_id={state.current_user_id} />
+                            <Show
+                                when={status_text()}
+                                fallback={
+                                    <i class="personal-menu-status-placeholder">
+                                        {$t({defaultMessage: "No status text"})}
+                                    </i>
+                                }
+                            >
+                                {(text) => <span class="personal-menu-status-text">{text()}</span>}
+                            </Show>
+                        </span>
+                        <button
+                            type="button"
+                            class="navbar-menu-item personal-menu-clear-status"
+                            role="menuitem"
+                            aria-label={$t({defaultMessage: "Clear status"})}
+                            title={$t({defaultMessage: "Clear your status"})}
+                            onClick={() => {
+                                void clear_status();
+                            }}
+                        >
+                            <DismissIcon class="navbar-menu-item-icon" />
+                        </button>
+                    </div>
+                </Show>
+                <NavbarMenuButton
+                    icon={<SmileIcon class="navbar-menu-item-icon" />}
+                    label={
+                        has_status()
+                            ? $t({defaultMessage: "Edit status"})
+                            : $t({defaultMessage: "Set status"})
+                    }
+                    on_click={() => {
+                        status_overlay.set_open(true);
+                    }}
+                />
+                <NavbarMenuButton
+                    icon={
+                        invisible() ? (
+                            <EyeIcon class="navbar-menu-item-icon" />
+                        ) : (
+                            <EyeOffIcon class="navbar-menu-item-icon" />
+                        )
+                    }
+                    label={
+                        invisible()
+                            ? $t({defaultMessage: "Turn off invisible mode"})
+                            : $t({defaultMessage: "Go invisible"})
+                    }
+                    on_click={() => {
+                        void toggle_invisible();
+                    }}
+                />
+                <NavbarMenuSeparator />
+                <NavbarMenuLink
+                    href={narrow_to_hash(
+                        {kind: "dm", user_ids: [state.current_user_id]},
+                        url_context,
+                    )}
+                    icon={<UserGroupIcon class="navbar-menu-item-icon" />}
+                    label={$t({defaultMessage: "View messages with yourself"})}
+                />
+                <NavbarMenuSeparator />
+                <NavbarMenuLink
+                    href="#settings/profile"
+                    icon={<GearIcon class="navbar-menu-item-icon" />}
+                    label={$t({defaultMessage: "Settings"})}
+                />
+                <NavbarMenuSeparator />
+                <NavbarMenuButton
+                    icon={<LogOutIcon class="navbar-menu-item-icon" />}
+                    label={$t({defaultMessage: "Log out"})}
+                    on_click={() => {
+                        actions.log_out();
+                    }}
+                />
+            </NavbarMenu>
+            <UserStatusDialog />
+        </>
     );
 }
