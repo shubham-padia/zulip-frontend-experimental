@@ -45,5 +45,7 @@ test("a search picked from the suggestions shows highlighted results", async ({
 
 test("a search with no results says so", async ({page}) => {
     await page.goto(`/#narrow/search/nothingmatches${Date.now().toString(36)}`);
-    await expect(page.locator(".message-feed-empty")).toContainText("No search results.");
+    await expect(page.locator(".message-feed-empty")).toContainText(
+        "No search results from your message history.",
+    );
 });

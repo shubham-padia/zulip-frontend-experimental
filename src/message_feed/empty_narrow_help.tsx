@@ -8,6 +8,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch} from "solid-js";
 
 import {compose_controller} from "../compose/compose_state.ts";
+import {$t} from "../i18n.ts";
 import {AtSignIcon, DirectMessageIcon, StarIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
@@ -106,6 +107,13 @@ export function EmptyNarrowNotice(props: {narrow: Narrow}): JSX.Element {
                     <p class="message-feed-empty-description">
                         <Parts parts={description()} />
                     </p>
+                )}
+            </Show>
+            <Show when={banner().public_search_hash}>
+                {(hash) => (
+                    <a class="message-feed-empty-action" href={hash()}>
+                        {$t({defaultMessage: "Search all public channels"})}
+                    </a>
                 )}
             </Show>
         </div>
