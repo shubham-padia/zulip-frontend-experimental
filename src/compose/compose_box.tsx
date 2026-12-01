@@ -13,6 +13,7 @@ import {
 } from "solid-js";
 
 import {ApiError} from "../api/client.ts";
+import {ComposeDraftsLink} from "../drafts/compose_drafts_link.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t, intl} from "../i18n.ts";
 import {
@@ -1071,139 +1072,147 @@ export function ComposeBox(props: {
                             </For>
                         </ul>
                     </Show>
-                    <div
-                        class={[
-                            "compose-content-field",
-                            {
-                                "compose-missing-field": field_error("content") !== undefined,
-                            },
-                        ]}
-                    >
-                        <Show when={preview()}>
-                            {(current) => (
-                                <div
-                                    class="compose-preview"
-                                    tabindex={0}
-                                    role="region"
-                                    aria-label={$t({defaultMessage: "Message preview"})}
-                                    aria-busy={
-                                        current().content !== "" &&
-                                        current().rendered === undefined &&
-                                        !current().failed
-                                            ? "true"
-                                            : undefined
-                                    }
-                                    onKeyDown={(event) => {
-                                        // As Zulip's
-                                        // handle_enter_key_with_preview_open.
-                                        if (event.key !== "Enter") {
-                                            return;
+                    <div class="compose-main">
+                        <div
+                            class={[
+                                "compose-content-field",
+                                {
+                                    "compose-missing-field": field_error("content") !== undefined,
+                                },
+                            ]}
+                        >
+                            <Show when={preview()}>
+                                {(current) => (
+                                    <div
+                                        class="compose-preview"
+                                        tabindex={0}
+                                        role="region"
+                                        aria-label={$t({defaultMessage: "Message preview"})}
+                                        aria-busy={
+                                            current().content !== "" &&
+                                            current().rendered === undefined &&
+                                            !current().failed
+                                                ? "true"
+                                                : undefined
                                         }
+                                        onKeyDown={(event) => {
+                                            // As Zulip's
+                                            // handle_enter_key_with_preview_open.
+                                            if (event.key !== "Enter") {
+                                                return;
+                                            }
+                                            event.preventDefault();
+                                            if (
+                                                should_enter_send(
+                                                    event,
+                                                    state.user_settings.enter_sends,
+                                                )
+                                            ) {
+                                                void send();
+                                            } else {
+                                                toggle_preview();
+                                            }
+                                        }}
+                                    >
+                                        <Switch>
+                                            <Match when={current().content === ""}>
+                                                <p class="compose-preview-message">
+                                                    {$t({defaultMessage: "Nothing to preview"})}
+                                                </p>
+                                            </Match>
+                                            <Match when={current().failed}>
+                                                <p class="compose-preview-message">
+                                                    {$t({
+                                                        defaultMessage:
+                                                            "Failed to generate preview",
+                                                    })}
+                                                </p>
+                                            </Match>
+                                            <Match when={current().rendered}>
+                                                {(rendered) => (
+                                                    <RenderedContent
+                                                        message={{
+                                                            content: rendered(),
+                                                            is_stream_wildcard_mentioned: false,
+                                                            is_topic_wildcard_mentioned: false,
+                                                        }}
+                                                    />
+                                                )}
+                                            </Match>
+                                        </Switch>
+                                    </div>
+                                )}
+                            </Show>
+                            {typeahead.view()}
+                            <textarea
+                                ref={(element) => {
+                                    textarea = element;
+                                }}
+                                hidden={preview() !== undefined}
+                                class="compose-textarea"
+                                rows={1}
+                                value={content()}
+                                placeholder={placeholder()}
+                                aria-label={$t({defaultMessage: "Message"})}
+                                aria-invalid={
+                                    field_error("content") === undefined ? undefined : "true"
+                                }
+                                aria-describedby={
+                                    field_error("content") === undefined
+                                        ? undefined
+                                        : content_hint_id
+                                }
+                                onInput={(event) => {
+                                    compose.set_content(event.currentTarget.value);
+                                    clear_error("content");
+                                    update_typing(event.currentTarget.value);
+                                    typeahead.on_input();
+                                }}
+                                onBlur={() => {
+                                    typeahead.on_blur();
+                                }}
+                                onPaste={(event) => {
+                                    const files = event.clipboardData?.files;
+                                    if (files !== undefined && files.length > 0) {
                                         event.preventDefault();
-                                        if (
-                                            should_enter_send(
-                                                event,
-                                                state.user_settings.enter_sends,
-                                            )
-                                        ) {
-                                            void send();
-                                        } else {
-                                            toggle_preview();
-                                        }
-                                    }}
-                                >
-                                    <Switch>
-                                        <Match when={current().content === ""}>
-                                            <p class="compose-preview-message">
-                                                {$t({defaultMessage: "Nothing to preview"})}
-                                            </p>
-                                        </Match>
-                                        <Match when={current().failed}>
-                                            <p class="compose-preview-message">
-                                                {$t({
-                                                    defaultMessage: "Failed to generate preview",
-                                                })}
-                                            </p>
-                                        </Match>
-                                        <Match when={current().rendered}>
-                                            {(rendered) => (
-                                                <RenderedContent
-                                                    message={{
-                                                        content: rendered(),
-                                                        is_stream_wildcard_mentioned: false,
-                                                        is_topic_wildcard_mentioned: false,
-                                                    }}
-                                                />
-                                            )}
-                                        </Match>
-                                    </Switch>
-                                </div>
-                            )}
-                        </Show>
-                        {typeahead.view()}
-                        <textarea
-                            ref={(element) => {
-                                textarea = element;
-                            }}
-                            hidden={preview() !== undefined}
-                            class="compose-textarea"
-                            rows={1}
-                            value={content()}
-                            placeholder={placeholder()}
-                            aria-label={$t({defaultMessage: "Message"})}
-                            aria-invalid={field_error("content") === undefined ? undefined : "true"}
-                            aria-describedby={
-                                field_error("content") === undefined ? undefined : content_hint_id
-                            }
-                            onInput={(event) => {
-                                compose.set_content(event.currentTarget.value);
-                                clear_error("content");
-                                update_typing(event.currentTarget.value);
-                                typeahead.on_input();
-                            }}
-                            onBlur={() => {
-                                typeahead.on_blur();
-                            }}
-                            onPaste={(event) => {
-                                const files = event.clipboardData?.files;
-                                if (files !== undefined && files.length > 0) {
-                                    event.preventDefault();
-                                    upload_files([...files]);
-                                }
-                            }}
-                            onKeyDown={(event) => {
-                                if (event.isComposing) {
-                                    return;
-                                }
-                                // The typeahead's keys do not send, and
-                                // its Esc does not close the box.
-                                if (typeahead.on_keydown(event)) {
-                                    return;
-                                }
-                                const format_type = format_shortcut(event, is_mac);
-                                if (format_type !== undefined) {
-                                    event.preventDefault();
-                                    format(format_type);
-                                    return;
-                                }
-                                if (event.key !== "Enter") {
-                                    return;
-                                }
-                                if (should_enter_send(event, state.user_settings.enter_sends)) {
-                                    event.preventDefault();
-                                    void send();
-                                    return;
-                                }
-                                // The browser adds a newline on Enter
-                                // and Shift+Enter, but not with Ctrl,
-                                // Cmd or Alt, which add one in Zulip
-                                // when Enter sends.
-                                if (event.ctrlKey || event.metaKey || event.altKey) {
-                                    event.preventDefault();
-                                    insert_newline(event.currentTarget);
-                                }
-                            }}
-                        />
+                                        upload_files([...files]);
+                                    }
+                                }}
+                                onKeyDown={(event) => {
+                                    if (event.isComposing) {
+                                        return;
+                                    }
+                                    // The typeahead's keys do not send, and
+                                    // its Esc does not close the box.
+                                    if (typeahead.on_keydown(event)) {
+                                        return;
+                                    }
+                                    const format_type = format_shortcut(event, is_mac);
+                                    if (format_type !== undefined) {
+                                        event.preventDefault();
+                                        format(format_type);
+                                        return;
+                                    }
+                                    if (event.key !== "Enter") {
+                                        return;
+                                    }
+                                    if (should_enter_send(event, state.user_settings.enter_sends)) {
+                                        event.preventDefault();
+                                        void send();
+                                        return;
+                                    }
+                                    // The browser adds a newline on Enter
+                                    // and Shift+Enter, but not with Ctrl,
+                                    // Cmd or Alt, which add one in Zulip
+                                    // when Enter sends.
+                                    if (event.ctrlKey || event.metaKey || event.altKey) {
+                                        event.preventDefault();
+                                        insert_newline(event.currentTarget);
+                                    }
+                                }}
+                            />
+                        </div>
+                        <ComposeDraftsLink />
                     </div>
                     <Show when={field_error("content")}>
                         {(message) => (

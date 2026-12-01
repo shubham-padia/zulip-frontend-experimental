@@ -1,0 +1,30 @@
+/* As the prototype's compose box, whose side column beside the
+   message field holds the link to the drafts. */
+.compose-main {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+}
+
+.compose-side {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 6px;
+}
+
+.compose-drafts-link {
+    padding: 4px 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-accent-text);
+    white-space: nowrap;
+    text-decoration: none;
+    border-radius: 6px;
+
+    &:hover {
+        background-color: var(--color-background-drafts-ghost-hover);
+    }
+}
