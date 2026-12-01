@@ -82,6 +82,26 @@ describe("SearchBox", () => {
         textarea.remove();
     });
 
+    it("opens with Ctrl+K, even from a text field", async () => {
+        const {input} = render_box({kind: "combined_feed"});
+        const textarea = document.createElement("textarea");
+        document.body.append(textarea);
+        textarea.focus();
+        const event = new KeyboardEvent("keydown", {
+            key: "k",
+            code: "KeyK",
+            ctrlKey: true,
+            bubbles: true,
+            cancelable: true,
+        });
+        textarea.dispatchEvent(event);
+        flush();
+        expect(event.defaultPrevented).toBe(true);
+        await settle();
+        expect(document.activeElement).toBe(input);
+        textarea.remove();
+    });
+
     it("searches for free text with Enter", async () => {
         const {input} = render_box({kind: "channel", channel_id: 9});
         press(window, "/");
