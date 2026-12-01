@@ -17,6 +17,7 @@ import {use_app} from "../../state/app_context.ts";
 import type {User} from "../../state/types.ts";
 import {INCOMING_WEBHOOK_BOT_TYPE} from "../api/bots.ts";
 import {SettingsIconButton, SettingsListHeader} from "../controls/settings_list.tsx";
+import {SettingsUserPill} from "../controls/settings_user_pill.tsx";
 import {
     SettingsBanner,
     SettingsButton,
@@ -52,19 +53,6 @@ type Dialog =
     | {kind: "api_key"; bot: User}
     | {kind: "deactivate"; bot: User}
     | {kind: "reactivate"; bot: User};
-
-function UserPill(props: {user_id: number; name: string; avatar_url: string | null}): JSX.Element {
-    return (
-        <span class="settings-user-pill">
-            <img
-                class="settings-user-pill-avatar"
-                src={props.avatar_url ?? `/avatar/${props.user_id}`}
-                alt=""
-            />
-            <span class="settings-user-pill-name">{props.name}</span>
-        </span>
-    );
-}
 
 export function YourBotsSection(): JSX.Element {
     const {state, account} = use_app();
@@ -231,11 +219,7 @@ export function YourBotsSection(): JSX.Element {
                                 ]}
                             >
                                 <td class="settings-table-cell settings-table-cell-truncate settings-bots-name-column">
-                                    <UserPill
-                                        user_id={bot.user_id}
-                                        name={bot.full_name}
-                                        avatar_url={bot.avatar_url}
-                                    />
+                                    <SettingsUserPill user_id={bot.user_id} />
                                 </td>
                                 <td class="settings-table-cell settings-table-cell-truncate settings-table-cell-muted settings-bots-email-column">
                                     {bot.email}
@@ -250,10 +234,9 @@ export function YourBotsSection(): JSX.Element {
                                         fallback={$t({defaultMessage: "No owner"})}
                                     >
                                         {(owner) => (
-                                            <UserPill
+                                            <SettingsUserPill
                                                 user_id={owner().user_id}
-                                                name={owner().full_name}
-                                                avatar_url={owner().avatar_url}
+                                                mark_current_user={false}
                                             />
                                         )}
                                     </Show>
