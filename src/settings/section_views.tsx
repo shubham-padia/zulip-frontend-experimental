@@ -9,6 +9,7 @@ import {AuthMethodsSection} from "./sections/auth_methods.tsx";
 import {BotsSection} from "./sections/bots.tsx";
 import {DataExportsSection} from "./sections/data_exports.tsx";
 import {EmojiSettings} from "./sections/emoji_settings.tsx";
+import {PreferencesSection} from "./sections/preferences.tsx";
 import {ProfileSection} from "./sections/profile.tsx";
 import {ProfileFieldsSection} from "./sections/profile_fields.tsx";
 import {UsersSection} from "./sections/users.tsx";
@@ -22,4 +23,5 @@ export const settings_section_views: Record<string, (() => JSX.Element) | undefi
     "organization/profile-field-settings": ProfileFieldsSection,
     "organization/auth-methods": AuthMethodsSection,
     "organization/data-exports-admin": DataExportsSection,
+    "settings/preferences": PreferencesSection,
 };

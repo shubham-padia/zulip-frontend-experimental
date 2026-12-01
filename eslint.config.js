@@ -65,7 +65,7 @@ export default defineConfig(
         },
         settings: {
             formatjs: {
-                additionalFunctionNames: ["$t", "$t_html", "$t_parts"],
+                additionalFunctionNames: ["$t", "$t_html", "$t_parts", "$t_jsx"],
             },
         },
         rules: {
