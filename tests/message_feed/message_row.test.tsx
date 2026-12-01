@@ -113,6 +113,53 @@ it("shows a local echo as pending until the server confirms it", () => {
     app.dispose();
 });
 
+it("offers to retry or dismiss a message that failed to send", async () => {
+    const app = render_row(
+        make_channel_message({id: 1.01, is_local_echo: true, failed_request: true}),
+    );
+    const row = app.container.querySelector(".message-row")!;
+    expect(row.classList.contains("message-row-failed")).toBe(true);
+    const retry = row.querySelector<HTMLButtonElement>(".message-retry-button")!;
+    expect(retry.textContent).toBe("Retry");
+    retry.click();
+    row.querySelector<HTMLButtonElement>(".message-dismiss-button")!.click();
+    expect(app.actions.calls).toEqual([
+        ["resend_message", 1.01],
+        ["dismiss_failed_message", 1.01],
+    ]);
+    app.update((state) => {
+        state.messages[1.01]!.failed_request = false;
+    });
+    expect(row.querySelector(".message-failed-controls")).toBeNull();
+    app.dispose();
+    await Promise.resolve();
+});
+
+it("stays quiet when a retry fails again", async () => {
+    const app = render_with_app(
+        () => (
+            <MessageRow
+                message={make_channel_message({id: 2.01, failed_request: true})}
+                include_sender
+            />
+        ),
+        {
+            actions: {
+                async resend_message() {
+                    await Promise.resolve();
+                    throw new Error("offline");
+                },
+            },
+        },
+    );
+    app.container.querySelector<HTMLButtonElement>(".message-retry-button")!.click();
+    await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+    });
+    expect(app.container.querySelector(".message-failed-controls")).not.toBeNull();
+    app.dispose();
+});
+
 describe("status_message_content", () => {
     it("removes /me and the first paragraph's tags", () => {
         expect(status_message_content("<p>/me is <em>happy</em></p>\n<p>More</p>")).toBe(

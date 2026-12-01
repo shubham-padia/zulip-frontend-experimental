@@ -332,7 +332,7 @@ describe("sending", () => {
         expect(calls).toEqual([]);
     });
 
-    it("keeps the text and shows the server's error when sending fails", async () => {
+    it("shows the server's error when sending fails, and keeps the draft", async () => {
         const actions = make_fake_actions();
         actions.send_message = async () => {
             await Promise.resolve();
@@ -342,13 +342,38 @@ describe("sending", () => {
         type(textarea(container), "Hi");
         press_enter(textarea(container), {ctrlKey: true});
         await settle();
-        // Restored from its draft, with a space to type after.
-        expect(textarea(container).value).toBe("Hi ");
+        // The failed message stays in the feed, not in the box.
+        expect(textarea(container).value).toBe("");
         expect(hints(container)).toEqual(["Not allowed"]);
         expect(textarea(container).getAttribute("aria-invalid")).toBe("true");
 
         type(textarea(container), "Hi again");
         expect(hints(container)).toEqual([]);
+        type(textarea(container), "");
+        // The draft can come back.
+        click(container, ".compose-close-button");
+        click(container, ".compose-reply-button");
+        expect(textarea(container).value).toBe("Hi ");
+    });
+
+    it("deletes the draft when a resend succeeds", async () => {
+        const actions = make_fake_actions();
+        const resent: (() => void)[] = [];
+        actions.send_message = async (_to, _content, options) => {
+            if (options?.on_resent !== undefined) {
+                resent.push(options.on_resent);
+            }
+            await Promise.resolve();
+            throw new TypeError("Failed to fetch");
+        };
+        const {container} = mount({kind: "dm", user_ids: [8]}, {actions});
+        type(textarea(container), "Hi");
+        press_enter(textarea(container), {ctrlKey: true});
+        await settle();
+        resent[0]?.();
+        click(container, ".compose-close-button");
+        click(container, ".compose-reply-button");
+        expect(textarea(container).value).toBe("");
     });
 
     it("keeps text typed while a failed send was in flight", async () => {

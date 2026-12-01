@@ -134,3 +134,49 @@
         right: 10px;
     }
 }
+
+/* A message that failed to send, as Zulip's failed_message. */
+.message-row.message-row-failed {
+    opacity: 1;
+
+    .message-body > .rendered-markdown {
+        opacity: 0.55;
+    }
+}
+
+.message-failed-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.message-failed-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 26px;
+    margin: 0;
+    padding: 0 9px;
+    font: inherit;
+    font-size: calc(var(--base-font-size-px) - 2px);
+    font-weight: 600;
+    color: var(--color-danger);
+    background-color: color-mix(in srgb, var(--color-danger) 9%, transparent);
+    border: 0;
+    border-radius: 7px;
+    cursor: pointer;
+
+    &:hover {
+        background-color: color-mix(
+            in srgb,
+            var(--color-danger) 16%,
+            transparent
+        );
+    }
+}
+
+.message-failed-icon {
+    width: 14px;
+    height: 14px;
+}
