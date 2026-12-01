@@ -296,6 +296,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
         ),
         unsubscribed_channels,
         channel_subscribers: {},
+        user_subscriptions: {},
         topics,
         messages: {},
         narrows: {},

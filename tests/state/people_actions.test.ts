@@ -1,0 +1,150 @@
+import {afterEach, describe, expect, it, vi} from "vitest";
+
+import {create_actions} from "../../src/state/actions.ts";
+import type {DataActions} from "../../src/state/actions.ts";
+import {apply_events} from "../../src/state/events.ts";
+import type {AppState} from "../../src/state/types.ts";
+import {make_app_state, make_channel_info, make_user} from "../fixtures/app_state.ts";
+import {requests_of, stub_fetch_sequence, success} from "../fixtures/server_payloads.ts";
+
+const account = {email: "iago@zulip.com", api_key: "abcd1234"};
+
+function setup(state: AppState = make_app_state()): {state: AppState; actions: DataActions} {
+    const actions = create_actions({
+        account,
+        state,
+        update(change) {
+            change(state);
+        },
+        signal: new AbortController().signal,
+        queue_id: () => "q1",
+        max_message_id: () => 40,
+        on_log_out: vi.fn(),
+    });
+    return {state, actions};
+}
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+});
+
+describe("load_user_subscriptions", () => {
+    it("fetches a user's channels once, and keeps them from events", async () => {
+        const fetch_mock = stub_fetch_sequence([success({subscribed_channel_ids: [9, 10]})]);
+        const {state, actions} = setup();
+        const loading = actions.load_user_subscriptions(8);
+        expect(state.user_subscriptions[8]).toEqual({status: "loading", subscribed: {}});
+        // A change during the request wins over its older answer.
+        apply_events(state, [
+            {id: 1, type: "subscription", op: "peer_remove", stream_ids: [10], user_ids: [8]},
+        ]);
+        await loading;
+        await actions.load_user_subscriptions(8);
+        expect(state.user_subscriptions[8]).toEqual({status: "loaded", subscribed: {9: true}});
+        apply_events(state, [
+            {id: 2, type: "subscription", op: "peer_add", stream_ids: [11], user_ids: [8, 12]},
+            {id: 3, type: "subscription", op: "peer_remove", stream_ids: [9], user_ids: [8]},
+        ]);
+        expect(state.user_subscriptions[8]?.subscribed).toEqual({11: true});
+        expect(state.user_subscriptions[12]).toBeUndefined();
+        apply_events(state, [{id: 4, type: "stream", op: "delete", stream_ids: [11]}]);
+        expect(state.user_subscriptions[8]?.subscribed).toEqual({});
+        expect(requests_of(fetch_mock)).toEqual([
+            {method: "GET", path: "/users/8/channels", params: {}},
+        ]);
+    });
+
+    it("asks about each channel on servers before feature level 440", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            success({is_subscribed: true}),
+            success({is_subscribed: false}),
+        ]);
+        const state = make_app_state({
+            unsubscribed_channels: {
+                11: make_channel_info({stream_id: 11}),
+                12: make_channel_info({stream_id: 12}),
+            },
+            // Known subscribers need no request.
+            channel_subscribers: {12: {status: "loaded", subscribed: {8: true}}},
+        });
+        state.realm.zulip_feature_level = 439;
+        state.channels = {9: state.channels[9]!};
+        const {actions} = setup(state);
+        await actions.load_user_subscriptions(8);
+        expect(state.user_subscriptions[8]).toEqual({
+            status: "loaded",
+            subscribed: {9: true, 12: true},
+        });
+        expect(requests_of(fetch_mock).map(({path}) => path)).toEqual([
+            "/users/8/subscriptions/9",
+            "/users/8/subscriptions/11",
+        ]);
+    });
+
+    it("tries again after a failure", async () => {
+        stub_fetch_sequence([
+            [500, {result: "error", msg: "", code: "BAD_REQUEST"}],
+            success({subscribed_channel_ids: [9]}),
+        ]);
+        const {state, actions} = setup();
+        await expect(actions.load_user_subscriptions(8)).rejects.toThrow();
+        expect(state.user_subscriptions[8]?.status).toBe("failed");
+        await actions.load_user_subscriptions(8);
+        expect(state.user_subscriptions[8]?.status).toBe("loaded");
+    });
+
+    it("drops answers that come after the state was replaced", async () => {
+        stub_fetch_sequence([
+            success({subscribed_channel_ids: [9]}),
+            [500, {result: "error", msg: "", code: "BAD_REQUEST"}],
+        ]);
+        const {state, actions} = setup();
+        const loading = actions.load_user_subscriptions(8);
+        state.user_subscriptions = {};
+        await loading;
+        const failing = actions.load_user_subscriptions(12);
+        state.user_subscriptions = {};
+        await expect(failing).rejects.toThrow();
+        expect(state.user_subscriptions).toEqual({});
+    });
+});
+
+describe("user management", () => {
+    it("makes the requests of the user profile", async () => {
+        const fetch_mock = stub_fetch_sequence(Array.from({length: 9}, () => success()));
+        const state = make_app_state();
+        state.users[30] = make_user({user_id: 30, is_bot: true});
+        const {actions} = setup(state);
+        await actions.subscribe_user(9, 8);
+        await actions.unsubscribe_user(9, 8);
+        // Unknown channels need nothing.
+        await actions.subscribe_user(99, 8);
+        await actions.unsubscribe_user(99, 8);
+        await actions.set_user_group_member(30, 8, true);
+        await actions.set_user_group_member(30, 8, false);
+        await actions.update_user(8, {full_name: "Hamlet", role: 300});
+        await actions.update_user(30, {full_name: "Bot"});
+        await actions.deactivate_user(8);
+        await actions.deactivate_user(30);
+        await actions.reactivate_user(8);
+        expect(requests_of(fetch_mock)).toEqual([
+            {
+                method: "POST",
+                path: "/users/me/subscriptions",
+                params: {subscriptions: '[{"name":"Denmark"}]', principals: "[8]"},
+            },
+            {
+                method: "DELETE",
+                path: "/users/me/subscriptions",
+                params: {subscriptions: '["Denmark"]', principals: "[8]"},
+            },
+            {method: "POST", path: "/user_groups/30/members", params: {add: "[8]"}},
+            {method: "POST", path: "/user_groups/30/members", params: {delete: "[8]"}},
+            {method: "PATCH", path: "/users/8", params: {full_name: "Hamlet", role: "300"}},
+            {method: "PATCH", path: "/bots/30", params: {full_name: "Bot"}},
+            {method: "DELETE", path: "/users/8", params: {}},
+            {method: "DELETE", path: "/bots/30", params: {}},
+            {method: "POST", path: "/users/8/reactivate", params: {}},
+        ]);
+    });
+});
