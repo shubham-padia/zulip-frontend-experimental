@@ -45,6 +45,8 @@ import {dm_conversation_key} from "../state/dm_conversations.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Channel, WebHomeView} from "../state/types.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
+import {create_tooltip} from "../tooltips/tooltip.tsx";
+import {UserTooltipContent} from "../tooltips/user_tooltip.tsx";
 
 import type {ChannelSection} from "./channel_sort.ts";
 import {name_matches_search_term, sort_channel_sections} from "./channel_sort.ts";
@@ -627,6 +629,9 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
 
     function DmRow(row_props: {item: DmListItem}): JSX.Element {
         const item = (): DmListItem => row_props.item;
+        // As the web app's direct message list tooltips: at once,
+        // beside the row.
+        const tooltip = create_tooltip({placement: "right", delay_ms: 0});
         return (
             <li
                 class={[
@@ -639,6 +644,8 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
                     class="left-sidebar-row dm-row"
                     href={narrow_to_hash({kind: "dm", user_ids: item().user_ids}, url_context)}
                     aria-current={item().is_active ? "page" : undefined}
+                    aria-describedby={tooltip.described_by()}
+                    {...tooltip.anchor_props}
                 >
                     <DmIcon item={item()} />
                     <span class="row-name">
@@ -650,6 +657,16 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
                     </span>
                     <UnreadCount count={item().unread_count} />
                 </a>
+                <tooltip.Tooltip>
+                    {(shown_at) => (
+                        <UserTooltipContent
+                            user_ids={item().user_ids}
+                            should_show_status={true}
+                            is_unsubscribed_participant={false}
+                            now={shown_at}
+                        />
+                    )}
+                </tooltip.Tooltip>
             </li>
         );
     }

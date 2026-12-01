@@ -242,6 +242,30 @@ it("lists direct message conversations with presence and unread counts", () => {
     expect(section_toggle(container, "Direct messages")).toBeDefined();
 });
 
+it("shows the web app's tooltip on direct message rows", () => {
+    const state = make_state();
+    state.user_status_texts[8] = "Out sick";
+    const {container} = render_sidebar(undefined, state);
+    const tooltip_text = (row: Element): string | undefined => {
+        row.dispatchEvent(new PointerEvent("pointerenter", {pointerType: "mouse"}));
+        flush();
+        const tooltip = document.querySelector("[role='tooltip']");
+        const lines =
+            tooltip === null
+                ? undefined
+                : [...tooltip.querySelectorAll(".user-tooltip > div")]
+                      .map((line) => line.textContent)
+                      .join(" | ");
+        row.dispatchEvent(new PointerEvent("pointerleave", {pointerType: "mouse"}));
+        flush();
+        return lines;
+    };
+    const [hamlet, group] = container.querySelectorAll(".dm-row");
+    expect(tooltip_text(hamlet!)).toBe("King Hamlet | Out sick | Not active in the last year");
+    expect(tooltip_text(group!)).toBe("King Hamlet and Othello, the Moor of Venice");
+    expect(document.querySelector("[role='tooltip']")).toBeNull();
+});
+
 it("marks bots in the direct message list", () => {
     const state = make_state();
     state.users[8]!.is_bot = true;
