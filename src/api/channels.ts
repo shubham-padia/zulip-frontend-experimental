@@ -24,12 +24,21 @@ export async function get_channel_subscribers(
     return response.subscribers;
 }
 
-// The current user's personal settings for a channel that the
-// popovers change. See https://zulip.com/api/update-subscription-settings.
+// The current user's personal settings for a channel. See
+// https://zulip.com/api/update-subscription-settings.
 export type SubscriptionProperty =
     | {property: "is_muted"; value: boolean}
     | {property: "pin_to_top"; value: boolean}
-    | {property: "color"; value: string};
+    | {property: "color"; value: string}
+    | {
+          property:
+              | "desktop_notifications"
+              | "audible_notifications"
+              | "push_notifications"
+              | "email_notifications"
+              | "wildcard_mentions_notify";
+          value: boolean;
+      };
 
 export async function update_subscription_property(
     account: Account,
@@ -42,9 +51,7 @@ export async function update_subscription_property(
         method: "POST",
         path: "/users/me/subscriptions/properties",
         params: {
-            subscription_data: [
-                {stream_id: channel_id, property: change.property, value: change.value},
-            ],
+            subscription_data: [{stream_id: channel_id, ...change}],
         },
         schema: z.object({}),
         ...(signal !== undefined && {signal}),
@@ -145,5 +152,117 @@ export async function delete_topic(
         params: {topic_name},
         schema: delete_topic_response_schema,
         ...(signal !== undefined && {signal}),
+    });
+}
+
+// Changes several of the user's settings for a channel at once, such
+// as resetting its notifications.
+export async function update_subscription_properties(
+    account: Account,
+    channel_id: number,
+    changes: readonly SubscriptionProperty[],
+): Promise<void> {
+    await api_request({
+        account,
+        method: "POST",
+        path: "/users/me/subscriptions/properties",
+        params: {
+            subscription_data: changes.map((change) => ({stream_id: channel_id, ...change})),
+        },
+        schema: z.object({}),
+    });
+}
+
+// Changes a channel's name, description, privacy, permissions or
+// folder, or unarchives it, with the parameters of
+// https://zulip.com/api/update-stream. A group setting's parameter is
+// {new, old}, as https://zulip.com/api/group-setting-values says.
+export async function update_channel(
+    account: Account,
+    channel_id: number,
+    params: Readonly<Record<string, unknown>>,
+): Promise<void> {
+    await api_request({
+        account,
+        method: "PATCH",
+        path: `/streams/${channel_id}`,
+        // Every value but a plain string is JSON, as encode_params
+        // sends it; so are strings that the API takes as JSON, such
+        // as message_retention_days's "unlimited".
+        params: Object.fromEntries(
+            Object.entries(params).map(([key, value]) => [
+                key,
+                typeof value === "string" && key !== "message_retention_days"
+                    ? value
+                    : JSON.stringify(value),
+            ]),
+        ),
+        schema: z.object({}),
+    });
+}
+
+// Archives a channel. See https://zulip.com/api/archive-stream.
+export async function archive_channel(account: Account, channel_id: number): Promise<void> {
+    await api_request({
+        account,
+        method: "DELETE",
+        path: `/streams/${channel_id}`,
+        schema: z.object({}),
+    });
+}
+
+const subscribe_response_schema = z.object({
+    // The channel names each user was subscribed to, and already
+    // was, by user id.
+    subscribed: z.record(z.string(), z.array(z.string())),
+    already_subscribed: z.record(z.string(), z.array(z.string())),
+});
+
+export type SubscribeResult = {
+    // The users who were subscribed, and those who already were.
+    subscribed: number[];
+    already_subscribed: number[];
+};
+
+// Subscribes users to a channel. From feature level 397, the server
+// sends them a notification message only if
+// send_new_subscription_messages; before, it always does. See
+// https://zulip.com/api/subscribe.
+export async function subscribe_users(
+    account: Account,
+    channel_name: string,
+    user_ids: readonly number[],
+    options: {send_new_subscription_messages?: boolean} = {},
+): Promise<SubscribeResult> {
+    const response = await api_request({
+        account,
+        method: "POST",
+        path: "/users/me/subscriptions",
+        params: {
+            subscriptions: [{name: channel_name}],
+            principals: user_ids,
+            send_new_subscription_messages: options.send_new_subscription_messages,
+        },
+        schema: subscribe_response_schema,
+    });
+    return {
+        subscribed: Object.keys(response.subscribed).map(Number),
+        already_subscribed: Object.keys(response.already_subscribed).map(Number),
+    };
+}
+
+// Unsubscribes users from a channel. See
+// https://zulip.com/api/unsubscribe.
+export async function unsubscribe_users(
+    account: Account,
+    channel_name: string,
+    user_ids: readonly number[],
+): Promise<void> {
+    await api_request({
+        account,
+        method: "DELETE",
+        path: "/users/me/subscriptions",
+        params: {subscriptions: [channel_name], principals: user_ids},
+        schema: z.object({}),
     });
 }
