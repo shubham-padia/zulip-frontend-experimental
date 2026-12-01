@@ -776,8 +776,14 @@ function apply_realm_setting(draft: AppState, property: string, value: unknown):
             }
             break;
         case "can_mention_many_users_group":
+        case "can_add_subscribers_group":
             if (group_setting.success) {
-                draft.realm.realm_can_mention_many_users_group = group_setting.data;
+                draft.realm[`realm_${property}`] = group_setting.data;
+            }
+            break;
+        case "enable_guest_user_dm_warning":
+            if (enabled.success) {
+                draft.realm.realm_enable_guest_user_dm_warning = enabled.data;
             }
             break;
         case "direct_message_permission_group":

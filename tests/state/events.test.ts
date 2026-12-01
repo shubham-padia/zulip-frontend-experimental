@@ -1880,6 +1880,37 @@ describe("realm events for compose", () => {
             realm_direct_message_initiator_group: 12,
         });
     });
+    it("updates the guest DM warning and who may subscribe others", () => {
+        const state = make_app_state();
+        apply(
+            state,
+            {type: "realm", op: "update", property: "enable_guest_user_dm_warning", value: false},
+            {
+                type: "realm",
+                op: "update_dict",
+                property: "default",
+                data: {can_add_subscribers_group: 12},
+            },
+        );
+        expect(state.realm).toMatchObject({
+            realm_enable_guest_user_dm_warning: false,
+            realm_can_add_subscribers_group: 12,
+        });
+        apply(
+            state,
+            {type: "realm", op: "update", property: "enable_guest_user_dm_warning", value: "x"},
+            {
+                type: "realm",
+                op: "update_dict",
+                property: "default",
+                data: {can_add_subscribers_group: "x"},
+            },
+        );
+        expect(state.realm).toMatchObject({
+            realm_enable_guest_user_dm_warning: false,
+            realm_can_add_subscribers_group: 12,
+        });
+    });
 });
 
 describe("realm events for channels", () => {
