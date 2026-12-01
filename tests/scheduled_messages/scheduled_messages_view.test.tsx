@@ -1,0 +1,181 @@
+import {afterEach, beforeAll, describe, expect, it, vi} from "vitest";
+
+import {ScheduledMessagesView} from "../../src/scheduled_messages/scheduled_messages_view.tsx";
+import type {AppState} from "../../src/state/types.ts";
+import {
+    make_app_state,
+    make_channel,
+    make_scheduled_message,
+    make_user,
+} from "../fixtures/app_state.ts";
+import type {RenderedApp} from "../fixtures/render_with_app.tsx";
+import {render_with_app} from "../fixtures/render_with_app.tsx";
+
+let rendered: RenderedApp | undefined;
+
+beforeAll(() => {
+    // jsdom does not lay out, so it has no scrollIntoView.
+    Element.prototype.scrollIntoView = vi.fn();
+});
+
+afterEach(() => {
+    rendered?.dispose();
+    rendered = undefined;
+});
+
+function seconds(year: number, month: number, day: number, hour: number): number {
+    return new Date(year, month - 1, day, hour).getTime() / 1000;
+}
+
+function make_state(): AppState {
+    return make_app_state({
+        users: {
+            8: make_user({user_id: 8, full_name: "King Hamlet"}),
+            12: make_user({user_id: 12, full_name: "Iago"}),
+        },
+        channels: {9: make_channel({stream_id: 9, name: "Denmark", color: "#76ce90"})},
+        scheduled_messages: {
+            70: make_scheduled_message({
+                scheduled_message_id: 70,
+                topic: "lunch",
+                rendered_content: "<p>Pizza at <strong>noon</strong></p>",
+                scheduled_delivery_timestamp: seconds(2026, 12, 2, 16),
+            }),
+            71: make_scheduled_message({
+                scheduled_message_id: 71,
+                type: "private",
+                user_ids: [8, 12],
+                rendered_content: "<p>Psst</p>",
+                scheduled_delivery_timestamp: seconds(2026, 12, 2, 9),
+                failed: true,
+            }),
+        },
+    });
+}
+
+function render_view(state = make_state()): RenderedApp {
+    rendered = render_with_app(() => <ScheduledMessagesView />, {state});
+    return rendered;
+}
+
+function texts(container: HTMLElement, selector: string): string[] {
+    return [...container.querySelectorAll(selector)].map((element) => element.textContent);
+}
+
+function key(element: Element, key_name: string): void {
+    element.dispatchEvent(new KeyboardEvent("keydown", {key: key_name, bubbles: true}));
+}
+
+describe("ScheduledMessagesView", () => {
+    it("lists the messages, the next one to be sent first", () => {
+        const {container} = render_view();
+        expect(texts(container, ".scheduled-message-recipient")).toEqual([
+            "You and Iago, King Hamlet",
+            "Denmarklunch",
+        ]);
+        expect(texts(container, ".scheduled-message-time")).toEqual([
+            "Dec 2, 2026 at 9:00 AM",
+            "Dec 2, 2026 at 4:00 PM",
+        ]);
+        expect(texts(container, ".scheduled-message-content")).toEqual(["Psst", "Pizza at noon"]);
+        const channel_message = container.querySelector<HTMLElement>(
+            "[data-scheduled-message-id='70']",
+        )!;
+        expect(channel_message.style.getPropertyValue("--color-scheduled-message-channel")).toBe(
+            "#76ce90",
+        );
+        expect(channel_message.querySelector("strong")?.textContent).toBe("noon");
+    });
+
+    it("marks a message that failed to send", () => {
+        const {container} = render_view();
+        const failed = container.querySelectorAll(".scheduled-message-failed");
+        expect(failed).toHaveLength(1);
+        expect(failed[0]?.closest("[data-scheduled-message-id='71']")).not.toBeNull();
+        expect(failed[0]?.getAttribute("aria-label")).toBe(
+            "This message could not be sent at the scheduled time.",
+        );
+    });
+
+    it("names the conversation with oneself and the empty topic", () => {
+        const state = make_app_state({
+            channels: {9: make_channel({stream_id: 9, name: "Denmark"})},
+            scheduled_messages: {
+                70: make_scheduled_message({scheduled_message_id: 70, topic: ""}),
+                71: make_scheduled_message({
+                    scheduled_message_id: 71,
+                    type: "private",
+                    user_ids: [11],
+                    scheduled_delivery_timestamp: 1_764_700_000,
+                }),
+            },
+        });
+        const {container} = render_view(state);
+        expect(texts(container, ".scheduled-message-topic")).toEqual([
+            state.realm.realm_empty_topic_display_name,
+        ]);
+        expect(container.querySelector(".scheduled-message-topic-empty")).not.toBeNull();
+        expect(texts(container, ".scheduled-message-dm-label")).toEqual(["You"]);
+    });
+
+    it("updates live, and says when there are none", () => {
+        const {container, update} = render_view();
+        update((draft) => {
+            const message = draft.scheduled_messages[70];
+            if (message !== undefined) {
+                message.scheduled_delivery_timestamp = seconds(2026, 12, 1, 16);
+            }
+        });
+        expect(texts(container, ".scheduled-message-time")).toEqual([
+            "Dec 1, 2026 at 4:00 PM",
+            "Dec 2, 2026 at 9:00 AM",
+        ]);
+        update((draft) => {
+            draft.scheduled_messages = {};
+        });
+        expect(container.querySelector(".scheduled-message")).toBeNull();
+        expect(texts(container, ".view-empty")).toEqual(["No scheduled messages."]);
+    });
+
+    it("deletes a message from its button or the Delete key", () => {
+        const {container, actions} = render_view();
+        container
+            .querySelector<HTMLButtonElement>(
+                ":scope [data-scheduled-message-id='70'] .scheduled-message-delete",
+            )!
+            .click();
+        const first = container.querySelector("[data-scheduled-message-id='71']")!;
+        key(first, "Backspace");
+        key(first, "Delete");
+        expect(actions.calls).toEqual([
+            ["delete_scheduled_message", 70],
+            ["delete_scheduled_message", 71],
+            ["delete_scheduled_message", 71],
+        ]);
+    });
+
+    it("moves the focus on from a message it deletes", () => {
+        const {container} = render_view();
+        const delete_buttons = container.querySelectorAll<HTMLButtonElement>(
+            ".scheduled-message-delete",
+        );
+        delete_buttons[0]!.focus();
+        key(delete_buttons[0]!, "Delete");
+        expect(document.activeElement).toBe(delete_buttons[1]);
+        key(delete_buttons[1]!, "Delete");
+        expect(document.activeElement).toBe(delete_buttons[0]);
+    });
+
+    it("moves between messages with the arrow keys", () => {
+        const {container} = render_view();
+        key(document.body, "ArrowDown");
+        const delete_buttons = container.querySelectorAll<HTMLButtonElement>(
+            ".scheduled-message-delete",
+        );
+        expect(document.activeElement).toBe(delete_buttons[0]);
+        key(delete_buttons[0]!, "j");
+        expect(document.activeElement).toBe(delete_buttons[1]);
+        key(delete_buttons[1]!, "ArrowUp");
+        expect(document.activeElement).toBe(delete_buttons[0]);
+    });
+});

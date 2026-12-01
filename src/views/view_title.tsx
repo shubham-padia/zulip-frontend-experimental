@@ -1,37 +1,35 @@
 // The navbar title and the browser tab title of Inbox, Recent
-// conversations and Drafts, as the web app's message_view_header
-// for them.
+// conversations, Drafts and Scheduled messages, as the web app's
+// message_view_header for them.
 
 import type {JSX} from "@solidjs/web";
-import {Match, Switch} from "solid-js";
+import {Match, Show, Switch} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {ClockIcon, FileTextIcon, InboxIcon} from "../icons.tsx";
+import {CalendarIcon, ClockIcon, FileTextIcon, InboxIcon} from "../icons.tsx";
 import {combined_feed_unread_count, get_unread_counts} from "../left_sidebar/unread_counts.ts";
 import type {AppState} from "../state/types.ts";
 
-export type ViewKind = "inbox" | "recent" | "drafts";
+export type ViewKind = "inbox" | "recent" | "drafts" | "scheduled";
 
 export function view_name(view: ViewKind): string {
-    switch (view) {
-        case "inbox":
-            return $t({defaultMessage: "Inbox"});
-        case "recent":
-            return $t({defaultMessage: "Recent conversations"});
-        default:
-            return $t({defaultMessage: "Drafts"});
-    }
+    return {
+        inbox: () => $t({defaultMessage: "Inbox"}),
+        recent: () => $t({defaultMessage: "Recent conversations"}),
+        drafts: () => $t({defaultMessage: "Drafts"}),
+        scheduled: () => $t({defaultMessage: "Scheduled messages"}),
+    }[view]();
 }
 
-function view_description(view: ViewKind): string {
-    switch (view) {
-        case "inbox":
-            return $t({defaultMessage: "Overview of your conversations with unread messages."});
-        case "recent":
-            return $t({defaultMessage: "Overview of ongoing conversations."});
-        default:
-            return $t({defaultMessage: "Messages you started but have not sent yet."});
-    }
+// The web app shows scheduled messages in an overlay, which has no
+// description.
+function view_description(view: ViewKind): string | undefined {
+    return {
+        inbox: () => $t({defaultMessage: "Overview of your conversations with unread messages."}),
+        recent: () => $t({defaultMessage: "Overview of ongoing conversations."}),
+        drafts: () => $t({defaultMessage: "Messages you started but have not sent yet."}),
+        scheduled: () => undefined,
+    }[view]();
 }
 
 // The browser tab's title, as narrow_document_title's, such as
@@ -57,10 +55,15 @@ export function ViewTitle(props: {view: ViewKind}): JSX.Element {
                     <Match when={props.view === "drafts"}>
                         <FileTextIcon class="app-icon" />
                     </Match>
+                    <Match when={props.view === "scheduled"}>
+                        <CalendarIcon class="app-icon" />
+                    </Match>
                 </Switch>
             </span>
             <h1 class="narrow-title-name">{view_name(props.view)}</h1>
-            <p class="narrow-title-description">{view_description(props.view)}</p>
+            <Show when={view_description(props.view)}>
+                {(description) => <p class="narrow-title-description">{description()}</p>}
+            </Show>
         </div>
     );
 }
