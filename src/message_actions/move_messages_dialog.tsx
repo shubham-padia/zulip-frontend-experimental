@@ -14,6 +14,7 @@ import {move_time_limit_of} from "../api/messages.ts";
 import {ChannelPicker} from "../compose/channel_picker.tsx";
 import {can_use_empty_topic, is_empty_topic_only_channel} from "../compose/compose_validate.ts";
 import {TopicInput} from "../compose/topic_input.tsx";
+import {trap_tab} from "../focus_trap.ts";
 import {$t} from "../i18n.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
@@ -383,22 +384,8 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
             close();
             return;
         }
-        if (event.key !== "Tab" || dialog === undefined) {
-            return;
-        }
-        const focusable = [
-            ...dialog.querySelectorAll<HTMLElement>(
-                "button:not(:disabled), input:not(:disabled), select:not(:disabled)",
-            ),
-        ].filter((element) => element.tabIndex >= 0);
-        const first = focusable[0];
-        const last = focusable.at(-1);
-        if (event.shiftKey && document.activeElement === first) {
-            event.preventDefault();
-            last?.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-            event.preventDefault();
-            first?.focus();
+        if (event.key === "Tab" && dialog !== undefined) {
+            trap_tab(dialog, event);
         }
     }
 
