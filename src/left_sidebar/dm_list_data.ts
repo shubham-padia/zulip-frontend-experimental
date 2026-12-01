@@ -20,7 +20,12 @@ export type DmListItem = {
     user_ids: number[];
     name: string;
     unread_count: number;
+    // Whether an unread message of the conversation mentions the user.
+    has_unread_mention: boolean;
     is_active: boolean;
+    // Whether this is the conversation with oneself, which Zulip marks
+    // "(you)".
+    is_current_user: boolean;
     is_group: boolean;
     is_bot: boolean;
     // The other participant's presence, in a one-on-one conversation.
@@ -40,6 +45,9 @@ type DmListState = Pick<
     | "users"
     | "recent_dm_conversations"
     | "unread_direct_message_counts"
+    | "unread_direct_messages"
+    | "unread_mention_ids"
+    | "muted_user_ids"
     | "presences"
     | "realm"
     | "user_settings"
@@ -47,6 +55,20 @@ type DmListState = Pick<
 
 function user_ids_of(key: string, current_user_id: number): number[] {
     return key === "" ? [current_user_id] : key.split(",").map(Number);
+}
+
+// The conversations, by unread count key, that have an unread message
+// mentioning the user. Unread mentions are few, so this reads them
+// rather than every unread direct message.
+function conversations_with_unread_mentions(state: DmListState): Set<string> {
+    const conversations = new Set<string>();
+    for (const message_id of Object.keys(state.unread_mention_ids)) {
+        const conversation = state.unread_direct_messages[Number(message_id)];
+        if (conversation !== undefined) {
+            conversations.add(conversation);
+        }
+    }
+    return conversations;
 }
 
 // active_key is the current conversation's dm_conversation_key(), if
@@ -62,12 +84,22 @@ export function get_dm_list(
         keys.unshift(options.active_key);
     }
     const show_all = options.show_all || options.search_term !== "";
+    const mentioned = conversations_with_unread_mentions(state);
 
     const items: DmListItem[] = [];
     let more_unread_count = 0;
     let possible_count = 0;
     for (const key of keys) {
         const user_ids = user_ids_of(key, state.current_user_id);
+        // As pm_conversations.filter_muted_pms, conversations whose
+        // participants are all muted are hidden, unless current.
+        if (
+            key !== "" &&
+            key !== options.active_key &&
+            user_ids.every((user_id) => state.muted_user_ids[user_id] === true)
+        ) {
+            continue;
+        }
         const users = user_ids
             .map((user_id) => state.users[user_id])
             .filter((user) => user !== undefined);
@@ -77,9 +109,8 @@ export function get_dm_list(
         possible_count += 1;
         // Unread counts name the conversation with oneself by the
         // user's own id.
-        const unread_count =
-            state.unread_direct_message_counts[key === "" ? String(state.current_user_id) : key] ??
-            0;
+        const unread_key = key === "" ? String(state.current_user_id) : key;
+        const unread_count = state.unread_direct_message_counts[unread_key] ?? 0;
         const is_active = key === options.active_key;
         const includes_deactivated = users.some((user) => !user.is_active);
         const should_show =
@@ -103,7 +134,9 @@ export function get_dm_list(
             // "Iago, King Hamlet".
             name: intl.formatList(get_recipient_names(user_ids, state), {style: "narrow"}),
             unread_count,
+            has_unread_mention: mentioned.has(unread_key),
             is_active,
+            is_current_user: key === "",
             is_group,
             is_bot: user?.is_bot ?? false,
             presence:

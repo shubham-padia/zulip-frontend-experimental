@@ -279,6 +279,20 @@ it("hides the direct messages section without conversations", () => {
     ).toEqual(["Views", "Pinned channels", "Other"]);
 });
 
+it("marks the conversation with oneself and unread mentions", () => {
+    const state = make_state();
+    state.recent_dm_conversations[""] = 6;
+    state.unread_mention_ids = unread(5);
+    const {container, set_state} = render_sidebar(undefined, state);
+    const rows = [...container.querySelectorAll<HTMLAnchorElement>(".dm-row")];
+    expect(rows[0]?.querySelector(".row-name")?.textContent).toBe("Iago (you)");
+    expect(rows[1]?.querySelector(".dm-unread-mention")?.textContent).toBe("@");
+    set_state((draft) => {
+        remove_unread(draft, 5);
+    });
+    expect(container.querySelector(".dm-unread-mention")).toBeNull();
+});
+
 it("lists channels in sidebar order, with muted ones on request", () => {
     const {container} = render_sidebar({kind: "combined_feed"});
     expect(channel_rows(container).map((row) => row_text(row))).toEqual([

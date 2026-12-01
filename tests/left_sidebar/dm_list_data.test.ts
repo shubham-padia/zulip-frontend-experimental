@@ -27,7 +27,9 @@ it("lists conversations newest first, with their unread counts", () => {
             user_ids: [8, 12],
             name: "King Hamlet, Othello, the Moor of Venice",
             unread_count: 2,
+            has_unread_mention: false,
             is_active: false,
+            is_current_user: false,
             is_group: true,
             is_bot: false,
             presence: undefined,
@@ -37,7 +39,9 @@ it("lists conversations newest first, with their unread counts", () => {
             user_ids: [11],
             name: "Iago",
             unread_count: 1,
+            has_unread_mention: false,
             is_active: false,
+            is_current_user: true,
             is_group: false,
             is_bot: false,
             presence: "active",
@@ -47,7 +51,9 @@ it("lists conversations newest first, with their unread counts", () => {
             user_ids: [8],
             name: "King Hamlet",
             unread_count: 0,
+            has_unread_mention: false,
             is_active: false,
+            is_current_user: false,
             is_group: false,
             is_bot: false,
             presence: "offline",
@@ -134,4 +140,35 @@ it("names users the client does not know", () => {
         name: "Unknown user",
         presence: undefined,
     });
+});
+
+it("marks conversations with unread mentions", () => {
+    const state = make_state({
+        recent_dm_conversations: {"8": 3, "": 2, "12": 1},
+        unread_direct_messages: {100: "8", 101: "8", 102: "11", 103: "12"},
+        unread_direct_message_counts: {"8": 2, "11": 1, "12": 1},
+        // A channel message's mention marks no conversation.
+        unread_mention_ids: {101: true, 102: true, 104: true},
+    });
+    const list = get_dm_list(state, no_options);
+    expect(list.items.map((item) => [item.key, item.has_unread_mention])).toEqual([
+        ["8", true],
+        ["", true],
+        ["12", false],
+    ]);
+});
+
+it("hides conversations whose participants are all muted, unless current", () => {
+    const state = make_state({
+        recent_dm_conversations: {"8": 4, "8,12": 3, "12": 2, "20": 1},
+        muted_user_ids: {8: true},
+    });
+    expect(get_dm_list(state, no_options).items.map((item) => item.key)).toEqual([
+        "8,12",
+        "12",
+        "20",
+    ]);
+    expect(
+        get_dm_list(state, {...no_options, active_key: "8"}).items.map((item) => item.key),
+    ).toEqual(["8", "8,12", "12", "20"]);
 });

@@ -475,6 +475,21 @@
     opacity: 0.5;
 }
 
+/* As the user list, the conversation with oneself reads "(you)". */
+.dm-you {
+    color: var(--color-text-muted);
+    font-style: italic;
+    font-weight: 400;
+}
+
+/* An unread mention, in the unread count's color, before the count. */
+.dm-unread-mention {
+    flex: none;
+    color: var(--color-unread-count);
+    font-size: max(11px, calc(var(--base-font-size-px) - 2px));
+    font-weight: 650;
+}
+
 .dm-bot-icon {
     display: inline-block;
     width: 13px;
