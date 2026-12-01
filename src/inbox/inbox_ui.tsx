@@ -60,56 +60,78 @@ function Fold(props: {id: string; collapsed: boolean; children: JSX.Element}): J
     );
 }
 
-export function InboxView(): JSX.Element {
+// A topic's row, in a channel's group or in the Inbox view of one
+// channel.
+export function InboxTopicRowView(props: {
+    row: InboxTopicRow;
+    channel_muted: boolean;
+}): JSX.Element {
     const {state, actions} = use_app();
     const url_context = make_narrow_url_context(state);
-    const [filter, set_filter] = createSignal<TopicsFilter>(
-        load_saved(INBOX_FILTER_KEY, topics_filter_schema) ?? "unmuted_topics",
+    const muted = (): boolean => props.row.visibility_policy === "muted";
+    const narrow = (): Narrow => ({
+        kind: "topic",
+        channel_id: props.row.channel_id,
+        topic: props.row.topic,
+    });
+    return (
+        <div
+            class={["inbox-row", {"inbox-row-muted": muted()}]}
+            data-nav-row=""
+            data-channel-id={props.row.channel_id}
+            data-topic={props.row.topic}
+        >
+            <a class="inbox-row-link" data-nav-col="" href={narrow_to_hash(narrow(), url_context)}>
+                <span
+                    class={[
+                        "inbox-row-name",
+                        {"inbox-row-name-empty-topic": props.row.topic === ""},
+                    ]}
+                >
+                    {topic_display_name(props.row.topic, state)}
+                </span>
+            </a>
+            <UnreadMentionMarker show={props.row.has_unread_mention} />
+            <MarkAsReadCount
+                count={props.row.unread_count}
+                muted={muted()}
+                on_mark_as_read={() => {
+                    void (async () => {
+                        try {
+                            await actions.mark_narrow_as_read(narrow());
+                        } catch {
+                            // The counts stay, and the user can try again.
+                        }
+                    })();
+                }}
+            />
+            <VisibilityPolicyButton
+                policy={props.row.visibility_policy}
+                channel_muted={props.channel_muted}
+                on_change={(policy) => {
+                    void (async () => {
+                        try {
+                            await actions.set_topic_visibility_policy(
+                                props.row.channel_id,
+                                props.row.topic,
+                                policy,
+                            );
+                        } catch {
+                            // The icon keeps showing the policy the
+                            // server has.
+                        }
+                    })();
+                }}
+            />
+        </div>
     );
-    const [search, set_search] = createSignal("");
-    const [collapsed, set_collapsed] = createSignal<ReadonlySet<string>>(
-        new Set(load_saved(INBOX_COLLAPSED_KEY, z.array(z.string()))),
-    );
-    const data = createMemo(() => get_inbox_data(state, filter(), search()));
-    const is_empty = (): boolean =>
-        data().direct_messages.rows.length === 0 && data().folders.length === 0;
+}
 
+// The page of Inbox, and of its view of one channel, with their
+// keyboard navigation.
+function InboxPage(props: {children: JSX.Element}): JSX.Element {
+    const {state, actions} = use_app();
     let view: HTMLDivElement | undefined;
-
-    const is_collapsed = (id: string): boolean => collapsed().has(id);
-    function toggle(id: string): void {
-        const next = new Set(collapsed());
-        if (!next.delete(id)) {
-            next.add(id);
-        }
-        set_collapsed(next);
-        save(INBOX_COLLAPSED_KEY, [...next]);
-    }
-
-    function change_filter(new_filter: TopicsFilter): void {
-        set_filter(new_filter);
-        save(INBOX_FILTER_KEY, new_filter);
-    }
-
-    function mark_as_read(narrow: Narrow): void {
-        void (async () => {
-            try {
-                await actions.mark_narrow_as_read(narrow);
-            } catch {
-                // The counts stay, and the user can try again.
-            }
-        })();
-    }
-
-    function set_policy(row: InboxTopicRow, policy: InboxTopicRow["visibility_policy"]): void {
-        void (async () => {
-            try {
-                await actions.set_topic_visibility_policy(row.channel_id, row.topic, policy);
-            } catch {
-                // The icon keeps showing the policy the server has.
-            }
-        })();
-    }
 
     function on_keydown(event: KeyboardEvent): void {
         if (view === undefined || handle_view_keydown(event, view)) {
@@ -143,7 +165,7 @@ export function InboxView(): JSX.Element {
                     toggled_visibility_policy(state, channel_id, topic),
                 );
             } catch {
-                // See set_policy.
+                // The icon keeps showing the policy the server has.
             }
         })();
     }
@@ -168,6 +190,58 @@ export function InboxView(): JSX.Element {
         };
     });
 
+    return (
+        <div
+            ref={(element) => {
+                view = element;
+            }}
+            class="view-page inbox-view"
+            onKeyDown={on_keydown}
+        >
+            <div class="view-page-content">{props.children}</div>
+        </div>
+    );
+}
+
+export function InboxView(): JSX.Element {
+    const {state, actions} = use_app();
+    const url_context = make_narrow_url_context(state);
+    const [filter, set_filter] = createSignal<TopicsFilter>(
+        load_saved(INBOX_FILTER_KEY, topics_filter_schema) ?? "unmuted_topics",
+    );
+    const [search, set_search] = createSignal("");
+    const [collapsed, set_collapsed] = createSignal<ReadonlySet<string>>(
+        new Set(load_saved(INBOX_COLLAPSED_KEY, z.array(z.string()))),
+    );
+    const data = createMemo(() => get_inbox_data(state, filter(), search()));
+    const is_empty = (): boolean =>
+        data().direct_messages.rows.length === 0 && data().folders.length === 0;
+
+    const is_collapsed = (id: string): boolean => collapsed().has(id);
+    function toggle(id: string): void {
+        const next = new Set(collapsed());
+        if (!next.delete(id)) {
+            next.add(id);
+        }
+        set_collapsed(next);
+        save(INBOX_COLLAPSED_KEY, [...next]);
+    }
+
+    function change_filter(new_filter: TopicsFilter): void {
+        set_filter(new_filter);
+        save(INBOX_FILTER_KEY, new_filter);
+    }
+
+    function mark_as_read(narrow: Narrow): void {
+        void (async () => {
+            try {
+                await actions.mark_narrow_as_read(narrow);
+            } catch {
+                // The counts stay, and the user can try again.
+            }
+        })();
+    }
+
     function DirectMessageRow(row_props: {row: InboxDirectMessageRow}): JSX.Element {
         const names = (): string =>
             intl.formatList(get_recipient_names(row_props.row.user_ids, state));
@@ -188,59 +262,6 @@ export function InboxView(): JSX.Element {
                     count={row_props.row.unread_count}
                     on_mark_as_read={() => {
                         mark_as_read({kind: "dm", user_ids: row_props.row.user_ids});
-                    }}
-                />
-            </div>
-        );
-    }
-
-    function TopicRow(row_props: {row: InboxTopicRow; channel_muted: boolean}): JSX.Element {
-        const muted = (): boolean => row_props.row.visibility_policy === "muted";
-        return (
-            <div
-                class={["inbox-row", {"inbox-row-muted": muted()}]}
-                data-nav-row=""
-                data-channel-id={row_props.row.channel_id}
-                data-topic={row_props.row.topic}
-            >
-                <a
-                    class="inbox-row-link"
-                    data-nav-col=""
-                    href={narrow_to_hash(
-                        {
-                            kind: "topic",
-                            channel_id: row_props.row.channel_id,
-                            topic: row_props.row.topic,
-                        },
-                        url_context,
-                    )}
-                >
-                    <span
-                        class={[
-                            "inbox-row-name",
-                            {"inbox-row-name-empty-topic": row_props.row.topic === ""},
-                        ]}
-                    >
-                        {topic_display_name(row_props.row.topic, state)}
-                    </span>
-                </a>
-                <UnreadMentionMarker show={row_props.row.has_unread_mention} />
-                <MarkAsReadCount
-                    count={row_props.row.unread_count}
-                    muted={muted()}
-                    on_mark_as_read={() => {
-                        mark_as_read({
-                            kind: "topic",
-                            channel_id: row_props.row.channel_id,
-                            topic: row_props.row.topic,
-                        });
-                    }}
-                />
-                <VisibilityPolicyButton
-                    policy={row_props.row.visibility_policy}
-                    channel_muted={row_props.channel_muted}
-                    on_change={(policy) => {
-                        set_policy(row_props.row, policy);
                     }}
                 />
             </div>
@@ -318,7 +339,9 @@ export function InboxView(): JSX.Element {
                 />
                 <Fold id={`${section_id()}-rows`} collapsed={is_collapsed(section_id())}>
                     <For each={group_props.item.topics} keyed={(row) => row.key}>
-                        {(row) => <TopicRow row={row()} channel_muted={channel().is_muted} />}
+                        {(row) => (
+                            <InboxTopicRowView row={row()} channel_muted={channel().is_muted} />
+                        )}
                     </For>
                 </Fold>
             </section>
@@ -375,97 +398,85 @@ export function InboxView(): JSX.Element {
     }
 
     return (
-        <div
-            ref={(element) => {
-                view = element;
-            }}
-            class="view-page inbox-view"
-            onKeyDown={on_keydown}
-        >
-            <div class="view-page-content">
-                <div
-                    class="view-tools"
-                    role="group"
-                    aria-label={$t({defaultMessage: "Inbox filters"})}
+        <InboxPage>
+            <div class="view-tools" role="group" aria-label={$t({defaultMessage: "Inbox filters"})}>
+                <TopicsFilterDropdown filter={filter()} on_change={change_filter} />
+                <ViewSearch
+                    value={search()}
+                    placeholder={$t({defaultMessage: "Filter"})}
+                    label={$t({defaultMessage: "Filter conversations"})}
+                    on_input={set_search}
+                />
+            </div>
+            <Show when={is_empty()}>
+                <Show
+                    when={search() === ""}
+                    fallback={
+                        <p class="view-empty">
+                            {$t({defaultMessage: "No conversations match your filters."})}
+                        </p>
+                    }
                 >
-                    <TopicsFilterDropdown filter={filter()} on_change={change_filter} />
-                    <ViewSearch
-                        value={search()}
-                        placeholder={$t({defaultMessage: "Filter"})}
-                        label={$t({defaultMessage: "Filter conversations"})}
-                        on_input={set_search}
-                    />
-                </div>
-                <Show when={is_empty()}>
-                    <Show
-                        when={search() === ""}
-                        fallback={
-                            <p class="view-empty">
-                                {$t({defaultMessage: "No conversations match your filters."})}
-                            </p>
-                        }
-                    >
-                        <div class="view-empty">
-                            <p class="view-empty-title">
-                                {$t({
-                                    defaultMessage: "There are no unread messages in your inbox.",
-                                })}
-                            </p>
-                            <Show
-                                when={filter() === "followed_topics"}
-                                fallback={
-                                    <p class="view-empty-action">
-                                        {$t({defaultMessage: "You might be interested in"})}{" "}
-                                        <a class="view-empty-link" href="#recent">
-                                            {$t({defaultMessage: "recent conversations"})}
-                                        </a>
-                                    </p>
-                                }
-                            >
+                    <div class="view-empty">
+                        <p class="view-empty-title">
+                            {$t({
+                                defaultMessage: "There are no unread messages in your inbox.",
+                            })}
+                        </p>
+                        <Show
+                            when={filter() === "followed_topics"}
+                            fallback={
                                 <p class="view-empty-action">
-                                    <button
-                                        type="button"
-                                        class="view-empty-link"
-                                        onClick={() => {
-                                            change_filter("unmuted_topics");
-                                        }}
-                                    >
-                                        {$t({defaultMessage: "Include topics you don't follow"})}
-                                    </button>{" "}
+                                    {$t({defaultMessage: "You might be interested in"})}{" "}
                                     <a class="view-empty-link" href="#recent">
-                                        {$t({defaultMessage: "View recent conversations"})}
+                                        {$t({defaultMessage: "recent conversations"})}
                                     </a>
                                 </p>
-                            </Show>
-                        </div>
-                    </Show>
+                            }
+                        >
+                            <p class="view-empty-action">
+                                <button
+                                    type="button"
+                                    class="view-empty-link"
+                                    onClick={() => {
+                                        change_filter("unmuted_topics");
+                                    }}
+                                >
+                                    {$t({defaultMessage: "Include topics you don't follow"})}
+                                </button>{" "}
+                                <a class="view-empty-link" href="#recent">
+                                    {$t({defaultMessage: "View recent conversations"})}
+                                </a>
+                            </p>
+                        </Show>
+                    </div>
                 </Show>
-                <Show when={data().direct_messages.rows.length > 0}>
-                    <section
-                        class={[
-                            "inbox-group",
-                            "inbox-dm-group",
-                            {"inbox-group-collapsed": is_collapsed(DM_SECTION_ID)},
-                        ]}
-                    >
-                        <GroupHeader
-                            section_id={DM_SECTION_ID}
-                            title={$t({defaultMessage: "Direct messages"})}
-                            icon={<DirectMessageIcon class="inbox-group-icon" />}
-                            unread_count={data().direct_messages.unread_count}
-                            has_unread_mention={data().direct_messages.has_unread_mention}
-                        />
-                        <Fold id={`${DM_SECTION_ID}-rows`} collapsed={is_collapsed(DM_SECTION_ID)}>
-                            <For each={data().direct_messages.rows} keyed={(row) => row.key}>
-                                {(row) => <DirectMessageRow row={row()} />}
-                            </For>
-                        </Fold>
-                    </section>
-                </Show>
-                <For each={data().folders} keyed={(folder) => folder.id}>
-                    {(folder) => <Folder folder={folder()} />}
-                </For>
-            </div>
-        </div>
+            </Show>
+            <Show when={data().direct_messages.rows.length > 0}>
+                <section
+                    class={[
+                        "inbox-group",
+                        "inbox-dm-group",
+                        {"inbox-group-collapsed": is_collapsed(DM_SECTION_ID)},
+                    ]}
+                >
+                    <GroupHeader
+                        section_id={DM_SECTION_ID}
+                        title={$t({defaultMessage: "Direct messages"})}
+                        icon={<DirectMessageIcon class="inbox-group-icon" />}
+                        unread_count={data().direct_messages.unread_count}
+                        has_unread_mention={data().direct_messages.has_unread_mention}
+                    />
+                    <Fold id={`${DM_SECTION_ID}-rows`} collapsed={is_collapsed(DM_SECTION_ID)}>
+                        <For each={data().direct_messages.rows} keyed={(row) => row.key}>
+                            {(row) => <DirectMessageRow row={row()} />}
+                        </For>
+                    </Fold>
+                </section>
+            </Show>
+            <For each={data().folders} keyed={(folder) => folder.id}>
+                {(folder) => <Folder folder={folder()} />}
+            </For>
+        </InboxPage>
     );
 }
