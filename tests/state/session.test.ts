@@ -86,6 +86,8 @@ describe("start_session", () => {
         await vi.waitFor(() => {
             expect(server.params("GET /events")).toHaveLength(3);
         });
+        // The session reports the user's presence.
+        expect(server.params("POST /users/me/presence")).toMatchObject([{ping_only: "true"}]);
         expect(state.messages[41]).toBeUndefined();
         expect(state.unread_message_ids[41]).toBeUndefined();
         expect(server.params("GET /events").map((params) => params["last_event_id"])).toEqual([

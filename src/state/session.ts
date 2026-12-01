@@ -5,6 +5,7 @@ import {UnsupportedServerError, register} from "../api/register.ts";
 import {delete_queue} from "../api/server_events.ts";
 
 import {create_actions} from "./actions.ts";
+import {start_activity} from "./activity.ts";
 import type {AppContextValue} from "./app_context.ts";
 import type {EventQueue} from "./event_loop.ts";
 import {start_event_loop} from "./event_loop.ts";
@@ -107,6 +108,8 @@ export async function start_session(account: Account, options: SessionOptions): 
             options.on_end("log_out");
         },
     });
+
+    start_activity({account, state, update, signal: controller.signal});
 
     const loop = start_event_loop({
         account,
