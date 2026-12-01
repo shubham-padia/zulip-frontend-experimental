@@ -3,6 +3,7 @@
 
 import type {EmojiDict} from "../emoji/emoji_data.ts";
 import {intl} from "../i18n.ts";
+import {all_others_muted} from "../muted_users.ts";
 import {dm_matches_search_string, get_recipient_names} from "../people.ts";
 import type {PresenceStatus} from "../state/presence.ts";
 import {presence_status} from "../state/presence.ts";
@@ -48,11 +49,12 @@ type DmListState = Pick<
     AppState,
     | "current_user_id"
     | "users"
+    | "muted_user_ids"
     | "recent_dm_conversations"
     | "unread_direct_message_counts"
     | "unread_direct_messages"
     | "unread_mention_ids"
-    | "muted_user_ids"
+     
     | "presences"
     | "realm"
     | "user_settings"
@@ -98,13 +100,10 @@ export function get_dm_list(
     let possible_count = 0;
     for (const key of keys) {
         const user_ids = user_ids_of(key, state.current_user_id);
-        // As pm_conversations.filter_muted_pms, conversations whose
-        // participants are all muted are hidden, unless current.
-        if (
-            key !== "" &&
-            key !== options.active_key &&
-            user_ids.every((user_id) => state.muted_user_ids[user_id] === true)
-        ) {
+        const is_active = key === options.active_key;
+        // As pm_conversations.ts, conversations with only muted
+        // users are hidden, except the one the user is in.
+        if (!is_active && all_others_muted(user_ids, state)) {
             continue;
         }
         const users = user_ids
@@ -118,7 +117,6 @@ export function get_dm_list(
         // user's own id.
         const unread_key = key === "" ? String(state.current_user_id) : key;
         const unread_count = state.unread_direct_message_counts[unread_key] ?? 0;
-        const is_active = key === options.active_key;
         const includes_deactivated = users.some((user) => !user.is_active);
         const should_show =
             show_all ||
