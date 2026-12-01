@@ -193,6 +193,37 @@ describe("get_search_suggestions", () => {
         ]);
     });
 
+    it("suggests people to add to a direct message pill", () => {
+        const group_state = {
+            ...state,
+            users: {
+                ...state.users,
+                13: make_user({user_id: 13, full_name: "Cordelia, Lear's daughter"}),
+            },
+            recent_dm_conversations: {"8,12": 50},
+        };
+        const suggest_group = (text: string, pill_terms: NarrowCanonicalTerm[]): string[] =>
+            get_search_suggestions({
+                pill_terms,
+                text,
+                narrow: undefined,
+                state: group_state,
+                context: make_narrow_url_context(group_state),
+                load_channel_topics,
+            });
+        const dm_8: NarrowCanonicalTerm = {operator: "dm", operand: [8], negated: false};
+        // The pill is replaced, and the recent group comes first.
+        expect(suggest_group("", [dm_8]).slice(0, 3)).toEqual([
+            "dm:8,12",
+            "dm:8,13",
+            "dm:8 is:starred",
+        ]);
+        expect(suggest_group("cor", [dm_8]).slice(0, 2)).toEqual(["dm:8 cor", "dm:8,13"]);
+        expect(
+            suggest_group("", [{operator: "dm-including", operand: [8], negated: false}])[0],
+        ).toBe("dm-including:8,12");
+    });
+
     it("keeps valid terms typed before the last one", () => {
         expect(suggest("is:starred has:li")).toEqual(["is:starred has:link"]);
     });
