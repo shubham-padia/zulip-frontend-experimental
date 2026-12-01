@@ -2,22 +2,34 @@
 // hash_util.ts and hashchange.ts (Apache-2.0) read them, such as
 // "#channels/all" or "#channels/42/Denmark".
 
+import {encode_hash_component} from "../narrow_url.ts";
+
 // Which channels the list shows: those the user is subscribed to,
 // those they may subscribe to, or all they can see.
 export type ChannelsTab = "subscribed" | "available" | "all";
 
+// The tabs of a channel's settings.
+export type ChannelSettingsTab = "general" | "personal" | "subscribers" | "permissions";
+
+export const channel_settings_tabs: readonly ChannelSettingsTab[] = [
+    "general",
+    "personal",
+    "subscribers",
+    "permissions",
+];
+
 export type ChannelsRoute =
     | {kind: "list"; tab: ChannelsTab}
-    // A channel's settings in the web app. This client has no channel
-    // settings, so it shows the channel in the list instead.
-    | {kind: "channel"; channel_id: number}
+    // A channel's settings, beside the list. A URL without a known
+    // tab shows "General", as the web app does.
+    | {kind: "channel"; channel_id: number; tab: ChannelSettingsTab}
     // The form to create a channel.
     | {kind: "new"};
 
 // Undefined for a hash that is not the overlay's. Unknown sections
 // show the subscribed channels, as the web app redirects them there.
 export function parse_channels_hash(hash: string): ChannelsRoute | undefined {
-    const [base, section] = hash.replace(/^#/, "").split("/", 2);
+    const [base, section, , tab] = hash.replace(/^#/, "").split("/", 4);
     // Links from before channels were renamed use "#streams".
     if (base !== "channels" && base !== "streams") {
         return undefined;
@@ -30,7 +42,11 @@ export function parse_channels_hash(hash: string): ChannelsRoute | undefined {
             return {kind: "new"};
     }
     if (section !== undefined && /^\d+$/.test(section)) {
-        return {kind: "channel", channel_id: Number.parseInt(section, 10)};
+        return {
+            kind: "channel",
+            channel_id: Number.parseInt(section, 10),
+            tab: channel_settings_tabs.find((known) => known === tab) ?? "general",
+        };
     }
     return {kind: "list", tab: "subscribed"};
 }
@@ -40,3 +56,10 @@ export function channels_tab_hash(tab: ChannelsTab): string {
 }
 
 export const new_channel_hash = "#channels/new";
+
+export function channel_settings_hash(
+    channel: {stream_id: number; name: string},
+    tab: ChannelSettingsTab,
+): string {
+    return `#channels/${channel.stream_id}/${encode_hash_component(channel.name)}/${tab}`;
+}

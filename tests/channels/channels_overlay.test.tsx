@@ -151,13 +151,13 @@ describe("ChannelsOverlay", () => {
         expect(container.querySelector("dialog")).toBeNull();
     });
 
-    it("shows each tab's channels, with links to them", async () => {
+    it("shows each tab's channels, with links to their settings", async () => {
         const {container} = await render_overlay("#channels/all");
         expect(rows(container)).toEqual(["Denmark", "Rome", "Scotland"]);
         const current = container.querySelector(".channels-overlay-tab[aria-current='page']");
         expect(current?.textContent).toBe("All");
         expect(row(container, 11).querySelector("a")?.getAttribute("href")).toBe(
-            "#narrow/channel/11-Scotland",
+            "#channels/11/Scotland/personal",
         );
         // The description is the server's HTML; the count is read out
         // in words.
