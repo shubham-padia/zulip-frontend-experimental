@@ -1,0 +1,35 @@
+/* The default channels section. */
+
+/* As the web app's hidden-remove-button: the remove button shows
+   on the row's hover or focus. */
+.default-channel-remove-button {
+    opacity: 0;
+}
+
+.default-channel-remove-button:focus-visible,
+.default-channel-row:hover .default-channel-remove-button {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .default-channel-remove-button {
+        opacity: 1;
+    }
+}
+
+.default-channel-choices {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.default-channel-choice {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.default-channel-choice-select.settings-select {
+    flex: 1 1 auto;
+    width: auto;
+}
