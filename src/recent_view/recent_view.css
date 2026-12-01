@@ -1,0 +1,296 @@
+/* Recent conversations, in the Frosted style: a table whose unread
+   rows carry an accent bar, under filter chips. */
+
+.recent-filter-chip {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 12px 0 9px;
+    font: inherit;
+    font-size: calc(var(--base-font-size-px) - 2px);
+    font-weight: 500;
+    color: var(--color-text-default);
+    background-color: var(--color-background-input);
+    border: 1px solid var(--color-line-strong);
+    border-radius: 99px;
+    cursor: pointer;
+    transition:
+        background-color 150ms,
+        border-color 150ms,
+        color 150ms;
+
+    &[aria-pressed="true"] {
+        color: var(--color-accent-text);
+        background-color: color-mix(
+            in srgb,
+            var(--color-accent) 10%,
+            transparent
+        );
+        border-color: color-mix(in srgb, var(--color-accent) 50%, transparent);
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: var(--focus-ring-outline-offset);
+    }
+}
+
+.recent-filter-chip-box {
+    display: grid;
+    place-items: center;
+    width: 14px;
+    height: 14px;
+    box-sizing: border-box;
+    border: 1.5px solid currentcolor;
+    border-radius: 4px;
+
+    [aria-pressed="true"] > & {
+        color: var(--color-on-accent);
+        background-color: var(--color-accent);
+        border-color: var(--color-accent);
+    }
+}
+
+.recent-filter-chip-check {
+    width: 10px;
+    height: 10px;
+    stroke-width: 3;
+    visibility: hidden;
+
+    [aria-pressed="true"] > * > & {
+        visibility: visible;
+    }
+}
+
+.recent-grid {
+    display: grid;
+    grid-template-columns: minmax(110px, 170px) minmax(0, 1fr) 128px 110px;
+    column-gap: 10px;
+    align-items: center;
+}
+
+.recent-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 6px 12px;
+    font-size: calc(var(--base-font-size-px) - 3px);
+    font-weight: 650;
+    color: var(--color-text-muted);
+    background-color: color-mix(
+        in srgb,
+        var(--color-background-sheet) 92%,
+        transparent
+    );
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--color-line-strong);
+}
+
+.recent-sort-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 4px;
+    margin-inline-start: -4px;
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+        color: var(--color-text-default);
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+    }
+}
+
+.recent-sort-arrow {
+    visibility: hidden;
+
+    .recent-sort-button-active > & {
+        visibility: visible;
+    }
+}
+
+.recent-row {
+    position: relative;
+    padding: 6px 12px;
+    font-size: calc(var(--base-font-size-px) - 1px);
+    line-height: var(--base-line-height-unitless);
+    border-bottom: 1px solid var(--color-line);
+    transition: background-color 150ms;
+
+    &:hover,
+    &:focus-within {
+        background-color: var(--color-background-message-hover);
+    }
+}
+
+.recent-row-unread::before {
+    position: absolute;
+    top: 8px;
+    bottom: 8px;
+    left: 3px;
+    width: 3px;
+    content: "";
+    background-color: var(--color-accent);
+    border-radius: 3px;
+}
+
+.recent-cell {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.recent-channel-link,
+.recent-dm-label,
+.recent-conversation-link {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    color: var(--color-text-default);
+    text-decoration: none;
+    border-radius: 6px;
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: 1px;
+    }
+}
+
+.recent-dm-label {
+    color: var(--color-text-muted);
+}
+
+.recent-channel-link:hover {
+    text-decoration: underline;
+}
+
+.recent-channel-icon {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    color: color-mix(
+        in srgb,
+        var(--color-recent-channel, var(--color-recipient-dm))
+            calc(100% - var(--channel-icon-ink-mix)),
+        var(--color-text-default)
+    );
+}
+
+.recent-channel-name,
+.recent-conversation-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.recent-conversation-link {
+    flex: 0 1 auto;
+    margin-inline-end: auto;
+}
+
+.recent-row-unread .recent-conversation-name {
+    font-weight: 650;
+}
+
+.recent-conversation-name-empty-topic {
+    font-style: italic;
+}
+
+.recent-avatars {
+    display: flex;
+}
+
+.recent-avatar {
+    width: 24px;
+    height: 24px;
+    flex: none;
+    box-sizing: content-box;
+    margin-inline-start: -6px;
+    object-fit: cover;
+    border: 2px solid var(--color-background-sheet);
+    border-radius: 50%;
+
+    &:first-child {
+        margin-inline-start: 0;
+    }
+}
+
+.recent-avatar-others {
+    display: grid;
+    place-items: center;
+    font-size: 10px;
+    font-weight: 650;
+    color: var(--color-text-muted);
+    background-color: var(--color-background-field);
+}
+
+.recent-cell-time {
+    font-size: calc(var(--base-font-size-px) - 2.5px);
+    white-space: nowrap;
+    color: var(--color-text-muted);
+}
+
+.recent-load-more {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 6px 12px;
+    padding: 16px;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    color: var(--color-text-muted);
+
+    &:empty {
+        display: none;
+    }
+}
+
+.recent-load-more-text {
+    margin: 0;
+}
+
+.recent-load-more-button {
+    height: 30px;
+    padding: 0 14px;
+    font: inherit;
+    font-weight: 600;
+    color: var(--color-accent-text);
+    background-color: var(--color-background-input);
+    border: 1px solid var(--color-line-strong);
+    border-radius: 99px;
+    cursor: pointer;
+
+    &:hover {
+        border-color: color-mix(in srgb, var(--color-accent) 50%, transparent);
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: var(--focus-ring-outline-offset);
+    }
+}
+
+/* On narrow screens, as in the prototype, only the conversation and
+   time columns stay. */
+@media (width <= 640px) {
+    .recent-grid {
+        grid-template-columns: minmax(0, 1fr) 88px;
+    }
+
+    .recent-cell-channel,
+    .recent-cell-participants {
+        display: none;
+    }
+}
