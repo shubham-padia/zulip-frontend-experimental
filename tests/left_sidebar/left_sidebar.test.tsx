@@ -1,5 +1,5 @@
 import {createSignal, flush} from "solid-js";
-import {afterEach, expect, it} from "vitest";
+import {afterEach, expect, it, vi} from "vitest";
 
 import {compose_drafts} from "../../src/compose/compose_drafts.ts";
 import {compose_controller} from "../../src/compose/compose_state.ts";
@@ -272,24 +272,86 @@ it("shows the status emoji of direct message partners, live", () => {
     expect(container.querySelector(".dm-status-emoji")).toBeNull();
 });
 
-it("shows more conversations on request", () => {
+function state_with_many_dms(): AppState {
     const state = make_state();
     for (let user_id = 20; user_id < 30; user_id += 1) {
         state.users[user_id] = {...state.users[8]!, user_id, full_name: `User ${user_id}`};
         state.recent_dm_conversations[String(user_id)] = 100 - user_id;
     }
-    const {container} = render_sidebar(undefined, state);
+    return state;
+}
+
+function dm_names(container: HTMLElement): string[] {
+    return [...container.querySelectorAll(":scope .left-sidebar-zoomed .dm-row")].map(
+        (row) => row_text(row).name,
+    );
+}
+
+function dm_filter_key(input: HTMLInputElement, key: string): void {
+    input.dispatchEvent(new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true}));
+    flush();
+}
+
+it("zooms into all conversations, and back out", () => {
+    const {container} = render_sidebar(undefined, state_with_many_dms());
     // The eight newest, and the older one with unread messages.
     expect(container.querySelectorAll(".dm-row")).toHaveLength(9);
-    const more = [...container.querySelectorAll<HTMLButtonElement>(".left-sidebar-more-row")].find(
-        (button) => button.textContent.startsWith("More conversations"),
-    );
-    expect(more?.textContent).toBe("More conversations");
-    more?.click();
+    const more = container.querySelector<HTMLButtonElement>(".left-sidebar-more-dms")!;
+    expect(more.textContent).toBe("More conversations");
+    more.click();
     flush();
-    expect(container.querySelectorAll(".dm-row")).toHaveLength(12);
-    expect(more?.textContent).toBe("Show fewer conversations");
-    expect(more?.getAttribute("aria-expanded")).toBe("true");
+    // The rest of the sidebar steps aside for the conversations.
+    expect(container.querySelector<HTMLElement>(".left-sidebar-top")?.hidden).toBe(true);
+    expect(container.querySelector<HTMLElement>(".left-sidebar-scroll")?.hidden).toBe(true);
+    expect(container.querySelector(".left-sidebar-zoomed-title")?.textContent).toBe(
+        "All direct messages",
+    );
+    expect(dm_names(container)).toHaveLength(12);
+    const dm_filter = container.querySelector<HTMLInputElement>(".left-sidebar-dm-filter-input");
+    expect(document.activeElement).toBe(dm_filter);
+    container.querySelector<HTMLButtonElement>(".left-sidebar-zoom-back")!.click();
+    flush();
+    expect(container.querySelector(".left-sidebar-zoomed")).toBeNull();
+    expect(container.querySelector<HTMLElement>(".left-sidebar-scroll")?.hidden).toBe(false);
+    expect(container.querySelectorAll(".dm-row")).toHaveLength(9);
+    expect(document.activeElement).toBe(container.querySelector(".left-sidebar-more-dms"));
+});
+
+it("filters the zoomed conversations and opens one from the keyboard", () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    const {container, set_state} = render_sidebar(undefined, state_with_many_dms());
+    container.querySelector<HTMLButtonElement>(".left-sidebar-more-dms")!.click();
+    flush();
+    const input = container.querySelector<HTMLInputElement>(".left-sidebar-dm-filter-input")!;
+    const highlighted = (): string[] =>
+        [...container.querySelectorAll(":scope .left-sidebar-zoomed .is-highlighted")].map(
+            (row) => row_text(row).name,
+        );
+    // The cursor shows once the user types or moves it.
+    expect(highlighted()).toEqual([]);
+    input.value = "user 2";
+    input.dispatchEvent(new InputEvent("input", {bubbles: true}));
+    flush();
+    expect(dm_names(container)).toHaveLength(10);
+    expect(highlighted()).toEqual(["User 20"]);
+    dm_filter_key(input, "ArrowUp");
+    expect(highlighted()).toEqual(["User 20"]);
+    dm_filter_key(input, "ArrowDown");
+    dm_filter_key(input, "ArrowDown");
+    expect(highlighted()).toEqual(["User 22"]);
+    // A conversation that leaves the list gives the cursor to the first.
+    set_state((draft) => {
+        draft.muted_user_ids[22] = true;
+    });
+    expect(highlighted()).toEqual(["User 20"]);
+    dm_filter_key(input, "ArrowDown");
+    dm_filter_key(input, "Enter");
+    expect(window.location.hash).toBe("#narrow/dm/21-User-21");
+    window.location.hash = "";
+    // As in Zulip, Esc clears the filter, and the list stays zoomed.
+    dm_filter_key(input, "Escape");
+    expect(input.value).toBe("");
+    expect(dm_names(container)).toHaveLength(11);
 });
 
 it("shows the direct messages heading without conversations, unless filtering", () => {
