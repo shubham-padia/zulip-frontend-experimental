@@ -66,6 +66,8 @@ describe("build_initial_state", () => {
             is_guest: false,
             role: 400,
             delivery_email: null,
+            timezone: "Europe/Copenhagen",
+            profile_data: {1: "+1-555-0100"},
         });
         expect(state.users[20]?.is_active).toBe(false);
         expect(state.users[1]?.is_bot).toBe(true);
@@ -88,7 +90,31 @@ describe("build_initial_state", () => {
             avatar_url: null,
             delivery_email: null,
             is_guest: true,
+            timezone: "",
+            profile_data: {},
         });
+    });
+
+    it("keeps the custom profile fields, in their order", () => {
+        const state = build();
+        expect(state.custom_profile_fields).toEqual([
+            {
+                id: 1,
+                type: 1,
+                order: 1,
+                name: "Phone number",
+                field_data: "",
+                display_in_profile_summary: false,
+            },
+            {
+                id: 2,
+                type: 3,
+                order: 2,
+                name: "Favorite editor",
+                field_data: JSON.stringify({emacs: {text: "Emacs", order: "1"}}),
+                display_in_profile_summary: true,
+            },
+        ]);
     });
 
     it("takes users' presence, with the server's time", () => {

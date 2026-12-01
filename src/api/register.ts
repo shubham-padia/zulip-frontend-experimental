@@ -33,6 +33,7 @@ export class UnsupportedServerError extends Error {
 // The state and events this client uses. Request nothing more:
 // each type adds to the response size and the server load.
 export const fetch_event_types = [
+    "custom_profile_fields",
     "message",
     "muted_users",
     "presence",
@@ -49,6 +50,7 @@ export const fetch_event_types = [
 ];
 
 export const event_types = [
+    "custom_profile_fields",
     "delete_message",
     "message",
     "muted_users",
@@ -98,6 +100,10 @@ export const server_user_schema = z.object({
     role: z.number(),
     // The real email, where the current user may see it.
     delivery_email: z.nullish(z.string()),
+    // An IANA time zone name, or "" if unknown.
+    timezone: z.optional(z.string()),
+    // Values of custom profile fields, by field id. Bots have none.
+    profile_data: z.optional(z.record(z.string(), z.object({value: z.string()}))),
 });
 export type ServerUser = z.infer<typeof server_user_schema>;
 
@@ -133,6 +139,22 @@ export const server_user_topic_schema = z.object({
     last_updated: z.number(),
     visibility_policy: z.number(),
 });
+
+// A custom profile field of the organization. See
+// https://zulip.com/help/custom-profile-fields.
+export const custom_profile_field_schema = z.object({
+    id: z.number(),
+    // 1 short text, 2 long text, 3 list of options, 4 date, 5 link,
+    // 6 users, 7 external account, 8 pronouns.
+    type: z.number(),
+    order: z.number(),
+    name: z.string(),
+    // For a list of options, a JSON object of the options by id.
+    field_data: z.string(),
+    // From feature level 146, below the client's minimum.
+    display_in_profile_summary: z.optional(z.boolean()),
+});
+export type ServerCustomProfileField = z.infer<typeof custom_profile_field_schema>;
 
 const unread_ids_schema = z.array(z.number());
 
@@ -226,6 +248,8 @@ export const register_response_schema = z.object({
     realm_direct_message_permission_group: group_setting_value_schema,
     realm_direct_message_initiator_group: group_setting_value_schema,
     event_queue_longpoll_timeout_seconds: z.number(),
+    // From "custom_profile_fields".
+    custom_profile_fields: z.array(custom_profile_field_schema),
     // From "realm_user".
     user_id: z.number(),
     realm_users: z.array(server_user_schema),

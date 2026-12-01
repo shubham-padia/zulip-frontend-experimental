@@ -1,10 +1,15 @@
 // Builds the client state from a POST /register response.
 
-import type {RegisterResponse, ServerSubscription, ServerUser} from "../api/register.ts";
+import type {
+    RegisterResponse,
+    ServerCustomProfileField,
+    ServerSubscription,
+    ServerUser,
+} from "../api/register.ts";
 
 import {dm_conversation_key} from "./dm_conversations.ts";
 import {set_presences} from "./presence.ts";
-import type {AppState, Channel, TopicSummary, User} from "./types.ts";
+import type {AppState, Channel, CustomProfileField, TopicSummary, User} from "./types.ts";
 import {count_unread_topics, direct_message_key} from "./unread.ts";
 import {set_user_status} from "./user_status.ts";
 import {convert_visibility_policy} from "./user_topics.ts";
@@ -35,7 +40,26 @@ export function convert_user(user: ServerUser, is_active: boolean): User {
         is_guest: user.is_guest,
         role: user.role,
         delivery_email: user.delivery_email ?? null,
+        timezone: user.timezone ?? "",
+        profile_data: Object.fromEntries(
+            Object.entries(user.profile_data ?? {}).map(([id, {value}]) => [Number(id), value]),
+        ),
     };
+}
+
+export function convert_custom_profile_fields(
+    fields: ServerCustomProfileField[],
+): CustomProfileField[] {
+    return fields
+        .map((field) => ({
+            id: field.id,
+            type: field.type,
+            order: field.order,
+            name: field.name,
+            field_data: field.field_data,
+            display_in_profile_summary: field.display_in_profile_summary ?? false,
+        }))
+        .toSorted((a, b) => a.order - b.order);
 }
 
 export function build_initial_state(response: RegisterResponse): AppState {
@@ -137,6 +161,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
         },
         current_user_id: response.user_id,
         users,
+        custom_profile_fields: convert_custom_profile_fields(response.custom_profile_fields),
         channels,
         channel_subscribers: {},
         topics,

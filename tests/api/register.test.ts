@@ -22,6 +22,7 @@ describe("register", () => {
         expect(params["slim_presence"]).toBe("true");
         expect(params["presence_history_limit_days"]).toBe("365");
         expect(JSON.parse(params["fetch_event_types"]!)).toEqual([
+            "custom_profile_fields",
             "message",
             "muted_users",
             "presence",
@@ -37,6 +38,7 @@ describe("register", () => {
             "user_topic",
         ]);
         expect(JSON.parse(params["event_types"]!)).toEqual([
+            "custom_profile_fields",
             "delete_message",
             "message",
             "muted_users",

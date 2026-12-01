@@ -22,6 +22,8 @@ export function make_user(fields: Partial<User> & {user_id: number}): User {
         is_guest: false,
         role: 400,
         delivery_email: null,
+        timezone: "",
+        profile_data: {},
         ...fields,
     };
 }
@@ -104,6 +106,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             realm_direct_message_initiator_group: 15,
         },
         current_user_id: 11,
+        custom_profile_fields: [],
         users: {
             8: make_user({user_id: 8, full_name: "King Hamlet", email: "hamlet@zulip.com"}),
             11: make_user({user_id: 11, full_name: "Iago", email: "iago@zulip.com"}),
