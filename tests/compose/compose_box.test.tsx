@@ -1127,6 +1127,27 @@ describe("poll and to-do list buttons", () => {
     });
 });
 
+describe("length limit indicator", () => {
+    const topic_narrow: Narrow = {kind: "topic", channel_id: 9, topic: "limits"};
+
+    it("shows the characters left near the length limit", () => {
+        const state = dm_state();
+        state.realm.max_message_length = 1000;
+        const {container} = mount(topic_narrow, {state});
+        const indicator = (): Element | null => container.querySelector(".compose-limit-indicator");
+        const field = container.querySelector(".compose-content-field")!;
+        type(textarea(container), "x".repeat(99));
+        expect(indicator()).toBeNull();
+        type(textarea(container), "x".repeat(990));
+        expect(indicator()!.textContent).toBe("10");
+        expect(field.classList.contains("compose-approaching-limit")).toBe(true);
+        type(textarea(container), "x".repeat(1005));
+        expect(indicator()!.textContent).toBe("-5");
+        expect(indicator()!.classList.contains("compose-limit-indicator-over")).toBe(true);
+        expect(field.classList.contains("compose-over-limit")).toBe(true);
+    });
+});
+
 describe("preview", () => {
     const topic_narrow: Narrow = {kind: "topic", channel_id: 9, topic: "greetings"};
 

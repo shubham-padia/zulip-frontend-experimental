@@ -156,3 +156,19 @@ export function validate_compose(options: {
     }
     return undefined;
 }
+
+// As Zulip's compose_validate.check_overflow_text: how close the
+// message is to the organization's length limit. The indicator shows
+// the characters left within 900 of the limit, and how far over it
+// the message goes. Trailing spaces do not count, as they do not
+// send.
+export function message_length_status(
+    content: string,
+    max_message_length: number,
+): {kind: "within" | "approaching" | "over"; remaining: number} {
+    const remaining = max_message_length - code_point_length(content.trimEnd());
+    if (remaining < 0) {
+        return {kind: "over", remaining};
+    }
+    return {kind: remaining <= 900 ? "approaching" : "within", remaining};
+}
