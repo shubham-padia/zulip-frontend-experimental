@@ -46,8 +46,11 @@ it("follows the counts as messages are read, unread and moved", () => {
     add_unread(state, 2, {stream_id: 9, topic: "Lunch"});
     add_unread(state, 3, undefined);
     expect(state.unread_topic_counts).toEqual({9: {lunch: 2}});
+    expect(state.unread_direct_message_count).toBe(1);
     // Marking an unread message as unread again counts it once.
     add_unread(state, 2, {stream_id: 9, topic: "Lunch"});
+    add_unread(state, 3, undefined);
+    expect(state.unread_direct_message_count).toBe(1);
     set_unread_channel(state, 2, {stream_id: 10, topic: "plays"});
     expect(state.unread_topic_counts).toEqual({9: {lunch: 1}, 10: {plays: 1}});
     remove_unread(state, 1);
@@ -56,8 +59,10 @@ it("follows the counts as messages are read, unread and moved", () => {
     remove_unread(state, 4);
     expect(state.unread_topic_counts).toEqual({10: {plays: 1}});
     expect(get_unread_counts(state).direct_messages).toBe(0);
+    add_unread(state, 5, undefined);
     remove_all_unreads(state);
     expect(state.unread_topic_counts).toEqual({});
+    expect(state.unread_direct_message_count).toBe(0);
 });
 
 it("counts in the Combined feed what the combined feed shows", () => {

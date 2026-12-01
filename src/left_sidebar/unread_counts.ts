@@ -13,19 +13,16 @@ export type UnreadCounts = {
     direct_messages: number;
 };
 
-// Reads the per-topic counts the state keeps, and only the number
-// of unread ids, so that a computation of the counts tracks a few
-// values rather than every unread message.
+// Reads only the counts the state keeps, so that a computation of
+// the counts tracks one value per topic rather than every unread
+// message.
 export function get_unread_counts(
-    state: Pick<AppState, "unread_channel_messages" | "unread_message_ids" | "unread_topic_counts">,
+    state: Pick<AppState, "unread_direct_message_count" | "unread_topic_counts">,
 ): UnreadCounts {
     const counts: UnreadCounts = {
         channels: new Map(),
         topics: new Map(),
-        // Every unread message that is not a channel message.
-        direct_messages:
-            Object.keys(state.unread_message_ids).length -
-            Object.keys(state.unread_channel_messages).length,
+        direct_messages: state.unread_direct_message_count,
     };
     for (const [channel_key, topic_counts] of Object.entries(state.unread_topic_counts)) {
         const channel_id = Number(channel_key);

@@ -60,9 +60,11 @@ export function build_initial_state(response: RegisterResponse): AppState {
         // messages are the ones known.
         topics[stream_id]?.push({topic, max_message_id: Math.max(...ids)});
     }
+    let unread_direct_message_count = 0;
     for (const {unread_message_ids: ids} of [...unread_msgs.pms, ...unread_msgs.huddles]) {
         for (const message_id of ids) {
             unread_message_ids[message_id] = true;
+            unread_direct_message_count += 1;
         }
     }
     for (const channel_topics of Object.values(topics)) {
@@ -101,6 +103,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
         unread_message_ids,
         unread_channel_messages,
         unread_topic_counts: count_unread_topics(unread_channel_messages),
+        unread_direct_message_count,
         user_settings: {
             enter_sends: response.user_settings.enter_sends,
             twenty_four_hour_time: response.user_settings.twenty_four_hour_time,

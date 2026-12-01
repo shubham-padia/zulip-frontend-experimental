@@ -1,8 +1,8 @@
 // Unread state, as in zulip/zulip's web/src/unread.ts (Apache-2.0).
 // It keeps the channel and topic of each unread channel message, so
 // that counts include messages that are not loaded, and the count of
-// each topic, so that reading the counts does not read every unread
-// message.
+// each topic and of direct messages, so that reading the counts does
+// not read every unread message.
 
 import type {AppState, Message} from "./types.ts";
 
@@ -75,9 +75,12 @@ export function add_unread(
     message_id: number,
     channel: UnreadChannelMessage | undefined,
 ): void {
+    const was_unread = draft.unread_message_ids[message_id] !== undefined;
     draft.unread_message_ids[message_id] = true;
     if (channel !== undefined) {
         set_unread_channel(draft, message_id, channel);
+    } else if (!was_unread) {
+        draft.unread_direct_message_count += 1;
     }
     const message = draft.messages[message_id];
     if (message !== undefined) {
@@ -92,6 +95,8 @@ export function remove_unread(draft: AppState, message_id: number): void {
         if (channel !== undefined) {
             change_topic_count(draft, channel, -1);
             Reflect.deleteProperty(draft.unread_channel_messages, message_id);
+        } else {
+            draft.unread_direct_message_count -= 1;
         }
     }
     const message = draft.messages[message_id];
@@ -110,6 +115,7 @@ export function remove_all_unreads(draft: AppState): void {
     for (const channel_id of Object.keys(draft.unread_topic_counts)) {
         Reflect.deleteProperty(draft.unread_topic_counts, channel_id);
     }
+    draft.unread_direct_message_count = 0;
     for (const message of Object.values(draft.messages)) {
         message.is_read = true;
     }

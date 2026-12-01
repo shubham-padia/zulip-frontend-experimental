@@ -140,6 +140,8 @@ describe("build_initial_state", () => {
             33: {stream_id: 9, topic: "dinner"},
             34: {stream_id: 9, topic: "dinner"},
         });
+        expect(state.unread_topic_counts).toEqual({9: {lunch: 1, dinner: 2}});
+        expect(state.unread_direct_message_count).toBe(3);
     });
 
     it("lists no topics for channels that are not subscribed", () => {

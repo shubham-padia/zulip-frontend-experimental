@@ -65,10 +65,11 @@ export function make_direct_message(fields: Partial<DirectMessage> & {id: number
     return {...message_defaults, type: "private", recipient_ids: [8, 11], ...fields};
 }
 
-// The unread topic counts follow fields.unread_channel_messages,
-// unless fields gives them.
+// The unread counts follow fields.unread_message_ids and
+// unread_channel_messages, unless fields gives them.
 export function make_app_state(fields: Partial<AppState> = {}): AppState {
-    const state: Omit<AppState, "unread_topic_counts"> & Partial<AppState> = {
+    const state: Omit<AppState, "unread_direct_message_count" | "unread_topic_counts"> &
+        Partial<AppState> = {
         realm: {
             realm_name: "Zulip Dev",
             realm_icon_url: "/static/images/logo/zulip-icon-square.svg",
@@ -104,6 +105,11 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
         ...state,
         unread_topic_counts:
             state.unread_topic_counts ?? count_unread_topics(state.unread_channel_messages),
+        unread_direct_message_count:
+            state.unread_direct_message_count ??
+            Object.keys(state.unread_message_ids).filter(
+                (message_id) => state.unread_channel_messages[Number(message_id)] === undefined,
+            ).length,
     };
 }
 
