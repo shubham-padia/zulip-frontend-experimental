@@ -81,6 +81,42 @@ describe("get_inbox_data", () => {
         expect(other!.has_unread_mention).toBe(false);
     });
 
+    it("groups channels by channel folder, unless the user hides them", () => {
+        const state = make_state({
+            channel_folders: {
+                1: {id: 1, name: "Engineering", order: 2, is_archived: false},
+                2: {id: 2, name: "Design", order: 1, is_archived: true},
+            },
+        });
+        state.channels[10]!.folder_id = 1;
+        state.channels[11]!.folder_id = 2;
+        // A pinned channel stays with the pinned channels.
+        state.channels[12]!.folder_id = 1;
+        // A folder the client does not know counts as none.
+        state.channels[13] = make_channel({stream_id: 13, name: "Lisbon", folder_id: 7});
+        state.unread_channel_messages[10] = {stream_id: 13, topic: "trams"};
+        state.unread_message_ids[10] = true;
+        const folders = (): {id: unknown; name: string | undefined; channels: string[]}[] =>
+            get_inbox_data(state, "all_topics", "").folders.map((folder) => ({
+                id: folder.id,
+                name: folder.name,
+                channels: folder.channels.map((item) => item.channel.name),
+            }));
+        expect(folders()).toEqual([
+            {id: "pinned", name: undefined, channels: ["athens", "Denmark"]},
+            {id: 2, name: "Design", channels: ["Rome"]},
+            {id: 1, name: "Engineering", channels: ["Verona"]},
+            {id: "other", name: undefined, channels: ["Lisbon"]},
+        ]);
+        expect(get_inbox_data(state, "all_topics", "").folders[2]!.unread_count).toBe(1);
+
+        state.settings_data = {user_settings: {web_inbox_show_channel_folders: false}};
+        expect(folders()).toEqual([
+            {id: "pinned", name: undefined, channels: ["athens", "Denmark"]},
+            {id: "other", name: undefined, channels: ["Lisbon", "Verona", "Rome"]},
+        ]);
+    });
+
     it("puts muted channels last when they show", () => {
         const {folders} = get_inbox_data(make_state(), "all_topics", "");
         expect(folders[1]!.channels.map((item) => item.channel.name)).toEqual(["Verona", "Rome"]);
