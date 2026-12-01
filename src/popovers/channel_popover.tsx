@@ -6,10 +6,12 @@
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
 
+import {channel_settings_hash} from "../channels/channels_route.ts";
 import {$t} from "../i18n.ts";
 import {
     ChannelIcon,
     DismissIcon,
+    GearIcon,
     LinkIcon,
     MarkAsReadIcon,
     MuteIcon,
@@ -138,6 +140,11 @@ export function ChannelPopover(props: {
                                 }}
                             />
                             <PopoverMenuSeparator />
+                            <PopoverMenuItem
+                                icon={<GearIcon class="popover-menu-item-icon" />}
+                                label={$t({defaultMessage: "Channel settings"})}
+                                href={channel_settings_hash(shown_channel(), "general")}
+                            />
                             <PopoverMenuItem
                                 icon={
                                     shown_channel().pin_to_top ? (

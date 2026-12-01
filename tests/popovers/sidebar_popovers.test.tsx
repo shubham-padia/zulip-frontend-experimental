@@ -84,6 +84,7 @@ describe("ChannelPopover", () => {
         expect(element.querySelector(".channel-popover-name")!.textContent).toBe("Denmark");
         expect(labels(element)).toEqual([
             "Copy link to channel",
+            "Channel settings",
             "Pin channel to top",
             "Mute channel",
             "Unsubscribe",
@@ -98,6 +99,7 @@ describe("ChannelPopover", () => {
         expect(labels(element)).toEqual([
             "Mark all messages as read",
             "Copy link to channel",
+            "Channel settings",
             "Unpin channel from top",
             "Unmute channel",
             "Unsubscribe",
@@ -125,6 +127,13 @@ describe("ChannelPopover", () => {
         const app = render_layer();
         click(item(open_channel(app), "Copy link to channel"));
         expect(write_text).toHaveBeenCalledWith("http://localhost:9991/#narrow/channel/9-Denmark");
+    });
+
+    it("links to the channel's settings", () => {
+        const app = render_layer();
+        expect(item(open_channel(app), "Channel settings").getAttribute("href")).toBe(
+            "#channels/9/Denmark/general",
+        );
     });
 
     it("unsubscribes from a public channel at once", () => {
