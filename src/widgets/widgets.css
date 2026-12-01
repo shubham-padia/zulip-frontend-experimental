@@ -1,0 +1,184 @@
+/* Polls and todo lists, laid out as in Zulip, on a Frosted panel. */
+
+.message-widget {
+    max-width: 36em;
+    margin: 2px 0;
+    padding: 10px 12px 12px;
+    border: 1px solid var(--color-line);
+    border-radius: 12px;
+    background: var(--color-background-panel);
+    color: var(--color-text-message-default);
+}
+
+.widget-header {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 2em;
+    margin-bottom: 6px;
+}
+
+.widget-title {
+    margin: 0;
+    font-size: 1.07em;
+    font-weight: 600;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.widget-notice {
+    margin: 0 0 8px;
+    color: var(--color-text-muted);
+}
+
+.widget-icon-button {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 1.8571em; /* 26px at 14px/1em */
+    height: 1.8571em;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    color: var(--color-text-muted);
+    background: transparent;
+    cursor: pointer;
+
+    &:hover {
+        color: var(--color-text-default);
+        background: var(--color-background-hover-popover-menu);
+    }
+
+    .content-icon {
+        width: 1.1em;
+        height: 1.1em;
+    }
+}
+
+.widget-input {
+    flex: 1 1 8em;
+    min-width: 0;
+    height: 2.1429em; /* 30px at 14px/1em */
+    padding: 0 10px;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 8px;
+    font: inherit;
+    color: var(--color-text-default);
+    background: var(--color-background-input);
+
+    &:focus {
+        outline: none;
+        border-color: var(--color-border-input-focus);
+        box-shadow: var(--box-shadow-input-focus);
+    }
+}
+
+.widget-add-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+.widget-button {
+    flex: none;
+    height: 2.1429em;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    font: inherit;
+    font-weight: 600;
+    color: var(--color-on-accent);
+    background: var(--color-accent);
+    cursor: pointer;
+
+    &:disabled {
+        opacity: 0.45;
+        cursor: default;
+    }
+
+    &:hover:not(:disabled) {
+        background: var(--color-accent-hover);
+    }
+}
+
+.poll-options,
+.todo-tasks {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.poll-option {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    column-gap: 8px;
+}
+
+.poll-vote {
+    flex: none;
+    min-width: 2.2857em; /* 32px at 14px/1em */
+    height: 1.7143em; /* 24px at 14px/1em */
+    padding: 0 8px;
+    border: 1px solid var(--color-message-reaction-border-hover);
+    border-radius: 999px;
+    font: inherit;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-default);
+    background: var(--color-message-reaction-background);
+    cursor: pointer;
+
+    &:hover {
+        background: var(--color-message-reaction-background-hover);
+    }
+
+    &.poll-vote-mine {
+        border-color: var(--color-message-reaction-border-reacted);
+        color: var(--color-message-reaction-text-reacted);
+        background: var(--color-message-reaction-background-reacted);
+    }
+}
+
+.poll-option-text {
+    overflow-wrap: anywhere;
+}
+
+.poll-voters {
+    color: var(--color-text-muted);
+    font-size: 0.9286em; /* 13px at 14px/1em */
+}
+
+.todo-task-text {
+    overflow-wrap: anywhere;
+}
+
+.todo-task-label {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    cursor: pointer;
+
+    &.todo-task-completed .todo-task-text {
+        color: var(--color-text-muted);
+        text-decoration: line-through;
+    }
+}
+
+.todo-task-checkbox {
+    flex: none;
+    width: 1.1em;
+    height: 1.1em;
+    margin: 0;
+    align-self: center;
+    accent-color: var(--color-accent);
+    cursor: pointer;
+}
+
+.todo-task-name {
+    font-weight: 600;
+}
