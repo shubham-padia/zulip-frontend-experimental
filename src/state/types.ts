@@ -302,6 +302,27 @@ export type RealmEmoji = {
     deactivated: boolean;
 };
 
+// An incoming webhook integration the server has, for generating
+// its URL.
+export type IncomingWebhookIntegration = {
+    // Such as "github", in the URL.
+    name: string;
+    display_name: string;
+    // The events the server can filter the notifications to, or null
+    // for an integration that cannot filter them.
+    all_event_types: string[] | null;
+    // The URL's optional parameters, such as "branches".
+    url_options: IntegrationUrlOption[];
+};
+
+export type IntegrationUrlOption = {
+    key: string;
+    label: string;
+    // Such as "checkbox", "checkbox_enabled" or "text"; the URL
+    // generator skips other types, as the web app's.
+    input_type: string;
+};
+
 // A rule of the organization that links text matching a pattern,
 // such as "#123" to an issue.
 export type Linkifier = {
@@ -391,6 +412,9 @@ export type AppState = {
     // The organization's linkifiers, in the order the server applies
     // them.
     realm_linkifiers: Linkifier[];
+    // The server's incoming webhook integrations, which change only
+    // with a server upgrade.
+    incoming_webhook_integrations: IncomingWebhookIntegration[];
     // The organization's user groups, by id, including deactivated
     // ones.
     user_groups: Record<number, UserGroup>;

@@ -330,6 +330,18 @@ export function build_initial_state(response: RegisterResponse): AppState {
         muted_user_ids: Object.fromEntries(response.muted_users.map(({id}) => [id, true])),
         realm_emoji: response.realm_emoji,
         realm_linkifiers: response.realm_linkifiers,
+        incoming_webhook_integrations: response.realm_incoming_webhook_bots.map(
+            ({name, display_name, all_event_types, url_options}) => ({
+                name,
+                display_name,
+                all_event_types,
+                url_options: (url_options ?? []).map(({key, label, input_type, validator}) => ({
+                    key,
+                    label,
+                    input_type: input_type ?? validator ?? "",
+                })),
+            }),
+        ),
         recent_dm_conversations: Object.fromEntries(
             response.recent_private_conversations.map(({user_ids, max_message_id}) => [
                 dm_conversation_key(user_ids, response.user_id),
