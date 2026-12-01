@@ -9,6 +9,7 @@ import {
     createMemo,
     createSignal,
     createUniqueId,
+    flush,
 } from "solid-js";
 
 import {ChannelsOverlay} from "../channels/channels_overlay.tsx";
@@ -163,6 +164,39 @@ export function AppLayout(): JSX.Element {
     // As in the web app, an organization that turned off presence
     // has no user list.
     const show_user_list = (): boolean => !state.realm.realm_presence_disabled;
+    // q and w focus the filter of the left sidebar or of the user
+    // list, showing the sidebar if it is hidden, as the web app's
+    // sidebar_ui.initiate_search and activity_ui.initiate_search.
+    function focus_sidebar_filter(sidebar: keyof HiddenSidebars): void {
+        const is_column = sidebar === "left" ? left_sidebar_is_column() : right_sidebar_is_column();
+        if (is_column) {
+            if (hidden_sidebars()[sidebar]) {
+                toggle_hidden_sidebar(sidebar);
+            }
+        } else if (open_overlay() !== sidebar) {
+            set_open_overlay(sidebar);
+        }
+        // The sidebar shows before its filter can take focus.
+        flush();
+        const filter =
+            sidebar === "left"
+                ? left_sidebar_element?.querySelector<HTMLInputElement>(
+                      ".left-sidebar-filter-input",
+                  )
+                : user_filter_input;
+        filter?.focus();
+    }
+    use_hotkeys({
+        keys: ["Q", "W"],
+        priority: hotkey_priority.app,
+        run(key) {
+            if (key === "W" && !show_user_list()) {
+                return false;
+            }
+            focus_sidebar_filter(key === "Q" ? "left" : "right");
+            return true;
+        },
+    });
 
     return (
         <div
