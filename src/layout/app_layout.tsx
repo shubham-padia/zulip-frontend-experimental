@@ -24,6 +24,7 @@ import {PopoverLayer} from "../popovers/popover_layer.tsx";
 import {RecentView} from "../recent_view/recent_view_ui.tsx";
 import {RightSidebar} from "../right_sidebar/right_sidebar.tsx";
 import {create_narrow_route} from "../routing/narrow_route.ts";
+import {ScheduledMessagesIndicator} from "../scheduled_messages/scheduled_messages_indicator.tsx";
 import {ScheduledMessagesView} from "../scheduled_messages/scheduled_messages_view.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {HiddenSidebars} from "../storage/sidebar_storage.ts";
@@ -284,6 +285,7 @@ export function AppLayout(): JSX.Element {
                                     />
                                 </div>
                                 <div class="compose-area">
+                                    <ScheduledMessagesIndicator narrow={current_narrow()} />
                                     <ComposeBox
                                         narrow={current_narrow()}
                                         on_emoji_button={emoji_picker.open}
