@@ -72,6 +72,41 @@ describe("touch", () => {
         );
     }
 
+    function tap(target: Element): void {
+        touch(target, "pointerdown");
+        touch(target, "pointerup");
+        target.dispatchEvent(new MouseEvent("click", {bubbles: true, cancelable: true, detail: 1}));
+        flush();
+    }
+
+    const shows_controls = (element: HTMLElement): boolean =>
+        element.classList.contains("message-row-touch-controls");
+
+    it("shows a tapped message's controls until the next tap on it", async () => {
+        const app = await render_feed();
+        tap(row(app, 1));
+        expect(shows_controls(row(app, 1))).toBe(true);
+        expect(row(app, 1).classList.contains("message-row-selected")).toBe(true);
+        tap(row(app, 1));
+        expect(shows_controls(row(app, 1))).toBe(false);
+        tap(row(app, 1));
+        tap(row(app, 2));
+        expect(shows_controls(row(app, 1))).toBe(false);
+        expect(shows_controls(row(app, 2))).toBe(true);
+        // A tap on a control is the control's.
+        tap(control(app, 2, "star"));
+        expect(shows_controls(row(app, 2))).toBe(true);
+        app.dispose();
+    });
+
+    it("leaves the controls to the mouse's hover", async () => {
+        const app = await render_feed();
+        row(app, 1).click();
+        flush();
+        expect(shows_controls(row(app, 1))).toBe(false);
+        app.dispose();
+    });
+
     it("opens the message actions menu on a long press", async () => {
         const app = await render_feed();
         vi.useFakeTimers();
@@ -81,13 +116,14 @@ describe("touch", () => {
         await settle();
         expect(menu()).not.toBeNull();
         expect(row(app, 1).classList.contains("message-row-selected")).toBe(true);
-        // Lifting the finger neither closes the menu nor clicks.
+        // Lifting the finger neither closes the menu nor taps.
         touch(row(app, 1), "pointerup");
         row(app, 1).dispatchEvent(
             new MouseEvent("click", {bubbles: true, cancelable: true, detail: 1}),
         );
         await settle();
         expect(menu()).not.toBeNull();
+        expect(shows_controls(row(app, 1))).toBe(false);
         app.dispose();
     });
 });

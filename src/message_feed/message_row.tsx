@@ -137,6 +137,8 @@ export function MessageRow(props: {
                     "message-row-direct-mention": mention() === "direct",
                     "message-row-group-mention": mention() === "group",
                     "message-row-popover-open": popover_open(),
+                    "message-row-touch-controls":
+                        message_actions?.touch_controls_id() === props.message.id,
                 },
             ]}
             data-message-id={props.message.id}
