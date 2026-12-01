@@ -49,6 +49,46 @@ it("shows one pill per emoji with its count, tinting mine", () => {
     app.dispose();
 });
 
+const octopus = {emoji_name: "octopus", emoji_code: "42", reaction_type: "realm_emoji"} as const;
+
+function realm_emoji_state(): ReturnType<typeof make_app_state> {
+    return {
+        ...make_app_state(),
+        realm_emoji: {
+            42: {
+                id: "42",
+                name: "octopus",
+                source_url: "/user_avatars/2/emoji/images/42.png",
+                still_url: null,
+                deactivated: true,
+                author_id: null,
+            },
+        },
+        messages: {1: make_channel_message({id: 1, reactions: [{...octopus, user_id: 8}]})},
+    };
+}
+
+it("shows custom emoji, even deactivated ones, as their image", () => {
+    const app = render_with_app(() => <FirstMessage />, {state: realm_emoji_state()});
+    const [pill] = pills(app.container);
+    expect(pill!.querySelector("img")!.getAttribute("src")).toBe(
+        "/user_avatars/2/emoji/images/42.png",
+    );
+    app.dispose();
+});
+
+it("shows emoji by name with the text emoji set", () => {
+    const state = realm_emoji_state();
+    state.user_settings.emojiset = "text";
+    state.messages[1]!.reactions.push({...thumbs_up, user_id: 8});
+    const app = render_with_app(() => <FirstMessage />, {state});
+    expect(pills(app.container).map((pill) => pill.textContent)).toEqual([
+        ":octopus:King Hamlet",
+        ":+1:King Hamlet",
+    ]);
+    app.dispose();
+});
+
 it("names who reacted on a message with few reactions, live", () => {
     const app = render_reactions([
         {...thumbs_up, user_id: 11},
