@@ -1,6 +1,7 @@
 import {createSignal, flush} from "solid-js";
-import {afterEach, beforeAll, expect, it, vi} from "vitest";
+import {afterEach, beforeAll, describe, expect, it, vi} from "vitest";
 
+import {ApiError} from "../../src/api/client.ts";
 import {
     MessageActionsContext,
     create_message_actions,
@@ -9,7 +10,7 @@ import type {MessageActions} from "../../src/message_actions/message_actions.ts"
 import {RecipientHeader} from "../../src/message_feed/recipient_header.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
 import {close_popover, open_popover} from "../../src/popovers/popover_state.ts";
-import type {Message} from "../../src/state/types.ts";
+import type {AppActions, AppState, Message} from "../../src/state/types.ts";
 import {
     make_app_state,
     make_channel_message,
@@ -120,12 +121,15 @@ it("says when the conversation is with yourself", () => {
     expect(header.querySelector("a")!.getAttribute("href")).toBe("#narrow/dm/11-Iago");
 });
 
-function render_in_feed(message: Message): {
+function render_in_feed(
+    message: Message,
+    options: {state?: AppState; actions?: Partial<AppActions>} = {},
+): {
     header: HTMLElement;
     message_actions: MessageActions;
     actions: ReturnType<typeof make_fake_actions>;
 } {
-    const state = make_app_state();
+    const state = options.state ?? make_app_state();
     state.messages[message.id] = message;
     // Everyone may move messages between topics.
     state.user_groups[15] = make_user_group({
@@ -135,6 +139,7 @@ function render_in_feed(message: Message): {
         members: [11],
     });
     const actions = make_fake_actions();
+    const all_actions = {...actions, ...options.actions};
     let message_actions: MessageActions | undefined;
     const app = render_with_app(
         () => {
@@ -142,7 +147,7 @@ function render_in_feed(message: Message): {
             message_actions = create_message_actions({
                 narrow: combined_feed,
                 state,
-                actions,
+                actions: all_actions,
                 selection: {selected_id, set_selected_id},
             });
             return (
@@ -156,7 +161,7 @@ function render_in_feed(message: Message): {
                 </MessageActionsContext>
             );
         },
-        {state, actions},
+        {state, actions: all_actions},
     );
     return {
         header: app.container.querySelector(".recipient-header")!,
@@ -166,7 +171,7 @@ function render_in_feed(message: Message): {
 }
 
 it("offers the topic's actions in a channel header", () => {
-    const {header, message_actions} = render_in_feed(
+    const {header} = render_in_feed(
         make_channel_message({id: 1, stream_id: 9, topic: "lunch", timestamp: today}),
     );
     const labels = [
@@ -179,9 +184,6 @@ it("offers the topic's actions in a channel header", () => {
         "Notifications are based on your configuration for this channel.",
         "Topic actions",
     ]);
-    header.querySelector<HTMLElement>(".recipient-header-edit-topic")!.click();
-    flush();
-    expect(message_actions.moving()).toBe(1);
 });
 
 it("resolves the topic through the block's first message", async () => {
@@ -258,4 +260,232 @@ it("changes the topic's visibility policy from the header", () => {
 it("offers no topic actions in a direct message header", () => {
     const {header} = render_in_feed(make_direct_message({id: 1, recipient_ids: [8, 11]}));
     expect(header.querySelector(".recipient-header-controls")).toBeNull();
+});
+
+describe("renaming a topic in place", () => {
+    async function settle(): Promise<void> {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        flush();
+    }
+
+    function start_edit(header: HTMLElement): HTMLInputElement {
+        header.querySelector<HTMLElement>(".recipient-header-edit-topic")!.click();
+        flush();
+        return header.querySelector<HTMLInputElement>(
+            ":scope .recipient-header-topic-edit .topic-input",
+        )!;
+    }
+
+    function type_topic(input: HTMLInputElement, value: string): void {
+        input.value = value;
+        input.dispatchEvent(new InputEvent("input", {bubbles: true}));
+        flush();
+    }
+
+    function press(input: HTMLInputElement, key: string): void {
+        input.dispatchEvent(new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true}));
+        flush();
+    }
+
+    // The renames asked of the server; the field also loads the
+    // channel's topics.
+    function moves_of(actions: ReturnType<typeof make_fake_actions>): unknown[][] {
+        return actions.calls.filter((call) => call[0] === "move_messages");
+    }
+
+    function confirm_dialog(): HTMLElement | null {
+        return document.querySelector(".topic-edit-confirm");
+    }
+
+    const lunch = (): Message =>
+        make_channel_message({id: 1, stream_id: 9, topic: "lunch", timestamp: today});
+
+    it("puts the topic in a field in its place, and Escape cancels", () => {
+        const {header, message_actions, actions} = render_in_feed(lunch());
+        const input = start_edit(header);
+        expect(input.value).toBe("lunch");
+        expect(input.getAttribute("aria-label")).toBe("New topic");
+        expect(document.activeElement).toBe(input);
+        expect(header.querySelector("a.recipient-header-topic")).toBeNull();
+        expect(header.querySelector(".recipient-header-controls")).toBeNull();
+        // The pencil renames in place, without the move dialog.
+        expect(message_actions.moving()).toBeUndefined();
+        type_topic(input, "dinner");
+        press(input, "Escape");
+        expect(header.querySelector(".recipient-header-topic-edit")).toBeNull();
+        expect(header.querySelector("a.recipient-header-topic")!.textContent).toBe("lunch");
+        expect(moves_of(actions)).toEqual([]);
+    });
+
+    it("renames the whole topic on Enter, without notices", async () => {
+        const {header, actions} = render_in_feed(lunch());
+        const input = start_edit(header);
+        type_topic(input, "  dinner ");
+        press(input, "Enter");
+        await settle();
+        expect(moves_of(actions)).toEqual([
+            [
+                "move_messages",
+                1,
+                {
+                    topic: "dinner",
+                    stream_id: undefined,
+                    propagate_mode: "change_all",
+                    send_notification_to_old_thread: false,
+                    send_notification_to_new_thread: false,
+                },
+            ],
+        ]);
+        expect(header.querySelector(".recipient-header-topic-edit")).toBeNull();
+    });
+
+    it("saves from the check button, and cancels from the X", async () => {
+        const {header, actions} = render_in_feed(lunch());
+        type_topic(start_edit(header), "dinner");
+        header.querySelector<HTMLButtonElement>(".topic-edit-save")!.click();
+        await settle();
+        expect(moves_of(actions)).toHaveLength(1);
+        type_topic(start_edit(header), "dinner");
+        header.querySelector<HTMLButtonElement>(".topic-edit-cancel")!.click();
+        flush();
+        expect(header.querySelector(".recipient-header-topic-edit")).toBeNull();
+        expect(moves_of(actions)).toHaveLength(1);
+    });
+
+    it("closes without a request when the topic is unchanged", async () => {
+        const {header, actions} = render_in_feed(lunch());
+        press(start_edit(header), "Enter");
+        await settle();
+        expect(header.querySelector(".recipient-header-topic-edit")).toBeNull();
+        expect(moves_of(actions)).toEqual([]);
+    });
+
+    it("marks an empty topic where topics are required", async () => {
+        const state = make_app_state();
+        state.realm.realm_topics_policy = "disable_empty_topic";
+        const {header, actions} = render_in_feed(lunch(), {state});
+        const input = start_edit(header);
+        type_topic(input, " ");
+        expect(header.querySelector<HTMLButtonElement>(".topic-edit-save")!.disabled).toBe(true);
+        press(input, "Enter");
+        await settle();
+        expect(input.getAttribute("aria-invalid")).toBe("true");
+        expect(moves_of(actions)).toEqual([]);
+        type_topic(input, "dinner");
+        expect(input.getAttribute("aria-invalid")).toBeNull();
+    });
+
+    it("asks before merging into another topic", async () => {
+        const state = make_app_state();
+        state.topics[9] = [
+            {topic: "lunch", max_message_id: 3},
+            {topic: "dinner", max_message_id: 1},
+        ];
+        const {header, actions} = render_in_feed(lunch(), {state});
+        const input = start_edit(header);
+        type_topic(input, "dinner");
+        press(input, "Enter");
+        expect(confirm_dialog()!.querySelector(".message-move-title")!.textContent).toBe(
+            "Merge with another topic?",
+        );
+        expect(confirm_dialog()!.querySelector(".message-move-partial")!.textContent).toBe(
+            "The topic dinner already exists in this channel. Are you sure you want to combine messages from these topics? This cannot be undone.",
+        );
+        expect(moves_of(actions)).toEqual([]);
+        confirm_dialog()!.querySelector<HTMLButtonElement>(".message-move-confirm")!.click();
+        await settle();
+        expect(moves_of(actions)).toEqual([
+            ["move_messages", 1, expect.objectContaining({topic: "dinner"})],
+        ]);
+        expect(confirm_dialog()).toBeNull();
+    });
+
+    it("goes back to the field when the merge is cancelled", () => {
+        const state = make_app_state();
+        state.topics[9] = [
+            {topic: "lunch", max_message_id: 3},
+            {topic: "dinner", max_message_id: 1},
+        ];
+        const {header, actions} = render_in_feed(lunch(), {state});
+        const input = start_edit(header);
+        type_topic(input, "dinner");
+        press(input, "Enter");
+        confirm_dialog()!.dispatchEvent(
+            new KeyboardEvent("keydown", {key: "Escape", bubbles: true, cancelable: true}),
+        );
+        flush();
+        expect(confirm_dialog()).toBeNull();
+        expect(header.querySelector(".recipient-header-topic-edit")).not.toBeNull();
+        expect(document.activeElement).toBe(input);
+        expect(moves_of(actions)).toEqual([]);
+    });
+
+    it("only renames to existing topics where new ones are not allowed", () => {
+        const state = make_app_state();
+        state.channels[9]!.can_create_topic_group = {direct_members: [], direct_subgroups: []};
+        const {header} = render_in_feed(lunch(), {state});
+        type_topic(start_edit(header), "dinner");
+        const save = header.querySelector<HTMLButtonElement>(".topic-edit-save")!;
+        expect(save.disabled).toBe(true);
+        expect(save.title).toBe(
+            "You are not allowed to start new topics in this channel. Choose an existing topic from the typeahead.",
+        );
+    });
+
+    it("offers to rename only the messages the user may still move", async () => {
+        const moves: unknown[] = [];
+        const {header} = render_in_feed(lunch(), {
+            actions: {
+                async move_messages(message_id, move) {
+                    moves.push([message_id, move.propagate_mode, move.topic]);
+                    await Promise.resolve();
+                    if (moves.length === 1) {
+                        throw new ApiError({
+                            msg: "You only have permission to move the 2/5 most recent messages in this topic.",
+                            code: "MOVE_MESSAGES_TIME_LIMIT_EXCEEDED",
+                            http_status: 400,
+                            data: {
+                                first_message_id_allowed_to_move: 4,
+                                total_messages_allowed_to_move: 2,
+                                total_messages_in_topic: 5,
+                            },
+                        });
+                    }
+                },
+            },
+        });
+        const input = start_edit(header);
+        type_topic(input, "dinner");
+        press(input, "Enter");
+        await settle();
+        expect(confirm_dialog()!.querySelector(".message-move-title")!.textContent).toBe(
+            "Move some messages?",
+        );
+        confirm_dialog()!.querySelector<HTMLButtonElement>(".message-move-confirm")!.click();
+        await settle();
+        expect(moves).toEqual([
+            [1, "change_all", "dinner"],
+            [4, "change_later", "dinner"],
+        ]);
+        expect(confirm_dialog()).toBeNull();
+        expect(header.querySelector(".recipient-header-topic-edit")).toBeNull();
+    });
+
+    it("tells of a failure, and keeps the field", async () => {
+        const {header, message_actions} = render_in_feed(lunch(), {
+            actions: {
+                async move_messages() {
+                    await Promise.resolve();
+                    throw new ApiError({msg: "Nope", code: "BAD_REQUEST", http_status: 400});
+                },
+            },
+        });
+        const input = start_edit(header);
+        type_topic(input, "dinner");
+        press(input, "Enter");
+        await settle();
+        expect(message_actions.notice()?.text).toBe("Nope");
+        expect(header.querySelector(".recipient-header-topic-edit")).not.toBeNull();
+        expect(input.disabled).toBe(false);
+    });
 });
