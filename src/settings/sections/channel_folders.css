@@ -1,0 +1,80 @@
+/* The channel folders section. */
+
+.channel-folder-name {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.channel-folder-description.rendered-markdown {
+    font-size: 15px;
+    line-height: 21px;
+}
+
+.channel-folder-dialog-heading {
+    margin: 20px 0 8px;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 20px;
+}
+
+.channel-folder-channel-list {
+    max-height: 240px;
+    margin: 8px 0 0;
+    padding: 0;
+    overflow-y: auto;
+    border: 1px solid var(--color-border-settings-table);
+    border-radius: 6px;
+    list-style: none;
+}
+
+.channel-folder-channel {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    min-height: 40px;
+    padding: 4px 6px 4px 12px;
+    box-sizing: border-box;
+}
+
+.channel-folder-channel:nth-child(even) {
+    background-color: var(--color-background-settings-table-zebra);
+}
+
+.channel-folder-channel-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.channel-folder-channel-empty {
+    padding: 12px;
+}
+
+.channel-folder-add-channel {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.channel-folder-add-select.settings-select {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+}
+
+.channel-folder-banner {
+    margin: 0 0 12px;
+    padding: 8px 12px;
+    border: 1px solid var(--color-border-settings-banner-success);
+    border-radius: 6px;
+    background-color: var(--color-background-settings-banner-success);
+    font-size: 14px;
+}
+
+.channel-folder-banner-failed {
+    border-color: var(--color-border-settings-button-danger);
+    background-color: var(--color-background-settings-button-danger);
+}
