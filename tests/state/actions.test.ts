@@ -300,6 +300,136 @@ describe("wait_for_first_narrow", () => {
     });
 });
 
+describe("load_narrow with held messages", () => {
+    function held_state(fields: Partial<AppState> = {}): AppState {
+        return make_app_state({
+            messages: {
+                4: make_channel_message({id: 4}),
+                5: make_channel_message({id: 5}),
+                6: make_channel_message({id: 6, stream_id: 10}),
+                7: make_channel_message({id: 7, topic: "dinner"}),
+            },
+            held_from_id: 5,
+            topics: {},
+            ...fields,
+        });
+    }
+
+    it("shows the held messages at once, then the fetched ones", async () => {
+        stub_fetch_sequence([success({topics: []}), messages_reply([3, 5, 7])]);
+        const {state, actions} = setup(held_state());
+        const loading = actions.load_narrow({kind: "channel", channel_id: 9});
+        // Message 4 is older than the held messages, which may miss
+        // some messages before it.
+        expect(state.narrows["channel:9"]).toEqual({
+            message_ids: [5, 7],
+            found_oldest: false,
+            found_newest: true,
+            loading: true,
+            failed: false,
+        });
+        await loading;
+        expect(state.narrows["channel:9"]?.message_ids).toEqual([3, 5, 7]);
+    });
+
+    it("adds new messages to the held ones while loading", async () => {
+        stub_fetch_sequence([success({topics: []}), messages_reply([5, 7, 8])]);
+        const {state, actions} = setup(held_state());
+        const narrow: Narrow = {kind: "topic", channel_id: 9, topic: "dinner"};
+        const loading = actions.load_narrow(narrow);
+        expect(state.narrows["topic:9:dinner"]?.message_ids).toEqual([7]);
+        apply_events(state, [
+            {
+                id: 1,
+                type: "message",
+                flags: ["read"],
+                message: {
+                    id: 8,
+                    type: "stream",
+                    stream_id: 9,
+                    subject: "dinner",
+                    sender_id: 8,
+                    sender_full_name: "King Hamlet",
+                    sender_email: "hamlet@zulip.com",
+                    avatar_url: null,
+                    timestamp: 1,
+                    content: "<p>hi</p>",
+                    is_me_message: false,
+                    reactions: [],
+                },
+            },
+        ]);
+        expect(state.narrows["topic:9:dinner"]?.message_ids).toEqual([7, 8]);
+        await loading;
+    });
+
+    it("shows at most one batch of held messages", async () => {
+        const messages: AppState["messages"] = {};
+        for (let id = 1; id <= 150; id += 1) {
+            messages[id] = make_channel_message({id});
+        }
+        stub_fetch_sequence([messages_reply([150])]);
+        const {state, actions} = setup(held_state({messages, held_from_id: 1}));
+        const loading = actions.load_narrow({kind: "combined_feed"});
+        const ids = state.narrows["combined_feed"]?.message_ids;
+        expect(ids).toHaveLength(100);
+        expect(ids?.[0]).toBe(51);
+        await loading;
+    });
+
+    it("shows no held messages of a channel the user is not subscribed to", async () => {
+        stub_fetch_sequence([success({topics: []}), messages_reply([6])]);
+        const {state, actions} = setup(held_state({channels: {9: make_app_state().channels[9]!}}));
+        const loading = actions.load_narrow({kind: "channel", channel_id: 10});
+        expect(state.narrows["channel:10"]).toMatchObject({
+            message_ids: [],
+            found_newest: false,
+        });
+        await loading;
+    });
+
+    it("shows no held messages before the preload arrives", async () => {
+        stub_fetch_sequence([success({topics: []}), messages_reply([5])]);
+        const {state, actions} = setup(held_state({held_from_id: null}));
+        const loading = actions.load_narrow({kind: "channel", channel_id: 9});
+        expect(state.narrows["channel:9"]?.message_ids).toEqual([]);
+        await loading;
+    });
+
+    it("leaves out local echoes that are still sending", async () => {
+        stub_fetch_sequence([success({topics: []}), messages_reply([5])]);
+        const {state, actions} = setup(
+            held_state({
+                messages: {
+                    5: make_channel_message({id: 5}),
+                    5.01: make_channel_message({id: 5.01, is_local_echo: true}),
+                    5.02: make_channel_message({
+                        id: 5.02,
+                        is_local_echo: true,
+                        failed_request: true,
+                    }),
+                },
+            }),
+        );
+        const loading = actions.load_narrow({kind: "channel", channel_id: 9});
+        expect(state.narrows["channel:9"]?.message_ids).toEqual([5, 5.02]);
+        await loading;
+    });
+
+    it("drops the held messages when the fetch fails", async () => {
+        stub_fetch_sequence([success({topics: []}), error_reply("BAD_REQUEST", 500)]);
+        const {state, actions} = setup(held_state());
+        await expect(actions.load_narrow({kind: "channel", channel_id: 9})).rejects.toThrow();
+        expect(state.narrows["channel:9"]).toEqual({
+            message_ids: [],
+            found_oldest: false,
+            found_newest: false,
+            loading: false,
+            failed: true,
+        });
+    });
+});
+
 describe("load_older", () => {
     const narrow = {kind: "topic", channel_id: 9, topic: "lunch"} as const;
 

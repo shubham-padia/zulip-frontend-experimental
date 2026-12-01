@@ -266,6 +266,10 @@ export function create_actions(context: ActionContext): DataActions {
             update((draft) => {
                 const narrow_messages = draft.narrows[narrow_key(narrow)];
                 if (narrow_messages !== undefined) {
+                    // Held messages shown while loading may miss
+                    // some, so the narrow shows the failure instead.
+                    narrow_messages.message_ids.length = 0;
+                    narrow_messages.found_newest = false;
                     narrow_messages.loading = false;
                     narrow_messages.failed = true;
                 }
@@ -288,6 +292,32 @@ export function create_actions(context: ActionContext): DataActions {
         });
     }
 
+    // The newest held messages of a narrow, which it shows while its
+    // fetch is in flight, as the web app's maybe_add_local_messages.
+    // The store holds every message of the narrow from held_from_id
+    // on, unless the narrow's channel is one the user does not
+    // receive messages of.
+    function held_message_ids(draft: AppState, narrow: Narrow): number[] {
+        const from_id = draft.held_from_id;
+        if (
+            from_id === null ||
+            ((narrow.kind === "channel" || narrow.kind === "topic") &&
+                draft.channels[narrow.channel_id] === undefined)
+        ) {
+            return [];
+        }
+        return Object.values(draft.messages)
+            .filter(
+                (message) =>
+                    message.id >= from_id &&
+                    (!message.is_local_echo || message.failed_request === true) &&
+                    message_matches_narrow(message, narrow, draft),
+            )
+            .map((message) => message.id)
+            .toSorted((a, b) => a - b)
+            .slice(-fetch_batch_size);
+    }
+
     async function load_narrow(narrow: Narrow): Promise<void> {
         const key = narrow_key(narrow);
         load_topics_once(narrow);
@@ -296,12 +326,19 @@ export function create_actions(context: ActionContext): DataActions {
             return;
         }
         update((draft) => {
-            const narrow_messages = draft.narrows[key];
-            if (narrow_messages === undefined) {
-                draft.narrows[key] = loading_narrow();
-            } else {
-                narrow_messages.loading = true;
-                narrow_messages.failed = false;
+            const narrow_messages = (draft.narrows[key] ??= loading_narrow());
+            narrow_messages.loading = true;
+            narrow_messages.failed = false;
+            const held_ids = held_message_ids(draft, narrow);
+            if (held_ids.length > 0) {
+                // Events keep the held messages current, so new ones
+                // are added after them until the fetch arrives.
+                narrow_messages.message_ids.splice(
+                    0,
+                    narrow_messages.message_ids.length,
+                    ...held_ids,
+                );
+                narrow_messages.found_newest = true;
             }
         });
         await fetch_newest(narrow);
