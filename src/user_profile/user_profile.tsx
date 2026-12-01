@@ -1,8 +1,9 @@
 // The user profile, at "#user/{user_id}", as zulip/zulip's
 // user_profile.ts and user_profile_modal.hbs (Apache-2.0): a user's
-// details and custom profile fields, and their channels and user
-// groups. It opens over the current view as an overlay, and closing
-// it goes back to that view, as the web app's exit_overlay.
+// details and custom profile fields, their channels and user groups,
+// and for administrators and bot owners, a tab to manage them. It
+// opens over the current view as an overlay, and closing it goes
+// back to that view, as the web app's exit_overlay.
 
 import "../rendered_markdown/rendered_markdown.css";
 import "./user_profile.css";
@@ -23,7 +24,7 @@ import {
 import {parse_channels_hash} from "../channels/channels_route.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
-import {BotIcon, CloseIcon} from "../icons.tsx";
+import {BotIcon, CloseIcon, EditIcon} from "../icons.tsx";
 import {last_seen_status} from "../popovers/user_card_data.ts";
 import {emoji_code_to_text} from "../rendered_markdown/emoji.ts";
 import {create_location_hash} from "../routing/narrow_route.ts";
@@ -33,10 +34,11 @@ import type {User} from "../state/types.ts";
 
 import {CopyButton, UserProfileFields} from "./user_profile_fields.tsx";
 import {UserChannelsTab, UserGroupsTab} from "./user_profile_lists.tsx";
-import {profile_role_text} from "./user_profile_data.ts";
+import {UserProfileManage} from "./user_profile_manage.tsx";
+import {can_manage_profile, manage_tab_label, profile_role_text} from "./user_profile_data.ts";
 import {parse_user_profile_hash, user_profile_hash} from "./user_profile_route.ts";
 
-export type ProfileTab = "profile" | "channels" | "groups";
+export type ProfileTab = "profile" | "channels" | "groups" | "manage";
 
 // How often the local time and "Active ... ago" refresh.
 const CLOCK_INTERVAL_MS = 30_000;
@@ -59,7 +61,12 @@ export function open_user_profile(user_id: number, tab: ProfileTab = "profile"):
     window.location.hash = user_profile_hash(user_id);
 }
 
-function ProfileHeader(props: {user: User; now: Date}): JSX.Element {
+function ProfileHeader(props: {
+    user: User;
+    now: Date;
+    can_manage: boolean;
+    on_manage: () => void;
+}): JSX.Element {
     const {state} = use_app();
     const user = (): User => props.user;
     const status = createMemo(() => presence_status(state, user().user_id));
@@ -98,6 +105,19 @@ function ProfileHeader(props: {user: User; now: Date}): JSX.Element {
                             label={$t({defaultMessage: "Copy link to profile"})}
                             is_link
                         />
+                        <Show when={props.can_manage}>
+                            <button
+                                type="button"
+                                class="user-profile-copy"
+                                aria-label={manage_tab_label(state, user())}
+                                title={manage_tab_label(state, user())}
+                                onClick={() => {
+                                    props.on_manage();
+                                }}
+                            >
+                                <EditIcon class="user-profile-copy-icon" />
+                            </button>
+                        </Show>
                     </span>
                 </div>
                 <div class="user-profile-role-line">
@@ -188,7 +208,12 @@ function ProfileTabs(props: {
     );
 }
 
-function ProfileBody(props: {user: User; initial_tab: ProfileTab}): JSX.Element {
+function ProfileBody(props: {
+    user: User;
+    initial_tab: ProfileTab;
+    on_close: () => void;
+}): JSX.Element {
+    const {state} = use_app();
     const user = (): User => props.user;
     const [now, set_now] = createSignal(new Date());
     onSettled(() => {
@@ -199,13 +224,18 @@ function ProfileBody(props: {user: User; initial_tab: ProfileTab}): JSX.Element 
             clearInterval(timer);
         };
     });
+    const can_manage = createMemo(() => can_manage_profile(state, user()));
     const tabs = createMemo((): {tab: ProfileTab; label: string}[] => [
         {tab: "profile", label: $t({defaultMessage: "Profile"})},
         {tab: "channels", label: $t({defaultMessage: "Channels"})},
         {tab: "groups", label: $t({defaultMessage: "User groups"})},
+        ...(can_manage() ? [{tab: "manage" as const, label: manage_tab_label(state, user())}] : []),
     ]);
     const [selected, set_selected] = createSignal<ProfileTab>(props.initial_tab);
-    const tab = selected;
+    // The manage tab goes away if the current user loses the
+    // permission, such as when an administrator is demoted.
+    const tab = (): ProfileTab =>
+        tabs().some((item) => item.tab === selected()) ? selected() : "profile";
     createEffect(
         () => {
             const request = requested_tab();
@@ -221,7 +251,14 @@ function ProfileBody(props: {user: User; initial_tab: ProfileTab}): JSX.Element 
     const panel_id = createUniqueId();
     return (
         <>
-            <ProfileHeader user={user()} now={now()} />
+            <ProfileHeader
+                user={user()}
+                now={now()}
+                can_manage={can_manage()}
+                on_manage={() => {
+                    set_selected("manage");
+                }}
+            />
             <ProfileTabs
                 tabs={tabs()}
                 current={tab()}
@@ -238,6 +275,9 @@ function ProfileBody(props: {user: User; initial_tab: ProfileTab}): JSX.Element 
                     </Match>
                     <Match when={tab() === "groups"}>
                         <UserGroupsTab user={user()} />
+                    </Match>
+                    <Match when={tab() === "manage"}>
+                        <UserProfileManage user={user()} on_cancel={props.on_close} />
                     </Match>
                 </Switch>
             </div>
@@ -345,7 +385,11 @@ function UserProfileDialog(props: {
                             <h2 id={title_id} class="user-profile-visually-hidden">
                                 {shown_user().full_name}
                             </h2>
-                            <ProfileBody user={shown_user()} initial_tab={props.initial_tab} />
+                            <ProfileBody
+                                user={shown_user()}
+                                initial_tab={props.initial_tab}
+                                on_close={props.on_close}
+                            />
                         </>
                     )}
                 </Show>

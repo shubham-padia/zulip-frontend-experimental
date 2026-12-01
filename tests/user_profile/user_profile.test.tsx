@@ -247,6 +247,8 @@ describe("UserProfileOverlay", () => {
         expect(dialog()?.querySelector(".user-profile-owner a")?.getAttribute("href")).toBe(
             "#user/11",
         );
+        // Iago owns the bot, so may manage it.
+        expect(tab_labels()).toContain("Manage bot");
     });
 
     it("tells when there is no such user", async () => {
@@ -418,5 +420,114 @@ describe("User groups tab", () => {
             "support",
         ]);
         expect(text_of(".user-profile-add-heading")).toBe("Add King Hamlet to groups");
+    });
+});
+
+describe("Manage tab", () => {
+    it("is only for administrators and bot owners", async () => {
+        await render_profile("#user/8");
+        expect(tab_labels()).not.toContain("Manage user");
+        expect(dialog()?.querySelector("[title='Manage user']")).toBeNull();
+    });
+
+    it("saves the name and role, and deactivates", async () => {
+        const app = await render_profile("#user/8", {state: profile_state({admin: true})});
+        expect(tab_labels()).toContain("Manage user");
+        click(".user-profile-header-actions button[title='Manage user']");
+        const save = (): HTMLButtonElement =>
+            dialog()!.querySelector<HTMLButtonElement>("button[type='submit']")!;
+        expect(save().disabled).toBe(true);
+        const name = dialog()!.querySelector<HTMLInputElement>(".user-profile-manage input")!;
+        name.value = "Prince Hamlet ";
+        name.dispatchEvent(new Event("input", {bubbles: true}));
+        const role = dialog()!.querySelector<HTMLSelectElement>(".user-profile-select")!;
+        // Administrators who are not owners may not make owners.
+        expect([...role.options].map((option) => option.textContent)).toEqual([
+            "Administrator",
+            "Moderator",
+            "Member",
+            "Guest",
+        ]);
+        role.value = "400";
+        role.dispatchEvent(new Event("change", {bubbles: true}));
+        flush();
+        expect(save().disabled).toBe(false);
+        save().click();
+        await next_task();
+        flush();
+        expect(app.actions.calls).toContainEqual([
+            "update_user",
+            8,
+            {full_name: "Prince Hamlet", role: 400},
+        ]);
+        expect(text_of(".user-profile-saved")).toBe("Saved");
+
+        click(".user-profile-button-danger-subtle");
+        expect(text_of(".user-profile-confirm-title")).toBe("Deactivate King Hamlet?");
+        click(".user-profile-confirm .user-profile-button-danger");
+        await next_task();
+        flush();
+        expect(app.actions.calls).toContainEqual(["deactivate_user", 8]);
+        expect(dialog()?.querySelector(".user-profile-confirm")).toBeNull();
+        app.update((draft) => {
+            draft.users[8]!.is_active = false;
+        });
+        expect(text_of(".user-profile-button-success-subtle")).toBe("Reactivate user");
+        click(".user-profile-button-success-subtle");
+        click(".user-profile-confirm .user-profile-button-primary");
+        await next_task();
+        expect(app.actions.calls).toContainEqual(["reactivate_user", 8]);
+    });
+
+    it("keeps owners' roles and activation to owners", async () => {
+        const state = profile_state({admin: true});
+        state.users[8]!.role = 100;
+        await render_profile("#user/8", {state});
+        tab("manage");
+        expect(dialog()!.querySelector<HTMLSelectElement>(".user-profile-select")!.disabled).toBe(
+            true,
+        );
+        expect(dialog()?.querySelector(".user-profile-button-danger-subtle")).toBeNull();
+    });
+
+    it("keeps the only owner's role", async () => {
+        const state = profile_state({admin: true});
+        state.users[11]!.role = 100;
+        await render_profile("#user/11", {state});
+        expect(tab_labels()).toContain("Edit profile");
+        tab("manage");
+        expect(dialog()!.querySelector<HTMLSelectElement>(".user-profile-select")!.disabled).toBe(
+            true,
+        );
+        expect(text_of(".user-profile-manage-hint")).toBe(
+            "Because you are the only organization owner, you cannot change your role.",
+        );
+        // The current user is not deactivated from here.
+        expect(dialog()?.querySelector(".user-profile-button-danger-subtle")).toBeNull();
+    });
+
+    it("shows a failed save", async () => {
+        await render_profile("#user/8", {
+            state: profile_state({admin: true}),
+            actions: {
+                async update_user() {
+                    await Promise.resolve();
+                    throw new ApiError({
+                        msg: "Name too long",
+                        code: "BAD_REQUEST",
+                        http_status: 400,
+                    });
+                },
+            },
+        });
+        tab("manage");
+        const name = dialog()!.querySelector<HTMLInputElement>(".user-profile-manage input")!;
+        name.value = "Hamlet";
+        name.dispatchEvent(new Event("input", {bubbles: true}));
+        flush();
+        dialog()!.querySelector<HTMLButtonElement>("button[type='submit']")!.click();
+        await next_task();
+        flush();
+        expect(text_of(".user-profile-notice-error")).toBe("Failed: Name too long");
     });
 });
