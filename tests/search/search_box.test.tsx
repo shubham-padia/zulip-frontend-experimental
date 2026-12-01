@@ -46,8 +46,8 @@ function type(input: HTMLInputElement, text: string): void {
     flush();
 }
 
-function options(container: HTMLElement): string[] {
-    return [...container.querySelectorAll("[role=option]")].map((option) => option.textContent);
+function options(): string[] {
+    return [...document.querySelectorAll("[role=option]")].map((option) => option.textContent);
 }
 
 function pills(container: HTMLElement): string[] {
@@ -64,13 +64,30 @@ describe("SearchBox", () => {
         expect(event.defaultPrevented).toBe(true);
         await settle();
         expect(document.activeElement).toBe(input);
-        expect(options(container)).toContain("is:starredStarred messages");
+        expect(options()).toContain("is:starredStarred messages");
         type(input, "is:st");
-        expect(options(container)).toEqual(["is:starredStarred messages"]);
+        expect(options()).toEqual(["is:starredStarred messages"]);
         expect(input.getAttribute("aria-activedescendant")).not.toBeNull();
         press(input, "Enter");
         expect(window.location.hash).toBe("#narrow/is/starred");
         expect(pills(container)).toEqual(["is:starred"]);
+    });
+
+    it("shows the suggestions outside the navbar's glass, under the field", async () => {
+        const {input, container} = render_box({kind: "combined_feed"});
+        const field = container.querySelector<HTMLElement>(".search-box-field")!;
+        field.getBoundingClientRect = () => new DOMRect(100, 8, 300, 36);
+        press(window, "/");
+        await settle();
+        const list = document.querySelector("[role=listbox]")!;
+        expect(input.getAttribute("aria-controls")).toBe(list.id);
+        expect(container.contains(list)).toBe(false);
+        const layer = list.closest<HTMLElement>(".search-box-suggestions-layer")!;
+        expect(layer.style.getPropertyValue("top")).toBe("44px");
+        expect(layer.style.getPropertyValue("left")).toBe("100px");
+        expect(layer.style.getPropertyValue("width")).toBe("300px");
+        press(input, "Escape");
+        expect(document.querySelector("[role=listbox]")).toBeNull();
     });
 
     it("ignores / typed into a text field", () => {
@@ -115,7 +132,7 @@ describe("SearchBox", () => {
         press(window, "/");
         await settle();
         type(input, "is:bogus");
-        expect(options(container)).toEqual([]);
+        expect(options()).toEqual([]);
         press(input, "Enter");
         expect(window.location.hash).toBe("");
         const field = container.querySelector(".search-box-field")!;
@@ -162,22 +179,22 @@ describe("SearchBox", () => {
     });
 
     it("keeps the suggestions open for an operator to fill in", async () => {
-        const {input, container} = render_box({kind: "combined_feed"});
+        const {input} = render_box({kind: "combined_feed"});
         press(window, "/");
         await settle();
         type(input, "sen");
-        const sender = [...container.querySelectorAll<HTMLElement>("[role=option]")].find(
-            (option) => option.textContent.startsWith("sender:Sent by"),
+        const sender = [...document.querySelectorAll<HTMLElement>("[role=option]")].find((option) =>
+            option.textContent.startsWith("sender:Sent by"),
         );
         sender!.click();
         flush();
         expect(input.value).toBe("sender:");
-        expect(options(container)[0]).toMatch(/^sender:/);
+        expect(options()[0]).toMatch(/^sender:/);
         expect(window.location.hash).toBe("");
     });
 
     it("moves the highlight with the arrow keys before typing", async () => {
-        const {input, container} = render_box({kind: "combined_feed"});
+        const {input} = render_box({kind: "combined_feed"});
         press(window, "/");
         await settle();
         expect(input.getAttribute("aria-activedescendant")).toBeNull();
@@ -185,7 +202,7 @@ describe("SearchBox", () => {
         expect(input.getAttribute("aria-activedescendant")).not.toBeNull();
         press(input, "Enter");
         expect(window.location.hash).toBe("#narrow/has/reaction");
-        expect(options(container)).toEqual([]);
+        expect(options()).toEqual([]);
     });
 
     it("leaves with Enter on an empty search, or the clear button", async () => {
