@@ -27,7 +27,8 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {PresenceStatus} from "../state/presence.ts";
 import {presence_status} from "../state/presence.ts";
 import type {UserListStyle} from "../state/types.ts";
-import {create_tooltip} from "../tooltips/tooltip.tsx";
+import type {TooltipController} from "../tooltips/tooltip.tsx";
+import {LONG_HOVER_DELAY_MS, create_tooltip} from "../tooltips/tooltip.tsx";
 import {UserTooltipContent} from "../tooltips/user_tooltip.tsx";
 import {get_status_emoji} from "../typeahead/person_typeahead_item.tsx";
 
@@ -65,12 +66,39 @@ function presence_label(status: PresenceStatus): string {
 }
 
 // As the web app's status_emoji partial: Unicode, Zulip and custom
-// emoji alike.
-function StatusEmoji(props: {user_id: number}): JSX.Element {
+// emoji alike. As in the web app, hovering it swaps the row's tooltip
+// for one naming the emoji.
+function StatusEmoji(props: {user_id: number; row_tooltip: TooltipController}): JSX.Element {
     const {state} = use_app();
+    const tooltip = create_tooltip({placement: "top", delay_ms: LONG_HOVER_DELAY_MS});
     return (
         <Show when={get_status_emoji(state, props.user_id)}>
-            {(emoji) => <EmojiGlyph emoji={emoji()} class="buddy-status-emoji" />}
+            {(emoji) => (
+                <span
+                    class="buddy-status-emoji-anchor"
+                    onPointerEnter={(event) => {
+                        props.row_tooltip.hide();
+                        tooltip.anchor_props.onPointerEnter(event);
+                    }}
+                    onPointerLeave={(event) => {
+                        tooltip.hide();
+                        const row = event.currentTarget.closest<HTMLElement>(".buddy-row");
+                        if (row !== null && event.pointerType !== "touch") {
+                            props.row_tooltip.show(row);
+                        }
+                    }}
+                >
+                    <EmojiGlyph emoji={emoji()} class="buddy-status-emoji" />
+                    <tooltip.Tooltip class="status-emoji-tooltip">
+                        {() => (
+                            <>
+                                <EmojiGlyph emoji={emoji()} class="status-emoji-tooltip-emoji" />
+                                <span>:{emoji().name}:</span>
+                            </>
+                        )}
+                    </tooltip.Tooltip>
+                </span>
+            )}
         </Show>
     );
 }
@@ -171,7 +199,7 @@ function BuddyRow(props: {
                         {" "}
                         <span class="buddy-name-note">{$t({defaultMessage: "(guest)"})}</span>
                     </Show>
-                    <StatusEmoji user_id={props.user_id} />
+                    <StatusEmoji user_id={props.user_id} row_tooltip={tooltip} />
                     <span class="buddy-presence-label">
                         {is_deactivated()
                             ? $t({defaultMessage: "Deactivated"})

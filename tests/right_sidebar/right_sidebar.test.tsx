@@ -81,7 +81,7 @@ function tooltip_lines(row: Element): string[] {
     row.dispatchEvent(new PointerEvent("pointerenter", {pointerType: "mouse"}));
     flush();
     const tooltip = document.querySelector("[role='tooltip']");
-    const lines = [...(tooltip?.querySelectorAll(".user-tooltip > div") ?? [])].map(
+    const lines = [...(tooltip?.querySelectorAll(":scope .user-tooltip > div") ?? [])].map(
         (line) => line.textContent,
     );
     row.dispatchEvent(new PointerEvent("pointerleave", {pointerType: "mouse"}));
@@ -544,7 +544,7 @@ describe("RightSidebar", () => {
         expect(document.querySelector("[role='tooltip']")).toBeNull();
     });
 
-    it("updates a shown tooltip live", () => {
+    it("updates a shown tooltip live, and names a hovered status emoji", () => {
         vi.useFakeTimers();
         const {container, update} = render_sidebar(undefined);
         update((draft) => {
@@ -567,6 +567,17 @@ describe("RightSidebar", () => {
         });
         expect(tooltip_text()).toEqual(["OthelloIn a meetingActive now"]);
 
+        // As in the web app, the emoji's tooltip replaces the row's.
+        const emoji = othello.querySelector(".buddy-status-emoji-anchor")!;
+        emoji.dispatchEvent(new PointerEvent("pointerenter", {pointerType: "mouse"}));
+        flush();
+        expect(tooltip_text()).toEqual([]);
+        vi.advanceTimersByTime(750);
+        flush();
+        expect(tooltip_text()).toEqual(["📅:calendar:"]);
+        emoji.dispatchEvent(new PointerEvent("pointerleave", {pointerType: "mouse"}));
+        flush();
+        expect(tooltip_text()).toEqual(["OthelloIn a meetingActive now"]);
         othello.dispatchEvent(new PointerEvent("pointerleave", {pointerType: "mouse"}));
         flush();
         expect(tooltip_text()).toEqual([]);
