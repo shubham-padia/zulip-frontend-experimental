@@ -364,6 +364,12 @@
     display: flex;
     gap: 8px;
     align-items: flex-start;
+    margin-bottom: 20px;
+}
+
+/* A run of checkboxes reads as one list, a little tighter than
+   separate fields. */
+.settings-checkbox:has(+ .settings-checkbox) {
     margin-bottom: 12px;
 }
 

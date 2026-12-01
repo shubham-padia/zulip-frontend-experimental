@@ -21,10 +21,6 @@
     margin-bottom: 20px;
 }
 
-.realm-settings-section .settings-checkbox {
-    margin-bottom: 12px;
-}
-
 /* Text under a field that depends on its value, such as the allowed
    domains under "Restrict to a list of domains". */
 .realm-dependent-text {
