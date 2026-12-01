@@ -62,15 +62,39 @@
     scrollbar-width: thin;
 }
 
-/* As Frosted's .mi rows, without their hover, since the rows do
-   nothing. */
 .user-group-popover-member {
+    min-width: 0;
+}
+
+/* As Frosted's .mi rows, a little shorter. A member's row opens their
+   card, and a subgroup's row opens its popover. */
+.user-group-popover-member-button {
     display: flex;
     align-items: center;
     gap: 10px;
+    box-sizing: border-box;
+    width: 100%;
     min-width: 0;
     padding: 5px 10px;
+    font: inherit;
+    text-align: start;
     color: var(--color-text-sidebar-row);
+    background: none;
+    border: 0;
+    border-radius: var(--border-radius-popover-menu-item);
+    cursor: pointer;
+    transition: background-color 120ms;
+
+    &:hover,
+    &:focus {
+        color: var(--color-text-default);
+        background-color: var(--color-background-hover-popover-menu);
+        outline: 0;
+    }
+
+    &:focus-visible {
+        box-shadow: inset 0 0 0 2px var(--color-accent);
+    }
 }
 
 .user-group-popover-member-icon {
@@ -89,10 +113,6 @@
 
 /* The "View all" row: an item like Frosted's .mi, in the row's
    size, in the accent colour and weight of Frosted's links. */
-.user-group-popover-view-all {
-    padding: 0;
-}
-
 .user-group-popover-link.popover-menu-item {
     padding: 5px 10px;
     font-weight: 600;
@@ -100,6 +120,7 @@
 }
 
 .user-group-popover-link-text {
+    display: block;
     padding: 5px 10px;
     white-space: normal;
 }

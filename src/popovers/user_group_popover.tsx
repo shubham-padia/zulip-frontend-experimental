@@ -20,6 +20,7 @@ import {get_display_group_name} from "../typeahead/people_ranking.ts";
 
 import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
 import {Popover, PopoverMenuItem} from "./popover.tsx";
+import {show_popover_in_place} from "./popover_state.ts";
 import type {PopoverPlacement} from "./popover_position.ts";
 
 // As the web app, the popover lists at most this many subgroups and
@@ -213,33 +214,55 @@ export function UserGroupPopover(props: {
                                 <For each={rows().subgroups}>
                                     {(subgroup) => (
                                         <li class="user-group-popover-member">
-                                            <UserGroupIcon class="user-group-popover-member-icon" />
-                                            <span class="user-group-popover-member-name">
-                                                {subgroup.name}
-                                            </span>
+                                            <button
+                                                type="button"
+                                                class="user-group-popover-member-button"
+                                                onClick={() => {
+                                                    show_popover_in_place({
+                                                        kind: "user_group",
+                                                        group_id: subgroup.id,
+                                                    });
+                                                }}
+                                            >
+                                                <UserGroupIcon class="user-group-popover-member-icon" />
+                                                <span class="user-group-popover-member-name">
+                                                    {subgroup.name}
+                                                </span>
+                                            </button>
                                         </li>
                                     )}
                                 </For>
                                 <For each={rows().members}>
                                     {(member) => (
                                         <li class="user-group-popover-member">
-                                            <Show
-                                                when={member.is_bot}
-                                                fallback={
-                                                    <span
-                                                        class={[
-                                                            "user-card-presence-dot",
-                                                            `user-card-presence-dot-${presence_status(state, member.user_id)}`,
-                                                        ]}
-                                                        aria-hidden="true"
-                                                    />
-                                                }
+                                            <button
+                                                type="button"
+                                                class="user-group-popover-member-button"
+                                                onClick={() => {
+                                                    show_popover_in_place({
+                                                        kind: "user_card",
+                                                        user_id: member.user_id,
+                                                    });
+                                                }}
                                             >
-                                                <BotIcon class="user-group-popover-member-icon" />
-                                            </Show>
-                                            <span class="user-group-popover-member-name">
-                                                {member.full_name}
-                                            </span>
+                                                <Show
+                                                    when={member.is_bot}
+                                                    fallback={
+                                                        <span
+                                                            class={[
+                                                                "user-card-presence-dot",
+                                                                `user-card-presence-dot-${presence_status(state, member.user_id)}`,
+                                                            ]}
+                                                            aria-hidden="true"
+                                                        />
+                                                    }
+                                                >
+                                                    <BotIcon class="user-group-popover-member-icon" />
+                                                </Show>
+                                                <span class="user-group-popover-member-name">
+                                                    {member.full_name}
+                                                </span>
+                                            </button>
                                         </li>
                                     )}
                                 </For>

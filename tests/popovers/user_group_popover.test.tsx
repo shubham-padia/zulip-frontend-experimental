@@ -2,7 +2,7 @@ import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it} from "vitest";
 
 import {PopoverLayer} from "../../src/popovers/popover_layer.tsx";
-import {close_popover} from "../../src/popovers/popover_state.ts";
+import {close_popover, open_popover} from "../../src/popovers/popover_state.ts";
 import {
     MAX_ROWS_IN_POPOVER,
     group_edit_hash,
@@ -218,6 +218,34 @@ describe("user group popover", () => {
             state,
         );
         expect(open(app)!.querySelector(".user-group-popover-actions")).toBeNull();
+    });
+
+    it("opens a member's card, or a subgroup's popover, from its row", () => {
+        const app = mount(
+            '<p><span class="user-group-mention" data-user-group-id="5">@support</span></p>',
+        );
+        const mention = app.container.querySelector<HTMLElement>(".user-group-mention")!;
+        const row = (popover: Element, name: string): HTMLButtonElement =>
+            [
+                ...popover.querySelectorAll<HTMLButtonElement>(".user-group-popover-member-button"),
+            ].find((button) => button.textContent === name)!;
+
+        row(open(app)!, "Moderators").click();
+        flush();
+        const subgroup = app.container.querySelector<HTMLElement>(".user-group-popover")!;
+        expect(subgroup.getAttribute("aria-label")).toBe("Moderators");
+        expect(open_popover()?.anchor).toBe(mention);
+
+        // A second click on the mention closes the subgroup's popover.
+        mention.click();
+        flush();
+        expect(open_popover()).toBeUndefined();
+
+        row(open(app)!, "Iago").click();
+        flush();
+        expect(app.container.querySelector(".user-group-popover")).toBeNull();
+        expect(open_popover()).toMatchObject({kind: "user_card", user_id: 11, anchor: mention});
+        expect(app.container.querySelector("[role=dialog][aria-label=Iago]")).not.toBeNull();
     });
 
     it("builds a group's hash as the web app's group_edit_url", () => {
