@@ -1,0 +1,75 @@
+// The suggestions and pill changes of the compose box's direct
+// message recipient field, as zulip/zulip's composebox_typeahead.ts
+// (get_pm_people and set_recipient_from_typeahead, Apache-2.0).
+
+import type {AppState} from "../state/types.ts";
+import {get_recursive_group_members} from "../state/user_groups.ts";
+import type {GroupItem, Recency, UserItem} from "../typeahead/people_ranking.ts";
+import type {SuggestionState} from "../typeahead/person_suggestions.ts";
+import {get_person_suggestions} from "../typeahead/person_suggestions.ts";
+
+export type DmRecipientSuggestion = UserItem | GroupItem;
+
+// The people and groups to offer for query, with user_ids already
+// chosen. Only people the user may message together with them are
+// offered, and the user only while no one is chosen, which would
+// otherwise fade the conversation.
+export function get_dm_recipient_suggestions(
+    query: string,
+    state: SuggestionState,
+    options: {
+        user_ids: readonly number[];
+        recency: Recency;
+        stream_id: number | undefined;
+        topic: string | undefined;
+    },
+): DmRecipientSuggestion[] {
+    const suggestions = get_person_suggestions(query, state, {
+        want_broadcast: false,
+        is_dm: true,
+        groups: "dm",
+        stream_id: options.stream_id,
+        topic: options.topic,
+        recency: options.recency,
+        exclude_user_ids: options.user_ids,
+        dm_permission_recipient_ids: options.user_ids,
+    });
+    const result: DmRecipientSuggestion[] = [];
+    // Without want_broadcast, there are no wildcard mentions.
+    for (const suggestion of suggestions) {
+        if (suggestion.type === "user_group") {
+            result.push(suggestion);
+        } else if (
+            suggestion.type === "user" &&
+            (suggestion.user.user_id !== state.current_user_id || options.user_ids.length === 0)
+        ) {
+            result.push(suggestion);
+        }
+    }
+    return result;
+}
+
+// The recipients after picking item: a person, or a group's active
+// members other than the user and those already chosen.
+export function add_dm_recipient(
+    user_ids: readonly number[],
+    item: DmRecipientSuggestion,
+    state: Pick<AppState, "users" | "user_groups" | "current_user_id">,
+): number[] {
+    if (item.type === "user") {
+        return user_ids.includes(item.user.user_id)
+            ? [...user_ids]
+            : [...user_ids, item.user.user_id];
+    }
+    const result = [...user_ids];
+    for (const user_id of get_recursive_group_members(item.group, state)) {
+        if (
+            state.users[user_id]?.is_active === true &&
+            user_id !== state.current_user_id &&
+            !result.includes(user_id)
+        ) {
+            result.push(user_id);
+        }
+    }
+    return result;
+}
