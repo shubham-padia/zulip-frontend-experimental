@@ -32,6 +32,7 @@ import {
     update_reaction,
 } from "../api/messages.ts";
 import {create_reminder, delete_reminder} from "../api/reminders.ts";
+import * as saved_snippets_api from "../api/saved_snippets.ts";
 import type {ScheduledMessageFields} from "../api/scheduled_messages.ts";
 import {
     create_scheduled_message,
@@ -1172,6 +1173,18 @@ export function create_actions(context: ActionContext): DataActions {
 
         async set_user_muted(user_id, muted) {
             await update_muted_user(account, user_id, muted, signal);
+        },
+
+        async create_saved_snippet(snippet) {
+            await saved_snippets_api.create_saved_snippet(account, snippet, signal);
+        },
+
+        async edit_saved_snippet(saved_snippet_id, snippet) {
+            await saved_snippets_api.edit_saved_snippet(account, saved_snippet_id, snippet, signal);
+        },
+
+        async delete_saved_snippet(saved_snippet_id) {
+            await saved_snippets_api.delete_saved_snippet(account, saved_snippet_id, signal);
         },
 
         async load_channel_subscribers(channel_id) {
