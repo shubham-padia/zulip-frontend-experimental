@@ -18,6 +18,8 @@ describe("build_settings_data", () => {
                 server_name_changes_disabled: false,
                 alert_words: ["lunch"],
                 user_settings: {enter_sends: true},
+                user_topics: [],
+                muted_users: [],
                 unread_msgs: {},
                 realm_users: [{user_id: 1}],
                 realm_user_groups: [],
@@ -30,6 +32,8 @@ describe("build_settings_data", () => {
             alert_words: ["lunch"],
             user_settings: {enter_sends: true},
             realm_users: [{user_id: 1}],
+            user_topics: [],
+            muted_users: [],
         });
     });
 });
@@ -93,8 +97,10 @@ describe("apply_settings_events", () => {
             {id: 3, type: "realm_playgrounds", realm_playgrounds: [{id: 2}]},
             {id: 4, type: "default_streams", default_streams: [{stream_id: 3}]},
             {id: 5, type: "custom_profile_fields", fields: [{id: 4}]},
+            {id: 6, type: "muted_users", muted_users: [{id: 8, timestamp: 1}]},
         ]);
         expect(data).toEqual({
+            muted_users: [{id: 8, timestamp: 1}],
             alert_words: ["a"],
             realm_linkifiers: [{id: 1}],
             realm_playgrounds: [{id: 2}],
@@ -200,6 +206,47 @@ describe("apply_settings_events", () => {
             },
             {id: 2, name: "Design", order: 0, is_archived: false},
         ]);
+    });
+
+    it("applies user_topic events to the user's topics", () => {
+        const data = build_settings_data({
+            user_topics: [
+                {stream_id: 1, topic_name: "Lunch", last_updated: 10, visibility_policy: 1},
+                {stream_id: 2, topic_name: "lunch", last_updated: 11, visibility_policy: 3},
+            ],
+        });
+        const event = {id: 1, type: "user_topic", last_updated: 20};
+        apply_settings_events(data, [
+            {...event, stream_id: 1, topic_name: "lunch", visibility_policy: 2},
+            {...event, stream_id: 2, topic_name: "LUNCH", visibility_policy: 0},
+            {...event, stream_id: 3, topic_name: "", visibility_policy: 3},
+            {...event, stream_id: 3},
+        ]);
+        expect(data["user_topics"]).toEqual([
+            {stream_id: 1, topic_name: "lunch", last_updated: 20, visibility_policy: 2},
+            {stream_id: 3, topic_name: "", last_updated: 20, visibility_policy: 3},
+        ]);
+        const empty = build_settings_data({});
+        apply_settings_events(empty, [
+            {...event, stream_id: 1, topic_name: "a", visibility_policy: 1},
+        ]);
+        expect(empty["user_topics"]).toEqual([
+            {stream_id: 1, topic_name: "a", last_updated: 20, visibility_policy: 1},
+        ]);
+    });
+
+    it("keeps what attachment events changed", () => {
+        const data = build_settings_data({});
+        const attachment = {id: 5, name: "a.txt", path_id: "2/a.txt", size: 3, create_time: 1};
+        apply_settings_events(data, [
+            {id: 1, type: "attachment", op: "add", attachment, upload_space_used: 3},
+            {id: 2, type: "attachment", op: "remove", attachment: {id: 6}, upload_space_used: 2},
+            {id: 3, type: "attachment", op: "update", attachment: {...attachment, size: 4}},
+        ]);
+        expect(data["attachment_changes"]).toEqual({
+            by_id: {5: attachment, 6: null},
+            upload_space_used: 2,
+        });
     });
 
     it("skips events it has no handler for", () => {

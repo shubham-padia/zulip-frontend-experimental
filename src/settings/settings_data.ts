@@ -52,6 +52,7 @@ function is_settings_field(key: string): boolean {
             "is_guest",
             "is_moderator",
             "is_owner",
+            "muted_users",
             "password_min_guesses",
             "password_min_length",
             "plan_includes_wide_organization_logo",
@@ -59,6 +60,7 @@ function is_settings_field(key: string): boolean {
             "upgrade_text_for_wide_organization_logo",
             "user_id",
             "user_settings",
+            "user_topics",
             "zulip_feature_level",
             "zulip_version",
         ].includes(key)
@@ -189,6 +191,32 @@ function record_of(data: SettingsData, key: string): Record<string, unknown> {
     data[key] = record;
     return record;
 }
+
+const user_topic_event_schema = z.object({
+    stream_id: z.number(),
+    topic_name: z.string(),
+    last_updated: z.number(),
+    visibility_policy: z.number(),
+});
+const user_topics_schema = z.array(z.looseObject({stream_id: z.number(), topic_name: z.string()}));
+
+const attachment_event_schema = z.object({
+    op: z.enum(["add", "update", "remove"]),
+    attachment: z.looseObject({id: z.number()}),
+    upload_space_used: z.number(),
+});
+
+// What attachment events changed since register, kept for the
+// uploaded files section, which fetches the list when it opens: each
+// changed attachment by id, null if removed, and the newest
+// upload_space_used. Each change is at least as new as the fetched
+// list, so the section shows the list with these changes on top.
+export type AttachmentChanges = {
+    by_id: Record<number, Record<string, unknown> | null>;
+    upload_space_used: number | undefined;
+};
+
+export const attachment_changes_key = "attachment_changes";
 
 // Handlers for event types whose state is one register field that
 // each event replaces, or that need their own logic. Keyed by event
@@ -368,6 +396,39 @@ export const settings_event_handlers: Record<
     invites_changed(data) {
         const count = data["invites_changed_count"];
         data["invites_changed_count"] = (typeof count === "number" ? count : 0) + 1;
+    },
+    muted_users(data, event) {
+        data["muted_users"] = event["muted_users"];
+    },
+    // A topic's new visibility policy; 0 removes it.
+    user_topic(data, event) {
+        const parsed = user_topic_event_schema.safeParse(event);
+        if (!parsed.success) {
+            return;
+        }
+        const {stream_id, topic_name, last_updated, visibility_policy} = parsed.data;
+        const existing = user_topics_schema.safeParse(data["user_topics"]);
+        const others = (existing.success ? existing.data : []).filter(
+            (user_topic) =>
+                user_topic.stream_id !== stream_id ||
+                user_topic.topic_name.toLowerCase() !== topic_name.toLowerCase(),
+        );
+        data["user_topics"] =
+            visibility_policy === 0
+                ? others
+                : [...others, {stream_id, topic_name, last_updated, visibility_policy}];
+    },
+    attachment(data, event) {
+        const parsed = attachment_event_schema.safeParse(event);
+        if (!parsed.success) {
+            return;
+        }
+        const changes = record_of(data, attachment_changes_key);
+        const by_id = is_record(changes["by_id"]) ? changes["by_id"] : {};
+        by_id[parsed.data.attachment.id] =
+            parsed.data.op === "remove" ? null : parsed.data.attachment;
+        changes["by_id"] = by_id;
+        changes["upload_space_used"] = parsed.data.upload_space_used;
     },
 };
 
