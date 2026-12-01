@@ -1,0 +1,182 @@
+/* The organization profile, settings and permissions sections, as the
+   "Tidy" redesign (zulip/zulip branch settings-tidy,
+   web/styles/settings.css). */
+
+:root {
+    --color-background-settings-dependent-field: light-dark(
+        hsl(240deg 20% 97%),
+        hsl(0deg 0% 100% / 3%)
+    );
+    --color-border-settings-dependent-field: light-dark(
+        hsl(240deg 10% 88%),
+        hsl(0deg 0% 100% / 10%)
+    );
+    --color-text-settings-link: light-dark(
+        hsl(217deg 64% 43%),
+        hsl(217deg 80% 72%)
+    );
+}
+
+.realm-settings-section > .settings-banner {
+    margin-bottom: 20px;
+}
+
+.realm-settings-section .settings-checkbox {
+    margin-bottom: 12px;
+}
+
+/* Text under a field that depends on its value, such as the allowed
+   domains under "Restrict to a list of domains". */
+.realm-dependent-text {
+    margin: 8px 0 0;
+    color: var(--color-text-settings-muted);
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.realm-link-button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-text-settings-link);
+    font: inherit;
+    cursor: pointer;
+}
+
+.realm-link-button:hover {
+    text-decoration: underline;
+}
+
+.realm-link-button:focus-visible {
+    border-radius: 2px;
+    outline: 2px solid var(--color-border-settings-field-focus);
+}
+
+/* A custom time limit or retention period ("Time limit: [ 10 ]
+   minutes"): a compact tinted row attached under its select. */
+.realm-dependent-block {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    align-items: center;
+    box-sizing: border-box;
+    width: fit-content;
+    max-width: 100%;
+    margin-top: 8px;
+    padding: 6px 12px;
+    border: 1px solid var(--color-border-settings-dependent-field);
+    border-radius: 8px;
+    background-color: var(--color-background-settings-dependent-field);
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.realm-time-limit-custom .realm-time-limit-custom-input {
+    width: calc(5ch + 18px);
+    min-width: 0;
+    height: 28px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.realm-time-limit-unit {
+    color: var(--color-text-settings-muted);
+}
+
+.realm-upgrade-banner a {
+    color: var(--color-text-settings-link);
+}
+
+.realm-description-input {
+    width: 500px;
+}
+
+.realm-profile-picture {
+    margin-bottom: 20px;
+}
+
+.realm-profile-picture-label,
+.realm-logo-title {
+    margin: 0 0 10px;
+    font-size: 15px;
+    line-height: 20px;
+}
+
+.realm-preview-link {
+    text-decoration: none;
+}
+
+.realm-preview-icon {
+    width: 16px;
+    height: 16px;
+}
+
+.realm-section-text {
+    margin: 0 0 16px;
+    font-size: 15px;
+    line-height: 22px;
+}
+
+.realm-logo-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 20px;
+}
+
+.realm-logo-upload {
+    --image-upload-width: 232px;
+    --image-upload-height: 67px;
+    --image-upload-padding: 6px 10px;
+}
+
+.realm-logo-day {
+    --image-upload-background: hsl(0deg 0% 98%);
+}
+
+.realm-logo-night {
+    --image-upload-background: hsl(0deg 0% 13%);
+}
+
+/* A field that depends on the one above it, such as the Jitsi server
+   of Jitsi Meet calls. */
+.realm-dependent-field {
+    margin: -8px 0 20px;
+    padding-inline-start: 24px;
+}
+
+.realm-input-invalid,
+.realm-input-invalid:focus {
+    border-color: var(--color-text-settings-failed);
+}
+
+.realm-default-avatars {
+    display: inline-flex;
+    gap: 10px;
+    padding: 4px 0;
+}
+
+.realm-default-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 4px;
+}
+
+.realm-welcome-message-input {
+    width: 500px;
+}
+
+.realm-welcome-message-buttons {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-top: 8px;
+}
+
+.realm-welcome-message-error {
+    color: var(--color-text-settings-failed);
+    font-size: 14px;
+}
+
+.realm-label-parens {
+    color: var(--color-text-settings-muted);
+}
