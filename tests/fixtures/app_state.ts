@@ -294,6 +294,16 @@ export function make_fake_actions(): AppActions & {
         create_channel: record("create_channel"),
         toggle_reaction: record("toggle_reaction"),
         send_submessage: record("send_submessage"),
+        toggle_starred: record("toggle_starred"),
+        async get_raw_content(message_id: number) {
+            calls.push(["get_raw_content", message_id]);
+            await Promise.resolve();
+            return `Raw content of ${message_id}`;
+        },
+        edit_message: record("edit_message"),
+        move_messages: record("move_messages"),
+        delete_message: record("delete_message"),
+        mark_as_unread_from: record("mark_as_unread_from"),
         set_enter_sends: record("set_enter_sends"),
         set_presence_enabled: record("set_presence_enabled"),
         set_typing_status(to: unknown, op: string) {

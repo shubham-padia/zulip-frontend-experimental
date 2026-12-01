@@ -441,6 +441,16 @@ export type UserSettings = {
     web_escape_navigates_to_home_view: boolean;
 };
 
+// Where to move messages, as PATCH /messages/{message_id} takes it.
+export type MessageMove = {
+    topic: string;
+    // Another channel, or undefined to stay in the channel.
+    stream_id: number | undefined;
+    propagate_mode: "change_one" | "change_later" | "change_all";
+    send_notification_to_old_thread: boolean;
+    send_notification_to_new_thread: boolean;
+};
+
 export type WebHomeView = "inbox" | "recent_topics" | "all_messages";
 
 export type Account = {
@@ -531,6 +541,20 @@ export type AppActions = {
     // Sends an event of a message's widget, such as a poll vote, as
     // JSON. The widget updates when the server sends the event back.
     send_submessage: (message_id: number, content: string) => Promise<void>;
+    // Stars or unstars a message, at once and on the server.
+    toggle_starred: (message_id: number) => Promise<void>;
+    // The message's Markdown, as its sender wrote it.
+    get_raw_content: (message_id: number) => Promise<string>;
+    // Replaces a message's content. The server's update_message event
+    // shows the edit.
+    edit_message: (message_id: number, content: string) => Promise<void>;
+    // Moves a message, and the messages of its topic that
+    // propagate_mode names, to another topic or channel.
+    move_messages: (message_id: number, move: MessageMove) => Promise<void>;
+    delete_message: (message_id: number) => Promise<void>;
+    // Marks a message, and the messages after it in the narrow, as
+    // unread, as Zulip's unread_ops.mark_as_unread_from_here.
+    mark_as_unread_from: (narrow: Narrow, message_id: number) => Promise<void>;
     // An object URL (blob:) with the contents of a file under
     // /user_uploads/, such as "/user_uploads/2/4e/m2A3MSq/zulip.txt"
     // or a thumbnail under "/user_uploads/thumbnail/". The file is

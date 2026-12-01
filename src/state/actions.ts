@@ -14,11 +14,15 @@ import {ApiError} from "../api/client.ts";
 import type {GetMessagesResponse} from "../api/messages.ts";
 import {
     add_read_flag,
+    delete_message,
     get_channel_topics,
     get_messages,
+    get_raw_message_content,
     render_message,
     send_message,
     send_submessage,
+    update_message,
+    update_message_flags,
     update_message_flags_for_narrow,
     update_reaction,
 } from "../api/messages.ts";
@@ -850,6 +854,99 @@ export function create_actions(context: ActionContext): DataActions {
                 }
             } finally {
                 pending_reactions.delete(request_id);
+            }
+        },
+
+        // As Zulip's starred_messages_ui, the star changes before the
+        // server's event confirms it. A failed request puts it back.
+        async toggle_starred(message_id) {
+            const message = state.messages[message_id];
+            if (message === undefined || message.is_local_echo) {
+                return;
+            }
+            const op = message.is_starred ? "remove" : "add";
+            const apply = (event_op: "add" | "remove"): void => {
+                update((draft) => {
+                    apply_events(draft, [
+                        {
+                            id: -1,
+                            type: "update_message_flags",
+                            op: event_op,
+                            flag: "starred",
+                            messages: [message_id],
+                            all: false,
+                        },
+                    ]);
+                });
+            };
+            apply(op);
+            try {
+                await update_message_flags({
+                    account,
+                    message_ids: [message_id],
+                    op,
+                    flag: "starred",
+                    signal,
+                });
+            } catch (error) {
+                apply(op === "add" ? "remove" : "add");
+                throw error;
+            }
+        },
+
+        async get_raw_content(message_id) {
+            return get_raw_message_content(account, message_id, signal);
+        },
+
+        async edit_message(message_id, content) {
+            await update_message({account, message_id, content, signal});
+        },
+
+        async move_messages(message_id, move) {
+            const message = state.messages[message_id];
+            const moves_channel =
+                move.stream_id !== undefined &&
+                message?.type === "stream" &&
+                move.stream_id !== message.stream_id;
+            await update_message({
+                account,
+                message_id,
+                topic: move.topic,
+                // The server takes a channel only when it changes.
+                stream_id: moves_channel ? move.stream_id : undefined,
+                propagate_mode: move.propagate_mode,
+                send_notification_to_old_thread: move.send_notification_to_old_thread,
+                send_notification_to_new_thread: move.send_notification_to_new_thread,
+                signal,
+            });
+        },
+
+        async delete_message(message_id) {
+            await delete_message(account, message_id, signal);
+        },
+
+        // As Zulip's do_mark_unread_by_narrow: the server marks the
+        // narrow's messages from the anchor on, in batches, and its
+        // update_message_flags events show them as unread.
+        async mark_as_unread_from(narrow, message_id) {
+            let anchor = message_id;
+            let include_anchor = true;
+            for (;;) {
+                const response = await update_message_flags_for_narrow({
+                    account,
+                    narrow: narrow_terms(narrow, state.current_user_id),
+                    anchor,
+                    include_anchor,
+                    num_after: include_anchor ? narrow_read_batch_size - 1 : narrow_read_batch_size,
+                    op: "remove",
+                    flag: "read",
+                    signal,
+                });
+                if (response.found_newest || response.last_processed_id === null) {
+                    return;
+                }
+                anchor = response.last_processed_id;
+                include_anchor = false;
             }
         },
 
