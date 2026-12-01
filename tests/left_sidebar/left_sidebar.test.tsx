@@ -6,7 +6,12 @@ import {LeftSidebar} from "../../src/left_sidebar/left_sidebar.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {add_unread, count_unread_topics, remove_unread} from "../../src/state/unread.ts";
-import {make_app_state, make_channel, make_channel_info} from "../fixtures/app_state.ts";
+import {
+    make_app_state,
+    make_channel,
+    make_channel_info,
+    make_user_group,
+} from "../fixtures/app_state.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
 let dispose: (() => void) | undefined;
@@ -648,4 +653,17 @@ it("leads to the Channels overlay", () => {
         }
     });
     expect(button_headings()).toEqual(["Engineering"]);
+
+    // Users who may create channels are offered that instead.
+    set_state((draft) => {
+        draft.user_groups[14] = make_user_group({id: 14, name: "role:members", members: [11]});
+        draft.unsubscribed_channels = {};
+    });
+    const create_button = container.querySelector(".browse-channels-button");
+    expect(create_button?.getAttribute("href")).toBe("#channels/new");
+    expect(create_button?.getAttribute("aria-label")).toBe("Create a channel");
+    expect(container.querySelector(".browse-channels-link")?.textContent).toBe("Create a channel");
+    expect(container.querySelector(".browse-channels-link")?.getAttribute("href")).toBe(
+        "#channels/new",
+    );
 });

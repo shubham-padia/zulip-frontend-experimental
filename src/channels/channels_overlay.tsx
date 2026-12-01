@@ -19,7 +19,7 @@ import {
 
 import {ApiError} from "../api/client.ts";
 import {$t, intl} from "../i18n.ts";
-import {ChannelIcon, CloseIcon, UsersIcon} from "../icons.tsx";
+import {ChannelIcon, CloseIcon, PlusIcon, UsersIcon} from "../icons.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {postprocess_content} from "../rendered_markdown/postprocess_content.ts";
 import {content_user_group} from "../rendered_markdown/rendered_content.tsx";
@@ -30,9 +30,10 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {ChannelInfo} from "../state/types.ts";
 
 import {browse_channels} from "./browse_channels.ts";
-import {can_toggle_subscription} from "./channel_permissions.ts";
+import {can_create_channels, can_toggle_subscription} from "./channel_permissions.ts";
 import type {ChannelsRoute, ChannelsTab} from "./channels_route.ts";
-import {channels_tab_hash, parse_channels_hash} from "./channels_route.ts";
+import {channels_tab_hash, new_channel_hash, parse_channels_hash} from "./channels_route.ts";
+import {CreateChannelForm} from "./create_channel_form.tsx";
 
 function error_text(error: unknown): string {
     // The server's message is already in the user's language.
@@ -210,6 +211,11 @@ function ChannelList(props: {route: ChannelsRoute}): JSX.Element {
         if (route.kind === "list") {
             return route.tab;
         }
+        // The web app shows the form only to users who may create
+        // channels, and the subscribed channels to the rest.
+        if (route.kind === "new") {
+            return "subscribed";
+        }
         return state.channels[route.channel_id] === undefined ? "all" : "subscribed";
     });
     const [filter, set_filter] = createSignal("");
@@ -359,7 +365,10 @@ function ChannelList(props: {route: ChannelsRoute}): JSX.Element {
 }
 
 function ChannelsDialog(props: {route: ChannelsRoute; on_close: () => void}): JSX.Element {
+    const {state} = use_app();
     const title_id = createUniqueId();
+    const can_create = (): boolean => can_create_channels(state);
+    const is_creating = (): boolean => props.route.kind === "new" && can_create();
     let dialog: HTMLDialogElement | undefined;
     onSettled(() => {
         const element = dialog!;
@@ -408,8 +417,16 @@ function ChannelsDialog(props: {route: ChannelsRoute; on_close: () => void}): JS
             <div class="channels-overlay-panel">
                 <header class="channels-overlay-header">
                     <h2 id={title_id} class="channels-overlay-title">
-                        {$t({defaultMessage: "Channels"})}
+                        {is_creating()
+                            ? $t({defaultMessage: "Create channel"})
+                            : $t({defaultMessage: "Channels"})}
                     </h2>
+                    <Show when={can_create() && !is_creating()}>
+                        <a class="channels-overlay-create" href={new_channel_hash}>
+                            <PlusIcon class="channels-overlay-create-icon" />
+                            {$t({defaultMessage: "Create channel"})}
+                        </a>
+                    </Show>
                     <button
                         type="button"
                         class="channels-overlay-close"
@@ -421,7 +438,9 @@ function ChannelsDialog(props: {route: ChannelsRoute; on_close: () => void}): JS
                         <CloseIcon class="channels-overlay-close-icon" />
                     </button>
                 </header>
-                <ChannelList route={props.route} />
+                <Show when={is_creating()} fallback={<ChannelList route={props.route} />}>
+                    <CreateChannelForm />
+                </Show>
             </div>
         </dialog>
     );

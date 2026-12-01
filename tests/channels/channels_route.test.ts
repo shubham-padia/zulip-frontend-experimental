@@ -7,6 +7,7 @@ it("parses the web app's Channels overlay URLs", () => {
     expect(parse_channels_hash("#channels/available")).toEqual({kind: "list", tab: "available"});
     expect(parse_channels_hash("#channels/all")).toEqual({kind: "list", tab: "all"});
     expect(parse_channels_hash("#streams/all")).toEqual({kind: "list", tab: "all"});
+    expect(parse_channels_hash("#channels/new")).toEqual({kind: "new"});
     expect(parse_channels_hash("#channels/42/Denmark/general")).toEqual({
         kind: "channel",
         channel_id: 42,
