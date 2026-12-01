@@ -1,9 +1,11 @@
 import {describe, expect, it} from "vitest";
 
 import {
+    channel_topic_list_hash,
     decode_hash_component,
     encode_hash_component,
     narrow_to_hash,
+    parse_channel_topic_list_hash,
     parse_narrow_hash,
     parse_narrow_location,
     sorted_other_user_ids,
@@ -285,6 +287,58 @@ describe("parse_narrow_hash", () => {
             },
         };
         expect(() => parse_narrow_hash("#narrow/channel/9", broken)).toThrow("broken lookup");
+    });
+});
+
+describe("channel topic list hashes", () => {
+    it("builds the same URLs as the Zulip web app", () => {
+        expect(channel_topic_list_hash(10, context)).toBe("#topics/channel/10-Verona-channel");
+        expect(channel_topic_list_hash(404, context)).toBe("#topics/channel/404-unknown");
+    });
+
+    it("parses channel ids, names and old operators", () => {
+        for (const hash of [
+            "#topics/channel/10-Verona-channel",
+            "#topics/channel/10",
+            "#topics/stream/10/",
+            "topics/channel/Verona.20channel",
+        ]) {
+            expect(parse_channel_topic_list_hash(hash, context)).toEqual({channel_id: 10});
+        }
+    });
+
+    it("gives no channel for one that cannot be found", () => {
+        expect(parse_channel_topic_list_hash("#topics/channel/404-secret", context)).toEqual({
+            channel_id: undefined,
+        });
+        expect(parse_channel_topic_list_hash("#topics/channel/no-such-name", context)).toEqual({
+            channel_id: undefined,
+        });
+    });
+
+    it("rejects other hashes", () => {
+        for (const hash of [
+            "#topics",
+            "#topics/channel",
+            "#topics/topic/lunch",
+            "#topics/channel/10/topic/lunch",
+            "#narrow/channel/10",
+            "#topics/channel/.E0",
+        ]) {
+            expect(parse_channel_topic_list_hash(hash, context)).toBeUndefined();
+        }
+    });
+
+    it("rethrows errors other than malformed escapes", () => {
+        const broken: NarrowUrlContext = {
+            ...context,
+            channel_name() {
+                throw new Error("broken lookup");
+            },
+        };
+        expect(() => parse_channel_topic_list_hash("#topics/channel/9", broken)).toThrow(
+            "broken lookup",
+        );
     });
 });
 
