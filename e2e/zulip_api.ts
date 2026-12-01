@@ -762,3 +762,13 @@ export async function delete_reminder(user: ZulipUser, reminder_id: number): Pro
         schema: z.object({}),
     });
 }
+
+export async function set_default_language(user: ZulipUser, language: string): Promise<void> {
+    await request({
+        auth: user,
+        method: "PATCH",
+        path: "/settings",
+        params: {default_language: language},
+        schema: success_schema,
+    });
+}
