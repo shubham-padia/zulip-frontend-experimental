@@ -4,6 +4,7 @@ import {
     can_invite_users,
     expiry_minutes,
     invite_channel_options,
+    invite_channel_suggestions,
     invite_group_options,
     parse_emails,
     role_options,
@@ -114,6 +115,27 @@ describe("invite_channel_options", () => {
         ]);
         state.realm.realm_can_add_subscribers_group = 11;
         expect(invite_channel_options(state)).toEqual([]);
+    });
+});
+
+describe("invite_channel_suggestions", () => {
+    it("suggests the channels not chosen whose name holds the query", () => {
+        const state = invite_state();
+        state.realm.realm_can_add_subscribers_group = 14;
+        state.channels = {
+            20: make_channel({stream_id: 20, name: "Verona"}),
+            21: make_channel({stream_id: 21, name: "Denmark"}),
+            22: make_channel({stream_id: 22, name: "Venice"}),
+            23: make_channel({stream_id: 23, name: "England"}),
+        };
+        state.unsubscribed_channels = {};
+        const names = (query: string, chosen: number[] = []): string[] =>
+            invite_channel_suggestions(state, query, chosen).map((channel) => channel.name);
+        expect(names("")).toEqual(["Denmark", "England", "Venice", "Verona"]);
+        expect(names("ve", [22])).toEqual(["Verona"]);
+        expect(names(" #MARK ")).toEqual(["Denmark"]);
+        // Names that begin with the query come first.
+        expect(names("en")).toEqual(["England", "Denmark", "Venice"]);
     });
 });
 

@@ -94,6 +94,19 @@ function type(input: HTMLInputElement | HTMLTextAreaElement, text: string): void
     flush();
 }
 
+function key(input: HTMLInputElement, name: string): void {
+    input.dispatchEvent(new KeyboardEvent("keydown", {key: name, bubbles: true, cancelable: true}));
+    flush();
+}
+
+function pill_names(field: HTMLElement): string[] {
+    return [...field.querySelectorAll(".member-pill-name")].map((name) => name.textContent);
+}
+
+function suggestion_names(field: HTMLElement): string[] {
+    return [...field.querySelectorAll(".typeahead-item-primary")].map((name) => name.textContent);
+}
+
 function choose(select: HTMLSelectElement, value: string): void {
     select.value = value;
     select.dispatchEvent(new Event("change", {bubbles: true}));
@@ -182,18 +195,23 @@ describe("InviteDialog", () => {
         expect(container.querySelector<HTMLInputElement>(".invite-default-channels")!.checked).toBe(
             false,
         );
-        const channel_boxes = container.querySelectorAll<HTMLInputElement>(
-            ".invite-channel-list input",
-        );
-        expect(
-            [...container.querySelectorAll(".invite-channel-list label")].map(
-                (label) => label.textContent,
-            ),
-        ).toEqual(["Denmark", "Verona"]);
-        channel_boxes[1]!.click();
+        const channels = container.querySelector<HTMLElement>(".invite-channels")!;
+        expect(pill_names(channels)).toEqual([]);
+        // The channel pills suggest every channel before anything is
+        // typed.
+        const channel_input = channels.querySelector<HTMLInputElement>(".member-pill-input")!;
+        channel_input.dispatchEvent(new FocusEvent("focus"));
         flush();
-        container.querySelector<HTMLInputElement>(".invite-group-list input")!.click();
-        flush();
+        expect(suggestion_names(channels)).toEqual(["Denmark", "Verona"]);
+        type(channel_input, "#ver");
+        expect(suggestion_names(channels)).toEqual(["Verona"]);
+        key(channel_input, "Enter");
+        expect(pill_names(channels)).toEqual(["Verona"]);
+        const groups = container.querySelector<HTMLElement>(".invite-groups")!;
+        const group_input = groups.querySelector<HTMLInputElement>(".member-pill-input")!;
+        type(group_input, "ham");
+        key(group_input, "Tab");
+        expect(pill_names(groups)).toEqual(["hamletcharacters"]);
         container.querySelector<HTMLInputElement>(".invite-custom-welcome")!.click();
         flush();
         type(
@@ -216,6 +234,37 @@ describe("InviteDialog", () => {
                 },
             ],
         ]);
+    });
+
+    it("starts the channel pills with the default channels", async () => {
+        const {container, actions} = await render_dialog();
+        const channels = container.querySelector<HTMLElement>(".invite-channels")!;
+        // The default channels hide the picker, as in the web app.
+        expect(channels.querySelector(".member-pill-field")).toBeNull();
+        const defaults = channels.querySelector<HTMLInputElement>(".invite-default-channels")!;
+        defaults.click();
+        flush();
+        expect(pill_names(channels)).toEqual(["Verona", "Denmark"]);
+        const input = channels.querySelector<HTMLInputElement>(".member-pill-input")!;
+        // Tab in the empty input moves on rather than picks.
+        input.dispatchEvent(new FocusEvent("focus"));
+        flush();
+        key(input, "Tab");
+        expect(pill_names(channels)).toEqual(["Verona", "Denmark"]);
+        key(input, "Backspace");
+        expect(pill_names(channels)).toEqual(["Verona"]);
+        type(container.querySelector<HTMLTextAreaElement>(".invite-emails")!, "new@zulip.com");
+        await submit(container);
+        expect(actions.calls[0]?.[1]).toMatchObject({
+            include_realm_default_subscriptions: false,
+            stream_ids: [20],
+        });
+        // Choosing a role other than guest goes back to the defaults.
+        choose(container.querySelector<HTMLSelectElement>(".invite-role")!, "300");
+        expect(defaults.checked).toBe(true);
+        defaults.click();
+        flush();
+        expect(pill_names(channels)).toEqual(["Verona", "Denmark"]);
     });
 
     it("creates a reusable invitation link", async () => {
