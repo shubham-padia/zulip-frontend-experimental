@@ -337,3 +337,38 @@ describe("on_narrow", () => {
         expect(snapshot().open).toBe(false);
     });
 });
+
+describe("requests", () => {
+    const start_request = {
+        kind: "start",
+        options: {message_type: "dm", trigger: "new_direct_message"},
+    } as const;
+
+    it("go to the compose box on screen, or wait for the next one", async () => {
+        const compose = compose_controller(make_app_state());
+        const handled: unknown[] = [];
+        // Without a box, a plain request is dropped.
+        compose.request(start_request);
+        compose.request_when_shown(start_request);
+        const stop = compose.handle_requests((request) => handled.push(request));
+        expect(handled).toEqual([]);
+        await Promise.resolve();
+        expect(handled).toEqual([start_request]);
+
+        compose.request_when_shown(start_request);
+        expect(handled).toHaveLength(2);
+        stop();
+        compose.request(start_request);
+        expect(handled).toHaveLength(2);
+    });
+
+    it("do not reach a box that went away before the request ran", async () => {
+        const compose = compose_controller(make_app_state());
+        const handled: unknown[] = [];
+        compose.request_when_shown(start_request);
+        const stop = compose.handle_requests((request) => handled.push(request));
+        stop();
+        await Promise.resolve();
+        expect(handled).toEqual([]);
+    });
+});
