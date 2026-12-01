@@ -716,6 +716,127 @@
     }
 }
 
+.user-profile-button-danger {
+    border-color: transparent;
+    background: var(--color-danger);
+    color: var(--color-on-accent);
+
+    &:hover:not(:disabled) {
+        border-color: transparent;
+    }
+}
+
+.user-profile-button-danger-subtle {
+    border-color: color-mix(in srgb, var(--color-danger) 35%, transparent);
+    background: color-mix(in srgb, var(--color-danger) 8%, transparent);
+    color: var(--color-danger);
+
+    &:hover:not(:disabled) {
+        border-color: var(--color-danger);
+    }
+}
+
+.user-profile-button-success-subtle {
+    border-color: color-mix(
+        in srgb,
+        var(--color-user-profile-success) 35%,
+        transparent
+    );
+    background: color-mix(
+        in srgb,
+        var(--color-user-profile-success) 8%,
+        transparent
+    );
+    color: var(--color-user-profile-success);
+
+    &:hover:not(:disabled) {
+        border-color: var(--color-user-profile-success);
+    }
+}
+
+/* Manage tab */
+.user-profile-manage {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.user-profile-manage-fields {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px 20px;
+}
+
+.user-profile-manage-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.user-profile-manage-label {
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    font-weight: 600;
+}
+
+.user-profile-manage-hint {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: calc(var(--base-font-size-px) - 2px);
+}
+
+.user-profile-manage-active {
+    display: flex;
+}
+
+.user-profile-manage-footer {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px 16px;
+    border-top: 1px solid var(--color-line);
+    background: var(--color-background-popover-menu);
+}
+
+.user-profile-saved {
+    margin-right: auto;
+    color: var(--color-user-profile-success);
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    font-weight: 600;
+}
+
+/* The prototype's .confirm, in place. */
+.user-profile-confirm {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--border-radius-row);
+}
+
+.user-profile-confirm-title {
+    margin: 0;
+    font-weight: 600;
+}
+
+.user-profile-confirm-text {
+    margin: 0;
+    color: var(--color-text-sidebar-row);
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+}
+
+.user-profile-confirm-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
 /* No user found */
 .user-profile-error {
     display: flex;
