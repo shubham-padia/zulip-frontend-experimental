@@ -271,6 +271,23 @@ describe("AppLayout", () => {
         expect(layout.classList.contains("app-layout-fluid")).toBe(true);
     });
 
+    it("follows the user's theme setting, live", async () => {
+        const {update} = await render_at("");
+        const root = document.documentElement;
+        expect(root.style.colorScheme).toBe("");
+        update((draft) => {
+            draft.settings_data["user_settings"] = {color_scheme: 2};
+        });
+        expect(root.style.colorScheme).toBe("dark");
+        update((draft) => {
+            draft.settings_data["user_settings"] = {color_scheme: 3};
+        });
+        expect(root.style.colorScheme).toBe("light");
+        rendered?.dispose();
+        rendered = undefined;
+        expect(root.style.colorScheme).toBe("");
+    });
+
     it("ignores other keys while the sidebar is open", async () => {
         const {container} = await render_at("");
         container.querySelector<HTMLButtonElement>(".left-sidebar-toggle-button")!.click();

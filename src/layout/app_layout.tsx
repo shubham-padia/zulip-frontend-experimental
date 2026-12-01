@@ -2,6 +2,7 @@ import "./app_layout.css";
 
 import type {JSX} from "@solidjs/web";
 import {Show, createEffect, createMemo, createSignal, createUniqueId, onSettled} from "solid-js";
+import * as z from "zod/mini";
 
 import {ComposeBox} from "../compose/compose_box.tsx";
 import {create_compose_emoji_picker} from "../compose/compose_emoji_picker.tsx";
@@ -11,12 +12,14 @@ import {MessageFeed} from "../message_feed/message_feed.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {RightSidebar} from "../right_sidebar/right_sidebar.tsx";
 import {create_narrow_route} from "../routing/narrow_route.ts";
+import {read_user_setting} from "../settings/settings_data.ts";
 import {SettingsOverlay} from "../settings/settings_overlay.tsx";
 import {create_settings_route} from "../settings/settings_route.ts";
 import {use_app} from "../state/app_context.ts";
 import type {HiddenSidebars} from "../storage/sidebar_storage.ts";
 import {load_hidden_sidebars, save_hidden_sidebars} from "../storage/sidebar_storage.ts";
 
+import {color_scheme_css} from "./color_scheme.ts";
 import {create_media_query} from "./media_query.ts";
 import {narrow_document_title} from "./narrow_title.tsx";
 import {Navbar} from "./navbar.tsx";
@@ -46,6 +49,17 @@ export function AppLayout(): JSX.Element {
     const emoji_picker = create_compose_emoji_picker();
     const left_sidebar_id = createUniqueId();
     const right_sidebar_id = createUniqueId();
+    // As the web app's theme setting: it changes the page live, from
+    // user_settings events.
+    createEffect(
+        () => color_scheme_css(read_user_setting(state.settings_data, "color_scheme", z.number())),
+        (color_scheme) => {
+            document.documentElement.style.colorScheme = color_scheme;
+            return () => {
+                document.documentElement.style.colorScheme = "";
+            };
+        },
+    );
     createEffect(
         () => narrow_document_title(narrow(), state),
         (title) => {
