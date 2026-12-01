@@ -317,6 +317,75 @@ export function CornerDownRightIcon(props: IconProps): JSX.Element {
     );
 }
 
+export function InboxIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-inbox">
+            <path d="M22 12h-6l-2 3h-4l-2-3H2" />
+            <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+        </Icon>
+    );
+}
+
+export function ClockIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-recent">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 6v6l4 2" />
+        </Icon>
+    );
+}
+
+export function CheckIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-check">
+            <path d="M20 6 9 17l-5-5" />
+        </Icon>
+    );
+}
+
+// The topic visibility policies' icons: the channel's default,
+// unmuted, muted and followed.
+export function BellIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-inherit">
+            <path d="M10.27 21a2 2 0 0 0 3.46 0" />
+            <path d="M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33" />
+        </Icon>
+    );
+}
+
+export function BellRingIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-unmute">
+            <path d="M10.27 21a2 2 0 0 0 3.46 0" />
+            <path d="M22 8c0-2.3-.8-4.3-2-6M4 2C2.8 3.7 2 5.7 2 8" />
+            <path d="M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33" />
+        </Icon>
+    );
+}
+
+export function BellOffIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-mute">
+            <path d="M10.27 21a2 2 0 0 0 3.46 0" />
+            <path d="M17 17H4a1 1 0 0 1-.74-1.67C4.59 13.96 6 12.5 6 8a6 6 0 0 1 .26-1.74" />
+            <path d="M8.67 3.17A6 6 0 0 1 18 8c0 2.35.39 3.86.93 4.94" />
+            <path d="m2 2 20 20" />
+        </Icon>
+    );
+}
+
+// As Zulip's follow icon: a dot inside two arcs.
+export function FollowIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-follow">
+            <circle cx="12" cy="12" r="2" />
+            <path d="M16.24 7.76a6 6 0 0 1 0 8.49M7.76 16.24a6 6 0 0 1 0-8.49" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 19.07a10 10 0 0 1 0-14.14" />
+        </Icon>
+    );
+}
+
 // The icons of the emoji picker's categories, as Zulip's: a star for
 // frequently used emoji, and a cog for custom emoji.
 export function EmojiCategoryIcon(props: IconProps & {category: string}): JSX.Element {

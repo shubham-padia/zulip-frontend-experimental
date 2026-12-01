@@ -1,0 +1,189 @@
+/* What Inbox and Recent conversations share: the page, its tools
+   row, the search field, unread counts and empty states. */
+
+.view-page {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.view-page-content {
+    box-sizing: border-box;
+    max-width: 900px;
+    padding: 14px 16px 20px;
+}
+
+.view-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.view-search {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    max-width: 360px;
+    height: 34px;
+    box-sizing: border-box;
+    padding: 0 6px 0 10px;
+    color: var(--color-text-muted);
+    background-color: var(--color-background-input);
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--border-radius-field);
+    transition: box-shadow 200ms;
+
+    &:focus-within {
+        border-color: var(--color-border-input-focus);
+        box-shadow: var(--box-shadow-input-focus);
+    }
+}
+
+.view-search-icon {
+    flex: none;
+    width: 15px;
+    height: 15px;
+}
+
+.view-search-input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    font: inherit;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    color: var(--color-text-default);
+    background: none;
+    border: 0;
+    outline: 0;
+
+    &::placeholder {
+        color: var(--color-text-muted);
+    }
+}
+
+.view-search-clear {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+
+    &:hover {
+        color: var(--color-text-default);
+        background-color: var(--color-background-hover-glass);
+    }
+
+    .app-icon {
+        width: 14px;
+        height: 14px;
+    }
+}
+
+/* Unread counts are plain numbers, as in the left sidebar. A click
+   marks the conversation as read. */
+.view-unread-count {
+    flex: none;
+    min-width: 24px;
+    padding: 2px 4px;
+    box-sizing: border-box;
+    font: inherit;
+    font-size: max(11px, calc(var(--base-font-size-px) - 2px));
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    color: var(--color-unread-count);
+    background: none;
+    border: 0;
+    border-radius: 6px;
+}
+
+button.view-unread-count {
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+        background-color: var(--color-background-hover-glass);
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: -1px;
+    }
+}
+
+.view-unread-count-muted {
+    color: var(--color-unread-count-muted);
+    font-weight: 500;
+}
+
+.view-unread-count-pop {
+    animation: view-unread-count-pop 500ms var(--easing-frosted);
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+}
+
+@keyframes view-unread-count-pop {
+    0%,
+    100% {
+        transform: scale(1);
+    }
+
+    35% {
+        transform: scale(1.4);
+    }
+}
+
+.view-unread-mention {
+    flex: none;
+    font-size: calc(var(--base-font-size-px) - 2px);
+    font-weight: 650;
+    color: var(--color-unread-count);
+}
+
+.view-empty {
+    margin: 0;
+    padding: 2.5em 16px;
+    text-align: center;
+    color: var(--color-text-empty-list-message);
+}
+
+.view-empty-title {
+    margin: 0 0 0.5em;
+    font-weight: 600;
+    color: var(--color-text-default);
+}
+
+.view-empty-action {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 12px;
+    margin: 0;
+}
+
+.view-empty-link {
+    padding: 0;
+    font: inherit;
+    font-weight: 600;
+    color: var(--color-accent-text);
+    background: none;
+    border: 0;
+    text-decoration: none;
+    cursor: pointer;
+
+    &:hover {
+        text-decoration: underline;
+    }
+}
