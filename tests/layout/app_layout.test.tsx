@@ -13,7 +13,10 @@ import {render_with_app} from "../fixtures/render_with_app.tsx";
 // narrow they get.
 vi.mock("../../src/left_sidebar/left_sidebar.tsx", () => ({
     LeftSidebar: (props: {narrow: unknown}) => (
-        <div class="stub-left-sidebar">{JSON.stringify(props.narrow ?? null)}</div>
+        <div class="stub-left-sidebar">
+            <input class="left-sidebar-filter-input" />
+            {JSON.stringify(props.narrow ?? null)}
+        </div>
     ),
 }));
 vi.mock("../../src/right_sidebar/right_sidebar.tsx", () => ({
@@ -414,6 +417,37 @@ describe("AppLayout", () => {
         rendered?.dispose();
         rendered = undefined;
         expect(root.getPropertyValue("--base-font-size-px")).toBe("");
+    });
+
+    // The left sidebar's own Q handler focuses its filter.
+    it("shows the left sidebar for q, and focuses the user list's filter for w", async () => {
+        const {container} = await render_at("");
+        const press = (key: string): void => {
+            document.body.dispatchEvent(
+                new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true}),
+            );
+            flush();
+        };
+        press("q");
+        expect(container.querySelector(".app-left-column-open")).not.toBeNull();
+        press("w");
+        expect(container.querySelector(".app-left-column-open")).toBeNull();
+        expect(container.querySelector(".app-right-column-open")).not.toBeNull();
+        expect(document.activeElement).toBe(
+            container.querySelector(":scope .stub-right-sidebar input"),
+        );
+    });
+
+    it("shows a hidden sidebar column for q", async () => {
+        stub_media_queries(1440);
+        localStorage.setItem(SIDEBARS_STORAGE_KEY, JSON.stringify({left: true, right: false}));
+        const {container} = await render_at("");
+        document.body.dispatchEvent(
+            new KeyboardEvent("keydown", {key: "q", bubbles: true, cancelable: true}),
+        );
+        flush();
+        const layout = container.querySelector(".app-layout")!;
+        expect(layout.classList.contains("app-layout-left-sidebar-hidden")).toBe(false);
     });
 
     it("ignores other keys while the sidebar is open", async () => {

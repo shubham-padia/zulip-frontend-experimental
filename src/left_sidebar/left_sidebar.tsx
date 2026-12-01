@@ -333,8 +333,8 @@ export function LeftSidebar(props: {
         },
     });
     // As Zulip's query_streams: Q filters the left sidebar, or, zoomed
-    // in, the channel's topics. A sidebar that is hidden is left
-    // alone.
+    // in, the channel's topics. AppLayout shows a hidden sidebar
+    // first; one still off screen is left alone.
     use_hotkeys({
         keys: ["Q"],
         priority: hotkey_priority.app,

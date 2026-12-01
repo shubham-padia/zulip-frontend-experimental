@@ -230,23 +230,34 @@ export function AppLayout(): JSX.Element {
     // As in the web app, an organization that turned off presence
     // has no user list.
     const show_user_list = (): boolean => !state.realm.realm_presence_disabled;
-    // W filters the user list, as the web app's query_users. It shows
-    // the list first if it is hidden.
+    // Q and W show a hidden left sidebar or user list first, as the
+    // web app's sidebar_ui.initiate_search and
+    // activity_ui.initiate_search. The left sidebar's own Q handler
+    // then focuses its filter, or its topic filter while zoomed in.
+    function show_sidebar(sidebar: keyof HiddenSidebars): void {
+        const is_column = sidebar === "left" ? left_sidebar_is_column() : right_sidebar_is_column();
+        if (is_column) {
+            if (hidden_sidebars()[sidebar]) {
+                toggle_hidden_sidebar(sidebar);
+            }
+        } else if (open_overlay() !== sidebar) {
+            set_open_overlay(sidebar);
+        }
+        // The sidebar shows before its filter can take focus.
+        flush();
+    }
     use_hotkeys({
-        keys: ["W"],
+        keys: ["Q", "W"],
         priority: hotkey_priority.app,
-        run() {
+        run(key) {
+            if (key === "Q") {
+                show_sidebar("left");
+                return false;
+            }
             if (!show_user_list()) {
                 return false;
             }
-            if (!right_sidebar_is_column() && open_overlay() !== "right") {
-                set_open_overlay("right");
-                return true;
-            }
-            if (right_sidebar_is_column() && hidden_sidebars().right) {
-                toggle_hidden_sidebar("right");
-                flush();
-            }
+            show_sidebar("right");
             user_filter_input?.focus();
             return true;
         },
