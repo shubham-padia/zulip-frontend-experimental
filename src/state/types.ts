@@ -468,6 +468,9 @@ export type UserSettings = {
     translate_emoticons: boolean;
     // Whether Esc, with nothing else to close, goes to the home view.
     web_escape_navigates_to_home_view: boolean;
+    // The UI's language, as a Zulip language code such as "de" or
+    // "zh-hans".
+    default_language: string;
 };
 
 // Where to move messages, as PATCH /messages/{message_id} takes it.
