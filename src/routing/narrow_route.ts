@@ -5,6 +5,7 @@ import {type Accessor, createMemo, createSignal, onSettled} from "solid-js";
 
 import {parse_channels_hash} from "../channels/channels_route.ts";
 import {type Narrow, type NarrowUrlContext, parse_narrow_location} from "../narrow_url.ts";
+import {parse_settings_hash} from "../settings/settings_sections.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState} from "../state/types.ts";
 
@@ -13,7 +14,7 @@ export type NarrowRoute =
     | {kind: "narrow"; narrow: Narrow; anchor_message_id?: number}
     | {kind: "inbox"}
     | {kind: "recent"}
-    // A hash this client has no view for yet, such as #settings.
+    // A hash this client has no view for yet, such as #drafts.
     | {kind: "unsupported"; hash: string};
 
 export function parse_route(hash: string, context: NarrowUrlContext): NarrowRoute {
@@ -52,10 +53,13 @@ export function create_location_hash(): Accessor<string> {
 // views are not rebuilt.
 export function create_narrow_route(state: AppState): Accessor<NarrowRoute> {
     const location_hash = create_location_hash();
-    // An overlay, such as #channels/all, opens over the view before
-    // it, which stays.
+    // An overlay, such as #channels/all or #settings/profile, opens
+    // over the view before it, which stays.
     const hash = createMemo<string>((previous = "") =>
-        parse_channels_hash(location_hash()) === undefined ? location_hash() : previous,
+        parse_channels_hash(location_hash()) === undefined &&
+        parse_settings_hash(location_hash()) === undefined
+            ? location_hash()
+            : previous,
     );
     // The context reads the store, so the route is updated when
     // channels or users change.

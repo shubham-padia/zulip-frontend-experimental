@@ -75,17 +75,32 @@ describe("create_narrow_route", () => {
             expect(route()).toEqual({kind: "narrow", narrow: {kind: "dm", user_ids: [8]}});
         });
 
-        window.location.hash = "#settings";
+        window.location.hash = "#drafts";
         await vi.waitFor(() => {
             flush();
-            expect(route()).toEqual({kind: "unsupported", hash: "#settings"});
+            expect(route()).toEqual({kind: "unsupported", hash: "#drafts"});
         });
 
         dispose();
         window.location.hash = "";
         await next_task();
         flush();
-        expect(route()).toEqual({kind: "unsupported", hash: "#settings"});
+        expect(route()).toEqual({kind: "unsupported", hash: "#drafts"});
+    });
+
+    it("keeps the view behind the settings overlay", async () => {
+        window.location.hash = "#inbox";
+        await next_task();
+        const {route, dispose} = mount_route(make_app_state());
+        window.location.hash = "#settings/preferences";
+        await next_task();
+        flush();
+        expect(route()).toEqual({kind: "inbox"});
+        window.location.hash = "#organization";
+        await next_task();
+        flush();
+        expect(route()).toEqual({kind: "inbox"});
+        dispose();
     });
 
     it("keeps the view behind the Channels overlay", async () => {
