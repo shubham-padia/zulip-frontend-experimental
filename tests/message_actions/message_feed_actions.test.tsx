@@ -79,6 +79,7 @@ describe("message actions menu", () => {
             "Quote message",
             "Move messages",
             "Mark as unread from here",
+            "Collapse message",
             "View original message",
             "View read receipts",
             "Copy link to message",
@@ -111,6 +112,7 @@ describe("message actions menu", () => {
             "Delete message",
             "Add emoji reaction",
             "Mark as unread from here",
+            "Collapse message",
             "View read receipts",
             "Copy link to message",
         ]);

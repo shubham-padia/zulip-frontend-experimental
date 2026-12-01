@@ -9,7 +9,7 @@ import "./message_actions.css";
 
 import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
-import {For, Match, Show, Switch, createMemo, onCleanup, onSettled} from "solid-js";
+import {For, Match, Show, Switch, createMemo, onCleanup, onSettled, untrack} from "solid-js";
 
 import {emoji_reaction_details} from "../emoji/emoji_data.ts";
 import type {EmojiData, EmojiDict} from "../emoji/emoji_data.ts";
@@ -17,7 +17,9 @@ import {EmojiPicker} from "../emoji/emoji_picker.tsx";
 import {use_emoji_data} from "../emoji/use_emoji_data.ts";
 import {$t} from "../i18n.ts";
 import {
+    CollapseIcon,
     EditIcon,
+    ExpandIcon,
     EyeIcon,
     EyeOffIcon,
     HistoryIcon,
@@ -32,6 +34,8 @@ import {
 } from "../icons.tsx";
 import {edit_history_access, view_history_label} from "../message_edit_history/edit_history.ts";
 import {open_edit_history} from "../message_edit_history/edit_history_overlay.ts";
+import {message_condense} from "../message_feed/condense.ts";
+import type {MessageCondense} from "../message_feed/condense.ts";
 import {use_app} from "../state/app_context.ts";
 import {
     can_delete_message,
@@ -127,6 +131,7 @@ export function menu_items(
     message: Message,
     state: AppState,
     message_actions: MessageActions,
+    condense: MessageCondense,
 ): MenuItem[][] {
     const id = message.id;
     const editable = is_content_editable(state, message);
@@ -222,6 +227,28 @@ export function menu_items(
             },
         });
     }
+    // As Zulip's popover_menus_data, a collapsed or condensed message
+    // offers to expand it, and other messages to collapse them; /me
+    // messages have no collapsed look.
+    if (!message.is_me_message) {
+        // The menu closes before the message changes, so it reads
+        // the length once: a height measured while it is open would
+        // otherwise draw its items again, and lose their focus.
+        const length = untrack(() => condense.length(message));
+        const expand = length === "collapsed" || length === "condensed";
+        view.push({
+            key: expand ? "expand" : "collapse",
+            label: expand
+                ? $t({defaultMessage: "Expand message"})
+                : $t({defaultMessage: "Collapse message"}),
+            hotkey: "-",
+            icon: expand ? ExpandIcon : CollapseIcon,
+            run() {
+                message_actions.close_menu();
+                condense.toggle_collapse(message);
+            },
+        });
+    }
     groups.push(view);
 
     const last: MenuItem[] = [];
@@ -294,8 +321,11 @@ function MenuContent(props: {
     view: MenuView;
     message_actions: MessageActions;
 }): JSX.Element {
-    const {state} = use_app();
-    const groups = createMemo(() => menu_items(props.message, state, props.message_actions));
+    const app = use_app();
+    const condense = message_condense(app);
+    const groups = createMemo(() =>
+        menu_items(props.message, app.state, props.message_actions, condense),
+    );
     return (
         <Switch>
             <Match when={props.view.kind === "items"}>

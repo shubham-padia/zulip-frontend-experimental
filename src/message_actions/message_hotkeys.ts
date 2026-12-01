@@ -5,11 +5,13 @@
 // reaction picker, > quotes, Shift+U marks as unread from the
 // message, Shift+M toggles its topic's mute, Shift+L hides or shows
 // its link previews, Shift+V shows its read receipts, l copies its
-// link and Shift+H opens its edit history.
+// link, Shift+H opens its edit history and - collapses or expands
+// it.
 
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {edit_history_access} from "../message_edit_history/edit_history.ts";
 import {open_edit_history} from "../message_edit_history/edit_history_overlay.ts";
+import {message_condense} from "../message_feed/condense.ts";
 import {ignore_failure} from "../popovers/channel_popover.tsx";
 import {can_move_message} from "../state/message_permissions.ts";
 import type {AppActions, AppState} from "../state/types.ts";
@@ -32,7 +34,8 @@ type MessageCommand =
     | "toggle_link_previews"
     | "read_receipts"
     | "copy_link"
-    | "edit_history";
+    | "edit_history"
+    | "toggle_collapse";
 
 // By the hotkeys dispatcher's names for keys. The dispatcher names
 // Ctrl+S only off a Mac, and Cmd+S only on one.
@@ -52,6 +55,7 @@ const message_commands = new Map<string, MessageCommand>([
     ["Shift+V", "read_receipts"],
     ["L", "copy_link"],
     ["Shift+H", "edit_history"],
+    ["-", "toggle_collapse"],
 ]);
 
 // The command a key is a shortcut for, if any.
@@ -80,6 +84,7 @@ export function use_message_hotkeys(
     state: AppState,
     actions: AppActions,
 ): void {
+    const condense = message_condense({state, actions});
     use_hotkeys({
         keys: message_commands.keys().toArray(),
         priority: hotkey_priority.feed,
@@ -158,6 +163,12 @@ export function use_message_hotkeys(
                         return false;
                     }
                     open_edit_history(message_id);
+                    break;
+                case "toggle_collapse":
+                    if (message.is_me_message) {
+                        return false;
+                    }
+                    condense.toggle_collapse(message);
                     break;
             }
             return true;

@@ -282,12 +282,23 @@ export async function get_message_flags(user: ZulipUser, message_id: number): Pr
 
 // Marks messages as read for the user.
 export async function mark_as_read(user: ZulipUser, message_ids: number[]): Promise<void> {
+    await update_message_flags(user, message_ids, "add", "read");
+}
+
+// Adds or removes a flag of messages for the user, as another of
+// their clients would.
+export async function update_message_flags(
+    user: ZulipUser,
+    message_ids: number[],
+    op: "add" | "remove",
+    flag: string,
+): Promise<void> {
     await request({
         auth: user,
         method: "POST",
         path: "/messages/flags",
-        params: {messages: message_ids, op: "add", flag: "read"},
-        schema: z.object({}),
+        params: {messages: message_ids, op, flag},
+        schema: success_schema,
     });
 }
 
