@@ -1,0 +1,316 @@
+import {flush} from "solid-js";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
+
+import {server_emoji_data} from "../fixtures/emoji_data.ts";
+import {
+    clean_up_feed_environment,
+    control,
+    menu,
+    menu_labels,
+    narrow,
+    press,
+    render_feed,
+    row,
+    settle,
+    setup_feed_environment,
+} from "../fixtures/message_actions_feed.tsx";
+import {stub_fetch_sequence} from "../fixtures/server_payloads.ts";
+
+beforeEach(setup_feed_environment);
+afterEach(clean_up_feed_environment);
+
+describe("message controls", () => {
+    it("offers a reaction on others' messages and editing on the user's own", async () => {
+        const app = await render_feed();
+        const labels = (id: number): (string | null)[] =>
+            [...row(app, id).querySelectorAll(".message-control")].map((button) =>
+                button.getAttribute("aria-label"),
+            );
+        expect(labels(1)).toEqual(["Add emoji reaction (:)", "Message actions", "Star message"]);
+        expect(labels(2)).toEqual(["Edit message (e)", "Message actions", "Star message"]);
+        app.dispose();
+    });
+
+    it("stars the message, and the star pops when it turns on", async () => {
+        const app = await render_feed();
+        control(app, 1, "star").click();
+        await settle();
+        expect(app.actions.calls).toContainEqual(["toggle_starred", 1]);
+        app.update((draft) => {
+            draft.messages[1]!.is_starred = true;
+        });
+        const star = control(app, 1, "star");
+        expect(star.classList.contains("message-control-starred")).toBe(true);
+        expect(star.getAttribute("aria-label")).toBe("Unstar message");
+        expect(star.querySelector(".message-control-star-pop")).not.toBeNull();
+        star.dispatchEvent(new Event("animationend", {bubbles: true}));
+        flush();
+        expect(star.querySelector(".message-control-star-pop")).toBeNull();
+        app.dispose();
+    });
+
+    it("selects a message on click", async () => {
+        const app = await render_feed();
+        expect(row(app, 1).classList.contains("message-row-selected")).toBe(false);
+        row(app, 1).click();
+        flush();
+        expect(row(app, 1).classList.contains("message-row-selected")).toBe(true);
+        app.dispose();
+    });
+});
+
+describe("message actions menu", () => {
+    it("offers what the user may do, and moves with the arrow keys", async () => {
+        const app = await render_feed();
+        control(app, 1, "menu").click();
+        await settle();
+        expect(control(app, 1, "menu").getAttribute("aria-expanded")).toBe("true");
+        expect(row(app, 1).classList.contains("message-row-popover-open")).toBe(true);
+        expect(menu_labels()).toEqual([
+            "Quote message",
+            "Move messages",
+            "Mark as unread from here",
+            "View original message",
+            "Copy link to message",
+        ]);
+        const items = [...document.querySelectorAll<HTMLElement>("[role=menuitem]")];
+        expect(document.activeElement).toBe(items[0]);
+        press("ArrowDown", {}, items[0]);
+        expect(document.activeElement).toBe(items[1]);
+        press("ArrowUp", {}, items[1]);
+        press("ArrowUp", {}, items[0]);
+        expect(document.activeElement).toBe(items.at(-1));
+        press("Home", {}, items.at(-1));
+        expect(document.activeElement).toBe(items[0]);
+        press("End", {}, items[0]);
+        expect(document.activeElement).toBe(items.at(-1));
+        press("Escape", {}, items.at(-1));
+        expect(menu()).toBeNull();
+        expect(document.activeElement).toBe(control(app, 1, "menu"));
+        app.dispose();
+    });
+
+    it("offers editing, deleting and a reaction for the user's own message", async () => {
+        const app = await render_feed();
+        control(app, 2, "menu").click();
+        await settle();
+        expect(menu_labels()).toEqual([
+            "Quote message",
+            "Edit message",
+            "Move messages",
+            "Delete message",
+            "Add emoji reaction",
+            "Mark as unread from here",
+            "Copy link to message",
+        ]);
+        app.dispose();
+    });
+
+    it("asks before deleting", async () => {
+        const app = await render_feed();
+        control(app, 2, "menu").click();
+        await settle();
+        document.querySelector<HTMLButtonElement>(".message-menu-delete")!.click();
+        await settle();
+        expect(document.querySelector(".message-menu-confirm-title")!.textContent).toBe(
+            "Delete message?",
+        );
+        const confirm = document.querySelector<HTMLButtonElement>(".message-menu-confirm-delete")!;
+        expect(document.activeElement).toBe(confirm);
+        confirm.click();
+        await settle();
+        expect(menu()).toBeNull();
+        expect(app.actions.calls).toContainEqual(["delete_message", 2]);
+        app.dispose();
+    });
+
+    it("closes on a press outside, and a second press on its button", async () => {
+        const app = await render_feed();
+        control(app, 1, "menu").click();
+        await settle();
+        document.body.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true}));
+        flush();
+        expect(menu()).toBeNull();
+        control(app, 1, "menu").click();
+        await settle();
+        control(app, 1, "menu").click();
+        flush();
+        expect(menu()).toBeNull();
+        app.dispose();
+    });
+
+    it("marks as unread from the message", async () => {
+        const app = await render_feed();
+        control(app, 1, "menu").click();
+        await settle();
+        document.querySelector<HTMLButtonElement>(".message-menu-unread")!.click();
+        await settle();
+        expect(app.actions.calls).toContainEqual(["mark_as_unread_from", narrow, 1]);
+        expect(menu()).toBeNull();
+        app.dispose();
+    });
+});
+
+describe("reactions", () => {
+    it("adds a reaction picked in the emoji picker", async () => {
+        stub_fetch_sequence([[200, server_emoji_data]]);
+        const app = await render_feed();
+        control(app, 1, "react").click();
+        await settle();
+        const picker = document.querySelector(".message-reaction-picker")!;
+        expect(picker).not.toBeNull();
+        picker.querySelector<HTMLButtonElement>('[aria-label="tada"]')!.click();
+        await settle();
+        expect(document.querySelector(".message-reaction-picker")).toBeNull();
+        expect(app.actions.calls).toContainEqual([
+            "toggle_reaction",
+            1,
+            {emoji_name: "tada", emoji_code: "1f389", reaction_type: "unicode_emoji"},
+        ]);
+        app.dispose();
+    });
+
+    it("offers adding one after a message's reactions", async () => {
+        stub_fetch_sequence([[200, server_emoji_data]]);
+        const app = await render_feed();
+        expect(row(app, 1).querySelector(".message-add-reaction")).toBeNull();
+        app.update((draft) => {
+            draft.messages[1]!.reactions = [
+                {
+                    emoji_name: "tada",
+                    emoji_code: "1f389",
+                    reaction_type: "unicode_emoji",
+                    user_id: 8,
+                },
+            ];
+        });
+        row(app, 1).querySelector<HTMLButtonElement>(".message-add-reaction")!.click();
+        await settle();
+        expect(document.querySelector(".message-reaction-picker")).not.toBeNull();
+        press("Escape", {}, document.querySelector(".emoji-picker-filter-input")!);
+        await settle();
+        expect(document.querySelector(".message-reaction-picker")).toBeNull();
+        app.dispose();
+    });
+});
+
+describe("editing", () => {
+    it("edits the message in place", async () => {
+        const app = await render_feed();
+        control(app, 2, "edit").click();
+        await settle();
+        const textarea = row(app, 2).querySelector<HTMLTextAreaElement>(".message-edit-textarea")!;
+        expect(textarea.value).toBe("Raw content of 2");
+        expect(document.activeElement).toBe(textarea);
+        expect(row(app, 2).querySelector(".message-edit-hint")!.textContent).toBe(
+            "Ctrl+Enter to save · Esc to cancel",
+        );
+        textarea.value = "Edited";
+        textarea.dispatchEvent(new InputEvent("input", {bubbles: true}));
+        flush();
+        // Enter alone adds a line, as in the compose box.
+        press("Enter", {}, textarea);
+        expect(app.actions.calls).not.toContainEqual(["edit_message", 2, "Edited"]);
+        press("Enter", {ctrlKey: true}, textarea);
+        await settle();
+        expect(app.actions.calls).toContainEqual(["edit_message", 2, "Edited"]);
+        expect(row(app, 2).querySelector(".message-edit-form")).toBeNull();
+        app.dispose();
+    });
+
+    it("shows the error of a failed save, and cancels on Escape", async () => {
+        const app = await render_feed({
+            async edit_message() {
+                await Promise.resolve();
+                throw new Error("offline");
+            },
+        });
+        control(app, 2, "edit").click();
+        await settle();
+        const textarea = row(app, 2).querySelector<HTMLTextAreaElement>(".message-edit-textarea")!;
+        textarea.value = "Edited";
+        textarea.dispatchEvent(new InputEvent("input", {bubbles: true}));
+        flush();
+        row(app, 2).querySelector<HTMLButtonElement>(".message-edit-save")!.click();
+        await settle();
+        expect(row(app, 2).querySelector(".message-edit-error")!.textContent).toBe(
+            "Could not save the message.",
+        );
+        press("Escape", {}, textarea);
+        expect(row(app, 2).querySelector(".message-edit-form")).toBeNull();
+        expect(row(app, 2).querySelector(".message-body")!.textContent).toBe("Me");
+        app.dispose();
+    });
+
+    it("shows the source of others' messages, read only", async () => {
+        const app = await render_feed();
+        control(app, 1, "menu").click();
+        await settle();
+        document.querySelector<HTMLButtonElement>(".message-menu-source")!.click();
+        await settle();
+        const textarea = row(app, 1).querySelector<HTMLTextAreaElement>(".message-edit-textarea")!;
+        expect(textarea.readOnly).toBe(true);
+        expect(textarea.value).toBe("Raw content of 1");
+        row(app, 1).querySelector<HTMLButtonElement>(".message-action-button")!.click();
+        flush();
+        expect(row(app, 1).querySelector(".message-edit-form")).toBeNull();
+        app.dispose();
+    });
+});
+
+describe("moving", () => {
+    it("moves messages to another topic", async () => {
+        const app = await render_feed();
+        control(app, 1, "menu").click();
+        await settle();
+        document.querySelector<HTMLButtonElement>(".message-menu-move")!.click();
+        await settle();
+        const dialog = document.querySelector<HTMLElement>("[role=dialog].message-move-dialog")!;
+        expect(dialog.querySelector(".message-move-title")!.textContent).toBe("Move messages");
+        expect(dialog.querySelector(".message-move-from")!.textContent).toBe(
+            "From #Denmark › lunch",
+        );
+        // The first of the topic's messages moves the whole topic.
+        expect(dialog.querySelector<HTMLSelectElement>(".message-move-select")!.value).toBe(
+            "change_all",
+        );
+        const confirm = dialog.querySelector<HTMLButtonElement>(".message-move-confirm")!;
+        expect(confirm.disabled).toBe(true);
+        const topic = dialog.querySelector<HTMLInputElement>(".topic-input")!;
+        topic.value = "dinner";
+        topic.dispatchEvent(new InputEvent("input", {bubbles: true}));
+        flush();
+        expect(confirm.disabled).toBe(false);
+        const replace = vi.fn();
+        vi.stubGlobal("location", {...window.location, replace, assign: vi.fn()});
+        confirm.click();
+        await settle();
+        expect(app.actions.calls).toContainEqual([
+            "move_messages",
+            1,
+            {
+                topic: "dinner",
+                stream_id: undefined,
+                propagate_mode: "change_all",
+                send_notification_to_old_thread: false,
+                send_notification_to_new_thread: true,
+            },
+        ]);
+        expect(document.querySelector(".message-move-dialog")).toBeNull();
+        // The view follows the topic.
+        expect(replace).toHaveBeenCalledWith("#narrow/channel/9-Denmark/topic/dinner");
+        app.dispose();
+    });
+
+    it("closes on Escape", async () => {
+        const app = await render_feed();
+        control(app, 2, "menu").click();
+        await settle();
+        document.querySelector<HTMLButtonElement>(".message-menu-move")!.click();
+        await settle();
+        const dialog = document.querySelector<HTMLElement>(".message-move-dialog")!;
+        press("Escape", {}, dialog);
+        expect(document.querySelector(".message-move-dialog")).toBeNull();
+        app.dispose();
+    });
+});

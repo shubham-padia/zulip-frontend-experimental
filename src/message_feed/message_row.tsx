@@ -3,6 +3,10 @@ import {Show, createMemo} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {DismissIcon, RetryIcon} from "../icons.tsx";
+import {AddReactionButton} from "../message_actions/add_reaction_button.tsx";
+import {use_message_actions} from "../message_actions/message_actions.ts";
+import {MessageControls} from "../message_actions/message_controls.tsx";
+import {MessageEditForm} from "../message_actions/message_edit_form.tsx";
 import {toggle_popover} from "../popovers/popover_state.ts";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -106,6 +110,14 @@ export function MessageRow(props: {
             placement: "bottom-start",
         });
     };
+    const message_actions = use_message_actions();
+    const popover_open = (): boolean =>
+        message_actions?.menu()?.message_id === props.message.id ||
+        message_actions?.reaction_picker()?.message_id === props.message.id;
+    const editing = createMemo(() => {
+        const current = message_actions?.editing();
+        return current?.message_id === props.message.id ? current.mode : undefined;
+    });
 
     return (
         <div
@@ -121,9 +133,15 @@ export function MessageRow(props: {
                     "message-row-status": status_message() !== undefined,
                     "message-row-direct-mention": mention() === "direct",
                     "message-row-group-mention": mention() === "group",
+                    "message-row-popover-open": popover_open(),
                 },
             ]}
             data-message-id={props.message.id}
+            // A focus inside a message selects it, for the keyboard
+            // shortcuts; the feed selects a clicked message.
+            onFocusIn={() => {
+                message_actions?.select(props.message.id);
+            }}
         >
             <Show
                 when={props.include_sender}
@@ -175,11 +193,47 @@ export function MessageRow(props: {
                     state.user_settings.twenty_four_hour_time,
                 )}
             </time>
+            <Show when={props.message.is_local_echo ? undefined : message_actions}>
+                {(actions) => (
+                    <MessageControls message={props.message} message_actions={actions()} />
+                )}
+            </Show>
             <div class="message-body">
-                <Show when={status_message() === undefined}>
-                    <MessageContent message={props.message} />
+                <Show
+                    when={editing() !== undefined && message_actions}
+                    fallback={
+                        <Show when={status_message() === undefined}>
+                            <MessageContent message={props.message} />
+                        </Show>
+                    }
+                >
+                    {(actions) => (
+                        <MessageEditForm
+                            message_id={props.message.id}
+                            mode={editing() ?? "edit"}
+                            message_actions={actions()}
+                        />
+                    )}
                 </Show>
-                <MessageReactions message={props.message} />
+                <div class="message-reactions-row">
+                    <MessageReactions message={props.message} />
+                    {/* As in Zulip, a message with reactions offers
+                        adding one after them. */}
+                    <Show
+                        when={
+                            props.message.reactions.length > 0 && !props.message.is_local_echo
+                                ? message_actions
+                                : undefined
+                        }
+                    >
+                        {(actions) => (
+                            <AddReactionButton
+                                message={props.message}
+                                message_actions={actions()}
+                            />
+                        )}
+                    </Show>
+                </div>
                 <Show when={props.message.failed_request === true}>
                     <FailedMessageControls message_id={props.message.id} />
                 </Show>
