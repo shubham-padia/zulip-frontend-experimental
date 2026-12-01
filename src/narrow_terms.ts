@@ -17,7 +17,10 @@ export type NarrowCanonicalTerm =
           operator: "topic" | "is" | "has" | "in" | "channels" | "search";
           operand: string;
           negated: boolean;
-      };
+      }
+    // A day, as "2024-01-01", which the view opens at, rather than
+    // a filter.
+    | {operator: "date"; operand: string; negated: boolean};
 
 export type NarrowOperator = NarrowCanonicalTerm["operator"];
 
@@ -55,6 +58,7 @@ const operators = new Set<string>([
     "near",
     "id",
     "with",
+    "date",
     "search",
 ]);
 
@@ -229,6 +233,22 @@ function message_id_operand(operand: string): number | undefined {
     return /^\d+$/.test(operand.trim()) && Number.isSafeInteger(id) ? id : undefined;
 }
 
+// The local midnight of a "date" operand, which must be exactly
+// "yyyy-mm-dd" and from 1970 to this year, as the web app's
+// maybe_get_parsed_iso_8601_date and is_date_valid.
+export function parse_date_operand(operand: string): Date | undefined {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(operand);
+    if (match === null) {
+        return undefined;
+    }
+    const [year, month, day] = [Number(match[1]), Number(match[2]) - 1, Number(match[3])];
+    const date = new Date(year, month, day);
+    if (date.getFullYear() !== year || date.getMonth() !== month || date.getDate() !== day) {
+        return undefined;
+    }
+    return year >= 1970 && year <= new Date().getFullYear() ? date : undefined;
+}
+
 // The term a typed suggestion stands for, with channel and user
 // names resolved to ids, or undefined if it is not a valid term.
 export function convert_suggestion_to_term(
@@ -285,6 +305,11 @@ export function convert_suggestion_to_term(
                 ? undefined
                 : {operator: suggestion.operator, operand: id, negated};
         }
+        case "date":
+            // As near:, a negated date has no useful meaning.
+            return negated || parse_date_operand(operand) === undefined
+                ? undefined
+                : {operator: "date", operand, negated};
         case "is": {
             const lower = operand.toLowerCase();
             // is:private was renamed to is:dm.

@@ -59,6 +59,21 @@ describe("narrow_terms", () => {
         ]);
     });
 
+    it("leaves out a date, which is the fetch's anchor", () => {
+        expect(
+            narrow_terms(
+                {
+                    kind: "filter",
+                    terms: [
+                        {operator: "channel", operand: 9, negated: false},
+                        {operator: "date", operand: "2024-01-01", negated: false},
+                    ],
+                },
+                11,
+            ),
+        ).toEqual([{operator: "channel", operand: 9}]);
+    });
+
     it("uses channel ids, topics and user ids", () => {
         expect(narrows.map((narrow) => narrow_terms(narrow, 11))).toEqual([
             [{operator: "in", operand: "home"}],
@@ -99,6 +114,7 @@ describe("narrow_from_key", () => {
             terms: [
                 {operator: "is", operand: "starred", negated: false},
                 {operator: "dm-including", operand: [8], negated: true},
+                {operator: "date", operand: "2024-01-01", negated: false},
             ],
         };
         expect(narrow_from_key(narrow_key(filter), 11)).toEqual(filter);
@@ -279,6 +295,7 @@ describe("filter narrows", () => {
         expect(matching({operator: "dm", operand: [8], negated: false})).toEqual([5]);
         expect(matching({operator: "id", operand: 3, negated: false})).toEqual([3]);
         expect(matching({operator: "near", operand: 3, negated: false})).toHaveLength(6);
+        expect(matching({operator: "date", operand: "2024-01-01", negated: false})).toHaveLength(6);
     });
 
     it("matches in: and channels: operators", () => {
