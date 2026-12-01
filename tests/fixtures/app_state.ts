@@ -271,6 +271,7 @@ export function make_fake_actions(): AppActions & {
         load_older: record("load_older"),
         load_recent_view_history: record("load_recent_view_history"),
         load_more_recent_view_history: record("load_more_recent_view_history"),
+        load_newer: record("load_newer"),
         // Records the message, not the options.
         async send_message(to: unknown, content: string) {
             calls.push(["send_message", to, content]);

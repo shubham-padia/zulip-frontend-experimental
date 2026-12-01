@@ -37,6 +37,14 @@ describe("parse_route", () => {
         expect(parse_route("#recent_topics", context)).toEqual({kind: "recent"});
     });
 
+    it("opens links to a message at that message", () => {
+        expect(parse_route("#narrow/channel/9-Denmark/topic/lunch/near/42", context)).toEqual({
+            kind: "narrow",
+            narrow: {kind: "topic", channel_id: 9, topic: "lunch"},
+            anchor_message_id: 42,
+        });
+    });
+
     it("marks other views as unsupported", () => {
         expect(parse_route("#settings", context)).toEqual({kind: "unsupported", hash: "#settings"});
     });

@@ -5,6 +5,7 @@ import {
     encode_hash_component,
     narrow_to_hash,
     parse_narrow_hash,
+    parse_narrow_location,
     sorted_other_user_ids,
 } from "../src/narrow_url.ts";
 import type {NarrowUrlContext} from "../src/narrow_url.ts";
@@ -224,7 +225,7 @@ describe("parse_narrow_hash", () => {
         });
     });
 
-    it("drops near and with, which open the whole view", () => {
+    it("leaves near and with out of the view", () => {
         expect(parse_narrow_hash("#narrow/channel/9-Denmark/topic/lunch/near/42", context)).toEqual(
             {kind: "topic", channel_id: 9, topic: "lunch"},
         );
@@ -234,6 +235,30 @@ describe("parse_narrow_hash", () => {
             kind: "filter",
             terms: [{operator: "in", operand: "all", negated: false}],
         });
+    });
+
+    it("opens near and with links at their message", () => {
+        expect(
+            parse_narrow_location("#narrow/channel/9-Denmark/topic/lunch/near/42", context),
+        ).toEqual({narrow: {kind: "topic", channel_id: 9, topic: "lunch"}, anchor_message_id: 42});
+        expect(parse_narrow_location("#narrow/dm/8-King-Hamlet/with/7", context)).toEqual({
+            narrow: {kind: "dm", user_ids: [8]},
+            anchor_message_id: 7,
+        });
+        expect(parse_narrow_location("#narrow/search/lunch/near/5", context)).toEqual({
+            narrow: {
+                kind: "filter",
+                terms: [{operator: "search", operand: "lunch", negated: false}],
+            },
+            anchor_message_id: 5,
+        });
+        expect(parse_narrow_location("#narrow/channel/9-Denmark", context)).toEqual({
+            narrow: {kind: "channel", channel_id: 9},
+        });
+        expect(parse_narrow_location("#feed", context)).toEqual({
+            narrow: {kind: "combined_feed"},
+        });
+        expect(parse_narrow_location("#narrow/near/x", context)).toBeUndefined();
     });
 
     it("round-trips filter narrows", () => {

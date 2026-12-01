@@ -48,6 +48,10 @@ export function AppLayout(): JSX.Element {
         const current = route();
         return current.kind === "narrow" ? current.narrow : undefined;
     });
+    const anchor_message_id = createMemo(() => {
+        const current = route();
+        return current.kind === "narrow" ? current.anchor_message_id : undefined;
+    });
     // The hash of a view that is not a narrow, such as #inbox, which
     // the left sidebar marks as current.
     const view_hash = createMemo((): string => {
@@ -270,7 +274,10 @@ export function AppLayout(): JSX.Element {
                         {(current_narrow) => (
                             <>
                                 <div class="message-sheet">
-                                    <MessageFeed narrow={current_narrow()} />
+                                    <MessageFeed
+                                        narrow={current_narrow()}
+                                        anchor_message_id={anchor_message_id()}
+                                    />
                                 </div>
                                 <div class="compose-area">
                                     <ComposeBox

@@ -29,7 +29,8 @@ import type {ReadTracker} from "./read_tracker.ts";
 import {RecipientHeader} from "./recipient_header.tsx";
 import "./message_feed.css";
 
-// Older messages load once the top of the feed is this close.
+// Older messages load once the top of the feed is this close, and
+// newer ones once its bottom is.
 const LOAD_OLDER_THRESHOLD_PX = 600;
 // The feed counts as scrolled to the bottom within this distance,
 // to absorb subpixel rounding.
@@ -168,7 +169,7 @@ function BlockView(props: {
     );
 }
 
-function NarrowFeed(props: {narrow: Narrow}): JSX.Element {
+function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefined}): JSX.Element {
     const {state, actions} = use_app();
     const now = create_now();
 
@@ -200,7 +201,9 @@ function NarrowFeed(props: {narrow: Narrow}): JSX.Element {
     // records a failure, for this feed and any other of the narrow.
     async function load(): Promise<void> {
         try {
-            await actions.load_narrow(props.narrow);
+            await (props.anchor_message_id === undefined
+                ? actions.load_narrow(props.narrow)
+                : actions.load_narrow(props.narrow, props.anchor_message_id));
         } catch {
             // See above.
         }
@@ -232,6 +235,8 @@ function NarrowFeed(props: {narrow: Narrow}): JSX.Element {
     let root: HTMLDivElement | undefined;
     let block_count = 0;
     let at_bottom = true;
+    // True while the feed moves to the message a link names.
+    let positioning = false;
     let scrolled_to_start = false;
     let auto_loaded_before: number | undefined;
 
@@ -239,9 +244,45 @@ function NarrowFeed(props: {narrow: Narrow}): JSX.Element {
         const narrow = narrow_messages();
         return narrow !== undefined && !narrow.found_oldest && !narrow.loading && !loading_older();
     });
+    const can_load_newer = createMemo(() => {
+        const narrow = narrow_messages();
+        return narrow !== undefined && !narrow.found_newest && !narrow.loading;
+    });
 
+    // Only a feed that reaches the newest message follows new ones.
+    // Below an older message, the bottom loads newer ones instead.
+    const is_newest_loaded = (): boolean => narrow_messages()?.found_newest === true;
+
+    // A link to a message opens the view at it, selected, as in the
+    // web app. If the message is not in the view, the next one is
+    // selected, or the last.
+    const anchor_target = createMemo((): number | undefined => {
+        const anchor = props.anchor_message_id;
+        const ids = message_ids();
+        const narrow = narrow_messages();
+        // Ids from before the narrow loaded around the anchor may not
+        // reach it.
+        if (
+            anchor === undefined ||
+            narrow?.loading !== false ||
+            ids.length === 0 ||
+            (!narrow.found_oldest && anchor < ids[0]!) ||
+            (!narrow.found_newest && anchor > ids.at(-1)!)
+        ) {
+            return undefined;
+        }
+        return ids.find((id) => id >= anchor) ?? ids.at(-1);
+    });
+
+    // Loads wait until the feed is at a linked message: messages
+    // added above it would move it.
     async function load_older_near_top(can_load: boolean): Promise<void> {
-        if (!can_load || list === undefined || list.scrollOffset > LOAD_OLDER_THRESHOLD_PX) {
+        if (
+            !can_load ||
+            positioning ||
+            list === undefined ||
+            list.scrollOffset > LOAD_OLDER_THRESHOLD_PX
+        ) {
             return;
         }
         set_loading_older(true);
@@ -308,13 +349,34 @@ function NarrowFeed(props: {narrow: Narrow}): JSX.Element {
         }
     }
 
+    async function load_newer_near_bottom(can_load: boolean): Promise<void> {
+        if (
+            !can_load ||
+            positioning ||
+            list === undefined ||
+            list.scrollSize - list.viewportSize - list.scrollOffset > LOAD_OLDER_THRESHOLD_PX
+        ) {
+            return;
+        }
+        try {
+            await actions.load_newer(props.narrow);
+        } catch {
+            // Scrolling to the bottom again retries.
+        }
+    }
+
     function on_scroll(offset: number): void {
         if (list === undefined) {
             return;
         }
-        navigation.on_scroll();
-        at_bottom = offset >= list.scrollSize - list.viewportSize - AT_BOTTOM_TOLERANCE_PX;
+        // While the feed moves to a linked message, the list is still
+        // measuring its blocks, and can seem to be at the bottom.
+        if (!positioning) {
+            navigation.on_scroll();
+            at_bottom = offset >= list.scrollSize - list.viewportSize - AT_BOTTOM_TOLERANCE_PX;
+        }
         void load_older_near_top(can_load_older());
+        void load_newer_near_bottom(can_load_newer());
     }
 
     function scroll_to_bottom(count: number): void {
@@ -323,32 +385,104 @@ function NarrowFeed(props: {narrow: Narrow}): JSX.Element {
         }
     }
 
-    // Stage one opens a narrow at its newest message, and follows
-    // new messages while the feed is scrolled to the bottom.
+    // Scrolling to the block draws it. The row is then centered, and
+    // kept there while the list measures the blocks around it, which
+    // can move it, until it stays still for some frames.
+    let center_frame: number | undefined;
+    function scroll_to_message(message_id: number): void {
+        const index = blocks().findIndex((block) =>
+            block.sender_runs.some((run) => run.message_ids.includes(message_id)),
+        );
+        if (list === undefined || index === -1) {
+            return;
+        }
+        positioning = true;
+        list.scrollToIndex(index, {align: "start"});
+        let frames_left = 60;
+        let still_frames = 0;
+        // The last scroll event comes in the next frame.
+        const finish = (): void => {
+            center_frame = requestAnimationFrame(() => {
+                center_frame = undefined;
+                positioning = false;
+                void load_older_near_top(can_load_older());
+                void load_newer_near_bottom(can_load_newer());
+            });
+        };
+        const center = (): void => {
+            center_frame = undefined;
+            const row = document.querySelector<HTMLElement>(
+                `.message-feed-list [data-message-id="${CSS.escape(String(message_id))}"]`,
+            );
+            const viewport = row?.closest(".message-feed-list");
+            if (row === null || viewport === null || viewport === undefined) {
+                still_frames = 0;
+                list.scrollToIndex(index, {align: "start"});
+            } else {
+                const row_top =
+                    row.getBoundingClientRect().top - viewport.getBoundingClientRect().top;
+                // A row taller than the view shows its start.
+                const delta = row_top - Math.max(0, (list.viewportSize - row.offsetHeight) / 2);
+                if (Math.abs(delta) < 2) {
+                    still_frames += 1;
+                } else {
+                    still_frames = 0;
+                    list.scrollBy(delta);
+                }
+            }
+            frames_left -= 1;
+            if (frames_left > 0 && still_frames < 10) {
+                center_frame = requestAnimationFrame(center);
+            } else {
+                finish();
+            }
+        };
+        center_frame = requestAnimationFrame(center);
+    }
+    onCleanup(() => {
+        if (center_frame !== undefined) {
+            cancelAnimationFrame(center_frame);
+        }
+    });
+
+    // A narrow opens at its newest message, or at the message a link
+    // names, and follows new messages while the feed is scrolled to
+    // the bottom.
     createEffect(
         () => ({
             count: block_keys().length,
             first: message_ids()[0],
             last: message_ids().at(-1),
             can_load: can_load_older(),
+            target: anchor_target(),
         }),
-        ({count, first, last, can_load}, previous) => {
+        ({count, first, last, can_load, target}, previous) => {
             block_count = count;
             if (count === 0) {
                 scrolled_to_start = false;
                 return;
             }
             if (!scrolled_to_start) {
-                scrolled_to_start = true;
-                at_bottom = true;
-                scroll_to_bottom(count);
-            } else if (at_bottom && last !== previous?.last) {
+                if (props.anchor_message_id === undefined) {
+                    scrolled_to_start = true;
+                    at_bottom = true;
+                    scroll_to_bottom(count);
+                } else if (target === undefined) {
+                    // Wait for the messages around the anchor.
+                    return;
+                } else {
+                    scrolled_to_start = true;
+                    at_bottom = false;
+                    selection.set_selected_id(target);
+                    scroll_to_message(target);
+                }
+            } else if (at_bottom && is_newest_loaded() && last !== previous?.last) {
                 scroll_to_bottom(count);
             }
             // A feed shorter than its viewport cannot be scrolled up
             // to load more. Try once for each oldest message, so a load
             // that brings nothing does not repeat forever.
-            if (can_load && first !== auto_loaded_before) {
+            if (can_load && !positioning && first !== auto_loaded_before) {
                 auto_loaded_before = first;
                 void load_older_near_top(true);
             }
@@ -366,7 +500,7 @@ function NarrowFeed(props: {narrow: Narrow}): JSX.Element {
     function keep_at_bottom(): void {
         bottom_frame ??= requestAnimationFrame(() => {
             bottom_frame = undefined;
-            if (at_bottom && block_count > 0) {
+            if (at_bottom && is_newest_loaded() && block_count > 0) {
                 scroll_to_bottom(block_count);
             }
         });
@@ -428,6 +562,7 @@ function NarrowFeed(props: {narrow: Narrow}): JSX.Element {
                         onResize={() => {
                             keep_at_bottom();
                             void load_older_near_top(can_load_older());
+                            void load_newer_near_bottom(can_load_newer());
                         }}
                     >
                         {(key) => (
@@ -497,12 +632,18 @@ function NarrowFeed(props: {narrow: Narrow}): JSX.Element {
 
 // The messages of a narrow, oldest first, in a virtualized list of
 // recipient blocks.
-export function MessageFeed(props: {narrow: Narrow}): JSX.Element {
-    // A new narrow gets a fresh feed, with its own scroll position
-    // and loading state.
+export function MessageFeed(props: {
+    narrow: Narrow;
+    // The message to open the feed at, as a link to it names.
+    anchor_message_id?: number | undefined;
+}): JSX.Element {
+    // A new narrow, or a link to another message, gets a fresh feed,
+    // with its own scroll position and loading state.
     return (
-        <Show when={narrow_key(props.narrow)} keyed>
-            {(_key) => <NarrowFeed narrow={props.narrow} />}
+        <Show when={`${narrow_key(props.narrow)} ${props.anchor_message_id ?? ""}`} keyed>
+            {(_key) => (
+                <NarrowFeed narrow={props.narrow} anchor_message_id={props.anchor_message_id} />
+            )}
         </Show>
     );
 }

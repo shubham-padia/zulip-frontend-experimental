@@ -239,7 +239,8 @@ export function create_actions(context: ActionContext): DataActions {
         };
     }
 
-    // Replaces a narrow's ids with the newest ones from the server.
+    // Replaces a narrow's ids with those of a response: the newest
+    // ones, or those around an anchor.
     function store_newest(draft: AppState, narrow: Narrow, response: GetMessagesResponse): void {
         const ids = store_messages(draft, response);
         const newest = ids.at(-1) ?? 0;
@@ -318,11 +319,31 @@ export function create_actions(context: ActionContext): DataActions {
         if (narrow === undefined || state.narrows[key] === undefined) {
             return;
         }
+        // A narrow opened at an older message, such as by a link,
+        // fetches the messages it shows again, not the newest ones.
+        const current = state.narrows[key];
+        const oldest = current.message_ids[0];
+        const keep_place = !current.found_newest && oldest !== undefined;
+        const found_oldest = current.found_oldest;
         // On failure, the narrow keeps what it has.
-        const response = await get_newest(narrow);
+        const response = keep_place
+            ? await get_messages({
+                  account,
+                  narrow: narrow_terms(narrow, state.current_user_id),
+                  anchor: oldest,
+                  include_anchor: true,
+                  num_before: 0,
+                  num_after: Math.max(current.message_ids.length, fetch_batch_size),
+                  signal,
+              })
+            : await get_newest(narrow);
         update((draft) => {
-            if (draft.narrows[key] !== undefined) {
+            const narrow_messages = draft.narrows[key];
+            if (narrow_messages !== undefined) {
                 store_newest(draft, narrow, response);
+                if (keep_place) {
+                    narrow_messages.found_oldest = found_oldest;
+                }
             }
         });
     }
@@ -397,10 +418,61 @@ export function create_actions(context: ActionContext): DataActions {
         });
     }
 
-    async function load_narrow(narrow: Narrow): Promise<void> {
+    // The messages around a message, as the web app opens a link to
+    // a message.
+    async function fetch_around(narrow: Narrow, anchor_message_id: number): Promise<void> {
+        try {
+            const response = await get_messages({
+                account,
+                narrow: narrow_terms(narrow, state.current_user_id),
+                anchor: anchor_message_id,
+                include_anchor: true,
+                num_before: fetch_batch_size / 2,
+                num_after: fetch_batch_size / 2,
+                signal,
+            });
+            update((draft) => {
+                store_newest(draft, narrow, response);
+            });
+        } catch (error) {
+            update((draft) => {
+                const narrow_messages = draft.narrows[narrow_key(narrow)];
+                if (narrow_messages !== undefined) {
+                    narrow_messages.loading = false;
+                    narrow_messages.failed = true;
+                }
+            });
+            throw error;
+        }
+    }
+
+    async function load_narrow(narrow: Narrow, anchor_message_id?: number): Promise<void> {
         const key = narrow_key(narrow);
         load_topics_once(narrow);
         const current = state.narrows[key];
+        if (anchor_message_id !== undefined) {
+            // A loaded narrow that has the message, or the place it
+            // would be, already shows it.
+            if (
+                current !== undefined &&
+                !current.failed &&
+                !current.loading &&
+                (current.message_ids.includes(anchor_message_id) ||
+                    in_loaded_range(current, anchor_message_id))
+            ) {
+                return;
+            }
+            update((draft) => {
+                const narrow_messages = (draft.narrows[key] ??= loading_narrow());
+                narrow_messages.message_ids.length = 0;
+                narrow_messages.found_oldest = false;
+                narrow_messages.found_newest = false;
+                narrow_messages.loading = true;
+                narrow_messages.failed = false;
+            });
+            await fetch_around(narrow, anchor_message_id);
+            return;
+        }
         if (current !== undefined && !current.failed) {
             return;
         }
@@ -503,6 +575,54 @@ export function create_actions(context: ActionContext): DataActions {
                 }
                 store_search_matches(narrow_messages, response);
                 narrow_messages.found_oldest = response.found_oldest;
+                narrow_messages.loading = false;
+            });
+        } catch (error) {
+            update((draft) => {
+                const narrow_messages = draft.narrows[key];
+                if (narrow_messages !== undefined) {
+                    narrow_messages.loading = false;
+                }
+            });
+            throw error;
+        }
+    }
+
+    async function load_newer(narrow: Narrow): Promise<void> {
+        const key = narrow_key(narrow);
+        const current = state.narrows[key];
+        const newest = current?.message_ids.at(-1);
+        if (
+            current === undefined ||
+            current.loading ||
+            current.found_newest ||
+            newest === undefined
+        ) {
+            return;
+        }
+        update((draft) => {
+            draft.narrows[key]!.loading = true;
+        });
+        try {
+            const response = await get_messages({
+                account,
+                narrow: narrow_terms(narrow, state.current_user_id),
+                anchor: newest,
+                num_before: 0,
+                num_after: fetch_batch_size,
+                signal,
+            });
+            update((draft) => {
+                const ids = store_messages(draft, response);
+                const narrow_messages = draft.narrows[key];
+                if (narrow_messages === undefined) {
+                    return;
+                }
+                for (const id of ids) {
+                    insert_sorted(narrow_messages.message_ids, id);
+                }
+                store_search_matches(narrow_messages, response);
+                narrow_messages.found_newest = response.found_newest;
                 narrow_messages.loading = false;
             });
         } catch (error) {
@@ -623,6 +743,7 @@ export function create_actions(context: ActionContext): DataActions {
                     : recent_view_more_batch_size,
             );
         },
+        load_newer,
         load_channel_topics,
         refresh_topics,
         reload_narrows,
