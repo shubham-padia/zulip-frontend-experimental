@@ -52,6 +52,7 @@ export function convert_channel(channel: ServerChannel): ChannelInfo {
             channel.can_move_messages_within_channel_group ?? nobody,
         can_delete_any_message_group: channel.can_delete_any_message_group ?? nobody,
         can_delete_own_message_group: channel.can_delete_own_message_group ?? nobody,
+        can_resolve_topics_group: channel.can_resolve_topics_group ?? nobody,
     };
 }
 
@@ -275,6 +276,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
                 response.realm_can_move_messages_between_channels_group,
             realm_can_move_messages_between_topics_group:
                 response.realm_can_move_messages_between_topics_group,
+            realm_can_resolve_topics_group: response.realm_can_resolve_topics_group,
         },
         current_user_id: response.user_id,
         users,

@@ -119,6 +119,7 @@ describe("register", () => {
             desktop_notifications: null,
             audible_notifications: null,
             wildcard_mentions_notify: null,
+            can_resolve_topics_group: 9,
         });
         expect(response.unread_msgs.huddles).toEqual([
             {user_ids_string: "8,11,12", unread_message_ids: [36]},

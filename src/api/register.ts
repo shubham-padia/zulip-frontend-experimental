@@ -186,6 +186,9 @@ export const server_channel_schema = z.object({
     // allowed deleting messages.
     can_delete_any_message_group: z.optional(group_setting_value_schema),
     can_delete_own_message_group: z.optional(group_setting_value_schema),
+    // From feature level 402; before, only the realm's setting
+    // allowed resolving topics.
+    can_resolve_topics_group: z.optional(group_setting_value_schema),
 });
 export type ServerChannel = z.infer<typeof server_channel_schema>;
 
@@ -355,6 +358,9 @@ export const register_response_schema = z.object({
     realm_can_delete_own_message_group: group_setting_value_schema,
     realm_can_move_messages_between_channels_group: group_setting_value_schema,
     realm_can_move_messages_between_topics_group: group_setting_value_schema,
+    // From feature level 367; before, whoever could move messages
+    // between topics could resolve topics.
+    realm_can_resolve_topics_group: z.optional(group_setting_value_schema),
     event_queue_longpoll_timeout_seconds: z.number(),
     // From "custom_profile_fields".
     custom_profile_fields: z.array(custom_profile_field_schema),

@@ -1121,6 +1121,7 @@ describe("subscription and stream events", () => {
             {...update, property: "can_move_messages_within_channel_group", value: 14},
             {...update, property: "can_delete_any_message_group", value: 12},
             {...update, property: "can_delete_own_message_group", value: 15},
+            {...update, property: "can_resolve_topics_group", value: 14},
             {...update, property: "can_send_message_group", value: 15},
         );
         expect(state.channels[9]).toMatchObject({
@@ -1129,6 +1130,7 @@ describe("subscription and stream events", () => {
             can_move_messages_within_channel_group: 14,
             can_delete_any_message_group: 12,
             can_delete_own_message_group: 15,
+            can_resolve_topics_group: 14,
         });
         apply(state, {...update, property: "can_administer_channel_group", value: "x"});
         expect(state.channels[9]?.can_administer_channel_group).toBe(11);
@@ -1749,6 +1751,7 @@ describe("realm events for message editing", () => {
                 can_delete_own_message_group: {direct_members: [8], direct_subgroups: []},
                 can_move_messages_between_channels_group: 11,
                 can_move_messages_between_topics_group: 14,
+                can_resolve_topics_group: 12,
             },
         });
         const expected = {
@@ -1761,6 +1764,7 @@ describe("realm events for message editing", () => {
             realm_can_delete_own_message_group: {direct_members: [8], direct_subgroups: []},
             realm_can_move_messages_between_channels_group: 11,
             realm_can_move_messages_between_topics_group: 14,
+            realm_can_resolve_topics_group: 12,
         };
         expect(state.realm).toMatchObject(expected);
         apply(
