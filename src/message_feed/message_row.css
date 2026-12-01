@@ -48,24 +48,24 @@
         background-color: var(--color-background-group-mention);
     }
 
-    /* Zulip's unread marker: a bar on the left edge, which fades
-       slowly once the message is read. */
+    /* Zulip's unread marker: an accent bar on the left edge, as
+       Frosted's, which fades slowly once the message is read. */
     &::before {
         content: "";
         position: absolute;
-        top: 0;
-        bottom: 0;
+        top: 3px;
+        bottom: 3px;
         left: 4px;
-        width: 2px;
+        width: 3px;
         background-color: var(--color-unread-marker);
         opacity: 0;
-        transition: opacity 2s ease-out;
+        transition: opacity 900ms ease;
         pointer-events: none;
     }
 
     &.message-row-unread::before {
-        opacity: 1;
-        transition-duration: 300ms;
+        opacity: 0.85;
+        transition-duration: 200ms;
     }
 
     /* A message sent from here, not yet confirmed by the server. */
