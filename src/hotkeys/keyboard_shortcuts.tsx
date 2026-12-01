@@ -174,6 +174,10 @@ const sections: ShortcutSection[] = [
                 keys: [["Shift", "U"]],
             },
             {description: () => $t({defaultMessage: "Toggle topic mute"}), keys: [["Shift", "M"]]},
+            {
+                description: () => $t({defaultMessage: "Hide or show link previews"}),
+                keys: [["Shift", "L"]],
+            },
             {description: () => $t({defaultMessage: "Copy link to message"}), keys: [["L"]]},
         ],
     },

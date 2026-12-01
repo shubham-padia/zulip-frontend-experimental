@@ -100,3 +100,13 @@
         }
     }
 }
+
+/* The user hid the message's link previews. */
+.message-hide-link-previews .rendered-markdown {
+    .message-embed,
+    .youtube-video,
+    .embed-video,
+    .vimeo-video {
+        display: none;
+    }
+}

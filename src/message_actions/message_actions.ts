@@ -83,6 +83,7 @@ export type MessageActions = {
     resume_reading: () => void;
 
     toggle_starred: (message_id: number) => void;
+    toggle_hide_link_previews: (message_id: number) => void;
     toggle_reaction: (message_id: number, reaction: Omit<Reaction, "user_id">) => void;
     react_thumbs_up: (message_id: number) => void;
     // Toggles the user's vote on the message's first reaction.
@@ -279,6 +280,17 @@ export function create_message_actions(options: {
             run(
                 async () => actions.toggle_starred(message_id),
                 $t({defaultMessage: "Could not star the message."}),
+            );
+        },
+        toggle_hide_link_previews(message_id) {
+            if (message_of(message_id) === undefined) {
+                return;
+            }
+            set_menu(undefined);
+            selection.set_selected_id(message_id);
+            run(
+                async () => actions.toggle_hide_link_previews(message_id),
+                $t({defaultMessage: "Could not change the link previews."}),
             );
         },
         toggle_reaction,

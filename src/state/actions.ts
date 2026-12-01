@@ -1167,6 +1167,44 @@ export function create_actions(context: ActionContext): DataActions {
             }
         },
 
+        // As the web app's toggle_hide_link_previews, the previews
+        // change before the server's event confirms it. A failed
+        // request puts them back.
+        async toggle_hide_link_previews(message_id) {
+            const message = state.messages[message_id];
+            if (message === undefined || message.is_local_echo) {
+                return;
+            }
+            const op = message.hide_link_previews ? "remove" : "add";
+            const apply = (event_op: "add" | "remove"): void => {
+                update((draft) => {
+                    apply_events(draft, [
+                        {
+                            id: -1,
+                            type: "update_message_flags",
+                            op: event_op,
+                            flag: "hide_link_previews",
+                            messages: [message_id],
+                            all: false,
+                        },
+                    ]);
+                });
+            };
+            apply(op);
+            try {
+                await update_message_flags({
+                    account,
+                    message_ids: [message_id],
+                    op,
+                    flag: "hide_link_previews",
+                    signal,
+                });
+            } catch (error) {
+                apply(op === "add" ? "remove" : "add");
+                throw error;
+            }
+        },
+
         async get_raw_content(message_id) {
             return get_raw_message_content(account, message_id, signal);
         },

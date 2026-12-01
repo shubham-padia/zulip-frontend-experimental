@@ -1538,6 +1538,46 @@ describe("toggle_starred", () => {
     });
 });
 
+describe("toggle_hide_link_previews", () => {
+    function previews_state(): AppState {
+        return make_app_state({
+            messages: {
+                30: make_channel_message({id: 30}),
+                40.01: make_channel_message({id: 40.01, is_local_echo: true}),
+            },
+        });
+    }
+
+    it("hides and shows a message's link previews at once", async () => {
+        const fetch_mock = stub_fetch_sequence([success(), success()]);
+        const {state, actions} = setup(previews_state());
+        const hiding = actions.toggle_hide_link_previews(30);
+        expect(state.messages[30]?.hide_link_previews).toBe(true);
+        await hiding;
+        await actions.toggle_hide_link_previews(30);
+        expect(state.messages[30]?.hide_link_previews).toBe(false);
+        expect(requests_of(fetch_mock).map((request) => request.params)).toEqual([
+            {messages: "[30]", op: "add", flag: "hide_link_previews"},
+            {messages: "[30]", op: "remove", flag: "hide_link_previews"},
+        ]);
+    });
+
+    it("shows the previews again when the request fails", async () => {
+        stub_fetch_sequence([error_reply("BAD_REQUEST")]);
+        const {state, actions} = setup(previews_state());
+        await expect(actions.toggle_hide_link_previews(30)).rejects.toThrow();
+        expect(state.messages[30]?.hide_link_previews).toBe(false);
+    });
+
+    it("ignores unknown and unconfirmed messages", async () => {
+        const fetch_mock = stub_fetch_sequence([]);
+        const {actions} = setup(previews_state());
+        await actions.toggle_hide_link_previews(99);
+        await actions.toggle_hide_link_previews(40.01);
+        expect(fetch_mock).not.toHaveBeenCalled();
+    });
+});
+
 describe("message edits, moves and deletes", () => {
     it("fetches a message's Markdown", async () => {
         stub_fetch_sequence([success({raw_content: "Hello *there*"})]);
