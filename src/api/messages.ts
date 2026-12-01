@@ -358,7 +358,7 @@ export async function update_message_flags(options: {
     account: Account;
     message_ids: number[];
     op: "add" | "remove";
-    flag: "read" | "starred" | "hide_link_previews";
+    flag: "read" | "starred" | "hide_link_previews" | "collapsed";
     signal?: AbortSignal;
 }): Promise<void> {
     await api_request({

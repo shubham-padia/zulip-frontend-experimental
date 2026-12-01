@@ -962,6 +962,7 @@ export function create_actions(context: ActionContext): DataActions {
                     // Our own message, which never notifies.
                     is_mentioned_directly: false,
                     has_alert_word: false,
+                    is_collapsed: false,
                     is_local_echo,
                     last_edit_timestamp: undefined,
                     last_moved_timestamp: undefined,
@@ -1356,6 +1357,55 @@ export function create_actions(context: ActionContext): DataActions {
                 });
             } catch (error) {
                 apply(op === "add" ? "remove" : "add");
+                throw error;
+            }
+        },
+
+        // As Zulip's condense.collapse and uncollapse, the message
+        // changes before the server's event confirms it. A failed
+        // request puts it back.
+        async set_collapsed(message_id, collapsed) {
+            const message = state.messages[message_id];
+            if (
+                message === undefined ||
+                message.is_local_echo ||
+                message.is_collapsed === collapsed
+            ) {
+                return;
+            }
+            const apply = (is_collapsed: boolean): void => {
+                update((draft) => {
+                    apply_events(draft, [
+                        is_collapsed
+                            ? {
+                                  id: -1,
+                                  type: "update_message_flags",
+                                  op: "add",
+                                  flag: "collapsed",
+                                  messages: [message_id],
+                                  all: false,
+                              }
+                            : {
+                                  id: -1,
+                                  type: "update_message_flags",
+                                  op: "remove",
+                                  flag: "collapsed",
+                                  messages: [message_id],
+                              },
+                    ]);
+                });
+            };
+            apply(collapsed);
+            try {
+                await update_message_flags({
+                    account,
+                    message_ids: [message_id],
+                    op: collapsed ? "add" : "remove",
+                    flag: "collapsed",
+                    signal,
+                });
+            } catch (error) {
+                apply(!collapsed);
                 throw error;
             }
         },

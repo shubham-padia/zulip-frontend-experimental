@@ -104,6 +104,7 @@ const message_defaults = {
     is_read: true,
     is_starred: false,
     hide_link_previews: false,
+    is_collapsed: false,
     is_mentioned: false,
     is_stream_wildcard_mentioned: false,
     is_topic_wildcard_mentioned: false,
@@ -413,6 +414,7 @@ export function make_fake_actions(): AppActions & {
         send_submessage: record("send_submessage"),
         toggle_starred: record("toggle_starred"),
         toggle_hide_link_previews: record("toggle_hide_link_previews"),
+        set_collapsed: record("set_collapsed"),
         async get_raw_content(message_id: number) {
             calls.push(["get_raw_content", message_id]);
             await Promise.resolve();

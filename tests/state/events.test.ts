@@ -184,6 +184,7 @@ describe("message events", () => {
                 "read",
                 "starred",
                 "hide_link_previews",
+                "collapsed",
             ]),
             message_event(server_stream_message({id: 44, is_me_message: true}), [
                 "read",
@@ -201,6 +202,7 @@ describe("message events", () => {
             is_read: true,
             is_starred: true,
             hide_link_previews: true,
+            is_collapsed: true,
         });
         expect(state.messages[44]).toMatchObject({
             is_mentioned: true,
@@ -954,7 +956,13 @@ describe("update_message_flags events", () => {
                 messages: [5, 99],
                 all: false,
             },
-            {type: "update_message_flags", op: "add", flag: "collapsed", messages: [6], all: false},
+            {
+                type: "update_message_flags",
+                op: "add",
+                flag: "has_alert_word",
+                messages: [6],
+                all: false,
+            },
         );
         expect(state.messages[5]?.is_starred).toBe(true);
         apply(state, {type: "update_message_flags", op: "remove", flag: "starred", messages: [5]});
@@ -979,6 +987,26 @@ describe("update_message_flags events", () => {
             messages: [5],
         });
         expect(state.messages[5]?.hide_link_previews).toBe(false);
+    });
+
+    it("collapses and uncollapses loaded messages", () => {
+        const state = unread_state();
+        apply(state, {
+            type: "update_message_flags",
+            op: "add",
+            flag: "collapsed",
+            messages: [5, 99],
+            all: false,
+        });
+        expect(state.messages[5]?.is_collapsed).toBe(true);
+        expect(state.messages[99]).toBeUndefined();
+        apply(state, {
+            type: "update_message_flags",
+            op: "remove",
+            flag: "collapsed",
+            messages: [5, 99],
+        });
+        expect(state.messages[5]?.is_collapsed).toBe(false);
     });
 
     it("counts starred messages, loaded or not, until unstarred or deleted", () => {

@@ -35,6 +35,7 @@ export function convert_message(server_message: ServerMessage, flags: string[]):
         is_read: flags.includes("read"),
         is_starred: flags.includes("starred"),
         hide_link_previews: flags.includes("hide_link_previews"),
+        is_collapsed: flags.includes("collapsed"),
         is_mentioned: is_mentioned(flags),
         is_stream_wildcard_mentioned: flags.includes("stream_wildcard_mentioned"),
         is_topic_wildcard_mentioned: flags.includes("topic_wildcard_mentioned"),

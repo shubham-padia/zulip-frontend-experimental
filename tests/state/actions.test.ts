@@ -1089,6 +1089,7 @@ describe("send_message", () => {
             is_read: true,
             is_starred: false,
             hide_link_previews: false,
+            is_collapsed: false,
             is_mentioned: false,
             is_stream_wildcard_mentioned: false,
             is_topic_wildcard_mentioned: false,
@@ -2022,6 +2023,47 @@ describe("toggle_hide_link_previews", () => {
         const {actions} = setup(previews_state());
         await actions.toggle_hide_link_previews(99);
         await actions.toggle_hide_link_previews(40.01);
+        expect(fetch_mock).not.toHaveBeenCalled();
+    });
+});
+describe("set_collapsed", () => {
+    function collapse_state(): AppState {
+        return make_app_state({
+            messages: {
+                30: make_channel_message({id: 30}),
+                40.01: make_channel_message({id: 40.01, is_local_echo: true}),
+            },
+        });
+    }
+
+    it("collapses and uncollapses a message at once", async () => {
+        const fetch_mock = stub_fetch_sequence([success(), success()]);
+        const {state, actions} = setup(collapse_state());
+        const collapsing = actions.set_collapsed(30, true);
+        expect(state.messages[30]?.is_collapsed).toBe(true);
+        await collapsing;
+        const uncollapsing = actions.set_collapsed(30, false);
+        expect(state.messages[30]?.is_collapsed).toBe(false);
+        await uncollapsing;
+        expect(requests_of(fetch_mock).map((request) => request.params)).toEqual([
+            {messages: "[30]", op: "add", flag: "collapsed"},
+            {messages: "[30]", op: "remove", flag: "collapsed"},
+        ]);
+    });
+
+    it("puts the message back when the request fails", async () => {
+        stub_fetch_sequence([error_reply("BAD_REQUEST")]);
+        const {state, actions} = setup(collapse_state());
+        await expect(actions.set_collapsed(30, true)).rejects.toThrow();
+        expect(state.messages[30]?.is_collapsed).toBe(false);
+    });
+
+    it("ignores unknown, unconfirmed and unchanged messages", async () => {
+        const fetch_mock = stub_fetch_sequence([]);
+        const {actions} = setup(collapse_state());
+        await actions.set_collapsed(99, true);
+        await actions.set_collapsed(40.01, true);
+        await actions.set_collapsed(30, false);
         expect(fetch_mock).not.toHaveBeenCalled();
     });
 });

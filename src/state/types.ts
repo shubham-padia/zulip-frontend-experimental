@@ -209,6 +209,8 @@ type MessageBase = {
     // From feature level 510: the user hid the message's link
     // previews.
     hide_link_previews: boolean;
+    // Whether the user collapsed the message to a single line.
+    is_collapsed: boolean;
     // Mentioned in any way: personally, by a user group, or by a
     // wildcard such as @**all** or @**topic**.
     is_mentioned: boolean;
@@ -908,6 +910,8 @@ export type AppActions = {
     // Hides or shows a message's link previews, at once and on the
     // server.
     toggle_hide_link_previews: (message_id: number) => Promise<void>;
+    // Collapses or uncollapses a message, at once and on the server.
+    set_collapsed: (message_id: number, collapsed: boolean) => Promise<void>;
     // The message's Markdown, as its sender wrote it.
     get_raw_content: (message_id: number) => Promise<string>;
     // Who has read the message, by user ID, as far as they share
