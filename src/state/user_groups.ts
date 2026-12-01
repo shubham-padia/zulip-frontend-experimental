@@ -79,3 +79,12 @@ export function get_user_ids_in_setting_group(
     }
     return user_ids;
 }
+
+// As the web app's is_setting_group_empty: whether no one, through
+// any subgroup, is in the setting's group.
+export function is_setting_group_empty(
+    setting_value: GroupSettingValue,
+    state: GroupsState,
+): boolean {
+    return get_user_ids_in_setting_group(setting_value, state).size === 0;
+}

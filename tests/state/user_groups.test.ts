@@ -3,6 +3,7 @@ import {describe, expect, it} from "vitest";
 import {
     get_recursive_group_members,
     get_user_ids_in_setting_group,
+    is_setting_group_empty,
     is_user_in_group,
     is_user_in_setting_group,
 } from "../../src/state/user_groups.ts";
@@ -43,5 +44,22 @@ describe("user groups", () => {
             8, 11, 12,
         ]);
         expect([...get_user_ids_in_setting_group(404, state)]).toEqual([]);
+    });
+
+    it("finds empty setting groups", () => {
+        const empty_state = make_app_state({
+            user_groups: {
+                5: make_user_group({id: 5, members: [], direct_subgroup_ids: [6]}),
+                6: make_user_group({id: 6, members: []}),
+            },
+        });
+        expect(is_setting_group_empty(5, empty_state)).toBe(true);
+        expect(
+            is_setting_group_empty({direct_members: [], direct_subgroups: [5]}, empty_state),
+        ).toBe(true);
+        expect(is_setting_group_empty({direct_members: [8], direct_subgroups: []}, state)).toBe(
+            false,
+        );
+        expect(is_setting_group_empty(4, state)).toBe(false);
     });
 });

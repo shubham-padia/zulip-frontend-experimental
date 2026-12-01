@@ -1,11 +1,8 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
-import {
-    ChannelPicker,
-    filter_channel_options,
-    sorted_channel_options,
-} from "../../src/compose/channel_picker.tsx";
+import type {ChannelPickerOption} from "../../src/compose/channel_picker.tsx";
+import {ChannelPicker, get_channel_picker_options} from "../../src/compose/channel_picker.tsx";
 import {make_app_state, make_channel} from "../fixtures/app_state.ts";
 import {is_popover_open, stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
@@ -74,21 +71,48 @@ function key(target: Element, name: string): KeyboardEvent {
 }
 
 describe("channel options", () => {
-    it("sorts by name without case, and filters anywhere in a name", () => {
-        const channels = [
-            make_channel({stream_id: 1, name: "design"}),
-            make_channel({stream_id: 2, name: "Backend"}),
-            make_channel({stream_id: 3, name: "api design"}),
-        ];
-        expect(sorted_channel_options(channels).map((c) => c.name)).toEqual([
-            "api design",
-            "Backend",
-            "design",
-        ]);
-        expect(filter_channel_options(channels, " SIGN ").map((c) => c.name)).toEqual([
-            "design",
-            "api design",
-        ]);
+    const names = (options: ChannelPickerOption[]): string[] =>
+        options.map((option) => (option.type === "dm" ? "DM" : option.channel.name));
+    const channels = [
+        make_channel({stream_id: 1, name: "design"}),
+        make_channel({stream_id: 2, name: "Backend"}),
+        make_channel({stream_id: 3, name: "api design"}),
+        make_channel({stream_id: 4, name: "zebra", pin_to_top: true}),
+    ];
+
+    it("puts the chosen channel first, then pinned ones, then by name", () => {
+        expect(
+            names(get_channel_picker_options(channels, "", {selected_stream_id: 1, dm: undefined})),
+        ).toEqual(["design", "zebra", "api design", "Backend"]);
+    });
+
+    it("filters anywhere in a name, best match first", () => {
+        expect(
+            names(
+                get_channel_picker_options(channels, " SIGN ", {
+                    selected_stream_id: undefined,
+                    dm: undefined,
+                }),
+            ),
+        ).toEqual(["api design", "design"]);
+        expect(
+            names(
+                get_channel_picker_options(channels, "des", {
+                    selected_stream_id: undefined,
+                    dm: undefined,
+                }),
+            ),
+        ).toEqual(["design", "api design"]);
+    });
+
+    it("offers direct messages first or last, also as DM", () => {
+        const options = (query: string, dm: "first" | "last"): string[] =>
+            names(get_channel_picker_options(channels, query, {selected_stream_id: undefined, dm}));
+        expect(options("", "first")).toEqual(["DM", "zebra", "api design", "Backend", "design"]);
+        expect(options("", "last").at(-1)).toBe("DM");
+        expect(options("dm", "first")).toEqual(["DM"]);
+        expect(options("direct", "first")).toEqual(["DM"]);
+        expect(options("back", "first")).toEqual(["Backend"]);
     });
 });
 
@@ -114,7 +138,7 @@ describe("ChannelPicker", () => {
         expect(button.getAttribute("aria-expanded")).toBe("true");
         const search = app.container.querySelector<HTMLInputElement>("input")!;
         expect(document.activeElement).toBe(search);
-        expect(options(app)).toEqual(["announce", "Backend", "Denmark", "design", "Verona"]);
+        expect(options(app)).toEqual(["Denmark", "announce", "Backend", "design", "Verona"]);
         expect(app.container.querySelector(".channel-picker-current")!.textContent).toBe("Denmark");
 
         search.value = "de";
@@ -169,6 +193,62 @@ describe("ChannelPicker", () => {
         app.dispose();
     });
 
+    it("offers direct messages, and shows DM while they are chosen", () => {
+        let dm_picks = 0;
+        const app = render_with_app(
+            () => (
+                <ChannelPicker
+                    channel_id={9}
+                    is_dm={true}
+                    on_select={() => undefined}
+                    on_select_dm={() => {
+                        dm_picks += 1;
+                    }}
+                />
+            ),
+            {state: many_channels_state()},
+        );
+        const button = app.container.querySelector("button")!;
+        expect(button.textContent).toBe("DM");
+        expect(button.getAttribute("aria-label")).toBe("Direct message");
+        app.container.querySelector<HTMLElement>("[popover]")!.showPopover();
+        flush();
+        // No one may send direct messages in the fixture's realm, so
+        // the option comes last.
+        expect(options(app).at(-1)).toBe("Direct message");
+        expect(app.container.querySelector(".channel-picker-current")!.textContent).toBe(
+            "Direct message",
+        );
+        app.container.querySelectorAll<HTMLElement>('[role="option"]').item(5).click();
+        expect(dm_picks).toBe(1);
+        app.dispose();
+    });
+
+    it("shows its error and shakes", () => {
+        let shakes_ended = 0;
+        const app = render_with_app(
+            () => (
+                <ChannelPicker
+                    channel_id={undefined}
+                    on_select={() => undefined}
+                    error_id="hint"
+                    shaking={true}
+                    on_shake_end={() => {
+                        shakes_ended += 1;
+                    }}
+                />
+            ),
+            {state: many_channels_state()},
+        );
+        const button = app.container.querySelector("button")!;
+        expect(button.getAttribute("aria-invalid")).toBe("true");
+        expect(button.getAttribute("aria-describedby")).toBe("hint");
+        expect(button.classList.contains("compose-shake")).toBe(true);
+        button.dispatchEvent(new Event("animationend"));
+        expect(shakes_ended).toBe(1);
+        app.dispose();
+    });
+
     it("lets the list take the keys when there are few channels", () => {
         const setup_result = setup(10, make_app_state());
         const {app, picked} = setup_result;
@@ -179,9 +259,10 @@ describe("ChannelPicker", () => {
         expect(list.getAttribute("aria-activedescendant")).toBe(
             app.container.querySelector('[role="option"]')!.id,
         );
+        // The chosen channel comes first.
         key(list, "ArrowDown");
         key(list, "Enter");
-        expect(picked).toEqual([10]);
+        expect(picked).toEqual([9]);
         app.dispose();
     });
 

@@ -26,6 +26,12 @@
     &[aria-expanded="true"] {
         border-color: var(--color-border-input-focus);
     }
+
+    /* After the hover styles, so that it wins over them. */
+    &.channel-picker-invalid {
+        border-color: var(--color-compose-missing-field-border);
+        box-shadow: 0 0 0 3px var(--color-compose-missing-field-ring);
+    }
 }
 
 .channel-picker-icon {

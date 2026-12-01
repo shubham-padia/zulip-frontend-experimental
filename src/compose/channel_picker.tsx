@@ -2,9 +2,11 @@
 // and colored name, which opens a popover listing the channels the
 // user can write to, with a filter. As the web app's compose
 // recipient dropdown (compose_recipient.ts and dropdown_widget.ts),
-// it lists the subscribed channels that are not archived, by name,
-// shows the filter from more than 3 channels, and matches the
-// filter anywhere in a name.
+// it lists the subscribed channels, the chosen one first, then as
+// channel typeaheads rank them; shows the filter from more than 3
+// options; and matches the filter anywhere in a name. It can also
+// offer "Direct message", first unless no one may send direct
+// messages, and then shows "DM" while it is chosen.
 
 import "./channel_picker.css";
 
@@ -12,10 +14,11 @@ import type {JSX} from "@solidjs/web";
 import {Show, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {ChannelIcon, ChevronDownIcon} from "../icons.tsx";
+import {ChannelIcon, ChevronDownIcon, UsersIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {Channel} from "../state/types.ts";
-import {strcmp} from "../typeahead/typeahead.ts";
+import {is_setting_group_empty} from "../state/user_groups.ts";
+import {sort_streams} from "../typeahead/typeahead_helper.ts";
 import {
     TypeaheadItem,
     TypeaheadList,
@@ -30,18 +33,46 @@ const MIN_ITEMS_TO_SHOW_SEARCH_BOX = 3;
 // the button when there is room, as the compose box's does.
 const POPOVER_HEIGHT = 300;
 
-export function sorted_channel_options(channels: Channel[]): Channel[] {
-    return channels.toSorted((a, b) => strcmp(a.name.toLowerCase(), b.name.toLowerCase()));
-}
+export type ChannelPickerOption = {type: "channel"; channel: Channel} | {type: "dm"};
 
-export function filter_channel_options(channels: Channel[], query: string): Channel[] {
+// The options for a filter: the channels whose name holds it, ranked
+// as the web app's sort_streams, and "Direct message" where offered,
+// which also matches "DM".
+export function get_channel_picker_options(
+    channels: Channel[],
+    query: string,
+    options: {selected_stream_id: number | undefined; dm: "first" | "last" | undefined},
+): ChannelPickerOption[] {
     const cleaned = query.trim().toLowerCase();
-    return channels.filter((channel) => channel.name.toLowerCase().includes(cleaned));
+    const matches = channels.filter((channel) => channel.name.toLowerCase().includes(cleaned));
+    const result: ChannelPickerOption[] = sort_streams(
+        matches,
+        cleaned,
+        options.selected_stream_id,
+    ).map((channel) => ({type: "channel", channel}));
+    const dm_names = [$t({defaultMessage: "Direct message"}), $t({defaultMessage: "DM"})];
+    if (options.dm !== undefined && dm_names.some((name) => name.toLowerCase().includes(cleaned))) {
+        if (options.dm === "first") {
+            result.unshift({type: "dm"});
+        } else {
+            result.push({type: "dm"});
+        }
+    }
+    return result;
 }
 
 export function ChannelPicker(props: {
     channel_id: number | undefined;
     on_select: (channel_id: number) => void;
+    // Whether "Direct message" is chosen.
+    is_dm?: boolean;
+    // Offers "Direct message".
+    on_select_dm?: () => void;
+    // The id of the field's error, if it has one.
+    error_id?: string | undefined;
+    shaking?: boolean;
+    on_shake_end?: () => void;
+    ref?: (element: HTMLButtonElement) => void;
 }): JSX.Element {
     const {state} = use_app();
     const popover_id = createUniqueId();
@@ -53,11 +84,27 @@ export function ChannelPicker(props: {
     let search: HTMLInputElement | undefined;
 
     const channel = (): Channel | undefined =>
-        props.channel_id === undefined ? undefined : state.channels[props.channel_id];
-    const options = createMemo(() => sorted_channel_options(Object.values(state.channels)));
-    const shown_options = createMemo(() => filter_channel_options(options(), query()));
+        props.is_dm === true || props.channel_id === undefined
+            ? undefined
+            : state.channels[props.channel_id];
+    const dm_position = (): "first" | "last" | undefined => {
+        if (props.on_select_dm === undefined) {
+            return undefined;
+        }
+        return is_setting_group_empty(state.realm.realm_direct_message_permission_group, state)
+            ? "last"
+            : "first";
+    };
+    const channels = (): Channel[] => Object.values(state.channels);
+    const shown_options = createMemo(() =>
+        get_channel_picker_options(channels(), query(), {
+            selected_stream_id: channel()?.stream_id,
+            dm: dm_position(),
+        }),
+    );
     const navigation = create_typeahead_navigation(shown_options);
-    const show_search = (): boolean => options().length > MIN_ITEMS_TO_SHOW_SEARCH_BOX;
+    const show_search = (): boolean =>
+        channels().length + (dm_position() === undefined ? 0 : 1) > MIN_ITEMS_TO_SHOW_SEARCH_BOX;
 
     // The button renders before its popover can open.
     function place_popover(popover: HTMLElement): void {
@@ -79,9 +126,19 @@ export function ChannelPicker(props: {
         }
     }
 
-    function choose(chosen: Channel): void {
+    function choose(chosen: ChannelPickerOption): void {
         close(false);
-        props.on_select(chosen.stream_id);
+        if (chosen.type === "dm") {
+            props.on_select_dm?.();
+        } else {
+            props.on_select(chosen.channel.stream_id);
+        }
+    }
+
+    function is_current(option: ChannelPickerOption): boolean {
+        return option.type === "dm"
+            ? props.is_dm === true
+            : props.is_dm !== true && option.channel.stream_id === props.channel_id;
     }
 
     function on_list_key(event: KeyboardEvent): void {
@@ -108,25 +165,47 @@ export function ChannelPicker(props: {
             <button
                 ref={(element) => {
                     button = element;
+                    props.ref?.(element);
                 }}
                 type="button"
-                class="channel-picker-button"
+                class={[
+                    "channel-picker-button",
+                    {
+                        "channel-picker-invalid": props.error_id !== undefined,
+                        "compose-shake": props.shaking === true,
+                    },
+                ]}
+                aria-invalid={props.error_id === undefined ? undefined : "true"}
+                aria-describedby={props.error_id}
+                onAnimationEnd={() => props.on_shake_end?.()}
                 style={{"--channel-picker-color": channel()?.color}}
                 popovertarget={popover_id}
                 aria-haspopup="listbox"
                 aria-expanded={open() ? "true" : "false"}
-                aria-label={
-                    channel() === undefined
+                aria-label={(() => {
+                    if (props.is_dm === true) {
+                        return $t({defaultMessage: "Direct message"});
+                    }
+                    const current = channel();
+                    return current === undefined
                         ? $t({defaultMessage: "Select a channel"})
-                        : $t({defaultMessage: "Channel: {channel}"}, {channel: channel()!.name})
-                }
+                        : $t({defaultMessage: "Channel: {channel}"}, {channel: current.name});
+                })()}
             >
                 <Show
                     when={channel()}
                     fallback={
-                        <span class="channel-picker-placeholder">
-                            {$t({defaultMessage: "Select a channel"})}
-                        </span>
+                        <Show
+                            when={props.is_dm === true}
+                            fallback={
+                                <span class="channel-picker-placeholder">
+                                    {$t({defaultMessage: "Select a channel"})}
+                                </span>
+                            }
+                        >
+                            <UsersIcon class="channel-picker-icon" />
+                            <span class="channel-picker-name">{$t({defaultMessage: "DM"})}</span>
+                        </Show>
                     }
                 >
                     {(current) => (
@@ -211,17 +290,31 @@ export function ChannelPicker(props: {
                         render_item={(option) => (
                             <span
                                 class="channel-picker-option"
-                                style={{"--typeahead-icon-color": option.color}}
+                                style={{
+                                    "--typeahead-icon-color":
+                                        option.type === "channel"
+                                            ? option.channel.color
+                                            : undefined,
+                                }}
                             >
                                 <TypeaheadItem
                                     image={
-                                        <ChannelIcon channel={option} class="typeahead-item-icon" />
+                                        option.type === "channel" ? (
+                                            <ChannelIcon
+                                                channel={option.channel}
+                                                class="typeahead-item-icon"
+                                            />
+                                        ) : (
+                                            <UsersIcon class="typeahead-item-icon" />
+                                        )
                                     }
-                                    primary={option.name}
+                                    primary={
+                                        option.type === "channel"
+                                            ? option.channel.name
+                                            : $t({defaultMessage: "Direct message"})
+                                    }
                                     primary_class={
-                                        option.stream_id === props.channel_id
-                                            ? "channel-picker-current"
-                                            : ""
+                                        is_current(option) ? "channel-picker-current" : ""
                                     }
                                 />
                             </span>
