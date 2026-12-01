@@ -518,3 +518,35 @@ export async function delete_scheduled_message(
         schema: z.object({}),
     });
 }
+
+const flags_narrow_schema = z.object({
+    found_newest: z.boolean(),
+    last_processed_id: z.nullable(z.number()),
+});
+
+// Marks every message the user has as read, so that a test starts
+// with no unread messages.
+export async function mark_all_as_read(user: ZulipUser): Promise<void> {
+    let anchor: "oldest" | number = "oldest";
+    for (;;) {
+        const result: {found_newest: boolean; last_processed_id: number | null} = await request({
+            auth: user,
+            method: "POST",
+            path: "/messages/flags/narrow",
+            params: {
+                anchor,
+                include_anchor: false,
+                num_before: 0,
+                num_after: 5000,
+                narrow: [],
+                op: "add",
+                flag: "read",
+            },
+            schema: flags_narrow_schema,
+        });
+        if (result.found_newest || result.last_processed_id === null) {
+            return;
+        }
+        anchor = result.last_processed_id;
+    }
+}

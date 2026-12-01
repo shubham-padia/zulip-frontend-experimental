@@ -4,6 +4,7 @@ import {
     dev_login,
     get_channel_id,
     get_message_flags,
+    mark_all_as_read,
     send_channel_message,
     set_mark_read_on_scroll_policy,
 } from "./zulip_api.ts";
@@ -67,6 +68,9 @@ test("changing the setting elsewhere applies to the open feed", async ({page, me
 
 test("only in conversation views marks topics but not channels", async ({page, me}) => {
     await set_mark_read_on_scroll_policy(me, 2);
+    // The channel opens at its first unread message, which earlier
+    // runs may have left.
+    await mark_all_as_read(me);
     const topic = unique_topic("conversation");
     const message_id = await send_channel_message(iago, {channel: CHANNEL, topic}, "Hello.");
     const channel_id = await get_channel_id(me, CHANNEL);
@@ -86,6 +90,7 @@ test("only in conversation views marks topics but not channels", async ({page, m
 });
 
 test("the Mentions view does not mark messages as read", async ({page, me}) => {
+    await mark_all_as_read(me);
     const topic = unique_topic("mention");
     const message_id = await send_channel_message(
         iago,
