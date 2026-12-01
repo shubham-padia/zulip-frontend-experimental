@@ -66,3 +66,73 @@
     font-size: 13px;
     line-height: 21px;
 }
+
+.org-list-help-link {
+    color: var(--color-text-org-list-link);
+    text-decoration: none;
+}
+
+.org-list-help-link:hover {
+    text-decoration: underline;
+}
+
+/* An example of the values to enter, as the redesign's card. */
+.org-list-example-card {
+    box-sizing: border-box;
+    max-width: 34em;
+    margin-bottom: 16px;
+    border: 1px solid var(--color-border-settings-table);
+    border-radius: 8px;
+    background-color: var(--color-background-settings-table-zebra);
+}
+
+.org-list-example-heading {
+    margin: 0;
+    padding: 10px 14px 4px;
+    font-weight: 500;
+    line-height: 1.45;
+}
+
+.org-list-example-rows {
+    margin: 0;
+}
+
+.org-list-example-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    align-items: baseline;
+    padding: 8px 12px;
+    font-size: 15px;
+    line-height: 22px;
+}
+
+.org-list-example-row + .org-list-example-row {
+    border-top: 1px solid var(--color-border-settings-table);
+}
+
+.org-list-example-heading + .org-list-example-rows .org-list-example-row {
+    padding: 2px 14px;
+    border-top: 0;
+    color: var(--color-text-settings-muted);
+}
+
+.org-list-example-heading
+    + .org-list-example-rows
+    .org-list-example-row:last-child {
+    padding-bottom: 12px;
+}
+
+.org-list-example-label {
+    font-weight: 500;
+}
+
+.org-list-example-value {
+    min-width: 0;
+    margin: 0;
+}
+
+.org-list-monospace-input.settings-text-input {
+    font-family: var(--font-family-mono);
+    font-size: 14px;
+}

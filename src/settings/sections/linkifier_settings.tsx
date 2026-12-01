@@ -1,0 +1,536 @@
+// Organization settings: Linkifiers, as zulip/zulip's
+// settings_linkifiers.ts and linkifier_settings_admin.hbs
+// (Apache-2.0). Administrators add, edit, delete and reorder them;
+// everyone else sees the list.
+
+import "./org_lists.css";
+import "./linkifier_settings.css";
+
+import type {JSX} from "@solidjs/web";
+import {For, Match, Show, Switch, createMemo, createSignal, createUniqueId} from "solid-js";
+
+import {$t} from "../../i18n.ts";
+import {use_app} from "../../state/app_context.ts";
+import type {Linkifier, LinkifierFields} from "../api/linkifiers.ts";
+import {
+    add_linkifier,
+    delete_linkifier,
+    linkifier_alternative_templates_feature_level,
+    linkifier_examples_feature_level,
+    linkify_example,
+    read_linkifiers,
+    reorder_linkifiers,
+    update_linkifier,
+} from "../api/linkifiers.ts";
+import {SettingsDialog} from "../controls/settings_dialog.tsx";
+import {
+    SettingsIconButton,
+    SettingsListHeader,
+    SettingsListIntro,
+    create_row_reorder,
+    tag_marker,
+} from "../controls/settings_list.tsx";
+import {EditIcon, TrashIcon} from "../controls/settings_list_icons.tsx";
+import {
+    SaveStatusIndicator,
+    SettingsButton,
+    SettingsFilterInput,
+    SettingsTextInput,
+    create_save_status,
+} from "../settings_controls.tsx";
+import {is_organization_admin} from "../settings_permissions.ts";
+import {SettingsTable} from "../settings_table.tsx";
+
+import {ExampleCard, HelpCenterText} from "./org_list_parts.tsx";
+
+const help_path = "/help/add-a-custom-linkifier";
+
+function matches_filter(linkifier: Linkifier, query: string): boolean {
+    return [
+        linkifier.pattern,
+        linkifier.url_template,
+        linkifier.example_input ?? "",
+        linkifier.reverse_template ?? "",
+    ].some((value) => value.toLowerCase().includes(query));
+}
+
+function LinkifierExample(props: {linkifier: Linkifier}): JSX.Element {
+    const parts = createMemo(() =>
+        linkify_example(
+            props.linkifier.example_input ?? "",
+            props.linkifier.pattern,
+            props.linkifier.url_template,
+        ),
+    );
+    return (
+        <span class="linkifier-example">
+            <For each={parts()}>
+                {(part) => (
+                    <Show when={part.url} fallback={part.text}>
+                        {(url) => (
+                            <a
+                                class="linkifier-example-link"
+                                href={url()}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                {part.text}
+                            </a>
+                        )}
+                    </Show>
+                )}
+            </For>
+        </span>
+    );
+}
+
+// The add and edit dialog's fields, as linkifier_form_fields.hbs.
+function LinkifierFormFields(props: {
+    fields: LinkifierFields;
+    on_change: (fields: LinkifierFields) => void;
+    show_placeholders: boolean;
+}): JSX.Element {
+    const {state} = use_app();
+    const id = createUniqueId();
+    const has_examples = (): boolean =>
+        state.realm.zulip_feature_level >= linkifier_examples_feature_level;
+    const has_alternatives = (): boolean =>
+        state.realm.zulip_feature_level >= linkifier_alternative_templates_feature_level;
+    const set = (changes: Partial<LinkifierFields>): void => {
+        props.on_change({...props.fields, ...changes});
+    };
+    // As the web app, the list always ends with an empty row to type
+    // a new template in.
+    const alternative_rows = (): string[] => [...props.fields.alternative_url_templates, ""];
+
+    const field = (
+        key: "example_input" | "pattern" | "url_template" | "reverse_template",
+        label: string,
+        placeholder: string,
+    ): JSX.Element => (
+        <>
+            <label class="org-list-dialog-label" for={`${id}-${key}`}>
+                {label}
+            </label>
+            <SettingsTextInput
+                id={`${id}-${key}`}
+                class="org-list-dialog-input org-list-monospace-input"
+                value={props.fields[key]}
+                placeholder={placeholder}
+                on_input={(value) => {
+                    set({[key]: value});
+                }}
+            />
+        </>
+    );
+
+    return (
+        <>
+            <Show when={has_examples()}>
+                {field("example_input", $t({defaultMessage: "Example text to linkify"}), "#2468")}
+            </Show>
+            {field("pattern", $t({defaultMessage: "Pattern"}), "#(?P<id>[0-9]+)")}
+            {field(
+                "url_template",
+                $t({defaultMessage: "URL template"}),
+                "https://github.com/zulip/zulip/issues/{id}",
+            )}
+            <Show when={has_examples()}>
+                {field(
+                    "reverse_template",
+                    $t({defaultMessage: "Auto-convert pasted URLs matching the template to"}),
+                    "#{id}",
+                )}
+            </Show>
+            <Show when={has_alternatives()}>
+                <span class="org-list-dialog-label">
+                    {$t({defaultMessage: "Alternative URL templates for auto-conversion"})}
+                </span>
+                <div class="linkifier-alternative-templates">
+                    <For each={alternative_rows()} keyed={false}>
+                        {(template, index) => (
+                            <div class="linkifier-alternative-template-row">
+                                <SettingsTextInput
+                                    class="org-list-dialog-input org-list-monospace-input"
+                                    value={template()}
+                                    label={$t({
+                                        defaultMessage:
+                                            "Alternative URL templates for auto-conversion",
+                                    })}
+                                    {...(props.show_placeholders &&
+                                        index === 0 && {
+                                            placeholder: "https://github.com/zulip/zulip/pull/{id}",
+                                        })}
+                                    on_input={(value) => {
+                                        const templates = [
+                                            ...props.fields.alternative_url_templates,
+                                        ];
+                                        templates[index] = value;
+                                        set({alternative_url_templates: templates});
+                                    }}
+                                />
+                                <SettingsIconButton
+                                    label={$t({defaultMessage: "Delete"})}
+                                    icon={TrashIcon}
+                                    variant="danger"
+                                    disabled={
+                                        index >= props.fields.alternative_url_templates.length
+                                    }
+                                    on_click={() => {
+                                        set({
+                                            alternative_url_templates:
+                                                props.fields.alternative_url_templates.filter(
+                                                    (_template, position) => position !== index,
+                                                ),
+                                        });
+                                    }}
+                                />
+                            </div>
+                        )}
+                    </For>
+                </div>
+            </Show>
+        </>
+    );
+}
+
+function trimmed_fields(fields: LinkifierFields): LinkifierFields {
+    return {
+        pattern: fields.pattern.trim(),
+        url_template: fields.url_template.trim(),
+        example_input: fields.example_input.trim(),
+        reverse_template: fields.reverse_template.trim(),
+        alternative_url_templates: fields.alternative_url_templates
+            .map((template) => template.trim())
+            .filter((template) => template !== ""),
+    };
+}
+
+function LinkifierDialog(props: {linkifier?: Linkifier; on_close: () => void}): JSX.Element {
+    const {state, account} = use_app();
+    const [fields, set_fields] = createSignal<LinkifierFields>({
+        pattern: props.linkifier?.pattern ?? "",
+        url_template: props.linkifier?.url_template ?? "",
+        example_input: props.linkifier?.example_input ?? "",
+        reverse_template: props.linkifier?.reverse_template ?? "",
+        alternative_url_templates: props.linkifier?.alternative_url_templates ?? [],
+    });
+    const is_edit = props.linkifier !== undefined;
+    const has_examples = (): boolean =>
+        state.realm.zulip_feature_level >= linkifier_examples_feature_level;
+
+    const submit = async (): Promise<void> => {
+        const values = trimmed_fields(fields());
+        const feature_level = state.realm.zulip_feature_level;
+        await (props.linkifier === undefined
+            ? add_linkifier(account, values, feature_level)
+            : update_linkifier(account, props.linkifier.id, values, feature_level));
+    };
+
+    return (
+        <SettingsDialog
+            title={
+                is_edit
+                    ? $t({defaultMessage: "Edit linkifier"})
+                    : $t({defaultMessage: "Add a new linkifier"})
+            }
+            submit_label={
+                is_edit ? $t({defaultMessage: "Save changes"}) : $t({defaultMessage: "Add"})
+            }
+            on_submit={submit}
+            on_close={props.on_close}
+        >
+            <Show when={!is_edit}>
+                <ExampleCard
+                    heading={$t({
+                        defaultMessage:
+                            "For instance, you can add a linkifier that automatically turns #2468 into a link to the GitHub issue in the Zulip repository with:",
+                    })}
+                    rows={[
+                        ...(has_examples()
+                            ? [
+                                  {
+                                      label: $t({defaultMessage: "Example text to linkify"}),
+                                      code: "#2468",
+                                  },
+                              ]
+                            : []),
+                        {label: $t({defaultMessage: "Pattern"}), code: "#(?P<id>[0-9]+)"},
+                        {
+                            label: $t({defaultMessage: "URL template"}),
+                            code: "https://github.com/zulip/zulip/issues/{id}",
+                        },
+                        ...(has_examples()
+                            ? [
+                                  {
+                                      label: $t({
+                                          defaultMessage:
+                                              "Auto-convert pasted URLs matching the template to",
+                                      }),
+                                      code: "#{id}",
+                                  },
+                              ]
+                            : []),
+                        ...(state.realm.zulip_feature_level >=
+                        linkifier_alternative_templates_feature_level
+                            ? [
+                                  {
+                                      label: $t({
+                                          defaultMessage:
+                                              "Alternative URL templates for auto-conversion",
+                                      }),
+                                      code: "https://github.com/zulip/zulip/pull/{id}",
+                                  },
+                              ]
+                            : []),
+                    ]}
+                />
+            </Show>
+            <LinkifierFormFields
+                fields={fields()}
+                on_change={set_fields}
+                show_placeholders={!is_edit}
+            />
+        </SettingsDialog>
+    );
+}
+
+type DialogState =
+    {kind: "add"} | {kind: "edit"; linkifier: Linkifier} | {kind: "delete"; linkifier: Linkifier};
+
+export function LinkifierSettings(): JSX.Element {
+    const {state, account} = use_app();
+    const [filter, set_filter] = createSignal("");
+    const [dialog, set_dialog] = createSignal<DialogState | undefined>(undefined);
+    const order_status = create_save_status();
+    const linkifiers = createMemo(() => read_linkifiers(state.settings_data));
+    const is_admin = (): boolean => is_organization_admin(state);
+    const has_examples = (): boolean =>
+        state.realm.zulip_feature_level >= linkifier_examples_feature_level;
+    const query = (): string => filter().trim().toLowerCase();
+
+    const reorder = create_row_reorder({
+        ids: () => linkifiers().map((linkifier) => linkifier.id),
+        on_reorder(ids) {
+            void order_status.run(async () => {
+                await reorder_linkifiers(account, ids);
+            });
+        },
+    });
+
+    const rows = createMemo(() => {
+        const by_id = new Map(linkifiers().map((linkifier) => [linkifier.id, linkifier]));
+        return reorder
+            .order()
+            .flatMap((id) => {
+                const linkifier = by_id.get(id);
+                return linkifier === undefined ? [] : [linkifier];
+            })
+            .filter((linkifier) => matches_filter(linkifier, query()));
+    });
+    // As the web app, rows move only while the whole list shows.
+    const can_drag = (): boolean => is_admin() && query() === "";
+
+    const columns = createMemo(() => [
+        ...(has_examples() ? [{label: $t({defaultMessage: "Example"})}] : []),
+        {label: $t({defaultMessage: "Pattern"})},
+        {label: $t({defaultMessage: "URL template"})},
+        ...(has_examples()
+            ? [{label: $t({defaultMessage: "Convert"}), class: "linkifier-convert-column"}]
+            : []),
+        ...(is_admin()
+            ? [{label: $t({defaultMessage: "Actions"}), class: "settings-table-actions-column"}]
+            : []),
+    ]);
+
+    return (
+        <div class="linkifier-settings">
+            <SettingsListIntro>
+                {$t({
+                    defaultMessage:
+                        "Configure regular expression patterns that will be used to automatically transform any matching text in Zulip messages and topics into links.",
+                })}
+            </SettingsListIntro>
+            <SettingsListIntro>
+                {$t({
+                    defaultMessage:
+                        "Linkifiers make it easy to refer to issues or tickets in third party issue trackers, like GitHub, Salesforce, Zendesk, and others.",
+                })}
+            </SettingsListIntro>
+            <SettingsListIntro>
+                <HelpCenterText
+                    path={help_path}
+                    text={$t(
+                        {
+                            defaultMessage:
+                                "For more examples, see the <z-link>help center documentation</z-link> on adding linkifiers.",
+                        },
+                        {"z-link": tag_marker},
+                    )}
+                />
+            </SettingsListIntro>
+            <Show when={is_admin()}>
+                <SettingsButton
+                    variant="quiet"
+                    class="settings-list-add-button"
+                    on_click={() => {
+                        set_dialog({kind: "add"});
+                    }}
+                >
+                    {$t({defaultMessage: "Add linkifier"})}
+                </SettingsButton>
+            </Show>
+            <SettingsListHeader title={$t({defaultMessage: "Linkifiers"})}>
+                <SaveStatusIndicator status={order_status.status()} />
+                <SettingsFilterInput
+                    value={filter()}
+                    on_input={set_filter}
+                    placeholder={$t({defaultMessage: "Filter"})}
+                />
+            </SettingsListHeader>
+            <SettingsTable
+                label={$t({defaultMessage: "Linkifiers"})}
+                columns={columns()}
+                has_rows={rows().length > 0}
+                empty_message={
+                    linkifiers().length > 0
+                        ? $t({defaultMessage: "No linkifiers match your current filter."})
+                        : $t({defaultMessage: "No linkifiers configured."})
+                }
+            >
+                <For each={rows()}>
+                    {(linkifier) => (
+                        <tr
+                            class={[
+                                "settings-table-row",
+                                {"settings-table-row-dragged": reorder.dragged() === linkifier.id},
+                            ]}
+                            data-linkifier-id={linkifier.id}
+                            {...(can_drag() ? reorder.row_props(linkifier.id) : {})}
+                        >
+                            <Show when={has_examples()}>
+                                <td class="settings-table-cell linkifier-example-cell">
+                                    <span class="linkifier-example-cell-content">
+                                        <Show when={can_drag()}>
+                                            <reorder.Handle
+                                                id={linkifier.id}
+                                                label={$t({defaultMessage: "Move linkifier"})}
+                                            />
+                                        </Show>
+                                        <LinkifierExample linkifier={linkifier} />
+                                    </span>
+                                </td>
+                            </Show>
+                            <td class="settings-table-cell org-list-wrapped-cell">
+                                <span class="linkifier-pattern-content">
+                                    <Show when={can_drag() && !has_examples()}>
+                                        <reorder.Handle
+                                            id={linkifier.id}
+                                            label={$t({defaultMessage: "Move linkifier"})}
+                                        />
+                                    </Show>
+                                    <span class="org-list-monospace">{linkifier.pattern}</span>
+                                </span>
+                            </td>
+                            <td class="settings-table-cell org-list-wrapped-cell">
+                                <span class="org-list-monospace">{linkifier.url_template}</span>
+                            </td>
+                            <Show when={has_examples()}>
+                                <td class="settings-table-cell linkifier-convert-cell">
+                                    <input
+                                        type="checkbox"
+                                        class="settings-checkbox-input"
+                                        checked={(linkifier.reverse_template ?? "") !== ""}
+                                        disabled
+                                        aria-label={$t({
+                                            defaultMessage:
+                                                "Auto-convert pasted URLs matching the template to",
+                                        })}
+                                        title={
+                                            is_admin()
+                                                ? $t({
+                                                      defaultMessage:
+                                                          "Edit the linkifier to modify",
+                                                  })
+                                                : undefined
+                                        }
+                                    />
+                                </td>
+                            </Show>
+                            <Show when={is_admin()}>
+                                <td class="settings-table-cell">
+                                    <div class="settings-table-actions">
+                                        <SettingsIconButton
+                                            label={$t({defaultMessage: "Edit"})}
+                                            icon={EditIcon}
+                                            class="org-list-edit-button"
+                                            on_click={() => {
+                                                set_dialog({kind: "edit", linkifier});
+                                            }}
+                                        />
+                                        <SettingsIconButton
+                                            label={$t({defaultMessage: "Delete"})}
+                                            icon={TrashIcon}
+                                            variant="danger"
+                                            on_click={() => {
+                                                set_dialog({kind: "delete", linkifier});
+                                            }}
+                                        />
+                                    </div>
+                                </td>
+                            </Show>
+                        </tr>
+                    )}
+                </For>
+            </SettingsTable>
+            <Switch>
+                <Match when={dialog()?.kind === "add"}>
+                    <LinkifierDialog
+                        on_close={() => {
+                            set_dialog(undefined);
+                        }}
+                    />
+                </Match>
+                <Match
+                    when={(() => {
+                        const current = dialog();
+                        return current?.kind === "edit" ? current.linkifier : undefined;
+                    })()}
+                >
+                    {(linkifier) => (
+                        <LinkifierDialog
+                            linkifier={linkifier()}
+                            on_close={() => {
+                                set_dialog(undefined);
+                            }}
+                        />
+                    )}
+                </Match>
+                <Match
+                    when={(() => {
+                        const current = dialog();
+                        return current?.kind === "delete" ? current.linkifier : undefined;
+                    })()}
+                >
+                    {(linkifier) => (
+                        <SettingsDialog
+                            title={$t({defaultMessage: "Delete linkifier?"})}
+                            submit_label={$t({defaultMessage: "Confirm"})}
+                            submit_variant="danger"
+                            on_submit={async () => {
+                                await delete_linkifier(account, linkifier().id);
+                            }}
+                            on_close={() => {
+                                set_dialog(undefined);
+                            }}
+                        >
+                            <p class="org-list-dialog-text">
+                                {$t({defaultMessage: "This action cannot be undone."})}
+                            </p>
+                        </SettingsDialog>
+                    )}
+                </Match>
+            </Switch>
+        </div>
+    );
+}
