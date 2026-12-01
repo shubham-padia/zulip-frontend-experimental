@@ -194,6 +194,22 @@
         }
     }
 
+    /* Math, which the server renders with KaTeX; as in Zulip. KaTeX
+       draws slightly past its box, so the scrolling area gets 3px of
+       padding, and the margins give it back. */
+    .katex-display {
+        padding: 3px 0;
+        margin: -3px 0;
+        overflow: auto hidden;
+    }
+
+    /* Annotations hold the TeX source; showing them to selection
+       lets copied math paste back as TeX. */
+    .katex-mathml annotation {
+        user-select: all;
+        display: inline;
+    }
+
     /* Code; Frosted item 11. */
     & code {
         font-size: 0.86em;

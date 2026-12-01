@@ -48,6 +48,7 @@
     "@formatjs/intl": "6.2.1",
     "@solidjs/web": "2.0.4",
     "intl-messageformat": "12.2.1",
+    "katex": "0.17.0",
     "solid-js": "2.0.4",
     "source-code-pro": "2.42.0",
     "virtua": "0.56.0",
