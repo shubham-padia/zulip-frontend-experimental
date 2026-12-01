@@ -320,6 +320,30 @@ describe("build_initial_state", () => {
         });
     });
 
+    it("takes the incoming webhook integrations, with older servers' validator", () => {
+        expect(build().incoming_webhook_integrations).toEqual([
+            {
+                name: "github",
+                display_name: "GitHub",
+                all_event_types: ["push", "pull_request"],
+                url_options: [{key: "branches", label: "Branches", input_type: "text"}],
+            },
+            {
+                name: "sentry",
+                display_name: "Sentry",
+                all_event_types: null,
+                url_options: [{key: "ignore_private", label: "Ignore", input_type: "checkbox"}],
+            },
+        ]);
+        expect(
+            build({
+                realm_incoming_webhook_bots: [
+                    {name: "x", display_name: "X", all_event_types: null},
+                ],
+            }).incoming_webhook_integrations,
+        ).toEqual([{name: "x", display_name: "X", all_event_types: null, url_options: []}]);
+    });
+
     it("takes the custom emoji", () => {
         const state = build();
         expect(state.realm_emoji).toEqual({

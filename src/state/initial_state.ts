@@ -594,6 +594,18 @@ export function build_initial_state(response: RegisterResponse): AppState {
         saved_snippets: Object.fromEntries(
             response.saved_snippets.map((snippet) => [snippet.id, snippet]),
         ),
+        incoming_webhook_integrations: response.realm_incoming_webhook_bots.map(
+            ({name, display_name, all_event_types, url_options}) => ({
+                name,
+                display_name,
+                all_event_types,
+                url_options: (url_options ?? []).map(({key, label, input_type, validator}) => ({
+                    key,
+                    label,
+                    input_type: input_type ?? validator ?? "",
+                })),
+            }),
+        ),
         recent_dm_conversations: Object.fromEntries(
             response.recent_private_conversations.map(({user_ids, max_message_id}) => [
                 dm_conversation_key(user_ids, response.user_id),

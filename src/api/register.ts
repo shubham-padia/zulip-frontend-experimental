@@ -51,6 +51,8 @@ export const fetch_event_types = [
     "presence",
     "realm",
     "realm_emoji",
+    // For the "Generate URL for an integration" dialog.
+    "realm_incoming_webhook_bots",
     "realm_linkifiers",
     "realm_user",
     "realm_user_groups",
@@ -338,6 +340,24 @@ export const saved_snippet_schema = z.object({
     date_created: z.number(),
 });
 
+const incoming_webhook_integration_schema = z.object({
+    name: z.string(),
+    display_name: z.string(),
+    all_event_types: z.nullable(z.array(z.string())),
+    // From feature level 403.
+    url_options: z.optional(
+        z.array(
+            z.object({
+                key: z.string(),
+                label: z.string(),
+                // Before feature level 485, validator.
+                input_type: z.optional(z.string()),
+                validator: z.optional(z.string()),
+            }),
+        ),
+    ),
+});
+
 export const user_group_schema = z.object({
     id: z.number(),
     name: z.string(),
@@ -582,6 +602,8 @@ export const register_response_schema = z.object({
     realm_linkifiers: z.array(realm_linkifier_schema),
     // From "saved_snippets".
     saved_snippets: z.array(saved_snippet_schema),
+    // From "realm_incoming_webhook_bots".
+    realm_incoming_webhook_bots: z.array(incoming_webhook_integration_schema),
     // From "realm_user_groups", with the include_deactivated_groups
     // capability.
     realm_user_groups: z.array(user_group_schema),

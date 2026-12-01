@@ -225,6 +225,22 @@ export function register_payload(fields: Record<string, unknown> = {}): Record<s
         saved_snippets: [
             {id: 3, title: "Welcome", content: "Welcome to the team!", date_created: 1_764_000_000},
         ],
+        realm_incoming_webhook_bots: [
+            {
+                name: "github",
+                display_name: "GitHub",
+                all_event_types: ["push", "pull_request"],
+                config_options: [],
+                url_options: [{key: "branches", label: "Branches", input_type: "text"}],
+            },
+            {
+                name: "sentry",
+                display_name: "Sentry",
+                all_event_types: null,
+                config_options: [],
+                url_options: [{key: "ignore_private", label: "Ignore", validator: "checkbox"}],
+            },
+        ],
         realm_user_groups: [
             {
                 id: 15,

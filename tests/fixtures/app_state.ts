@@ -290,6 +290,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
         realm_emoji: {},
         realm_linkifiers: [],
         saved_snippets: {},
+        incoming_webhook_integrations: [],
         user_groups: {},
         recent_dm_conversations: {},
         recent_view_history: {
