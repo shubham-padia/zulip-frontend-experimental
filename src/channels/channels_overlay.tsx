@@ -36,8 +36,14 @@ import type {ChannelInfo} from "../state/types.ts";
 
 import {browse_channels} from "./browse_channels.ts";
 import {can_create_channels, can_toggle_subscription} from "./channel_permissions.ts";
-import type {ChannelsRoute, ChannelsTab} from "./channels_route.ts";
-import {channels_tab_hash, new_channel_hash, parse_channels_hash} from "./channels_route.ts";
+import type {ChannelsRoute, ChannelsTab, FolderFilter} from "./channels_route.ts";
+import {
+    channels_tab_hash,
+    clear_folder_filter_request,
+    folder_filter_request,
+    new_channel_hash,
+    parse_channels_hash,
+} from "./channels_route.ts";
 import {CreateChannelForm} from "./create_channel_form.tsx";
 
 function error_text(error: unknown): string {
@@ -227,6 +233,20 @@ function ChannelList(props: {route: ChannelsRoute}): JSX.Element {
         return state.channels[route.channel_id] === undefined ? "all" : "subscribed";
     });
     const [filter, set_filter] = createSignal("");
+    // As the web app, the list opens on all folders, or on the
+    // folder that a channel folder's menu asks for.
+    const [folder, set_folder] = createSignal<FolderFilter>("any");
+    createEffect(folder_filter_request, (request) => {
+        if (request !== undefined) {
+            set_folder(request.folder);
+            clear_folder_filter_request();
+        }
+    });
+    const folders = createMemo(() =>
+        Object.values(state.channel_folders)
+            .filter((each) => !each.is_archived)
+            .toSorted((a, b) => a.order - b.order),
+    );
     let filter_input: HTMLInputElement | undefined;
     onSettled(() => {
         if (highlighted_id() === undefined) {
@@ -241,7 +261,12 @@ function ChannelList(props: {route: ChannelsRoute}): JSX.Element {
         set_toggled_ids(new Set<number>());
     });
     const channels = createMemo(() =>
-        browse_channels(state, {tab: tab(), filter: filter(), always_show: toggled_ids()}),
+        browse_channels(state, {
+            tab: tab(),
+            filter: filter(),
+            folder: folder(),
+            always_show: toggled_ids(),
+        }),
     );
 
     // What the user asked for, by channel id, until the server's
@@ -329,6 +354,34 @@ function ChannelList(props: {route: ChannelsRoute}): JSX.Element {
                         set_filter(event.currentTarget.value);
                     }}
                 />
+                <Show when={folders().length > 0}>
+                    <select
+                        class="channels-overlay-folder-filter"
+                        aria-label={$t({defaultMessage: "Filter by folder"})}
+                        onChange={(event) => {
+                            const value = event.currentTarget.value;
+                            set_folder(
+                                value === "any" || value === "uncategorized"
+                                    ? value
+                                    : Number(value),
+                            );
+                        }}
+                    >
+                        <option value="any" selected={folder() === "any"}>
+                            {$t({defaultMessage: "Any folder"})}
+                        </option>
+                        <option value="uncategorized" selected={folder() === "uncategorized"}>
+                            {$t({defaultMessage: "Uncategorized"})}
+                        </option>
+                        <For each={folders()}>
+                            {(each) => (
+                                <option value={String(each.id)} selected={folder() === each.id}>
+                                    {each.name}
+                                </option>
+                            )}
+                        </For>
+                    </select>
+                </Show>
             </div>
             <Show when={error()}>
                 {(message) => (
