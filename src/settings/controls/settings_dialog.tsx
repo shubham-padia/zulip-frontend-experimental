@@ -11,14 +11,8 @@ import {Show, createSignal, createUniqueId, onSettled} from "solid-js";
 import {$t} from "../../i18n.ts";
 import {SettingsButton, error_message} from "../settings_controls.tsx";
 
-// A problem the form found before sending anything, such as a
-// missing field. The dialog shows its message.
-export class SettingsFormError extends Error {
-    constructor(message: string) {
-        super(message);
-        this.name = "SettingsFormError";
-    }
-}
+// For the forms in dialogs; see settings_controls.tsx.
+export {SettingsFormError} from "../settings_controls.tsx";
 
 export function SettingsDialog(props: {
     title: string;
@@ -70,7 +64,7 @@ export function SettingsDialog(props: {
                 props.on_close();
             }
         } catch (error) {
-            set_failure(error instanceof SettingsFormError ? error.message : error_message(error));
+            set_failure(error_message(error));
         } finally {
             set_submitting(false);
         }

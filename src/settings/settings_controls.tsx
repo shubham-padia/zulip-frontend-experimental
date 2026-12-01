@@ -24,14 +24,26 @@ import {HelpIcon} from "../icons.tsx";
 export type SaveStatus =
     {kind: "idle"} | {kind: "saving"} | {kind: "saved"} | {kind: "failed"; message: string};
 
-// An error whose message is for the user, such as a form's
-// validation error. An empty message shows nothing.
-export class SettingsUserError extends Error {}
+// A problem a form found before sending anything, such as a missing
+// field. error_message gives its message as is.
+export class SettingsFormError extends Error {
+    constructor(message: string) {
+        super(message);
+        this.name = "SettingsFormError";
+    }
+}
+
+// The same, as the custom profile field form names it. An empty
+// message shows nothing.
+export {SettingsFormError as SettingsUserError};
 
 export function error_message(error: unknown): string {
+    if (error instanceof SettingsFormError) {
+        return error.message;
+    }
     // Over HTTP/2 a response has no status text, so an error page
     // that is not JSON gives an ApiError with an empty message.
-    if ((error instanceof ApiError && error.message !== "") || error instanceof SettingsUserError) {
+    if (error instanceof ApiError && error.message !== "") {
         return error.message;
     }
     return $t({defaultMessage: "Could not save the change."});
