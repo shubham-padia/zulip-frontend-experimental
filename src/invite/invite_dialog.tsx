@@ -37,6 +37,8 @@ import {
     custom_unit_options,
     expiry_minutes,
     expiry_options,
+    guest_visible_user_count,
+    guests_can_access_all_users,
     invite_group_options,
     is_current_user_admin,
     add_email_pills,
@@ -156,6 +158,30 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
     let first_field: HTMLElement | undefined;
     onSettled(() => {
         first_field?.focus();
+    });
+
+    // The channels guests would join, for how many users they would
+    // see, where guests may not see every user.
+    const guest_note_channel_ids = (): number[] | undefined =>
+        invite_as() === role_codes.guest && !guests_can_access_all_users(state)
+            ? includes_default_channels()
+                ? default_channel_ids()
+                : channel_ids()
+            : undefined;
+    const guest_visible_users = (): number | undefined => {
+        const ids_to_join = guest_note_channel_ids();
+        return ids_to_join === undefined ? undefined : guest_visible_user_count(state, ids_to_join);
+    };
+    createEffect(guest_note_channel_ids, (ids_to_join) => {
+        for (const channel_id of ids_to_join ?? []) {
+            void (async () => {
+                try {
+                    await actions.load_channel_subscribers(channel_id);
+                } catch {
+                    // The note counts the subscribers known.
+                }
+            })();
+        }
     });
 
     function set_role(role: number): void {
@@ -525,6 +551,17 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                         />
                     </Show>
                 </div>
+                <Show when={guest_visible_users() !== undefined}>
+                    <p class="invite-hint invite-guest-visible-users">
+                        {$t(
+                            {
+                                defaultMessage:
+                                    "Guests will be able to see {N, plural, one {# user} other {# users}} in their channels when they join.",
+                            },
+                            {N: guest_visible_users() ?? 0},
+                        )}
+                    </p>
+                </Show>
                 <Show when={groups().length > 0}>
                     <div class="create-channel-field invite-groups">
                         <label class="create-channel-label" for={ids.groups}>
