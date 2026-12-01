@@ -23,6 +23,7 @@ import type {
     ScheduledMessage,
     TopicSummary,
     User,
+    UserListStyle,
     UserSettings,
     WebHomeView,
 } from "./types.ts";
@@ -98,6 +99,25 @@ export function convert_demote_inactive_streams(
             return "never";
     }
     return "automatic";
+}
+
+// The codes of the user_list_style setting, as the web app's
+// settings_config.user_list_style_values. An unknown code falls back
+// to the default, with avatars.
+export const user_list_style_codes: Record<UserListStyle, number> = {
+    compact: 1,
+    with_status: 2,
+    with_avatar: 3,
+};
+
+export function convert_user_list_style(code: number): UserListStyle {
+    switch (code) {
+        case 1:
+            return "compact";
+        case 2:
+            return "with_status";
+    }
+    return "with_avatar";
 }
 
 export function convert_channel_folder(folder: ServerChannelFolder): ChannelFolder {
@@ -398,6 +418,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
                 convert_desktop_icon_count_display(
                     response.user_settings.desktop_icon_count_display,
                 ) ?? "all_messages",
+            user_list_style: convert_user_list_style(response.user_settings.user_list_style),
         },
         user_topics,
         presences: {},

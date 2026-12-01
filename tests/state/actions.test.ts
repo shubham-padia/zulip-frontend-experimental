@@ -1842,6 +1842,20 @@ describe("compose requests", () => {
         expect(state.user_settings.presence_enabled).toBe(false);
     });
 
+    it("changes the user list style at once, and back when the request fails", async () => {
+        const fetch_mock = stub_fetch_sequence([success(), error_reply("BAD_REQUEST")]);
+        const {state, actions} = setup();
+        const request = actions.set_user_list_style("compact");
+        expect(state.user_settings.user_list_style).toBe("compact");
+        await request;
+        expect(requests_of(fetch_mock)).toEqual([
+            {method: "PATCH", path: "/settings", params: {user_list_style: "1"}},
+        ]);
+
+        await expect(actions.set_user_list_style("with_status")).rejects.toThrow();
+        expect(state.user_settings.user_list_style).toBe("compact");
+    });
+
     it("renders a preview", async () => {
         const fetch_mock = stub_fetch_sequence([success({rendered: "<p>hi</p>"})]);
         const {actions} = setup();

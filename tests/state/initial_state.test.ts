@@ -258,7 +258,23 @@ describe("build_initial_state", () => {
             web_mark_read_on_scroll_policy: "always",
             web_stream_unreads_count_display_policy: "unmuted_channels",
             desktop_icon_count_display: "all_messages",
+            user_list_style: "with_avatar",
         });
+    });
+
+    it("reads the user list style, with avatars for an unknown code", () => {
+        const style = (code: number): unknown => {
+            const payload = register_payload();
+            const user_settings = z.record(z.string(), z.unknown()).parse(payload["user_settings"]);
+            return build({user_settings: {...user_settings, user_list_style: code}}).user_settings
+                .user_list_style;
+        };
+        expect([1, 2, 3, 9].map((code) => style(code))).toEqual([
+            "compact",
+            "with_status",
+            "with_avatar",
+            "with_avatar",
+        ]);
     });
 
     it("reads the left sidebar's settings, with defaults for unknown values", () => {

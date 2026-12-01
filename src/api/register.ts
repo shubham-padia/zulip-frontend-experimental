@@ -431,6 +431,8 @@ export const register_response_schema = z.object({
         web_mark_read_on_scroll_policy: z.number(),
         web_stream_unreads_count_display_policy: z.number(),
         desktop_icon_count_display: z.number(),
+        // 1 compact, 2 with status, 3 with avatar.
+        user_list_style: z.number(),
     }),
     // From "drafts": the newest drafts, at most 1000, or none when
     // enable_drafts_synchronization is off.

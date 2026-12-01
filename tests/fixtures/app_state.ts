@@ -233,6 +233,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             web_mark_read_on_scroll_policy: "always",
             web_stream_unreads_count_display_policy: "unmuted_channels",
             desktop_icon_count_display: "all_messages",
+            user_list_style: "with_avatar",
         },
         user_topics: {},
         presences: {},
@@ -353,6 +354,7 @@ export function make_fake_actions(): AppActions & {
         mark_as_unread_from: record("mark_as_unread_from"),
         set_enter_sends: record("set_enter_sends"),
         set_presence_enabled: record("set_presence_enabled"),
+        set_user_list_style: record("set_user_list_style"),
         set_typing_status(to: unknown, op: string) {
             typing_calls.push([to, op]);
         },

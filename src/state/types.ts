@@ -540,6 +540,9 @@ export type UserSettings = {
     web_stream_unreads_count_display_policy: StreamUnreadsCountDisplayPolicy;
     // Which unread messages the browser tab's title counts.
     desktop_icon_count_display: DesktopIconCountDisplay;
+    // How the right sidebar lists users: names only, names with
+    // their status text, or with avatars too.
+    user_list_style: UserListStyle;
 };
 
 export type MarkReadOnScrollPolicy = "always" | "conversation_only" | "never";
@@ -550,6 +553,8 @@ export type StreamUnreadsCountDisplayPolicy = "all_channels" | "unmuted_channels
 // topics; direct messages and mentions; or none.
 export type DesktopIconCountDisplay =
     "all_messages" | "dm_mention_followed_topic" | "dm_mention" | "none";
+
+export type UserListStyle = "compact" | "with_status" | "with_avatar";
 
 // Where to move messages, as PATCH /messages/{message_id} takes it.
 export type MessageMove = {
@@ -668,6 +673,8 @@ export type AppActions = {
     // server. Without it, the user is invisible: others see them
     // as offline.
     set_presence_enabled: (presence_enabled: boolean) => Promise<void>;
+    // Changes the user_list_style setting at once, and on the server.
+    set_user_list_style: (user_list_style: UserListStyle) => Promise<void>;
     // Toggles the current user's reaction.
     toggle_reaction: (message_id: number, reaction: Omit<Reaction, "user_id">) => Promise<void>;
     // Sends an event of a message's widget, such as a poll vote, as

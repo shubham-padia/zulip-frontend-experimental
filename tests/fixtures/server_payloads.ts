@@ -298,6 +298,7 @@ export function register_payload(fields: Record<string, unknown> = {}): Record<s
             web_mark_read_on_scroll_policy: 1,
             web_stream_unreads_count_display_policy: 2,
             desktop_icon_count_display: 1,
+            user_list_style: 3,
         },
         starred_messages: [30, 33],
         drafts: [],

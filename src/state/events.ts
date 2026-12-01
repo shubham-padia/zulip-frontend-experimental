@@ -17,6 +17,7 @@ import {
     convert_scheduled_message,
     convert_subscription,
     convert_user,
+    convert_user_list_style,
     convert_web_home_view,
 } from "./initial_state.ts";
 import {
@@ -921,6 +922,13 @@ function apply_user_settings(draft: AppState, event: EventOf<"user_settings">): 
                 : undefined;
             if (display !== undefined) {
                 draft.user_settings.desktop_icon_count_display = display;
+            }
+            return;
+        }
+        case "user_list_style": {
+            const code = z.number().safeParse(event.value);
+            if (code.success) {
+                draft.user_settings.user_list_style = convert_user_list_style(code.data);
             }
             return;
         }

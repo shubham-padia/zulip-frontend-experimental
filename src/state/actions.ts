@@ -46,6 +46,7 @@ import {toggled_resolved_name} from "../resolved_topic.ts";
 
 import {set_channel_subscribers} from "./channel_subscribers.ts";
 import {apply_events} from "./events.ts";
+import {user_list_style_codes} from "./initial_state.ts";
 import {
     add_to_narrows,
     convert_fetched_message,
@@ -1314,6 +1315,27 @@ export function create_actions(context: ActionContext): DataActions {
             } catch (error) {
                 update((draft) => {
                     draft.user_settings.presence_enabled = previous;
+                });
+                throw error;
+            }
+        },
+
+        // As Zulip's buddy list menu. Like enter_sends, the setting
+        // changes at once.
+        async set_user_list_style(user_list_style) {
+            const previous = state.user_settings.user_list_style;
+            update((draft) => {
+                draft.user_settings.user_list_style = user_list_style;
+            });
+            try {
+                await update_settings(
+                    account,
+                    {user_list_style: user_list_style_codes[user_list_style]},
+                    signal,
+                );
+            } catch (error) {
+                update((draft) => {
+                    draft.user_settings.user_list_style = previous;
                 });
                 throw error;
             }
