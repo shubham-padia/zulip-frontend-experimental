@@ -1,0 +1,329 @@
+import {createSignal, flush} from "solid-js";
+import {afterEach, describe, expect, it} from "vitest";
+
+import type {Narrow} from "../../src/narrow_url.ts";
+import {RightSidebar, buddy_list_chunk_size} from "../../src/right_sidebar/right_sidebar.tsx";
+import type {AppActions, AppState, UserPresence} from "../../src/state/types.ts";
+import {add_unread} from "../../src/state/unread.ts";
+import {make_app_state, make_channel_message, make_user} from "../fixtures/app_state.ts";
+import type {RenderedApp} from "../fixtures/render_with_app.tsx";
+import {render_with_app} from "../fixtures/render_with_app.tsx";
+
+// The fixture's offline threshold is 140 seconds.
+const active: UserPresence = {active_timestamp: 990, idle_timestamp: 990, server_timestamp: 1000};
+const idle: UserPresence = {active_timestamp: 100, idle_timestamp: 990, server_timestamp: 1000};
+
+let rendered: RenderedApp | undefined;
+
+afterEach(() => {
+    rendered?.dispose();
+    rendered = undefined;
+});
+
+// Iago (11) is the current user.
+function make_state(fields: Partial<AppState> = {}): AppState {
+    return make_app_state({
+        users: {
+            8: make_user({user_id: 8, full_name: "King Hamlet", avatar_url: "/hamlet.png"}),
+            11: make_user({user_id: 11, full_name: "Iago"}),
+            12: make_user({user_id: 12, full_name: "Othello"}),
+            13: make_user({user_id: 13, full_name: "Polonius", is_guest: true}),
+            15: make_user({user_id: 15, full_name: "Former", is_active: false}),
+        },
+        presences: {8: idle, 12: active},
+        channel_subscribers: {9: {status: "loaded", subscribed: {8: true, 11: true}}},
+        ...fields,
+    });
+}
+
+function render_sidebar(
+    narrow: Narrow | undefined,
+    options: {state?: AppState; actions?: Partial<AppActions>} = {},
+): RenderedApp & {set_narrow: (narrow: Narrow | undefined) => void; filter: HTMLInputElement} {
+    const [current_narrow, set_current_narrow] = createSignal(narrow);
+    let filter: HTMLInputElement | undefined;
+    rendered = render_with_app(
+        () => (
+            <RightSidebar
+                narrow={current_narrow()}
+                filter_input_ref={(element) => {
+                    filter = element;
+                }}
+            />
+        ),
+        {state: options.state ?? make_state(), ...options},
+    );
+    return {
+        ...rendered,
+        set_narrow(next) {
+            set_current_narrow(next);
+            flush();
+        },
+        filter: filter!,
+    };
+}
+
+function rows(container: HTMLElement): string[] {
+    return [...container.querySelectorAll(".buddy-row")].map((row) => row.textContent);
+}
+
+function headers(container: HTMLElement): string[] {
+    return [...container.querySelectorAll(".buddy-list-section-toggle")].map(
+        (header) => `${header.textContent} ${header.getAttribute("aria-expanded")}`,
+    );
+}
+
+function type_filter(filter: HTMLInputElement, text: string): void {
+    filter.value = text;
+    filter.dispatchEvent(new InputEvent("input", {bubbles: true}));
+    flush();
+}
+
+describe("RightSidebar", () => {
+    it("lists users with their presence, without headers in a view without sections", () => {
+        const {container, filter} = render_sidebar({kind: "combined_feed"});
+        expect(filter.placeholder).toBe("Filter users");
+        expect(headers(container)).toEqual([]);
+        expect(rows(container)).toEqual([
+            "Iago (you)Active now",
+            "OthelloActive now",
+            "King HamletIdle",
+            "Polonius (guest)Offline",
+        ]);
+        const row = (user_id: number): HTMLAnchorElement =>
+            container.querySelector(`.buddy-row[data-user-id="${CSS.escape(String(user_id))}"]`)!;
+        expect(row(8).getAttribute("href")).toBe("#narrow/dm/8-King-Hamlet");
+        expect(row(8).title).toBe("Idle");
+        expect(row(8).querySelector(".user-circle")?.className).toBe(
+            "user-circle user-circle-idle",
+        );
+        expect(row(8).querySelector("img")?.getAttribute("src")).toBe("/hamlet.png");
+        expect(row(12).querySelector("img")?.getAttribute("src")).toBe("/avatar/12");
+        expect(row(13).classList.contains("buddy-row-offline")).toBe(true);
+        expect(row(12).classList.contains("buddy-row-offline")).toBe(false);
+    });
+
+    it("shows status, guests and unread direct messages live", () => {
+        const {container, update} = render_sidebar(undefined);
+        update((draft) => {
+            draft.user_status_texts[12] = "In a meeting";
+            draft.user_status_emoji[12] = {
+                emoji_name: "calendar",
+                emoji_code: "1f4c5",
+                reaction_type: "unicode_emoji",
+            };
+            draft.user_status_emoji[8] = {
+                emoji_name: "zulip",
+                emoji_code: "zulip",
+                reaction_type: "zulip_extra_emoji",
+            };
+            add_unread(draft, 1, {conversation: "12"});
+            add_unread(draft, 2, {conversation: "12"});
+            add_unread(draft, 3, {conversation: "8,12"});
+            draft.realm.realm_enable_guest_user_indicator = false;
+        });
+        const othello = container.querySelector('.buddy-row[data-user-id="12"]')!;
+        expect(othello.textContent).toBe("Othello📅Active now2");
+        expect(othello.getAttribute("title")).toBe("In a meeting\nActive now");
+        expect(othello.querySelector(".buddy-unread-count")?.textContent).toBe("2");
+        // Only Unicode status emoji are shown.
+        expect(container.querySelector('.buddy-row[data-user-id="8"]')?.textContent).toBe(
+            "King HamletIdle",
+        );
+        expect(rows(container)).toContain("PoloniusOffline");
+    });
+
+    it("splits a channel's subscribers from the others, which start collapsed", () => {
+        const {container} = render_sidebar({kind: "channel", channel_id: 9});
+        expect(headers(container)).toEqual(["This channel (2) true", "Others (2) false"]);
+        expect(rows(container)).toEqual(["Iago (you)Active now", "King HamletIdle"]);
+
+        const others = container.querySelectorAll<HTMLButtonElement>(
+            ".buddy-list-section-toggle",
+        )[1]!;
+        const list_id = others.getAttribute("aria-controls")!;
+        expect(document.querySelector(`[id="${CSS.escape(list_id)}"]`)).toBeNull();
+        others.click();
+        flush();
+        expect(document.querySelector(`[id="${CSS.escape(list_id)}"]`)?.textContent).toBe(
+            "OthelloActive nowPolonius (guest)Offline",
+        );
+        container.querySelector<HTMLButtonElement>(".buddy-list-section-toggle")!.click();
+        flush();
+        expect(headers(container)).toEqual(["This channel (2) false", "Others (2) true"]);
+        expect(rows(container)).toEqual(["OthelloActive now", "Polonius (guest)Offline"]);
+    });
+
+    it("says when a channel has no subscribers to show", () => {
+        const state = make_state({
+            channel_subscribers: {9: {status: "loaded", subscribed: {}}},
+            messages: {1: make_channel_message({id: 1, sender_id: 12})},
+            narrows: {
+                "topic:9:lunch": {
+                    message_ids: [1],
+                    found_oldest: true,
+                    found_newest: true,
+                    loading: false,
+                    failed: false,
+                },
+            },
+        });
+        const {container, set_narrow} = render_sidebar({kind: "channel", channel_id: 9}, {state});
+        expect(container.querySelector(".buddy-list-empty")?.textContent).toBe("No subscribers.");
+
+        set_narrow({kind: "topic", channel_id: 9, topic: "lunch"});
+        expect(headers(container)).toEqual([
+            "This conversation (1) true",
+            "This channel (0) true",
+            "Others (3) false",
+        ]);
+        expect(container.querySelector(".buddy-list-empty")?.textContent).toBe(
+            "No other subscribers.",
+        );
+        container.querySelector<HTMLButtonElement>(".buddy-list-section-toggle")!.click();
+        flush();
+        expect(headers(container)[0]).toBe("This conversation (1) false");
+    });
+
+    it("shows a direct message conversation and its deactivated participants", () => {
+        const {container} = render_sidebar({kind: "dm", user_ids: [15]});
+        expect(headers(container)).toEqual(["This conversation (2) true", "Others (3) false"]);
+        const former = container.querySelector('.buddy-row[data-user-id="15"]')!;
+        expect(former.textContent).toBe("FormerDeactivated");
+        expect(former.getAttribute("title")).toBe("This user has been deactivated.");
+        expect(former.classList.contains("buddy-row-offline")).toBe(true);
+        expect(former.querySelector(".user-circle")?.className).toBe(
+            "user-circle user-circle-deactivated",
+        );
+    });
+
+    it("filters users, opening every section, and clears on Escape", () => {
+        const {container, filter, set_narrow} = render_sidebar({kind: "channel", channel_id: 9});
+        type_filter(filter, "o, p");
+        expect(headers(container)).toEqual(["This channel (2) true", "Others (2) true"]);
+        expect(rows(container)).toEqual(["OthelloActive now", "Polonius (guest)Offline"]);
+        expect(container.querySelector(".buddy-list-empty")?.textContent).toBe(
+            "No matching users.",
+        );
+
+        type_filter(filter, "nobody");
+        expect(
+            [...container.querySelectorAll(".buddy-list-empty")].map((empty) => empty.textContent),
+        ).toEqual(["No matching users.", "No matching users."]);
+
+        set_narrow(undefined);
+        expect(container.querySelector(".buddy-list-empty")?.textContent).toBe(
+            "No matching users.",
+        );
+
+        // Escape clears the filter, and goes no further.
+        let escaped = false;
+        const on_keydown = (): void => {
+            escaped = true;
+        };
+        document.addEventListener("keydown", on_keydown);
+        filter.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true}));
+        flush();
+        expect(filter.value).toBe("");
+        expect(rows(container)).toHaveLength(4);
+        expect(escaped).toBe(false);
+        // With no filter, it reaches the layout, which closes the
+        // overlay.
+        filter.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true}));
+        filter.dispatchEvent(new KeyboardEvent("keydown", {key: "a", bubbles: true}));
+        expect(escaped).toBe(true);
+        document.removeEventListener("keydown", on_keydown);
+    });
+
+    it("loads a channel's subscribers before splitting the list", () => {
+        const loading = Promise.withResolvers<undefined>();
+        const loaded: number[] = [];
+        const {container, update, set_narrow} = render_sidebar(
+            {kind: "channel", channel_id: 10},
+            {
+                actions: {
+                    async load_channel_subscribers(channel_id) {
+                        loaded.push(channel_id);
+                        await loading.promise;
+                    },
+                },
+            },
+        );
+        expect(loaded).toEqual([10]);
+        expect(container.querySelector(".buddy-list-loading")?.textContent).toBe("Loading…");
+        expect(rows(container)).toEqual([]);
+
+        update((draft) => {
+            draft.channel_subscribers[10] = {status: "loaded", subscribed: {12: true}};
+        });
+        loading.resolve(undefined);
+        expect(headers(container)[0]).toBe("This channel (1) true");
+
+        // A failed load shows everyone as others.
+        update((draft) => {
+            draft.channel_subscribers[10] = {status: "failed", subscribed: {}};
+        });
+        expect(headers(container)).toEqual(["This channel (0) true", "Others (4) false"]);
+
+        set_narrow({kind: "topic", channel_id: 9, topic: "lunch"});
+        expect(loaded).toEqual([10]);
+    });
+
+    it("ignores a failure to load a channel's subscribers", async () => {
+        const {container} = render_sidebar(
+            {kind: "channel", channel_id: 10},
+            {
+                actions: {
+                    async load_channel_subscribers() {
+                        await Promise.resolve();
+                        throw new Error("offline");
+                    },
+                },
+            },
+        );
+        await Promise.resolve();
+        await Promise.resolve();
+        expect(container.querySelector(".buddy-list-loading")).not.toBeNull();
+    });
+
+    it("draws a long list in chunks as it scrolls", () => {
+        const state = make_state();
+        for (let index = 0; index < 240; index += 1) {
+            const user_id = 1000 + index;
+            state.users[user_id] = make_user({user_id, full_name: `User ${String(user_id)}`});
+        }
+        const {container, filter} = render_sidebar(undefined, {state});
+        const list = container.querySelector<HTMLElement>(".buddy-list")!;
+        expect(rows(container)).toHaveLength(buddy_list_chunk_size);
+
+        // Far from the end, nothing more is drawn.
+        Object.defineProperties(list, {
+            scrollHeight: {value: 3400, configurable: true},
+            clientHeight: {value: 600, configurable: true},
+        });
+        list.scrollTop = 0;
+        list.dispatchEvent(new Event("scroll"));
+        flush();
+        expect(rows(container)).toHaveLength(buddy_list_chunk_size);
+
+        list.scrollTop = 2400;
+        list.dispatchEvent(new Event("scroll"));
+        flush();
+        expect(rows(container)).toHaveLength(2 * buddy_list_chunk_size);
+
+        // A new filter starts again with the first chunk.
+        type_filter(filter, "user");
+        expect(rows(container)).toHaveLength(buddy_list_chunk_size);
+    });
+
+    it("counts thousands of users compactly", () => {
+        const state = make_state({channel_subscribers: {9: {status: "loaded", subscribed: {}}}});
+        for (let index = 0; index < 1500; index += 1) {
+            const user_id = 1000 + index;
+            state.users[user_id] = make_user({user_id});
+            state.channel_subscribers[9]!.subscribed[user_id] = true;
+        }
+        const {container} = render_sidebar({kind: "channel", channel_id: 9}, {state});
+        expect(headers(container)[0]).toBe("This channel (1.5K) true");
+    });
+});

@@ -7,14 +7,20 @@ import {ComposeBox} from "../compose/compose_box.tsx";
 import {$t} from "../i18n.ts";
 import {LeftSidebar} from "../left_sidebar/left_sidebar.tsx";
 import {MessageFeed} from "../message_feed/message_feed.tsx";
+import {RightSidebar} from "../right_sidebar/right_sidebar.tsx";
 import {create_narrow_route} from "../routing/narrow_route.ts";
 import {use_app} from "../state/app_context.ts";
 
 import {narrow_document_title} from "./narrow_title.tsx";
 import {Navbar} from "./navbar.tsx";
 
-// The logged-in app: the navbar on top, the left sidebar, and the
-// message sheet with the compose box below it.
+// Which sidebar is open as an overlay, on screens too narrow to show
+// it as a column. Opening one closes the other.
+type OpenOverlay = "left" | "right" | undefined;
+
+// The logged-in app: the navbar on top, then three columns: the left
+// sidebar, the message sheet with the compose box below it, and the
+// user list.
 export function AppLayout(): JSX.Element {
     const {state} = use_app();
     const route = create_narrow_route(state);
@@ -23,6 +29,7 @@ export function AppLayout(): JSX.Element {
         return current.kind === "narrow" ? current.narrow : undefined;
     });
     const left_sidebar_id = createUniqueId();
+    const right_sidebar_id = createUniqueId();
     createEffect(
         () => narrow_document_title(narrow(), state),
         (title) => {
@@ -34,34 +41,44 @@ export function AppLayout(): JSX.Element {
         },
     );
 
-    // On narrow screens the left sidebar is an overlay, closed until
-    // the navbar button opens it.
-    const [left_sidebar_open, set_left_sidebar_open] = createSignal(false);
+    // On narrow screens the sidebars are overlays, closed until a
+    // navbar button opens one.
+    const [open_overlay, set_open_overlay] = createSignal<OpenOverlay>(undefined);
     let left_sidebar_element: HTMLElement | undefined;
-    let toggle_button: HTMLButtonElement | undefined;
+    let left_toggle_button: HTMLButtonElement | undefined;
+    let right_toggle_button: HTMLButtonElement | undefined;
+    let user_filter_input: HTMLInputElement | undefined;
+    const toggle_overlay = (overlay: OpenOverlay): void => {
+        set_open_overlay((open) => (open === overlay ? undefined : overlay));
+    };
     createEffect(
         () => route(),
         () => {
-            set_left_sidebar_open(false);
+            set_open_overlay(undefined);
         },
         {defer: true},
     );
-    // Opening the overlay moves focus into it, and closing it
-    // returns focus to the button that opened it.
+    // Opening an overlay moves focus into it, and closing it returns
+    // focus to the button that opened it. The user list's overlay
+    // focuses its filter, as the web app does.
     createEffect(
-        () => left_sidebar_open(),
+        () => open_overlay(),
         (open, was_open) => {
-            if (open) {
+            if (open === "left") {
                 left_sidebar_element?.focus();
-            } else if (was_open === true) {
-                toggle_button?.focus();
+            } else if (open === "right") {
+                user_filter_input?.focus();
+            } else if (was_open === "left") {
+                left_toggle_button?.focus();
+            } else if (was_open === "right") {
+                right_toggle_button?.focus();
             }
         },
     );
     onSettled(() => {
         const on_keydown = (event: KeyboardEvent): void => {
             if (event.key === "Escape") {
-                set_left_sidebar_open(false);
+                set_open_overlay(undefined);
             }
         };
         document.addEventListener("keydown", on_keydown);
@@ -69,28 +86,55 @@ export function AppLayout(): JSX.Element {
             document.removeEventListener("keydown", on_keydown);
         };
     });
+    // As in the web app, an organization that turned off presence
+    // has no user list.
+    const show_user_list = (): boolean => !state.realm.realm_presence_disabled;
 
     return (
-        <div class="app-layout">
+        <div
+            class={[
+                "app-layout",
+                {
+                    "app-layout-fluid": state.user_settings.fluid_layout_width,
+                    "app-layout-without-user-list": !show_user_list(),
+                },
+            ]}
+        >
             <Navbar
                 narrow={narrow()}
-                left_sidebar_open={left_sidebar_open()}
+                left_sidebar_open={open_overlay() === "left"}
                 left_sidebar_id={left_sidebar_id}
-                toggle_button_ref={(element) => {
-                    toggle_button = element;
+                left_toggle_button_ref={(element) => {
+                    left_toggle_button = element;
                 }}
                 on_toggle_left_sidebar={() => {
-                    set_left_sidebar_open((open) => !open);
+                    toggle_overlay("left");
                 }}
+                right_sidebar={
+                    show_user_list()
+                        ? {
+                              open: open_overlay() === "right",
+                              id: right_sidebar_id,
+                              toggle_button_ref(element) {
+                                  right_toggle_button = element;
+                              },
+                              on_toggle() {
+                                  toggle_overlay("right");
+                              },
+                          }
+                        : undefined
+                }
             />
             <div class="app-body">
-                <Show when={left_sidebar_open()}>
-                    <div
-                        class="left-sidebar-backdrop"
-                        onClick={() => {
-                            set_left_sidebar_open(false);
-                        }}
-                    />
+                <Show when={open_overlay()}>
+                    {(overlay) => (
+                        <div
+                            class={["sidebar-backdrop", `sidebar-backdrop-${overlay()}`]}
+                            onClick={() => {
+                                set_open_overlay(undefined);
+                            }}
+                        />
+                    )}
                 </Show>
                 <nav
                     ref={(element) => {
@@ -98,7 +142,7 @@ export function AppLayout(): JSX.Element {
                     }}
                     id={left_sidebar_id}
                     tabindex="-1"
-                    class={["app-left-column", {"app-left-column-open": left_sidebar_open()}]}
+                    class={["app-left-column", {"app-left-column-open": open_overlay() === "left"}]}
                     aria-label={$t({defaultMessage: "Channels and topics"})}
                 >
                     <LeftSidebar narrow={narrow()} />
@@ -131,6 +175,23 @@ export function AppLayout(): JSX.Element {
                         )}
                     </Show>
                 </main>
+                <Show when={show_user_list()}>
+                    <aside
+                        id={right_sidebar_id}
+                        class={[
+                            "app-right-column",
+                            {"app-right-column-open": open_overlay() === "right"},
+                        ]}
+                        aria-label={$t({defaultMessage: "Users"})}
+                    >
+                        <RightSidebar
+                            narrow={narrow()}
+                            filter_input_ref={(element) => {
+                                user_filter_input = element;
+                            }}
+                        />
+                    </aside>
+                </Show>
             </div>
         </div>
     );

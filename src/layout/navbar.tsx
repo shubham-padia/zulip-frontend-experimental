@@ -4,7 +4,7 @@ import type {JSX} from "@solidjs/web";
 import {Show, createUniqueId} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {PanelLeftIcon} from "../icons.tsx";
+import {PanelLeftIcon, UsersIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 
@@ -74,8 +74,17 @@ export function Navbar(props: {
     narrow: Narrow | undefined;
     left_sidebar_open: boolean;
     left_sidebar_id: string;
-    toggle_button_ref: (element: HTMLButtonElement) => void;
+    left_toggle_button_ref: (element: HTMLButtonElement) => void;
     on_toggle_left_sidebar: () => void;
+    // Undefined when the organization has no user list.
+    right_sidebar:
+        | {
+              open: boolean;
+              id: string;
+              toggle_button_ref: (element: HTMLButtonElement) => void;
+              on_toggle: () => void;
+          }
+        | undefined;
 }): JSX.Element {
     return (
         <header class="app-navbar">
@@ -83,7 +92,7 @@ export function Navbar(props: {
                 <div class="app-navbar-left">
                     <button
                         ref={(element) => {
-                            props.toggle_button_ref(element);
+                            props.left_toggle_button_ref(element);
                         }}
                         type="button"
                         class="left-sidebar-toggle-button"
@@ -101,6 +110,25 @@ export function Navbar(props: {
                 <div class="app-navbar-middle">
                     <Show when={props.narrow}>{(narrow) => <NarrowTitle narrow={narrow()} />}</Show>
                 </div>
+                <Show when={props.right_sidebar}>
+                    {(right_sidebar) => (
+                        <button
+                            ref={(element) => {
+                                right_sidebar().toggle_button_ref(element);
+                            }}
+                            type="button"
+                            class="right-sidebar-toggle-button"
+                            aria-label={$t({defaultMessage: "Users"})}
+                            aria-expanded={right_sidebar().open ? "true" : "false"}
+                            aria-controls={right_sidebar().id}
+                            onClick={() => {
+                                right_sidebar().on_toggle();
+                            }}
+                        >
+                            <UsersIcon class="app-icon" />
+                        </button>
+                    )}
+                </Show>
             </div>
         </header>
     );

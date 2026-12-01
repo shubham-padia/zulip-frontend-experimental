@@ -12,7 +12,11 @@
     flex: 1;
     align-items: center;
     gap: 10px;
+    box-sizing: border-box;
     min-width: 0;
+    /* Lined up with the columns below. */
+    max-width: var(--app-max-width);
+    margin-inline: auto;
     padding: 0 12px;
 }
 
@@ -30,11 +34,11 @@
 .app-navbar-middle {
     flex: 1;
     min-width: 0;
-    max-width: calc(var(--main-column-max-width) - 28px);
     padding-left: 6px;
 }
 
 .left-sidebar-toggle-button,
+.right-sidebar-toggle-button,
 .realm-menu-button {
     display: flex;
     align-items: center;
@@ -59,7 +63,8 @@
     }
 }
 
-.left-sidebar-toggle-button {
+.left-sidebar-toggle-button,
+.right-sidebar-toggle-button {
     display: none;
     flex: none;
     justify-content: center;
@@ -167,6 +172,12 @@
     }
 }
 
+@media (width < 1200px) {
+    .right-sidebar-toggle-button {
+        display: flex;
+    }
+}
+
 @media (width < 768px) {
     .app-navbar-inner {
         gap: 4px;
@@ -179,7 +190,6 @@
     }
 
     .app-navbar-middle {
-        max-width: none;
         padding-left: 2px;
     }
 

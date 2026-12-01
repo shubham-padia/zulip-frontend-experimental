@@ -1,0 +1,258 @@
+/* The user list on glass, in the left sidebar's look. */
+
+.right-sidebar {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    height: 100%;
+    min-width: 0;
+    color: var(--color-text-sidebar-row);
+}
+
+.right-sidebar-top {
+    flex: none;
+    padding: 12px 10px 6px;
+}
+
+.user-filter {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    box-sizing: border-box;
+    height: 32px;
+    padding: 0 10px;
+    color: var(--color-text-muted);
+    background-color: var(--color-background-field);
+    border: 1px solid var(--color-border-field);
+    border-radius: var(--border-radius-field);
+    transition:
+        border-color 150ms,
+        box-shadow 150ms;
+
+    &:focus-within {
+        background-color: var(--color-background-input);
+        border-color: var(--color-border-input-focus);
+        box-shadow: var(--box-shadow-input-focus);
+    }
+}
+
+.user-filter-icon {
+    flex: none;
+    width: 14px;
+    height: 14px;
+}
+
+.user-filter-input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    font: inherit;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    color: var(--color-text-default);
+    background: none;
+    border: 0;
+
+    &::placeholder {
+        color: var(--color-text-muted);
+    }
+
+    /* The field's ring shows focus. */
+    &:focus-visible {
+        outline: none;
+    }
+}
+
+.buddy-list {
+    flex: 1;
+    min-height: 0;
+    padding: 0 8px 16px;
+    overflow: hidden auto;
+    scrollbar-width: thin;
+    scrollbar-color: light-dark(
+            hsl(222deg 47% 11% / 18%),
+            hsl(222deg 40% 94% / 18%)
+        )
+        transparent;
+}
+
+.buddy-list-section-header {
+    margin: 0;
+    font-size: inherit;
+}
+
+.buddy-list-section-chevron {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    transition: rotate 260ms var(--easing-frosted);
+}
+
+.buddy-list-section-toggle {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    padding: 10px 6px 4px;
+    color: var(--color-text-muted);
+    font: inherit;
+    font-size: var(--font-size-sidebar-heading);
+    font-weight: var(--font-weight-sidebar-heading);
+    letter-spacing: var(--letter-spacing-sidebar-heading);
+    line-height: var(--base-line-height-unitless);
+    text-align: start;
+    background: none;
+    border: 0;
+    border-radius: 7px;
+    cursor: pointer;
+
+    &:hover {
+        color: var(--color-text-default);
+    }
+
+    &[aria-expanded="false"] .buddy-list-section-chevron {
+        rotate: -90deg;
+    }
+}
+
+.buddy-list-section-title {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.buddy-list-users {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.buddy-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    padding: 4px 8px;
+    color: inherit;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    line-height: var(--base-line-height-unitless);
+    text-decoration: none;
+    border-radius: var(--border-radius-row);
+    transition: background-color 150ms;
+
+    &:hover {
+        background-color: var(--color-background-hover-glass);
+    }
+
+    &:focus-visible {
+        outline-offset: -2px;
+    }
+}
+
+.buddy-avatar-container {
+    position: relative;
+    flex: none;
+    width: var(--avatar-size-user-list);
+    height: var(--avatar-size-user-list);
+}
+
+.buddy-avatar {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+/* Zulip's presence circle, on the avatar's corner, ringed in the
+   sidebar's glass. */
+.user-circle {
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    box-sizing: border-box;
+    width: 10px;
+    height: 10px;
+    border: 1.5px solid var(--color-background-sheet);
+    border-radius: 50%;
+}
+
+.user-circle-active {
+    background-color: var(--color-user-circle-active);
+}
+
+/* As in Zulip, an idle user's circle is half filled. */
+.user-circle-idle {
+    background: linear-gradient(
+        to right,
+        var(--color-user-circle-idle) 50%,
+        color-mix(in srgb, var(--color-user-circle-idle) 35%, transparent) 50%
+    );
+}
+
+/* Offline users have no circle; their row fades. */
+.user-circle-offline {
+    display: none;
+}
+
+.user-circle-deactivated {
+    background-color: var(--color-user-circle-deactivated);
+}
+
+.buddy-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.buddy-row-offline :is(.buddy-avatar, .buddy-label) {
+    opacity: var(--opacity-user-list-offline);
+}
+
+.buddy-row-offline:hover :is(.buddy-avatar, .buddy-label) {
+    opacity: 1;
+}
+
+.buddy-name-note {
+    color: var(--color-text-muted);
+    font-style: italic;
+}
+
+.buddy-status-emoji {
+    margin-left: 4px;
+}
+
+/* For screen readers only; the circle shows it. */
+.buddy-presence-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.buddy-unread-count {
+    flex: none;
+    min-width: 20px;
+    padding: 0 2px;
+    box-sizing: border-box;
+    color: var(--color-unread-count);
+    font-size: max(11px, calc(var(--base-font-size-px) - 3.5px));
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+
+.buddy-list-empty,
+.buddy-list-loading {
+    margin: 0;
+    padding: 4px 8px 8px;
+    color: var(--color-text-empty-list-message);
+    font-size: calc(var(--base-font-size-px) - 2px);
+}

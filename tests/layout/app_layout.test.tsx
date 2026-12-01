@@ -13,6 +13,17 @@ vi.mock("../../src/left_sidebar/left_sidebar.tsx", () => ({
         <div class="stub-left-sidebar">{JSON.stringify(props.narrow ?? null)}</div>
     ),
 }));
+vi.mock("../../src/right_sidebar/right_sidebar.tsx", () => ({
+    RightSidebar: (props: {
+        narrow: unknown;
+        filter_input_ref: (element: HTMLInputElement) => void;
+    }) => (
+        <div class="stub-right-sidebar">
+            <input ref={props.filter_input_ref} />
+            {JSON.stringify(props.narrow ?? null)}
+        </div>
+    ),
+}));
 vi.mock("../../src/message_feed/message_feed.tsx", () => ({
     MessageFeed: (props: {narrow: unknown}) => (
         <div class="stub-message-feed">{JSON.stringify(props.narrow)}</div>
@@ -68,7 +79,12 @@ describe("AppLayout", () => {
         expect(text(container, ".narrow-title-description")).toBe(
             "All your messages except those in muted channels and topics.",
         );
-        for (const selector of [".stub-left-sidebar", ".stub-message-feed", ".stub-compose-box"]) {
+        for (const selector of [
+            ".stub-left-sidebar",
+            ".stub-message-feed",
+            ".stub-compose-box",
+            ".stub-right-sidebar",
+        ]) {
             expect(narrow_shown(container, selector)).toEqual({kind: "combined_feed"});
         }
         // The compose box sits below the message sheet, not on it.
@@ -126,6 +142,7 @@ describe("AppLayout", () => {
         expect(container.querySelector(".stub-compose-box")).toBeNull();
         expect(container.querySelector(".narrow-title")).toBeNull();
         expect(narrow_shown(container, ".stub-left-sidebar")).toBeNull();
+        expect(narrow_shown(container, ".stub-right-sidebar")).toBeNull();
 
         await go_to("#feed");
         expect(text(container, ".narrow-title-name")).toBe("Combined feed");
@@ -154,9 +171,9 @@ describe("AppLayout", () => {
 
         toggle.click();
         expect(is_open()).toBe(true);
-        container.querySelector<HTMLElement>(".left-sidebar-backdrop")!.click();
+        container.querySelector<HTMLElement>(".sidebar-backdrop-left")!.click();
         expect(is_open()).toBe(false);
-        expect(container.querySelector(".left-sidebar-backdrop")).toBeNull();
+        expect(container.querySelector(".sidebar-backdrop")).toBeNull();
 
         toggle.click();
         expect(is_open()).toBe(true);
@@ -175,6 +192,68 @@ describe("AppLayout", () => {
         document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape"}));
         flush();
         expect(document.activeElement).toBe(toggle);
+    });
+
+    it("opens the user list as an overlay, one sidebar at a time", async () => {
+        const {container} = await render_at("");
+        const left_toggle = container.querySelector<HTMLButtonElement>(
+            ".left-sidebar-toggle-button",
+        )!;
+        const toggle = container.querySelector<HTMLButtonElement>(".right-sidebar-toggle-button")!;
+        const column = container.querySelector<HTMLElement>(".app-right-column")!;
+        expect(toggle.getAttribute("aria-label")).toBe("Users");
+        expect(toggle.getAttribute("aria-controls")).toBe(column.id);
+        const open_overlay = (): string[] => {
+            flush();
+            return [
+                ...container.querySelectorAll(".app-left-column-open, .app-right-column-open"),
+            ].map((element) => element.className);
+        };
+
+        toggle.click();
+        expect(open_overlay()).toEqual(["app-right-column app-right-column-open"]);
+        expect(toggle.getAttribute("aria-expanded")).toBe("true");
+        // Focus moves to the filter.
+        expect(document.activeElement).toBe(column.querySelector("input"));
+
+        left_toggle.click();
+        expect(open_overlay()).toEqual(["app-left-column app-left-column-open"]);
+        toggle.click();
+        expect(open_overlay()).toEqual(["app-right-column app-right-column-open"]);
+
+        container.querySelector<HTMLElement>(".sidebar-backdrop-right")!.click();
+        expect(open_overlay()).toEqual([]);
+        expect(document.activeElement).toBe(toggle);
+
+        toggle.click();
+        document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape"}));
+        expect(open_overlay()).toEqual([]);
+
+        toggle.click();
+        await go_to("#narrow/channel/9-Denmark");
+        expect(open_overlay()).toEqual([]);
+    });
+
+    it("hides the user list when the organization turns off presence", async () => {
+        const {container, update} = await render_at("");
+        const layout = container.querySelector(".app-layout")!;
+        expect(layout.classList.contains("app-layout-without-user-list")).toBe(false);
+        update((draft) => {
+            draft.realm.realm_presence_disabled = true;
+        });
+        expect(layout.classList.contains("app-layout-without-user-list")).toBe(true);
+        expect(container.querySelector(".app-right-column")).toBeNull();
+        expect(container.querySelector(".right-sidebar-toggle-button")).toBeNull();
+    });
+
+    it("follows the user's fluid layout width setting", async () => {
+        const {container, update} = await render_at("");
+        const layout = container.querySelector(".app-layout")!;
+        expect(layout.classList.contains("app-layout-fluid")).toBe(false);
+        update((draft) => {
+            draft.user_settings.fluid_layout_width = true;
+        });
+        expect(layout.classList.contains("app-layout-fluid")).toBe(true);
     });
 
     it("ignores other keys while the sidebar is open", async () => {

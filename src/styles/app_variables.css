@@ -26,6 +26,7 @@
     /* Layout. */
     --header-height: 52px;
     --left-sidebar-width: 268px;
+    --right-sidebar-width: 250px;
     /* The gutter around the message sheet and the compose box. */
     --main-column-padding: 12px 14px;
     --main-column-gap: 10px;
@@ -129,6 +130,8 @@
     );
     --box-shadow-sidebar-overlay: 10px 0 30px
         light-dark(hsl(231deg 47% 29% / 15%), hsl(0deg 0% 0% / 45%));
+    --box-shadow-right-sidebar-overlay: -10px 0 30px
+        light-dark(hsl(231deg 47% 29% / 15%), hsl(0deg 0% 0% / 45%));
     --color-background-hover-glass: light-dark(
         hsl(0deg 0% 100% / 50%),
         hsl(222deg 40% 94% / 6%)
@@ -230,6 +233,19 @@
     --channel-icon-ink-mix: 15%;
     --opacity-left-sidebar-muted: 0.55;
     --opacity-left-sidebar-muted-hover: 0.75;
+
+    /* User list. Presence circles keep Zulip's colors. */
+    --avatar-size-user-list: 26px;
+    --color-user-circle-active: light-dark(
+        hsl(137deg 42% 45%),
+        hsl(137deg 67% 58%)
+    );
+    --color-user-circle-idle: light-dark(
+        hsl(32deg 88% 68%),
+        hsl(33deg 89% 36%)
+    );
+    --color-user-circle-deactivated: hsl(0deg 0% 50%);
+    --opacity-user-list-offline: 0.55;
 
     /* Message feed. */
     --color-background-message-hover: light-dark(
