@@ -23,6 +23,7 @@ import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {InboxView} from "../inbox/inbox_ui.tsx";
 import {LeftSidebar} from "../left_sidebar/left_sidebar.tsx";
+import {MessageEditHistory} from "../message_edit_history/message_edit_history.tsx";
 import {MessageFeed} from "../message_feed/message_feed.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {browser_notification_api} from "../notifications/desktop_notifications.ts";
@@ -381,6 +382,7 @@ export function AppLayout(): JSX.Element {
             </div>
             <ChannelsOverlay />
             <DraftSavedNotice />
+            <MessageEditHistory />
             <PopoverLayer />
             <Show when={settings.route()}>
                 {(settings_route) => (

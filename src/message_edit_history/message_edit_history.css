@@ -1,0 +1,297 @@
+/* The message edit history overlay: a frosted glass dialog over a
+   softly blurred scrim, as Frosted's .dlg and .scrim and the
+   keyboard shortcuts overlay. Each version is a small sheet with a
+   header in its channel's tint, as the feed's recipient headers. */
+
+:root {
+    /* Zulip's edit history diff colors, softened to Frosted's
+       palette. */
+    --color-text-edit-history-inserted: light-dark(
+        hsl(142deg 72% 26%),
+        hsl(142deg 70% 72%)
+    );
+    --color-background-edit-history-inserted: light-dark(
+        hsl(142deg 76% 36% / 12%),
+        hsl(142deg 70% 50% / 16%)
+    );
+    --color-text-edit-history-deleted: light-dark(
+        hsl(350deg 69% 45%),
+        hsl(350deg 90% 74%)
+    );
+    --color-background-edit-history-deleted: light-dark(
+        hsl(350deg 69% 51% / 10%),
+        hsl(350deg 90% 68% / 16%)
+    );
+    --color-background-edit-history-version: light-dark(
+        hsl(0deg 0% 100% / 70%),
+        hsl(230deg 30% 18% / 60%)
+    );
+}
+
+.edit-history {
+    box-sizing: border-box;
+    width: min(640px, calc(100vw - 32px));
+    max-width: none;
+    max-height: min(680px, calc(100dvh - 80px));
+    padding: 0;
+    color: var(--color-text-default);
+    background-color: var(--color-background-popover-menu);
+    backdrop-filter: blur(18px) saturate(1.6);
+    border: 1px solid var(--color-border-popover-menu);
+    border-radius: 16px;
+    box-shadow: var(--box-shadow-popover-menu);
+    overflow: hidden;
+
+    &[open] {
+        display: flex;
+        flex-direction: column;
+        animation: edit-history-enter 300ms var(--easing-frosted);
+    }
+
+    &::backdrop {
+        background-color: var(--color-background-dialog-scrim);
+        backdrop-filter: blur(3px);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        &[open] {
+            animation: none;
+        }
+    }
+}
+
+@keyframes edit-history-enter {
+    from {
+        opacity: 0;
+        transform: translateY(4%) scale(0.96);
+    }
+}
+
+.edit-history-box {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.edit-history-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 18px 12px 10px 20px;
+}
+
+.edit-history-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+.edit-history-close {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    border-radius: var(--border-radius-button);
+    cursor: pointer;
+    transition: background-color 150ms;
+
+    &:hover {
+        color: var(--color-text-default);
+        background-color: var(--color-background-hover-popover-menu);
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: var(--focus-ring-outline-offset);
+    }
+}
+
+.edit-history-close-icon {
+    width: 18px;
+    height: 18px;
+}
+
+.edit-history-status {
+    margin: 0;
+    padding: 8px 20px 20px;
+    font-size: calc(var(--base-font-size-px) - 1px);
+    color: var(--color-text-muted);
+}
+
+.edit-history-error {
+    color: var(--color-danger);
+}
+
+.edit-history-versions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 2px 20px 20px;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.edit-history-version {
+    overflow: hidden;
+    background-color: var(--color-background-edit-history-version);
+    border: 1px solid var(--color-line);
+    border-radius: var(--border-radius-message);
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: var(--focus-ring-outline-offset);
+    }
+}
+
+.edit-history-version-header {
+    --color-recipient-tint: var(--color-recipient-dm);
+
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 12px;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    line-height: 1.3;
+    color: var(--color-text-recipient-header);
+    background-color: color-mix(
+        in srgb,
+        var(--color-recipient-tint) 15%,
+        var(--color-background-recipient-header-base)
+    );
+    border-bottom: 1px solid
+        color-mix(in srgb, var(--color-recipient-tint) 22%, transparent);
+}
+
+.edit-history-version-header-channel {
+    --color-recipient-tint: var(
+        --color-recipient-channel,
+        var(--color-recipient-channel-fallback)
+    );
+}
+
+.edit-history-version-notice {
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 650;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.edit-history-version-time {
+    flex: none;
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.edit-history-version-body {
+    padding: 8px 12px 10px;
+    font-size: var(--base-font-size-px);
+    line-height: var(--base-line-height-unitless);
+    color: var(--color-text-message-default);
+    overflow-wrap: anywhere;
+
+    /* The server's diff marks, which the channel and topic changes
+       share. The server names them in snake case. */
+    /* stylelint-disable selector-class-pattern */
+    .highlight_text_inserted {
+        color: var(--color-text-edit-history-inserted);
+        text-decoration: none;
+        background-color: var(--color-background-edit-history-inserted);
+        border-radius: 3px;
+    }
+
+    .highlight_text_deleted {
+        color: var(--color-text-edit-history-deleted);
+        text-decoration: line-through;
+        background-color: var(--color-background-edit-history-deleted);
+        border-radius: 3px;
+        word-break: break-all;
+    }
+    /* stylelint-enable selector-class-pattern */
+}
+
+.edit-history-change {
+    margin: 0 0 4px;
+
+    &:last-child {
+        margin-bottom: 0;
+    }
+}
+
+.edit-history-change-label {
+    color: var(--color-text-muted);
+}
+
+.edit-history-empty-topic {
+    font-style: italic;
+}
+
+/* The notice on an edited or moved message, as Frosted's .edited. */
+.message-edited-notice-button {
+    margin: 0;
+    padding: 0;
+    font: inherit;
+    font-size: calc(var(--base-font-size-px) - 4px);
+    color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: color 150ms;
+
+    &:hover {
+        color: var(--color-text-default);
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: var(--focus-ring-outline-offset);
+    }
+}
+
+/* Frosted's #tip. */
+.message-edited-tooltip {
+    position: fixed;
+    z-index: 400;
+    top: 0;
+    left: 0;
+    max-width: 260px;
+    padding: 5px 8px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.35;
+    color: hsl(0deg 0% 100%);
+    background-color: light-dark(
+        hsl(222deg 47% 11% / 90%),
+        hsl(228deg 30% 26% / 95%)
+    );
+    border-radius: 7px;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(3px);
+    transition:
+        opacity 120ms,
+        transform 150ms var(--easing-frosted);
+
+    &.message-edited-tooltip-shown {
+        opacity: 1;
+        transform: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+    }
+}
+
+.message-edited-tooltip-line {
+    white-space: nowrap;
+}
