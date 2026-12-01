@@ -512,22 +512,26 @@ describe("build_initial_state", () => {
             settings({
                 web_mark_read_on_scroll_policy: 2,
                 web_stream_unreads_count_display_policy: 3,
+                web_channel_default_view: 4,
                 desktop_icon_count_display: 3,
             }),
         ).toMatchObject({
             web_mark_read_on_scroll_policy: "conversation_only",
             web_stream_unreads_count_display_policy: "no_channels",
+            web_channel_default_view: "top_unread_topic",
             desktop_icon_count_display: "dm_mention",
         });
         expect(
             settings({
                 web_mark_read_on_scroll_policy: 9,
                 web_stream_unreads_count_display_policy: 9,
+                web_channel_default_view: 9,
                 desktop_icon_count_display: 9,
             }),
         ).toMatchObject({
             web_mark_read_on_scroll_policy: "always",
             web_stream_unreads_count_display_policy: "unmuted_channels",
+            web_channel_default_view: "top_topic",
             desktop_icon_count_display: "all_messages",
         });
     });

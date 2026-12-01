@@ -5,6 +5,7 @@ import type {
     DesktopIconCountDisplay,
     MarkReadOnScrollPolicy,
     StreamUnreadsCountDisplayPolicy,
+    WebChannelDefaultView,
 } from "./types.ts";
 
 const mark_read_on_scroll_policies = new Map<number, MarkReadOnScrollPolicy>([
@@ -43,4 +44,35 @@ export function convert_desktop_icon_count_display(
     value: number,
 ): DesktopIconCountDisplay | undefined {
     return desktop_icon_count_displays.get(value);
+}
+
+// The codes that PATCH /settings takes.
+export function stream_unreads_count_display_policy_code(
+    policy: StreamUnreadsCountDisplayPolicy,
+): number {
+    return code_of(stream_unreads_count_display_policies, policy);
+}
+
+// As convert_web_channel_default_view, the other way.
+export function channel_default_view_code(view: WebChannelDefaultView): number {
+    switch (view) {
+        case "channel_feed":
+            return 2;
+        case "list_of_topics":
+            return 3;
+        case "top_unread_topic":
+            return 4;
+        default:
+            // "top_topic"
+            return 1;
+    }
+}
+
+function code_of<T>(values: Map<number, T>, value: T): number {
+    for (const [code, each] of values) {
+        if (each === value) {
+            return code;
+        }
+    }
+    throw new Error("Unknown setting value");
 }

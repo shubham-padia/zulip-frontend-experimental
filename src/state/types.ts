@@ -734,7 +734,12 @@ export type WebHomeView = "inbox" | "recent_topics" | "all_messages";
 export type ViewSettingsChange = Partial<
     Pick<
         UserSettings,
-        "starred_message_counts" | "web_left_sidebar_unreads_count_summary" | "web_home_view"
+        | "starred_message_counts"
+        | "web_left_sidebar_unreads_count_summary"
+        | "web_home_view"
+        | "web_left_sidebar_show_channel_folders"
+        | "web_stream_unreads_count_display_policy"
+        | "web_channel_default_view"
     >
 >;
 
