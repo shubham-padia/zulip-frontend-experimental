@@ -6,6 +6,31 @@ import type {AppState, GroupSettingValue, UserGroup} from "./types.ts";
 
 type GroupsState = Pick<AppState, "user_groups">;
 
+// The groups the web app's get_all_realm_user_groups lists, by id:
+// the active ones, without the group of everyone on the internet, and
+// without full members when everyone is a full member.
+export function get_all_realm_user_groups(
+    state: GroupsState & {realm: Pick<AppState["realm"], "realm_waiting_period_threshold">},
+): UserGroup[] {
+    return Object.values(state.user_groups)
+        .filter(
+            (group) =>
+                !group.deactivated &&
+                group.name !== "role:internet" &&
+                !(
+                    group.name === "role:fullmembers" &&
+                    state.realm.realm_waiting_period_threshold === 0
+                ),
+        )
+        .toSorted((a, b) => a.id - b.id);
+}
+
+// Group names, as the web app's, ignore case.
+export function get_user_group_from_name(name: string, state: GroupsState): UserGroup | undefined {
+    const key = name.toLowerCase();
+    return Object.values(state.user_groups).find((group) => group.name.toLowerCase() === key);
+}
+
 // The ids of a group and of every group under it.
 function get_recursive_subgroup_ids(group_id: number, state: GroupsState): Set<number> {
     const seen = new Set<number>();
@@ -87,4 +112,19 @@ export function is_setting_group_empty(
     state: GroupsState,
 ): boolean {
     return get_user_ids_in_setting_group(setting_value, state).size === 0;
+}
+
+// As the web app's is_user_group_mention_disallowed: the server
+// rejects a message that mentions, not silently, an active group the
+// user may not mention.
+export function is_user_group_mention_disallowed(
+    name: string,
+    state: GroupsState & Pick<AppState, "current_user_id">,
+): boolean {
+    const group = get_user_group_from_name(name, state);
+    return (
+        group !== undefined &&
+        !group.deactivated &&
+        !is_user_in_setting_group(group.can_mention_group, state.current_user_id, state)
+    );
 }

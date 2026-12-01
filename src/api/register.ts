@@ -337,6 +337,7 @@ export const register_response_schema = z.object({
     realm_mandatory_topics: z.optional(z.boolean()),
     realm_empty_topic_display_name: z.string(),
     realm_enable_guest_user_indicator: z.boolean(),
+    realm_waiting_period_threshold: z.number(),
     realm_presence_disabled: z.boolean(),
     server_presence_ping_interval_seconds: z.number(),
     server_presence_offline_threshold_seconds: z.number(),

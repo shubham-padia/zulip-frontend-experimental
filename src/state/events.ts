@@ -725,7 +725,13 @@ function apply_realm_setting(draft: AppState, property: string, value: unknown):
     const enabled = z.boolean().safeParse(value);
     const limit_seconds = z.nullable(z.number()).safeParse(value);
     const history_policy = z.enum(["all", "moves", "none"]).safeParse(value);
+    const days = z.number().safeParse(value);
     switch (property) {
+        case "waiting_period_threshold":
+            if (days.success) {
+                draft.realm.realm_waiting_period_threshold = days.data;
+            }
+            break;
         case "message_edit_history_visibility_policy":
             if (history_policy.success) {
                 draft.realm.realm_message_edit_history_visibility_policy = history_policy.data;

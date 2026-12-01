@@ -1,9 +1,11 @@
 import {describe, expect, it} from "vitest";
 
 import {
+    get_all_realm_user_groups,
     get_recursive_group_members,
     get_user_ids_in_setting_group,
     is_setting_group_empty,
+    is_user_group_mention_disallowed,
     is_user_in_group,
     is_user_in_setting_group,
 } from "../../src/state/user_groups.ts";
@@ -61,5 +63,49 @@ describe("user groups", () => {
             false,
         );
         expect(is_setting_group_empty(4, state)).toBe(false);
+    });
+
+    it("lists the groups the web app lists", () => {
+        const groups = {
+            1: make_user_group({id: 1, name: "role:internet", is_system_group: true}),
+            2: make_user_group({id: 2, name: "role:fullmembers", is_system_group: true}),
+            3: make_user_group({id: 3, name: "role:members", is_system_group: true}),
+            4: make_user_group({id: 4, name: "support", deactivated: true}),
+            5: make_user_group({id: 5, name: "design"}),
+        };
+        const ids = (waiting_period: number): number[] =>
+            get_all_realm_user_groups(
+                make_app_state({
+                    user_groups: groups,
+                    realm: {
+                        ...make_app_state().realm,
+                        realm_waiting_period_threshold: waiting_period,
+                    },
+                }),
+            ).map((group) => group.id);
+        expect(ids(0)).toEqual([3, 5]);
+        expect(ids(3)).toEqual([2, 3, 5]);
+    });
+
+    it("finds group mentions the server would reject", () => {
+        const mention_state = make_app_state({
+            current_user_id: 8,
+            user_groups: {
+                1: make_user_group({id: 1, name: "Support", can_mention_group: 2}),
+                2: make_user_group({id: 2, name: "mentioners", members: [8]}),
+                3: make_user_group({id: 3, name: "leadership", can_mention_group: 4}),
+                4: make_user_group({id: 4, name: "role:nobody", is_system_group: true}),
+                5: make_user_group({
+                    id: 5,
+                    name: "old",
+                    can_mention_group: 4,
+                    deactivated: true,
+                }),
+            },
+        });
+        expect(is_user_group_mention_disallowed("support", mention_state)).toBe(false);
+        expect(is_user_group_mention_disallowed("Leadership", mention_state)).toBe(true);
+        expect(is_user_group_mention_disallowed("old", mention_state)).toBe(false);
+        expect(is_user_group_mention_disallowed("nonexistent", mention_state)).toBe(false);
     });
 });
