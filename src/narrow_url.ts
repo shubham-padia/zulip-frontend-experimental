@@ -5,6 +5,12 @@
 
 export type Narrow =
     | {kind: "combined_feed"}
+    // is:mentioned, is:starred, and has:reaction sender:me, the
+    // views the web app calls Mentions, Starred messages and
+    // Reactions.
+    | {kind: "mentions"}
+    | {kind: "starred"}
+    | {kind: "my_reactions"}
     | {kind: "channel"; channel_id: number}
     | {kind: "topic"; channel_id: number; topic: string}
     // The other participants, sorted; just the current user for a
@@ -80,6 +86,12 @@ export function narrow_to_hash(narrow: Narrow, context: NarrowUrlContext): strin
     switch (narrow.kind) {
         case "combined_feed":
             return "#feed";
+        case "mentions":
+            return "#narrow/is/mentioned";
+        case "starred":
+            return "#narrow/is/starred";
+        case "my_reactions":
+            return "#narrow/has/reaction/sender/me";
         case "channel":
             return `#narrow/channel/${encode_channel(narrow.channel_id, context)}`;
         case "topic":
@@ -137,6 +149,9 @@ export function parse_narrow_hash(hash: string, context: NarrowUrlContext): Narr
     let channel_id: number | undefined;
     let topic: string | undefined;
     let user_ids: number[] | undefined;
+    let is_operand: string | undefined;
+    let has_operand: string | undefined;
+    let sender_ids: number[] | undefined;
     try {
         for (let i = 1; i < parts.length; i += 2) {
             const operator = decode_hash_component(parts[i]!);
@@ -177,6 +192,27 @@ export function parse_narrow_hash(hash: string, context: NarrowUrlContext): Narr
                         return undefined;
                     }
                     break;
+                case "is":
+                    if (is_operand !== undefined) {
+                        return undefined;
+                    }
+                    is_operand = decode_hash_component(operand);
+                    break;
+                case "has":
+                    if (has_operand !== undefined) {
+                        return undefined;
+                    }
+                    has_operand = decode_hash_component(operand);
+                    break;
+                case "sender":
+                    if (sender_ids !== undefined) {
+                        return undefined;
+                    }
+                    sender_ids = decode_user_ids(operand, context);
+                    if (sender_ids === undefined) {
+                        return undefined;
+                    }
+                    break;
                 // Links to a message in a conversation open the whole
                 // conversation for now.
                 case "near":
@@ -193,6 +229,32 @@ export function parse_narrow_hash(hash: string, context: NarrowUrlContext): Narr
         throw error;
     }
 
+    const operands = {channel_id, topic, user_ids, is_operand, has_operand, sender_ids};
+    // Whether the narrow has no operators but these.
+    const has_only = (...names: (keyof typeof operands)[]): boolean =>
+        Object.entries(operands).every(
+            ([name, operand]) => operand === undefined || names.some((allowed) => allowed === name),
+        );
+    if (is_operand !== undefined) {
+        if (!has_only("is_operand")) {
+            return undefined;
+        }
+        switch (is_operand) {
+            case "mentioned":
+                return {kind: "mentions"};
+            case "starred":
+                return {kind: "starred"};
+        }
+        return undefined;
+    }
+    if (has_operand !== undefined || sender_ids !== undefined) {
+        return has_only("has_operand", "sender_ids") &&
+            has_operand === "reaction" &&
+            sender_ids?.length === 1 &&
+            sender_ids[0] === context.current_user_id
+            ? {kind: "my_reactions"}
+            : undefined;
+    }
     if (user_ids !== undefined) {
         return channel_id === undefined && topic === undefined ? {kind: "dm", user_ids} : undefined;
     }

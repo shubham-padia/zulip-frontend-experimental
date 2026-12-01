@@ -69,9 +69,9 @@ function ChannelHeader(
             class="recipient-header recipient-header-channel"
             style={{"--color-recipient-channel": channel()?.color}}
         >
-            {/* The header's tint names the channel, so only the combined
-                feed, which mixes channels, also names it in words. */}
-            <Show when={props.narrow.kind === "combined_feed"}>
+            {/* The header's tint names the channel, so only views that
+                mix channels also name it in words. */}
+            <Show when={props.narrow.kind !== "channel" && props.narrow.kind !== "topic"}>
                 <a class="recipient-header-channel-name" href={channel_url()}>
                     <Show
                         when={channel()}

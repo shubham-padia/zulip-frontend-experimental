@@ -52,6 +52,11 @@ describe("narrow_to_hash", () => {
             "#narrow/dm/8,12-group",
         );
         expect(narrow_to_hash({kind: "dm", user_ids: [99]}, context)).toBe("#narrow/dm/99");
+        expect(narrow_to_hash({kind: "mentions"}, context)).toBe("#narrow/is/mentioned");
+        expect(narrow_to_hash({kind: "starred"}, context)).toBe("#narrow/is/starred");
+        expect(narrow_to_hash({kind: "my_reactions"}, context)).toBe(
+            "#narrow/has/reaction/sender/me",
+        );
     });
 
     it("drops a channel name that encoding would make too long", () => {
@@ -132,11 +137,33 @@ describe("parse_narrow_hash", () => {
         expect(parse_narrow_hash("#narrow/dm/99999999999999999999", context)).toBeUndefined();
     });
 
+    it("parses the mentions, starred and reactions views", () => {
+        expect(parse_narrow_hash("#narrow/is/mentioned", context)).toEqual({kind: "mentions"});
+        expect(parse_narrow_hash("#narrow/is/starred", context)).toEqual({kind: "starred"});
+        for (const hash of [
+            "#narrow/has/reaction/sender/me",
+            "#narrow/sender/11-Iago/has/reaction",
+        ]) {
+            expect(parse_narrow_hash(hash, context)).toEqual({kind: "my_reactions"});
+        }
+    });
+
     it("rejects narrows this client does not support yet", () => {
         for (const hash of [
             "#inbox",
             "#settings/profile",
-            "#narrow/is/starred",
+            "#narrow/is/dm",
+            "#narrow/is/starred/is/mentioned",
+            "#narrow/is/starred/topic/starred",
+            "#narrow/has/reaction",
+            "#narrow/has/reaction/has/link",
+            "#narrow/has/link/sender/me",
+            "#narrow/sender/me",
+            "#narrow/has/reaction/sender/8",
+            "#narrow/has/reaction/sender/8,12",
+            "#narrow/has/reaction/sender/me/sender/me",
+            "#narrow/has/reaction/sender/abc",
+            "#narrow/has/reaction/sender/me/channel/9",
             "#narrow/channel/9/channel/10",
             "#narrow/topic/x/topic/y",
             "#narrow/dm/8/dm/12",

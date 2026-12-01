@@ -6,10 +6,13 @@ import {Match, Show, Switch, createMemo} from "solid-js";
 import {$t, intl} from "../i18n.ts";
 import {
     AllMessagesIcon,
+    AtSignIcon,
     ChannelIcon,
     ChevronRightIcon,
     DirectMessageIcon,
     HashtagIcon,
+    SmileIcon,
+    StarIcon,
 } from "../icons.tsx";
 import {combined_feed_unread_count, get_unread_counts} from "../left_sidebar/unread_counts.ts";
 import type {Narrow} from "../narrow_url.ts";
@@ -47,6 +50,12 @@ function narrow_tab_title(narrow: Narrow, state: AppState): string {
     switch (narrow.kind) {
         case "combined_feed":
             return $t({defaultMessage: "Combined feed"});
+        case "mentions":
+            return $t({defaultMessage: "Mentions"});
+        case "starred":
+            return $t({defaultMessage: "Starred messages"});
+        case "my_reactions":
+            return $t({defaultMessage: "Reactions"});
         case "channel":
         case "topic": {
             const channel = state.channels[narrow.channel_id];
@@ -174,6 +183,36 @@ export function NarrowTitle(props: {narrow: Narrow}): JSX.Element {
                             defaultMessage:
                                 "All your messages except those in muted channels and topics.",
                         })}
+                    </p>
+                </Match>
+                <Match when={props.narrow.kind === "mentions"}>
+                    <span class="narrow-title-icon">
+                        <AtSignIcon class="app-icon" />
+                    </span>
+                    <h1 class="narrow-title-name">{$t({defaultMessage: "Mentions"})}</h1>
+                    <p class="narrow-title-description">
+                        {$t({defaultMessage: "Messages where you are mentioned."})}
+                    </p>
+                </Match>
+                <Match when={props.narrow.kind === "starred"}>
+                    <span class="narrow-title-icon">
+                        <StarIcon class="app-icon" />
+                    </span>
+                    <h1 class="narrow-title-name">{$t({defaultMessage: "Starred messages"})}</h1>
+                    <p class="narrow-title-description">
+                        {$t({
+                            defaultMessage:
+                                "Important messages, tasks, and other useful references.",
+                        })}
+                    </p>
+                </Match>
+                <Match when={props.narrow.kind === "my_reactions"}>
+                    <span class="narrow-title-icon">
+                        <SmileIcon class="app-icon" />
+                    </span>
+                    <h1 class="narrow-title-name">{$t({defaultMessage: "Reactions"})}</h1>
+                    <p class="narrow-title-description">
+                        {$t({defaultMessage: "Emoji reactions to your messages."})}
                     </p>
                 </Match>
                 <Match when={props.narrow.kind === "channel" && props.narrow}>

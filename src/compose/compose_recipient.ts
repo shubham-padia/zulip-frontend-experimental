@@ -25,13 +25,13 @@ export function narrow_compose_defaults(
     narrow: Narrow | undefined,
     state: Pick<AppState, "channels" | "users">,
 ): ComposeDefaults {
-    if (narrow === undefined || narrow.kind === "combined_feed") {
-        return {};
-    }
-    if (narrow.kind === "dm") {
+    if (narrow?.kind === "dm") {
         return narrow.user_ids.every((user_id) => state.users[user_id] !== undefined)
             ? {user_ids: [...narrow.user_ids]}
             : {};
+    }
+    if (narrow?.kind !== "channel" && narrow?.kind !== "topic") {
+        return {};
     }
     const defaults: ComposeDefaults = {};
     if (state.channels[narrow.channel_id] !== undefined) {

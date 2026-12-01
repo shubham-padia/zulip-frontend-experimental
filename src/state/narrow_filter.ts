@@ -7,17 +7,28 @@ import type {Narrow} from "../narrow_url.ts";
 import {sorted_other_user_ids} from "../narrow_url.ts";
 import {same_ids} from "../util.ts";
 
-import type {AppState} from "./types.ts";
+import type {AppState, Message} from "./types.ts";
 import {is_topic_visible_in_home} from "./user_topics.ts";
 
-// Where a message is: enough to tell which narrows it belongs to.
+// Where a message is: enough to tell which conversation narrows it
+// belongs to. The narrows of its flags, reactions and sender need the
+// message itself.
 export type MessagePlace =
     {type: "stream"; stream_id: number; topic: string} | {type: "private"; recipient_ids: number[]};
 
-export function narrow_terms(narrow: Narrow): NarrowTerm[] {
+export function narrow_terms(narrow: Narrow, current_user_id: number): NarrowTerm[] {
     switch (narrow.kind) {
         case "combined_feed":
             return [{operator: "in", operand: "home"}];
+        case "mentions":
+            return [{operator: "is", operand: "mentioned"}];
+        case "starred":
+            return [{operator: "is", operand: "starred"}];
+        case "my_reactions":
+            return [
+                {operator: "has", operand: "reaction"},
+                {operator: "sender", operand: current_user_id},
+            ];
         case "channel":
             return [{operator: "channel", operand: narrow.channel_id}];
         case "topic":
@@ -32,8 +43,12 @@ export function narrow_terms(narrow: Narrow): NarrowTerm[] {
 // The inverse of narrow_key(). Topic keys are lower case, which is
 // enough for matching, as topic matching ignores case.
 export function narrow_from_key(key: string): Narrow | undefined {
-    if (key === "combined_feed") {
-        return {kind: "combined_feed"};
+    switch (key) {
+        case "combined_feed":
+        case "mentions":
+        case "starred":
+        case "my_reactions":
+            return {kind: key};
     }
     const channel_match = /^channel:(\d+)$/.exec(key);
     if (channel_match) {
@@ -51,11 +66,23 @@ export function narrow_from_key(key: string): Narrow | undefined {
 }
 
 export function message_matches_narrow(
-    message: MessagePlace,
+    message: MessagePlace | Message,
     narrow: Narrow,
     state: Pick<AppState, "channels" | "current_user_id" | "user_topics">,
 ): boolean {
     switch (narrow.kind) {
+        // As filter.ts, where a message's "mentioned" flag includes
+        // wildcard mentions.
+        case "mentions":
+            return "is_mentioned" in message && message.is_mentioned;
+        case "starred":
+            return "is_starred" in message && message.is_starred;
+        case "my_reactions":
+            return (
+                "reactions" in message &&
+                message.reactions.length > 0 &&
+                message.sender_id === state.current_user_id
+            );
         case "combined_feed":
             // The combined feed is "in:home", as the web app's
             // filter.ts message_in_home.

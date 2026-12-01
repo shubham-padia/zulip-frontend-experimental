@@ -14,6 +14,16 @@ export function empty_narrow_banner(narrow: Narrow, state: AppState): EmptyNarro
     switch (narrow.kind) {
         case "combined_feed":
             return {title: $t({defaultMessage: "There are no messages in your combined feed."})};
+        case "mentions":
+            return {
+                title: $t({
+                    defaultMessage: "This view will show messages where you are mentioned.",
+                }),
+            };
+        case "starred":
+            return {title: $t({defaultMessage: "You have no starred messages."})};
+        case "my_reactions":
+            return {title: $t({defaultMessage: "None of your messages have emoji reactions yet."})};
         case "channel":
         case "topic":
             if (state.channels[narrow.channel_id] === undefined) {

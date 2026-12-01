@@ -45,6 +45,17 @@ it("names the channel and topic in the combined feed", () => {
     expect(header.querySelector(".recipient-header-date")!.textContent).toBe("Today");
 });
 
+it("names the channel in the other views that mix channels", () => {
+    for (const narrow of [
+        {kind: "mentions"},
+        {kind: "starred"},
+        {kind: "my_reactions"},
+    ] satisfies Narrow[]) {
+        const header = render_header(make_channel_message({id: 1}), narrow);
+        expect(header.querySelector(".recipient-header-channel-name")?.textContent).toBe("Denmark");
+    }
+});
+
 it("shows only the topic in a channel or topic view", () => {
     for (const narrow of [
         {kind: "channel", channel_id: 9},

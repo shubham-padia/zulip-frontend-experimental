@@ -31,6 +31,20 @@ describe("NarrowTitle", () => {
         );
     });
 
+    it.each<[Narrow, string, string]>([
+        [{kind: "mentions"}, "Mentions", "Messages where you are mentioned."],
+        [
+            {kind: "starred"},
+            "Starred messages",
+            "Important messages, tasks, and other useful references.",
+        ],
+        [{kind: "my_reactions"}, "Reactions", "Emoji reactions to your messages."],
+    ])("names the %o view, with its description", (narrow, name, description) => {
+        const {container} = render_title(narrow);
+        expect(text(container, ".narrow-title-name")).toBe(name);
+        expect(text(container, ".narrow-title-description")).toBe(description);
+    });
+
     it("shows a channel's rendered description on one line", () => {
         const {container, update} = render_title({kind: "channel", channel_id: 9});
         update((draft) => {
@@ -151,6 +165,9 @@ describe("narrow_document_title", () => {
 
     it.each<[Narrow | undefined, string]>([
         [{kind: "combined_feed"}, "Combined feed - Zulip Dev - Zulip"],
+        [{kind: "mentions"}, "Mentions - Zulip Dev - Zulip"],
+        [{kind: "starred"}, "Starred messages - Zulip Dev - Zulip"],
+        [{kind: "my_reactions"}, "Reactions - Zulip Dev - Zulip"],
         [{kind: "channel", channel_id: 10}, "#Verona - Zulip Dev - Zulip"],
         [{kind: "topic", channel_id: 10, topic: "castle"}, "#Verona > castle - Zulip Dev - Zulip"],
         [{kind: "topic", channel_id: 10, topic: ""}, "#Verona > general chat - Zulip Dev - Zulip"],
