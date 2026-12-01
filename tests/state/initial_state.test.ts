@@ -143,6 +143,10 @@ describe("build_initial_state", () => {
         });
     });
 
+    it("takes the recent direct message conversations", () => {
+        expect(build().recent_dm_conversations).toEqual({"8": 35, "8,12": 20, "": 5});
+    });
+
     it("takes the user settings the client uses", () => {
         expect(build().user_settings).toEqual({
             enter_sends: false,

@@ -40,6 +40,7 @@ export const fetch_event_types = [
     "realm_emoji",
     "realm_user",
     "realm_user_groups",
+    "recent_private_conversations",
     "subscription",
     "update_message_flags",
     "user_settings",
@@ -258,6 +259,11 @@ export const register_response_schema = z.object({
     // From "realm_user_groups", with the include_deactivated_groups
     // capability.
     realm_user_groups: z.array(user_group_schema),
+    // From "recent_private_conversations": the other participants of
+    // each conversation.
+    recent_private_conversations: z.array(
+        z.object({user_ids: z.array(z.number()), max_message_id: z.number()}),
+    ),
 });
 export type RegisterResponse = z.infer<typeof register_response_schema>;
 

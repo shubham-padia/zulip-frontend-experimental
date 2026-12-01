@@ -29,6 +29,7 @@ describe("register", () => {
             "realm_emoji",
             "realm_user",
             "realm_user_groups",
+            "recent_private_conversations",
             "subscription",
             "update_message_flags",
             "user_settings",

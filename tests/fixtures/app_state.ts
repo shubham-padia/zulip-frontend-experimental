@@ -137,6 +137,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
         muted_user_ids: {},
         realm_emoji: {},
         user_groups: {},
+        recent_dm_conversations: {},
         ...fields,
     };
     const unread_direct_messages = state.unread_direct_messages ?? {};

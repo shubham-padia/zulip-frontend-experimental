@@ -4065,5 +4065,19 @@
             "can_remove_members_group": 9,
             "deactivated": false
         }
+    ],
+    "recent_private_conversations": [
+        {
+            "user_ids": [],
+            "max_message_id": 95
+        },
+        {
+            "user_ids": [7, 12, 16],
+            "max_message_id": 68
+        },
+        {
+            "user_ids": [9],
+            "max_message_id": 1
+        }
     ]
 }

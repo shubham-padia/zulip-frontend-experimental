@@ -8,6 +8,7 @@ import {channel_topics_policy_schema, group_setting_value_schema} from "../api/r
 import type {MessageDetails, ServerEvent, UpdateMessageEvent} from "../api/server_events.ts";
 
 import {apply_peer_change} from "./channel_subscribers.ts";
+import {note_dm_conversation} from "./dm_conversations.ts";
 import {convert_subscription, convert_user} from "./initial_state.ts";
 import {
     add_to_narrows,
@@ -72,6 +73,8 @@ function apply_message(draft: AppState, event: EventOf<"message">): void {
     add_to_narrows(draft, message);
     if (message.type === "stream") {
         note_topic_message(draft, message.stream_id, message.topic, message.id);
+    } else {
+        note_dm_conversation(draft, message.recipient_ids, message.id);
     }
     if (!message.is_read) {
         add_unread(draft, message.id, unread_place_of(message, draft.current_user_id));

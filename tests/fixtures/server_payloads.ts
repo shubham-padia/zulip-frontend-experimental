@@ -174,6 +174,11 @@ export function register_payload(fields: Record<string, unknown> = {}): Record<s
                 deactivated: false,
             },
         ],
+        recent_private_conversations: [
+            {user_ids: [8], max_message_id: 35},
+            {user_ids: [12, 8], max_message_id: 20},
+            {user_ids: [], max_message_id: 5},
+        ],
         user_id: 11,
         email: "iago@zulip.com",
         full_name: "Iago",

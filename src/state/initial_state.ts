@@ -2,6 +2,7 @@
 
 import type {RegisterResponse, ServerSubscription, ServerUser} from "../api/register.ts";
 
+import {dm_conversation_key} from "./dm_conversations.ts";
 import {set_presences} from "./presence.ts";
 import type {AppState, Channel, TopicSummary, User} from "./types.ts";
 import {count_unread_topics, direct_message_key} from "./unread.ts";
@@ -163,6 +164,12 @@ export function build_initial_state(response: RegisterResponse): AppState {
         user_status_emoji: {},
         muted_user_ids: Object.fromEntries(response.muted_users.map(({id}) => [id, true])),
         realm_emoji: response.realm_emoji,
+        recent_dm_conversations: Object.fromEntries(
+            response.recent_private_conversations.map(({user_ids, max_message_id}) => [
+                dm_conversation_key(user_ids, response.user_id),
+                max_message_id,
+            ]),
+        ),
         user_groups: Object.fromEntries(
             response.realm_user_groups.map((group) => [group.id, group]),
         ),

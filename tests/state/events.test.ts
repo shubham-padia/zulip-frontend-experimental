@@ -129,6 +129,31 @@ describe("message events", () => {
         expect(state.topics[99]).toBeUndefined();
     });
 
+    it("records the newest message of each direct message conversation", () => {
+        const state = make_app_state({recent_dm_conversations: {"8": 50}});
+        apply(state, message_event(server_private_message({id: 41})));
+        expect(state.recent_dm_conversations).toEqual({"8": 50});
+        apply(state, message_event(server_private_message({id: 51})));
+        expect(state.recent_dm_conversations).toEqual({"8": 51});
+        apply(
+            state,
+            message_event(
+                server_private_message({
+                    id: 52,
+                    display_recipient: [
+                        {
+                            id: 11,
+                            email: "iago@zulip.com",
+                            full_name: "Iago",
+                            is_mirror_dummy: false,
+                        },
+                    ],
+                }),
+            ),
+        );
+        expect(state.recent_dm_conversations).toEqual({"8": 51, "": 52});
+    });
+
     it("records unread messages with their channel and topic", () => {
         const state = make_app_state();
         apply(
