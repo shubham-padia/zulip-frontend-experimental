@@ -249,6 +249,17 @@ describe("update_message events", () => {
         });
     });
 
+    it("updates the mentions view after an edit", () => {
+        const state = make_app_state({
+            messages: {5: make_channel_message({id: 5})},
+            narrows: {mentions: loaded([], true, true)},
+        });
+        apply(state, edit);
+        expect(state.narrows["mentions"]?.message_ids).toEqual([5]);
+        apply(state, {...edit, flags: ["read"]});
+        expect(state.narrows["mentions"]?.message_ids).toEqual([]);
+    });
+
     it("updates wildcard mentions and /me from an edit", () => {
         const state = make_app_state({messages: {5: make_channel_message({id: 5})}});
         apply(state, {
@@ -511,6 +522,17 @@ describe("reaction events", () => {
         );
         expect(state.messages[5]?.reactions).toEqual([{...tada, user_id: 11}]);
     });
+
+    it("updates the reactions view", () => {
+        const state = make_app_state({
+            messages: {5: make_channel_message({id: 5, sender_id: 11})},
+            narrows: {my_reactions: loaded([], true, true)},
+        });
+        apply(state, {type: "reaction", op: "add", message_id: 5, user_id: 8, ...tada});
+        expect(state.narrows["my_reactions"]?.message_ids).toEqual([5]);
+        apply(state, {type: "reaction", op: "remove", message_id: 5, user_id: 8, ...tada});
+        expect(state.narrows["my_reactions"]?.message_ids).toEqual([]);
+    });
 });
 
 describe("update_message_flags events", () => {
@@ -621,6 +643,21 @@ describe("update_message_flags events", () => {
         expect(state.messages[5]?.is_starred).toBe(true);
         apply(state, {type: "update_message_flags", op: "remove", flag: "starred", messages: [5]});
         expect(state.messages[5]?.is_starred).toBe(false);
+    });
+
+    it("updates the starred messages view", () => {
+        const state = unread_state();
+        state.narrows["starred"] = loaded([], true, true);
+        apply(state, {
+            type: "update_message_flags",
+            op: "add",
+            flag: "starred",
+            messages: [5],
+            all: false,
+        });
+        expect(state.narrows["starred"]?.message_ids).toEqual([5]);
+        apply(state, {type: "update_message_flags", op: "remove", flag: "starred", messages: [5]});
+        expect(state.narrows["starred"]?.message_ids).toEqual([]);
     });
 });
 

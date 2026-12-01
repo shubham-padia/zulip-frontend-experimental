@@ -224,7 +224,7 @@ export function create_actions(context: ActionContext): DataActions {
     async function get_newest(narrow: Narrow): Promise<GetMessagesResponse> {
         return get_messages({
             account,
-            narrow: narrow_terms(narrow),
+            narrow: narrow_terms(narrow, state.current_user_id),
             anchor: "newest",
             num_before: fetch_batch_size,
             num_after: 0,
@@ -324,7 +324,7 @@ export function create_actions(context: ActionContext): DataActions {
         try {
             const response = await get_messages({
                 account,
-                narrow: narrow_terms(narrow),
+                narrow: narrow_terms(narrow, state.current_user_id),
                 anchor: oldest,
                 num_before: fetch_batch_size,
                 num_after: 0,

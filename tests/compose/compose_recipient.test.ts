@@ -35,8 +35,11 @@ describe("narrow_compose_defaults", () => {
         expect(narrow_compose_defaults({kind: "dm", user_ids: [8, 99]}, state)).toEqual({});
     });
 
-    it("has nothing for the combined feed or no narrow", () => {
+    it("has nothing for views of many conversations, or no narrow", () => {
         expect(narrow_compose_defaults({kind: "combined_feed"}, state)).toEqual({});
+        expect(narrow_compose_defaults({kind: "mentions"}, state)).toEqual({});
+        expect(narrow_compose_defaults({kind: "starred"}, state)).toEqual({});
+        expect(narrow_compose_defaults({kind: "my_reactions"}, state)).toEqual({});
         expect(narrow_compose_defaults(undefined, state)).toEqual({});
     });
 });

@@ -145,6 +145,10 @@ function apply_update_message(
             }
         }
     }
+    if (message !== undefined) {
+        // An edit can add or remove a mention.
+        refresh_narrows(draft, [message.id]);
+    }
     if (event.subject !== undefined || event.new_stream_id !== undefined) {
         apply_move(draft, event, effects);
     }
@@ -192,6 +196,7 @@ function apply_reaction(draft: AppState, event: EventOf<"reaction">): void {
     } else if (event.op === "remove" && index !== -1) {
         message.reactions.splice(index, 1);
     }
+    refresh_narrows(draft, [message.id]);
 }
 
 // Where a message marked as unread is, or null if the client cannot
@@ -239,6 +244,7 @@ function apply_update_message_flags(draft: AppState, event: EventOf<"update_mess
                 message.is_starred = event.op === "add";
             }
         }
+        refresh_narrows(draft, event.messages);
     }
 }
 
