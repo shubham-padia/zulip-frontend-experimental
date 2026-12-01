@@ -4,7 +4,6 @@ import {VList} from "virtua/solid";
 import type {VListHandle} from "virtua/solid";
 
 import {$t} from "../i18n.ts";
-import {DirectMessageIcon} from "../icons.tsx";
 import {MessageActionsContext, create_message_actions} from "../message_actions/message_actions.ts";
 import {use_message_hotkeys} from "../message_actions/message_hotkeys.ts";
 import {MessageNotice} from "../message_actions/message_notice.tsx";
@@ -18,6 +17,7 @@ import {same_ids} from "../util.ts";
 
 import {DateDivider} from "./date_divider.tsx";
 import {empty_narrow_banner} from "./empty_narrow.ts";
+import {EmptyNarrowHelp, EmptyNarrowIcon} from "./empty_narrow_help.tsx";
 import {create_feed_navigation} from "./feed_navigation.ts";
 import {group_messages} from "./message_groups.ts";
 import type {RecipientBlock} from "./message_groups.ts";
@@ -636,7 +636,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                 <Show when={state_view() === "empty"}>
                     <div class="message-feed-status message-feed-empty">
                         <span class="message-feed-empty-icon-tile">
-                            <DirectMessageIcon class="message-feed-empty-icon" />
+                            <EmptyNarrowIcon help={empty_narrow_banner(props.narrow, state).help} />
                         </span>
                         <p class="message-feed-empty-title">
                             {empty_narrow_banner(props.narrow, state).title}
@@ -645,6 +645,9 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                             {(description) => (
                                 <p class="message-feed-empty-description">{description()}</p>
                             )}
+                        </Show>
+                        <Show when={empty_narrow_banner(props.narrow, state).help}>
+                            {(help) => <EmptyNarrowHelp help={help()} />}
                         </Show>
                     </div>
                 </Show>
