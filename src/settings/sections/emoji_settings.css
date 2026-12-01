@@ -1,0 +1,110 @@
+/* The custom emoji section. */
+
+/* A user, as the web app's display-only user pill. */
+.org-list-user {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    max-width: 100%;
+    vertical-align: middle;
+}
+
+.org-list-user-avatar {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    object-fit: cover;
+}
+
+.org-list-user-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.emoji-settings-name {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.emoji-settings-override-warning {
+    display: inline-flex;
+    color: var(--color-text-settings-failed);
+}
+
+.emoji-settings-override-icon {
+    width: 16px;
+    height: 16px;
+}
+
+.emoji-settings-image-link {
+    display: inline-flex;
+    vertical-align: middle;
+}
+
+.emoji-settings-image {
+    width: 25px;
+    height: 25px;
+    object-fit: contain;
+}
+
+.emoji-upload {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.emoji-upload-file-input {
+    display: none;
+}
+
+.emoji-upload-preview {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    border: 1px dashed var(--color-border-settings-field);
+    border-radius: 8px;
+    color: var(--color-text-settings-muted);
+}
+
+.emoji-upload-placeholder {
+    width: 24px;
+    height: 24px;
+}
+
+.emoji-upload-preview-image {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+}
+
+.emoji-upload-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.emoji-upload-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.emoji-upload-file-name {
+    overflow: hidden;
+    color: var(--color-text-settings-muted);
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.emoji-upload-error {
+    color: var(--color-text-settings-failed);
+    font-size: 13px;
+}
