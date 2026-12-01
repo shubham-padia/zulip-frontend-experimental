@@ -9,13 +9,17 @@ import type {JSX} from "@solidjs/web";
 import {Show, createSignal, createUniqueId, onSettled} from "solid-js";
 
 import {$t} from "../../i18n.ts";
-import {SettingsButton, error_message} from "../settings_controls.tsx";
+import {HelpLink, SettingsButton, error_message} from "../settings_controls.tsx";
 
-// For the forms in dialogs; see settings_controls.tsx.
-export {SettingsFormError} from "../settings_controls.tsx";
+// For the forms in dialogs; see settings_controls.tsx. DialogError is
+// the same, for the personal list sections, such as for a duplicate
+// alert word.
+export {SettingsFormError, SettingsFormError as DialogError} from "../settings_controls.tsx";
 
 export function SettingsDialog(props: {
     title: string;
+    // The help center article, as a (?) beside the title.
+    help_url?: string;
     // Without them, the dialog only shows information, and its
     // footer has only the cancel button.
     submit_label?: string;
@@ -103,9 +107,12 @@ export function SettingsDialog(props: {
                     }
                 }}
             >
-                <h2 id={title_id} class="settings-dialog-title">
-                    {props.title}
-                </h2>
+                <div class="settings-dialog-header">
+                    <h2 id={title_id} class="settings-dialog-title">
+                        {props.title}
+                    </h2>
+                    <Show when={props.help_url}>{(url) => <HelpLink url={url()} />}</Show>
+                </div>
                 <div class="settings-dialog-content">{props.children}</div>
                 <Show when={failure()}>
                     {(message) => (

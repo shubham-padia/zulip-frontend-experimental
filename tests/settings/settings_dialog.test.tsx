@@ -2,7 +2,11 @@ import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
-import {SettingsDialog, SettingsFormError} from "../../src/settings/controls/settings_dialog.tsx";
+import {
+    DialogError,
+    SettingsDialog,
+    SettingsFormError,
+} from "../../src/settings/controls/settings_dialog.tsx";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -254,5 +258,54 @@ describe("SettingsDialog", () => {
         expect(dialog.querySelector("button")!.textContent).toBe("Close");
         dialog.querySelector("form")!.requestSubmit();
         expect(on_submit).not.toHaveBeenCalled();
+    });
+
+    it("shows a help link, and can disable submit or hide Cancel", () => {
+        rendered = render_with_app(() => (
+            <SettingsDialog
+                title="API key"
+                help_url="/help/bots"
+                submit_label="Close"
+                submit_disabled
+                single_button
+                on_submit={async (): Promise<void> => {
+                    await Promise.resolve();
+                }}
+                on_close={vi.fn()}
+            >
+                <p />
+            </SettingsDialog>
+        ));
+        const dialog = rendered.container.querySelector("dialog")!;
+        expect(dialog.querySelector(":scope .settings-dialog-header a")!.getAttribute("href")).toBe(
+            "/help/bots",
+        );
+        const buttons = dialog.querySelectorAll<HTMLButtonElement>(
+            ":scope .settings-dialog-footer button",
+        );
+        expect(buttons).toHaveLength(1);
+        expect(buttons[0]!.disabled).toBe(true);
+    });
+
+    it("shows a DialogError's message", async () => {
+        rendered = render_with_app(() => (
+            <SettingsDialog
+                title="Add"
+                submit_label="Add"
+                on_submit={async () => {
+                    await Promise.resolve();
+                    throw new DialogError("Alert word already exists!");
+                }}
+                on_close={vi.fn()}
+            >
+                <p />
+            </SettingsDialog>
+        ));
+        const dialog = rendered.container.querySelector("dialog")!;
+        dialog.querySelector<HTMLButtonElement>("button[type=submit]")!.click();
+        await settle();
+        expect(dialog.querySelector("[role=alert]")!.textContent).toBe(
+            "Alert word already exists!",
+        );
     });
 });
