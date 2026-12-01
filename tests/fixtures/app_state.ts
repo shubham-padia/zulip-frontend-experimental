@@ -336,6 +336,16 @@ export function make_fake_actions(): AppActions & {
         subscribe_to_channel: record("subscribe_to_channel"),
         unsubscribe_from_channel: record("unsubscribe_from_channel"),
         create_channel: record("create_channel"),
+        create_user_group: record("create_user_group"),
+        update_user_group: record("update_user_group"),
+        update_user_group_membership: record("update_user_group_membership"),
+        deactivate_user_group: record("deactivate_user_group"),
+        send_invites: record("send_invites"),
+        async create_invite_link(invitation: unknown) {
+            calls.push(["create_invite_link", invitation]);
+            await Promise.resolve();
+            return "http://localhost:9991/join/abcdefghijklmnopqrstuvwx/";
+        },
         toggle_reaction: record("toggle_reaction"),
         send_submessage: record("send_submessage"),
         toggle_starred: record("toggle_starred"),

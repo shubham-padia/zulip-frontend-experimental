@@ -1145,6 +1145,123 @@ describe("channel subscriptions", () => {
     });
 });
 
+describe("user group and invitation requests", () => {
+    it("creates, edits and deactivates user groups", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            success(),
+            success(),
+            success(),
+            success(),
+            success(),
+            success(),
+            success(),
+        ]);
+        const {actions} = setup();
+        await actions.create_user_group({
+            name: "hamletcharacters",
+            description: "Characters of Hamlet",
+            members: [8, 11],
+            subgroups: [30],
+            permissions: {
+                can_manage_group: {direct_members: [11], direct_subgroups: []},
+                can_join_group: 9,
+            },
+        });
+        await actions.update_user_group(31, {name: "hamlet", description: "Who is who"});
+        await actions.update_user_group(31, {
+            permission: {setting: "can_mention_group", new_value: 14, old_value: 15},
+        });
+        await actions.update_user_group(31, {deactivated: false});
+        await actions.update_user_group_membership(31, "members", {add: [12], delete: []});
+        await actions.update_user_group_membership(31, "subgroups", {add: [], delete: [30]});
+        await actions.deactivate_user_group(31);
+        expect(requests_of(fetch_mock)).toEqual([
+            {
+                method: "POST",
+                path: "/user_groups/create",
+                params: {
+                    name: "hamletcharacters",
+                    description: "Characters of Hamlet",
+                    members: "[8,11]",
+                    subgroups: "[30]",
+                    can_manage_group: '{"direct_members":[11],"direct_subgroups":[]}',
+                    can_join_group: "9",
+                },
+            },
+            {
+                method: "PATCH",
+                path: "/user_groups/31",
+                params: {name: "hamlet", description: "Who is who"},
+            },
+            {
+                method: "PATCH",
+                path: "/user_groups/31",
+                params: {can_mention_group: '{"new":14,"old":15}'},
+            },
+            {method: "PATCH", path: "/user_groups/31", params: {deactivated: "false"}},
+            {method: "POST", path: "/user_groups/31/members", params: {add: "[12]"}},
+            {method: "POST", path: "/user_groups/31/subgroups", params: {delete: "[30]"}},
+            {method: "POST", path: "/user_groups/31/deactivate", params: {}},
+        ]);
+    });
+
+    it("sends invitations and creates invitation links", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            success(),
+            success({invite_link: "http://localhost:9991/join/abc/"}),
+        ]);
+        const {actions} = setup();
+        const invitation = {
+            invite_as: 400,
+            expires_in_minutes: 14_400,
+            include_realm_default_subscriptions: false,
+            stream_ids: [9],
+            group_ids: [30],
+        };
+        await actions.send_invites({
+            ...invitation,
+            emails: ["newbie@zulip.com", "other@zulip.com"],
+            notify_referrer_on_join: true,
+            welcome_message_custom_text: "Welcome!",
+        });
+        expect(
+            await actions.create_invite_link({
+                ...invitation,
+                expires_in_minutes: null,
+                include_realm_default_subscriptions: true,
+                stream_ids: [],
+            }),
+        ).toBe("http://localhost:9991/join/abc/");
+        expect(requests_of(fetch_mock)).toEqual([
+            {
+                method: "POST",
+                path: "/invites",
+                params: {
+                    invite_as: "400",
+                    invite_expires_in_minutes: "14400",
+                    include_realm_default_subscriptions: "false",
+                    stream_ids: "[9]",
+                    group_ids: "[30]",
+                    welcome_message_custom_text: "Welcome!",
+                    invitee_emails: "newbie@zulip.com,other@zulip.com",
+                    notify_referrer_on_join: "true",
+                },
+            },
+            {
+                method: "POST",
+                path: "/invites/multiuse",
+                params: {
+                    invite_as: "400",
+                    invite_expires_in_minutes: "null",
+                    include_realm_default_subscriptions: "true",
+                    stream_ids: "[]",
+                    group_ids: "[30]",
+                },
+            },
+        ]);
+    });
+});
+
 describe("mark_as_read", () => {
     function unread_state(): AppState {
         return make_app_state({
