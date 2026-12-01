@@ -3,6 +3,7 @@ import {createStore, flush, reconcile} from "solid-js";
 import type {RegisterResponse} from "../api/register.ts";
 import {UnsupportedServerError, register} from "../api/register.ts";
 import {delete_queue} from "../api/server_events.ts";
+import {apply_settings_events} from "../settings/settings_data.ts";
 
 import {create_actions} from "./actions.ts";
 import {start_activity} from "./activity.ts";
@@ -124,7 +125,7 @@ export async function start_session(account: Account, options: SessionOptions): 
     const loop = start_event_loop({
         account,
         queue: queue_of(response),
-        on_events(events) {
+        on_events(events, raw_events) {
             let effects: EventEffects = {
                 stale_topic_channel_ids: new Set(),
                 stale_narrow_keys: new Set(),
@@ -132,6 +133,7 @@ export async function start_session(account: Account, options: SessionOptions): 
             };
             update((draft) => {
                 effects = apply_events(draft, events);
+                apply_settings_events(draft.settings_data, raw_events);
             });
             // Each poll is applied as one batch, readable at once.
             flush();

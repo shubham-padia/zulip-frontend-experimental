@@ -8,6 +8,7 @@ import type {
     ServerSubscription,
     ServerUser,
 } from "../api/register.ts";
+import {build_settings_data} from "../settings/settings_data.ts";
 
 import {dm_conversation_key} from "./dm_conversations.ts";
 import {set_presences} from "./presence.ts";
@@ -215,6 +216,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
     }
 
     const state: AppState = {
+        settings_data: build_settings_data(response.raw),
         realm: {
             realm_name: response.realm_name,
             realm_icon_url: response.realm_icon_url,

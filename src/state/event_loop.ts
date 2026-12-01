@@ -18,7 +18,7 @@ export type EventLoopOptions = {
     account: Account;
     queue: EventQueue;
     // Applies one poll's events, all at once.
-    on_events: (events: ServerEvent[]) => void;
+    on_events: (events: ServerEvent[], raw_events: Record<string, unknown>[]) => void;
     // Registers a new queue after the server dropped ours, and
     // replaces the state with the new register response.
     on_queue_lost: (signal: AbortSignal) => Promise<EventQueue>;
@@ -95,8 +95,8 @@ export function start_event_loop(options: EventLoopOptions): EventLoop {
             if (batch.last_event_id !== undefined) {
                 queue.last_event_id = Math.max(queue.last_event_id, batch.last_event_id);
             }
-            if (batch.events.length > 0) {
-                options.on_events(batch.events);
+            if (batch.raw_events.length > 0) {
+                options.on_events(batch.events, batch.raw_events);
             }
             return undefined;
         } catch (error) {

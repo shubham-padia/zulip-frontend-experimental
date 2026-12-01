@@ -457,6 +457,9 @@ export type EventBatch = {
     // The highest event id in the response, handled or not.
     last_event_id: number | undefined;
     events: ServerEvent[];
+    // Every event, validated only by its id, for the settings
+    // overlay's own reducers (src/settings/settings_data.ts).
+    raw_events: Record<string, unknown>[];
 };
 
 export function parse_events(raw_events: z.infer<typeof event_id_schema>[]): EventBatch {
@@ -469,7 +472,7 @@ export function parse_events(raw_events: z.infer<typeof event_id_schema>[]): Eve
             events.push(parsed.data);
         }
     }
-    return {last_event_id, events};
+    return {last_event_id, events, raw_events};
 }
 
 export async function get_events(options: {
