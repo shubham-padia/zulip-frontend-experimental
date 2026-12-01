@@ -1,9 +1,13 @@
+import {flush} from "solid-js";
 import {afterEach, expect, it} from "vitest";
+
+import {close_popover, open_popover} from "../../src/popovers/popover_state.ts";
 
 import {make_app_state, make_user_group} from "../fixtures/app_state.ts";
 import {render_content} from "../fixtures/render_content.tsx";
 
 afterEach(() => {
+    close_popover();
     document.body.replaceChildren();
 });
 
@@ -52,5 +56,23 @@ it("marks mentions of guests while the organization asks to", () => {
         draft.realm.realm_enable_guest_user_indicator = false;
     });
     expect(app.container.textContent).toBe("@King Hamlet King Hamlet");
+    app.dispose();
+});
+
+it("opens the user card of a mentioned user, but not for a wildcard", () => {
+    const app = render_content(
+        '<p><span class="user-mention" data-user-id="8">@King Hamlet</span> <span class="user-mention" data-user-id="*">@all</span> <span class="user-mention" data-user-id="404">@Gone</span></p>',
+    );
+    const mentions = app.container.querySelectorAll<HTMLElement>(".user-mention");
+    mentions[1]!.click();
+    mentions[2]!.click();
+    flush();
+    expect(open_popover()).toBeUndefined();
+    mentions[0]!.click();
+    flush();
+    expect(open_popover()).toMatchObject({kind: "user_card", user_id: 8, anchor: mentions[0]});
+    mentions[0]!.click();
+    flush();
+    expect(open_popover()).toBeUndefined();
     app.dispose();
 });

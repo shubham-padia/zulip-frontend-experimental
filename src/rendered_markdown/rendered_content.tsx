@@ -11,6 +11,7 @@ import {is_user_in_group} from "../state/user_groups.ts";
 import {get_display_group_name} from "../typeahead/people_ranking.ts";
 
 import {copy_code_on_click} from "./code_blocks.ts";
+import {open_mention_popover} from "./mention_popovers.ts";
 import {postprocess_content, toggle_spoiler, upload_path} from "./postprocess_content.ts";
 import type {UploadMedia} from "./postprocess_content.ts";
 import "./code_blocks.css";
@@ -116,6 +117,9 @@ export function RenderedContent(props: {
         }
         if (toggle_spoiler(event.target)) {
             event.preventDefault();
+            return;
+        }
+        if (open_mention_popover(event.target, state)) {
             return;
         }
         const media = clicked_lightbox_media(event.target);
