@@ -1,0 +1,76 @@
+/* The redesign's tab switcher: tabs of equal width on a tinted
+   track, the selected one raised. */
+
+:root {
+    --color-background-settings-tab-switcher: light-dark(
+        hsl(0deg 0% 0% / 7%),
+        hsl(0deg 0% 100% / 7%)
+    );
+    --color-background-settings-tab-switcher-selected: light-dark(
+        hsl(0deg 0% 100%),
+        hsl(0deg 0% 100% / 12%)
+    );
+    --color-text-settings-tab-switcher-selected: light-dark(
+        hsl(264deg 95% 34%),
+        hsl(254deg 100% 82%)
+    );
+}
+
+.settings-tab-switcher {
+    display: inline-grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 2px;
+    align-self: flex-start;
+    max-width: 100%;
+    margin: 2px 0 8px;
+    padding: 2px;
+    box-sizing: border-box;
+    border-radius: 6px;
+    background-color: var(--color-background-settings-tab-switcher);
+}
+
+.settings-tab-switcher-tab {
+    min-width: 134px;
+    padding: 4px 12px;
+    overflow: hidden;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--color-text-settings-muted);
+    font: inherit;
+    font-size: 14px;
+    line-height: 20px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.settings-tab-switcher-tab:hover {
+    color: var(--color-text-settings);
+}
+
+.settings-tab-switcher-tab:focus-visible {
+    outline: 2px solid var(--color-border-settings-field-focus);
+    outline-offset: -2px;
+}
+
+.settings-tab-switcher-tab-selected,
+.settings-tab-switcher-tab-selected:hover {
+    background-color: var(--color-background-settings-tab-switcher-selected);
+    color: var(--color-text-settings-tab-switcher-selected);
+    font-weight: 500;
+    box-shadow: 0 1px 2px 0 hsl(0deg 0% 0% / 14%);
+}
+
+@media (width < 600px) {
+    .settings-tab-switcher {
+        display: grid;
+        align-self: stretch;
+    }
+
+    .settings-tab-switcher-tab {
+        min-width: 0;
+        padding: 4px 6px;
+    }
+}

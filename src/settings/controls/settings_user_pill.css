@@ -1,0 +1,41 @@
+.settings-user-pill {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    max-width: 100%;
+    min-width: 0;
+    vertical-align: middle;
+}
+
+.settings-user-pill-avatar {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    object-fit: cover;
+}
+
+.settings-user-pill-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.settings-user-pill-you {
+    flex-shrink: 0;
+    margin-left: -3px;
+    color: var(--color-text-settings-muted);
+}
+
+.settings-user-pill-deactivated {
+    display: inline-flex;
+    flex-shrink: 0;
+    margin-left: -4px;
+    color: var(--color-text-settings-muted);
+}
+
+.settings-user-pill-deactivated-icon {
+    width: 14px;
+    height: 14px;
+}

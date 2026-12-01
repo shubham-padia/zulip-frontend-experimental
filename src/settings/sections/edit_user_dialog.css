@@ -1,0 +1,23 @@
+.edit-user-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.edit-user-form .settings-field {
+    margin: 0;
+}
+
+.edit-user-form .settings-text-input,
+.edit-user-form .settings-select,
+.edit-user-form .settings-textarea {
+    width: 100%;
+}
+
+.edit-user-form .settings-text-input[readonly] {
+    color: var(--color-text-settings-muted);
+}
+
+.edit-user-active {
+    display: flex;
+}

@@ -1,0 +1,25 @@
+/* Columns shared by the user, bot and invitation tables. */
+
+.people-name-column {
+    max-width: 190px;
+}
+
+.settings-email-column {
+    max-width: 180px;
+    color: var(--color-text-settings-muted);
+}
+
+.settings-actions-column {
+    width: 1%;
+    text-align: right;
+}
+
+.people-hidden-email {
+    font-style: italic;
+}
+
+.settings-row-actions {
+    display: inline-flex;
+    gap: 2px;
+    align-items: center;
+}

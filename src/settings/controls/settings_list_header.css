@@ -1,0 +1,46 @@
+.settings-list-header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 34px;
+    margin-bottom: 12px;
+}
+
+.settings-list-title {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 24px;
+}
+
+.settings-list-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.settings-list-filters .settings-select {
+    width: 176px;
+}
+
+.settings-list-filters .settings-filter-input {
+    width: 183px;
+}
+
+@media (width < 600px) {
+    .settings-list-filters {
+        flex: 1 1 100%;
+    }
+
+    .settings-list-filters .settings-select,
+    .settings-list-filters .settings-filter-input {
+        flex: 1 1 140px;
+        width: auto;
+    }
+}
