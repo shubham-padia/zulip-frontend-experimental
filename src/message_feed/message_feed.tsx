@@ -409,6 +409,19 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
         },
         root: () => root,
         list: () => list,
+        has_end: (direction) =>
+            direction === 1 ? is_newest_loaded() : narrow_messages()?.found_oldest === true,
+        async load_end(direction) {
+            await actions.load_narrow_edge(props.narrow, direction === 1 ? "newest" : "oldest");
+        },
+        scroll_to_end(direction) {
+            if (direction === 1) {
+                at_bottom = true;
+                scroll_to_bottom(block_count);
+            } else {
+                list.scrollToIndex(0, {align: "start"});
+            }
+        },
     });
     // The selection follows the narrow's messages. It starts afresh
     // in each feed, rather than near the previous narrow's selection.

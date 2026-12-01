@@ -31,6 +31,12 @@ export type FeedNavigationOptions = {
     // The feed's element, and its list while it shows messages.
     root: () => HTMLElement | undefined;
     list: () => VListHandle | undefined;
+    // Whether the feed has the narrow's newest (1) or oldest (-1)
+    // message, and loads it in place of what it has.
+    has_end: (direction: 1 | -1) => boolean;
+    load_end: (direction: 1 | -1) => Promise<void>;
+    // Scrolls the list to its end or its start.
+    scroll_to_end: (direction: 1 | -1) => void;
 };
 
 export type FeedNavigation = {
@@ -167,7 +173,7 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
             // At the newest message, the feed scrolls to its end, as
             // Zulip's down(with_centering).
             if (direction === 1) {
-                list.scrollTo(list.scrollSize);
+                options.scroll_to_end(1);
             }
             return;
         }
@@ -177,15 +183,34 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
         }
     }
 
-    function to_end(direction: 1 | -1): void {
+    // Home and End, as Zulip's navigate.to_home and to_end: a feed
+    // that does not have the narrow's oldest or newest messages loads
+    // them first.
+    let end_request = 0;
+    async function to_end(direction: 1 | -1): Promise<void> {
+        end_request += 1;
+        const this_request = end_request;
+        if (!options.has_end(direction)) {
+            try {
+                await options.load_end(direction);
+            } catch {
+                // The feed keeps what it showed; pressing the key
+                // again retries.
+                return;
+            }
+            // The list draws the new messages in the next frame.
+            await new Promise((resolve) => requestAnimationFrame(resolve));
+            if (this_request !== end_request) {
+                return;
+            }
+        }
         const ids = options.message_ids();
-        const list = options.list();
         const edge_id = direction === 1 ? ids.at(-1) : ids[0];
-        if (edge_id === undefined || list === undefined) {
+        if (edge_id === undefined || options.list() === undefined) {
             return;
         }
         selection.set_selected_id(edge_id);
-        list.scrollTo(direction === 1 ? list.scrollSize : 0);
+        options.scroll_to_end(direction);
     }
 
     use_hotkeys({
@@ -222,11 +247,11 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
                     move(-1);
                     break;
                 case "Home":
-                    to_end(-1);
+                    void to_end(-1);
                     break;
                 case "End":
                 case "Shift+G":
-                    to_end(1);
+                    void to_end(1);
                     break;
                 case "PageDown":
                 case "Shift+J":
