@@ -10,6 +10,7 @@ import {MessageEditForm} from "../message_actions/message_edit_form.tsx";
 import {MessageEditNotice} from "../message_edit_history/message_edit_notice.tsx";
 import {is_user_muted} from "../muted_users.ts";
 import {toggle_popover} from "../popovers/popover_state.ts";
+import {MessageReminders} from "../reminders/message_reminders.tsx";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {Message, User} from "../state/types.ts";
@@ -313,6 +314,7 @@ export function MessageRow(props: {
                         )}
                     </Show>
                 </div>
+                <MessageReminders message_id={props.message.id} />
                 <Show when={props.message.failed_request === true}>
                     <FailedMessageControls message_id={props.message.id} />
                 </Show>
