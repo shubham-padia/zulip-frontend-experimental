@@ -230,6 +230,9 @@ export function get_buddy_list_data(
     };
 }
 
+// The web app's hash for its dialog to invite users.
+export const invite_hash = "#invite";
+
 // As the web app's sidebar_ui.update_invite_user_option: whether the
 // user may invite others, by email or with a reusable link. Neither
 // setting lets guests in, even through role:everyone.
