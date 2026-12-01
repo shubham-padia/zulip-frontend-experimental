@@ -29,6 +29,9 @@ export type ScheduleBannerState =
       }
     // The message is back in the box, no longer scheduled.
     | {kind: "unscheduled"; timestamp: number}
+    // The box edits a scheduled message, which stays scheduled until
+    // saved or sent.
+    | {kind: "editing"; timestamp: number}
     | {kind: "error"; message: string};
 
 export function ScheduleBanner(props: {
@@ -125,6 +128,30 @@ export function ScheduleBanner(props: {
                                     {defaultMessage: "Schedule for {deliver_at}"},
                                     {deliver_at: deliver_at(banner().timestamp)},
                                 )}
+                            </button>
+                        </>
+                    )}
+                </Match>
+                <Match when={props.banner.kind === "editing" ? props.banner : undefined}>
+                    {(banner) => (
+                        <>
+                            <p class="compose-schedule-banner-text">
+                                {$t(
+                                    {
+                                        defaultMessage:
+                                            "You are editing a message scheduled for {deliver_at}.",
+                                    },
+                                    {deliver_at: deliver_at(banner().timestamp)},
+                                )}
+                            </p>
+                            <button
+                                type="button"
+                                class="compose-schedule-banner-button"
+                                onClick={() => {
+                                    props.on_schedule(banner().timestamp);
+                                }}
+                            >
+                                {$t({defaultMessage: "Save"})}
                             </button>
                         </>
                     )}

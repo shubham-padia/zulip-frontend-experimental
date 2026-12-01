@@ -6,6 +6,7 @@ import type {EmojiButtonContext} from "../../src/compose/compose_box.tsx";
 import {ComposeBox, reply_button_label, should_enter_send} from "../../src/compose/compose_box.tsx";
 import {feed_selection} from "../../src/message_feed/message_selection.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
+import {scheduled_message_editing} from "../../src/scheduled_messages/scheduled_message_editing.ts";
 import type {AppActions, AppState, Message} from "../../src/state/types.ts";
 import {
     make_app_state,
@@ -1615,5 +1616,163 @@ describe("scheduling", () => {
         click(container, ".compose-close-button");
         click(container, ".compose-reply-button");
         expect(container.querySelector(".compose-schedule-banner")).toBeNull();
+    });
+});
+
+describe("editing a scheduled message", () => {
+    beforeEach(() => {
+        vi.useFakeTimers({toFake: ["Date"]});
+        vi.setSystemTime(new Date(2026, 11, 1, 8));
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    const tomorrow_at_four = new Date(2026, 11, 2, 16).getTime() / 1000;
+    const tomorrow_at_nine = new Date(2026, 11, 2, 9).getTime() / 1000;
+
+    function state_with_scheduled_messages(): AppState {
+        const state = dm_state();
+        state.scheduled_messages = {
+            70: make_scheduled_message({
+                scheduled_message_id: 70,
+                stream_id: 9,
+                topic: "lunch",
+                content: "Pizza?",
+                scheduled_delivery_timestamp: tomorrow_at_four,
+            }),
+            71: make_scheduled_message({
+                scheduled_message_id: 71,
+                type: "private",
+                user_ids: [8],
+                content: "Psst",
+                scheduled_delivery_timestamp: tomorrow_at_four,
+            }),
+        };
+        return state;
+    }
+
+    function edit(app: RenderedApp, scheduled_message_id: number): void {
+        scheduled_message_editing(app.state).request_edit(scheduled_message_id);
+        flush();
+    }
+
+    function banner_text(container: HTMLElement): string | undefined {
+        return container.querySelector(".compose-schedule-banner-text")?.textContent;
+    }
+
+    it("opens the message in the box, and saves it with the same time", async () => {
+        const {container, calls, app} = mount(
+            {kind: "topic", channel_id: 9, topic: "lunch"},
+            {state: state_with_scheduled_messages(), open: false},
+        );
+        edit(app, 70);
+        expect(is_open(container)).toBe(true);
+        expect(textarea(container).value).toBe("Pizza?");
+        expect(topic_input(container).value).toBe("lunch");
+        expect(banner_text(container)).toBe(
+            "You are editing a message scheduled for Dec 2, 2026 at 4:00 PM.",
+        );
+        type(textarea(container), "Pizza at noon?");
+        click(container, ".compose-schedule-banner-button");
+        expect(calls).toContainEqual([
+            "update_scheduled_message",
+            70,
+            {kind: "channel", channel_id: 9, topic: "lunch"},
+            "Pizza at noon?",
+            tomorrow_at_four,
+        ]);
+        await settle();
+        expect(textarea(container).value).toBe("");
+        expect(banner_text(container)).toContain(
+            "Your message has been scheduled for Dec 2, 2026 at 4:00 PM.",
+        );
+        // Scheduling again makes a new message.
+        type(textarea(container), "Another");
+        click(container, ".compose-send-hint");
+        click(container, '[role="menuitem"]');
+        click(container, '[data-send-later-option="tomorrow_nine_am"]');
+        expect(calls.filter((call) => call[0] === "schedule_message")).toHaveLength(1);
+    });
+
+    it("reschedules the message from the send menu", () => {
+        const {container, calls, app} = mount(
+            {kind: "dm", user_ids: [8]},
+            {state: state_with_scheduled_messages()},
+        );
+        edit(app, 71);
+        expect(textarea(container).value).toBe("Psst");
+        click(container, ".compose-send-hint");
+        const labels = [...container.querySelectorAll('[role="menuitem"]')].map(
+            (item) => item.textContent,
+        );
+        expect(labels).toContain("Schedule for Dec 2, 2026 at 4:00 PM");
+        click(container, '[role="menuitem"]');
+        click(container, '[data-send-later-option="tomorrow_nine_am"]');
+        expect(calls).toContainEqual([
+            "update_scheduled_message",
+            71,
+            {kind: "dm", user_ids: [8]},
+            "Psst",
+            tomorrow_at_nine,
+        ]);
+    });
+
+    it("sends the message now, deleting the scheduled one", async () => {
+        const {container, calls, app} = mount(
+            {kind: "topic", channel_id: 9, topic: "lunch"},
+            {state: state_with_scheduled_messages()},
+        );
+        edit(app, 70);
+        click(container, ".compose-send-button");
+        await settle();
+        const names = calls.map((call) => call[0]);
+        expect(names.indexOf("delete_scheduled_message")).toBeLessThan(
+            names.indexOf("send_message"),
+        );
+        expect(calls).toContainEqual(["delete_scheduled_message", 70]);
+        expect(calls).toContainEqual([
+            "send_message",
+            {kind: "channel", channel_id: 9, topic: "lunch"},
+            "Pizza?",
+        ]);
+        expect(container.querySelector(".compose-schedule-banner")).toBeNull();
+    });
+
+    it("says when the message is no longer scheduled", () => {
+        const {container, app} = mount(
+            {kind: "topic", channel_id: 9, topic: "lunch"},
+            {state: state_with_scheduled_messages()},
+        );
+        edit(app, 70);
+        app.update((draft) => {
+            delete draft.scheduled_messages[70];
+        });
+        expect(banner_text(container)).toBe("This message is no longer scheduled to be sent.");
+        expect(textarea(container).value).toBe("Pizza?");
+    });
+
+    it("ends editing when the box closes", () => {
+        const {container, calls, app} = mount(
+            {kind: "topic", channel_id: 9, topic: "lunch"},
+            {state: state_with_scheduled_messages()},
+        );
+        edit(app, 70);
+        click(container, ".compose-close-button");
+        click(container, ".compose-reply-button");
+        expect(container.querySelector(".compose-schedule-banner")).toBeNull();
+        type(textarea(container), "New");
+        click(container, ".compose-send-button");
+        expect(calls.filter((call) => call[0] === "delete_scheduled_message")).toEqual([]);
+    });
+
+    it("ignores a request for a message that is gone", () => {
+        const {container, app} = mount(
+            {kind: "topic", channel_id: 9, topic: "lunch"},
+            {state: state_with_scheduled_messages(), open: false},
+        );
+        edit(app, 404);
+        expect(is_open(container)).toBe(false);
     });
 });

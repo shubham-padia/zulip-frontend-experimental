@@ -8,7 +8,7 @@ import "./scheduled_messages.css";
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, onSettled} from "solid-js";
 
-import {$t, intl} from "../i18n.ts";
+import {$t, $t_parts, intl} from "../i18n.ts";
 import {
     ChannelIcon,
     ChevronRightIcon,
@@ -17,9 +17,11 @@ import {
     HashtagIcon,
     TrashIcon,
 } from "../icons.tsx";
+import {narrow_to_hash} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
+import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {ScheduledMessage} from "../state/types.ts";
 import {
     focus_first_row,
@@ -29,7 +31,12 @@ import {
     navigable_rows,
 } from "../views/grid_navigation.ts";
 
-import {format_send_at_time, sorted_scheduled_messages} from "./scheduled_messages_data.ts";
+import {scheduled_message_editing} from "./scheduled_message_editing.ts";
+import {
+    format_send_at_time,
+    scheduled_message_narrow,
+    sorted_scheduled_messages,
+} from "./scheduled_messages_data.ts";
 
 function ChannelRecipient(props: {stream_id: number; topic: string}): JSX.Element {
     const {state} = use_app();
@@ -84,6 +91,7 @@ function DirectMessageRecipient(props: {user_ids: number[]}): JSX.Element {
 
 function ScheduledMessageCard(props: {
     scheduled_message: ScheduledMessage;
+    on_edit: () => void;
     on_delete: () => void;
 }): JSX.Element {
     const {state} = use_app();
@@ -178,7 +186,28 @@ function ScheduledMessageCard(props: {
                     <TrashIcon class="app-icon" />
                 </button>
             </div>
-            <div class="scheduled-message-body">
+            {/* As the web app's overlay, a click or Enter edits the
+                message; its links still open. */}
+            <div
+                class="scheduled-message-body"
+                role="button"
+                tabindex={0}
+                data-nav-col="edit"
+                data-nav-default=""
+                aria-label={$t({defaultMessage: "Edit scheduled message"})}
+                onClick={(event) => {
+                    if (event.target instanceof Element && event.target.closest("a") !== null) {
+                        return;
+                    }
+                    props.on_edit();
+                }}
+                onKeyDown={(event) => {
+                    if (event.key === "Enter" && event.target === event.currentTarget) {
+                        event.preventDefault();
+                        props.on_edit();
+                    }
+                }}
+            >
                 <RenderedContent
                     class="scheduled-message-content"
                     message={{
@@ -220,6 +249,16 @@ export function ScheduledMessagesView(): JSX.Element {
         })();
     }
 
+    // As the web app's edit_scheduled_message, the message opens in
+    // the compose box of its conversation.
+    function edit_scheduled_message(scheduled_message: ScheduledMessage): void {
+        scheduled_message_editing(state).request_edit(scheduled_message.scheduled_message_id);
+        window.location.hash = narrow_to_hash(
+            scheduled_message_narrow(scheduled_message),
+            make_narrow_url_context(state),
+        );
+    }
+
     // As in Inbox, an arrow key with nothing focused goes to the
     // first message.
     onSettled(() => {
@@ -253,6 +292,25 @@ export function ScheduledMessagesView(): JSX.Element {
             }}
         >
             <div class="view-page-content">
+                <Show when={scheduled_messages().length > 0}>
+                    <p class="scheduled-messages-hint">
+                        <For
+                            each={$t_parts<JSX.Element>(
+                                {
+                                    defaultMessage:
+                                        "To edit or reschedule a message, click on it or press <z-shortcut></z-shortcut>.",
+                                },
+                                {
+                                    "z-shortcut": () => (
+                                        <kbd class="scheduled-messages-shortcut">Enter</kbd>
+                                    ),
+                                },
+                            )}
+                        >
+                            {(part) => part}
+                        </For>
+                    </p>
+                </Show>
                 <Show
                     when={scheduled_messages().length > 0}
                     fallback={
@@ -264,6 +322,9 @@ export function ScheduledMessagesView(): JSX.Element {
                             {(scheduled_message) => (
                                 <ScheduledMessageCard
                                     scheduled_message={scheduled_message}
+                                    on_edit={() => {
+                                        edit_scheduled_message(scheduled_message);
+                                    }}
                                     on_delete={() => {
                                         delete_scheduled_message(scheduled_message);
                                     }}
