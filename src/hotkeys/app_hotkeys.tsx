@@ -159,19 +159,20 @@ export function AppHotkeys(props: {narrow: Narrow | undefined}): JSX.Element {
 
     // Esc, when nothing else took it: it leaves a text field, and
     // otherwise goes to the home view, unless the user turned that
-    // off. This client's home view is the combined feed.
+    // off. Ctrl+[ goes there either way, as in Zulip. This client's
+    // home view is the combined feed.
     use_hotkeys({
         keys: ["Escape"],
         priority: hotkey_priority.fallback,
         while_typing: true,
-        run() {
+        run(key) {
             const focused = document.activeElement;
             if (is_typing_target(focused) && focused instanceof HTMLElement) {
                 focused.blur();
                 return true;
             }
             if (
-                !state.user_settings.web_escape_navigates_to_home_view ||
+                (key === "Escape" && !state.user_settings.web_escape_navigates_to_home_view) ||
                 props.narrow?.kind === "combined_feed"
             ) {
                 return false;
