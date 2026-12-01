@@ -21,8 +21,10 @@ test("a message from another user appears live and is marked as read once seen",
     await send_channel_message(me, {channel: CHANNEL, topic}, tall_content);
     await open_topic(page, me, topic);
 
+    // A message sent through the API stays unread for its sender, so
+    // the topic opens at its start.
     const feed = page.locator(".message-feed");
-    await expect(feed.getByText("Line 80", {exact: true})).toBeInViewport();
+    await expect(feed.getByText("Line 1", {exact: true})).toBeInViewport();
     // Scroll up, so that the feed no longer follows new messages.
     const scroller = feed.locator(".message-feed-list");
     await scroller.hover();

@@ -502,6 +502,28 @@ it("loads the oldest or newest messages for Home and End", async () => {
     app.dispose();
 });
 
+it("opens at the first unread message, selected", async () => {
+    const topic: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
+    const app = render_with_app(() => <MessageFeed narrow={topic} />, {
+        state: {
+            ...make_feed_state(
+                topic,
+                [1, 2, 3].map((id) => make_channel_message({id})),
+            ),
+            unread_message_ids: {2: true, 3: true},
+            unread_channel_messages: {
+                2: {stream_id: 9, topic: "lunch"},
+                3: {stream_id: 9, topic: "lunch"},
+            },
+        },
+    });
+    await settle();
+    expect(app.actions.calls).toContainEqual(["load_narrow", topic, 2]);
+    await next_frame();
+    expect(selected_ids(app.container)).toEqual([2]);
+    app.dispose();
+});
+
 it("reads the messages the selection moves past, and all of them at the end", async () => {
     vi.spyOn(document, "hasFocus").mockReturnValue(true);
     const topic: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};

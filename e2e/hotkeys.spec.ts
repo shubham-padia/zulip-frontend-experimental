@@ -16,14 +16,17 @@ test("keyboard shortcuts select, reply, narrow and show help", async ({page, me,
     const row = (id: number): ReturnType<typeof feed.locator> =>
         feed.locator(`.message-row[data-message-id="${id}"]`);
 
-    // The newest message starts selected; k and the arrow keys move.
+    // The first unread message starts selected; j, k and the arrow
+    // keys move.
+    await expect(selected).toHaveAttribute("data-message-id", String(ids[0]));
+    await page.keyboard.press("j");
+    await expect(selected).toHaveAttribute("data-message-id", String(ids[1]));
+    await page.keyboard.press("ArrowDown");
     await expect(selected).toHaveAttribute("data-message-id", String(ids[2]));
     await page.keyboard.press("k");
     await expect(selected).toHaveAttribute("data-message-id", String(ids[1]));
     await page.keyboard.press("ArrowUp");
     await expect(selected).toHaveAttribute("data-message-id", String(ids[0]));
-    await page.keyboard.press("j");
-    await expect(selected).toHaveAttribute("data-message-id", String(ids[1]));
     await page.keyboard.press("End");
     await expect(selected).toHaveAttribute("data-message-id", String(ids[2]));
     await expect(selected).toHaveCount(1);

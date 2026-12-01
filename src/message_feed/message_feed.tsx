@@ -1,5 +1,14 @@
 import type {JSX} from "@solidjs/web";
-import {For, Show, createEffect, createMemo, createSignal, onCleanup, onSettled} from "solid-js";
+import {
+    For,
+    Show,
+    createEffect,
+    createMemo,
+    createSignal,
+    onCleanup,
+    onSettled,
+    untrack,
+} from "solid-js";
 import {VList} from "virtua/solid";
 import type {VListHandle} from "virtua/solid";
 
@@ -19,6 +28,7 @@ import {same_ids} from "../util.ts";
 import {DateDivider} from "./date_divider.tsx";
 import {empty_narrow_banner} from "./empty_narrow.ts";
 import {create_feed_navigation} from "./feed_navigation.ts";
+import {first_unread_message_id} from "./first_unread.ts";
 import {group_messages} from "./message_groups.ts";
 import type {RecipientBlock} from "./message_groups.ts";
 import {MessageRow} from "./message_row.tsx";
@@ -210,13 +220,20 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
 
     const [loading_older, set_loading_older] = createSignal(false);
 
+    // The message the feed opens at, selected: the one a link names,
+    // or else the first unread one, as the web app's first_unread
+    // anchor. Neither, and the feed opens at its newest message.
+    const open_at_id = untrack(
+        () => props.anchor_message_id ?? first_unread_message_id(state, props.narrow),
+    );
+
     // Loads the narrow, or tries again after a failure. The state
     // records a failure, for this feed and any other of the narrow.
     async function load(): Promise<void> {
         try {
-            await (props.anchor_message_id === undefined
+            await (open_at_id === undefined
                 ? actions.load_narrow(props.narrow)
-                : actions.load_narrow(props.narrow, props.anchor_message_id));
+                : actions.load_narrow(props.narrow, open_at_id));
         } catch {
             // See above.
         }
@@ -267,11 +284,11 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
     // Below an older message, the bottom loads newer ones instead.
     const is_newest_loaded = (): boolean => narrow_messages()?.found_newest === true;
 
-    // A link to a message opens the view at it, selected, as in the
-    // web app. If the message is not in the view, the next one is
-    // selected, or the last.
+    // A link to a message, or the first unread one, opens the view at
+    // it, selected, as in the web app. If the message is not in the
+    // view, the next one is selected, or the last.
     const anchor_target = createMemo((): number | undefined => {
-        const anchor = props.anchor_message_id;
+        const anchor = open_at_id;
         const ids = message_ids();
         const narrow = narrow_messages();
         // Ids from before the narrow loaded around the anchor may not
@@ -524,7 +541,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                 return;
             }
             if (!scrolled_to_start) {
-                if (props.anchor_message_id === undefined) {
+                if (open_at_id === undefined) {
                     scrolled_to_start = true;
                     at_bottom = true;
                     scroll_to_bottom(count);
