@@ -112,6 +112,10 @@ export const server_user_schema = z.object({
     email: z.string(),
     avatar_url: z.nullish(z.string()),
     is_bot: z.boolean(),
+    // For bots: 1 generic, 2 incoming webhook, 3 outgoing webhook
+    // or 4 embedded; and the user who owns the bot, if any.
+    bot_type: z.nullish(z.number()),
+    bot_owner_id: z.nullish(z.number()),
     is_guest: z.boolean(),
     // 100 owner, 200 administrator, 300 moderator, 400 member or 600
     // guest.

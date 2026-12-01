@@ -13,6 +13,12 @@ export type User = {
     email: string;
     avatar_url: string | null;
     is_bot: boolean;
+    // For bots: 1 generic, 2 incoming webhook, 3 outgoing webhook
+    // or 4 embedded. null for humans.
+    bot_type: number | null;
+    // The user who owns a bot; null for humans and for bots without
+    // an owner, such as system bots.
+    bot_owner_id: number | null;
     is_active: boolean;
     is_guest: boolean;
     // The user's role in the organization: 100 owner, 200

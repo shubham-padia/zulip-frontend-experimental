@@ -32,6 +32,8 @@ export function convert_user(user: ServerUser, is_active: boolean): User {
         email: user.email,
         avatar_url: user.avatar_url ?? null,
         is_bot: user.is_bot,
+        bot_type: user.bot_type ?? null,
+        bot_owner_id: user.bot_owner_id ?? null,
         is_active,
         is_guest: user.is_guest,
         role: user.role,

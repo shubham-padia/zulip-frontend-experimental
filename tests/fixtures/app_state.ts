@@ -18,6 +18,8 @@ export function make_user(fields: Partial<User> & {user_id: number}): User {
         email: `user${fields.user_id}@zulip.com`,
         avatar_url: null,
         is_bot: false,
+        bot_type: null,
+        bot_owner_id: null,
         is_active: true,
         is_guest: false,
         role: 400,

@@ -62,6 +62,8 @@ describe("build_initial_state", () => {
             email: "hamlet@zulip.com",
             avatar_url: "/avatar/8",
             is_bot: false,
+            bot_type: null,
+            bot_owner_id: null,
             is_active: true,
             is_guest: false,
             role: 400,
@@ -69,6 +71,24 @@ describe("build_initial_state", () => {
         });
         expect(state.users[20]?.is_active).toBe(false);
         expect(state.users[1]?.is_bot).toBe(true);
+    });
+
+    it("keeps the type and owner of bots", () => {
+        const state = build({
+            realm_users: [
+                {
+                    user_id: 30,
+                    full_name: "Cookie Bot",
+                    email: "cookie-bot@zulip.com",
+                    is_bot: true,
+                    bot_type: 2,
+                    bot_owner_id: 11,
+                    is_guest: false,
+                    role: 400,
+                },
+            ],
+        });
+        expect(state.users[30]).toMatchObject({bot_type: 2, bot_owner_id: 11});
     });
 
     it("defaults a missing avatar URL and real email to null", () => {
