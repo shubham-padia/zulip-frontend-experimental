@@ -24,6 +24,8 @@ import type {RecipientBlock} from "./message_groups.ts";
 import {MessageRow} from "./message_row.tsx";
 import "./message_selection.css";
 import {feed_selection, updated_selection} from "./message_selection.ts";
+import {create_revealed_messages} from "./muted_messages.tsx";
+import type {RevealedMessages} from "./muted_messages.tsx";
 import {visible_message_ids} from "./muted_topics.ts";
 import {create_read_tracker} from "./read_tracker.ts";
 import type {ReadTracker} from "./read_tracker.ts";
@@ -74,6 +76,7 @@ function TrackedMessageRow(props: {
     include_sender: boolean;
     selected: boolean;
     read_tracker: ReadTracker;
+    revealed_messages: RevealedMessages;
     search_match: SearchMatch | undefined;
 }): JSX.Element {
     let row: HTMLDivElement | undefined;
@@ -89,6 +92,7 @@ function TrackedMessageRow(props: {
             include_sender={props.include_sender}
             selected={props.selected}
             match_content={props.search_match?.match_content}
+            revealed_messages={props.revealed_messages}
             ref={(element) => {
                 row = element;
             }}
@@ -105,6 +109,7 @@ function BlockView(props: {
     now: Date;
     selected_id: number | undefined;
     read_tracker: ReadTracker;
+    revealed_messages: RevealedMessages;
     // The server's search highlights, by message id.
     search_matches: Record<number, SearchMatch> | undefined;
     // Watches the block's size, until the returned function runs.
@@ -167,6 +172,7 @@ function BlockView(props: {
                                                 include_sender={index() === 0}
                                                 selected={props.selected_id === message_id}
                                                 read_tracker={props.read_tracker}
+                                                revealed_messages={props.revealed_messages}
                                                 search_match={props.search_matches?.[message_id]}
                                             />
                                         )}
@@ -190,6 +196,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
         () => visible_message_ids(props.narrow, narrow_messages()?.message_ids ?? [], state),
         {equals: same_ids},
     );
+    const revealed_messages = create_revealed_messages(state);
     const blocks = createMemo(() => group_messages(message_ids(), state.messages));
     const block_keys = createMemo(() => blocks().map((block) => block.key), {
         equals: same_ids,
@@ -599,6 +606,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                                             now={now()}
                                             selected_id={selection.selected_id()}
                                             read_tracker={read_tracker}
+                                            revealed_messages={revealed_messages}
                                             search_matches={narrow_messages()?.search_matches}
                                             observe_size={observe_block_size}
                                         />

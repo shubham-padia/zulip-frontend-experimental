@@ -7,6 +7,7 @@ import {AddReactionButton} from "../message_actions/add_reaction_button.tsx";
 import {use_message_actions} from "../message_actions/message_actions.ts";
 import {MessageControls} from "../message_actions/message_controls.tsx";
 import {MessageEditForm} from "../message_actions/message_edit_form.tsx";
+import {is_user_muted} from "../muted_users.ts";
 import {toggle_popover} from "../popovers/popover_state.ts";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -15,6 +16,8 @@ import {MessageContent} from "../widgets/message_content.tsx";
 
 import {mention_class} from "./mention_class.ts";
 import {MessageReactions} from "./message_reactions.tsx";
+import {HiddenMessageNotice, MutedSenderAvatar, RehideMessageButton} from "./muted_messages.tsx";
+import type {RevealedMessages} from "./muted_messages.tsx";
 import {format_full_time, format_message_time} from "./time_format.ts";
 import "./message_row.css";
 
@@ -89,20 +92,37 @@ export function MessageRow(props: {
     // For a search, the content with the server's highlights of the
     // matches.
     match_content?: string | undefined;
+    // The messages from muted users the user revealed in the feed.
+    revealed_messages?: RevealedMessages;
     ref?: (element: HTMLDivElement) => void;
 }): JSX.Element {
     const {state} = use_app();
     const sender = createMemo(() => state.users[props.message.sender_id]);
-    const is_edited = createMemo(() => props.message.last_edit_timestamp !== undefined);
+    // As Zulip's message_list_view: a muted sender's message is
+    // hidden, with no name, avatar, mention tint or reactions, until
+    // revealed. A revealed message always shows its sender.
+    const sender_muted = createMemo(() => is_user_muted(state, props.message.sender_id));
+    const is_revealed = createMemo(
+        () => sender_muted() && props.revealed_messages?.is_revealed(props.message.id) === true,
+    );
+    const is_hidden = createMemo(() => sender_muted() && !is_revealed());
+    const include_sender = (): boolean => props.include_sender || is_revealed();
+    const is_edited = createMemo(
+        () => !is_hidden() && props.message.last_edit_timestamp !== undefined,
+    );
     const mention = createMemo(() =>
-        mention_class(
-            props.message,
-            state.current_user_id,
-            (channel_id) => state.channels[channel_id] !== undefined,
-        ),
+        is_hidden()
+            ? undefined
+            : mention_class(
+                  props.message,
+                  state.current_user_id,
+                  (channel_id) => state.channels[channel_id] !== undefined,
+              ),
     );
     const status_message = createMemo(() =>
-        props.message.is_me_message ? status_message_content(props.message.content) : undefined,
+        props.message.is_me_message && !is_hidden()
+            ? status_message_content(props.message.content)
+            : undefined,
     );
     // As in Zulip, the sender's avatar and name open their user card.
     const open_sender_card = (event: MouseEvent & {currentTarget: HTMLElement}): void => {
@@ -128,7 +148,8 @@ export function MessageRow(props: {
             class={[
                 "message-row",
                 {
-                    "message-row-includes-sender": props.include_sender,
+                    "message-row-includes-sender": include_sender(),
+                    "message-row-muted-sender": is_hidden(),
                     "message-row-selected": props.selected === true,
                     "message-row-local-echo": props.message.is_local_echo,
                     "message-row-unread": state.unread_message_ids[props.message.id] !== undefined,
@@ -147,7 +168,7 @@ export function MessageRow(props: {
             }}
         >
             <Show
-                when={props.include_sender}
+                when={include_sender()}
                 fallback={
                     <Show when={is_edited()}>
                         <span class="message-left-column">
@@ -156,18 +177,36 @@ export function MessageRow(props: {
                     </Show>
                 }
             >
-                <img
-                    class="message-avatar user-card-trigger"
-                    onClick={open_sender_card}
-                    src={avatar_url(props.message, sender())}
-                    alt=""
-                    loading="lazy"
-                    width="34"
-                    height="34"
-                />
+                <Show
+                    when={!is_hidden()}
+                    fallback={
+                        <MutedSenderAvatar
+                            class="message-avatar user-card-trigger"
+                            on_click={open_sender_card}
+                        />
+                    }
+                >
+                    <img
+                        class="message-avatar user-card-trigger"
+                        onClick={open_sender_card}
+                        src={avatar_url(props.message, sender())}
+                        alt=""
+                        loading="lazy"
+                        width="34"
+                        height="34"
+                    />
+                </Show>
                 <span class="message-sender">
-                    <span class="message-sender-name user-card-trigger" onClick={open_sender_card}>
-                        {sender()?.full_name ?? props.message.sender_full_name}
+                    <span
+                        class={[
+                            "message-sender-name user-card-trigger",
+                            {"message-sender-name-muted": is_hidden()},
+                        ]}
+                        onClick={open_sender_card}
+                    >
+                        {is_hidden()
+                            ? $t({defaultMessage: "Muted user"})
+                            : (sender()?.full_name ?? props.message.sender_full_name)}
                     </span>
                     <Show when={status_message()}>
                         {(content) => (
@@ -205,8 +244,27 @@ export function MessageRow(props: {
                 <Show
                     when={editing() !== undefined && message_actions}
                     fallback={
-                        <Show when={status_message() === undefined}>
-                            <MessageContent message={props.message} content={props.match_content} />
+                        <Show
+                            when={!is_hidden()}
+                            fallback={
+                                <HiddenMessageNotice
+                                    on_reveal={() =>
+                                        props.revealed_messages?.reveal(props.message.id)
+                                    }
+                                />
+                            }
+                        >
+                            <Show when={status_message() === undefined}>
+                                <MessageContent
+                                    message={props.message}
+                                    content={props.match_content}
+                                />
+                            </Show>
+                            <Show when={is_revealed()}>
+                                <RehideMessageButton
+                                    on_hide={() => props.revealed_messages?.hide(props.message.id)}
+                                />
+                            </Show>
                         </Show>
                     }
                 >

@@ -1,0 +1,107 @@
+/* Messages from muted users. The notice is muted italic text, as
+   Frosted's .tag, and the Reveal and Hide buttons are pills like
+   Frosted's add reaction button (.rx.add). */
+
+.muted-sender-avatar {
+    display: grid;
+    place-items: center;
+    color: var(--color-text-muted);
+    background-color: var(--color-background-field);
+    border-radius: 50%;
+
+    &.message-avatar {
+        box-shadow: inset 0 0 0 1px var(--color-line);
+        cursor: pointer;
+    }
+}
+
+.muted-sender-avatar-icon {
+    width: 55%;
+    height: 55%;
+    opacity: 0.7;
+}
+
+.message-sender-name.message-sender-name-muted {
+    color: var(--color-text-muted);
+}
+
+.message-row-muted-sender .message-reactions-row {
+    display: none;
+}
+
+.muted-message-notice-container {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    min-height: var(--line-height-px);
+}
+
+.muted-message-notice {
+    font-size: calc(var(--base-font-size-px) - 1px);
+    font-style: italic;
+    font-weight: 500;
+    color: var(--color-text-muted);
+    user-select: none;
+}
+
+.muted-message-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: max(22px, calc(var(--base-font-size-px) + 7px));
+    margin: 0;
+    padding: 0 9px 0 7px;
+    font: inherit;
+    font-size: calc(var(--base-font-size-px) - 2.5px);
+    font-weight: 600;
+    color: var(--color-text-muted);
+    background-color: var(--color-message-reaction-background);
+    border: 1px solid var(--color-message-reaction-border);
+    border-radius: 99px;
+    cursor: pointer;
+    transition:
+        opacity 150ms,
+        color 150ms,
+        background-color 150ms,
+        border-color 150ms;
+
+    &:hover {
+        color: var(--color-accent-text);
+        background-color: var(--color-message-reaction-background-hover);
+        border-color: var(--color-message-reaction-border-hover);
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: var(--focus-ring-outline-offset);
+    }
+}
+
+.muted-message-button-icon {
+    width: 14px;
+    height: 14px;
+}
+
+/* As Zulip's .reveal-hidden-message, Reveal shows on hover, and
+   always where there is no hover. */
+@media (hover: hover) {
+    .reveal-hidden-message {
+        opacity: 0;
+
+        .message-row:is(:hover, :focus-within, .message-row-selected) & {
+            opacity: 1;
+        }
+    }
+}
+
+.rehide-muted-user-message {
+    margin-top: 5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .muted-message-button {
+        transition: none;
+    }
+}

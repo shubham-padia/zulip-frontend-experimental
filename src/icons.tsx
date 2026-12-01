@@ -183,6 +183,15 @@ export function SearchIcon(props: IconProps): JSX.Element {
     );
 }
 
+export function UserIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-user">
+            <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+            <circle cx="12" cy="7" r="4" />
+        </Icon>
+    );
+}
+
 export function UsersIcon(props: IconProps): JSX.Element {
     return (
         <Icon class={props.class} icon_class="zulip-icon-user-list">
