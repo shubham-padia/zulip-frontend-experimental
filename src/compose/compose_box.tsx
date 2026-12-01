@@ -32,6 +32,7 @@ import {narrow_key} from "../state/narrow_key.ts";
 import type {AppActions, AppState, Channel} from "../state/types.ts";
 
 import {ChannelPicker} from "./channel_picker.tsx";
+import {create_compose_banners} from "./compose_banners.tsx";
 import "./compose_box.css";
 import type {FormatType} from "./compose_format.ts";
 import {format_shortcut, format_text, insert_block, insert_inline} from "./compose_format.ts";
@@ -62,6 +63,7 @@ import {
     topic_to_send,
     validate_compose,
 } from "./compose_validate.ts";
+import {can_mention_many_users} from "./compose_warnings.ts";
 import {create_compose_typeahead} from "./create_compose_typeahead.tsx";
 import {DmRecipientInput} from "./dm_recipient_input.tsx";
 import {TopicInput} from "./topic_input.tsx";
@@ -184,6 +186,12 @@ export function ComposeBox(props: {
             ? current.message
             : undefined;
     };
+    // An error with a banner shows there, rather than under its
+    // field.
+    const hint = (...fields: ComposeField[]): string | undefined =>
+        error()?.banner === undefined ? field_error(...fields) : undefined;
+    const hint_id = (field: ComposeField): string =>
+        field === "content" ? content_hint_id : recipient_hint_id;
     const [shaking, set_shaking] = createSignal(false);
 
     // The same placeholders as the Zulip web app.
@@ -627,19 +635,24 @@ export function ComposeBox(props: {
         set_shaking(true);
     }
 
-    async function send(): Promise<void> {
+    async function send(options: {wildcard_acknowledged?: boolean} = {}): Promise<void> {
         const current = recipient();
         const typed = content();
+        const channel_id = current.kind === "channel" ? current.channel_id : undefined;
         const invalid = validate_compose({
             kind: current.kind,
-            channel_id: current.kind === "channel" ? current.channel_id : undefined,
+            channel_id,
             channel: channel(),
+            unsubscribed_channel:
+                channel_id === undefined ? undefined : state.unsubscribed_channels[channel_id],
             topic: topic(),
             user_ids: current.kind === "dm" ? current.user_ids : [],
             users: state.users,
             content: typed,
             realm: state.realm,
             upload_in_progress: uploads().length > 0,
+            can_mention_many_users: can_mention_many_users(state),
+            wildcard_acknowledged: options.wildcard_acknowledged === true,
         });
         if (invalid !== undefined) {
             set_error(invalid);
@@ -650,6 +663,7 @@ export function ComposeBox(props: {
             return;
         }
         let to: Parameters<AppActions["send_message"]>[0];
+        const sent_to = banner_recipient();
         if (current.kind === "dm") {
             to = {kind: "dm", user_ids: current.user_ids};
         } else if (current.channel_id === undefined) {
@@ -663,6 +677,7 @@ export function ComposeBox(props: {
         // now rather than when the server answers. The message is
         // kept as a draft until then.
         const draft_id = compose.start_sending();
+        banners.on_sending();
         hide_preview();
         update_typing(undefined);
         set_error(undefined);
@@ -673,6 +688,9 @@ export function ComposeBox(props: {
                     if (draft_id !== undefined) {
                         compose.sent(draft_id);
                     }
+                },
+                on_sent(sent) {
+                    banners.on_sent(sent_to, sent);
                 },
             });
             if (draft_id !== undefined) {
@@ -761,6 +779,32 @@ export function ComposeBox(props: {
                 ? {}
                 : {channel_id: current.channel_id, topic: topic()};
         },
+    });
+
+    // Where the message goes, with the topic it would be sent to.
+    function banner_recipient(): ComposeRecipient {
+        const current = recipient();
+        return current.kind === "channel" ? {...current, topic: topic_to_send(topic())} : current;
+    }
+
+    // Errors, warnings and notices above the compose box.
+    const banners = create_compose_banners({
+        open,
+        narrow: () => props.narrow,
+        recipient: banner_recipient,
+        content,
+        error,
+        error_id: hint_id,
+        clear_error() {
+            set_error(undefined);
+        },
+        confirm_wildcard() {
+            void send({wildcard_acknowledged: true});
+        },
+        upload_file(file) {
+            upload_files([file]);
+        },
+        get_textarea: () => textarea,
     });
 
     function set_recipient(new_recipient: ComposeRecipient): void {
@@ -904,6 +948,7 @@ export function ComposeBox(props: {
                         upload_files([...transfer.files]);
                     }}
                 >
+                    {banners.view()}
                     <div class="compose-recipient-row">
                         <ChannelPicker
                             channel_id={channel()?.stream_id}
@@ -996,7 +1041,7 @@ export function ComposeBox(props: {
                             <CloseIcon class="compose-close-icon" />
                         </button>
                     </div>
-                    <Show when={field_error("channel", "dm", "topic")}>
+                    <Show when={hint("channel", "dm", "topic")}>
                         {(message) => (
                             <p id={recipient_hint_id} class="compose-field-hint" role="alert">
                                 {message()}
@@ -1155,11 +1200,13 @@ export function ComposeBox(props: {
                                 clear_error("content");
                                 update_typing(event.currentTarget.value);
                                 typeahead.on_input();
+                                banners.on_input();
                             }}
                             onBlur={() => {
                                 typeahead.on_blur();
                             }}
                             onPaste={(event) => {
+                                banners.on_paste(event, event.currentTarget);
                                 const files = event.clipboardData?.files;
                                 if (files !== undefined && files.length > 0) {
                                     event.preventDefault();
@@ -1200,7 +1247,7 @@ export function ComposeBox(props: {
                             }}
                         />
                     </div>
-                    <Show when={field_error("content")}>
+                    <Show when={hint("content")}>
                         {(message) => (
                             <p id={content_hint_id} class="compose-field-hint" role="alert">
                                 {message()}

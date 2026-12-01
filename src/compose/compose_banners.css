@@ -1,0 +1,259 @@
+/* The banners above the compose box. Frosted has none, so they
+   follow its closest pieces: tinted rows in the compose panel, as
+   its upload rows, with its small line and primary buttons, and its
+   dark toast for a message sent outside the view. */
+
+:root {
+    --color-compose-banner-error: var(--color-danger);
+    --color-compose-banner-warning: light-dark(
+        hsl(35deg 92% 42%),
+        hsl(42deg 95% 60%)
+    );
+    --color-compose-banner-success: light-dark(
+        hsl(142deg 76% 36%),
+        hsl(142deg 60% 55%)
+    );
+    --color-compose-banner-info: var(--color-accent);
+    --color-compose-sent-toast-action: light-dark(
+        hsl(221deg 100% 80%),
+        hsl(224deg 71% 45%)
+    );
+}
+
+.compose-banners {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0 0 8px;
+}
+
+.compose-banner {
+    --compose-banner-color: var(--color-compose-banner-info);
+
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    min-height: 40px;
+    box-sizing: border-box;
+    padding: 5px 5px 5px 12px;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    line-height: 1.4;
+    color: var(--color-text-default);
+    background-color: color-mix(
+        in srgb,
+        var(--compose-banner-color) 9%,
+        transparent
+    );
+    border: 1px solid
+        color-mix(in srgb, var(--compose-banner-color) 24%, transparent);
+    border-radius: 10px;
+    animation: compose-banner-enter 220ms var(--easing-frosted);
+}
+
+.compose-banner-error {
+    --compose-banner-color: var(--color-compose-banner-error);
+}
+
+.compose-banner-warning {
+    --compose-banner-color: var(--color-compose-banner-warning);
+}
+
+.compose-banner-success {
+    --compose-banner-color: var(--color-compose-banner-success);
+}
+
+@keyframes compose-banner-enter {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+}
+
+.compose-banner-text {
+    flex: 1 1 16em;
+    min-width: 0;
+    margin: 0;
+    padding: 4px 0;
+    overflow-wrap: anywhere;
+}
+
+.compose-banner-highlight {
+    font-weight: 600;
+}
+
+.compose-banner-empty-topic {
+    font-style: italic;
+}
+
+.compose-banner-link {
+    font-weight: 600;
+    color: var(--color-accent-text);
+    text-decoration: none;
+
+    &:hover {
+        text-decoration: underline;
+    }
+}
+
+.compose-banner-actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+}
+
+/* Frosted's .btn.sm.line, and .btn.sm.pri for the main choice. */
+.compose-banner-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    height: 28px;
+    margin: 0;
+    padding: 0 10px;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--color-text-message-default);
+    background-color: var(--color-background-input);
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--border-radius-button);
+    cursor: pointer;
+    transition:
+        background-color 150ms,
+        border-color 150ms,
+        box-shadow 150ms,
+        transform 100ms;
+
+    &:hover {
+        border-color: var(--color-message-reaction-border-hover);
+    }
+
+    &:active {
+        transform: scale(0.97);
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: var(--focus-ring-outline-offset);
+    }
+}
+
+.compose-banner-button-primary {
+    color: var(--color-on-accent);
+    background-color: var(--color-accent);
+    border-color: transparent;
+    box-shadow: var(--box-shadow-send-button);
+
+    &:hover {
+        background-color: var(--color-accent-hover);
+        border-color: transparent;
+    }
+}
+
+.compose-banner-close {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    margin: 0;
+    padding: 0;
+    color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+    transition:
+        background-color 150ms,
+        color 150ms;
+
+    &:hover {
+        color: var(--color-text-default);
+        background-color: color-mix(
+            in srgb,
+            var(--compose-banner-color) 14%,
+            transparent
+        );
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: var(--focus-ring-outline-offset);
+    }
+}
+
+.compose-banner-close-icon {
+    width: 16px;
+    height: 16px;
+}
+
+/* Frosted's toast. */
+.compose-sent-toast-region {
+    position: fixed;
+    bottom: 22px;
+    left: 50%;
+    z-index: 60;
+    max-width: calc(100vw - 32px);
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.compose-sent-toast {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    font-size: 14px;
+    color: var(--color-text-notice);
+    background-color: var(--color-background-notice);
+    backdrop-filter: blur(12px);
+    border-radius: 12px;
+    box-shadow: var(--box-shadow-notice);
+    pointer-events: auto;
+    animation: compose-sent-toast-enter 300ms var(--easing-frosted);
+}
+
+@keyframes compose-sent-toast-enter {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.97);
+    }
+}
+
+.compose-sent-toast-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.compose-sent-toast-action {
+    flex: none;
+    font-weight: 600;
+    color: var(--color-compose-sent-toast-action);
+    text-decoration: none;
+    border-radius: 6px;
+
+    &:hover {
+        text-decoration: underline;
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: var(--focus-ring-outline-offset);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .compose-banner,
+    .compose-sent-toast {
+        animation: none;
+    }
+
+    .compose-banner-button,
+    .compose-banner-close {
+        transition: none;
+    }
+}
