@@ -372,6 +372,24 @@ describe("AppLayout", () => {
         expect(root.style.colorScheme).toBe("");
     });
 
+    it("follows the user's font size and line spacing settings, live", async () => {
+        const {update} = await render_at("");
+        const root = document.documentElement.style;
+        expect(root.getPropertyValue("--base-font-size-px")).toBe("15px");
+        expect(root.getPropertyValue("--base-line-height-unitless")).toBe("1.4");
+        update((draft) => {
+            draft.settings_data["user_settings"] = {
+                web_font_size_px: 18,
+                web_line_height_percent: 149,
+            };
+        });
+        expect(root.getPropertyValue("--base-font-size-px")).toBe("17px");
+        expect(root.getPropertyValue("--base-line-height-unitless")).toBe("1.49");
+        rendered?.dispose();
+        rendered = undefined;
+        expect(root.getPropertyValue("--base-font-size-px")).toBe("");
+    });
+
     it("ignores other keys while the sidebar is open", async () => {
         const {container} = await render_at("");
         container.querySelector<HTMLButtonElement>(".left-sidebar-toggle-button")!.click();

@@ -289,7 +289,7 @@
 
 .compose-field-hint {
     margin: 5px 2px 0;
-    font-size: 12px;
+    font-size: calc(var(--base-font-size-px) - 3px);
     line-height: 1.25;
     color: var(--color-compose-missing-field-border);
 }
