@@ -5,7 +5,12 @@
 import type {FetchedMessage, ServerMessage} from "../api/server_message.ts";
 
 import type {MessagePlace} from "./narrow_filter.ts";
-import {message_matches_narrow, narrow_from_key} from "./narrow_filter.ts";
+import {
+    can_apply_locally,
+    message_matches_narrow,
+    narrow_from_key,
+    place_matches_narrow,
+} from "./narrow_filter.ts";
 import type {AppState, Message, NarrowMessages, TopicSummary} from "./types.ts";
 
 export function is_mentioned(flags: string[]): boolean {
@@ -114,7 +119,8 @@ export function refresh_narrows(draft: AppState, message_ids: number[]): void {
         .filter((message) => message !== undefined);
     for (const [key, narrow_messages] of Object.entries(draft.narrows)) {
         const narrow = narrow_from_key(key);
-        if (narrow === undefined) {
+        // The server tells which messages belong to the others.
+        if (narrow === undefined || !can_apply_locally(narrow)) {
             continue;
         }
         const leaving = new Set(
@@ -145,7 +151,7 @@ export function narrows_missing_messages(
             const narrow = narrow_from_key(key);
             return (
                 narrow !== undefined &&
-                message_matches_narrow(place, narrow, draft) &&
+                place_matches_narrow(place, narrow, draft) &&
                 unloaded.some((id) => in_loaded_range(narrow_messages, id))
             );
         })

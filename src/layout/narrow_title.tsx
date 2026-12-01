@@ -10,11 +10,13 @@ import {
     ChevronRightIcon,
     DirectMessageIcon,
     HashtagIcon,
+    SearchIcon,
 } from "../icons.tsx";
 import {combined_feed_unread_count, get_unread_counts} from "../left_sidebar/unread_counts.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
 import {postprocess_content} from "../rendered_markdown/postprocess_content.ts";
+import {filter_title, search_query} from "../search/filter_narrow_text.ts";
 import {use_app} from "../state/app_context.ts";
 import type {AppState} from "../state/types.ts";
 
@@ -60,6 +62,8 @@ function narrow_tab_title(narrow: Narrow, state: AppState): string {
                 narrow.topic === "" ? state.realm.realm_empty_topic_display_name : narrow.topic;
             return `#${channel.name} > ${topic}`;
         }
+        case "filter":
+            return filter_title(narrow.terms, state) ?? $t({defaultMessage: "Search results"});
     }
     // Unlike the navbar, the web app's tab title names the current
     // user in a conversation with themselves.
@@ -195,6 +199,31 @@ export function NarrowTitle(props: {narrow: Narrow}): JSX.Element {
                             <h1 class="narrow-title-name">
                                 {direct_message_title(narrow().user_ids, state)}
                             </h1>
+                        </>
+                    )}
+                </Match>
+                <Match when={props.narrow.kind === "filter" && props.narrow}>
+                    {(narrow) => (
+                        <>
+                            <span class="narrow-title-icon">
+                                <SearchIcon class="app-icon" />
+                            </span>
+                            <h1 class="narrow-title-name">
+                                {filter_title(narrow().terms, state) ??
+                                    $t({defaultMessage: "Search results"})}
+                            </h1>
+                            <Show
+                                when={
+                                    filter_title(narrow().terms, state) === undefined &&
+                                    search_query(narrow().terms)
+                                }
+                            >
+                                {(query) => (
+                                    <p class="narrow-title-description">
+                                        {$t({defaultMessage: "for “{query}”"}, {query: query()})}
+                                    </p>
+                                )}
+                            </Show>
                         </>
                     )}
                 </Match>

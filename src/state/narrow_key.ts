@@ -9,6 +9,8 @@ export function narrow_key(narrow: Narrow): string {
             return `channel:${narrow.channel_id}`;
         case "topic":
             return `topic:${narrow.channel_id}:${narrow.topic.toLowerCase()}`;
+        case "dm":
+            return `dm:${narrow.user_ids.join(",")}`;
     }
-    return `dm:${narrow.user_ids.join(",")}`;
+    return `filter:${JSON.stringify(narrow.terms)}`;
 }

@@ -1,10 +1,13 @@
 import {describe, expect, it} from "vitest";
 
+import type {NarrowCanonicalTerm} from "../../src/narrow_terms.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import {
+    can_apply_locally,
     message_matches_narrow,
     narrow_from_key,
     narrow_terms,
+    place_matches_narrow,
 } from "../../src/state/narrow_filter.ts";
 import {narrow_key} from "../../src/state/narrow_key.ts";
 import {
@@ -35,6 +38,21 @@ const narrows: Narrow[] = [
 ];
 
 describe("narrow_terms", () => {
+    it("sends filter terms, negated only when they are", () => {
+        expect(
+            narrow_terms({
+                kind: "filter",
+                terms: [
+                    {operator: "search", operand: "lunch", negated: false},
+                    {operator: "sender", operand: 8, negated: true},
+                ],
+            }),
+        ).toEqual([
+            {operator: "search", operand: "lunch"},
+            {operator: "sender", operand: 8, negated: true},
+        ]);
+    });
+
     it("uses channel ids, topics and user ids", () => {
         expect(narrows.map((narrow) => narrow_terms(narrow))).toEqual([
             [{operator: "in", operand: "home"}],
@@ -63,8 +81,26 @@ describe("narrow_from_key", () => {
         );
     });
 
+    it("inverts narrow_key for filter narrows", () => {
+        const filter: Narrow = {
+            kind: "filter",
+            terms: [
+                {operator: "is", operand: "starred", negated: false},
+                {operator: "dm-including", operand: [8], negated: true},
+            ],
+        };
+        expect(narrow_from_key(narrow_key(filter))).toEqual(filter);
+    });
+
     it("rejects unknown keys", () => {
         expect(narrow_from_key("search:lunch")).toBeUndefined();
+        expect(narrow_from_key("filter:not json")).toBeUndefined();
+        expect(narrow_from_key('filter:[{"operator":"bogus"}]')).toBeUndefined();
+        // A filter key for a conversation narrow is not one narrow_key
+        // makes.
+        expect(
+            narrow_from_key('filter:[{"operator":"channel","operand":9,"negated":false}]'),
+        ).toBeUndefined();
     });
 });
 
@@ -112,5 +148,139 @@ describe("message_matches_narrow", () => {
         expect(matching_ids({kind: "dm", user_ids: [8]})).toEqual([4]);
         expect(matching_ids({kind: "dm", user_ids: [8, 12]})).toEqual([5]);
         expect(matching_ids({kind: "dm", user_ids: [11]})).toEqual([6]);
+    });
+});
+
+describe("filter narrows", () => {
+    const filter_state = make_app_state({
+        current_user_id: 11,
+        channels: {
+            9: make_channel({stream_id: 9, name: "Denmark"}),
+            10: make_channel({stream_id: 10, name: "Verona", invite_only: true}),
+            11: make_channel({stream_id: 11, name: "Web", is_web_public: true}),
+        },
+        user_topics: {9: {dinner: "muted", lunch: "followed"}},
+    });
+    const lunch = make_channel_message({
+        id: 1,
+        stream_id: 9,
+        topic: "lunch",
+        is_starred: true,
+        content: '<p><a href="https://zulip.com">link</a></p>',
+    });
+    const resolved = make_channel_message({
+        id: 2,
+        stream_id: 10,
+        topic: "✔ done",
+        sender_id: 12,
+        is_read: false,
+        reactions: [
+            {emoji_name: "smile", emoji_code: "1f642", reaction_type: "unicode_emoji", user_id: 8},
+        ],
+    });
+    const dinner = make_channel_message({
+        id: 3,
+        stream_id: 11,
+        topic: "dinner",
+        is_mentioned: true,
+        content:
+            '<div class="message_inline_image"><a href="/user_uploads/1/a.png"><img src="/user_uploads/1/a.png"></a></div>',
+    });
+    const muted = make_channel_message({id: 4, stream_id: 9, topic: "dinner"});
+    const dm = make_direct_message({id: 5, recipient_ids: [8, 11]});
+    const group_dm = make_direct_message({id: 6, recipient_ids: [8, 11, 12]});
+    const messages = [lunch, resolved, dinner, muted, dm, group_dm];
+
+    function matching(...terms: NarrowCanonicalTerm[]): number[] {
+        return messages
+            .filter((message) =>
+                message_matches_narrow(message, {kind: "filter", terms}, filter_state),
+            )
+            .map((message) => message.id);
+    }
+
+    const t = (
+        operator: "is" | "has" | "in" | "channels" | "topic" | "search",
+        operand: string,
+        negated = false,
+    ): NarrowCanonicalTerm => ({operator, operand, negated});
+
+    it("matches is: operators", () => {
+        expect(matching(t("is", "starred"))).toEqual([1]);
+        expect(matching(t("is", "unread"))).toEqual([2]);
+        expect(matching(t("is", "mentioned"))).toEqual([3]);
+        expect(matching(t("is", "dm"))).toEqual([5, 6]);
+        expect(matching(t("is", "dm", true))).toEqual([1, 2, 3, 4]);
+        expect(matching(t("is", "resolved"))).toEqual([2]);
+        expect(matching(t("is", "followed"))).toEqual([1]);
+        expect(matching(t("is", "muted"))).toEqual([4]);
+    });
+
+    it("matches has: operators from the rendered content", () => {
+        expect(matching(t("has", "link"))).toEqual([1, 3]);
+        expect(matching(t("has", "image"))).toEqual([3]);
+        expect(matching(t("has", "attachment"))).toEqual([3]);
+        expect(matching(t("has", "reaction"))).toEqual([2]);
+        expect(
+            message_matches_narrow(
+                {...lunch, is_local_echo: true},
+                {kind: "filter", terms: [t("has", "link")]},
+                filter_state,
+            ),
+        ).toBe(false);
+    });
+
+    it("matches channel, topic, people and id operators", () => {
+        expect(matching({operator: "channel", operand: 9, negated: true})).toEqual([2, 3, 5, 6]);
+        expect(matching(t("topic", "LUNCH"))).toEqual([1]);
+        expect(matching({operator: "sender", operand: 12, negated: false})).toEqual([2]);
+        expect(matching({operator: "dm-including", operand: [12], negated: false})).toEqual([6]);
+        expect(matching({operator: "dm", operand: [8], negated: false})).toEqual([5]);
+        expect(matching({operator: "id", operand: 3, negated: false})).toEqual([3]);
+        expect(matching({operator: "near", operand: 3, negated: false})).toHaveLength(6);
+    });
+
+    it("matches in: and channels: operators", () => {
+        expect(matching(t("in", "home"))).toEqual([1, 2, 3, 5, 6]);
+        expect(matching(t("in", "all"))).toHaveLength(6);
+        expect(matching(t("channels", "public"))).toEqual([1, 3, 4]);
+        expect(matching(t("channels", "web-public"))).toEqual([3]);
+    });
+
+    it("leaves what only the server knows to the server", () => {
+        for (const term of [
+            t("search", "lunch"),
+            {operator: "mentions", operand: 8, negated: false} as const,
+            t("is", "alerted"),
+            t("channels", "archived"),
+        ]) {
+            const narrow: Narrow = {kind: "filter", terms: [term]};
+            expect(can_apply_locally(narrow)).toBe(false);
+            expect(message_matches_narrow(lunch, narrow, filter_state)).toBe(false);
+            expect(place_matches_narrow(lunch, narrow, filter_state)).toBe(false);
+        }
+        expect(can_apply_locally({kind: "channel", channel_id: 9})).toBe(true);
+    });
+
+    it("tells whether a place may hold matching messages", () => {
+        const place = {type: "stream", stream_id: 9, topic: "lunch"} as const;
+        const narrow = (...terms: NarrowCanonicalTerm[]): Narrow => ({kind: "filter", terms});
+        expect(place_matches_narrow(place, narrow(t("is", "starred")), filter_state)).toBe(true);
+        expect(place_matches_narrow(place, narrow(t("is", "starred", true)), filter_state)).toBe(
+            true,
+        );
+        expect(place_matches_narrow(place, narrow(t("is", "dm")), filter_state)).toBe(false);
+        expect(place_matches_narrow(place, narrow(t("topic", "dinner")), filter_state)).toBe(false);
+        expect(place_matches_narrow(place, {kind: "combined_feed"}, filter_state)).toBe(true);
+        expect(
+            place_matches_narrow(
+                {...place, topic: "dinner"},
+                {kind: "combined_feed"},
+                filter_state,
+            ),
+        ).toBe(false);
+        expect(place_matches_narrow(place, {kind: "channel", channel_id: 9}, filter_state)).toBe(
+            true,
+        );
     });
 });

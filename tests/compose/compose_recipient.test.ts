@@ -1,11 +1,12 @@
 import {describe, expect, it} from "vitest";
 
-import type {ComposeRecipient} from "../../src/compose/compose_recipient.ts";
+import type {ComposeDefaults, ComposeRecipient} from "../../src/compose/compose_recipient.ts";
 import {
     narrow_compose_defaults,
     same_recipient,
     same_recipient_exactly,
 } from "../../src/compose/compose_recipient.ts";
+import type {NarrowCanonicalTerm} from "../../src/narrow_terms.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 
 describe("narrow_compose_defaults", () => {
@@ -38,6 +39,52 @@ describe("narrow_compose_defaults", () => {
     it("has nothing for the combined feed or no narrow", () => {
         expect(narrow_compose_defaults({kind: "combined_feed"}, state)).toEqual({});
         expect(narrow_compose_defaults(undefined, state)).toEqual({});
+    });
+});
+
+describe("narrow_compose_defaults for searches", () => {
+    const state = make_app_state();
+
+    it("takes a single channel, topic or conversation", () => {
+        expect(
+            narrow_compose_defaults(
+                {
+                    kind: "filter",
+                    terms: [
+                        {operator: "channel", operand: 9, negated: false},
+                        {operator: "topic", operand: "lunch", negated: false},
+                        {operator: "search", operand: "x", negated: false},
+                    ],
+                },
+                state,
+            ),
+        ).toEqual({channel_id: 9, topic: "lunch"});
+        expect(
+            narrow_compose_defaults(
+                {
+                    kind: "filter",
+                    terms: [
+                        {operator: "dm", operand: [8], negated: false},
+                        {operator: "is", operand: "starred", negated: false},
+                    ],
+                },
+                state,
+            ),
+        ).toEqual({user_ids: [8]});
+    });
+
+    it("takes nothing from negated, repeated or unknown terms", () => {
+        const defaults = (terms: NarrowCanonicalTerm[]): ComposeDefaults =>
+            narrow_compose_defaults({kind: "filter", terms}, state);
+        expect(defaults([{operator: "channel", operand: 9, negated: true}])).toEqual({});
+        expect(
+            defaults([
+                {operator: "channel", operand: 9, negated: false},
+                {operator: "channel", operand: 10, negated: false},
+            ]),
+        ).toEqual({});
+        expect(defaults([{operator: "channel", operand: 99, negated: false}])).toEqual({});
+        expect(defaults([{operator: "dm", operand: [99], negated: false}])).toEqual({});
     });
 });
 
