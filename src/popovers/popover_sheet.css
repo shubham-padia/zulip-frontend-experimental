@@ -1,0 +1,78 @@
+/* A popover on a narrow screen: a frosted sheet along the bottom of
+   the window, with its top corners rounded, over Frosted's dialog
+   scrim. The :root raises these rules over each popover's own. */
+
+:root .popover-sheet,
+:root .popover-sheet:popover-open {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 45;
+    box-sizing: border-box;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    max-height: calc(100dvh - var(--header-height) - env(safe-area-inset-top));
+    margin: 0;
+    padding: 8px max(8px, env(safe-area-inset-right))
+        calc(8px + env(safe-area-inset-bottom))
+        max(8px, env(safe-area-inset-left));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background-color: var(--color-background-popover-menu);
+    backdrop-filter: blur(18px) saturate(1.7);
+    border: 1px solid var(--color-border-popover-menu);
+    border-bottom: 0;
+    border-radius: 18px 18px 0 0;
+    box-shadow: var(--box-shadow-popover-menu);
+    transform-origin: bottom center;
+    animation: popover-sheet-enter 280ms var(--easing-frosted);
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+}
+
+@keyframes popover-sheet-enter {
+    from {
+        transform: translateY(100%);
+    }
+}
+
+/* A sheet that takes the focus shows no ring; its items do. */
+:root .popover-sheet:focus-visible {
+    outline: 0;
+}
+
+/* Items as tall as a finger needs. */
+:root
+    .popover-sheet
+    :is(
+        .popover-menu-item,
+        .navbar-menu-item,
+        .message-menu-item,
+        .view-menu-item
+    ) {
+    min-height: 44px;
+}
+
+/* Under the sheet and over the app: the sidebars' overlays and the
+   navbar. A press on it is a press outside the popover, which
+   closes it. */
+.popover-sheet-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 35;
+    background-color: var(--color-background-dialog-scrim);
+    backdrop-filter: blur(3px);
+    animation: popover-sheet-scrim-enter 200ms ease;
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+}
+
+@keyframes popover-sheet-scrim-enter {
+    from {
+        opacity: 0;
+    }
+}
