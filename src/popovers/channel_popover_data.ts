@@ -1,0 +1,64 @@
+// What the channel menu offers, as zulip/zulip's
+// stream_popover.build_stream_popover and
+// left_sidebar_stream_actions_popover.hbs (Apache-2.0), with the
+// items this client supports.
+
+import {is_empty_topic_only_channel} from "../compose/compose_validate.ts";
+import {encode_hash_component} from "../narrow_url.ts";
+import type {AppState, Channel} from "../state/types.ts";
+import {is_user_in_setting_group} from "../state/user_groups.ts";
+
+export type ChannelPopoverData = {
+    has_unread_messages: boolean;
+    // Whether clicking the channel opens something other than its
+    // feed, so that the menu offers going there.
+    show_go_to_channel_feed: boolean;
+};
+
+type ChannelPopoverState = Pick<
+    AppState,
+    "realm" | "users" | "user_groups" | "current_user_id" | "unread_topic_counts" | "user_settings"
+>;
+
+const administrator_role = 200;
+
+// As stream_data.can_administer_channel.
+function can_administer_channel(state: ChannelPopoverState, channel: Channel): boolean {
+    const user = state.users[state.current_user_id];
+    if (user === undefined) {
+        return false;
+    }
+    if (user.role <= administrator_role) {
+        return true;
+    }
+    return (
+        !user.is_guest &&
+        is_user_in_setting_group(channel.can_administer_channel_group, user.user_id, state)
+    );
+}
+
+// As hash_util.channels_settings_edit_url. A subscriber has metadata
+// access, so channel administrators get the "general" section, and
+// others their personal settings.
+export function channel_settings_hash(state: ChannelPopoverState, channel: Channel): string {
+    const section = can_administer_channel(state, channel) ? "general" : "personal";
+    return `#channels/${channel.stream_id}/${encode_hash_component(channel.name)}/${section}`;
+}
+
+export function channel_popover_data(
+    state: ChannelPopoverState,
+    channel: Channel,
+): ChannelPopoverData {
+    // Muted topics count too, as the web app's unmuted_count plus
+    // muted_count.
+    const unread_count = Object.values(state.unread_topic_counts[channel.stream_id] ?? {}).reduce(
+        (sum, count) => sum + count,
+        0,
+    );
+    return {
+        has_unread_messages: unread_count > 0,
+        show_go_to_channel_feed:
+            state.user_settings.web_channel_default_view !== "channel_feed" &&
+            !is_empty_topic_only_channel(channel, state.realm),
+    };
+}

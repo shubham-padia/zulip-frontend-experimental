@@ -9,10 +9,13 @@ import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
 import {vivid_channel_color} from "../channel_color.ts";
 import {$t} from "../i18n.ts";
 import {
+    AllMessagesIcon,
     ChannelIcon,
     DismissIcon,
+    GearIcon,
     LinkIcon,
     MarkAsReadIcon,
+    MarkAsUnreadIcon,
     MuteIcon,
     PaletteIcon,
     PinIcon,
@@ -23,6 +26,7 @@ import {narrow_to_hash} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 
+import {channel_popover_data, channel_settings_hash} from "./channel_popover_data.ts";
 import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
 import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "./popover.tsx";
 import "./channel_popover.css";
@@ -63,11 +67,10 @@ export function ChannelPopover(props: {
     const url_context = make_narrow_url_context(state);
     const [view, set_view] = createSignal<ChannelPopoverView>("menu");
     const channel = createMemo(() => state.channels[props.channel_id]);
-    const unread_count = (): number =>
-        Object.values(state.unread_topic_counts[props.channel_id] ?? {}).reduce(
-            (sum, count) => sum + count,
-            0,
-        );
+    const data = createMemo(() => {
+        const shown_channel = channel();
+        return shown_channel === undefined ? undefined : channel_popover_data(state, shown_channel);
+    });
     let popover_root: HTMLElement | undefined;
 
     // A new view focuses its first item, as the menu did.
@@ -111,7 +114,23 @@ export function ChannelPopover(props: {
                     <PopoverMenuSeparator />
                     <Switch>
                         <Match when={view() === "menu"}>
-                            <Show when={unread_count() > 0}>
+                            <Show
+                                when={data()?.has_unread_messages}
+                                fallback={
+                                    <PopoverMenuItem
+                                        icon={<MarkAsUnreadIcon class="popover-menu-item-icon" />}
+                                        label={$t({defaultMessage: "Mark all messages as unread"})}
+                                        on_click={() => {
+                                            void ignore_failure(
+                                                actions.mark_narrow_as_unread({
+                                                    kind: "channel",
+                                                    channel_id: props.channel_id,
+                                                }),
+                                            );
+                                        }}
+                                    />
+                                }
+                            >
                                 <PopoverMenuItem
                                     icon={<MarkAsReadIcon class="popover-menu-item-icon" />}
                                     label={$t({defaultMessage: "Mark all messages as read"})}
@@ -123,6 +142,16 @@ export function ChannelPopover(props: {
                                             }),
                                         );
                                     }}
+                                />
+                            </Show>
+                            <Show when={data()?.show_go_to_channel_feed}>
+                                <PopoverMenuItem
+                                    icon={<AllMessagesIcon class="popover-menu-item-icon" />}
+                                    label={$t({defaultMessage: "Go to channel feed"})}
+                                    href={narrow_to_hash(
+                                        {kind: "channel", channel_id: props.channel_id},
+                                        url_context,
+                                    )}
                                 />
                             </Show>
                             <PopoverMenuItem
@@ -141,6 +170,11 @@ export function ChannelPopover(props: {
                                 }}
                             />
                             <PopoverMenuSeparator />
+                            <PopoverMenuItem
+                                icon={<GearIcon class="popover-menu-item-icon" />}
+                                label={$t({defaultMessage: "Channel settings"})}
+                                href={channel_settings_hash(state, shown_channel())}
+                            />
                             <PopoverMenuItem
                                 icon={
                                     shown_channel().pin_to_top ? (
