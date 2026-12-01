@@ -1,0 +1,62 @@
+/* The personal settings lists: bots, alert words, uploaded files,
+   topics and muted users, as the redesign's settings.css. */
+
+:root {
+    --color-text-settings-link: light-dark(
+        hsl(210deg 94% 42%),
+        hsl(210deg 94% 72%)
+    );
+    --color-text-settings-icon-brand: light-dark(
+        hsl(227deg 70% 46%),
+        hsl(227deg 90% 78%)
+    );
+    --color-text-settings-icon-success: light-dark(
+        hsl(142deg 64% 30%),
+        hsl(142deg 50% 62%)
+    );
+    --color-background-settings-input-suffix: light-dark(
+        hsl(240deg 10% 96%),
+        hsl(0deg 0% 100% / 6%)
+    );
+}
+
+.settings-personal-list-link {
+    color: var(--color-text-settings-link);
+    text-decoration: none;
+}
+
+.settings-personal-list-link:hover {
+    text-decoration: underline;
+}
+
+.settings-personal-list-title-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.settings-personal-list-loading {
+    margin: 0;
+    color: var(--color-text-settings-muted);
+}
+
+.settings-table-header-cell.settings-table-actions-header {
+    text-align: right;
+}
+
+.settings-table-actions-cell {
+    width: 1%;
+}
+
+.settings-table-cell.settings-table-cell-wrap {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.settings-icon-button-brand {
+    color: var(--color-text-settings-icon-brand);
+}
+
+.settings-icon-button-success {
+    color: var(--color-text-settings-icon-success);
+}
