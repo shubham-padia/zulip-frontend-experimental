@@ -1,8 +1,8 @@
 // The keyboard shortcuts that act on the whole app rather than on one
 // part of it, as in zulip/zulip's web/src/hotkey.ts (Apache-2.0):
-// going to the next unread conversation, narrowing to the selected
-// message's conversation, the drafts, the shortcuts overlay, and Esc
-// when nothing else takes it.
+// going to the next unread conversation or the direct message feed,
+// narrowing to the selected message's conversation, the drafts, the
+// shortcuts overlay, and Esc when nothing else takes it.
 
 import "./app_hotkeys.css";
 
@@ -94,7 +94,7 @@ export function AppHotkeys(props: {narrow: Narrow | undefined}): JSX.Element {
     }
 
     use_hotkeys({
-        keys: ["N", "Shift+N", "P", "S", "A", "D", "?"],
+        keys: ["N", "Shift+N", "P", "Shift+P", "S", "A", "D", "?"],
         priority: hotkey_priority.app,
         run(key) {
             switch (key) {
@@ -132,6 +132,12 @@ export function AppHotkeys(props: {narrow: Narrow | undefined}): JSX.Element {
                     go_to({kind: "dm", user_ids}, state);
                     return true;
                 }
+                case "Shift+P":
+                    go_to(
+                        {kind: "filter", terms: [{operator: "is", operand: "dm", negated: false}]},
+                        state,
+                    );
+                    return true;
                 case "S": {
                     const message = selected_message();
                     const narrow =

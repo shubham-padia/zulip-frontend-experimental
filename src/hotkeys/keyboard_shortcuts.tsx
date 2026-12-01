@@ -106,6 +106,10 @@ const sections: ShortcutSection[] = [
                 description: () => $t({defaultMessage: "Go to channel feed from topic view"}),
                 keys: [["S"]],
             },
+            {
+                description: () => $t({defaultMessage: "Go to direct message feed"}),
+                keys: [["Shift", "P"]],
+            },
             {description: () => $t({defaultMessage: "Go to next unread topic"}), keys: [["N"]]},
             {
                 description: () => $t({defaultMessage: "Go to next unread followed topic"}),
