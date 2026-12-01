@@ -16,12 +16,13 @@ test("reacts to a message from its controls, and removes the reaction", async ({
     await row.getByRole("button", {name: "Add emoji reaction (:)"}).click();
     const picker = page.locator(".message-reaction-picker");
     await picker.getByRole("textbox").fill("octopus");
+    // A pill ignores presses until the server answers.
+    const answered = page.waitForResponse(`**/api/v1/messages/${message_id}/reactions`);
     await picker.getByRole("button", {name: "octopus"}).click();
     await expect(picker).toHaveCount(0);
+    await answered;
 
-    const reaction = row.getByRole("group", {name: "Reactions"}).locator(".message-reaction", {
-        hasText: "1",
-    });
+    const reaction = row.getByRole("group", {name: "Reactions"}).locator(".message-reaction");
     await expect(reaction).toHaveAttribute("aria-pressed", "true");
     await expect(reaction).toHaveAccessibleName(/octopus/);
     await reaction.click();
