@@ -78,6 +78,9 @@ export type MessageActions = {
     // Whether the feed stopped marking messages as read, after the
     // user marked some as unread, as the web app's prevent_reading.
     reading_prevented: Accessor<boolean>;
+    // Lets the feed mark messages as read again, as the web app's
+    // resume_reading.
+    resume_reading: () => void;
 
     toggle_starred: (message_id: number) => void;
     toggle_reaction: (message_id: number, reaction: Omit<Reaction, "user_id">) => void;
@@ -265,6 +268,9 @@ export function create_message_actions(options: {
         notice,
         show_notice,
         reading_prevented,
+        resume_reading() {
+            set_reading_prevented(false);
+        },
 
         toggle_starred(message_id) {
             if (message_of(message_id) === undefined) {

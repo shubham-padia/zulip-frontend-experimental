@@ -12,12 +12,18 @@ let has_focus = true;
 let unread: Set<number>;
 let calls: number[][];
 let fail = false;
+let can_mark = true;
+let not_marked = 0;
+let newest_loaded: number[] | undefined;
 
 beforeEach(() => {
     vi.useFakeTimers();
     install_fake_intersection_observer();
     has_focus = true;
     fail = false;
+    can_mark = true;
+    not_marked = 0;
+    newest_loaded = undefined;
     unread = new Set([1, 2, 3, 4]);
     calls = [];
     vi.spyOn(document, "hasFocus").mockImplementation(() => has_focus);
@@ -31,8 +37,17 @@ afterEach(() => {
 
 // As the data layer does: messages count as read at once, and are
 // unread again if the request fails.
+const feed_options = {
+    can_mark_messages_read: () => can_mark,
+    on_unread_not_marked() {
+        not_marked += 1;
+    },
+    newest_loaded_ids: () => newest_loaded,
+};
+
 function make_tracker(): ReturnType<typeof create_read_tracker> {
     return create_read_tracker({
+        ...feed_options,
         is_unread: (id) => unread.has(id),
         async mark_as_read(ids) {
             calls.push(ids);
@@ -159,6 +174,7 @@ it("retries a failed request when the messages are seen again", async () => {
 it("does not send a message twice while its request is pending", async () => {
     const request = Promise.withResolvers<undefined>();
     const tracker = create_read_tracker({
+        ...feed_options,
         is_unread: (id) => unread.has(id),
         async mark_as_read(ids) {
             calls.push(ids);
@@ -204,4 +220,54 @@ it("stops watching removed rows, and everything on dispose", async () => {
     window.dispatchEvent(new Event("focus"));
     await vi.advanceTimersByTimeAsync(200);
     expect(calls).toEqual([]);
+});
+
+it("marks every message of the feed once its newest message is on screen", async () => {
+    const tracker = make_tracker();
+    const [a, b] = rows(2);
+    tracker.observe(a!, 3);
+    tracker.observe(b!, 4);
+    newest_loaded = [1, 2, 3, 4];
+    // The newest message loaded, but more may follow: only what is on
+    // screen.
+    set_visibility([[a!, 1]]);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(calls).toEqual([[3]]);
+    set_visibility([[b!, 1]]);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(calls).toEqual([[3], [1, 2, 4]]);
+    tracker.dispose();
+});
+
+it("only marks what is on screen before the feed reaches the newest message", async () => {
+    const tracker = make_tracker();
+    const [a] = rows(1);
+    tracker.observe(a!, 4);
+    set_visibility([[a!, 1]]);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(calls).toEqual([[4]]);
+    tracker.dispose();
+});
+
+it("reports unread messages it may not mark, and marks them once it may", async () => {
+    can_mark = false;
+    const tracker = make_tracker();
+    const [a, b] = rows(2);
+    tracker.observe(a!, 1);
+    tracker.observe(b!, 5);
+    // A read message alone reports nothing.
+    set_visibility([[b!, 1]]);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(not_marked).toBe(0);
+    set_visibility([[a!, 1]]);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(calls).toEqual([]);
+    expect(not_marked).toBe(1);
+
+    can_mark = true;
+    tracker.refresh();
+    await vi.advanceTimersByTimeAsync(200);
+    expect(calls).toEqual([[1]]);
+    expect(not_marked).toBe(1);
+    tracker.dispose();
 });
