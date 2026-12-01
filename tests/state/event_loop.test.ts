@@ -276,6 +276,105 @@ describe("start_event_loop", () => {
         expect(fetch_mock).toHaveBeenCalledTimes(1);
     });
 
+    it("reports failures from the eighth in a row, until a poll succeeds", async () => {
+        const failure = new TypeError("Failed to fetch");
+        stub_polls([...Array.from({length: 9}, () => failure), events_reply([heartbeat])]);
+        const on_status = vi.fn();
+        const {loop} = start({on_status});
+        // With no jitter, the first seven delays add up to 17.6 s.
+        await vi.advanceTimersByTimeAsync(17_000);
+        expect(on_status).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(700);
+        expect(on_status.mock.calls).toEqual([[{kind: "failing", retry_delay_seconds: 8}]]);
+        await vi.advanceTimersByTimeAsync(8000);
+        expect(on_status.mock.calls.slice(1)).toEqual([
+            [{kind: "failing", retry_delay_seconds: 11}],
+        ]);
+        await vi.advanceTimersByTimeAsync(11_300);
+        expect(on_status.mock.calls.slice(2)).toEqual([[{kind: "connected"}]]);
+        loop.stop();
+        await loop.done;
+    });
+
+    it("polls at once when asked to retry during the delay", async () => {
+        const {fetch_mock, params} = stub_polls([
+            new TypeError("Failed to fetch"),
+            events_reply([heartbeat]),
+        ]);
+        const {applied, loop} = start();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(fetch_mock).toHaveBeenCalledTimes(1);
+        loop.retry_now();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(applied).toHaveLength(1);
+        expect(params()[1]).toEqual({queue_id: "q1", last_event_id: "4", dont_block: "true"});
+        loop.stop();
+        await loop.done;
+    });
+
+    it("restarts a pending poll when asked to retry", async () => {
+        const {fetch_mock} = stub_polls(["hang", events_reply([heartbeat])]);
+        const {applied, loop} = start();
+        await vi.advanceTimersByTimeAsync(0);
+        loop.retry_now();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(fetch_mock.mock.calls[0]![1]!.signal!.aborted).toBe(true);
+        expect(applied).toHaveLength(1);
+        loop.stop();
+        await loop.done;
+    });
+
+    it("ignores a retry between polls", async () => {
+        const {fetch_mock} = stub_polls([events_reply([heartbeat])]);
+        const {loop} = start({
+            on_events() {
+                loop.retry_now();
+            },
+        });
+        await vi.advanceTimersByTimeAsync(0);
+        expect(fetch_mock).toHaveBeenCalledTimes(2);
+        loop.stop();
+        await loop.done;
+    });
+
+    it("registers a new queue when asked to reload", async () => {
+        const {params} = stub_polls(["hang"]);
+        const on_status = vi.fn();
+        const {options, loop} = start({on_status});
+        await vi.advanceTimersByTimeAsync(0);
+        loop.reload();
+        // A retry asked for with the reload changes nothing.
+        loop.retry_now();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(options.on_queue_lost).toHaveBeenCalledTimes(1);
+        expect(params()[1]).toEqual({queue_id: "q2", last_event_id: "-1", dont_block: "false"});
+        // Registering shows the server is reachable, before any poll
+        // returns.
+        expect(on_status.mock.calls).toEqual([[{kind: "reloading"}], [{kind: "connected"}]]);
+        loop.stop();
+        await loop.done;
+    });
+
+    it("reloads once for a reload asked for while reloading", async () => {
+        stub_polls([
+            [400, {result: "error", msg: "", code: "BAD_EVENT_QUEUE_ID"}],
+            events_reply([heartbeat]),
+        ]);
+        let lost = 0;
+        const {loop} = start({
+            async on_queue_lost() {
+                lost += 1;
+                loop.reload();
+                await Promise.resolve();
+                return {queue_id: "q2", last_event_id: -1, longpoll_timeout_seconds: 90};
+            },
+        });
+        await vi.advanceTimersByTimeAsync(0);
+        expect(lost).toBe(1);
+        loop.stop();
+        await loop.done;
+    });
+
     it("uses Math.random for jitter by default", async () => {
         const {fetch_mock} = stub_polls([new TypeError("Failed to fetch")]);
         vi.spyOn(Math, "random").mockReturnValue(1);
