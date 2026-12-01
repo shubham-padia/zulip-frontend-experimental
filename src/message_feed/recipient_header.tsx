@@ -3,14 +3,27 @@ import {For, Match, Show, Switch, createMemo} from "solid-js";
 
 import {vivid_channel_color} from "../channel_color.ts";
 import {$t, intl} from "../i18n.ts";
-import {ChannelIcon, DirectMessageIcon, HashtagIcon} from "../icons.tsx";
+import {
+    ChannelIcon,
+    DirectMessageIcon,
+    EditIcon,
+    HashtagIcon,
+    LinkIcon,
+    MoreVerticalIcon,
+} from "../icons.tsx";
+import {use_message_actions} from "../message_actions/message_actions.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash, sorted_other_user_ids} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
+import {narrow_link} from "../popovers/channel_popover.tsx";
+import {is_popover_open_from, toggle_popover} from "../popovers/popover_state.ts";
 import {highlighted_topic_parts} from "../search/search_highlight.ts";
 import {use_app} from "../state/app_context.ts";
+import {is_topic_editable} from "../state/message_permissions.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {ChannelMessage, DirectMessage, Message} from "../state/types.ts";
+import {get_visibility_policy} from "../state/user_topics.ts";
+import {VisibilityPolicyButton} from "../views/view_menu.tsx";
 
 import {format_recipient_date} from "./time_format.ts";
 import "./recipient_header.css";
@@ -106,12 +119,111 @@ function ChannelHeader(
                     )}
                 </Show>
             </a>
+            <TopicControls message={props.message} topic_url={topic_url()} />
             <HeaderDate
                 timestamp={props.message.timestamp}
                 year_changed={props.year_changed}
                 now={props.now}
             />
         </div>
+    );
+}
+
+// The topic's actions, as the controls of Zulip's recipient bar:
+// edit the topic, copy a link to it, its visibility policy and its
+// menu. Zulip's resolve control needs the can_resolve_topics_group
+// permission, which this client does not track yet.
+function TopicControls(props: {message: ChannelMessage; topic_url: string}): JSX.Element {
+    const {state, actions} = use_app();
+    const message_actions = use_message_actions();
+    const channel = createMemo(() => state.channels[props.message.stream_id]);
+    let menu_button: HTMLButtonElement | undefined;
+
+    function copy_link(): void {
+        const url = narrow_link(state.realm.realm_url, props.topic_url);
+        void (async () => {
+            try {
+                await navigator.clipboard.writeText(url);
+                message_actions?.show_notice($t({defaultMessage: "Copied link to topic."}));
+            } catch {
+                message_actions?.show_notice($t({defaultMessage: "Could not copy the link."}));
+            }
+        })();
+    }
+
+    return (
+        <span class="recipient-header-controls">
+            <Show when={message_actions !== undefined && is_topic_editable(state, props.message)}>
+                <button
+                    type="button"
+                    class="recipient-header-control recipient-header-edit-topic"
+                    aria-label={$t({defaultMessage: "Edit topic"})}
+                    title={$t({defaultMessage: "Edit topic"})}
+                    onClick={() => message_actions?.start_move(props.message.id)}
+                >
+                    <EditIcon class="recipient-header-control-icon" />
+                </button>
+            </Show>
+            <button
+                type="button"
+                class="recipient-header-control recipient-header-copy-link"
+                aria-label={$t({defaultMessage: "Copy link to topic"})}
+                title={$t({defaultMessage: "Copy link to topic"})}
+                onClick={copy_link}
+            >
+                <LinkIcon class="recipient-header-control-icon" />
+            </button>
+            <Show when={channel()}>
+                {(current) => (
+                    <>
+                        <VisibilityPolicyButton
+                            policy={get_visibility_policy(
+                                state,
+                                props.message.stream_id,
+                                props.message.topic,
+                            )}
+                            channel_muted={current().is_muted}
+                            on_change={(policy) => {
+                                void (async () => {
+                                    try {
+                                        await actions.set_topic_visibility_policy(
+                                            props.message.stream_id,
+                                            props.message.topic,
+                                            policy,
+                                        );
+                                    } catch {
+                                        // The icon keeps showing the
+                                        // policy the server has.
+                                    }
+                                })();
+                            }}
+                        />
+                        <button
+                            ref={(element) => {
+                                menu_button = element;
+                            }}
+                            type="button"
+                            class="recipient-header-control recipient-header-topic-menu"
+                            aria-label={$t({defaultMessage: "Topic actions"})}
+                            title={$t({defaultMessage: "Topic actions"})}
+                            aria-haspopup="menu"
+                            aria-expanded={is_popover_open_from(menu_button) ? "true" : "false"}
+                            onClick={(event) => {
+                                toggle_popover({
+                                    kind: "topic",
+                                    channel_id: props.message.stream_id,
+                                    topic: props.message.topic,
+                                    anchor: event.currentTarget,
+                                    placement: "bottom-start",
+                                });
+                            }}
+                        >
+                            <MoreVerticalIcon class="recipient-header-control-icon" />
+                        </button>
+                    </>
+                )}
+            </Show>
+        </span>
     );
 }
 

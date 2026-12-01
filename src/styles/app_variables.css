@@ -308,6 +308,10 @@
         hsl(230deg 28% 11% / 90%)
     );
     --color-text-recipient-header: var(--color-text-default);
+    --color-background-recipient-header-control-hover: light-dark(
+        hsl(0deg 0% 100% / 70%),
+        hsl(222deg 40% 94% / 10%)
+    );
     --color-date: light-dark(hsl(228deg 19% 35%), hsl(225deg 16% 68%));
     --color-border-date-divider: var(--color-line);
 

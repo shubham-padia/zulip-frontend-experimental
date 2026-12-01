@@ -114,6 +114,62 @@
     }
 }
 
+/* The topic's controls, faint until the block is hovered or holds
+   the focus, as Frosted's .rb .ri. */
+.recipient-header-controls {
+    display: flex;
+    flex: none;
+    gap: 1px;
+    margin-left: 2px;
+    opacity: 0.55;
+    transition: opacity 200ms;
+
+    .recipient-block:hover &,
+    .recipient-header:focus-within & {
+        opacity: 1;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+    }
+}
+
+.recipient-header-control,
+.recipient-header-controls .visibility-policy-button {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    border-radius: 7px;
+    cursor: pointer;
+    transition:
+        background-color 150ms,
+        color 150ms;
+
+    &:hover,
+    &[aria-expanded="true"] {
+        color: var(--color-text-default);
+        background-color: var(
+            --color-background-recipient-header-control-hover
+        );
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: -2px;
+    }
+
+    .recipient-header-control-icon,
+    .app-icon {
+        width: 14px;
+        height: 14px;
+    }
+}
+
 .recipient-header-dm-icon {
     flex: none;
     width: 16px;
@@ -137,5 +193,10 @@
 @media (width < 768px) {
     .recipient-header {
         padding-inline: 18px 10px;
+    }
+
+    /* Only the menu stays on narrow screens; it holds the rest. */
+    .recipient-header-controls > :not(.recipient-header-topic-menu) {
+        display: none;
     }
 }

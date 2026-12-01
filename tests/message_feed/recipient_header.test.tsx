@@ -1,12 +1,32 @@
-import {afterEach, expect, it} from "vitest";
+import {createSignal, flush} from "solid-js";
+import {afterEach, beforeAll, expect, it, vi} from "vitest";
 
+import {
+    MessageActionsContext,
+    create_message_actions,
+} from "../../src/message_actions/message_actions.ts";
+import type {MessageActions} from "../../src/message_actions/message_actions.ts";
 import {RecipientHeader} from "../../src/message_feed/recipient_header.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
+import {close_popover, open_popover} from "../../src/popovers/popover_state.ts";
 import type {Message} from "../../src/state/types.ts";
-import {make_channel_message, make_direct_message} from "../fixtures/app_state.ts";
+import {
+    make_app_state,
+    make_channel_message,
+    make_direct_message,
+    make_fake_actions,
+    make_user_group,
+} from "../fixtures/app_state.ts";
+import {stub_popover_api} from "../fixtures/popover.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
+beforeAll(() => {
+    stub_popover_api();
+});
+
 afterEach(() => {
+    close_popover();
+    vi.unstubAllGlobals();
     document.body.replaceChildren();
 });
 
@@ -98,4 +118,110 @@ it("says when the conversation is with yourself", () => {
     const header = render_header(make_direct_message({id: 1, recipient_ids: [11]}));
     expect(header.querySelector("a")!.textContent).toBe("Messages with yourself");
     expect(header.querySelector("a")!.getAttribute("href")).toBe("#narrow/dm/11-Iago");
+});
+
+function render_in_feed(message: Message): {
+    header: HTMLElement;
+    message_actions: MessageActions;
+    actions: ReturnType<typeof make_fake_actions>;
+} {
+    const state = make_app_state();
+    state.messages[message.id] = message;
+    // Everyone may move messages between topics.
+    state.user_groups[15] = make_user_group({
+        id: 15,
+        name: "role:everyone",
+        is_system_group: true,
+        members: [11],
+    });
+    const actions = make_fake_actions();
+    let message_actions: MessageActions | undefined;
+    const app = render_with_app(
+        () => {
+            const [selected_id, set_selected_id] = createSignal<number | undefined>(undefined);
+            message_actions = create_message_actions({
+                narrow: combined_feed,
+                state,
+                actions,
+                selection: {selected_id, set_selected_id},
+            });
+            return (
+                <MessageActionsContext value={message_actions}>
+                    <RecipientHeader
+                        message={message}
+                        narrow={combined_feed}
+                        year_changed={false}
+                        now={now}
+                    />
+                </MessageActionsContext>
+            );
+        },
+        {state, actions},
+    );
+    return {
+        header: app.container.querySelector(".recipient-header")!,
+        message_actions: message_actions!,
+        actions,
+    };
+}
+
+it("offers the topic's actions in a channel header", () => {
+    const {header, message_actions} = render_in_feed(
+        make_channel_message({id: 1, stream_id: 9, topic: "lunch", timestamp: today}),
+    );
+    const labels = [
+        ...header.querySelector(".recipient-header-controls")!.querySelectorAll(":scope > button"),
+    ].map((button) => button.getAttribute("aria-label"));
+    expect(labels).toEqual([
+        "Edit topic",
+        "Copy link to topic",
+        "Notifications are based on your configuration for this channel.",
+        "Topic actions",
+    ]);
+    header.querySelector<HTMLElement>(".recipient-header-edit-topic")!.click();
+    flush();
+    expect(message_actions.moving()).toBe(1);
+});
+
+it("opens the topic menu from the header", () => {
+    const {header} = render_in_feed(make_channel_message({id: 1, stream_id: 9, topic: "lunch"}));
+    const menu = header.querySelector<HTMLElement>(".recipient-header-topic-menu")!;
+    menu.click();
+    flush();
+    expect(open_popover()).toMatchObject({kind: "topic", channel_id: 9, topic: "lunch"});
+    expect(menu.getAttribute("aria-expanded")).toBe("true");
+});
+
+it("copies a link to the topic", async () => {
+    const write_text = vi.fn(async (_text: string) => {
+        await Promise.resolve();
+    });
+    vi.stubGlobal("navigator", {...navigator, clipboard: {writeText: write_text}});
+    const {header, message_actions} = render_in_feed(
+        make_channel_message({id: 1, stream_id: 9, topic: "lunch"}),
+    );
+    header.querySelector<HTMLElement>(".recipient-header-copy-link")!.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(write_text).toHaveBeenCalledWith(
+        expect.stringMatching(/\/#narrow\/channel\/9-Denmark\/topic\/lunch$/),
+    );
+    expect(message_actions.notice()?.text).toBe("Copied link to topic.");
+});
+
+it("changes the topic's visibility policy from the header", () => {
+    const {header, actions} = render_in_feed(
+        make_channel_message({id: 1, stream_id: 9, topic: "lunch"}),
+    );
+    const menu = header
+        .querySelector(".recipient-header-controls")!
+        .querySelector<HTMLElement>(".view-menu")!;
+    menu.showPopover();
+    menu.querySelector<HTMLButtonElement>(".view-menu-item")!.click();
+    flush();
+    expect(actions.calls).toEqual([["set_topic_visibility_policy", 9, "lunch", "followed"]]);
+});
+
+it("offers no topic actions in a direct message header", () => {
+    const {header} = render_in_feed(make_direct_message({id: 1, recipient_ids: [8, 11]}));
+    expect(header.querySelector(".recipient-header-controls")).toBeNull();
 });
