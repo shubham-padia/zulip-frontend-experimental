@@ -21,6 +21,7 @@ import {AppHotkeys} from "../hotkeys/app_hotkeys.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {InboxView} from "../inbox/inbox_ui.tsx";
+import {InviteDialog} from "../invite/invite_dialog.tsx";
 import {LeftSidebar} from "../left_sidebar/left_sidebar.tsx";
 import {MessageFeed} from "../message_feed/message_feed.tsx";
 import type {Narrow} from "../narrow_url.ts";
@@ -347,6 +348,7 @@ export function AppLayout(): JSX.Element {
             <ChannelsOverlay />
             <DraftSavedNotice />
             <GroupsOverlay />
+            <InviteDialog />
             <PopoverLayer />
             <Show when={settings.route()}>
                 {(settings_route) => (

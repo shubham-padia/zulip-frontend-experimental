@@ -108,7 +108,7 @@ describe("create_narrow_route", () => {
         dispose();
     });
 
-    it("keeps the view behind the Channels and user groups overlays", async () => {
+    it("keeps the view behind the overlays and the invite dialog", async () => {
         window.location.hash = "#narrow/dm/8-King-Hamlet";
         await next_task();
         const {route, dispose} = mount_route(make_app_state());
@@ -121,6 +121,10 @@ describe("create_narrow_route", () => {
         flush();
         expect(route()).toEqual({kind: "narrow", narrow: {kind: "dm", user_ids: [8]}});
         window.location.hash = "#groups/24/hamletcharacters/members";
+        await next_task();
+        flush();
+        expect(route()).toEqual({kind: "narrow", narrow: {kind: "dm", user_ids: [8]}});
+        window.location.hash = "#invite";
         await next_task();
         flush();
         expect(route()).toEqual({kind: "narrow", narrow: {kind: "dm", user_ids: [8]}});

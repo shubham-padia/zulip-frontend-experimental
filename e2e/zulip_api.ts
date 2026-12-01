@@ -457,3 +457,34 @@ export async function delete_scheduled_message(
         schema: z.object({}),
     });
 }
+
+const invites_schema = z.object({
+    invites: z.array(
+        z.object({id: z.number(), email: z.optional(z.string()), is_multiuse: z.boolean()}),
+    ),
+});
+
+export async function get_invites(
+    user: ZulipUser,
+): Promise<{id: number; email?: string | undefined; is_multiuse: boolean}[]> {
+    const {invites} = await request({
+        auth: user,
+        method: "GET",
+        path: "/invites",
+        schema: invites_schema,
+    });
+    return invites;
+}
+
+// Revokes an email invitation or an invitation link.
+export async function revoke_invite(
+    user: ZulipUser,
+    invite: {id: number; is_multiuse: boolean},
+): Promise<void> {
+    await request({
+        auth: user,
+        method: "DELETE",
+        path: invite.is_multiuse ? `/invites/multiuse/${invite.id}` : `/invites/${invite.id}`,
+        schema: success_schema,
+    });
+}
