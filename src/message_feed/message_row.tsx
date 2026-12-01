@@ -7,6 +7,7 @@ import {toggle_popover} from "../popovers/popover_state.ts";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {Message, User} from "../state/types.ts";
+import {MessageContent} from "../widgets/message_content.tsx";
 
 import {mention_class} from "./mention_class.ts";
 import {MessageReactions} from "./message_reactions.tsx";
@@ -173,7 +174,7 @@ export function MessageRow(props: {
             </time>
             <div class="message-body">
                 <Show when={status_message() === undefined}>
-                    <RenderedContent message={props.message} />
+                    <MessageContent message={props.message} />
                 </Show>
                 <MessageReactions message={props.message} />
                 <Show when={props.message.failed_request === true}>

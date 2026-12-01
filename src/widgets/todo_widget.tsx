@@ -1,0 +1,143 @@
+// A todo list, as in zulip/zulip's web/src/todo_widget.ts
+// (Apache-2.0): everyone may add tasks and check them off, and the
+// list's author may change its title.
+
+import type {JSX} from "@solidjs/web";
+import {For, Show, createMemo, createSignal} from "solid-js";
+
+import {$t} from "../i18n.ts";
+import {use_app} from "../state/app_context.ts";
+
+import {EditableWidgetTitle} from "./widget_controls.tsx";
+import type {TodoList, WidgetOutboundData} from "./widget_data.ts";
+import {next_idx} from "./widget_data.ts";
+
+export function TodoWidget(props: {
+    todo_list: TodoList;
+    sender_id: number;
+    send: (data: WidgetOutboundData) => void;
+}): JSX.Element {
+    const {state} = use_app();
+    const [new_task, set_new_task] = createSignal("");
+    const [new_desc, set_new_desc] = createSignal("");
+    let task_input: HTMLInputElement | undefined;
+    const is_my_list = (): boolean => props.sender_id === state.current_user_id;
+    const task_exists = createMemo(() =>
+        props.todo_list.tasks.some(({task}) => task === new_task().trim()),
+    );
+    const add_task_title = (): string => {
+        if (new_task().trim() === "") {
+            return $t({defaultMessage: "Name the task before adding."});
+        }
+        return task_exists() ? $t({defaultMessage: "Cannot add duplicate task."}) : "";
+    };
+
+    function add_task(): void {
+        const task = new_task().trim();
+        if (task === "" || task_exists()) {
+            return;
+        }
+        props.send({
+            type: "new_task",
+            key: next_idx(props.todo_list, state.current_user_id),
+            task,
+            desc: new_desc().trim(),
+            completed: false,
+        });
+        set_new_task("");
+        set_new_desc("");
+        task_input?.focus();
+    }
+
+    function on_input_key(event: KeyboardEvent): void {
+        event.stopPropagation();
+        if (event.key === "Enter") {
+            event.preventDefault();
+            add_task();
+        }
+    }
+
+    return (
+        <div class="message-widget todo-widget">
+            <EditableWidgetTitle
+                title={props.todo_list.title || $t({defaultMessage: "Task list"})}
+                can_edit={is_my_list()}
+                start_editing={false}
+                placeholder={$t({defaultMessage: "Add todo task list title"})}
+                edit_label={$t({defaultMessage: "Edit task list title"})}
+                on_save={(title) => {
+                    props.send({type: "new_task_list_title", title});
+                }}
+            />
+            <ul class="todo-tasks">
+                <For each={props.todo_list.tasks} keyed={(task) => task.key}>
+                    {(task) => (
+                        <li class="todo-task">
+                            <label
+                                class={[
+                                    "todo-task-label",
+                                    {"todo-task-completed": task().completed},
+                                ]}
+                            >
+                                <input
+                                    type="checkbox"
+                                    class="todo-task-checkbox"
+                                    checked={task().completed}
+                                    onClick={(event) => {
+                                        // The box shows the task's state from
+                                        // the server, which the click asks to
+                                        // change.
+                                        event.preventDefault();
+                                        props.send({type: "strike", key: task().key});
+                                    }}
+                                />
+                                <span class="todo-task-text">
+                                    <strong class="todo-task-name">{task().task}</strong>
+                                    <Show when={task().desc}>
+                                        {(desc) => <span class="todo-task-desc">: {desc()}</span>}
+                                    </Show>
+                                </span>
+                            </label>
+                        </li>
+                    )}
+                </For>
+            </ul>
+            <div class="widget-add-bar">
+                <input
+                    ref={(element) => {
+                        task_input = element;
+                    }}
+                    type="text"
+                    class="widget-input todo-new-task"
+                    placeholder={$t({defaultMessage: "New task"})}
+                    aria-label={$t({defaultMessage: "New task"})}
+                    value={new_task()}
+                    onInput={(event) => {
+                        set_new_task(event.currentTarget.value);
+                    }}
+                    onKeyDown={on_input_key}
+                />
+                <input
+                    type="text"
+                    class="widget-input todo-new-desc"
+                    placeholder={$t({defaultMessage: "Description"})}
+                    aria-label={$t({defaultMessage: "Description"})}
+                    value={new_desc()}
+                    onInput={(event) => {
+                        set_new_desc(event.currentTarget.value);
+                    }}
+                    onKeyDown={on_input_key}
+                />
+                <button
+                    type="button"
+                    class="widget-button todo-add-task"
+                    disabled={add_task_title() !== ""}
+                    title={add_task_title()}
+                    onClick={add_task}
+                >
+                    {$t({defaultMessage: "Add task"})}
+                </button>
+            </div>
+        </div>
+    );
+}

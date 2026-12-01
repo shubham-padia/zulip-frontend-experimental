@@ -1,0 +1,111 @@
+// Controls the poll and todo list widgets share: a title the
+// widget's author can edit, as in Zulip's poll_widget.ts and
+// todo_widget.ts (Apache-2.0).
+
+import type {JSX} from "@solidjs/web";
+import {Show, createSignal, flush} from "solid-js";
+
+import {$t} from "../i18n.ts";
+import {check_icon, close_icon, pencil_icon} from "../rendered_markdown/dom_icons.ts";
+
+export function EditableWidgetTitle(props: {
+    title: string;
+    can_edit: boolean;
+    // Whether the title starts in its editor: for the author of a
+    // widget that has none yet.
+    start_editing: boolean;
+    placeholder: string;
+    edit_label: string;
+    on_save: (title: string) => void;
+}): JSX.Element {
+    // Untracked: the editor opens once, not again when the title
+    // changes.
+    const [editing, set_editing] = createSignal(props.start_editing);
+    const [draft, set_draft] = createSignal("");
+    let input: HTMLInputElement | undefined;
+
+    function start(): void {
+        set_draft(props.title);
+        set_editing(true);
+        flush();
+        input?.focus();
+    }
+
+    function save(): void {
+        const title = draft().trim();
+        set_editing(false);
+        if (title !== "" && title !== props.title) {
+            props.on_save(title);
+        }
+    }
+
+    return (
+        <div class="widget-header">
+            <Show
+                when={editing() && props.can_edit}
+                fallback={
+                    <>
+                        <h4 class="widget-title">{props.title}</h4>
+                        <Show when={props.can_edit}>
+                            <button
+                                type="button"
+                                class="widget-icon-button widget-edit-title"
+                                aria-label={props.edit_label}
+                                title={props.edit_label}
+                                onClick={start}
+                            >
+                                {pencil_icon()}
+                            </button>
+                        </Show>
+                    </>
+                }
+            >
+                <input
+                    ref={(element) => {
+                        input = element;
+                    }}
+                    type="text"
+                    class="widget-input widget-title-input"
+                    placeholder={props.placeholder}
+                    aria-label={props.placeholder}
+                    value={draft()}
+                    onInput={(event) => {
+                        set_draft(event.currentTarget.value);
+                    }}
+                    onKeyDown={(event) => {
+                        // Keys typed here are not the app's shortcuts.
+                        event.stopPropagation();
+                        if (event.key === "Enter") {
+                            event.preventDefault();
+                            save();
+                        } else if (event.key === "Escape") {
+                            set_editing(false);
+                        }
+                    }}
+                />
+                <button
+                    type="button"
+                    class="widget-icon-button widget-title-cancel"
+                    aria-label={$t({defaultMessage: "Cancel edit"})}
+                    title={$t({defaultMessage: "Cancel edit"})}
+                    onClick={() => {
+                        set_editing(false);
+                    }}
+                >
+                    {close_icon()}
+                </button>
+                <Show when={draft().trim() !== ""}>
+                    <button
+                        type="button"
+                        class="widget-icon-button widget-title-save"
+                        aria-label={$t({defaultMessage: "Save"})}
+                        title={$t({defaultMessage: "Save"})}
+                        onClick={save}
+                    >
+                        {check_icon()}
+                    </button>
+                </Show>
+            </Show>
+        </div>
+    );
+}

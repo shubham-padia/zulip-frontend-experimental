@@ -1,0 +1,258 @@
+import type {JSX} from "@solidjs/web";
+import {flush} from "solid-js";
+import {afterEach, expect, it} from "vitest";
+
+import type {Submessage} from "../../src/api/server_message.ts";
+import {use_app} from "../../src/state/app_context.ts";
+import {MessageContent} from "../../src/widgets/message_content.tsx";
+import {make_app_state, make_channel_message} from "../fixtures/app_state.ts";
+import {type RenderedApp, render_with_app} from "../fixtures/render_with_app.tsx";
+
+afterEach(() => {
+    document.body.replaceChildren();
+});
+
+function FirstMessage(): JSX.Element {
+    const {state} = use_app();
+    return <MessageContent message={state.messages[5]!} />;
+}
+
+let next_submessage_id = 1;
+function submessage(sender_id: number, data: unknown): Submessage {
+    next_submessage_id += 1;
+    return {
+        id: next_submessage_id,
+        message_id: 5,
+        sender_id,
+        msg_type: "widget",
+        content: JSON.stringify(data),
+    };
+}
+
+// Message 5, sent by sender_id, with a widget made from data.
+function render_widget(sender_id: number, data: unknown): RenderedApp {
+    return render_with_app(() => <FirstMessage />, {
+        state: make_app_state({
+            messages: {
+                5: make_channel_message({
+                    id: 5,
+                    sender_id,
+                    content: "<p>/poll Lunch?</p>",
+                    submessages: [submessage(sender_id, data)],
+                }),
+            },
+        }),
+    });
+}
+
+// Applies a submessage event, as the data layer would.
+function receive(app: RenderedApp, sender_id: number, data: unknown): void {
+    app.update((state) => {
+        state.messages[5]!.submessages.push(submessage(sender_id, data));
+    });
+}
+
+function sent_events(app: RenderedApp): unknown[] {
+    return app.actions.calls
+        .filter(([name]) => name === "send_submessage")
+        .map(([, message_id, content]) => {
+            expect(message_id).toBe(5);
+            const data: unknown = JSON.parse(String(content));
+            return data;
+        });
+}
+
+function type_into(input: HTMLInputElement, value: string): void {
+    input.value = value;
+    input.dispatchEvent(new InputEvent("input", {bubbles: true}));
+    flush();
+}
+
+function press(input: Element, key: string): void {
+    input.dispatchEvent(new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true}));
+    flush();
+}
+
+const poll = {widget_type: "poll", extra_data: {question: "Lunch?", options: ["Pizza", "Tacos"]}};
+
+it("shows a message without a widget as its content", () => {
+    const app = render_with_app(() => <FirstMessage />, {
+        state: make_app_state({messages: {5: make_channel_message({id: 5, content: "<p>Hi</p>"})}}),
+    });
+    expect(app.container.querySelector(".rendered-markdown")!.textContent).toBe("Hi");
+    app.dispose();
+});
+
+it("shows a poll in place of its text, and votes", () => {
+    const app = render_widget(8, poll);
+    expect(app.container.querySelector(".rendered-markdown")).toBeNull();
+    expect(app.container.querySelector(".widget-title")!.textContent).toBe("Lunch?");
+    // Only the author may edit the question.
+    expect(app.container.querySelector(".widget-edit-title")).toBeNull();
+    const votes = (): HTMLButtonElement[] => [
+        ...app.container.querySelectorAll<HTMLButtonElement>(".poll-vote"),
+    ];
+    expect(votes().map((button) => button.textContent)).toEqual(["0", "0"]);
+
+    votes()[0]!.click();
+    expect(sent_events(app)).toEqual([{type: "vote", key: "canned,0", vote: 1}]);
+    // The vote shows when the server sends it back.
+    expect(votes()[0]!.getAttribute("aria-pressed")).toBe("false");
+    receive(app, 11, {type: "vote", key: "canned,0", vote: 1});
+    receive(app, 8, {type: "vote", key: "canned,0", vote: 1});
+    expect(votes()[0]!.textContent).toBe("2");
+    expect(votes()[0]!.getAttribute("aria-pressed")).toBe("true");
+    expect(votes()[0]!.getAttribute("aria-label")).toBe("2 votes for Pizza");
+    expect(app.container.querySelector(".poll-voters")!.textContent).toBe("(Iago, King Hamlet)");
+
+    votes()[0]!.click();
+    expect(sent_events(app).at(-1)).toEqual({type: "vote", key: "canned,0", vote: -1});
+    app.dispose();
+});
+
+it("adds poll options, but not duplicates", () => {
+    const app = render_widget(8, poll);
+    receive(app, 11, {type: "new_option", idx: 3, option: "Soup"});
+    const input = app.container.querySelector<HTMLInputElement>(".poll-new-option")!;
+    const add = app.container.querySelector<HTMLButtonElement>(".poll-add-option")!;
+
+    type_into(input, " Tacos ");
+    expect(add.disabled).toBe(true);
+    expect(add.title).toBe("Option already present.");
+    press(input, "Enter");
+
+    type_into(input, "Salad");
+    expect(add.disabled).toBe(false);
+    press(input, "Enter");
+    expect(sent_events(app)).toEqual([{type: "new_option", idx: 4, option: "Salad"}]);
+    expect(input.value).toBe("");
+
+    type_into(input, "Curry");
+    press(input, "Escape");
+    expect(input.value).toBe("");
+    add.click();
+    expect(sent_events(app)).toHaveLength(1);
+    app.dispose();
+});
+
+it("lets the poll's author set and change the question", () => {
+    const app = render_widget(11, {widget_type: "poll", extra_data: {question: "", options: []}});
+    // An author's poll without a question starts in its editor.
+    const input = app.container.querySelector<HTMLInputElement>(".widget-title-input")!;
+    expect(app.container.querySelector(".widget-title-save")).toBeNull();
+    type_into(input, "Dinner?");
+    press(input, "Enter");
+    expect(sent_events(app)).toEqual([{type: "question", question: "Dinner?"}]);
+    receive(app, 11, {type: "question", question: "Dinner?"});
+    expect(app.container.querySelector(".widget-title")!.textContent).toBe("Dinner?");
+
+    app.container.querySelector<HTMLButtonElement>(".widget-edit-title")!.click();
+    const editor = app.container.querySelector<HTMLInputElement>(".widget-title-input")!;
+    expect(editor.value).toBe("Dinner?");
+    expect(document.activeElement).toBe(editor);
+    // An unchanged question sends nothing.
+    app.container.querySelector<HTMLButtonElement>(".widget-title-save")!.click();
+    flush();
+    expect(sent_events(app)).toHaveLength(1);
+
+    app.container.querySelector<HTMLButtonElement>(".widget-edit-title")!.click();
+    type_into(app.container.querySelector<HTMLInputElement>(".widget-title-input")!, "Brunch?");
+    app.container.querySelector<HTMLButtonElement>(".widget-title-cancel")!.click();
+    flush();
+    app.container.querySelector<HTMLButtonElement>(".widget-edit-title")!.click();
+    press(app.container.querySelector(".widget-title-input")!, "Escape");
+    expect(app.container.querySelector(".widget-title")!.textContent).toBe("Dinner?");
+    expect(sent_events(app)).toHaveLength(1);
+    app.dispose();
+});
+
+it("asks others to wait for a poll's question", () => {
+    const app = render_widget(8, {widget_type: "poll", extra_data: {question: "", options: []}});
+    expect(app.container.querySelector(".widget-notice")!.textContent).toBe(
+        "We are about to have a poll.  Please wait for the question.",
+    );
+    receive(app, 8, {type: "question", question: "Lunch?"});
+    expect(app.container.querySelector(".widget-notice")).toBeNull();
+    app.dispose();
+});
+
+const todo = {
+    widget_type: "todo",
+    extra_data: {task_list_title: "", tasks: [{task: "Dishes", desc: "after lunch"}]},
+};
+
+it("shows a todo list, and checks tasks off", () => {
+    const app = render_widget(11, todo);
+    expect(app.container.querySelector(".widget-title")!.textContent).toBe("Task list");
+    const checkbox = (): HTMLInputElement =>
+        app.container.querySelector<HTMLInputElement>(".todo-task-checkbox")!;
+    expect(app.container.querySelector(".todo-task-text")!.textContent).toBe("Dishes: after lunch");
+
+    checkbox().click();
+    expect(sent_events(app)).toEqual([{type: "strike", key: "0,canned"}]);
+    // The box follows the server.
+    expect(checkbox().checked).toBe(false);
+    receive(app, 12, {type: "strike", key: "0,canned"});
+    expect(checkbox().checked).toBe(true);
+    expect(
+        app.container.querySelector(".todo-task-label")!.classList.contains("todo-task-completed"),
+    ).toBe(true);
+    app.dispose();
+});
+
+it("adds tasks, but not unnamed or duplicate ones", () => {
+    const app = render_widget(8, todo);
+    const task = app.container.querySelector<HTMLInputElement>(".todo-new-task")!;
+    const desc = app.container.querySelector<HTMLInputElement>(".todo-new-desc")!;
+    const add = app.container.querySelector<HTMLButtonElement>(".todo-add-task")!;
+    expect(add.disabled).toBe(true);
+    expect(add.title).toBe("Name the task before adding.");
+    press(task, "Enter");
+
+    type_into(task, "Dishes");
+    expect(add.title).toBe("Cannot add duplicate task.");
+    type_into(task, "Laundry");
+    type_into(desc, " whites ");
+    expect(add.disabled).toBe(false);
+    press(desc, "Enter");
+    expect(sent_events(app)).toEqual([
+        {type: "new_task", key: 1, task: "Laundry", desc: "whites", completed: false},
+    ]);
+    expect([task.value, desc.value]).toEqual(["", ""]);
+    expect(document.activeElement).toBe(task);
+    app.dispose();
+});
+
+it("lets only the list's author rename it", () => {
+    const app = render_widget(11, todo);
+    app.container.querySelector<HTMLButtonElement>(".widget-edit-title")!.click();
+    const input = app.container.querySelector<HTMLInputElement>(".widget-title-input")!;
+    type_into(input, "Chores");
+    press(input, "Enter");
+    expect(sent_events(app)).toEqual([{type: "new_task_list_title", title: "Chores"}]);
+    app.dispose();
+
+    const other = render_widget(8, todo);
+    expect(other.container.querySelector(".widget-edit-title")).toBeNull();
+    other.dispose();
+});
+
+it("ignores failures to send", async () => {
+    const app = render_with_app(() => <FirstMessage />, {
+        state: make_app_state({
+            messages: {
+                5: make_channel_message({id: 5, submessages: [submessage(8, poll)]}),
+            },
+        }),
+        actions: {
+            async send_submessage() {
+                await Promise.resolve();
+                throw new Error("offline");
+            },
+        },
+    });
+    app.container.querySelector<HTMLButtonElement>(".poll-vote")!.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(app.container.querySelector(".poll-vote")!.textContent).toBe("0");
+    app.dispose();
+});

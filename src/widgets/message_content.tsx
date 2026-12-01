@@ -1,0 +1,71 @@
+// A message's content in the message list: its widget, such as a
+// poll, in place of the text it was made from, as in Zulip's
+// widgetize.ts (Apache-2.0), or else its rendered content.
+
+import "./widgets.css";
+
+import type {JSX} from "@solidjs/web";
+import {Match, Switch, createMemo} from "solid-js";
+
+import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
+import {use_app} from "../state/app_context.ts";
+import type {Message} from "../state/types.ts";
+
+import {PollWidget} from "./poll_widget.tsx";
+import {TodoWidget} from "./todo_widget.tsx";
+import type {WidgetOutboundData} from "./widget_data.ts";
+import {compute_widget} from "./widget_data.ts";
+
+export function MessageContent(props: {message: Message}): JSX.Element {
+    const {actions} = use_app();
+    // A local echo has no submessages yet; its widget shows once the
+    // server has the message.
+    const widget = createMemo(() => compute_widget(props.message));
+    const poll = createMemo(() => {
+        const current = widget();
+        return current?.widget_type === "poll" ? current : undefined;
+    });
+    const todo_list = createMemo(() => {
+        const current = widget();
+        return current?.widget_type === "todo" ? current : undefined;
+    });
+
+    async function send_event(data: WidgetOutboundData): Promise<void> {
+        try {
+            await actions.send_submessage(props.message.id, JSON.stringify(data));
+        } catch {
+            // As in Zulip, a failed event changes nothing.
+        }
+    }
+
+    const send = (data: WidgetOutboundData): void => {
+        void send_event(data);
+    };
+
+    return (
+        <Switch fallback={<RenderedContent message={props.message} />}>
+            <Match when={poll()}>
+                {(current) => (
+                    <div class="message-content widget-content">
+                        <PollWidget
+                            poll={current()}
+                            sender_id={props.message.sender_id}
+                            send={send}
+                        />
+                    </div>
+                )}
+            </Match>
+            <Match when={todo_list()}>
+                {(current) => (
+                    <div class="message-content widget-content">
+                        <TodoWidget
+                            todo_list={current()}
+                            sender_id={props.message.sender_id}
+                            send={send}
+                        />
+                    </div>
+                )}
+            </Match>
+        </Switch>
+    );
+}
