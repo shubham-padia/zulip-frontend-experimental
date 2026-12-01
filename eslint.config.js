@@ -26,6 +26,7 @@ export default defineConfig(
             "playwright-report",
             "restyle-tools",
             "test-results",
+            "third",
             "wt",
             "zulip-restyle",
         ],
