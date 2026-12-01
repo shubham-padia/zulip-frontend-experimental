@@ -6,6 +6,7 @@
 // unread message.
 
 import type {AppState, Message} from "./types.ts";
+import {is_topic_visible_in_home} from "./user_topics.ts";
 
 export type UnreadChannelMessage = AppState["unread_channel_messages"][number];
 
@@ -94,6 +95,51 @@ function change_conversation_count(draft: AppState, conversation: string, change
     } else {
         Reflect.deleteProperty(draft.unread_direct_message_counts, conversation);
     }
+}
+
+// How a message mentions the current user: personally or by a user
+// group, from the "mentioned" flag, or by a wildcard such as
+// @**all** or @**topic**.
+export type MentionKinds = {direct: boolean; wildcard: boolean};
+
+export function mention_kinds_of_flags(flags: readonly string[]): MentionKinds {
+    return {
+        direct: flags.includes("mentioned"),
+        wildcard:
+            flags.includes("stream_wildcard_mentioned") ||
+            flags.includes("topic_wildcard_mentioned"),
+    };
+}
+
+// A loaded message keeps whether it is mentioned in any way, and by
+// which wildcards, so a message mentioned both personally and by a
+// wildcard counts as mentioned by the wildcard.
+export function mention_kinds_of_message(message: Message): MentionKinds {
+    const wildcard = message.is_stream_wildcard_mentioned || message.is_topic_wildcard_mentioned;
+    return {direct: message.is_mentioned && !wildcard, wildcard};
+}
+
+// Whether an unread message counts as an unread mention, as the web
+// app's update_message_for_mention: a personal mention always does;
+// a wildcard mention only where the combined feed shows the message,
+// so not in a muted topic, or in a muted channel's topic that is not
+// unmuted or followed.
+export function counts_as_unread_mention(
+    state: Pick<AppState, "channels" | "user_topics">,
+    place: UnreadPlace | undefined,
+    kinds: MentionKinds,
+): boolean {
+    if (kinds.direct) {
+        return true;
+    }
+    if (!kinds.wildcard) {
+        return false;
+    }
+    return (
+        place === undefined ||
+        !("stream_id" in place) ||
+        is_topic_visible_in_home(state, place.stream_id, place.topic)
+    );
 }
 
 // Marks a message as unread, at its place: its channel and topic, or

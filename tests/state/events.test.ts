@@ -293,6 +293,64 @@ describe("update_message events", () => {
         });
     });
 
+    it("counts wildcard mentions only where the combined feed shows them", () => {
+        const state = make_app_state({
+            channels: {
+                9: make_channel({stream_id: 9, name: "Denmark"}),
+                10: make_channel({stream_id: 10, name: "Verona", is_muted: true}),
+            },
+            user_topics: {9: {muted: "muted"}, 10: {loud: "unmuted"}},
+        });
+        apply(
+            state,
+            message_event(server_stream_message({id: 51, subject: "lunch"}), [
+                "stream_wildcard_mentioned",
+            ]),
+            message_event(server_stream_message({id: 52, subject: "muted"}), [
+                "topic_wildcard_mentioned",
+            ]),
+            message_event(server_stream_message({id: 53, stream_id: 10, subject: "plays"}), [
+                "stream_wildcard_mentioned",
+            ]),
+            message_event(server_stream_message({id: 54, stream_id: 10, subject: "loud"}), [
+                "stream_wildcard_mentioned",
+            ]),
+            // A personal mention counts anywhere.
+            message_event(server_stream_message({id: 55, subject: "muted"}), [
+                "mentioned",
+                "topic_wildcard_mentioned",
+            ]),
+            message_event(server_private_message({id: 56}), ["stream_wildcard_mentioned"]),
+        );
+        expect(state.unread_mention_ids).toEqual({51: true, 54: true, 55: true, 56: true});
+        // An edit that adds a wildcard mention in a muted topic.
+        apply(state, {
+            ...edit,
+            message_id: 52,
+            message_ids: [52],
+            flags: ["topic_wildcard_mentioned"],
+        });
+        expect(state.unread_mention_ids).toEqual({51: true, 54: true, 55: true, 56: true});
+    });
+
+    it("adds and removes the unread mention of an edited unread message", () => {
+        const state = make_app_state({
+            unread_message_ids: {5: true, 6: true},
+            unread_channel_messages: {
+                5: {stream_id: 9, topic: "lunch"},
+                6: {stream_id: 9, topic: "lunch"},
+            },
+            unread_mention_ids: {6: true},
+        });
+        apply(state, {...edit, flags: ["mentioned"]});
+        expect(state.unread_mention_ids).toEqual({5: true, 6: true});
+        apply(state, {...edit, message_id: 6, message_ids: [6], flags: []});
+        expect(state.unread_mention_ids).toEqual({5: true});
+        // A read message has no unread mention.
+        apply(state, {...edit, message_id: 7, message_ids: [7], flags: ["read", "mentioned"]});
+        expect(state.unread_mention_ids).toEqual({5: true});
+    });
+
     it("ignores edits of messages that are not loaded", () => {
         const state = make_app_state();
         apply(state, edit);
@@ -575,6 +633,42 @@ describe("submessage events", () => {
 });
 
 describe("update_message_flags events", () => {
+    it("counts a loaded message's wildcard mention only outside muted topics", () => {
+        const state = make_app_state({
+            channels: {10: make_channel({stream_id: 10, name: "Verona", is_muted: true})},
+            messages: {
+                5: make_channel_message({
+                    id: 5,
+                    stream_id: 10,
+                    topic: "plays",
+                    is_read: true,
+                    is_mentioned: true,
+                    is_stream_wildcard_mentioned: true,
+                }),
+                6: make_channel_message({
+                    id: 6,
+                    stream_id: 10,
+                    topic: "plays",
+                    is_read: true,
+                    is_mentioned: true,
+                }),
+            },
+        });
+        apply(state, {
+            type: "update_message_flags",
+            op: "remove",
+            flag: "read",
+            messages: [5, 6],
+            message_details: {
+                "5": {type: "stream", stream_id: 10, topic: "plays", mentioned: true},
+                "6": {type: "stream", stream_id: 10, topic: "plays", mentioned: true},
+            },
+            all: false,
+        });
+        expect(state.unread_message_ids).toEqual({5: true, 6: true});
+        expect(state.unread_mention_ids).toEqual({6: true});
+    });
+
     function unread_state(): AppState {
         return make_app_state({
             messages: {
