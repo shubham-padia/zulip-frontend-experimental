@@ -1,0 +1,76 @@
+/* Settings lists, as the redesign's settings_panel_list_header and
+   its intro text. */
+
+.settings-list-intro {
+    max-width: 37em;
+    margin: 0 0 12px;
+    font-size: 15px;
+    line-height: 24px;
+}
+
+.settings-list-intro:last-of-type {
+    margin-bottom: 20px;
+}
+
+.settings-list-header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 34px;
+    margin-bottom: 12px;
+}
+
+.settings-list-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 24px;
+}
+
+.settings-list-header-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-left: auto;
+}
+
+/* The button that adds an item, below the intro. */
+.settings-list-add-button {
+    margin-bottom: 16px;
+}
+
+.settings-list-move-handle {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 28px;
+    margin-left: -4px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--color-text-settings-muted);
+    cursor: grab;
+}
+
+.settings-list-move-handle:hover {
+    color: var(--color-text-settings);
+}
+
+.settings-list-move-handle:focus-visible {
+    outline: 2px solid var(--color-border-settings-field-focus);
+}
+
+.settings-list-move-icon {
+    width: 14px;
+    height: 14px;
+}
+
+.settings-table-row-dragged > .settings-table-cell {
+    opacity: 0.5;
+}
