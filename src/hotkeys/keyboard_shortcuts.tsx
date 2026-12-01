@@ -71,6 +71,7 @@ const sections: ShortcutSection[] = [
             },
             {description: () => $t({defaultMessage: "Initiate a search"}), keys: [["/"]]},
             {description: () => $t({defaultMessage: "Filter users"}), keys: [["W"]]},
+            {description: () => $t({defaultMessage: "Set status"}), keys: [["Shift", "Y"]]},
             {description: () => $t({defaultMessage: "Show keyboard shortcuts"}), keys: [["?"]]},
             {description: () => $t({defaultMessage: "Go to your home view"}), keys: [["Esc"]]},
         ],

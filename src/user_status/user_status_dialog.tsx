@@ -1,7 +1,7 @@
 // The "Set status" dialog, as zulip/zulip's user_status_ui.ts and
 // set_status_overlay.hbs (Apache-2.0), in Frosted's dialog look: an
 // emoji button, the status text, Zulip's suggested statuses, and
-// Save. The personal menu opens it.
+// Save. The personal menu and Shift+Y open it.
 
 import "./user_status_dialog.css";
 
@@ -13,6 +13,7 @@ import {emoji_reaction_details} from "../emoji/emoji_data.ts";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {EmojiPicker} from "../emoji/emoji_picker.tsx";
 import {use_emoji_data} from "../emoji/use_emoji_data.ts";
+import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {CloseIcon, SmileIcon} from "../icons.tsx";
 import {error_text} from "../message_actions/message_actions.ts";
@@ -34,8 +35,8 @@ export type UserStatusOverlay = {
 
 const overlays_by_state = new WeakMap<AppState, UserStatusOverlay>();
 
-// Whether the dialog is open, shared by the components that open
-// it.
+// Whether the dialog is open, shared by the personal menu and the
+// Shift+Y key.
 export function user_status_overlay(state: AppState): UserStatusOverlay {
     let overlay = overlays_by_state.get(state);
     if (overlay === undefined) {
@@ -335,6 +336,15 @@ export function UserStatusDialog(): JSX.Element {
     const title_id = createUniqueId();
     let dialog: HTMLDialogElement | undefined;
     let opener: Element | null = null;
+
+    use_hotkeys({
+        keys: ["Shift+Y"],
+        priority: hotkey_priority.app,
+        run() {
+            overlay.set_open(true);
+            return true;
+        },
+    });
 
     createEffect(
         () => overlay.is_open(),

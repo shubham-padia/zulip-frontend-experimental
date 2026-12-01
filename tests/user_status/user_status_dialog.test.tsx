@@ -28,7 +28,11 @@ const emoji_data = {
     },
 };
 
+let rendered: RenderedApp | undefined;
+
 afterEach(() => {
+    rendered?.dispose();
+    rendered = undefined;
     vi.unstubAllGlobals();
     document.body.replaceChildren();
 });
@@ -63,6 +67,7 @@ async function open_dialog(
             actions: {update_user_status: options.update_user_status},
         }),
     });
+    rendered = app;
     user_status_overlay(app.state).set_open(true);
     flush();
     await settle();
@@ -240,6 +245,23 @@ describe("UserStatusDialog", () => {
             "status_text is too long (limit: 60 characters)",
         );
         expect(dialog().open).toBe(true);
+    });
+
+    it("opens on Shift+Y, as in Zulip, but not while typing", async () => {
+        const app = await open_dialog();
+        user_status_overlay(app.state).set_open(false);
+        flush();
+        const text_field = document.createElement("input");
+        document.body.append(text_field);
+        text_field.focus();
+        press(text_field, "Y", {shiftKey: true});
+        expect(dialog().open).toBe(false);
+
+        text_field.blur();
+        expect(press(document.body, "Y", {shiftKey: true}).defaultPrevented).toBe(true);
+        expect(dialog().open).toBe(true);
+        await settle();
+        expect(document.activeElement).toBe(input());
     });
 
     it("closes with Cancel, without a request", async () => {
