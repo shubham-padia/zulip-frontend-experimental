@@ -1,0 +1,146 @@
+import {flush} from "solid-js";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
+
+import {navbar_alert} from "../../src/navbar_alerts/navbar_alerts.ts";
+import {NavbarAlerts} from "../../src/navbar_alerts/navbar_alerts.tsx";
+import type {AppState} from "../../src/state/types.ts";
+import {
+    UPGRADE_NAG_STORAGE_KEY,
+    load_upgrade_nag_dismissal_time,
+} from "../../src/storage/upgrade_nag_storage.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import type {RenderedApp} from "../fixtures/render_with_app.tsx";
+import {render_with_app} from "../fixtures/render_with_app.tsx";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const NOW = Date.UTC(2026, 11, 1);
+
+function state_with(realm: Partial<AppState["realm"]>): AppState {
+    const state = make_app_state();
+    return {...state, realm: {...state.realm, ...realm}};
+}
+
+let rendered: RenderedApp | undefined;
+
+beforeEach(() => {
+    localStorage.clear();
+    vi.useFakeTimers({now: NOW});
+});
+
+afterEach(() => {
+    rendered?.dispose();
+    rendered = undefined;
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+});
+
+describe("navbar_alert", () => {
+    it("shows nothing for a current server of a permanent organization", () => {
+        expect(navbar_alert(state_with({}), NOW, undefined)).toBeUndefined();
+    });
+
+    it("warns of a demo organization's deletion first", () => {
+        const state = state_with({
+            demo_organization_scheduled_deletion_date: (NOW + 10.4 * DAY_MS) / 1000,
+            server_needs_upgrade: true,
+        });
+        expect(navbar_alert(state, NOW, undefined)).toEqual({
+            kind: "demo_organization_deadline",
+            days_remaining: 10,
+        });
+    });
+
+    it("nags to upgrade the server, except for a week after a dismissal", () => {
+        const state = state_with({server_needs_upgrade: true});
+        expect(navbar_alert(state, NOW, undefined)).toEqual({kind: "server_needs_upgrade"});
+        expect(navbar_alert(state, NOW, NOW - 7 * DAY_MS)).toBeUndefined();
+        expect(navbar_alert(state, NOW, NOW - 7 * DAY_MS - 1)).toEqual({
+            kind: "server_needs_upgrade",
+        });
+    });
+});
+
+describe("NavbarAlerts", () => {
+    it("shows nothing without an alert", () => {
+        rendered = render_with_app(() => <NavbarAlerts />);
+        expect(rendered.container.querySelector(".navbar-alert")).toBeNull();
+    });
+
+    it("warns of a demo organization's deletion, in red in its last week", () => {
+        rendered = render_with_app(() => <NavbarAlerts />, {
+            state: state_with({
+                demo_organization_scheduled_deletion_date: (NOW + 3 * DAY_MS) / 1000,
+            }),
+        });
+        const alert = rendered.container.querySelector(".navbar-alert")!;
+        expect(alert.classList.contains("navbar-alert-danger")).toBe(true);
+        expect(alert.querySelector(".navbar-alert-label")!.textContent).toBe(
+            "This demo organization will be automatically deleted in 3 days, unless it's converted into a permanent organization.",
+        );
+        expect(alert.querySelector("a")!.getAttribute("href")).toBe(
+            "https://zulip.com/help/demo-organizations",
+        );
+        rendered.dispose();
+
+        rendered = render_with_app(() => <NavbarAlerts />, {
+            state: state_with({
+                demo_organization_scheduled_deletion_date: (NOW + 30 * DAY_MS) / 1000,
+            }),
+        });
+        expect(
+            rendered.container
+                .querySelector(".navbar-alert")!
+                .classList.contains("navbar-alert-info"),
+        ).toBe(true);
+        // Converting the organization removes the alert.
+        rendered.update((draft) => {
+            draft.realm.demo_organization_scheduled_deletion_date = undefined;
+        });
+        expect(rendered.container.querySelector(".navbar-alert")).toBeNull();
+    });
+
+    it("dismisses the server upgrade alert for a week", () => {
+        rendered = render_with_app(() => <NavbarAlerts />, {
+            state: state_with({server_needs_upgrade: true}),
+        });
+        const alert = rendered.container.querySelector(".navbar-alert")!;
+        expect(alert.getAttribute("role")).toBe("alert");
+        expect(alert.querySelector(".navbar-alert-label")!.textContent).toBe(
+            "This Zulip server is running an old version and should be upgraded.",
+        );
+        const dismiss = [...alert.querySelectorAll("button")].find(
+            (button) => button.textContent === "Dismiss for a week",
+        )!;
+        dismiss.click();
+        flush();
+        expect(rendered.container.querySelector(".navbar-alert")).toBeNull();
+        expect(load_upgrade_nag_dismissal_time()).toBe(NOW);
+    });
+
+    it("hides an alert until the next page load when closed", () => {
+        localStorage.setItem(UPGRADE_NAG_STORAGE_KEY, "not json");
+        rendered = render_with_app(() => <NavbarAlerts />, {
+            state: state_with({server_needs_upgrade: true}),
+        });
+        const close = rendered.container.querySelector<HTMLButtonElement>(".navbar-alert-close")!;
+        expect(close.getAttribute("aria-label")).toBe("Close");
+        close.click();
+        flush();
+        expect(rendered.container.querySelector(".navbar-alert")).toBeNull();
+        expect(load_upgrade_nag_dismissal_time()).toBeUndefined();
+    });
+
+    it("keeps working when storage is blocked", () => {
+        vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+            throw new DOMException("Blocked", "SecurityError");
+        });
+        rendered = render_with_app(() => <NavbarAlerts />, {
+            state: state_with({server_needs_upgrade: true}),
+        });
+        [...rendered.container.querySelectorAll("button")]
+            .find((button) => button.textContent === "Dismiss for a week")!
+            .click();
+        flush();
+        expect(rendered.container.querySelector(".navbar-alert")).toBeNull();
+    });
+});

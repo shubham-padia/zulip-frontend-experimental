@@ -29,6 +29,7 @@ import {LeftSidebar} from "../left_sidebar/left_sidebar.tsx";
 import {MessageEditHistory} from "../message_edit_history/message_edit_history.tsx";
 import {MessageFeed} from "../message_feed/message_feed.tsx";
 import type {Narrow} from "../narrow_url.ts";
+import {NavbarAlerts} from "../navbar_alerts/navbar_alerts.tsx";
 import {browser_notification_api} from "../notifications/desktop_notifications.ts";
 import {NotificationsBanner} from "../notifications/notifications_banner.tsx";
 import {use_message_notifications} from "../notifications/use_message_notifications.ts";
@@ -289,6 +290,7 @@ export function AppLayout(): JSX.Element {
                 },
             ]}
         >
+            <NavbarAlerts />
             <Navbar
                 narrow={narrow()}
                 view_title={

@@ -11,7 +11,8 @@
     );
 
     display: grid;
-    grid-template-rows: var(--header-height) minmax(0, 1fr);
+    /* The alert bar above the navbar takes no room without an alert. */
+    grid-template-rows: auto var(--header-height) minmax(0, 1fr);
     /* The window's width, which the navbar's contents never widen. */
     grid-template-columns: minmax(0, 1fr);
     height: 100dvh;

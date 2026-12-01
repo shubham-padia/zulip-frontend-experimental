@@ -338,6 +338,12 @@ export type Realm = {
     // Whether the organization turned off presence, and with it the
     // user list.
     realm_presence_disabled: boolean;
+    // When a demo organization will be deleted, in seconds since the
+    // epoch; undefined for other organizations.
+    demo_organization_scheduled_deletion_date: number | undefined;
+    // Whether the server is old enough that the web app nags the user
+    // to upgrade it.
+    server_needs_upgrade: boolean;
     // How often to report the user's presence and fetch others'.
     server_presence_ping_interval_seconds: number;
     // How long since a user's last report they show as offline.
