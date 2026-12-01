@@ -786,6 +786,83 @@ describe("mark_as_read", () => {
     });
 });
 
+describe("mark_narrow_as_read", () => {
+    function flags_reply(
+        last_processed_id: number | null,
+        found_newest: boolean,
+    ): [number, unknown] {
+        return success({
+            processed_count: 1000,
+            updated_count: 1000,
+            first_processed_id: last_processed_id === null ? null : 1,
+            last_processed_id,
+            found_oldest: true,
+            found_newest,
+        });
+    }
+
+    it("marks a topic's unread messages as read in batches from the oldest", async () => {
+        const fetch_mock = stub_fetch_sequence([flags_reply(1500, false), flags_reply(2400, true)]);
+        const {actions} = setup();
+        await actions.mark_narrow_as_read({kind: "topic", channel_id: 9, topic: "lunch"});
+        const requests = requests_of(fetch_mock);
+        expect(requests.map((request) => request.path)).toEqual([
+            "/messages/flags/narrow",
+            "/messages/flags/narrow",
+        ]);
+        expect(requests[0]?.params).toEqual({
+            narrow: JSON.stringify([
+                {operator: "is", operand: "unread"},
+                {operator: "channel", operand: 9},
+                {operator: "topic", operand: "lunch"},
+            ]),
+            anchor: "oldest",
+            include_anchor: "false",
+            num_before: "0",
+            num_after: "1000",
+            op: "add",
+            flag: "read",
+        });
+        expect(requests[1]?.params["anchor"]).toBe("1500");
+    });
+
+    it("stops when there was nothing to mark", async () => {
+        const fetch_mock = stub_fetch_sequence([flags_reply(null, false)]);
+        const {actions} = setup();
+        await actions.mark_narrow_as_read({kind: "dm", user_ids: [8]});
+        expect(requests_of(fetch_mock)[0]?.params["narrow"]).toBe(
+            JSON.stringify([
+                {operator: "is", operand: "unread"},
+                {operator: "dm", operand: [8]},
+            ]),
+        );
+        expect(fetch_mock).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("set_topic_visibility_policy", () => {
+    it("sends the API's number for each policy", async () => {
+        const fetch_mock = stub_fetch_sequence([success(), success(), success(), success()]);
+        const {actions} = setup();
+        await actions.set_topic_visibility_policy(9, "lunch", "muted");
+        await actions.set_topic_visibility_policy(9, "lunch", "unmuted");
+        await actions.set_topic_visibility_policy(9, "lunch", "followed");
+        await actions.set_topic_visibility_policy(9, "lunch", undefined);
+        const requests = requests_of(fetch_mock);
+        expect(requests[0]).toEqual({
+            method: "POST",
+            path: "/user_topics",
+            params: {stream_id: "9", topic: "lunch", visibility_policy: "1"},
+        });
+        expect(requests.map((request) => request.params["visibility_policy"])).toEqual([
+            "1",
+            "2",
+            "3",
+            "0",
+        ]);
+    });
+});
+
 describe("toggle_reaction", () => {
     const tada = {emoji_name: "tada", emoji_code: "1f389", reaction_type: "unicode_emoji"} as const;
 

@@ -8,6 +8,7 @@ import {ApiError} from "../api/client.ts";
 import type {GetMessagesResponse} from "../api/messages.ts";
 import {
     add_read_flag,
+    add_read_flag_for_narrow,
     get_channel_topics,
     get_messages,
     render_message,
@@ -17,6 +18,7 @@ import {
 import {update_settings} from "../api/settings.ts";
 import {set_typing_status} from "../api/typing.ts";
 import {get_upload, upload_file} from "../api/uploads.ts";
+import {update_user_topic} from "../api/user_topics.ts";
 import type {Narrow} from "../narrow_url.ts";
 
 import {set_channel_subscribers} from "./channel_subscribers.ts";
@@ -33,6 +35,7 @@ import {narrow_key} from "./narrow_key.ts";
 import type {AppActions, AppState, Message, NarrowMessages, Reaction} from "./types.ts";
 import type {UnreadPlace} from "./unread.ts";
 import {add_unread, remove_unread, set_unread_mention, unread_place_of} from "./unread.ts";
+import {visibility_policy_number} from "./user_topics.ts";
 
 // Messages per GET /messages request, as in the web app's
 // message_fetch.ts.
@@ -40,6 +43,9 @@ const fetch_batch_size = 100;
 // The most message ids per POST /messages/flags request, as in the
 // web app's message_flags.ts.
 const read_batch_size = 1000;
+// Messages per POST /messages/flags/narrow request, as in the web
+// app's unread_ops.ts.
+const narrow_read_batch_size = 1000;
 
 export type ActionContext = {
     account: Account;
@@ -554,6 +560,40 @@ export function create_actions(context: ActionContext): DataActions {
                 }
             })();
             await read_sending;
+        },
+
+        // As the web app's unread_ops.bulk_update_read_flags_for_narrow,
+        // in batches from the oldest message; the is:unread term lets
+        // the server use its index of unread messages.
+        async mark_narrow_as_read(narrow) {
+            const terms = [
+                {operator: "is", operand: "unread"},
+                ...narrow_terms(narrow, state.current_user_id),
+            ];
+            let anchor: "oldest" | number = "oldest";
+            for (;;) {
+                const response = await add_read_flag_for_narrow({
+                    account,
+                    narrow: terms,
+                    anchor,
+                    num_after: narrow_read_batch_size,
+                    signal,
+                });
+                if (response.found_newest || response.last_processed_id === null) {
+                    return;
+                }
+                anchor = response.last_processed_id;
+            }
+        },
+
+        async set_topic_visibility_policy(channel_id, topic, policy) {
+            await update_user_topic({
+                account,
+                stream_id: channel_id,
+                topic,
+                visibility_policy: visibility_policy_number(policy),
+                signal,
+            });
         },
 
         async load_channel_subscribers(channel_id) {
