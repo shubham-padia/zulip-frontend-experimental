@@ -1,61 +1,59 @@
-// Moving messages to another topic or channel, as the "Move
-// messages" modal that Zulip's stream_popover.ts opens from the
-// message actions popover: the new channel and topic, which messages
-// of the topic move, and the automated notices to send.
+// Moving messages to another topic or channel, as the move modal
+// that zulip/zulip's web/src/stream_popover.ts
+// build_move_topic_to_stream_popover opens (Apache-2.0): from a
+// message, which of its topic's messages move; from a topic, the
+// whole topic. See https://zulip.com/help/move-content-to-another-topic
+// and https://zulip.com/help/move-content-to-another-channel.
 
 import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
-import {Show, createSignal, createUniqueId, onSettled} from "solid-js";
+import {Show, createEffect, createSignal, createUniqueId, onSettled} from "solid-js";
 
+import type {MoveTimeLimit} from "../api/messages.ts";
+import {move_time_limit_of} from "../api/messages.ts";
 import {ChannelPicker} from "../compose/channel_picker.tsx";
+import {can_use_empty_topic, is_empty_topic_only_channel} from "../compose/compose_validate.ts";
 import {TopicInput} from "../compose/topic_input.tsx";
 import {$t} from "../i18n.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
-import {is_channel_editable, is_topic_editable} from "../state/message_permissions.ts";
+import {get_channel_info} from "../state/channel_info.ts";
+import {
+    MOVE_LIMIT_BUFFER_SECONDS,
+    can_move_messages_within_channel,
+    can_move_topic,
+    channels_for_move,
+    is_channel_editable,
+    is_topic_editable,
+} from "../state/message_permissions.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState, ChannelMessage, MessageMove} from "../state/types.ts";
 
 import type {MessageActions} from "./message_actions.ts";
 import {error_text} from "./message_actions.ts";
-
-type PropagateMode = MessageMove["propagate_mode"];
+import type {MessagePlacement, PropagateMode, TopicRef} from "./message_move.ts";
+import {
+    default_propagate_mode,
+    destination_topic,
+    merges_topics,
+    move_blocker,
+    moved_message_count,
+    placement_in_view,
+    remember_propagate_mode,
+} from "./message_move.ts";
 
 // As the web app's message_edit, the notices default to what the
 // user last chose.
 let notify_new_thread_default = true;
 let notify_old_thread_default = false;
 
-// As the web app's get_message_placement_in_conversation: which
-// messages move by default follows where the message is among the
-// topic's messages this client has.
-export function default_propagate_mode(message: ChannelMessage, state: AppState): PropagateMode {
-    const topic = message.topic.toLowerCase();
-    const ids = Object.values(state.messages)
-        .filter(
-            (other) =>
-                other.type === "stream" &&
-                !other.is_local_echo &&
-                other.stream_id === message.stream_id &&
-                other.topic.toLowerCase() === topic,
-        )
-        .map((other) => other.id);
-    if (message.id <= Math.min(...ids)) {
-        return "change_all";
-    }
-    if (message.id >= Math.max(...ids)) {
-        return "change_one";
-    }
-    return "change_later";
-}
-
 // As the web app after a move from the message actions popover: a
 // view of the old topic follows the messages that moved to the new
 // one, replacing the view when the whole topic moved.
 export function follow_moved_topic(
     narrow: Narrow,
-    from: {stream_id: number; topic: string},
+    from: TopicRef,
     move: MessageMove,
     state: AppState,
 ): void {
@@ -85,47 +83,213 @@ function topic_display_name(topic: string, state: AppState): string {
 export type MoveFormProps = {
     // Where the messages are. The form keeps the first value, since
     // their events change the messages once they move.
-    from: {stream_id: number; topic: string};
-    // The message to move, with the others that the propagate mode
-    // names, or a function that finds one when the user confirms.
-    message_id: number | (() => Promise<number | undefined>);
-    can_change_channel: boolean;
-    can_change_topic: boolean;
-    // Which messages move by default, or undefined to move the whole
-    // topic without asking, as the web app's "Move topic" modal.
-    default_propagate_mode: PropagateMode | undefined;
-    // The narrow on screen, which follows the moved messages, if
-    // this client shows one.
+    from: TopicRef;
+    // The message the user moves, with the others of its topic that
+    // they pick, or undefined to move the whole topic.
+    message: ChannelMessage | undefined;
+    // Whether the user may only rename the topic, as the topic
+    // popover's "Rename topic".
+    only_topic_edit: boolean;
+    // The narrow on screen, if this client shows one.
     narrow: Narrow | undefined;
     on_close: () => void;
+    // Tells the user where a single message went.
+    on_message_moved?: (text: string) => void;
 };
 
 export function MoveForm(props: MoveFormProps): JSX.Element {
     const {state, actions} = use_app();
     const title_id = createUniqueId();
+    const channel_label_id = createUniqueId();
+    const topic_error_id = createUniqueId();
     const select_id = createUniqueId();
     const from = {...props.from};
-    const can_change_channel = props.can_change_channel;
-    const can_change_topic = props.can_change_topic;
-    const whole_topic = props.default_propagate_mode === undefined;
+    const message = props.message;
+    const only_topic_edit = props.only_topic_edit;
+    const narrow = props.narrow;
+    const from_channel = get_channel_info(state, from.stream_id);
+
+    // As the web app, the permissions of a message include its time
+    // limits, with a few seconds of grace; a topic's do not.
+    const can_change_channel =
+        !only_topic_edit &&
+        (message === undefined
+            ? from_channel !== undefined && can_move_topic(state, from_channel)
+            : is_channel_editable(state, message, MOVE_LIMIT_BUFFER_SECONDS));
+    const can_change_topic_here =
+        message === undefined
+            ? from_channel !== undefined && can_move_messages_within_channel(state, from_channel)
+            : is_topic_editable(state, message, MOVE_LIMIT_BUFFER_SECONDS);
+
     const [channel_id, set_channel_id] = createSignal(from.stream_id);
     const [topic, set_topic] = createSignal(from.topic);
-    const [propagate_mode, set_propagate_mode] = createSignal<PropagateMode>(
-        props.default_propagate_mode ?? "change_all",
+    const [placement, set_placement] = createSignal<MessagePlacement | undefined>(
+        message === undefined || narrow === undefined
+            ? undefined
+            : placement_in_view(narrow, state, message),
+    );
+    const [propagate_mode, set_propagate_mode] = createSignal<PropagateMode | undefined>(
+        message === undefined ? "change_all" : undefined,
     );
     const [notify_new, set_notify_new] = createSignal(notify_new_thread_default);
     const [notify_old, set_notify_old] = createSignal(notify_old_thread_default);
     const [saving, set_saving] = createSignal(false);
     const [error, set_error] = createSignal<string | undefined>(undefined);
+    // The topics of channels the user is not subscribed to, which
+    // the state does not keep.
+    const [fetched_topics, set_fetched_topics] = createSignal<Record<number, string[]>>({});
+    // After the server refused to move messages older than its time
+    // limits, the move of the others the user may confirm.
+    const [partial, set_partial] = createSignal<
+        {limit: MoveTimeLimit; move: MessageMove} | undefined
+    >(undefined);
     let dialog: HTMLDivElement | undefined;
-    let first_field: HTMLElement | undefined;
+    let channel_button: HTMLButtonElement | undefined;
+    let topic_input: HTMLInputElement | undefined;
     const opener = document.activeElement;
 
-    const unchanged = (): boolean =>
-        channel_id() === from.stream_id && topic().trim() === from.topic;
+    const channel = (): ReturnType<typeof get_channel_info> =>
+        get_channel_info(state, channel_id());
+    const empty_topic_only = (): boolean => is_empty_topic_only_channel(channel(), state.realm);
+    // As the web app, another channel lets the user rename the
+    // topic where its own settings allow it.
+    const can_change_topic = (): boolean => {
+        if (empty_topic_only()) {
+            return false;
+        }
+        if (channel_id() === from.stream_id) {
+            return can_change_topic_here;
+        }
+        const target = channel();
+        return (
+            (from_channel !== undefined && can_move_messages_within_channel(state, from_channel)) ||
+            (target !== undefined && can_move_messages_within_channel(state, target))
+        );
+    };
+    const typed_topic = (): string | undefined => {
+        if (empty_topic_only()) {
+            return "";
+        }
+        return can_change_topic() ? topic() : undefined;
+    };
+    const channel_topics = (): string[] | undefined => {
+        const id = channel_id();
+        if (state.channels[id] !== undefined) {
+            return state.topics[id]?.map((summary) => summary.topic);
+        }
+        return fetched_topics()[id];
+    };
+    const new_topic = (): string =>
+        destination_topic(state, {
+            channel_id: channel_id(),
+            typed_topic: typed_topic(),
+            old_topic: from.topic,
+        });
+    const blocker = (): ReturnType<typeof move_blocker> =>
+        move_blocker(state, {
+            from,
+            channel_id: channel_id(),
+            typed_topic: typed_topic(),
+            channel_topics: channel_topics(),
+        });
+    const merges = (): boolean => {
+        const mode = propagate_mode();
+        return (
+            mode !== undefined &&
+            blocker() === undefined &&
+            merges_topics({
+                mode,
+                old_topic: from.topic,
+                new_topic: new_topic(),
+                channel_topics: channel_topics() ?? [],
+            })
+        );
+    };
+    const count_text = (): string | undefined => {
+        const mode = propagate_mode();
+        if (mode === undefined) {
+            return undefined;
+        }
+        const {count, exact} = moved_message_count(narrow, state, from, mode, message?.id);
+        return exact
+            ? $t(
+                  {
+                      defaultMessage:
+                          "{count, plural, one {# message} other {# messages}} will be moved.",
+                  },
+                  {count},
+              )
+            : $t(
+                  {
+                      defaultMessage:
+                          "At least {count, plural, one {# message} other {# messages}} will be moved.",
+                  },
+                  {count},
+              );
+    };
+    const title = (): string => {
+        const names = {
+            channel: from_channel?.name ?? "",
+            topic: topic_display_name(from.topic, state),
+        };
+        if (message !== undefined) {
+            return $t({defaultMessage: "Move messages from #{channel} › {topic}"}, names);
+        }
+        return only_topic_edit
+            ? $t({defaultMessage: "Rename #{channel} › {topic}"}, names)
+            : $t({defaultMessage: "Move #{channel} › {topic}"}, names);
+    };
+
+    // As the web app, a message whose place the view on screen
+    // cannot tell is placed by the server.
+    if (message !== undefined && placement() === undefined) {
+        void (async () => {
+            try {
+                const {is_oldest, is_newest} = await actions.get_topic_placement(
+                    from.stream_id,
+                    from.topic,
+                    message.id,
+                );
+                set_placement(is_oldest ? "first" : is_newest ? "last" : "intermediate");
+            } catch {
+                set_placement("intermediate");
+            }
+        })();
+    }
+    createEffect(placement, (current) => {
+        if (current !== undefined && propagate_mode() === undefined) {
+            set_propagate_mode(default_propagate_mode(from, current));
+        }
+    });
+
+    // The topics of the channel the messages move to, for the topic
+    // suggestions, the merge warning and the new topic check.
+    createEffect(channel_id, (id) => {
+        if (state.channels[id] !== undefined) {
+            actions.load_channel_topics(id);
+            return;
+        }
+        if (fetched_topics()[id] !== undefined) {
+            return;
+        }
+        void (async () => {
+            try {
+                const names = await actions.fetch_channel_topic_names(id);
+                set_fetched_topics({...fetched_topics(), [id]: names});
+            } catch {
+                // The server checks the move.
+            }
+        })();
+    });
 
     onSettled(() => {
-        first_field?.focus();
+        // As the web app, the topic has the focus, at its end.
+        if (topic_input !== undefined && !topic_input.disabled) {
+            topic_input.focus();
+            topic_input.setSelectionRange(topic_input.value.length, topic_input.value.length);
+        } else {
+            channel_button?.focus();
+        }
     });
 
     function close(): void {
@@ -135,38 +299,90 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
         }
     }
 
+    function on_moved(move: MessageMove): void {
+        props.on_close();
+        if (move.propagate_mode === "change_one" && message !== undefined) {
+            props.on_message_moved?.(
+                $t(
+                    {defaultMessage: "Message moved to #{channel} › {topic}."},
+                    {
+                        channel:
+                            get_channel_info(state, move.stream_id ?? from.stream_id)?.name ?? "",
+                        topic: topic_display_name(move.topic, state),
+                    },
+                ),
+            );
+        }
+        if (narrow !== undefined) {
+            follow_moved_topic(narrow, from, move, state);
+        }
+    }
+
+    async function send(message_id: number, move: MessageMove): Promise<void> {
+        set_saving(true);
+        set_error(undefined);
+        try {
+            await actions.move_messages(message_id, move);
+            on_moved(move);
+        } catch (error_) {
+            const limit = move_time_limit_of(error_);
+            if (limit !== undefined && partial() === undefined) {
+                set_partial({limit, move});
+                return;
+            }
+            set_error(error_text(error_, $t({defaultMessage: "Could not move the messages."})));
+        } finally {
+            set_saving(false);
+        }
+    }
+
     async function submit(): Promise<void> {
-        if (saving() || unchanged()) {
+        const mode = propagate_mode();
+        if (saving() || mode === undefined || blocker() !== undefined) {
             return;
         }
         const move: MessageMove = {
-            topic: topic().trim(),
+            topic: new_topic(),
             stream_id: channel_id() === from.stream_id ? undefined : channel_id(),
-            propagate_mode: propagate_mode(),
+            propagate_mode: mode,
             send_notification_to_old_thread: notify_old(),
             send_notification_to_new_thread: notify_new(),
         };
         notify_new_thread_default = notify_new();
         notify_old_thread_default = notify_old();
+        if (message !== undefined) {
+            await send(message.id, move);
+            return;
+        }
         set_saving(true);
-        set_error(undefined);
+        let message_id: number | undefined;
         try {
-            const message_id =
-                typeof props.message_id === "number" ? props.message_id : await props.message_id();
-            if (message_id === undefined) {
-                set_error($t({defaultMessage: "There are no messages in this topic."}));
-                return;
-            }
-            await actions.move_messages(message_id, move);
-            props.on_close();
-            if (props.narrow !== undefined) {
-                follow_moved_topic(props.narrow, from, move, state);
-            }
+            message_id = await actions.get_topic_message_id(from.stream_id, from.topic);
         } catch (error_) {
-            set_error(error_text(error_, $t({defaultMessage: "Could not move the messages."})));
+            set_error(error_text(error_, $t({defaultMessage: "Error moving topic"})));
+            return;
         } finally {
             set_saving(false);
         }
+        if (message_id === undefined) {
+            set_error($t({defaultMessage: "There are no messages to move."}));
+            return;
+        }
+        await send(message_id, move);
+    }
+
+    // As the web app's handle_message_move_failure_due_to_time_limit:
+    // the messages the user may move are the newest ones of the
+    // topic.
+    async function confirm_partial(): Promise<void> {
+        const current = partial();
+        if (current === undefined || saving()) {
+            return;
+        }
+        await send(current.limit.first_message_id_allowed_to_move, {
+            ...current.move,
+            propagate_mode: "change_later",
+        });
     }
 
     // The focus stays in the dialog, as in a modal.
@@ -215,145 +431,270 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
                 aria-labelledby={title_id}
                 onKeyDown={on_keydown}
             >
-                <h2 id={title_id} class="message-move-title">
-                    {whole_topic
-                        ? can_change_channel
-                            ? $t({defaultMessage: "Move topic"})
-                            : $t({defaultMessage: "Rename topic"})
-                        : $t({defaultMessage: "Move messages"})}
-                </h2>
-                <p class="message-move-from">
-                    {$t(
-                        {defaultMessage: "From #{channel} › {topic}"},
-                        {
-                            channel: state.channels[from.stream_id]?.name ?? "",
-                            topic: topic_display_name(from.topic, state),
-                        },
-                    )}
-                </p>
-                <form
-                    class="message-move-form"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        void submit();
-                    }}
-                >
-                    <div class="message-move-destination">
-                        <Show when={can_change_channel}>
-                            <ChannelPicker
-                                ref={(element) => {
-                                    first_field ??= element;
-                                }}
-                                channel_id={channel_id()}
-                                on_select={set_channel_id}
-                            />
-                        </Show>
-                        <Show
-                            when={can_change_topic}
-                            fallback={
-                                <span class="message-move-topic-fixed">
-                                    {topic_display_name(from.topic, state)}
-                                </span>
-                            }
-                        >
-                            <TopicInput
-                                ref={(element) => {
-                                    first_field = element;
-                                }}
-                                channel_id={channel_id()}
-                                value={topic()}
-                                on_input={set_topic}
-                                on_enter={() => {
+                <Show
+                    when={partial()}
+                    fallback={
+                        <>
+                            <h2 id={title_id} class="message-move-title">
+                                {title()}
+                            </h2>
+                            <form
+                                class="message-move-form"
+                                onSubmit={(event) => {
+                                    event.preventDefault();
                                     void submit();
                                 }}
-                            />
-                        </Show>
-                    </div>
-                    <Show when={!whole_topic}>
-                        <label class="message-move-label" for={select_id}>
-                            {$t({defaultMessage: "Which messages should be moved?"})}
-                        </label>
-                        <select
-                            id={select_id}
-                            class="message-move-select"
-                            value={propagate_mode()}
-                            onChange={(event) => {
-                                const value = event.currentTarget.value;
-                                if (
-                                    value === "change_one" ||
-                                    value === "change_later" ||
-                                    value === "change_all"
-                                ) {
-                                    set_propagate_mode(value);
-                                }
-                            }}
-                        >
-                            <option value="change_one">
-                                {$t({defaultMessage: "Move only this message"})}
-                            </option>
-                            <option value="change_later">
-                                {$t({
-                                    defaultMessage:
-                                        "Move this and all following messages in this topic",
-                                })}
-                            </option>
-                            <option value="change_all">
-                                {$t({defaultMessage: "Move all messages in this topic"})}
-                            </option>
-                        </select>
-                    </Show>
-                    <label class="message-move-checkbox">
-                        <input
-                            type="checkbox"
-                            checked={notify_new()}
-                            onChange={(event) => {
-                                set_notify_new(event.currentTarget.checked);
-                            }}
-                        />
-                        {$t({defaultMessage: "Send automated notice to new topic"})}
-                    </label>
-                    <label class="message-move-checkbox">
-                        <input
-                            type="checkbox"
-                            checked={notify_old()}
-                            onChange={(event) => {
-                                set_notify_old(event.currentTarget.checked);
-                            }}
-                        />
-                        {$t({defaultMessage: "Send automated notice to old topic"})}
-                    </label>
-                    <Show when={error()}>
-                        {(text) => (
-                            <p class="message-move-error" role="alert">
-                                {text()}
-                            </p>
-                        )}
-                    </Show>
-                    <div class="message-move-buttons">
-                        <button
-                            type="button"
-                            class="message-action-button message-action-button-plain"
-                            onClick={close}
-                        >
-                            {$t({defaultMessage: "Cancel"})}
-                        </button>
-                        <button
-                            type="submit"
-                            class="message-action-button message-action-button-primary message-move-confirm"
-                            disabled={saving() || unchanged()}
-                        >
-                            {saving()
-                                ? $t({defaultMessage: "Moving…"})
-                                : $t({defaultMessage: "Confirm"})}
-                        </button>
-                    </div>
-                </form>
+                            >
+                                <Show when={merges()}>
+                                    <p class="message-move-warning" role="status">
+                                        {$t({
+                                            defaultMessage:
+                                                "You are moving messages to a topic that already exists. Messages from these topics will be combined.",
+                                        })}
+                                    </p>
+                                </Show>
+                                <Show when={!only_topic_edit}>
+                                    <span id={channel_label_id} class="message-move-label">
+                                        {$t({defaultMessage: "New channel"})}
+                                    </span>
+                                    <div class="message-move-field">
+                                        <ChannelPicker
+                                            ref={(element) => {
+                                                channel_button = element;
+                                                element.setAttribute(
+                                                    "aria-describedby",
+                                                    channel_label_id,
+                                                );
+                                            }}
+                                            channel_id={channel_id()}
+                                            channels={channels_for_move(state, from)}
+                                            disabled={!can_change_channel}
+                                            on_select={(id) => {
+                                                set_channel_id(id);
+                                                if (!can_change_topic()) {
+                                                    set_topic(from.topic);
+                                                }
+                                                if (topic_input?.disabled === false) {
+                                                    topic_input.focus();
+                                                }
+                                            }}
+                                        />
+                                    </div>
+                                </Show>
+                                <span class="message-move-label">
+                                    {$t({defaultMessage: "New topic"})}
+                                </span>
+                                <div class="message-move-field">
+                                    <TopicInput
+                                        ref={(element) => {
+                                            topic_input = element;
+                                        }}
+                                        channel_id={channel_id()}
+                                        value={typed_topic() ?? from.topic}
+                                        topics={channel_topics()}
+                                        disabled={!can_change_topic()}
+                                        placeholder={
+                                            can_use_empty_topic(channel(), state.realm)
+                                                ? state.realm.realm_empty_topic_display_name
+                                                : $t({defaultMessage: "Topic"})
+                                        }
+                                        error_id={
+                                            blocker() === "new_topic_not_allowed"
+                                                ? topic_error_id
+                                                : undefined
+                                        }
+                                        on_input={set_topic}
+                                        on_pick={() => undefined}
+                                        on_enter={() => {
+                                            void submit();
+                                        }}
+                                    />
+                                </div>
+                                <Show when={blocker() === "new_topic_not_allowed"}>
+                                    <p id={topic_error_id} class="message-move-error">
+                                        {$t({
+                                            defaultMessage:
+                                                "You are not allowed to start new topics in this channel. Choose an existing topic from the typeahead.",
+                                        })}
+                                    </p>
+                                </Show>
+                                <Show when={message !== undefined}>
+                                    <label class="message-move-label" for={select_id}>
+                                        {$t({defaultMessage: "Which messages should be moved?"})}
+                                    </label>
+                                    <select
+                                        id={select_id}
+                                        class="message-move-select"
+                                        value={propagate_mode() ?? ""}
+                                        disabled={propagate_mode() === undefined}
+                                        onChange={(event) => {
+                                            const value = event.currentTarget.value;
+                                            if (
+                                                value === "change_one" ||
+                                                value === "change_later" ||
+                                                value === "change_all"
+                                            ) {
+                                                set_propagate_mode(value);
+                                                remember_propagate_mode(from, value);
+                                            }
+                                        }}
+                                    >
+                                        <option value="change_one">
+                                            {$t({defaultMessage: "Move only this message"})}
+                                        </option>
+                                        <option value="change_later">
+                                            {$t({
+                                                defaultMessage:
+                                                    "Move this and all following messages in this topic",
+                                            })}
+                                        </option>
+                                        <option value="change_all">
+                                            {$t({
+                                                defaultMessage: "Move all messages in this topic",
+                                            })}
+                                        </option>
+                                    </select>
+                                </Show>
+                                <Show when={count_text()}>
+                                    {(text) => <p class="message-move-count">{text()}</p>}
+                                </Show>
+                                <label class="message-move-checkbox">
+                                    <input
+                                        class="message-move-notify-new"
+                                        type="checkbox"
+                                        checked={notify_new()}
+                                        onChange={(event) => {
+                                            set_notify_new(event.currentTarget.checked);
+                                        }}
+                                    />
+                                    {$t({defaultMessage: "Send automated notice to new topic"})}
+                                </label>
+                                <label class="message-move-checkbox">
+                                    <input
+                                        class="message-move-notify-old"
+                                        type="checkbox"
+                                        checked={notify_old()}
+                                        onChange={(event) => {
+                                            set_notify_old(event.currentTarget.checked);
+                                        }}
+                                    />
+                                    {$t({defaultMessage: "Send automated notice to old topic"})}
+                                </label>
+                                <Show when={error()}>
+                                    {(text) => (
+                                        <p class="message-move-error" role="alert">
+                                            {text()}
+                                        </p>
+                                    )}
+                                </Show>
+                                <div class="message-move-buttons">
+                                    <button
+                                        type="button"
+                                        class="message-action-button message-action-button-plain"
+                                        onClick={close}
+                                    >
+                                        {$t({defaultMessage: "Cancel"})}
+                                    </button>
+                                    <button
+                                        type="submit"
+                                        class="message-action-button message-action-button-primary message-move-confirm"
+                                        disabled={
+                                            saving() ||
+                                            propagate_mode() === undefined ||
+                                            blocker() !== undefined
+                                        }
+                                    >
+                                        {saving()
+                                            ? $t({defaultMessage: "Moving…"})
+                                            : $t({defaultMessage: "Confirm"})}
+                                    </button>
+                                </div>
+                            </form>
+                        </>
+                    }
+                >
+                    {(current) => (
+                        <>
+                            <h2 id={title_id} class="message-move-title">
+                                {$t({defaultMessage: "Move some messages?"})}
+                            </h2>
+                            <PartialMoveText limit={current().limit} />
+                            <Show when={error()}>
+                                {(text) => (
+                                    <p class="message-move-error" role="alert">
+                                        {text()}
+                                    </p>
+                                )}
+                            </Show>
+                            <div class="message-move-buttons">
+                                <button
+                                    type="button"
+                                    class="message-action-button message-action-button-plain"
+                                    onClick={close}
+                                >
+                                    {$t({defaultMessage: "Cancel"})}
+                                </button>
+                                <button
+                                    ref={(element) => {
+                                        queueMicrotask(() => {
+                                            element.focus();
+                                        });
+                                    }}
+                                    type="button"
+                                    class="message-action-button message-action-button-primary message-move-confirm"
+                                    disabled={saving()}
+                                    onClick={() => {
+                                        void confirm_partial();
+                                    }}
+                                >
+                                    {$t({defaultMessage: "Confirm"})}
+                                </button>
+                            </div>
+                        </>
+                    )}
+                </Show>
             </div>
         </div>
     );
 }
 
 // The dialog of the message the user is moving, if any.
+// As the web app's confirm_moving_messages modal.
+export function PartialMoveText(props: {limit: MoveTimeLimit}): JSX.Element {
+    return (
+        <>
+            <p class="message-move-partial">
+                {$t({
+                    defaultMessage:
+                        "You do not have permission to move some of the messages in this topic. Contact a moderator to move all messages.",
+                })}
+            </p>
+            <p class="message-move-partial">
+                {$t(
+                    {
+                        defaultMessage:
+                            "Do you still want to move the latest {total_messages_allowed_to_move, plural, one {message} other {# messages}}?",
+                    },
+                    {total_messages_allowed_to_move: props.limit.total_messages_allowed_to_move},
+                )}
+            </p>
+            <p class="message-move-partial">
+                {$t(
+                    {
+                        defaultMessage:
+                            "{messages_not_allowed_to_move, plural, one {# message} other {# messages}} will remain in the current topic.",
+                    },
+                    {
+                        messages_not_allowed_to_move:
+                            props.limit.total_messages_in_topic -
+                            props.limit.total_messages_allowed_to_move,
+                    },
+                )}
+            </p>
+        </>
+    );
+}
+
 export function MoveMessagesDialog(props: {message_actions: MessageActions}): JSX.Element {
     const {state} = use_app();
     const message = (): ChannelMessage | undefined => {
@@ -369,12 +710,11 @@ export function MoveMessagesDialog(props: {message_actions: MessageActions}): JS
                         <Portal>
                             <MoveForm
                                 from={{stream_id: current().stream_id, topic: current().topic}}
-                                message_id={current().id}
-                                can_change_channel={is_channel_editable(state, current())}
-                                can_change_topic={is_topic_editable(state, current())}
-                                default_propagate_mode={default_propagate_mode(current(), state)}
+                                message={current()}
+                                only_topic_edit={false}
                                 narrow={props.message_actions.narrow}
                                 on_close={props.message_actions.stop_move}
+                                on_message_moved={props.message_actions.show_notice}
                             />
                         </Portal>
                     )}

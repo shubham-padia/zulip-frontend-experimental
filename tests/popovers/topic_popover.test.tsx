@@ -158,7 +158,9 @@ describe("TopicPopover actions", () => {
         click(item("Move topic"));
         expect(popover()).toBeNull();
         const dialog = document.querySelector(".message-move-dialog")!;
-        expect(dialog.querySelector(".message-move-title")?.textContent).toBe("Move topic");
+        expect(dialog.querySelector(".message-move-title")?.textContent).toBe(
+            "Move #Denmark › lunch",
+        );
         expect(dialog.querySelector(".message-move-select")).toBeNull();
         const input = dialog.querySelector<HTMLInputElement>(":scope input")!;
         input.value = "dinner";
@@ -167,7 +169,9 @@ describe("TopicPopover actions", () => {
         click(dialog.querySelector<HTMLButtonElement>(".message-move-confirm")!);
         await settle();
         expect(app.actions.calls).toEqual([
-            // The topic typeahead loads the channel's topics.
+            // The dialog, and its topic typeahead, load the channel's
+            // topics.
+            ["load_channel_topics", 9],
             ["load_channel_topics", 9],
             ["get_topic_message_id", 9, "lunch"],
             [
