@@ -165,7 +165,7 @@
 
 .settings-subsection + .settings-subsection {
     margin-top: 32px;
-    padding-top: 36px;
+    padding-top: 24px;
     border-top: 1px solid var(--color-border-settings-subsection);
 }
 
