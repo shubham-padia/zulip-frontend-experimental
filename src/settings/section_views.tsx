@@ -4,6 +4,7 @@
 
 import type {JSX} from "@solidjs/web";
 
+import {AuthMethodsSection} from "./sections/auth_methods.tsx";
 import {BotsSection} from "./sections/bots.tsx";
 import {ProfileFieldsSection} from "./sections/profile_fields.tsx";
 import {UsersSection} from "./sections/users.tsx";
@@ -12,4 +13,5 @@ export const settings_section_views: Record<string, (() => JSX.Element) | undefi
     "organization/users": UsersSection,
     "organization/bot-list-admin": BotsSection,
     "organization/profile-field-settings": ProfileFieldsSection,
+    "organization/auth-methods": AuthMethodsSection,
 };

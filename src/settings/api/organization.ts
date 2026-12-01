@@ -3,7 +3,7 @@
 
 import * as z from "zod/mini";
 
-import type {Account} from "../../api/client.ts";
+import type {Account, Params} from "../../api/client.ts";
 import {api_request} from "../../api/client.ts";
 
 const empty_schema = z.object({});
@@ -63,6 +63,16 @@ export async function reorder_profile_fields(account: Account, order: number[]):
         method: "PATCH",
         path: "/realm/profile_fields",
         params: {order},
+        schema: empty_schema,
+    });
+}
+
+export async function update_realm(account: Account, changes: Params): Promise<void> {
+    await api_request({
+        account,
+        method: "PATCH",
+        path: "/realm",
+        params: changes,
         schema: empty_schema,
     });
 }
