@@ -340,7 +340,7 @@ describe("sending", () => {
         expect(calls).toEqual([]);
     });
 
-    it("shows the server's error when sending fails, and keeps the draft", async () => {
+    it("shows no error in the box when sending fails, and keeps the draft", async () => {
         const actions = make_fake_actions();
         actions.send_message = async () => {
             await Promise.resolve();
@@ -352,12 +352,10 @@ describe("sending", () => {
         await settle();
         // The failed message stays in the feed, not in the box.
         expect(textarea(container).value).toBe("");
-        expect(hints(container)).toEqual(["Not allowed"]);
-        expect(textarea(container).getAttribute("aria-invalid")).toBe("true");
-
-        type(textarea(container), "Hi again");
+        // The feed shows Retry and Dismiss, as in Zulip.
         expect(hints(container)).toEqual([]);
-        type(textarea(container), "");
+        expect(textarea(container).getAttribute("aria-invalid")).toBeNull();
+
         // The draft can come back.
         click(container, ".compose-close-button");
         click(container, ".compose-reply-button");
@@ -396,9 +394,7 @@ describe("sending", () => {
         type(textarea(container), "Second");
         await settle();
         expect(textarea(container).value).toBe("Second");
-        expect(hints(container)).toEqual([
-            "Couldn't send the message. Check your connection and try again.",
-        ]);
+        expect(hints(container)).toEqual([]);
     });
 });
 
