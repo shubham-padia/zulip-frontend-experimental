@@ -19,6 +19,7 @@ import {
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_terms} from "../narrow_url.ts";
 import {display_parts} from "../resolved_topic.ts";
+import {dm_conversation_key} from "../state/dm_conversations.ts";
 import type {AppState, User} from "../state/types.ts";
 import {MAX_ITEMS, build_recency, compare_users_for_dms} from "../typeahead/people_ranking.ts";
 import {query_matches_person} from "../typeahead/person_suggestions.ts";
@@ -348,6 +349,64 @@ function make_people_getter(
     };
 }
 
+const MAX_GROUP_PEOPLE = 15;
+
+// With a dm: or dm-including: pill last, the people to add to it,
+// as the web app's get_group_suggestions: by how recently the
+// conversation they would make had messages, then as for a DM.
+function group_suggestions(
+    state: SearchSuggestionState,
+    operator: "dm" | "dm-including",
+): Filterer {
+    return (last, terms) => {
+        const group_term = terms.at(-1);
+        if (group_term?.operator !== operator) {
+            return [];
+        }
+        // What the user typed since the pill may be a person to add.
+        if (last.operator !== "search" && last.operator !== "") {
+            return [];
+        }
+        const query = last.operand.trim();
+        const existing = group_term.operand;
+        if (existing.some((user_id) => state.users[user_id] === undefined)) {
+            return [];
+        }
+        const recency = build_recency(state);
+        const group_message_id = (user_id: number): number =>
+            state.recent_dm_conversations[
+                dm_conversation_key([...existing, user_id], state.current_user_id)
+            ] ?? 0;
+        return Object.values(state.users)
+            .filter(
+                (user) =>
+                    user.is_active &&
+                    user.user_id !== state.current_user_id &&
+                    !existing.includes(user.user_id) &&
+                    (query === "" || query_matches_person(query, {type: "user", user})),
+            )
+            .toSorted(
+                (a, b) =>
+                    group_message_id(b.user_id) - group_message_id(a.user_id) ||
+                    compare_users_for_dms(a, b, recency),
+            )
+            .slice(0, MAX_GROUP_PEOPLE)
+            .map((person) => {
+                const suggestion: SearchTermSuggestion[] = [
+                    {
+                        operator,
+                        operand: [...existing, person.user_id].join(","),
+                        negated: group_term.negated,
+                    },
+                ];
+                if (operator === "dm" && group_term.negated) {
+                    suggestion.unshift({operator: "is", operand: "dm", negated: false});
+                }
+                return unparse_search_terms(suggestion);
+            });
+    };
+}
+
 const MAX_TOPICS = 10;
 
 type TopicEntry = {channel_id: number; topic: string};
@@ -528,6 +587,18 @@ export function get_search_suggestions(options: SearchSuggestionOptions): string
         }
     };
 
+    // A suggestion that adds a person to the last DM pill replaces it.
+    const attach_many = (suggestions: string[], line_base: string[]): void => {
+        const last_base = line_base.at(-1);
+        for (const suggestion of suggestions) {
+            const replaces_last =
+                last_base !== undefined &&
+                (suggestion.startsWith("dm:") || suggestion.startsWith("dm-including:")) &&
+                suggestion.includes(last_base);
+            push([...(replaces_last ? line_base.slice(0, -1) : line_base), suggestion]);
+        }
+    };
+
     const query_is_empty = options.pill_terms.length === 0 && text_terms.length === 0;
     if (query_is_empty) {
         for (const line of current_narrow_lines(options.narrow, state.current_user_id)) {
@@ -552,6 +623,10 @@ export function get_search_suggestions(options: SearchSuggestionOptions): string
             ? options.narrow.channel_id
             : undefined;
     const filterers: Filterer[] = [
+        // Before the people for a new pill: with a DM pill already
+        // there, the user likely wants a group conversation.
+        group_suggestions(state, "dm"),
+        group_suggestions(state, "dm-including"),
         channels_filter_suggestions(state),
         operator_suggestions,
         is_filter_suggestions,
@@ -568,9 +643,7 @@ export function get_search_suggestions(options: SearchSuggestionOptions): string
         if (result.length >= MAX_ITEMS) {
             break;
         }
-        for (const suggestion of filterer(last, base_terms)) {
-            push([...base, suggestion]);
-        }
+        attach_many(filterer(last, base_terms), base);
     }
     return result.slice(0, MAX_ITEMS).map((line) => line.filter((part) => part !== "").join(" "));
 }
