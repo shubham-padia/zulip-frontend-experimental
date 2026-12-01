@@ -2,7 +2,9 @@ import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it} from "vitest";
 
 import {keyboard_shortcuts_overlay} from "../../src/hotkeys/keyboard_shortcuts.tsx";
+import {close_invite_dialog, is_invite_dialog_open} from "../../src/invite/invite_state.ts";
 import {GearMenu, HelpMenu} from "../../src/layout/navbar_menus.tsx";
+import {make_app_state} from "../fixtures/app_state.ts";
 import {is_popover_open, stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -71,6 +73,7 @@ describe("GearMenu", () => {
             "http://localhost:9991",
         );
         expect(links(menu)).toEqual([
+            {label: "Group settings", href: "#groups/your"},
             {label: "Organization settings", href: "#organization"},
             {label: "Personal settings", href: "#settings"},
             {label: "Desktop & mobile apps", href: "https://zulip.com/apps/"},
@@ -91,12 +94,14 @@ describe("GearMenu", () => {
             document.activeElement?.querySelector(".navbar-menu-item-label")?.textContent;
         // As the web app's gear menu, whose settings links come
         // first.
-        expect(focused_label()).toBe("Organization settings");
+        expect(focused_label()).toBe("Group settings");
         const press = (key: string): void => {
             document.activeElement!.dispatchEvent(
                 new KeyboardEvent("keydown", {key, bubbles: true}),
             );
         };
+        press("ArrowDown");
+        expect(focused_label()).toBe("Organization settings");
         press("ArrowDown");
         expect(focused_label()).toBe("Personal settings");
         press("ArrowDown");
@@ -104,6 +109,65 @@ describe("GearMenu", () => {
         press("ArrowUp");
         press("ArrowUp");
         press("ArrowUp");
+        press("ArrowUp");
         expect(focused_label()).toBe("API documentation");
+    });
+
+    it("opens group settings and the invite dialog", () => {
+        const state = make_app_state();
+        state.realm.realm_can_invite_users_group = {
+            direct_members: [state.current_user_id],
+            direct_subgroups: [],
+        };
+        rendered = render_with_app(() => <GearMenu />, {state});
+        const menu = open_menu(rendered, "gear-menu");
+        const items = [...menu.querySelectorAll(".navbar-menu-item")].map(
+            (item) => item.textContent,
+        );
+        // As in the web app, invitations come last.
+        expect(items).toEqual([
+            "Group settings",
+            "Organization settings",
+            "Personal settings",
+            "Desktop & mobile apps",
+            "Integrations",
+            "API documentation",
+            "Invite users",
+        ]);
+        expect(
+            menu.querySelector<HTMLAnchorElement>('a.navbar-menu-item[href="#groups/your"]')!
+                .target,
+        ).toBe("");
+        const invite = [
+            ...menu.querySelectorAll<HTMLButtonElement>("button.navbar-menu-item"),
+        ].find((item) => item.textContent === "Invite users")!;
+        invite.click();
+        flush();
+        expect(is_invite_dialog_open()).toBe(true);
+        expect(is_popover_open(menu)).toBe(false);
+        close_invite_dialog();
+    });
+
+    it("leaves out what the user may not do", () => {
+        const state = make_app_state();
+        state.users[state.current_user_id]!.is_guest = true;
+        state.users[state.current_user_id]!.role = 600;
+        // Guests may not invite, even when named.
+        state.realm.realm_can_invite_users_group = {
+            direct_members: [state.current_user_id],
+            direct_subgroups: [],
+        };
+        rendered = render_with_app(() => <GearMenu />, {state});
+        const menu = open_menu(rendered, "gear-menu");
+        const items = [...menu.querySelectorAll(".navbar-menu-item")].map(
+            (item) => item.textContent,
+        );
+        expect(items).toEqual([
+            "Organization settings",
+            "Personal settings",
+            "Desktop & mobile apps",
+            "Integrations",
+            "API documentation",
+        ]);
     });
 });
