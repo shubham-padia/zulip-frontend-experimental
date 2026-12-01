@@ -71,6 +71,10 @@ export type MessageActions = {
     start_move: (message_id: number) => void;
     stop_move: () => void;
 
+    reporting: Accessor<number | undefined>;
+    start_report: (message_id: number) => void;
+    stop_report: () => void;
+
     // A short note for the user, such as a failure.
     notice: Accessor<{id: number; text: string} | undefined>;
     show_notice: (text: string) => void;
@@ -158,6 +162,7 @@ export function create_message_actions(options: {
         {message_id: number; anchor: HTMLElement | undefined} | undefined
     >(undefined);
     const [moving, set_moving] = createSignal<number | undefined>(undefined);
+    const [reporting, set_reporting] = createSignal<number | undefined>(undefined);
     const [notice, set_notice] = createSignal<{id: number; text: string} | undefined>(undefined);
     const [reading_prevented, set_reading_prevented] = createSignal(false);
     let notice_count = 0;
@@ -263,6 +268,15 @@ export function create_message_actions(options: {
         },
         stop_move() {
             set_moving(undefined);
+        },
+
+        reporting,
+        start_report(message_id) {
+            set_menu(undefined);
+            set_reporting(message_id);
+        },
+        stop_report() {
+            set_reporting(undefined);
         },
 
         notice,

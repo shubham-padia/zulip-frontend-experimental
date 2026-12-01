@@ -326,3 +326,20 @@ export async function update_message_flags_for_narrow(options: {
         ...(options.signal !== undefined && {signal: options.signal}),
     });
 }
+
+// Reports a message to the organization's moderation request
+// channel; see https://zulip.com/api/report-message. From feature
+// level 382.
+export async function report_message(
+    account: Account,
+    message_id: number,
+    report: {report_type: string; description: string},
+): Promise<void> {
+    await api_request({
+        account,
+        method: "POST",
+        path: `/messages/${message_id}/report`,
+        params: report,
+        schema: z.object({}),
+    });
+}

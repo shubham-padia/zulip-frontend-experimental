@@ -18,6 +18,7 @@ import {use_emoji_data} from "../emoji/use_emoji_data.ts";
 import {$t} from "../i18n.ts";
 import {
     EditIcon,
+    FlagIcon,
     LinkIcon,
     MarkAsUnreadIcon,
     MoveIcon,
@@ -37,6 +38,7 @@ import type {AppState, Message} from "../state/types.ts";
 
 import type {MenuView, MessageActions} from "./message_actions.ts";
 import {first_control} from "./message_controls.tsx";
+import {can_report_messages} from "./message_report.ts";
 
 const GAP = 4;
 const EDGE = 8;
@@ -170,6 +172,17 @@ export function menu_items(
             danger: true,
             run() {
                 message_actions.set_menu_view({kind: "confirm_delete"});
+            },
+        });
+    }
+    if (can_report_messages(state)) {
+        change.push({
+            key: "report",
+            label: $t({defaultMessage: "Report message"}),
+            hotkey: undefined,
+            icon: FlagIcon,
+            run() {
+                message_actions.start_report(id);
             },
         });
     }
