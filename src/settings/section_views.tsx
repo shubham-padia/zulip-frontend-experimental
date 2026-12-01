@@ -13,6 +13,7 @@ import {NotificationsSection} from "./sections/notifications.tsx";
 import {OrganizationLevelUserDefaultsSection} from "./sections/organization_level_user_defaults.tsx";
 import {OrganizationPermissions} from "./sections/organization_permissions.tsx";
 import {OrganizationProfile} from "./sections/organization_profile.tsx";
+import {OrganizationSettings} from "./sections/organization_settings.tsx";
 import {PreferencesSection} from "./sections/preferences.tsx";
 import {ProfileSection} from "./sections/profile.tsx";
 import {ProfileFieldsSection} from "./sections/profile_fields.tsx";
@@ -31,5 +32,6 @@ export const settings_section_views: Record<string, (() => JSX.Element) | undefi
     "settings/notifications": NotificationsSection,
     "organization/organization-level-user-defaults": OrganizationLevelUserDefaultsSection,
     "organization/organization-profile": OrganizationProfile,
+    "organization/organization-settings": OrganizationSettings,
     "organization/organization-permissions": OrganizationPermissions,
 };
