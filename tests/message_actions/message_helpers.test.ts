@@ -2,12 +2,9 @@ import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {build_emoji_data} from "../../src/emoji/emoji_data.ts";
 import {find_emoji} from "../../src/message_actions/message_popovers.tsx";
-import {
-    default_propagate_mode,
-    follow_moved_topic,
-} from "../../src/message_actions/move_messages_dialog.tsx";
+import {follow_moved_topic} from "../../src/message_actions/move_messages_dialog.tsx";
 import type {MessageMove} from "../../src/state/types.ts";
-import {make_app_state, make_channel_message} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
 import {server_emoji_data} from "../fixtures/emoji_data.ts";
 
 afterEach(() => {
@@ -21,22 +18,6 @@ describe("find_emoji", () => {
         expect(find_emoji(data, "thumbs_up")?.name).toBe("+1");
         expect(find_emoji(data, "nope")).toBeUndefined();
         expect(find_emoji(undefined, "tada")).toBeUndefined();
-    });
-});
-
-describe("default_propagate_mode", () => {
-    it("follows where the message is among the topic's messages", () => {
-        const messages = {
-            1: make_channel_message({id: 1}),
-            2: make_channel_message({id: 2, topic: "LUNCH"}),
-            3: make_channel_message({id: 3}),
-            4: make_channel_message({id: 4, topic: "other"}),
-            5: make_channel_message({id: 5, is_local_echo: true}),
-        };
-        const state = make_app_state({messages});
-        expect(default_propagate_mode(messages[1], state)).toBe("change_all");
-        expect(default_propagate_mode(messages[2], state)).toBe("change_later");
-        expect(default_propagate_mode(messages[3], state)).toBe("change_one");
     });
 });
 
