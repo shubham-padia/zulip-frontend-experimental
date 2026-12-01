@@ -1,22 +1,71 @@
+// Recipients of the compose box, as in zulip/zulip's
+// web/src/compose_state.ts and narrow_state.set_compose_defaults
+// (Apache-2.0).
+
 import type {Narrow} from "../narrow_url.ts";
+import type {AppState} from "../state/types.ts";
 
-// Where a message typed in the compose box goes. For a channel,
-// topic is what the topic field starts with; the user can change
-// it, as in the Zulip web app.
+// Where the message in the compose box goes. The user edits it in
+// the compose box, independently of the narrow.
 export type ComposeRecipient =
-    | {kind: "channel"; channel_id: number; topic: string}
-    | {kind: "dm"; user_ids: number[]}
-    // The combined feed has no single conversation to reply to.
-    | {kind: "none"};
+    // channel_id is undefined until the user picks a channel.
+    | {kind: "channel"; channel_id: number | undefined; topic: string}
+    | {kind: "dm"; user_ids: number[]};
 
-export function compose_recipient(narrow: Narrow): ComposeRecipient {
-    switch (narrow.kind) {
-        case "combined_feed":
-            return {kind: "none"};
-        case "channel":
-            return {kind: "channel", channel_id: narrow.channel_id, topic: ""};
-        case "topic":
-            return {kind: "channel", channel_id: narrow.channel_id, topic: narrow.topic};
+export type ComposeDefaults = {
+    channel_id?: number;
+    topic?: string;
+    user_ids?: number[];
+};
+
+// As Zulip's narrow_state.set_compose_defaults: the channel, topic
+// or direct message recipients that the narrow names, where the
+// state knows them.
+export function narrow_compose_defaults(
+    narrow: Narrow | undefined,
+    state: Pick<AppState, "channels" | "users">,
+): ComposeDefaults {
+    if (narrow === undefined || narrow.kind === "combined_feed") {
+        return {};
     }
-    return {kind: "dm", user_ids: narrow.user_ids};
+    if (narrow.kind === "dm") {
+        return narrow.user_ids.every((user_id) => state.users[user_id] !== undefined)
+            ? {user_ids: [...narrow.user_ids]}
+            : {};
+    }
+    const defaults: ComposeDefaults = {};
+    if (state.channels[narrow.channel_id] !== undefined) {
+        defaults.channel_id = narrow.channel_id;
+    }
+    if (narrow.kind === "topic") {
+        defaults.topic = narrow.topic;
+    }
+    return defaults;
+}
+
+function same_user_ids(a: readonly number[], b: readonly number[]): boolean {
+    const a_set = new Set(a);
+    const b_set = new Set(b);
+    return a_set.size === b_set.size && a_set.isSubsetOf(b_set);
+}
+
+// As Zulip's util.same_recipient: topics compare without case, and
+// direct message recipients in any order.
+export function same_recipient(a: ComposeRecipient, b: ComposeRecipient): boolean {
+    if (a.kind === "channel" && b.kind === "channel") {
+        return a.channel_id === b.channel_id && a.topic.toLowerCase() === b.topic.toLowerCase();
+    }
+    if (a.kind === "dm" && b.kind === "dm") {
+        return same_user_ids(a.user_ids, b.user_ids);
+    }
+    return false;
+}
+
+// As compose_actions' same_recipient_as_before, which compares
+// topics exactly.
+export function same_recipient_exactly(a: ComposeRecipient, b: ComposeRecipient): boolean {
+    if (a.kind === "channel" && b.kind === "channel") {
+        return a.channel_id === b.channel_id && a.topic === b.topic;
+    }
+    return a.kind === "dm" && b.kind === "dm" && same_user_ids(a.user_ids, b.user_ids);
 }

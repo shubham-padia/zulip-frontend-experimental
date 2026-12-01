@@ -1,0 +1,357 @@
+// The compose box's state: whether it is open, where its message
+// goes, and what the user typed. It follows zulip/zulip's
+// compose_actions.ts, compose_state.ts and drafts.ts (Apache-2.0),
+// including when opening the box restores a draft, and what a narrow
+// change does to an open box.
+
+import type {Accessor} from "solid-js";
+import {createSignal} from "solid-js";
+
+import type {Narrow} from "../narrow_url.ts";
+import type {AppState} from "../state/types.ts";
+
+import type {Draft} from "./compose_drafts.ts";
+import {compose_drafts} from "./compose_drafts.ts";
+import type {ComposeRecipient} from "./compose_recipient.ts";
+import {
+    narrow_compose_defaults,
+    same_recipient,
+    same_recipient_exactly,
+} from "./compose_recipient.ts";
+import {can_use_empty_topic} from "./compose_validate.ts";
+
+export type ComposeSnapshot = {
+    open: boolean;
+    recipient: ComposeRecipient;
+    content: string;
+};
+
+// What opened the compose box, which decides what it starts with
+// and what gets focus, as Zulip's opts.trigger.
+export type ComposeTrigger =
+    // The reply button of the closed compose box.
+    | "reply_button"
+    // The "Start new conversation" button.
+    | "new_conversation"
+    // The "New direct message" button.
+    | "new_direct_message"
+    // The c and x keyboard shortcuts.
+    | "compose_hotkey"
+    // Going to a direct message narrow.
+    | "narrow";
+
+export type ComposeStartOptions = {
+    message_type: "channel" | "dm";
+    trigger: ComposeTrigger;
+    channel_id?: number | undefined;
+    topic?: string;
+    user_ids?: number[];
+    content?: string;
+    // Leaves the box empty rather than restoring a draft.
+    keep_composebox_empty?: boolean;
+};
+
+// The field that should get focus.
+export type ComposeFocus = "channel" | "topic" | "dm" | "content";
+
+export type ComposeController = {
+    // Reactive.
+    snapshot: Accessor<ComposeSnapshot>;
+    start: (options: ComposeStartOptions, narrow: Narrow | undefined) => ComposeFocus;
+    // Closes the box, saving its content as a draft.
+    cancel: () => void;
+    // Updates the box for a new narrow, as Zulip's
+    // compose_actions.on_narrow. Returns the field to focus when it
+    // opened the box.
+    on_narrow: (narrow: Narrow | undefined) => ComposeFocus | undefined;
+    set_content: (content: string) => void;
+    // The user edited the recipient.
+    set_recipient: (recipient: ComposeRecipient) => void;
+    // Saves the message as a draft while it is sent, and empties the
+    // box. Returns the draft's id, undefined if the box is closed.
+    start_sending: () => string | undefined;
+    // The message from start_sending was sent.
+    sent: (draft_id: string) => void;
+    // The message from start_sending failed, so its draft is
+    // restored the next time the box opens to its recipient.
+    send_failed: (draft_id: string) => void;
+};
+
+// Zulip saves only messages longer than this, unless forced.
+const minimum_message_length_to_save_draft = 2;
+
+function draft_recipient(recipient: ComposeRecipient): ComposeRecipient {
+    return recipient.kind === "channel"
+        ? {kind: "channel", channel_id: recipient.channel_id, topic: recipient.topic}
+        : {kind: "dm", user_ids: [...recipient.user_ids]};
+}
+
+function create_compose_controller(state: AppState): ComposeController {
+    const drafts = compose_drafts(state);
+    // Plain data, so that the logic reads its own writes at once; the
+    // signal tells the UI.
+    let open = false;
+    let recipient: ComposeRecipient = {kind: "channel", channel_id: undefined, topic: ""};
+    let content = "";
+    let draft_id: string | undefined;
+    let recipient_edited_manually = false;
+    let is_content_unedited_restored_draft = false;
+
+    const [snapshot, set_snapshot] = createSignal<ComposeSnapshot>({open, recipient, content});
+    function publish(): void {
+        set_snapshot({open, recipient: draft_recipient(recipient), content});
+    }
+
+    function has_novel_message_content(): boolean {
+        return content !== "" && !is_content_unedited_restored_draft;
+    }
+
+    // As Zulip's drafts.update_draft.
+    function update_draft(
+        options: {force_save?: boolean; is_sending_saving?: boolean} = {},
+    ): string | undefined {
+        if (draft_id !== undefined && drafts.get(draft_id) === undefined) {
+            // The draft was deleted while restored in the box.
+            draft_id = undefined;
+        }
+        // A saved draft stays saved when it gets short, unless empty.
+        const force_save = options.force_save ?? (draft_id !== undefined && content.length > 0);
+        if (!open || !(force_save || content.length > minimum_message_length_to_save_draft)) {
+            if (draft_id !== undefined) {
+                drafts.delete([draft_id]);
+                draft_id = undefined;
+            }
+            return undefined;
+        }
+        const old_draft = draft_id === undefined ? undefined : drafts.get(draft_id);
+        const draft: Draft = {
+            ...draft_recipient(recipient),
+            content,
+            updated_at: Date.now(),
+            is_sending_saving: options.is_sending_saving ?? old_draft?.is_sending_saving ?? false,
+        };
+        if (draft_id !== undefined) {
+            drafts.edit(draft_id, draft);
+            return draft_id;
+        }
+        draft_id = drafts.add(draft);
+        return draft_id;
+    }
+
+    // As Zulip's drafts.get_last_restorable_draft_based_on_compose_state.
+    function last_restorable_draft(): [string, Draft] | undefined {
+        if (recipient.kind === "dm" && recipient.user_ids.length === 0) {
+            return undefined;
+        }
+        if (recipient.kind === "channel" && recipient.channel_id === undefined) {
+            return undefined;
+        }
+        let latest: [string, Draft] | undefined;
+        for (const [id, draft] of Object.entries(drafts.get_all())) {
+            if (
+                !draft.is_sending_saving &&
+                same_recipient(draft, recipient) &&
+                (latest === undefined || draft.updated_at > latest[1].updated_at)
+            ) {
+                latest = [id, draft];
+            }
+        }
+        return latest;
+    }
+
+    function clear_box(): void {
+        content = "";
+        draft_id = undefined;
+        is_content_unedited_restored_draft = false;
+        recipient_edited_manually = false;
+    }
+
+    // As Zulip's compose_ui get_focus_area.
+    function focus_area(trigger: ComposeTrigger): ComposeFocus {
+        if (recipient.kind === "channel") {
+            if (recipient.channel_id === undefined) {
+                return "channel";
+            }
+            if (
+                recipient.topic === "" &&
+                !can_use_empty_topic(state.channels[recipient.channel_id], state.realm)
+            ) {
+                return "topic";
+            }
+            return trigger === "new_conversation" || trigger === "compose_hotkey"
+                ? "topic"
+                : "content";
+        }
+        return recipient.user_ids.length === 0 ? "dm" : "content";
+    }
+
+    function start(options: ComposeStartOptions, narrow: Narrow | undefined): ComposeFocus {
+        const opts = {
+            channel_id: undefined,
+            topic: "",
+            user_ids: [],
+            ...narrow_compose_defaults(narrow, state),
+            ...options,
+        };
+        // The c and x keys and the new conversation buttons don't
+        // assume a topic or direct message recipients.
+        if (
+            opts.trigger === "compose_hotkey" ||
+            opts.trigger === "new_conversation" ||
+            opts.trigger === "new_direct_message"
+        ) {
+            opts.topic = "";
+            opts.user_ids = [];
+        }
+        const channels = Object.values(state.channels);
+        const [only_channel] = channels;
+        if (
+            channels.length === 1 &&
+            only_channel !== undefined &&
+            (opts.trigger === "new_conversation" ||
+                (opts.trigger === "compose_hotkey" && opts.message_type === "channel"))
+        ) {
+            opts.channel_id = only_channel.stream_id;
+        }
+
+        const new_recipient: ComposeRecipient =
+            opts.message_type === "dm"
+                ? {kind: "dm", user_ids: [...opts.user_ids]}
+                : opts.channel_id !== undefined && state.channels[opts.channel_id] !== undefined
+                  ? {kind: "channel", channel_id: opts.channel_id, topic: opts.topic}
+                  : {kind: "channel", channel_id: undefined, topic: ""};
+
+        // Opening the box to another conversation, or with other
+        // content, saves what it had as a draft first.
+        if (
+            open &&
+            (!same_recipient_exactly(recipient, new_recipient) || opts.content !== undefined)
+        ) {
+            update_draft();
+            clear_box();
+        }
+        recipient = new_recipient;
+        open = true;
+
+        let new_content = opts.content;
+        let restoring_draft = false;
+        if (new_content === undefined && opts.keep_composebox_empty !== true && content === "") {
+            const last_draft = last_restorable_draft();
+            if (last_draft !== undefined) {
+                restoring_draft = true;
+                draft_id = last_draft[0];
+                // A space separates the draft from what the user
+                // types next.
+                new_content = `${last_draft[1].content} `;
+            }
+        }
+        if (new_content !== undefined) {
+            content = new_content;
+        }
+        is_content_unedited_restored_draft = restoring_draft;
+        publish();
+        return focus_area(opts.trigger);
+    }
+
+    function cancel(): void {
+        if (!open) {
+            return;
+        }
+        update_draft();
+        clear_box();
+        open = false;
+        publish();
+    }
+
+    function on_narrow(narrow: Narrow | undefined): ComposeFocus | undefined {
+        if (narrow?.kind === "topic") {
+            if (!open) {
+                return undefined;
+            }
+            if (recipient.kind !== "channel" || recipient.channel_id !== narrow.channel_id) {
+                if (!has_novel_message_content() && !recipient_edited_manually) {
+                    cancel();
+                }
+                return undefined;
+            }
+            const has_topic =
+                recipient.topic !== "" ||
+                can_use_empty_topic(state.channels[narrow.channel_id], state.realm);
+            if ((has_topic && content !== "") || recipient_edited_manually) {
+                return undefined;
+            }
+            // The box has the narrow's channel, and is empty or has no
+            // topic, so it follows the narrow's topic.
+            recipient = {kind: "channel", channel_id: narrow.channel_id, topic: narrow.topic};
+            update_draft();
+            publish();
+            return undefined;
+        }
+        if (open && (has_novel_message_content() || recipient_edited_manually)) {
+            return undefined;
+        }
+        if (narrow?.kind === "dm") {
+            if (narrow_compose_defaults(narrow, state).user_ids === undefined) {
+                cancel();
+                return undefined;
+            }
+            return start({message_type: "dm", trigger: "narrow"}, narrow);
+        }
+        // The user is reading, so the box closes to leave room for
+        // messages.
+        cancel();
+        return undefined;
+    }
+
+    return {
+        snapshot,
+        start,
+        cancel,
+        on_narrow,
+        set_content(new_content) {
+            content = new_content;
+            is_content_unedited_restored_draft = false;
+            update_draft();
+            publish();
+        },
+        set_recipient(new_recipient) {
+            recipient = draft_recipient(new_recipient);
+            recipient_edited_manually = true;
+            update_draft();
+            publish();
+        },
+        start_sending() {
+            // Even short messages the user tried to send are saved,
+            // so that a failed one is never lost.
+            const sending_draft_id = update_draft({force_save: true, is_sending_saving: true});
+            content = "";
+            draft_id = undefined;
+            is_content_unedited_restored_draft = false;
+            recipient_edited_manually = false;
+            publish();
+            return sending_draft_id;
+        },
+        sent(sent_draft_id) {
+            drafts.delete([sent_draft_id]);
+        },
+        send_failed(failed_draft_id) {
+            const draft = drafts.get(failed_draft_id);
+            if (draft !== undefined) {
+                drafts.edit(failed_draft_id, {...draft, is_sending_saving: false});
+            }
+        },
+    };
+}
+
+const controllers_by_state = new WeakMap<AppState, ComposeController>();
+
+// The compose box's controller for a session's state, shared by
+// every component of the session.
+export function compose_controller(state: AppState): ComposeController {
+    let controller = controllers_by_state.get(state);
+    if (controller === undefined) {
+        controller = create_compose_controller(state);
+        controllers_by_state.set(state, controller);
+    }
+    return controller;
+}

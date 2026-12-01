@@ -165,9 +165,9 @@ describe("recipient row", () => {
     });
 
     it("lists the recipients of a DM narrow", () => {
-        const {container} = mount({kind: "dm", user_ids: [8, 12, 99]});
+        const {container} = mount({kind: "dm", user_ids: [8, 12]});
         expect(container.querySelector(".compose-dm-recipient")!.textContent).toBe(
-            "To: King Hamlet, Othello, the Moor of Venice, and Unknown user",
+            "To: King Hamlet and Othello, the Moor of Venice",
         );
         expect(container.querySelector(".compose-topic-input")).toBeNull();
     });
@@ -286,7 +286,8 @@ describe("sending", () => {
         type(textarea(container), "Hi");
         press_enter(textarea(container), {ctrlKey: true});
         await settle();
-        expect(textarea(container).value).toBe("Hi");
+        // Restored from its draft, with a space to type after.
+        expect(textarea(container).value).toBe("Hi ");
         expect(hints(container)).toEqual(["Not allowed"]);
         expect(textarea(container).getAttribute("aria-invalid")).toBe("true");
 
@@ -305,7 +306,7 @@ describe("sending", () => {
         press_enter(textarea(container), {ctrlKey: true});
         type(textarea(container), "Second");
         await settle();
-        expect(textarea(container).value).toBe("First\n\nSecond");
+        expect(textarea(container).value).toBe("Second");
         expect(hints(container)).toEqual([
             "Couldn't send the message. Check your connection and try again.",
         ]);
@@ -384,7 +385,7 @@ describe("validation", () => {
 });
 
 describe("drafts", () => {
-    it("keeps the text of each narrow while switching narrows", () => {
+    it("restores the draft of each conversation while switching narrows", () => {
         const {container, set_narrow} = mount({kind: "topic", channel_id: 9, topic: "lunch"});
         type(textarea(container), "Lunch plans");
         set_narrow({kind: "dm", user_ids: [8]});
@@ -393,17 +394,19 @@ describe("drafts", () => {
         set_narrow({kind: "combined_feed"});
         expect(container.querySelector(".compose-textarea")).toBeNull();
         set_narrow({kind: "topic", channel_id: 9, topic: "lunch"});
-        expect(textarea(container).value).toBe("Lunch plans");
+        expect(textarea(container).value).toBe("Lunch plans ");
         set_narrow({kind: "dm", user_ids: [8]});
-        expect(textarea(container).value).toBe("Hello Hamlet");
+        expect(textarea(container).value).toBe("Hello Hamlet ");
     });
 
-    it("keeps an edited topic for its narrow", () => {
+    it("saves a draft for the topic the user typed", () => {
         const {container, set_narrow} = mount({kind: "channel", channel_id: 9});
         type(topic_input(container), "dinner");
+        type(textarea(container), "Pasta?");
         set_narrow({kind: "channel", channel_id: 10});
         expect(topic_input(container).value).toBe("");
-        set_narrow({kind: "channel", channel_id: 9});
-        expect(topic_input(container).value).toBe("dinner");
+        expect(textarea(container).value).toBe("");
+        set_narrow({kind: "topic", channel_id: 9, topic: "Dinner"});
+        expect(textarea(container).value).toBe("Pasta? ");
     });
 });
