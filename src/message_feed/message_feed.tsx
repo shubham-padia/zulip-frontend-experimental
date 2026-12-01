@@ -24,6 +24,7 @@ import {MessageNotice} from "../message_actions/message_notice.tsx";
 import {MessagePopovers} from "../message_actions/message_popovers.tsx";
 import {MoveMessagesDialog} from "../message_actions/move_messages_dialog.tsx";
 import {ReadReceiptsDialog} from "../message_actions/read_receipts_dialog.tsx";
+import {ReportMessageDialog} from "../message_actions/report_message_dialog.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {use_user_card_hotkeys} from "../popovers/user_card_hotkeys.ts";
@@ -925,6 +926,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                 <MessagePopovers message_actions={message_actions} root={() => root} />
                 <MoveMessagesDialog message_actions={message_actions} />
                 <ReadReceiptsDialog message_actions={message_actions} />
+                <ReportMessageDialog message_actions={message_actions} />
                 <MessageNotice message_actions={message_actions} />
             </div>
         </MessageActionsContext>

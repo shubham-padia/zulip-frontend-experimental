@@ -1,0 +1,73 @@
+/* The report dialog, over the move dialog's modal styles. */
+.message-report-preview {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    margin-bottom: 6px;
+    padding: 10px 12px;
+    border: 1px solid var(--color-line);
+    border-radius: 10px;
+}
+
+.message-report-preview-header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+}
+
+.message-report-recipient {
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+}
+
+.message-report-sender {
+    font-weight: 600;
+}
+
+.message-report-content {
+    width: 100%;
+    max-height: 240px;
+    overflow: auto;
+}
+
+.message-report-toggle {
+    padding: 0;
+    font: inherit;
+    font-size: calc(var(--base-font-size-px) - 2px);
+    color: var(--color-accent);
+    background: none;
+    border: 0;
+    cursor: pointer;
+
+    &:hover {
+        text-decoration: underline;
+    }
+}
+
+.message-report-description {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 8px;
+    font: inherit;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    color: var(--color-text-default);
+    resize: vertical;
+    background-color: var(--color-background-input);
+    border: 1px solid var(--color-line-strong);
+    border-radius: 9px;
+
+    &:focus-visible {
+        border-color: var(--color-border-input-focus);
+        outline: 0;
+        box-shadow: var(--box-shadow-input-focus);
+    }
+}
+
+.message-report-help {
+    margin-right: auto;
+    align-self: center;
+    font-size: calc(var(--base-font-size-px) - 2px);
+    color: var(--color-text-muted);
+}
