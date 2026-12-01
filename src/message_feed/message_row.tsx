@@ -3,6 +3,10 @@ import {Show, createMemo} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {DismissIcon, RetryIcon} from "../icons.tsx";
+import {AddReactionButton} from "../message_actions/add_reaction_button.tsx";
+import {use_message_actions} from "../message_actions/message_actions.ts";
+import {MessageControls} from "../message_actions/message_controls.tsx";
+import {MessageEditForm} from "../message_actions/message_edit_form.tsx";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {Message, User} from "../state/types.ts";
@@ -81,8 +85,6 @@ export function MessageRow(props: {
     // For a search, the content with the server's highlights of the
     // matches.
     match_content?: string | undefined;
-    // The message a link to it opened the view at.
-    selected?: boolean;
     ref?: (element: HTMLDivElement) => void;
 }): JSX.Element {
     const {state} = use_app();
@@ -98,6 +100,17 @@ export function MessageRow(props: {
     const status_message = createMemo(() =>
         props.message.is_me_message ? status_message_content(props.message.content) : undefined,
     );
+    const message_actions = use_message_actions();
+    const selected = (): boolean =>
+        message_actions?.has_selection() === true &&
+        message_actions.selected_id() === props.message.id;
+    const popover_open = (): boolean =>
+        message_actions?.menu()?.message_id === props.message.id ||
+        message_actions?.reaction_picker()?.message_id === props.message.id;
+    const editing = createMemo(() => {
+        const current = message_actions?.editing();
+        return current?.message_id === props.message.id ? current.mode : undefined;
+    });
 
     return (
         <div
@@ -109,13 +122,22 @@ export function MessageRow(props: {
                     "message-row-local-echo": props.message.is_local_echo,
                     "message-row-unread": state.unread_message_ids[props.message.id] !== undefined,
                     "message-row-failed": props.message.failed_request === true,
-                    "message-row-selected": props.selected === true,
                     "message-row-status": status_message() !== undefined,
                     "message-row-direct-mention": mention() === "direct",
                     "message-row-group-mention": mention() === "group",
+                    "message-row-selected": selected(),
+                    "message-row-popover-open": popover_open(),
                 },
             ]}
             data-message-id={props.message.id}
+            // As in Zulip, a click on a message or a focus inside it
+            // selects it, for the keyboard shortcuts.
+            onClick={() => {
+                message_actions?.select(props.message.id);
+            }}
+            onFocusIn={() => {
+                message_actions?.select(props.message.id);
+            }}
         >
             <Show
                 when={props.include_sender}
@@ -166,16 +188,52 @@ export function MessageRow(props: {
                     state.user_settings.twenty_four_hour_time,
                 )}
             </time>
+            <Show when={props.message.is_local_echo ? undefined : message_actions}>
+                {(actions) => (
+                    <MessageControls message={props.message} message_actions={actions()} />
+                )}
+            </Show>
             <div class="message-body">
-                <Show when={status_message() === undefined}>
-                    <RenderedContent
-                        message={props.message}
-                        {...(props.match_content !== undefined && {
-                            content: props.match_content,
-                        })}
-                    />
+                <Show
+                    when={editing() !== undefined && message_actions}
+                    fallback={
+                        <Show when={status_message() === undefined}>
+                            <RenderedContent
+                                message={props.message}
+                                {...(props.match_content !== undefined && {
+                                    content: props.match_content,
+                                })}
+                            />
+                        </Show>
+                    }
+                >
+                    {(actions) => (
+                        <MessageEditForm
+                            message_id={props.message.id}
+                            mode={editing() ?? "edit"}
+                            message_actions={actions()}
+                        />
+                    )}
                 </Show>
-                <MessageReactions message={props.message} />
+                <div class="message-reactions-row">
+                    <MessageReactions message={props.message} />
+                    {/* As in Zulip, a message with reactions offers
+                        adding one after them. */}
+                    <Show
+                        when={
+                            props.message.reactions.length > 0 && !props.message.is_local_echo
+                                ? message_actions
+                                : undefined
+                        }
+                    >
+                        {(actions) => (
+                            <AddReactionButton
+                                message={props.message}
+                                message_actions={actions()}
+                            />
+                        )}
+                    </Show>
+                </div>
                 <Show when={props.message.failed_request === true}>
                     <FailedMessageControls message_id={props.message.id} />
                 </Show>

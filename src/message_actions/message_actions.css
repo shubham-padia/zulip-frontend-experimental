@@ -1,0 +1,577 @@
+/* Message actions in the Frosted look: a floating pill of controls
+   at the top right of a message, the selected message's ring, the
+   actions menu, editing in place, the move dialog and notices. */
+
+/* The selected message, once the user picked one. */
+.message-row.message-row-selected {
+    background-color: var(--color-background-message-selected);
+    box-shadow: inset 0 0 0 1px var(--color-border-message-selected);
+}
+
+.message-controls {
+    position: absolute;
+    /* 3px above the first line, left of the time. */
+    top: calc(var(--message-row-padding-top, 4px) - 3px);
+    right: calc(20px + (var(--base-font-size-px) - 3px) * 4.9);
+    z-index: 2;
+    display: flex;
+    gap: 1px;
+    padding: 2px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    pointer-events: none;
+    transition:
+        background-color 180ms,
+        border-color 180ms,
+        box-shadow 180ms;
+
+    .message-row:is(
+            :hover,
+            :focus-within,
+            .message-row-selected,
+            .message-row-popover-open
+        )
+        & {
+        background-color: var(--color-background-message-controls);
+        border-color: var(--color-line);
+        box-shadow: var(--box-shadow-message-controls);
+        backdrop-filter: blur(8px);
+        pointer-events: auto;
+    }
+}
+
+.message-control {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 26px;
+    margin: 0;
+    padding: 0;
+    color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    border-radius: 7px;
+    cursor: pointer;
+    opacity: 0;
+    transform: translateX(4px);
+    transition:
+        opacity 160ms,
+        transform 220ms var(--easing-frosted),
+        background-color 150ms,
+        color 150ms;
+
+    &:nth-child(2) {
+        transition-delay: 20ms;
+    }
+
+    &:nth-child(3) {
+        transition-delay: 40ms;
+    }
+
+    &:hover,
+    &[aria-expanded="true"] {
+        color: var(--color-accent-text);
+        background-color: var(--color-background-hover-popover-menu);
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: -2px;
+    }
+
+    .message-row:is(
+            :hover,
+            :focus-within,
+            .message-row-selected,
+            .message-row-popover-open
+        )
+        & {
+        opacity: 1;
+        transform: none;
+    }
+
+    /* A starred message shows its star at all times. */
+    &.message-control-starred {
+        color: var(--color-star);
+        opacity: 1;
+        transform: none;
+        pointer-events: auto;
+
+        & path {
+            fill: var(--color-star);
+        }
+    }
+}
+
+.message-control-icon {
+    width: 16px;
+    height: 16px;
+}
+
+.message-control-star-pop {
+    animation: message-star-pop 450ms var(--easing-frosted);
+}
+
+@keyframes message-star-pop {
+    0% {
+        transform: scale(1);
+    }
+
+    40% {
+        transform: scale(1.45) rotate(14deg);
+    }
+
+    100% {
+        transform: scale(1);
+    }
+}
+
+@media (width < 768px) {
+    .message-controls {
+        right: calc(14px + (var(--base-font-size-px) - 3px) * 4.9);
+    }
+}
+
+/* The add reaction button follows a message's reactions, in the
+   pills' size, and shows with the pill of controls. */
+.message-reactions-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    column-gap: 5px;
+}
+
+.message-add-reaction {
+    display: inline-grid;
+    place-items: center;
+    height: max(24px, calc(var(--base-font-size-px) + 9px));
+    margin: 5px 0 0;
+    padding: 0 8px;
+    color: var(--color-text-muted);
+    background-color: var(--color-message-reaction-background);
+    border: 1px solid var(--color-message-reaction-border);
+    border-radius: 99px;
+    cursor: pointer;
+    opacity: 0;
+    transition:
+        opacity 150ms,
+        background-color 150ms,
+        border-color 150ms;
+
+    &:hover {
+        color: var(--color-accent-text);
+        background-color: var(--color-message-reaction-background-hover);
+        border-color: var(--color-message-reaction-border-hover);
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: var(--focus-ring-outline-offset);
+    }
+
+    .message-row:is(
+            :hover,
+            :focus-within,
+            .message-row-selected,
+            .message-row-popover-open
+        )
+        & {
+        opacity: 1;
+    }
+}
+
+.message-add-reaction-icon {
+    width: 15px;
+    height: 15px;
+}
+
+/* The message actions menu: frosted glass. */
+.message-menu {
+    position: fixed;
+    z-index: 40;
+    box-sizing: border-box;
+    min-width: 220px;
+    max-width: min(320px, calc(100vw - 16px));
+    padding: 6px;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    line-height: 1.35;
+    color: var(--color-text-default);
+    background-color: var(--color-background-popover-menu);
+    backdrop-filter: blur(18px) saturate(1.7);
+    border: 1px solid var(--color-border-popover-menu);
+    border-radius: var(--border-radius-popover-menu);
+    box-shadow: var(--box-shadow-popover-menu);
+    animation: message-menu-enter 220ms var(--easing-frosted);
+}
+
+@keyframes message-menu-enter {
+    from {
+        opacity: 0;
+        transform: scale(0.94);
+    }
+}
+
+.message-menu-icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--color-text-muted);
+}
+
+.message-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    padding: 7px 10px;
+    font: inherit;
+    color: var(--color-text-default);
+    text-align: start;
+    white-space: nowrap;
+    background: none;
+    border: 0;
+    border-radius: var(--border-radius-popover-menu-item);
+    outline: 0;
+    cursor: pointer;
+    transition: background-color 120ms;
+
+    &:hover,
+    &:focus {
+        background-color: var(--color-background-hover-popover-menu);
+    }
+
+    &:focus-visible {
+        box-shadow: inset 0 0 0 2px var(--color-accent);
+    }
+
+    &.message-menu-item-danger,
+    &.message-menu-item-danger .message-menu-icon {
+        color: var(--color-danger);
+    }
+}
+
+.message-menu-label {
+    flex: 1 1 auto;
+}
+
+.message-menu-hotkey {
+    display: flex;
+    gap: 3px;
+    padding-left: 16px;
+
+    & kbd {
+        padding: 3px 5px;
+        font: inherit;
+        font-size: 11px;
+        font-weight: 500;
+        line-height: 1;
+        color: var(--color-text-muted);
+        border: 1px solid var(--color-line-strong);
+        border-radius: 5px;
+    }
+}
+
+.message-menu-separator {
+    height: 1px;
+    margin: 5px 6px;
+    background-color: var(--color-line-strong);
+}
+
+.message-menu-confirm {
+    max-width: 280px;
+    padding: 8px 10px 6px;
+    white-space: normal;
+}
+
+.message-menu-confirm-title {
+    margin: 0 0 4px;
+    font-weight: 600;
+}
+
+.message-menu-confirm-text {
+    margin: 0 0 10px;
+    color: var(--color-text-muted);
+}
+
+.message-menu-confirm-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+/* The buttons of the menu's questions, the editor and the dialog,
+   as the Frosted look's small buttons. */
+.message-action-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 28px;
+    margin: 0;
+    padding: 0 10px;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    border: 0;
+    border-radius: 9px;
+    cursor: pointer;
+    transition:
+        background-color 150ms,
+        color 150ms,
+        transform 100ms;
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: var(--focus-ring-outline-offset);
+    }
+
+    &:disabled {
+        opacity: 0.45;
+        cursor: default;
+    }
+
+    &:active:not(:disabled) {
+        transform: scale(0.97);
+    }
+}
+
+.message-action-button-plain {
+    color: var(--color-accent-text);
+    background: none;
+
+    &:hover {
+        background-color: var(--color-background-hover-popover-menu);
+    }
+}
+
+.message-action-button-primary {
+    color: var(--color-on-accent);
+    background-color: var(--color-accent);
+
+    &:hover:not(:disabled) {
+        background-color: var(--color-accent-hover);
+    }
+}
+
+.message-action-button-danger {
+    color: var(--color-on-accent);
+    background-color: var(--color-danger);
+}
+
+.message-reaction-picker {
+    position: fixed;
+    z-index: 40;
+}
+
+/* Editing in place. */
+.message-edit-form {
+    margin: 2px 0;
+}
+
+.message-edit-textarea {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 64px;
+    max-height: 50vh;
+    padding: 8px 10px;
+    font: inherit;
+    color: var(--color-text-default);
+    background-color: var(--color-background-input);
+    border: 1px solid var(--color-border-input-focus);
+    border-radius: 10px;
+    outline: 0;
+    box-shadow: var(--box-shadow-input-focus);
+    resize: vertical;
+
+    &[readonly] {
+        border-color: var(--color-line-strong);
+        box-shadow: none;
+    }
+}
+
+.message-edit-buttons {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.message-edit-hint {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--color-text-muted);
+}
+
+.message-edit-error,
+.message-move-error {
+    margin: 6px 0 0;
+    font-size: calc(var(--base-font-size-px) - 2px);
+    color: var(--color-danger);
+}
+
+/* The move dialog. */
+.message-move-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background-color: var(--color-background-scrim);
+    backdrop-filter: blur(3px);
+    animation: message-move-fade 250ms;
+}
+
+@keyframes message-move-fade {
+    from {
+        opacity: 0;
+    }
+}
+
+.message-move-dialog {
+    box-sizing: border-box;
+    width: min(520px, 100%);
+    max-height: calc(100vh - 32px);
+    overflow: auto;
+    padding: 18px 20px;
+    color: var(--color-text-default);
+    background-color: var(--color-background-popover-menu);
+    backdrop-filter: blur(18px) saturate(1.6);
+    border: 1px solid var(--color-border-popover-menu);
+    border-radius: 16px;
+    box-shadow: var(--box-shadow-popover-menu);
+    animation: message-move-enter 300ms var(--easing-frosted);
+}
+
+@keyframes message-move-enter {
+    from {
+        transform: translateY(8px) scale(0.96);
+    }
+}
+
+.message-move-title {
+    margin: 0 0 4px;
+    font-size: 18px;
+    letter-spacing: -0.01em;
+}
+
+.message-move-from {
+    margin: 0 0 14px;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+}
+
+.message-move-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.message-move-destination {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    margin-bottom: 6px;
+
+    & > :last-child {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+}
+
+.message-move-topic-fixed {
+    font-weight: 600;
+}
+
+.message-move-label {
+    font-size: calc(var(--base-font-size-px) - 2px);
+    font-weight: 600;
+    color: var(--color-text-muted);
+}
+
+.message-move-select {
+    height: 34px;
+    padding: 0 8px;
+    font: inherit;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    color: var(--color-text-default);
+    background-color: var(--color-background-input);
+    border: 1px solid var(--color-line-strong);
+    border-radius: 9px;
+
+    &:focus-visible {
+        border-color: var(--color-border-input-focus);
+        outline: 0;
+        box-shadow: var(--box-shadow-input-focus);
+    }
+}
+
+.message-move-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    cursor: pointer;
+
+    & input {
+        margin: 0;
+        accent-color: var(--color-accent);
+    }
+}
+
+.message-move-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+/* Notices, at the bottom center of the screen. */
+.message-notice-region {
+    position: fixed;
+    bottom: 22px;
+    left: 50%;
+    z-index: 60;
+    max-width: calc(100vw - 32px);
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.message-notice {
+    padding: 10px 14px;
+    font-size: 14px;
+    color: var(--color-text-notice);
+    background-color: var(--color-background-notice);
+    backdrop-filter: blur(12px);
+    border-radius: 12px;
+    box-shadow: var(--box-shadow-notice);
+    animation: message-notice-enter 300ms var(--easing-frosted);
+}
+
+@keyframes message-notice-enter {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.97);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .message-control,
+    .message-controls,
+    .message-add-reaction {
+        transition: none;
+    }
+
+    .message-control-star-pop,
+    .message-menu,
+    .message-move-scrim,
+    .message-move-dialog,
+    .message-notice {
+        animation: none;
+    }
+}

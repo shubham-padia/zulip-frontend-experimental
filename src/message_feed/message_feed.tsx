@@ -5,6 +5,10 @@ import type {VListHandle} from "virtua/solid";
 
 import {$t} from "../i18n.ts";
 import {DirectMessageIcon} from "../icons.tsx";
+import {MessageActionsContext, create_message_actions} from "../message_actions/message_actions.ts";
+import {MessageNotice} from "../message_actions/message_notice.tsx";
+import {MessagePopovers} from "../message_actions/message_popovers.tsx";
+import {MoveMessagesDialog} from "../message_actions/move_messages_dialog.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {narrow_key} from "../state/narrow_key.ts";
@@ -59,7 +63,6 @@ function TrackedMessageRow(props: {
     include_sender: boolean;
     read_tracker: ReadTracker;
     search_match: SearchMatch | undefined;
-    selected: boolean;
 }): JSX.Element {
     let row: HTMLDivElement | undefined;
     onSettled(() => {
@@ -73,7 +76,6 @@ function TrackedMessageRow(props: {
             message={props.message}
             include_sender={props.include_sender}
             match_content={props.search_match?.match_content}
-            selected={props.selected}
             ref={(element) => {
                 row = element;
             }}
@@ -88,7 +90,6 @@ function BlockView(props: {
     read_tracker: ReadTracker;
     // The server's search highlights, by message id.
     search_matches: Record<number, SearchMatch> | undefined;
-    selected_message_id: number | undefined;
     // Watches the block's size, until the returned function runs.
     observe_size: (element: Element) => () => void;
 }): JSX.Element {
@@ -147,7 +148,6 @@ function BlockView(props: {
                                                 include_sender={index() === 0}
                                                 read_tracker={props.read_tracker}
                                                 search_match={props.search_matches?.[message_id]}
-                                                selected={message_id === props.selected_message_id}
                                             />
                                         )}
                                     </Show>
@@ -205,8 +205,19 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
         void load();
     });
 
+    const message_actions = create_message_actions({
+        narrow: props.narrow,
+        state,
+        actions,
+        message_ids,
+    });
+    let feed_element: HTMLDivElement | undefined;
+
+    // After the user marks messages as unread, the feed leaves them
+    // unread until the user leaves it.
     const read_tracker = create_read_tracker({
         is_unread: (message_id) =>
+            !message_actions.reading_prevented() &&
             state.unread_message_ids[message_id] === true &&
             state.messages[message_id]?.is_local_echo === false,
         async mark_as_read(message_ids) {
@@ -244,7 +255,6 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
     // A link to a message opens the view at it, selected, as in the
     // web app. If the message is not in the view, the next one is
     // selected, or the last.
-    const [selected_message_id, set_selected_message_id] = createSignal<number | undefined>();
     const anchor_target = createMemo((): number | undefined => {
         const anchor = props.anchor_message_id;
         const ids = message_ids();
@@ -407,7 +417,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                 } else {
                     scrolled_to_start = true;
                     at_bottom = false;
-                    set_selected_message_id(target);
+                    message_actions.select(target);
                     scroll_to_message(target);
                 }
             } else if (at_bottom && is_newest_loaded() && last !== previous?.last) {
@@ -477,78 +487,88 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
     });
 
     return (
-        <div class="message-feed" data-narrow-kind={props.narrow.kind}>
-            <Show when={state_view() === "messages"}>
-                <VList
-                    ref={list}
-                    class="message-feed-list"
-                    data={block_keys()}
-                    shift={prepended()}
-                    onScroll={on_scroll}
-                    onResize={() => {
-                        keep_at_bottom();
-                        void load_older_near_top(can_load_older());
-                        void load_newer_near_bottom(can_load_newer());
-                    }}
-                >
-                    {(key) => (
-                        <Show when={block_by_key().get(key)}>
-                            {(block) => (
-                                <BlockView
-                                    block={block()}
-                                    narrow={props.narrow}
-                                    now={now()}
-                                    read_tracker={read_tracker}
-                                    search_matches={narrow_messages()?.search_matches}
-                                    selected_message_id={selected_message_id()}
-                                    observe_size={observe_block_size}
-                                />
-                            )}
-                        </Show>
-                    )}
-                </VList>
-                <Show when={loading_older()}>
-                    <div class="message-feed-loading-older" role="status">
-                        {$t({defaultMessage: "Loading older messages…"})}
-                    </div>
-                </Show>
-            </Show>
-            <Show when={state_view() === "loading"}>
-                <div class="message-feed-status" role="status">
-                    <span class="message-feed-spinner" aria-hidden="true" />
-                    {$t({defaultMessage: "Loading messages…"})}
-                </div>
-            </Show>
-            <Show when={state_view() === "error"}>
-                <div class="message-feed-status" role="alert">
-                    <p>{$t({defaultMessage: "Messages could not be loaded."})}</p>
-                    <button
-                        type="button"
-                        class="message-feed-retry"
-                        onClick={() => {
-                            void load();
+        <MessageActionsContext value={message_actions}>
+            <div
+                ref={(element) => {
+                    feed_element = element;
+                }}
+                class="message-feed"
+                data-narrow-kind={props.narrow.kind}
+            >
+                <Show when={state_view() === "messages"}>
+                    <VList
+                        ref={list}
+                        class="message-feed-list"
+                        data={block_keys()}
+                        shift={prepended()}
+                        onScroll={on_scroll}
+                        onResize={() => {
+                            keep_at_bottom();
+                            void load_older_near_top(can_load_older());
+                            void load_newer_near_bottom(can_load_newer());
                         }}
                     >
-                        {$t({defaultMessage: "Try again"})}
-                    </button>
-                </div>
-            </Show>
-            <Show when={state_view() === "empty"}>
-                <div class="message-feed-status message-feed-empty">
-                    <span class="message-feed-empty-icon-tile">
-                        <DirectMessageIcon class="message-feed-empty-icon" />
-                    </span>
-                    <p class="message-feed-empty-title">
-                        {empty_narrow_banner(props.narrow, state).title}
-                    </p>
-                    <Show when={empty_narrow_banner(props.narrow, state).description}>
-                        {(description) => (
-                            <p class="message-feed-empty-description">{description()}</p>
+                        {(key) => (
+                            <Show when={block_by_key().get(key)}>
+                                {(block) => (
+                                    <BlockView
+                                        block={block()}
+                                        narrow={props.narrow}
+                                        now={now()}
+                                        read_tracker={read_tracker}
+                                        search_matches={narrow_messages()?.search_matches}
+                                        observe_size={observe_block_size}
+                                    />
+                                )}
+                            </Show>
                         )}
+                    </VList>
+                    <Show when={loading_older()}>
+                        <div class="message-feed-loading-older" role="status">
+                            {$t({defaultMessage: "Loading older messages…"})}
+                        </div>
                     </Show>
-                </div>
-            </Show>
-        </div>
+                </Show>
+                <Show when={state_view() === "loading"}>
+                    <div class="message-feed-status" role="status">
+                        <span class="message-feed-spinner" aria-hidden="true" />
+                        {$t({defaultMessage: "Loading messages…"})}
+                    </div>
+                </Show>
+                <Show when={state_view() === "error"}>
+                    <div class="message-feed-status" role="alert">
+                        <p>{$t({defaultMessage: "Messages could not be loaded."})}</p>
+                        <button
+                            type="button"
+                            class="message-feed-retry"
+                            onClick={() => {
+                                void load();
+                            }}
+                        >
+                            {$t({defaultMessage: "Try again"})}
+                        </button>
+                    </div>
+                </Show>
+                <Show when={state_view() === "empty"}>
+                    <div class="message-feed-status message-feed-empty">
+                        <span class="message-feed-empty-icon-tile">
+                            <DirectMessageIcon class="message-feed-empty-icon" />
+                        </span>
+                        <p class="message-feed-empty-title">
+                            {empty_narrow_banner(props.narrow, state).title}
+                        </p>
+                        <Show when={empty_narrow_banner(props.narrow, state).description}>
+                            {(description) => (
+                                <p class="message-feed-empty-description">{description()}</p>
+                            )}
+                        </Show>
+                    </div>
+                </Show>
+                <MessagePopovers message_actions={message_actions} root={() => feed_element} />
+                <MoveMessagesDialog message_actions={message_actions} />
+                <MessageNotice message_actions={message_actions} />
+            </div>
+        </MessageActionsContext>
     );
 }
 
