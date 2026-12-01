@@ -15,6 +15,8 @@ import {clock_icon} from "./dom_icons.ts";
 import {process_embeds} from "./embeds.ts";
 import {emoji_code_to_text} from "./emoji.ts";
 import {animate_spoiler} from "./spoilers.ts";
+import type {ImagePreviewSettings} from "./thumbnail.ts";
+import {with_thumbnail_name} from "./thumbnail.ts";
 
 export type PostprocessContext = {
     current_user_id: number;
@@ -34,6 +36,8 @@ export type PostprocessContext = {
     emoji_as_text: boolean;
     // The user's twenty_four_hour_time setting.
     twenty_four_hour_time: boolean;
+    // Which thumbnails image previews show.
+    image_previews: ImagePreviewSettings;
 };
 
 // An image or video of an uploaded file, waiting for its URL.
@@ -43,8 +47,9 @@ export type UploadMedia = {
     // The path to ask a URL for, such as
     // "/user_uploads/thumbnail/2/ab/xyz/photo.png/840x560.webp".
     path: string;
-    // For an animated image, which shows a still thumbnail until
-    // hovered: the animated thumbnail's path.
+    // For an animated image that shows a still thumbnail until
+    // hovered, as the user's setting says: the animated thumbnail's
+    // path.
     animated_path?: string;
 };
 
@@ -169,11 +174,10 @@ function take_upload_source(
     return media;
 }
 
-// Thumbnail names follow the server's ThumbnailFormat, such as
-// "840x560.webp", or "840x560-anim.webp" for an animated one.
-const ANIMATED_THUMBNAIL = /^(\/user_uploads\/thumbnail\/.+\/\d+x\d+)-anim(\.\w+)$/;
-
-function process_media(content: DocumentFragment): UploadMedia[] {
+function process_media(
+    content: DocumentFragment,
+    image_previews: ImagePreviewSettings,
+): UploadMedia[] {
     // Zulip's legacy class name covers both kinds of preview.
     for (const wrapper of content.querySelectorAll(".message_inline_image")) {
         wrapper.classList.replace(
@@ -205,22 +209,35 @@ function process_media(content: DocumentFragment): UploadMedia[] {
             }
         }
 
-        // The server writes the thumbnail near 840px wide that Zulip's
-        // thumbnail.ts prefers with the default formats; the link
-        // around it goes to the original. An animated image shows
-        // the still thumbnail of the same size until hovered, as
-        // with Zulip's default setting for animated previews.
+        // As Zulip, a thumbnail shows in the format Zulip's
+        // thumbnail.ts prefers. An animated image plays, or shows
+        // its still thumbnail with a play button, as the user's
+        // web_animate_image_previews setting says. The link around
+        // it goes to the original.
         const media = take_upload_source(img, "src", upload_media);
-        const animated =
-            media === undefined || img.dataset["animated"] !== "true"
-                ? null
-                : ANIMATED_THUMBNAIL.exec(media.path);
-        if (media !== undefined && animated !== null) {
-            media.animated_path = media.path;
-            media.path = `${animated[1]!}${animated[2]!}`;
-            img.closest(".message-media-preview-image")?.classList.add(
-                "message-media-animated-still",
+        const {formats, animate, is_mobile} = image_previews;
+        if (
+            media !== undefined &&
+            formats !== undefined &&
+            media.path.startsWith("/user_uploads/thumbnail/")
+        ) {
+            const is_animated = img.dataset["animated"] === "true";
+            // Hovering is impossible on mobile web, so there
+            // "on_hover" plays animated images.
+            const plays =
+                is_animated && (animate === "always" || (animate === "on_hover" && is_mobile));
+            media.path = with_thumbnail_name(
+                media.path,
+                plays ? formats.animated : formats.preferred,
             );
+            if (is_animated && !plays) {
+                img.closest(".message-media-preview-image")?.classList.add(
+                    "message-media-animated-still",
+                );
+                if (animate === "on_hover") {
+                    media.animated_path = with_thumbnail_name(media.path, formats.animated);
+                }
+            }
         }
     }
     for (const video of content.querySelectorAll("video")) {
@@ -442,7 +459,7 @@ export function postprocess_content(html: string, context: PostprocessContext): 
 
     remove_scripts(content);
     process_links(content);
-    const upload_media = process_media(content);
+    const upload_media = process_media(content, context.image_previews);
     process_mentions(content, context);
     process_channel_links(content, context);
     process_times(content, context.twenty_four_hour_time);

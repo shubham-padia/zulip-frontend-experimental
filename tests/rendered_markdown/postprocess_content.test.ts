@@ -25,6 +25,11 @@ const context: PostprocessContext = {
     empty_topic_display_name: "general chat",
     twenty_four_hour_time: false,
     emoji_as_text: false,
+    image_previews: {
+        formats: {preferred: "840x560.webp", animated: "840x560-anim.webp"},
+        animate: "on_hover",
+        is_mobile: false,
+    },
 };
 
 function process(
@@ -154,6 +159,66 @@ describe("postprocess_content", () => {
             "/user_uploads/2/ab/odd.gif",
         ]);
         expect(root.querySelectorAll(".message-media-animated-still")).toHaveLength(1);
+    });
+
+    it("animates image previews as the user's setting says", () => {
+        const html =
+            '<div class="message_inline_image"><a href="/user_uploads/2/ab/cat.gif"><img data-animated="true" src="/user_uploads/thumbnail/2/ab/cat.gif/840x560-anim.webp"></a></div><div class="message_inline_image"><a href="/user_uploads/2/ab/dog.png"><img src="/user_uploads/thumbnail/2/ab/dog.png/840x560.webp"></a></div>';
+        const previews = (
+            animate: "always" | "on_hover" | "never",
+            is_mobile = false,
+        ): {
+            paths: string[];
+            animated_paths: (string | undefined)[];
+            stills: number;
+        } => {
+            const {fragment, upload_media} = postprocess_content(html, {
+                ...context,
+                image_previews: {
+                    formats: {preferred: "300x200.jpg", animated: "300x200-anim.gif"},
+                    animate,
+                    is_mobile,
+                },
+            });
+            return {
+                paths: upload_media.map(({path}) => path),
+                animated_paths: upload_media.map(({animated_path}) => animated_path),
+                stills: fragment.querySelectorAll(".message-media-animated-still").length,
+            };
+        };
+        const still = "/user_uploads/thumbnail/2/ab/cat.gif/300x200.jpg";
+        const animated = "/user_uploads/thumbnail/2/ab/cat.gif/300x200-anim.gif";
+        const dog = "/user_uploads/thumbnail/2/ab/dog.png/300x200.jpg";
+        expect(previews("always")).toEqual({
+            paths: [animated, dog],
+            animated_paths: [undefined, undefined],
+            stills: 0,
+        });
+        expect(previews("on_hover")).toEqual({
+            paths: [still, dog],
+            animated_paths: [animated, undefined],
+            stills: 1,
+        });
+        // Without hovering, "on_hover" plays them.
+        expect(previews("on_hover", true)).toEqual({
+            paths: [animated, dog],
+            animated_paths: [undefined, undefined],
+            stills: 0,
+        });
+        // Only the image viewer plays them.
+        expect(previews("never")).toEqual({
+            paths: [still, dog],
+            animated_paths: [undefined, undefined],
+            stills: 1,
+        });
+    });
+
+    it("keeps the server's thumbnails without its thumbnail formats", () => {
+        const {upload_paths} = process(
+            '<div class="message_inline_image"><a href="/user_uploads/2/ab/cat.gif"><img data-animated="true" src="/user_uploads/thumbnail/2/ab/cat.gif/840x560-anim.webp"></a></div>',
+            {image_previews: {formats: undefined, animate: "on_hover", is_mobile: false}},
+        );
+        expect(upload_paths).toEqual(["/user_uploads/thumbnail/2/ab/cat.gif/840x560-anim.webp"]);
     });
 
     it("marks video previews, and prepares uploaded videos for blob URLs", () => {

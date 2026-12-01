@@ -279,6 +279,7 @@ describe("a local echo's content", () => {
             empty_topic_display_name: "general chat",
             emoji_as_text: false,
             twenty_four_hour_time: true,
+            image_previews: {formats: undefined, animate: "on_hover", is_mobile: false},
         });
         const root = document.createElement("div");
         root.append(fragment);

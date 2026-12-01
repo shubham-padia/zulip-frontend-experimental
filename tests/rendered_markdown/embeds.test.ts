@@ -1,8 +1,9 @@
 import {expect, it} from "vitest";
 
 import {postprocess_content} from "../../src/rendered_markdown/postprocess_content.ts";
+import type {PostprocessContext} from "../../src/rendered_markdown/postprocess_content.ts";
 
-const context = {
+const context: PostprocessContext = {
     current_user_id: 11,
     is_stream_wildcard_mentioned: false,
     is_topic_wildcard_mentioned: false,
@@ -13,6 +14,11 @@ const context = {
     empty_topic_display_name: "general chat",
     twenty_four_hour_time: false,
     emoji_as_text: false,
+    image_previews: {
+        formats: {preferred: "840x560.webp", animated: "840x560-anim.webp"},
+        animate: "on_hover",
+        is_mobile: false,
+    },
 };
 
 function process(html: string): HTMLElement {
