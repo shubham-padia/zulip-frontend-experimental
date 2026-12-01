@@ -3,6 +3,7 @@
 // be compared with the Zulip web app. "Channel" is the user-facing
 // name for what the API calls a stream.
 
+import type {NewChannel} from "../api/channels.ts";
 import type {TypingRecipient} from "../api/typing.ts";
 import type {Narrow} from "../narrow_url.ts";
 
@@ -359,6 +360,14 @@ export type AppActions = {
     // Fetches a channel's subscribers, unless they are loaded or
     // loading.
     load_channel_subscribers: (channel_id: number) => Promise<void>;
+    // Subscribes the current user to a channel, or unsubscribes them.
+    // The store changes when the server's subscription event
+    // arrives.
+    subscribe_to_channel: (channel_id: number) => Promise<void>;
+    unsubscribe_from_channel: (channel_id: number) => Promise<void>;
+    // Creates a channel. It appears in the store with the server's
+    // events.
+    create_channel: (channel: NewChannel) => Promise<void>;
     // The HTML the server renders for a message's Markdown, for a
     // preview.
     render_message: (content: string) => Promise<string>;

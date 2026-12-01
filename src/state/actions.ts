@@ -2,7 +2,12 @@
 // app's message_fetch.ts, echo.ts, message_flags.ts and
 // reactions.ts (Apache-2.0).
 
-import {get_channel_subscribers} from "../api/channels.ts";
+import {
+    create_channel,
+    get_channel_subscribers,
+    subscribe_to_channel,
+    unsubscribe_from_channel,
+} from "../api/channels.ts";
 import type {Account} from "../api/client.ts";
 import {ApiError} from "../api/client.ts";
 import type {GetMessagesResponse} from "../api/messages.ts";
@@ -578,6 +583,26 @@ export function create_actions(context: ActionContext): DataActions {
                 });
                 throw error;
             }
+        },
+
+        // As the web app's stream_settings_components.ts, by the
+        // channel's name, which the API takes.
+        async subscribe_to_channel(channel_id) {
+            const channel = state.unsubscribed_channels[channel_id];
+            if (channel !== undefined) {
+                await subscribe_to_channel(account, channel.name, signal);
+            }
+        },
+
+        async unsubscribe_from_channel(channel_id) {
+            const channel = state.channels[channel_id];
+            if (channel !== undefined) {
+                await unsubscribe_from_channel(account, channel.name, signal);
+            }
+        },
+
+        async create_channel(channel) {
+            await create_channel(account, channel, signal);
         },
 
         async toggle_reaction(message_id, reaction) {

@@ -23,3 +23,73 @@ export async function get_channel_subscribers(
     });
     return response.subscribers;
 }
+
+// Subscribes the current user to a channel, by its name, as the API
+// takes it. See https://zulip.com/api/subscribe.
+export async function subscribe_to_channel(
+    account: Account,
+    channel_name: string,
+    signal?: AbortSignal,
+): Promise<void> {
+    await api_request({
+        account,
+        method: "POST",
+        path: "/users/me/subscriptions",
+        params: {subscriptions: [{name: channel_name}]},
+        schema: z.object({}),
+        ...(signal !== undefined && {signal}),
+    });
+}
+
+// Unsubscribes the current user from a channel. See
+// https://zulip.com/api/unsubscribe.
+export async function unsubscribe_from_channel(
+    account: Account,
+    channel_name: string,
+    signal?: AbortSignal,
+): Promise<void> {
+    await api_request({
+        account,
+        method: "DELETE",
+        path: "/users/me/subscriptions",
+        params: {subscriptions: [channel_name]},
+        schema: z.object({}),
+        ...(signal !== undefined && {signal}),
+    });
+}
+
+export type NewChannel = {
+    name: string;
+    description: string;
+    invite_only: boolean;
+    is_web_public: boolean;
+    // For a private channel, whether subscribers see the messages
+    // sent before they joined.
+    history_public_to_subscribers: boolean;
+    // The users to subscribe, including the current user.
+    principals: number[];
+};
+
+// Creates a channel by subscribing users to a name no channel has.
+// For an existing channel, the server subscribes them to it instead,
+// so callers check the name first.
+export async function create_channel(
+    account: Account,
+    channel: NewChannel,
+    signal?: AbortSignal,
+): Promise<void> {
+    await api_request({
+        account,
+        method: "POST",
+        path: "/users/me/subscriptions",
+        params: {
+            subscriptions: [{name: channel.name, description: channel.description}],
+            invite_only: channel.invite_only,
+            is_web_public: channel.is_web_public,
+            history_public_to_subscribers: channel.history_public_to_subscribers,
+            principals: channel.principals,
+        },
+        schema: z.object({}),
+        ...(signal !== undefined && {signal}),
+    });
+}
