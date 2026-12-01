@@ -36,7 +36,12 @@ function SectionPlaceholder(): JSX.Element {
     );
 }
 
-export function SettingsOverlay(props: {route: SettingsRoute; on_close: () => void}): JSX.Element {
+export function SettingsOverlay(props: {
+    route: SettingsRoute;
+    // The hash of a section in the navigation.
+    section_hash: (section: SettingsSection) => string;
+    on_close: () => void;
+}): JSX.Element {
     const {state} = use_app();
     // Below Zulip's md breakpoint, the overlay shows either the
     // navigation or a section, as the web app's mobile settings do.
@@ -100,7 +105,7 @@ export function SettingsOverlay(props: {route: SettingsRoute; on_close: () => vo
                     "settings-nav-row",
                     {"settings-nav-row-current": section === props.route.section},
                 ]}
-                href={settings_hash(section)}
+                href={props.section_hash(section)}
                 aria-current={section === props.route.section ? "page" : undefined}
             >
                 <SettingsIcon name={section.icon} class="settings-nav-icon" />

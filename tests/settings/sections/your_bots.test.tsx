@@ -1,3 +1,4 @@
+import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {YourBotsSection} from "../../../src/settings/sections/your_bots.tsx";
@@ -18,7 +19,10 @@ import {
 
 let rendered: RenderedApp | undefined;
 
-beforeEach(stub_dialogs);
+beforeEach(() => {
+    stub_dialogs();
+    window.location.hash = "#settings/bots";
+});
 
 afterEach(() => {
     rendered?.dispose();
@@ -97,12 +101,17 @@ function button(root: ParentNode, text: string): HTMLButtonElement {
     )!;
 }
 
-function choose_scope(root: HTMLElement, value: "all" | "your"): void {
+// The tab is in the hash, which changes after a task.
+async function choose_scope(root: HTMLElement, value: "all" | "your"): Promise<void> {
     click(
         root.querySelector<HTMLInputElement>(
             `.settings-button-group-input[value=${CSS.escape(value)}]`,
         )!,
     );
+    await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+    });
+    flush();
 }
 
 function dialog(): HTMLDialogElement {
@@ -115,14 +124,15 @@ function form_body(fetch_mock: ReturnType<typeof stub_fetch_routes>, call: numbe
 }
 
 describe("YourBotsSection", () => {
-    it("lists the user's bots, or all, active or deactivated", () => {
+    it("lists the user's bots, or all, active or deactivated", async () => {
         const {container} = render_section();
         expect(cell_texts(container, 1)).toEqual(["Alpha hook", "Zed bot"]);
         expect(cell_texts(container, 4)).toEqual(["Iago", "Iago"]);
         expect(cell_texts(container, 5)).toEqual(["Outgoing webhook", "Generic bot"]);
         expect(container.querySelector(".settings-list-title")!.textContent).toBe("Your bots");
 
-        choose_scope(container, "all");
+        await choose_scope(container, "all");
+        expect(window.location.hash).toBe("#settings/bots/all-bots");
         expect(container.querySelector(".settings-list-title")!.textContent).toBe("All bots");
         expect(cell_texts(container, 1)).toEqual(["Alpha hook", "Hamlet's bot", "Zed bot"]);
         // A member may not act on another user's bot.
@@ -150,7 +160,8 @@ describe("YourBotsSection", () => {
         expect(container.querySelector(".settings-empty-state")!.textContent).toBe(
             "No bots match your current filter.",
         );
-        choose_scope(container, "your");
+        await choose_scope(container, "your");
+        expect(window.location.hash).toBe("#settings/bots/your-bots");
         expect(container.querySelector(".settings-empty-state")!.textContent).toBe(
             "None of your bots match your current filter.",
         );

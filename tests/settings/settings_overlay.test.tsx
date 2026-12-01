@@ -147,6 +147,29 @@ describe("the settings overlay", () => {
         expect(labels()).toContain("Data exports");
     });
 
+    it("links a section with tabs at the tab last shown", async () => {
+        const {container} = await render_at("#organization/users");
+        const users_link = (): string | null | undefined =>
+            [...container.querySelectorAll(".settings-nav-row")]
+                .find((row) => row.textContent === "Users")
+                ?.getAttribute("href");
+        const bots_link = (): string | null | undefined =>
+            [...container.querySelectorAll(".settings-nav-row")]
+                .find((row) => row.textContent === "Bots")
+                ?.getAttribute("href");
+        expect(users_link()).toBe("#organization/users/active");
+        expect(bots_link()).toBe("#organization/bots/all-bots");
+
+        await go_to("#organization/users/deactivated");
+        await go_to("#organization/bots/your-bots");
+        expect(text(container, ".settings-header-section")).toBe(" / Bots");
+        expect(users_link()).toBe("#organization/users/deactivated");
+        expect(bots_link()).toBe("#organization/bots/your-bots");
+
+        await go_to("#settings/profile");
+        expect(bots_link()).toBe("#settings/bots/your-bots");
+    });
+
     it("shows a placeholder for a section without a view", async () => {
         // Every section has a view now, so this removes one.
         const key = "organization/data-exports-admin";

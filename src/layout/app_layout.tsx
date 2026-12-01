@@ -362,7 +362,11 @@ export function AppLayout(): JSX.Element {
             <PopoverLayer />
             <Show when={settings.route()}>
                 {(settings_route) => (
-                    <SettingsOverlay route={settings_route()} on_close={settings.close} />
+                    <SettingsOverlay
+                        route={settings_route()}
+                        section_hash={settings.section_hash}
+                        on_close={settings.close}
+                    />
                 )}
             </Show>
         </div>

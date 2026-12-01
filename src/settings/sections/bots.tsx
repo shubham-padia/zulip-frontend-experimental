@@ -1,7 +1,8 @@
 // The organization's bots, as zulip/zulip's web/src/settings_bots.ts
 // and settings_users.ts in their administrator view, with the
 // bot_list_admin.hbs and settings_bot_list_row.hbs templates
-// (Apache-2.0).
+// (Apache-2.0). The tab is in the hash, as "#organization/bots/
+// your-bots".
 
 import "./people_table.css";
 import "./bots.css";
@@ -10,6 +11,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {$t} from "../../i18n.ts";
+import {create_location_hash} from "../../routing/narrow_route.ts";
 import {use_app} from "../../state/app_context.ts";
 import type {User} from "../../state/types.ts";
 import {get_bot_api_key, update_bot} from "../api/users.ts";
@@ -28,6 +30,7 @@ import {
     error_message,
 } from "../settings_controls.tsx";
 import {is_organization_admin, is_organization_owner} from "../settings_permissions.ts";
+import {section_tab_of_hash} from "../settings_sections.ts";
 import {SettingsTable} from "../settings_table.tsx";
 
 import type {SortState} from "./people_data.ts";
@@ -191,7 +194,10 @@ function EditBotDialog(props: {
 
 export function BotsSection(): JSX.Element {
     const {state, account} = use_app();
-    const [tab, set_tab] = createSignal<BotsTab>("all-bots");
+    const hash = create_location_hash();
+    const tab = createMemo((): BotsTab =>
+        section_tab_of_hash(hash()) === "your-bots" ? "your-bots" : "all-bots",
+    );
     const [status, set_status] = createSignal<"active" | "deactivated">("active");
     const [text, set_text] = createSignal("");
     const [sort, set_sort] = createSignal<SortState<string>>({
@@ -292,7 +298,9 @@ export function BotsSection(): JSX.Element {
                     {key: "all-bots", label: $t({defaultMessage: "All bots"})},
                     {key: "your-bots", label: $t({defaultMessage: "Your bots"})},
                 ]}
-                on_change={set_tab}
+                on_change={(key) => {
+                    window.location.hash = `#organization/bots/${key}`;
+                }}
             />
             <SettingsListHeader title={title()}>
                 <SettingsSelect

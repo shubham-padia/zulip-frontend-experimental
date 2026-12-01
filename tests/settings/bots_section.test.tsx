@@ -17,6 +17,7 @@ beforeEach(() => {
     HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
         this.open = false;
     });
+    window.location.hash = "#organization/bots";
 });
 
 afterEach(() => {
@@ -118,7 +119,7 @@ describe("BotsSection", () => {
         ).toBeNull();
     });
 
-    it("filters by status and text, and shows your bots", () => {
+    it("filters by status and text, and shows your bots", async () => {
         rendered = render_with_app(() => <BotsSection />, {state: bots_state()});
         const container = rendered.container;
         const status = container.querySelector<HTMLSelectElement>(
@@ -147,7 +148,8 @@ describe("BotsSection", () => {
         flush();
 
         [...container.querySelectorAll<HTMLButtonElement>("[role=tab]")][1]!.click();
-        flush();
+        await settle();
+        expect(window.location.hash).toBe("#organization/bots/your-bots");
         expect(container.querySelectorAll(":scope tbody tr")).toHaveLength(1);
         expect(container.textContent).toContain("Commit Bot");
     });
