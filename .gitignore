@@ -13,6 +13,8 @@ playwright-report/
 test-results/
 .eslintcache
 .stylelintcache
+# Local copies of the Playwright config, such as one on another port
+pw*.config.ts
 
 # Local environment and secrets (API keys, zuliprc files)
 .env
