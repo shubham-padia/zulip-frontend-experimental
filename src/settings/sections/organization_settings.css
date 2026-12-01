@@ -79,6 +79,13 @@
     color: var(--color-text-settings-muted);
 }
 
+/* The days or weeks of a custom deletion delay. */
+.realm-time-limit-custom .realm-deletion-unit {
+    width: auto;
+    height: 28px;
+    font-size: 14px;
+}
+
 .realm-upgrade-banner a {
     color: var(--color-text-settings-link);
 }

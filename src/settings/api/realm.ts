@@ -120,3 +120,18 @@ export async function send_test_welcome_bot_message(
     });
     return response.message_id;
 }
+
+// See https://zulip.com/api/deactivate-realm. A delay of null keeps
+// the data for ever.
+export async function deactivate_realm(
+    account: Account,
+    deletion_delay_days: number | null,
+): Promise<void> {
+    await api_request({
+        account,
+        method: "POST",
+        path: "/realm/deactivate",
+        params: {deletion_delay_days: JSON.stringify(deletion_delay_days)},
+        schema: z.object({}),
+    });
+}
