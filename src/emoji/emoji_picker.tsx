@@ -30,6 +30,7 @@ import {$t} from "../i18n.ts";
 import {EmojiCategoryIcon, SearchIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
 
+import type {EmojiDict} from "./emoji_data.ts";
 import {get_frequently_used_emojis} from "./emoji_frequency.ts";
 import {EmojiGlyph} from "./emoji_glyph.tsx";
 import type {EmojiItem, EmojiSuggestion} from "./emoji_matching.ts";
@@ -79,8 +80,12 @@ function is_printable(key: string): boolean {
 }
 
 export function EmojiPicker(props: {
-    on_select: (emoji_name: string) => void;
+    // keep_open is whether the user held Shift, which in the web
+    // app's reaction picker picks without closing it.
+    on_select: (emoji_name: string, keep_open: boolean) => void;
     on_close: () => void;
+    // Marks emoji, such as those the user already reacted with.
+    is_selected?: (emoji: EmojiDict) => boolean;
 }): JSX.Element {
     const {state} = use_app();
     const emoji_data = use_emoji_data(state);
@@ -187,7 +192,7 @@ export function EmojiPicker(props: {
             event.preventDefault();
             const first = sections()[0]?.emojis[0];
             if (first !== undefined) {
-                props.on_select(first.emoji_name);
+                props.on_select(first.emoji_name, event.shiftKey);
             }
         } else if (
             ((event.key === "Tab" && !event.shiftKey) ||
@@ -383,13 +388,26 @@ export function EmojiPicker(props: {
                                     {(emoji, index) => (
                                         <button
                                             type="button"
-                                            class="emoji-picker-emoji"
+                                            class={[
+                                                "emoji-picker-emoji",
+                                                {
+                                                    "emoji-picker-emoji-selected":
+                                                        props.is_selected?.(emoji.emoji) === true,
+                                                },
+                                            ]}
+                                            aria-pressed={
+                                                props.is_selected === undefined
+                                                    ? undefined
+                                                    : props.is_selected(emoji.emoji)
+                                                      ? "true"
+                                                      : "false"
+                                            }
                                             data-section={section_index()}
                                             data-index={index()}
                                             tabindex="-1"
                                             aria-label={display_name(emoji)}
-                                            onClick={() => {
-                                                props.on_select(emoji.emoji_name);
+                                            onClick={(event) => {
+                                                props.on_select(emoji.emoji_name, event.shiftKey);
                                             }}
                                             onFocus={(event) => {
                                                 make_tabbable(event.currentTarget);
