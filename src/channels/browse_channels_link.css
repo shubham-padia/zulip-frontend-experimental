@@ -1,0 +1,45 @@
+/* Ways into the Channels overlay from the left sidebar, quiet on
+   the glass like the section headings. */
+
+.browse-channels-button {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    margin: 6px 2px 0 0;
+    border-radius: 7px;
+    color: var(--color-text-muted);
+    transition:
+        background-color 150ms,
+        color 150ms;
+
+    &:hover {
+        background: var(--color-background-hover-glass);
+        color: var(--color-text-default);
+    }
+}
+
+.browse-channels-button-icon {
+    width: 15px;
+    height: 15px;
+}
+
+.browse-channels-link {
+    display: block;
+    margin-top: 6px;
+    padding: 6px 8px;
+    border-radius: var(--border-radius-row);
+    color: var(--color-text-muted);
+    font-size: calc(var(--base-font-size-px) - 2px);
+    font-weight: 500;
+    text-decoration: none;
+    transition:
+        background-color 150ms,
+        color 150ms;
+
+    &:hover {
+        background: var(--color-background-hover-glass);
+        color: var(--color-text-default);
+    }
+}

@@ -5,6 +5,7 @@
 import type {JSX} from "@solidjs/web";
 import {For, Show, createEffect, createMemo, createSignal, createUniqueId} from "solid-js";
 
+import {BrowseChannelsButton, BrowseChannelsLink} from "../channels/browse_channels_link.tsx";
 import {$t} from "../i18n.ts";
 import {AllMessagesIcon, ChannelIcon, ChevronDownIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
@@ -70,6 +71,9 @@ function SectionHeader(props: {
     collapsed: boolean;
     list_id: string;
     on_toggle: () => void;
+    // A control beside the heading, such as a link to browse
+    // channels.
+    action?: JSX.Element;
 }): JSX.Element {
     return (
         <h2 class="left-sidebar-section-header">
@@ -85,6 +89,7 @@ function SectionHeader(props: {
                 <ChevronDownIcon class="left-sidebar-section-chevron" />
                 <span class="left-sidebar-title">{props.title}</span>
             </button>
+            {props.action}
         </h2>
     );
 }
@@ -182,7 +187,11 @@ export function LeftSidebar(props: {narrow: Narrow | undefined}): JSX.Element {
         );
     }
 
-    function ChannelSection(section_props: {title: string; channels: Channel[]}): JSX.Element {
+    function ChannelSection(section_props: {
+        title: string;
+        channels: Channel[];
+        action?: JSX.Element;
+    }): JSX.Element {
         const [collapsed, set_collapsed] = createSignal(false);
         const list_id = createUniqueId();
         // A collapsed section still shows the current channel, as in
@@ -201,6 +210,7 @@ export function LeftSidebar(props: {narrow: Narrow | undefined}): JSX.Element {
                     collapsed={collapsed()}
                     list_id={list_id}
                     on_toggle={() => set_collapsed((value) => !value)}
+                    action={section_props.action}
                 />
                 <ul id={list_id} class="left-sidebar-list">
                     <For each={visible_channels()}>
@@ -277,6 +287,7 @@ export function LeftSidebar(props: {narrow: Narrow | undefined}): JSX.Element {
                 <ChannelSection
                     title={$t({defaultMessage: "Pinned channels"})}
                     channels={sections().pinned}
+                    action={sections().normal.length === 0 ? <BrowseChannelsButton /> : undefined}
                 />
             </Show>
             <Show when={sections().normal.length > 0}>
@@ -287,8 +298,10 @@ export function LeftSidebar(props: {narrow: Narrow | undefined}): JSX.Element {
                             : $t({defaultMessage: "Channels"})
                     }
                     channels={sections().normal}
+                    action={<BrowseChannelsButton />}
                 />
             </Show>
+            <BrowseChannelsLink />
         </div>
     );
 }
