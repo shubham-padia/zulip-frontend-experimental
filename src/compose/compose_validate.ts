@@ -3,7 +3,8 @@
 // recipient fields first, then the message content.
 
 import {$t} from "../i18n.ts";
-import type {Channel, Realm, User} from "../state/types.ts";
+import type {AppState, Channel, Realm, User} from "../state/types.ts";
+import {is_setting_group_empty, is_user_in_setting_group} from "../state/user_groups.ts";
 
 // The compose box's fields, named as compose_state's ComposeFocus.
 export type ComposeField = "channel" | "topic" | "dm" | "content";
@@ -65,6 +66,39 @@ export function is_empty_topic_only_channel(channel: Channel | undefined, realm:
     return channel_topics_policy(channel, realm) === "empty_topic_only";
 }
 
+// Why the user may not send a direct message to user_ids, if they may
+// not, as check_dm_permissions_and_get_error_string. Unless the user
+// is in the organization's direct_message_permission_group, the
+// conversation needs a person other than the user who is, while
+// conversations of only bots and the user are always allowed. The
+// web app also refuses a conversation it knows is empty when the user
+// may not start one; the client cannot know that, so the server
+// decides.
+export function dm_permission_error(
+    user_ids: readonly number[],
+    state: Pick<AppState, "realm" | "users" | "user_groups" | "current_user_id">,
+): string | undefined {
+    const setting = state.realm.realm_direct_message_permission_group;
+    if (is_user_in_setting_group(setting, state.current_user_id, state)) {
+        return undefined;
+    }
+    const humans = user_ids.filter(
+        (user_id) => user_id !== state.current_user_id && state.users[user_id]?.is_bot !== true,
+    );
+    if (
+        humans.length === 0 ||
+        humans.some((user_id) => is_user_in_setting_group(setting, user_id, state))
+    ) {
+        return undefined;
+    }
+    if (is_setting_group_empty(setting, state)) {
+        return $t({defaultMessage: "Direct messages are disabled in this organization."});
+    }
+    return $t({
+        defaultMessage: "This conversation does not include any users who can authorize it.",
+    });
+}
+
 export function validate_compose(options: {
     kind: "channel" | "dm";
     // The channel id a channel message goes to, if one is picked.
@@ -75,6 +109,8 @@ export function validate_compose(options: {
     // The recipients of a direct message.
     user_ids: readonly number[];
     users: Record<number, User>;
+    // From dm_permission_error, for a direct message.
+    dm_permission_error?: string | undefined;
     content: string;
     realm: Realm;
     // Whether files are still uploading into the message.
@@ -123,6 +159,9 @@ export function validate_compose(options: {
     } else {
         if (options.user_ids.length === 0) {
             return {field: "dm", message: $t({defaultMessage: "Please add a valid recipient."})};
+        }
+        if (options.dm_permission_error !== undefined) {
+            return {field: "dm", message: options.dm_permission_error};
         }
         if (options.user_ids.some((user_id) => options.users[user_id]?.is_active !== true)) {
             return {

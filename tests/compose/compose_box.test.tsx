@@ -342,7 +342,7 @@ describe("sending", () => {
     });
 
     it("sends on Enter when the enter_sends setting is on", () => {
-        const state = make_app_state();
+        const state = dm_state();
         state.user_settings.enter_sends = true;
         const {container, calls} = mount({kind: "dm", user_ids: [8]}, {state});
         const field = textarea(container);
@@ -455,7 +455,7 @@ describe("validation", () => {
     });
 
     it("rejects a message that is too long", () => {
-        const state = make_app_state();
+        const state = dm_state();
         state.realm.max_message_length = 5;
         const {container, calls} = mount({kind: "dm", user_ids: [8]}, {state});
         type(textarea(container), "Too long");
@@ -463,6 +463,21 @@ describe("validation", () => {
         expect(calls).toEqual([]);
         expect(hints(container)).toEqual([
             "Message length shouldn't be greater than 5 characters.",
+        ]);
+    });
+
+    it("refuses direct messages the organization does not allow", () => {
+        const state = dm_state();
+        state.realm.realm_direct_message_permission_group = {
+            direct_members: [12],
+            direct_subgroups: [],
+        };
+        const {container, calls} = mount({kind: "dm", user_ids: [8]}, {state});
+        type(textarea(container), "Hello");
+        press_enter(textarea(container), {ctrlKey: true});
+        expect(calls).toEqual([]);
+        expect(hints(container)).toEqual([
+            "This conversation does not include any users who can authorize it.",
         ]);
     });
 

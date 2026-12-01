@@ -62,6 +62,7 @@ import type {ComposeError, ComposeField} from "./compose_validate.ts";
 import {
     can_use_empty_topic,
     content_to_send,
+    dm_permission_error,
     is_empty_topic_only_channel,
     topic_to_send,
     validate_compose,
@@ -660,6 +661,8 @@ export function ComposeBox(props: {
             topic: topic(),
             user_ids: current.kind === "dm" ? current.user_ids : [],
             users: state.users,
+            dm_permission_error:
+                current.kind === "dm" ? dm_permission_error(current.user_ids, state) : undefined,
             content: content(),
             realm: state.realm,
             upload_in_progress: uploads().length > 0,
