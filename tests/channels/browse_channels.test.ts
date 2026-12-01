@@ -1,0 +1,48 @@
+import {expect, it} from "vitest";
+
+import {browse_channels} from "../../src/channels/browse_channels.ts";
+import {make_app_state, make_channel, make_channel_info} from "../fixtures/app_state.ts";
+
+const state = make_app_state({
+    channels: {
+        9: make_channel({stream_id: 9, name: "Denmark", description: "Hamlet's home"}),
+        10: make_channel({stream_id: 10, name: "verona", invite_only: true}),
+    },
+    unsubscribed_channels: {
+        11: make_channel_info({stream_id: 11, name: "Scotland", description: "Macbeth's"}),
+        12: make_channel_info({stream_id: 12, name: "Rome", invite_only: true}),
+        13: make_channel_info({stream_id: 13, name: "Athens", description: "Home of Timon"}),
+    },
+});
+
+function names(...args: Parameters<typeof browse_channels>): string[] {
+    return browse_channels(...args).map((channel) => channel.name);
+}
+
+it("lists the channels of each tab by name", () => {
+    expect(names(state, {tab: "subscribed", filter: ""})).toEqual(["Denmark", "verona"]);
+    // A private channel the user may not join is only in "All".
+    expect(names(state, {tab: "available", filter: ""})).toEqual(["Athens", "Scotland"]);
+    expect(names(state, {tab: "all", filter: ""})).toEqual([
+        "Athens",
+        "Denmark",
+        "Rome",
+        "Scotland",
+        "verona",
+    ]);
+});
+
+it("matches names first, then descriptions, and alternatives", () => {
+    expect(names(state, {tab: "all", filter: "HOME"})).toEqual(["Athens", "Denmark"]);
+    expect(names(state, {tab: "all", filter: "ma"})).toEqual(["Denmark", "Scotland"]);
+    expect(names(state, {tab: "all", filter: "rome, ver"})).toEqual(["Rome", "verona"]);
+    expect(names(state, {tab: "all", filter: "nothing"})).toEqual([]);
+});
+
+it("keeps channels the user just toggled", () => {
+    expect(names(state, {tab: "subscribed", filter: "", always_show: new Set([11])})).toEqual([
+        "Denmark",
+        "Scotland",
+        "verona",
+    ]);
+});

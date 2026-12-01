@@ -3,6 +3,7 @@
 
 import {type Accessor, createMemo, createSignal, onSettled} from "solid-js";
 
+import {parse_channels_hash} from "../channels/channels_route.ts";
 import {type Narrow, type NarrowUrlContext, parse_narrow_hash} from "../narrow_url.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState} from "../state/types.ts";
@@ -49,7 +50,12 @@ export function create_location_hash(): Accessor<string> {
 // narrow stays the same, such as when unrelated state changes, so
 // views are not rebuilt.
 export function create_narrow_route(state: AppState): Accessor<NarrowRoute> {
-    const hash = create_location_hash();
+    const location_hash = create_location_hash();
+    // An overlay, such as #channels/all, opens over the view before
+    // it, which stays.
+    const hash = createMemo<string>((previous = "") =>
+        parse_channels_hash(location_hash()) === undefined ? location_hash() : previous,
+    );
     // The context reads the store, so the route is updated when
     // channels or users change.
     return createMemo(() => parse_route(hash(), make_narrow_url_context(state)), {
