@@ -1,0 +1,216 @@
+/* Inbox, in the Frosted style: each channel's header is tinted with
+   the channel's color, and a section folds away under its header. */
+
+.inbox-group {
+    /* The tint of the group's header: the channel's color, or slate
+       for direct messages. */
+    --color-inbox-tint: var(--color-inbox-channel, var(--color-recipient-dm));
+
+    margin-bottom: 10px;
+}
+
+.inbox-group-header,
+.inbox-folder-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-inline-end: 6px;
+}
+
+.inbox-group-header {
+    background-color: color-mix(
+        in srgb,
+        var(--color-inbox-tint) 9%,
+        transparent
+    );
+    border: 1px solid
+        color-mix(in srgb, var(--color-inbox-tint) 16%, transparent);
+    border-radius: 10px;
+    transition: background-color 150ms;
+
+    &:hover {
+        background-color: color-mix(
+            in srgb,
+            var(--color-inbox-tint) 15%,
+            transparent
+        );
+    }
+}
+
+.inbox-group-toggle,
+.inbox-folder-toggle {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 8px 6px 8px 12px;
+    font: inherit;
+    text-align: start;
+    color: var(--color-text-default);
+    background: none;
+    border: 0;
+    border-radius: 10px;
+    cursor: pointer;
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: -2px;
+    }
+}
+
+.inbox-group-toggle {
+    font-size: calc(var(--base-font-size-px) - 0.5px);
+    font-weight: 650;
+}
+
+.inbox-group-icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: color-mix(
+        in srgb,
+        var(--color-inbox-tint) calc(100% - var(--channel-icon-ink-mix)),
+        var(--color-text-default)
+    );
+}
+
+.inbox-group-name,
+.inbox-folder-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.inbox-chevron {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    color: var(--color-text-muted);
+    transition: transform 250ms var(--easing-frosted);
+
+    [aria-expanded="false"] > & {
+        transform: rotate(-90deg);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+    }
+}
+
+.inbox-channel-group-muted .inbox-group-header {
+    opacity: 0.7;
+}
+
+.inbox-folder {
+    margin-top: 16px;
+
+    &:first-child {
+        margin-top: 0;
+    }
+}
+
+.inbox-folder-header {
+    margin-bottom: 6px;
+}
+
+.inbox-folder-toggle {
+    padding: 4px;
+    font-size: calc(var(--base-font-size-px) - 2.5px);
+    font-weight: 600;
+    color: var(--color-text-muted);
+}
+
+/* A fold: its rows collapse to no height under the header. */
+.inbox-fold {
+    display: grid;
+    grid-template-rows: 1fr;
+    /* stylelint-disable-next-line plugin/no-low-performance-animation-properties -- Animating the rows' track is the one way to fold content of unknown height, and folds are rare. */
+    transition:
+        grid-template-rows 250ms var(--easing-frosted),
+        opacity 250ms var(--easing-frosted);
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+    }
+}
+
+.inbox-fold-collapsed {
+    grid-template-rows: 0fr;
+    opacity: 0.2;
+}
+
+.inbox-fold-inner {
+    min-height: 0;
+    overflow: hidden;
+
+    /* Folded rows are hidden once the fold closes, so that they are
+       gone for find in page and for tests too. */
+    .inbox-fold-collapsed > & {
+        visibility: hidden;
+        transition: visibility 0s 250ms;
+
+        @media (prefers-reduced-motion: reduce) {
+            transition: none;
+        }
+    }
+}
+
+.inbox-group > .inbox-fold > .inbox-fold-inner {
+    padding-top: 2px;
+}
+
+.inbox-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-inline-end: 6px;
+    font-size: calc(var(--base-font-size-px) - 1px);
+    line-height: var(--base-line-height-unitless);
+    border-bottom: 1px solid var(--color-line);
+    border-radius: 9px;
+    transition: background-color 150ms;
+
+    &:last-child {
+        border-bottom: 0;
+    }
+
+    &:hover,
+    &:focus-within {
+        background-color: var(--color-background-message-hover);
+    }
+}
+
+.inbox-row-link {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    min-width: 0;
+    padding: 7px 6px 7px 36px;
+    color: var(--color-text-default);
+    text-decoration: none;
+    border-radius: 9px;
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: -2px;
+    }
+}
+
+.inbox-row-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.inbox-row-name-empty-topic {
+    font-style: italic;
+}
+
+.inbox-row-muted .inbox-row-name {
+    color: var(--color-text-muted);
+}
+
+.view-unread-count-static {
+    padding-inline: 4px;
+}

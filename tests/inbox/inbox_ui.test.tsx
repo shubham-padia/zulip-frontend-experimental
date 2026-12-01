@@ -1,0 +1,297 @@
+import {flush} from "solid-js";
+import {afterEach, beforeAll, describe, expect, it, vi} from "vitest";
+
+import {INBOX_COLLAPSED_KEY, INBOX_FILTER_KEY, InboxView} from "../../src/inbox/inbox_ui.tsx";
+import type {AppState} from "../../src/state/types.ts";
+import {add_unread, remove_unread} from "../../src/state/unread.ts";
+import {make_app_state, make_channel, make_user} from "../fixtures/app_state.ts";
+import {is_popover_open, stub_popover_api} from "../fixtures/popover.ts";
+import type {RenderedApp} from "../fixtures/render_with_app.tsx";
+import {render_with_app} from "../fixtures/render_with_app.tsx";
+
+let rendered: RenderedApp | undefined;
+
+beforeAll(() => {
+    stub_popover_api();
+    // jsdom does not lay out, so it has no scrollIntoView.
+    Element.prototype.scrollIntoView = vi.fn();
+});
+
+afterEach(() => {
+    rendered?.dispose();
+    rendered = undefined;
+    localStorage.clear();
+});
+
+function make_state(): AppState {
+    return make_app_state({
+        users: {
+            8: make_user({user_id: 8, full_name: "King Hamlet"}),
+            11: make_user({user_id: 11, full_name: "Iago"}),
+        },
+        channels: {
+            9: make_channel({stream_id: 9, name: "Denmark", color: "#76ce90"}),
+            10: make_channel({stream_id: 10, name: "Verona", is_muted: true}),
+            12: make_channel({stream_id: 12, name: "Scotland", pin_to_top: true}),
+        },
+        unread_message_ids: {1: true, 2: true, 3: true, 4: true, 5: true},
+        unread_channel_messages: {
+            1: {stream_id: 9, topic: "lunch"},
+            2: {stream_id: 9, topic: "lunch"},
+            3: {stream_id: 10, topic: "plays"},
+            4: {stream_id: 12, topic: "castle"},
+        },
+        unread_direct_messages: {5: "8"},
+        unread_mention_ids: {2: true},
+        user_topics: {9: {lunch: "followed"}},
+    });
+}
+
+function render_inbox(state = make_state()): RenderedApp {
+    rendered = render_with_app(() => <InboxView />, {state});
+    return rendered;
+}
+
+function texts(container: HTMLElement, selector: string): string[] {
+    return [...container.querySelectorAll(selector)].map((element) => element.textContent);
+}
+
+function input(element: HTMLInputElement, value: string): void {
+    element.value = value;
+    element.dispatchEvent(new Event("input", {bubbles: true}));
+    flush();
+}
+
+function press(target: Element, key: string, init: KeyboardEventInit = {}): void {
+    target.dispatchEvent(
+        new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true, ...init}),
+    );
+    flush();
+}
+
+describe("InboxView", () => {
+    it("shows direct messages, then channels in folders", () => {
+        const {container} = render_inbox();
+        expect(texts(container, ".inbox-group-name")).toEqual([
+            "Direct messages",
+            "Scotland",
+            "Denmark",
+        ]);
+        expect(texts(container, ".inbox-folder-name")).toEqual([
+            "Pinned channels",
+            "Other channels",
+        ]);
+        expect(texts(container, ".inbox-row-name")).toEqual(["King Hamlet", "castle", "lunch"]);
+        const lunch = container.querySelector<HTMLElement>("[data-topic='lunch']")!;
+        expect(lunch.querySelector("a")!.getAttribute("href")).toBe(
+            "#narrow/channel/9-Denmark/topic/lunch",
+        );
+        expect(lunch.querySelector(".view-unread-count")!.textContent).toBe("2");
+        expect(lunch.querySelector(".view-unread-mention")).not.toBeNull();
+        expect(lunch.querySelector(".zulip-icon-follow")).not.toBeNull();
+        const denmark = container.querySelectorAll<HTMLElement>(".inbox-channel-group")[1]!;
+        expect(denmark.style.getPropertyValue("--color-inbox-channel")).toBe("#76ce90");
+        expect(
+            denmark.querySelector(":scope .inbox-group-header .view-unread-count")!.textContent,
+        ).toBe("2");
+        expect(container.querySelector(":scope .inbox-dm-group a")!.getAttribute("href")).toBe(
+            "#narrow/dm/8-King-Hamlet",
+        );
+    });
+
+    it("names the only folder Channels", () => {
+        const state = make_state();
+        state.channels[12]!.pin_to_top = false;
+        const {container} = render_inbox(state);
+        expect(texts(container, ".inbox-folder-name")).toEqual(["Channels"]);
+    });
+
+    it("folds sections, and remembers them", () => {
+        const {container, dispose} = render_inbox();
+        const toggle = container.querySelector<HTMLButtonElement>(
+            ":scope .inbox-channel-group .inbox-group-toggle",
+        )!;
+        expect(toggle.getAttribute("aria-expanded")).toBe("true");
+        toggle.click();
+        flush();
+        expect(toggle.getAttribute("aria-expanded")).toBe("false");
+        const fold = document.querySelector(`#${toggle.getAttribute("aria-controls")}`)!;
+        expect(fold.classList.contains("inbox-fold-collapsed")).toBe(true);
+        expect(fold.firstElementChild!.hasAttribute("inert")).toBe(true);
+        expect(JSON.parse(localStorage.getItem(INBOX_COLLAPSED_KEY)!)).toEqual([
+            "inbox-stream-header-12",
+        ]);
+        dispose();
+        rendered = undefined;
+
+        const again = render_inbox();
+        expect(
+            again.container
+                .querySelector(":scope .inbox-channel-group .inbox-group-toggle")!
+                .getAttribute("aria-expanded"),
+        ).toBe("false");
+        again.container.querySelector<HTMLButtonElement>(".inbox-folder-toggle")!.click();
+        flush();
+        expect(JSON.parse(localStorage.getItem(INBOX_COLLAPSED_KEY)!)).toEqual([
+            "inbox-stream-header-12",
+            "inbox-channels-pinned-folder-header",
+        ]);
+    });
+
+    it("changes the topics filter from its menu, and remembers it", () => {
+        const {container} = render_inbox();
+        const menu = container.querySelector<HTMLElement>(".view-menu")!;
+        menu.showPopover();
+        expect(document.activeElement?.textContent).toContain("Standard view");
+        const items = [...menu.querySelectorAll<HTMLButtonElement>(".view-menu-item")];
+        press(document.activeElement!, "ArrowDown");
+        expect(document.activeElement).toBe(items[2]);
+        press(document.activeElement!, "ArrowDown");
+        expect(document.activeElement).toBe(items[0]);
+        items[2]!.click();
+        flush();
+        expect(is_popover_open(menu)).toBe(false);
+        expect(container.querySelector(".topics-filter-button")!.textContent).toBe("All topics");
+        expect(texts(container, ".inbox-group-name")).toEqual([
+            "Direct messages",
+            "Scotland",
+            "Denmark",
+            "Verona",
+        ]);
+        expect(JSON.parse(localStorage.getItem(INBOX_FILTER_KEY)!)).toBe("all_topics");
+
+        menu.showPopover();
+        menu.querySelector<HTMLButtonElement>(".view-menu-item")!.click();
+        flush();
+        // As in the web app, direct messages stay.
+        expect(texts(container, ".inbox-row-name")).toEqual(["King Hamlet", "lunch"]);
+        expect(texts(container, ".inbox-group-name")).toEqual(["Direct messages", "Denmark"]);
+    });
+
+    it("searches conversations", () => {
+        const {container} = render_inbox();
+        const search = container.querySelector<HTMLInputElement>(".view-search-input")!;
+        input(search, "den lun");
+        expect(texts(container, ".inbox-row-name")).toEqual(["lunch"]);
+        input(search, "nothing");
+        expect(container.querySelector(".view-empty")!.textContent).toBe(
+            "No conversations match your filters.",
+        );
+        container.querySelector<HTMLButtonElement>(".view-search-clear")!.click();
+        flush();
+        expect(search.value).toBe("");
+        expect(texts(container, ".inbox-row-name")).toHaveLength(3);
+    });
+
+    it("says when there is nothing unread", () => {
+        const {container} = render_inbox(make_app_state());
+        expect(container.querySelector(".view-empty-title")!.textContent).toBe(
+            "There are no unread messages in your inbox.",
+        );
+        expect(container.querySelector("a.view-empty-link")!.getAttribute("href")).toBe("#recent");
+    });
+
+    it("offers the standard view when no followed topic is unread", () => {
+        localStorage.setItem(INBOX_FILTER_KEY, JSON.stringify("followed_topics"));
+        const state = make_state();
+        state.user_topics = {};
+        state.unread_direct_messages = {};
+        const {container} = render_inbox(state);
+        container.querySelector<HTMLButtonElement>("button.view-empty-link")!.click();
+        flush();
+        expect(texts(container, ".inbox-row-name")).toEqual(["castle", "lunch"]);
+    });
+
+    it("marks a conversation or channel as read", () => {
+        const {container, actions} = render_inbox();
+        container
+            .querySelector<HTMLButtonElement>(":scope [data-topic='lunch'] .view-unread-count")!
+            .click();
+        flush();
+        container
+            .querySelector<HTMLButtonElement>(
+                ":scope .inbox-dm-group .inbox-row .view-unread-count",
+            )!
+            .click();
+        flush();
+        container
+            .querySelector<HTMLButtonElement>(
+                ":scope .inbox-channel-group .inbox-group-header .view-unread-count",
+            )!
+            .click();
+        flush();
+        expect(actions.calls).toEqual([
+            ["mark_narrow_as_read", {kind: "topic", channel_id: 9, topic: "lunch"}],
+            ["mark_narrow_as_read", {kind: "dm", user_ids: [8]}],
+            ["mark_narrow_as_read", {kind: "channel", channel_id: 12}],
+        ]);
+    });
+
+    it("sets a topic's visibility from its menu and with Shift+M", () => {
+        const {container, actions} = render_inbox();
+        const row = container.querySelector<HTMLElement>("[data-topic='castle']")!;
+        const menu = row.querySelector<HTMLElement>(".view-menu")!;
+        menu.showPopover();
+        // Unmuting is only for muted channels.
+        expect(texts(menu, ".view-menu-item-name")).toEqual(["Follow", "Default", "Mute"]);
+        menu.querySelector<HTMLButtonElement>(".view-menu-item")!.click();
+        flush();
+        row.querySelector<HTMLElement>("a")!.focus();
+        press(document.activeElement!, "M", {shiftKey: true});
+        expect(actions.calls).toEqual([
+            ["set_topic_visibility_policy", 12, "castle", "followed"],
+            ["set_topic_visibility_policy", 12, "castle", "muted"],
+        ]);
+    });
+
+    it("moves with the arrow keys", () => {
+        const {container} = render_inbox();
+        const search = container.querySelector<HTMLInputElement>(".view-search-input")!;
+        search.focus();
+        press(search, "ArrowDown");
+        expect(document.activeElement!.textContent).toContain("Direct messages");
+        press(document.activeElement!, "ArrowDown");
+        expect(document.activeElement!.textContent).toBe("King Hamlet");
+        press(document.activeElement!, "ArrowRight");
+        expect(document.activeElement!.classList.contains("view-unread-count")).toBe(true);
+        // The folder's header has one column.
+        press(document.activeElement!, "j");
+        expect(document.activeElement!.classList.contains("inbox-folder-toggle")).toBe(true);
+        press(document.activeElement!, "ArrowUp");
+        press(document.activeElement!, "ArrowUp");
+        press(document.activeElement!, "ArrowUp");
+        expect(document.activeElement).toBe(search);
+    });
+
+    it("starts at the first row when nothing has focus", () => {
+        const {container} = render_inbox();
+        if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+        }
+        press(document.body, "ArrowDown");
+        expect(document.activeElement).toBe(container.querySelector(".inbox-group-toggle"));
+    });
+
+    it("updates live", () => {
+        const {container, update} = render_inbox();
+        update((draft) => {
+            add_unread(draft, 6, {stream_id: 9, topic: "dinner"});
+        });
+        expect(texts(container, ".inbox-row-name")).toEqual([
+            "King Hamlet",
+            "castle",
+            "dinner",
+            "lunch",
+        ]);
+        const count = (): Element =>
+            container.querySelectorAll(
+                ":scope .inbox-channel-group .inbox-group-header .view-unread-count",
+            )[1]!;
+        expect(count().textContent).toBe("3");
+        expect(count().classList.contains("view-unread-count-pop")).toBe(true);
+        update((draft) => {
+            remove_unread(draft, 4);
+        });
+        expect(texts(container, ".inbox-group-name")).toEqual(["Direct messages", "Denmark"]);
+    });
+});

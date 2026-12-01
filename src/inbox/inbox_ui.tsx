@@ -1,0 +1,470 @@
+// Inbox: the conversations with unread messages, as in zulip/zulip's
+// web/src/inbox_ui.ts and web/templates/inbox_view/ (Apache-2.0).
+
+import "./inbox.css";
+
+import type {JSX} from "@solidjs/web";
+import {For, Show, createMemo, createSignal, onSettled} from "solid-js";
+import * as z from "zod/mini";
+
+import {$t, intl} from "../i18n.ts";
+import {ChannelIcon, ChevronDownIcon, DirectMessageIcon} from "../icons.tsx";
+import type {Narrow} from "../narrow_url.ts";
+import {narrow_to_hash} from "../narrow_url.ts";
+import {get_recipient_names} from "../people.ts";
+import {use_app} from "../state/app_context.ts";
+import {make_narrow_url_context} from "../state/narrow_url_context.ts";
+import {focus_first_row, grid_key_of, handle_view_keydown} from "../views/grid_navigation.ts";
+import {TopicsFilterDropdown, VisibilityPolicyButton} from "../views/view_menu.tsx";
+import {MarkAsReadCount, UnreadMentionMarker, ViewSearch} from "../views/view_parts.tsx";
+import type {TopicsFilter} from "../views/views_util.ts";
+import {
+    load_saved,
+    save,
+    toggled_visibility_policy,
+    topics_filter_schema,
+} from "../views/views_util.ts";
+
+import type {
+    InboxChannel,
+    InboxDirectMessageRow,
+    InboxFolder,
+    InboxTopicRow,
+} from "./inbox_util.ts";
+import {get_inbox_data, topic_display_name} from "./inbox_util.ts";
+
+export const INBOX_FILTER_KEY = "zulip_new_frontend.inbox_filter";
+export const INBOX_COLLAPSED_KEY = "zulip_new_frontend.inbox_collapsed_containers";
+
+// The ids of collapsible sections, as the web app's container ids.
+const DM_SECTION_ID = "inbox-dm-header";
+function folder_section_id(folder: InboxFolder["id"]): string {
+    return folder === "pinned"
+        ? "inbox-channels-pinned-folder-header"
+        : "inbox-channels-no-folder-header";
+}
+function channel_section_id(channel_id: number): string {
+    return `inbox-stream-header-${channel_id}`;
+}
+
+// A section's rows, which fold away under its header. Folded rows
+// are inert, so that neither Tab nor the arrow keys reach them.
+function Fold(props: {id: string; collapsed: boolean; children: JSX.Element}): JSX.Element {
+    return (
+        <div id={props.id} class={["inbox-fold", {"inbox-fold-collapsed": props.collapsed}]}>
+            <div class="inbox-fold-inner" inert={props.collapsed}>
+                {props.children}
+            </div>
+        </div>
+    );
+}
+
+export function InboxView(): JSX.Element {
+    const {state, actions} = use_app();
+    const url_context = make_narrow_url_context(state);
+    const [filter, set_filter] = createSignal<TopicsFilter>(
+        load_saved(INBOX_FILTER_KEY, topics_filter_schema) ?? "unmuted_topics",
+    );
+    const [search, set_search] = createSignal("");
+    const [collapsed, set_collapsed] = createSignal<ReadonlySet<string>>(
+        new Set(load_saved(INBOX_COLLAPSED_KEY, z.array(z.string()))),
+    );
+    const data = createMemo(() => get_inbox_data(state, filter(), search()));
+    const is_empty = (): boolean =>
+        data().direct_messages.rows.length === 0 && data().folders.length === 0;
+
+    let view: HTMLDivElement | undefined;
+
+    const is_collapsed = (id: string): boolean => collapsed().has(id);
+    function toggle(id: string): void {
+        const next = new Set(collapsed());
+        if (!next.delete(id)) {
+            next.add(id);
+        }
+        set_collapsed(next);
+        save(INBOX_COLLAPSED_KEY, [...next]);
+    }
+
+    function change_filter(new_filter: TopicsFilter): void {
+        set_filter(new_filter);
+        save(INBOX_FILTER_KEY, new_filter);
+    }
+
+    function mark_as_read(narrow: Narrow): void {
+        void (async () => {
+            try {
+                await actions.mark_narrow_as_read(narrow);
+            } catch {
+                // The counts stay, and the user can try again.
+            }
+        })();
+    }
+
+    function set_policy(row: InboxTopicRow, policy: InboxTopicRow["visibility_policy"]): void {
+        void (async () => {
+            try {
+                await actions.set_topic_visibility_policy(row.channel_id, row.topic, policy);
+            } catch {
+                // The icon keeps showing the policy the server has.
+            }
+        })();
+    }
+
+    function on_keydown(event: KeyboardEvent): void {
+        if (view === undefined || handle_view_keydown(event, view)) {
+            return;
+        }
+        // Shift+M toggles the focused topic's visibility, as the web
+        // app's toggle_topic_visibility_policy hotkey.
+        const target = event.target;
+        if (
+            event.key !== "M" ||
+            !event.shiftKey ||
+            event.ctrlKey ||
+            event.metaKey ||
+            event.altKey ||
+            !(target instanceof HTMLElement)
+        ) {
+            return;
+        }
+        const row = target.closest<HTMLElement>("[data-channel-id][data-topic]");
+        const channel_id = Number(row?.dataset["channelId"]);
+        const topic = row?.dataset["topic"];
+        if (topic === undefined || state.channels[channel_id] === undefined) {
+            return;
+        }
+        event.preventDefault();
+        void (async () => {
+            try {
+                await actions.set_topic_visibility_policy(
+                    channel_id,
+                    topic,
+                    toggled_visibility_policy(state, channel_id, topic),
+                );
+            } catch {
+                // See set_policy.
+            }
+        })();
+    }
+
+    // With nothing focused, as when the view opens, the arrow keys
+    // start at the first row.
+    onSettled(() => {
+        const on_document_keydown = (event: KeyboardEvent): void => {
+            const key = grid_key_of(event);
+            if (
+                view !== undefined &&
+                event.target === document.body &&
+                (key === "down" || key === "up")
+            ) {
+                event.preventDefault();
+                focus_first_row(view);
+            }
+        };
+        document.addEventListener("keydown", on_document_keydown);
+        return () => {
+            document.removeEventListener("keydown", on_document_keydown);
+        };
+    });
+
+    function DirectMessageRow(row_props: {row: InboxDirectMessageRow}): JSX.Element {
+        const names = (): string =>
+            intl.formatList(get_recipient_names(row_props.row.user_ids, state));
+        return (
+            <div class="inbox-row" data-nav-row="">
+                <a
+                    class="inbox-row-link"
+                    data-nav-col=""
+                    href={narrow_to_hash(
+                        {kind: "dm", user_ids: row_props.row.user_ids},
+                        url_context,
+                    )}
+                >
+                    <span class="inbox-row-name">{names()}</span>
+                </a>
+                <UnreadMentionMarker show={row_props.row.has_unread_mention} />
+                <MarkAsReadCount
+                    count={row_props.row.unread_count}
+                    on_mark_as_read={() => {
+                        mark_as_read({kind: "dm", user_ids: row_props.row.user_ids});
+                    }}
+                />
+            </div>
+        );
+    }
+
+    function TopicRow(row_props: {row: InboxTopicRow; channel_muted: boolean}): JSX.Element {
+        const muted = (): boolean => row_props.row.visibility_policy === "muted";
+        return (
+            <div
+                class={["inbox-row", {"inbox-row-muted": muted()}]}
+                data-nav-row=""
+                data-channel-id={row_props.row.channel_id}
+                data-topic={row_props.row.topic}
+            >
+                <a
+                    class="inbox-row-link"
+                    data-nav-col=""
+                    href={narrow_to_hash(
+                        {
+                            kind: "topic",
+                            channel_id: row_props.row.channel_id,
+                            topic: row_props.row.topic,
+                        },
+                        url_context,
+                    )}
+                >
+                    <span
+                        class={[
+                            "inbox-row-name",
+                            {"inbox-row-name-empty-topic": row_props.row.topic === ""},
+                        ]}
+                    >
+                        {topic_display_name(row_props.row.topic, state)}
+                    </span>
+                </a>
+                <UnreadMentionMarker show={row_props.row.has_unread_mention} />
+                <MarkAsReadCount
+                    count={row_props.row.unread_count}
+                    muted={muted()}
+                    on_mark_as_read={() => {
+                        mark_as_read({
+                            kind: "topic",
+                            channel_id: row_props.row.channel_id,
+                            topic: row_props.row.topic,
+                        });
+                    }}
+                />
+                <VisibilityPolicyButton
+                    policy={row_props.row.visibility_policy}
+                    channel_muted={row_props.channel_muted}
+                    on_change={(policy) => {
+                        set_policy(row_props.row, policy);
+                    }}
+                />
+            </div>
+        );
+    }
+
+    function GroupHeader(header_props: {
+        section_id: string;
+        title: string;
+        icon: JSX.Element;
+        unread_count: number;
+        has_unread_mention: boolean;
+        on_mark_as_read?: () => void;
+    }): JSX.Element {
+        return (
+            <div class="inbox-group-header" data-nav-row="">
+                <button
+                    type="button"
+                    class="inbox-group-toggle"
+                    data-nav-col=""
+                    aria-expanded={is_collapsed(header_props.section_id) ? "false" : "true"}
+                    aria-controls={`${header_props.section_id}-rows`}
+                    onClick={() => {
+                        toggle(header_props.section_id);
+                    }}
+                >
+                    <ChevronDownIcon class="inbox-chevron" />
+                    {header_props.icon}
+                    <span class="inbox-group-name">{header_props.title}</span>
+                </button>
+                <UnreadMentionMarker show={header_props.has_unread_mention} />
+                <Show
+                    when={header_props.on_mark_as_read}
+                    fallback={
+                        <span class="view-unread-count view-unread-count-static">
+                            {header_props.unread_count}
+                        </span>
+                    }
+                >
+                    {(on_mark_as_read) => (
+                        <MarkAsReadCount
+                            count={header_props.unread_count}
+                            on_mark_as_read={on_mark_as_read()}
+                        />
+                    )}
+                </Show>
+            </div>
+        );
+    }
+
+    function ChannelGroup(group_props: {item: InboxChannel}): JSX.Element {
+        const channel = (): InboxChannel["channel"] => group_props.item.channel;
+        const section_id = (): string => channel_section_id(channel().stream_id);
+        return (
+            <section
+                class={[
+                    "inbox-group",
+                    "inbox-channel-group",
+                    {
+                        "inbox-group-collapsed": is_collapsed(section_id()),
+                        "inbox-channel-group-muted": channel().is_muted,
+                    },
+                ]}
+                style={{"--color-inbox-channel": channel().color}}
+            >
+                <GroupHeader
+                    section_id={section_id()}
+                    title={channel().name}
+                    icon={<ChannelIcon class="inbox-group-icon" channel={channel()} />}
+                    unread_count={group_props.item.unread_count}
+                    has_unread_mention={group_props.item.has_unread_mention}
+                    on_mark_as_read={() => {
+                        mark_as_read({kind: "channel", channel_id: channel().stream_id});
+                    }}
+                />
+                <Fold id={`${section_id()}-rows`} collapsed={is_collapsed(section_id())}>
+                    <For each={group_props.item.topics} keyed={(row) => row.key}>
+                        {(row) => <TopicRow row={row()} channel_muted={channel().is_muted} />}
+                    </For>
+                </Fold>
+            </section>
+        );
+    }
+
+    function folder_title(folder: InboxFolder["id"]): string {
+        if (folder === "pinned") {
+            return $t({defaultMessage: "Pinned channels"});
+        }
+        // As in the web app, the only folder is just "Channels".
+        return data().folders.length > 1
+            ? $t({defaultMessage: "Other channels"})
+            : $t({defaultMessage: "Channels"});
+    }
+
+    function Folder(folder_props: {folder: InboxFolder}): JSX.Element {
+        const section_id = (): string => folder_section_id(folder_props.folder.id);
+        return (
+            <section
+                class={["inbox-folder", {"inbox-folder-collapsed": is_collapsed(section_id())}]}
+            >
+                <div class="inbox-folder-header" data-nav-row="">
+                    <button
+                        type="button"
+                        class="inbox-folder-toggle"
+                        data-nav-col=""
+                        aria-expanded={is_collapsed(section_id()) ? "false" : "true"}
+                        aria-controls={`${section_id()}-rows`}
+                        onClick={() => {
+                            toggle(section_id());
+                        }}
+                    >
+                        <ChevronDownIcon class="inbox-chevron" />
+                        <span class="inbox-folder-name">
+                            {folder_title(folder_props.folder.id)}
+                        </span>
+                    </button>
+                    <UnreadMentionMarker show={folder_props.folder.has_unread_mention} />
+                    <span class="view-unread-count view-unread-count-static">
+                        {folder_props.folder.unread_count}
+                    </span>
+                </div>
+                <Fold id={`${section_id()}-rows`} collapsed={is_collapsed(section_id())}>
+                    <For
+                        each={folder_props.folder.channels}
+                        keyed={(item) => item.channel.stream_id}
+                    >
+                        {(item) => <ChannelGroup item={item()} />}
+                    </For>
+                </Fold>
+            </section>
+        );
+    }
+
+    return (
+        <div
+            ref={(element) => {
+                view = element;
+            }}
+            class="view-page inbox-view"
+            onKeyDown={on_keydown}
+        >
+            <div class="view-page-content">
+                <div
+                    class="view-tools"
+                    role="group"
+                    aria-label={$t({defaultMessage: "Inbox filters"})}
+                >
+                    <TopicsFilterDropdown filter={filter()} on_change={change_filter} />
+                    <ViewSearch
+                        value={search()}
+                        placeholder={$t({defaultMessage: "Filter"})}
+                        label={$t({defaultMessage: "Filter conversations"})}
+                        on_input={set_search}
+                    />
+                </div>
+                <Show when={is_empty()}>
+                    <Show
+                        when={search() === ""}
+                        fallback={
+                            <p class="view-empty">
+                                {$t({defaultMessage: "No conversations match your filters."})}
+                            </p>
+                        }
+                    >
+                        <div class="view-empty">
+                            <p class="view-empty-title">
+                                {$t({
+                                    defaultMessage: "There are no unread messages in your inbox.",
+                                })}
+                            </p>
+                            <Show
+                                when={filter() === "followed_topics"}
+                                fallback={
+                                    <p class="view-empty-action">
+                                        {$t({defaultMessage: "You might be interested in"})}{" "}
+                                        <a class="view-empty-link" href="#recent">
+                                            {$t({defaultMessage: "recent conversations"})}
+                                        </a>
+                                    </p>
+                                }
+                            >
+                                <p class="view-empty-action">
+                                    <button
+                                        type="button"
+                                        class="view-empty-link"
+                                        onClick={() => {
+                                            change_filter("unmuted_topics");
+                                        }}
+                                    >
+                                        {$t({defaultMessage: "Include topics you don't follow"})}
+                                    </button>{" "}
+                                    <a class="view-empty-link" href="#recent">
+                                        {$t({defaultMessage: "View recent conversations"})}
+                                    </a>
+                                </p>
+                            </Show>
+                        </div>
+                    </Show>
+                </Show>
+                <Show when={data().direct_messages.rows.length > 0}>
+                    <section
+                        class={[
+                            "inbox-group",
+                            "inbox-dm-group",
+                            {"inbox-group-collapsed": is_collapsed(DM_SECTION_ID)},
+                        ]}
+                    >
+                        <GroupHeader
+                            section_id={DM_SECTION_ID}
+                            title={$t({defaultMessage: "Direct messages"})}
+                            icon={<DirectMessageIcon class="inbox-group-icon" />}
+                            unread_count={data().direct_messages.unread_count}
+                            has_unread_mention={data().direct_messages.has_unread_mention}
+                        />
+                        <Fold id={`${DM_SECTION_ID}-rows`} collapsed={is_collapsed(DM_SECTION_ID)}>
+                            <For each={data().direct_messages.rows} keyed={(row) => row.key}>
+                                {(row) => <DirectMessageRow row={row()} />}
+                            </For>
+                        </Fold>
+                    </section>
+                </Show>
+                <For each={data().folders} keyed={(folder) => folder.id}>
+                    {(folder) => <Folder folder={folder()} />}
+                </For>
+            </div>
+        </div>
+    );
+}
