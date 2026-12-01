@@ -71,7 +71,11 @@
 }
 
 .message-reaction-count {
+    min-width: 0;
+    overflow: hidden;
     font-variant-numeric: tabular-nums;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 @keyframes reaction-pop {

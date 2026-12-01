@@ -1,11 +1,28 @@
 import {describe, expect, it} from "vitest";
 
-import {group_reactions, reaction_title} from "../../src/message_feed/reaction_groups.ts";
+import {
+    group_reactions,
+    reaction_title,
+    reaction_vote_list,
+    should_display_reactors,
+} from "../../src/message_feed/reaction_groups.ts";
 import type {ReactionGroup} from "../../src/message_feed/reaction_groups.ts";
-import type {Reaction} from "../../src/state/types.ts";
+import type {AppState, Reaction} from "../../src/state/types.ts";
+import {make_app_state, make_user} from "../fixtures/app_state.ts";
 
 const thumbs_up = {emoji_name: "+1", emoji_code: "1f44d", reaction_type: "unicode_emoji"} as const;
 const tada = {emoji_name: "tada", emoji_code: "1f389", reaction_type: "unicode_emoji"} as const;
+
+function make_state(): AppState {
+    const state = make_app_state();
+    state.users[12] = make_user({user_id: 12, full_name: "Othello"});
+    state.users[13] = make_user({user_id: 13, full_name: "Cordelia"});
+    return state;
+}
+
+function group(user_ids: number[]): ReactionGroup {
+    return {...thumbs_up, key: "", user_ids};
+}
 
 describe("group_reactions", () => {
     it("groups reactions by emoji, in order of first use", () => {
@@ -19,20 +36,20 @@ describe("group_reactions", () => {
             {...thumbs_up, key: "unicode_emoji,1f44d", user_ids: [11]},
         ]);
     });
+
+    it("counts a repeated reaction once", () => {
+        const reactions: Reaction[] = [
+            {...tada, user_id: 8},
+            {...tada, user_id: 8},
+        ];
+        expect(group_reactions(reactions)[0]?.user_ids).toEqual([8]);
+    });
 });
 
 describe("reaction_title", () => {
-    const names = new Map([
-        [8, "King Hamlet"],
-        [12, "Othello"],
-        [13, "Cordelia"],
-    ]);
-    function title(user_ids: number[]): string {
-        const group: ReactionGroup = {...thumbs_up, key: "", user_ids};
-        return reaction_title(group, 11, (user_id) => names.get(user_id));
-    }
-
     it("names who reacted", () => {
+        const state = make_state();
+        const title = (user_ids: number[]): string => reaction_title(group(user_ids), state);
         expect(title([11])).toBe("You (click to remove) reacted with :+1:");
         expect(title([8])).toBe("King Hamlet reacted with :+1:");
         expect(title([8, 11])).toBe("You (click to remove) and King Hamlet reacted with :+1:");
@@ -41,5 +58,37 @@ describe("reaction_title", () => {
             "You (click to remove), King Hamlet, Othello and Cordelia reacted with :+1:",
         );
         expect(title([8, 99])).toBe("King Hamlet and Unknown user reacted with :+1:");
+    });
+
+    it("hides muted users and marks guests", () => {
+        const state = make_state();
+        state.users[12]!.is_guest = true;
+        state.users[13]!.is_guest = true;
+        state.muted_user_ids[13] = true;
+        state.muted_user_ids[8] = true;
+        expect(reaction_title(group([8, 12, 13]), state)).toBe(
+            "Muted user, Othello (guest) and Muted user (guest) reacted with :+1:",
+        );
+        state.realm.realm_enable_guest_user_indicator = false;
+        expect(reaction_title(group([12]), state)).toBe("Othello reacted with :+1:");
+    });
+});
+
+describe("reaction_vote_list", () => {
+    it("names who reacted on a message with up to three reactions", () => {
+        const state = make_state();
+        const groups = [group([11, 8]), {...group([12]), key: "other"}];
+        expect(should_display_reactors(groups, state)).toBe(true);
+        expect(reaction_vote_list(groups[0]!, true, state)).toEqual(["You", "King Hamlet"]);
+        expect(reaction_vote_list(groups[1]!, true, state)).toEqual(["Othello"]);
+    });
+
+    it("counts them on busier messages, or when the user asks", () => {
+        const state = make_state();
+        const groups = [group([11, 8]), {...group([12, 13]), key: "other"}];
+        expect(should_display_reactors(groups, state)).toBe(false);
+        expect(reaction_vote_list(groups[0]!, false, state)).toEqual(["2"]);
+        state.user_settings.display_emoji_reaction_users = false;
+        expect(should_display_reactors([group([8])], state)).toBe(false);
     });
 });

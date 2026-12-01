@@ -16,6 +16,28 @@ export function is_conversation_with_self(
     return user_ids.length > 0 && user_ids.every((user_id) => user_id === state.current_user_id);
 }
 
+// As people.get_display_full_name: a user's name as messages and
+// reactions show it, hiding muted users and marking guests when the
+// organization asks for it.
+export function get_display_full_name(
+    user_id: number,
+    state: Pick<AppState, "users" | "muted_user_ids" | "realm">,
+): string {
+    const user = state.users[user_id];
+    const is_guest = user?.is_guest === true && state.realm.realm_enable_guest_user_indicator;
+    if (state.muted_user_ids[user_id] === true) {
+        return is_guest
+            ? $t({defaultMessage: "Muted user (guest)"})
+            : $t({defaultMessage: "Muted user"});
+    }
+    if (user === undefined) {
+        return $t({defaultMessage: "Unknown user"});
+    }
+    return is_guest
+        ? $t({defaultMessage: "{name} (guest)"}, {name: user.full_name})
+        : user.full_name;
+}
+
 // As people.get_recipients: the names of the other participants,
 // sorted, or the current user's own name in a conversation with
 // themselves. Format them with intl.formatList, as Zulip's
