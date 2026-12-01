@@ -40,3 +40,10 @@
     margin: 0 0 10px;
     color: var(--color-text-muted);
 }
+
+.topic-popover-empty {
+    margin: 0;
+    padding: 7px 10px;
+    font-style: italic;
+    color: var(--color-text-muted);
+}

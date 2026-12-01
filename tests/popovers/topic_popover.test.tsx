@@ -5,7 +5,12 @@ import {PopoverLayer} from "../../src/popovers/popover_layer.tsx";
 import {close_popover, toggle_popover} from "../../src/popovers/popover_state.ts";
 import {stop_topic_move} from "../../src/popovers/topic_actions.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {make_app_state, make_user, make_user_group} from "../fixtures/app_state.ts";
+import {
+    make_app_state,
+    make_channel_message,
+    make_user,
+    make_user_group,
+} from "../fixtures/app_state.ts";
 import {settle} from "../fixtures/message_actions_feed.tsx";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
@@ -53,8 +58,10 @@ afterEach(() => {
     document.body.replaceChildren();
 });
 
-function open_topic(topic = "lunch"): RenderedApp {
-    rendered = render_with_app(() => <PopoverLayer />, {state: make_state()});
+function open_topic(options: {topic?: string; state?: AppState} = {}): RenderedApp {
+    const topic = options.topic ?? "lunch";
+    const state = options.state ?? make_state();
+    rendered = render_with_app(() => <PopoverLayer />, {state});
     anchor = document.createElement("button");
     document.body.append(anchor);
     toggle_popover({kind: "topic", channel_id: 9, topic, anchor, placement: "right-start"});
@@ -130,7 +137,7 @@ describe("TopicPopover actions", () => {
     it("unresolves a resolved topic, leaving other views alone", async () => {
         const replace = vi.fn();
         vi.stubGlobal("location", {...window.location, hash: "#inbox", replace});
-        const app = open_topic("✔ lunch");
+        const app = open_topic({topic: "✔ lunch"});
         click(item("Mark as unresolved"));
         await settle();
         expect(app.actions.calls).toContainEqual(["toggle_topic_resolved", 1, "✔ lunch"]);
@@ -183,5 +190,62 @@ describe("TopicPopover actions", () => {
             ],
         ]);
         expect(document.querySelector(".message-move-dialog")).toBeNull();
+    });
+
+    it("asks before unstarring the topic's starred messages, and updates live", async () => {
+        const state = make_state();
+        state.messages = {30: make_channel_message({id: 30, stream_id: 9, topic: "lunch"})};
+        state.starred_message_ids = {30: true};
+        const app = open_topic({state});
+        expect(labels()[0]).toBe("Unstar all messages in topic");
+        click(item("Unstar all messages in topic"));
+        expect(popover()?.querySelector(".popover-menu-confirm-question")?.textContent).toBe(
+            "Are you sure you want to unstar all messages in #Denmark > lunch?",
+        );
+        expect(popover()?.querySelector(".topic-popover-confirm-text")?.textContent).toBe(
+            "This action cannot be undone.",
+        );
+        expect(app.actions.calls).toEqual([]);
+        click(item("Cancel"));
+        click(item("Unstar all messages in topic"));
+        click(item("Confirm"));
+        await settle();
+        expect(popover()).toBeNull();
+        expect(app.actions.calls).toEqual([["unstar_all_messages_in_topic", 9, "lunch"]]);
+
+        toggle_popover({
+            kind: "topic",
+            channel_id: 9,
+            topic: "lunch",
+            anchor: anchor!,
+            placement: "right-start",
+        });
+        flush();
+        expect(labels()).toContain("Unstar all messages in topic");
+        app.update((draft) => {
+            draft.starred_message_ids = {};
+        });
+        expect(labels()).not.toContain("Unstar all messages in topic");
+    });
+
+    it("says so in the view of a topic known to be empty", () => {
+        vi.stubGlobal("location", {
+            ...window.location,
+            hash: "#narrow/channel/9-Denmark/topic/lunch",
+        });
+        const state = make_state();
+        state.narrows["topic:9:lunch"] = {
+            message_ids: [],
+            found_oldest: true,
+            found_newest: true,
+            loading: false,
+            failed: false,
+        };
+        open_topic({state});
+        expect(labels()).toEqual([]);
+        expect(popover()?.querySelector(".topic-popover-empty")?.textContent).toBe(
+            "There are no messages in this topic.",
+        );
+        expect(popover()?.querySelectorAll(".topic-visibility-option")).toHaveLength(3);
     });
 });

@@ -157,3 +157,20 @@
         );
     }
 }
+
+/* As the web app's confirm dialogs, a confirmation that is not
+   dangerous has the accent color, as Frosted's .btn.pri. */
+.popover-menu-confirm-button-primary {
+    color: var(--color-on-accent);
+    background-color: var(--color-accent);
+    border-color: var(--color-accent);
+    box-shadow: 0 4px 12px
+        color-mix(in srgb, var(--color-accent) 30%, transparent);
+
+    &:hover,
+    &:focus {
+        color: var(--color-on-accent);
+        background-color: var(--color-accent-hover);
+        border-color: var(--color-accent-hover);
+    }
+}

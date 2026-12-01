@@ -1,8 +1,14 @@
 import {describe, expect, it} from "vitest";
 
+import type {Narrow} from "../../src/narrow_url.ts";
 import {topic_popover_data} from "../../src/popovers/topic_popover_data.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {make_app_state, make_user, make_user_group} from "../fixtures/app_state.ts";
+import {
+    make_app_state,
+    make_channel_message,
+    make_user,
+    make_user_group,
+} from "../fixtures/app_state.ts";
 
 // Iago (11) is an administrator, Hamlet (8) a member.
 function make_state(current_user_id: number): AppState {
@@ -29,9 +35,10 @@ function make_state(current_user_id: number): AppState {
 describe("topic_popover_data", () => {
     it("offers an administrator every action", () => {
         const state = make_state(11);
-        expect(topic_popover_data(state, 9, "dinner")).toEqual({
+        expect(topic_popover_data(state, 9, "dinner", undefined)).toEqual({
             visibility_policy: undefined,
             visibility_options: ["muted", undefined, "followed"],
+            is_topic_empty: false,
             groups: [
                 ["mark_as_unread", "copy_link"],
                 ["move", "resolve", "delete"],
@@ -43,14 +50,14 @@ describe("topic_popover_data", () => {
         const state = make_state(11);
         state.unread_topic_counts = {9: {lunch: 2}};
         state.user_topics = {9: {"✔ lunch": "followed"}};
-        expect(topic_popover_data(state, 9, "✔ Lunch")).toMatchObject({
+        expect(topic_popover_data(state, 9, "✔ Lunch", undefined)).toMatchObject({
             visibility_policy: "followed",
             groups: [
                 ["mark_as_unread", "copy_link"],
                 ["move", "unresolve", "delete"],
             ],
         });
-        expect(topic_popover_data(state, 9, "lunch")?.groups[0]).toEqual([
+        expect(topic_popover_data(state, 9, "lunch", undefined)?.groups[0]).toEqual([
             "mark_as_read",
             "copy_link",
         ]);
@@ -59,7 +66,7 @@ describe("topic_popover_data", () => {
     it("offers unmuting in a muted channel, or for an unmuted topic", () => {
         const state = make_state(8);
         state.channels[9]!.is_muted = true;
-        expect(topic_popover_data(state, 9, "lunch")?.visibility_options).toEqual([
+        expect(topic_popover_data(state, 9, "lunch", undefined)?.visibility_options).toEqual([
             "muted",
             undefined,
             "unmuted",
@@ -67,25 +74,87 @@ describe("topic_popover_data", () => {
         ]);
         state.channels[9]!.is_muted = false;
         state.user_topics = {9: {lunch: "unmuted"}};
-        expect(topic_popover_data(state, 9, "lunch")?.visibility_options).toContain("unmuted");
+        expect(topic_popover_data(state, 9, "lunch", undefined)?.visibility_options).toContain(
+            "unmuted",
+        );
     });
 
     it("offers renaming where the user may not move the topic out", () => {
         const state = make_state(8);
         state.realm.realm_can_move_messages_between_channels_group = 11;
-        expect(topic_popover_data(state, 9, "lunch")?.groups[1]).toEqual(["rename", "resolve"]);
+        expect(topic_popover_data(state, 9, "lunch", undefined)?.groups[1]).toEqual([
+            "rename",
+            "resolve",
+        ]);
         state.realm.realm_can_move_messages_between_topics_group = 11;
         state.realm.realm_can_resolve_topics_group = 9;
-        expect(topic_popover_data(state, 9, "lunch")?.groups).toEqual([
+        expect(topic_popover_data(state, 9, "lunch", undefined)?.groups).toEqual([
             ["mark_as_unread", "copy_link"],
         ]);
     });
 
     it("never resolves general chat", () => {
-        expect(topic_popover_data(make_state(11), 9, "")?.groups[1]).toEqual(["move", "delete"]);
+        expect(topic_popover_data(make_state(11), 9, "", undefined)?.groups[1]).toEqual([
+            "move",
+            "delete",
+        ]);
     });
 
     it("has no menu for a channel the user is not subscribed to", () => {
-        expect(topic_popover_data(make_state(11), 99, "lunch")).toBeUndefined();
+        expect(topic_popover_data(make_state(11), 99, "lunch", undefined)).toBeUndefined();
+    });
+
+    it("offers unstarring the topic's starred messages that the client has", () => {
+        const state = make_state(11);
+        state.messages = {
+            30: make_channel_message({id: 30, stream_id: 9, topic: "Lunch"}),
+            31: make_channel_message({id: 31, stream_id: 9, topic: "dinner"}),
+        };
+        // A starred message the client has not fetched counts for no
+        // topic.
+        state.starred_message_ids = {31: true, 40: true};
+        expect(topic_popover_data(state, 9, "lunch", undefined)?.groups[0]).toEqual([
+            "mark_as_unread",
+            "copy_link",
+        ]);
+        state.starred_message_ids = {30: true, 40: true};
+        expect(topic_popover_data(state, 9, "lunch", undefined)?.groups[0]).toEqual([
+            "unstar_all",
+            "mark_as_unread",
+            "copy_link",
+        ]);
+        expect(topic_popover_data(state, 10, "lunch", undefined)?.groups[0]).not.toContain(
+            "unstar_all",
+        );
+    });
+
+    it("says that a topic is empty only from its own view, once it found the oldest", () => {
+        const state = make_state(11);
+        const narrow: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
+        state.narrows = {
+            "topic:9:lunch": {
+                message_ids: [],
+                found_oldest: true,
+                found_newest: true,
+                loading: false,
+                failed: false,
+            },
+        };
+        expect(topic_popover_data(state, 9, "lunch", narrow)).toEqual({
+            visibility_policy: undefined,
+            visibility_options: ["muted", undefined, "followed"],
+            is_topic_empty: true,
+            groups: [],
+        });
+        expect(topic_popover_data(state, 9, "lunch", undefined)?.is_topic_empty).toBe(false);
+        expect(
+            topic_popover_data(state, 9, "lunch", {kind: "channel", channel_id: 9})?.is_topic_empty,
+        ).toBe(false);
+        expect(topic_popover_data(state, 9, "Lunch", narrow)?.is_topic_empty).toBe(false);
+        state.narrows["topic:9:lunch"]!.found_oldest = false;
+        expect(topic_popover_data(state, 9, "lunch", narrow)?.is_topic_empty).toBe(false);
+        state.narrows["topic:9:lunch"]!.found_oldest = true;
+        state.narrows["topic:9:lunch"]!.message_ids = [30];
+        expect(topic_popover_data(state, 9, "lunch", narrow)?.is_topic_empty).toBe(false);
     });
 });
