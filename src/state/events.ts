@@ -595,6 +595,9 @@ function apply_user_settings(draft: AppState, event: EventOf<"user_settings">): 
         case "send_stream_typing_notifications":
             draft.user_settings.send_stream_typing_notifications = value.data;
             break;
+        case "translate_emoticons":
+            draft.user_settings.translate_emoticons = value.data;
+            break;
     }
 }
 

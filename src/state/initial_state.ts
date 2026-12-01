@@ -159,6 +159,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
             send_stream_typing_notifications:
                 response.user_settings.send_stream_typing_notifications,
             emojiset: response.user_settings.emojiset,
+            translate_emoticons: response.user_settings.translate_emoticons,
         },
         user_topics,
         presences: {},

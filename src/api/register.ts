@@ -245,6 +245,7 @@ export const register_response_schema = z.object({
         send_private_typing_notifications: z.boolean(),
         send_stream_typing_notifications: z.boolean(),
         emojiset: z.string(),
+        translate_emoticons: z.boolean(),
     }),
     // From "message" with "update_message_flags".
     unread_msgs: unread_msgs_schema,

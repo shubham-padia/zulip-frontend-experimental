@@ -159,6 +159,7 @@ describe("build_initial_state", () => {
             send_private_typing_notifications: true,
             send_stream_typing_notifications: false,
             emojiset: "google",
+            translate_emoticons: false,
         });
     });
 
