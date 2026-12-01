@@ -180,6 +180,21 @@ export function create_actions(context: ActionContext): DataActions {
         return ids;
     }
 
+    // Keeps the server's search highlights of fetched messages.
+    function store_search_matches(
+        narrow_messages: NarrowMessages,
+        response: GetMessagesResponse,
+    ): void {
+        for (const fetched of response.messages) {
+            if (fetched.match_content !== undefined && fetched.match_subject !== undefined) {
+                (narrow_messages.search_matches ??= {})[fetched.id] = {
+                    match_content: fetched.match_content,
+                    match_subject: fetched.match_subject,
+                };
+            }
+        }
+    }
+
     function loading_narrow(): NarrowMessages {
         return {
             message_ids: [],
@@ -219,6 +234,7 @@ export function create_actions(context: ActionContext): DataActions {
         narrow_messages.found_newest = response.found_newest;
         narrow_messages.loading = false;
         narrow_messages.failed = false;
+        store_search_matches(narrow_messages, response);
     }
 
     async function get_newest(narrow: Narrow): Promise<GetMessagesResponse> {
@@ -339,6 +355,7 @@ export function create_actions(context: ActionContext): DataActions {
                 for (const id of ids) {
                     insert_sorted(narrow_messages.message_ids, id);
                 }
+                store_search_matches(narrow_messages, response);
                 narrow_messages.found_oldest = response.found_oldest;
                 narrow_messages.loading = false;
             });

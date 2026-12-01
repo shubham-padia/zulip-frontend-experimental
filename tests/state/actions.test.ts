@@ -4,6 +4,7 @@ import type {Narrow} from "../../src/narrow_url.ts";
 import type {DataActions} from "../../src/state/actions.ts";
 import {create_actions} from "../../src/state/actions.ts";
 import {apply_events} from "../../src/state/events.ts";
+import {narrow_key} from "../../src/state/narrow_key.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state, make_channel_message} from "../fixtures/app_state.ts";
 import {
@@ -1007,5 +1008,53 @@ describe("compose requests", () => {
         expect(requests_of(fetch_mock)).toEqual([
             {method: "POST", path: "/messages/render", params: {content: "hi"}},
         ]);
+    });
+});
+
+describe("search narrows", () => {
+    const narrow: Narrow = {
+        kind: "filter",
+        terms: [{operator: "search", operand: "lunch", negated: false}],
+    };
+    const key = narrow_key(narrow);
+
+    function search_reply(ids: number[], older = false): [number, unknown] {
+        return success({
+            messages: ids.map((id) => ({
+                ...server_stream_message({id}),
+                flags: ["read"],
+                match_content: `<p><span class="highlight">lunch</span> ${id}</p>`,
+                match_subject: "lunch",
+            })),
+            found_oldest: older,
+            found_newest: true,
+            found_anchor: false,
+            history_limited: false,
+        });
+    }
+
+    it("keeps the server's highlights of fetched messages", async () => {
+        const fetch_mock = stub_fetch_sequence([search_reply([30, 31]), search_reply([20], true)]);
+        const {state, actions} = setup();
+        await actions.load_narrow(narrow);
+        await actions.load_older(narrow);
+        expect(requests_of(fetch_mock)[0]?.params["narrow"]).toBe(
+            '[{"operator":"search","operand":"lunch"}]',
+        );
+        expect(state.narrows[key]?.message_ids).toEqual([20, 30, 31]);
+        expect(state.narrows[key]?.search_matches).toEqual({
+            20: {
+                match_content: '<p><span class="highlight">lunch</span> 20</p>',
+                match_subject: "lunch",
+            },
+            30: {
+                match_content: '<p><span class="highlight">lunch</span> 30</p>',
+                match_subject: "lunch",
+            },
+            31: {
+                match_content: '<p><span class="highlight">lunch</span> 31</p>',
+                match_subject: "lunch",
+            },
+        });
     });
 });

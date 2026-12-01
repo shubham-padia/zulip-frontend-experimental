@@ -133,6 +133,14 @@ export type NarrowMessages = {
     // Whether fetching the newest messages failed. Every feed of the
     // narrow shows the failure; load_narrow tries again.
     failed: boolean;
+    // For a search, each message's content and topic as HTML with
+    // the server's highlights of the matches, by message id.
+    search_matches?: Record<number, SearchMatch>;
+};
+
+export type SearchMatch = {
+    match_content: string;
+    match_subject: string;
 };
 
 export type Realm = {

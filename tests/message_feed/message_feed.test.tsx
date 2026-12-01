@@ -66,6 +66,42 @@ it("shows recipient blocks of messages", async () => {
     app.dispose();
 });
 
+it("shows the server's search highlights", async () => {
+    const search: Narrow = {
+        kind: "filter",
+        terms: [{operator: "search", operand: "lunch", negated: false}],
+    };
+    const app = render_with_app(() => <MessageFeed narrow={search} />, {
+        state: make_feed_state(
+            search,
+            [
+                make_channel_message({id: 1, content: "<p>lunch time</p>"}),
+                make_channel_message({id: 2, content: "<p>other</p>"}),
+            ],
+            {
+                fields: {
+                    search_matches: {
+                        1: {
+                            match_content: '<p><span class="highlight">lunch</span> time</p>',
+                            match_subject: '<span class="highlight">lunch</span>',
+                        },
+                    },
+                },
+            },
+        ),
+    });
+    await settle();
+    const block = app.container.querySelector(".recipient-block")!;
+    expect(block.querySelector(":scope .recipient-header-topic .highlight")!.textContent).toBe(
+        "lunch",
+    );
+    const rows = block.querySelectorAll(".message-row");
+    expect(rows[0]!.querySelector(":scope .message-body .highlight")!.textContent).toBe("lunch");
+    expect(rows[1]!.querySelector(".message-body")!.textContent).toBe("other");
+    expect(rows[1]!.querySelector(".highlight")).toBeNull();
+    app.dispose();
+});
+
 it("shows Zulip's message for an empty narrow", async () => {
     const app = render_with_app(() => <MessageFeed narrow={{kind: "dm", user_ids: [11]}} />, {
         state: make_feed_state({kind: "dm", user_ids: [11]}, []),

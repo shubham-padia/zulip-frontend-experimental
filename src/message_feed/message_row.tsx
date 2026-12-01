@@ -78,6 +78,9 @@ export function MessageRow(props: {
     // Whether this message starts a sender run, and so shows the
     // sender's avatar, name and the time.
     include_sender: boolean;
+    // For a search, the content with the server's highlights of the
+    // matches.
+    match_content?: string | undefined;
     ref?: (element: HTMLDivElement) => void;
 }): JSX.Element {
     const {state} = use_app();
@@ -162,7 +165,12 @@ export function MessageRow(props: {
             </time>
             <div class="message-body">
                 <Show when={status_message() === undefined}>
-                    <RenderedContent message={props.message} />
+                    <RenderedContent
+                        message={props.message}
+                        {...(props.match_content !== undefined && {
+                            content: props.match_content,
+                        })}
+                    />
                 </Show>
                 <MessageReactions message={props.message} />
                 <Show when={props.message.failed_request === true}>
