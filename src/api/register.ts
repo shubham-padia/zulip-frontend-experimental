@@ -371,6 +371,10 @@ export const register_response_schema = z.object({
     // From feature level 367; before, whoever could move messages
     // between topics could resolve topics.
     realm_can_resolve_topics_group: z.optional(group_setting_value_schema),
+    // From feature level 358; before, the deprecated
+    // realm_allow_edit_history.
+    realm_message_edit_history_visibility_policy: z.optional(z.enum(["all", "moves", "none"])),
+    realm_allow_edit_history: z.optional(z.boolean()),
     event_queue_longpoll_timeout_seconds: z.number(),
     // From "custom_profile_fields".
     custom_profile_fields: z.array(custom_profile_field_schema),
