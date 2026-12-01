@@ -5,7 +5,7 @@ import {LeftSidebar} from "../../src/left_sidebar/left_sidebar.tsx";
 import {PopoverLayer} from "../../src/popovers/popover_layer.tsx";
 import {close_popover, toggle_popover} from "../../src/popovers/popover_state.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {make_app_state} from "../fixtures/app_state.ts";
+import {make_app_state, make_channel_message} from "../fixtures/app_state.ts";
 import {is_popover_open, stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -191,6 +191,38 @@ describe("ChannelPopover", () => {
 });
 
 describe("TopicPopover", () => {
+    it("views the links to and from the topic, live", () => {
+        const state = make_app_state();
+        const app = render_layer(state);
+        expect(labels(open_topic(app))).not.toContain("View links");
+        close_popover();
+        flush();
+        app.update((draft) => {
+            draft.messages[1] = make_channel_message({
+                id: 1,
+                content: '<p><a href="#narrow/channel/10-Verona/topic/plans/near/7">x</a></p>',
+            });
+            draft.messages[2] = make_channel_message({
+                id: 2,
+                stream_id: 10,
+                topic: "",
+                content: '<p><a href="#narrow/channel/9-Denmark/topic/lunch">y</a></p>',
+            });
+        });
+        click(item(open_topic(app), "View links"));
+        const element = popover(app)!;
+        expect(element.classList.contains("topic-links-popover")).toBe(true);
+        expect(
+            [...element.querySelectorAll(".topic-links-title")].map((title) => title.textContent),
+        ).toEqual(["Links to", "Linked from"]);
+        const links = [...element.querySelectorAll<HTMLAnchorElement>(".topic-links-item")];
+        expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+            ["Verona › plans", "#narrow/channel/10-Verona/topic/plans/near/7"],
+            ["Verona › general chat", "#narrow/channel/10-Verona/topic//near/2"],
+        ]);
+        expect(document.activeElement).toBe(links[0]);
+    });
+
     it("picks the topic's visibility policy", () => {
         const app = render_layer();
         const element = open_topic(app);

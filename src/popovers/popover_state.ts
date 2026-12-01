@@ -12,6 +12,7 @@ export type PopoverRequest = {anchor: PopoverAnchor; placement: PopoverPlacement
     | {kind: "user_group"; group_id: number}
     | {kind: "channel"; channel_id: number}
     | {kind: "topic"; channel_id: number; topic: string}
+    | {kind: "topic_links"; channel_id: number; topic: string}
     | {kind: "buddy_list_menu"}
     | {kind: "view"; view: SidebarMenuView}
 );

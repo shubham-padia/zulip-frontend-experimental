@@ -1,0 +1,32 @@
+/* The links to and from a topic: sections titled as the popover
+   menus' headers, with a row for each link. */
+
+.topic-links-title {
+    gap: 6px;
+}
+
+.topic-links-title-icon {
+    width: 14px;
+    height: 14px;
+}
+
+.topic-links-separator {
+    color: var(--color-text-muted);
+}
+
+.topic-links-empty-topic {
+    font-style: italic;
+}
+
+.topic-links-message-icon {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    margin-inline-start: auto;
+    color: var(--color-text-muted);
+}
+
+/* Wide enough for most channel and topic names, as the web app's. */
+.popover-menu.topic-links-popover {
+    max-width: min(480px, calc(100vw - 16px));
+}

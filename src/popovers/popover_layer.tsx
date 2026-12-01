@@ -11,6 +11,7 @@ import {BuddyListPopover} from "./buddy_list_popover.tsx";
 import {ChannelPopover} from "./channel_popover.tsx";
 import type {PopoverRequest} from "./popover_state.ts";
 import {close_popover, open_popover} from "./popover_state.ts";
+import {TopicLinksPopover} from "./topic_links_popover.tsx";
 import {TopicMoveDialog} from "./topic_move_dialog.tsx";
 import {TopicPopover} from "./topic_popover.tsx";
 import {UserCard} from "./user_card.tsx";
@@ -42,6 +43,17 @@ function render_popover(request: PopoverRequest): JSX.Element {
         return (
             <ViewPopover
                 view={request.view}
+                anchor={request.anchor}
+                placement={request.placement}
+                on_close={close_popover}
+            />
+        );
+    }
+    if (request.kind === "topic_links") {
+        return (
+            <TopicLinksPopover
+                channel_id={request.channel_id}
+                topic={request.topic}
                 anchor={request.anchor}
                 placement={request.placement}
                 on_close={close_popover}

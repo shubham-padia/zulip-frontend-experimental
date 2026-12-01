@@ -14,6 +14,7 @@ import {
     EditIcon,
     FollowIcon,
     InheritIcon,
+    Link2Icon,
     LinkIcon,
     MarkAsReadIcon,
     MarkAsUnreadIcon,
@@ -32,6 +33,7 @@ import {ignore_failure, narrow_link} from "./channel_popover.tsx";
 import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
 import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "./popover.tsx";
 import type {PopoverPlacement} from "./popover_position.ts";
+import {toggle_popover} from "./popover_state.ts";
 import {start_topic_move, toggle_topic_resolved} from "./topic_actions.ts";
 import type {TopicPopoverItem} from "./topic_popover_data.ts";
 import {topic_popover_data} from "./topic_popover_data.ts";
@@ -71,6 +73,8 @@ function item_label(item: TopicPopoverItem): string {
             return $t({defaultMessage: "Mark all messages as read"});
         case "mark_as_unread":
             return $t({defaultMessage: "Mark all messages as unread"});
+        case "view_links":
+            return $t({defaultMessage: "View links"});
         case "copy_link":
             return $t({defaultMessage: "Copy link to topic"});
         case "move":
@@ -91,6 +95,8 @@ function item_icon(item: TopicPopoverItem): IconComponent {
             return MarkAsReadIcon;
         case "mark_as_unread":
             return MarkAsUnreadIcon;
+        case "view_links":
+            return Link2Icon;
         case "copy_link":
             return LinkIcon;
         case "move":
@@ -144,6 +150,17 @@ export function TopicPopover(props: {
                 return;
             case "mark_as_unread":
                 void ignore_failure(actions.mark_narrow_as_unread(topic_narrow()));
+                return;
+            case "view_links":
+                // The links popover takes the menu's place, at its
+                // anchor.
+                toggle_popover({
+                    kind: "topic_links",
+                    channel_id: props.channel_id,
+                    topic: props.topic,
+                    anchor: props.anchor,
+                    placement: props.placement,
+                });
                 return;
             case "copy_link":
                 void navigator.clipboard.writeText(
@@ -239,7 +256,10 @@ export function TopicPopover(props: {
                                                         }
                                                         label={item_label(item)}
                                                         danger={item === "delete"}
-                                                        keep_open={item === "delete"}
+                                                        keep_open={
+                                                            item === "delete" ||
+                                                            item === "view_links"
+                                                        }
                                                         on_click={() => {
                                                             run(item);
                                                         }}

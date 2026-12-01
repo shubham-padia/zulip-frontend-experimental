@@ -1,0 +1,175 @@
+// The links between topics found in the loaded messages, as
+// zulip/zulip's message_store.topic_links_from_narrow and
+// topic_links_to_narrow (Apache-2.0), for the topic menu's "View
+// links". The web app keeps maps of the links that it updates as
+// messages arrive, change and move; here they are worked out from the
+// loaded messages when the menu opens, so they follow those changes
+// without bookkeeping.
+
+import type {NarrowUrlContext} from "../narrow_url.ts";
+import {parse_narrow_location} from "../narrow_url.ts";
+import {make_narrow_url_context} from "../state/narrow_url_context.ts";
+import type {AppState, ChannelMessage} from "../state/types.ts";
+
+// A link to a message, or to a topic: either unanchored, or anchored
+// on a message, which the link follows if it moves.
+export type TopicLink = {
+    channel_id: number;
+    topic: string;
+    message_id: number | undefined;
+    kind: "message" | "topic";
+};
+
+type LinksState = AppState;
+
+// The links each message's content has, by message id, until its
+// content changes.
+const parsed_links = new Map<number, {content: string; links: TopicLink[]}>();
+
+function parse_links(content: string, realm_url: string, context: NarrowUrlContext): TopicLink[] {
+    const template = document.createElement("template");
+    template.innerHTML = content;
+    const realm_origin = new URL(realm_url).origin;
+    const links: TopicLink[] = [];
+    for (const anchor of template.content.querySelectorAll("a[href]")) {
+        let url: URL;
+        try {
+            url = new URL(anchor.getAttribute("href") ?? "", realm_url);
+        } catch {
+            continue;
+        }
+        if (url.origin !== realm_origin || !url.hash.startsWith("#narrow/")) {
+            continue;
+        }
+        const location = parse_narrow_location(url.hash, context);
+        // A link to just a channel says too little to be worth
+        // listing, as in the web app.
+        if (location?.narrow.kind !== "topic") {
+            continue;
+        }
+        const operator = url.hash.split("/").at(-2);
+        links.push({
+            channel_id: location.narrow.channel_id,
+            topic: location.narrow.topic,
+            message_id: location.anchor_message_id,
+            kind: operator === "near" ? "message" : "topic",
+        });
+    }
+    return links;
+}
+
+function links_of(
+    state: LinksState,
+    message: ChannelMessage,
+    context: NarrowUrlContext,
+): TopicLink[] {
+    // Parsing HTML is slow, and most messages have no narrow links.
+    if (!message.content.includes("#narrow/")) {
+        return [];
+    }
+    const cached = parsed_links.get(message.id);
+    if (cached?.content === message.content) {
+        return cached.links;
+    }
+    const links = parse_links(message.content, state.realm.realm_url, context);
+    parsed_links.set(message.id, {content: message.content, links});
+    return links;
+}
+
+// The link's target where it is now: a linked message, or the message
+// a topic link is anchored on, may have moved since. Links to a muted
+// user's message, and to channels the user cannot see, are left out.
+function resolve(state: LinksState, link: TopicLink): TopicLink | undefined {
+    let target = link;
+    if (link.message_id !== undefined) {
+        const message = state.messages[link.message_id];
+        if (message !== undefined) {
+            if (
+                message.type !== "stream" ||
+                (link.kind === "message" && state.muted_user_ids[message.sender_id] === true)
+            ) {
+                return undefined;
+            }
+            target = {...link, channel_id: message.stream_id, topic: message.topic};
+        }
+    }
+    return state.channels[target.channel_id] === undefined ? undefined : target;
+}
+
+function same_topic(
+    a: {channel_id: number; topic: string},
+    channel_id: number,
+    topic: string,
+): boolean {
+    return a.channel_id === channel_id && a.topic.toLowerCase() === topic.toLowerCase();
+}
+
+// The loaded channel messages that links count from, oldest first.
+function linking_messages(state: LinksState): ChannelMessage[] {
+    return Object.values(state.messages)
+        .filter(
+            (message): message is ChannelMessage =>
+                message.type === "stream" &&
+                !message.is_local_echo &&
+                state.muted_user_ids[message.sender_id] !== true,
+        )
+        .toSorted((a, b) => a.id - b.id);
+}
+
+// The topics and messages that the topic's messages link to, each
+// once, and not the topic itself.
+export function topic_links_from(
+    state: LinksState,
+    channel_id: number,
+    topic: string,
+): TopicLink[] {
+    const context = make_narrow_url_context(state);
+    const found: TopicLink[] = [];
+    const seen = new Set<string>();
+    for (const message of linking_messages(state)) {
+        if (!same_topic({channel_id: message.stream_id, topic: message.topic}, channel_id, topic)) {
+            continue;
+        }
+        for (const link of links_of(state, message, context)) {
+            const target = resolve(state, link);
+            if (target === undefined || same_topic(target, channel_id, topic)) {
+                continue;
+            }
+            // Two topic links to the same topic are the same, even
+            // anchored on different messages.
+            const key = JSON.stringify([
+                target.channel_id,
+                target.topic.toLowerCase(),
+                target.kind === "message" ? target.message_id : undefined,
+            ]);
+            if (!seen.has(key)) {
+                seen.add(key);
+                found.push(target);
+            }
+        }
+    }
+    return found;
+}
+
+// The first message of each other topic that links to the topic.
+export function topic_links_to(state: LinksState, channel_id: number, topic: string): TopicLink[] {
+    const context = make_narrow_url_context(state);
+    const found: TopicLink[] = [];
+    const seen = new Set<string>();
+    for (const message of linking_messages(state)) {
+        const source = {channel_id: message.stream_id, topic: message.topic};
+        const key = JSON.stringify([source.channel_id, source.topic.toLowerCase()]);
+        if (same_topic(source, channel_id, topic) || seen.has(key)) {
+            continue;
+        }
+        const links_here = links_of(state, message, context).some((link) => {
+            const target = resolve(state, link);
+            return target !== undefined && same_topic(target, channel_id, topic);
+        });
+        if (links_here) {
+            seen.add(key);
+            found.push({...source, message_id: message.id, kind: "message"});
+        }
+    }
+    return found;
+}
