@@ -1,7 +1,10 @@
 // A pill for each chosen item, and an input that suggests more, as
 // the web app's input_pill.ts with a pill_typeahead.ts typeahead.
 // Enter or Tab picks the highlighted suggestion, and Backspace in the
-// empty input removes the last pill.
+// empty input removes the last pill. Suggestions show while the input
+// has the focus; for an empty input, only where get_suggestions gives
+// some, as the web app's channel pills do, and then Tab moves on
+// rather than picks.
 
 import "./pill_input.css";
 
@@ -42,9 +45,10 @@ export function PillInput<T>(props: {
 }): JSX.Element {
     const list_id = createUniqueId();
     const [query, set_query] = createSignal("");
+    const [open, set_open] = createSignal(false);
     let input: HTMLInputElement | undefined;
 
-    const suggestions = createMemo(() => props.get_suggestions(query()));
+    const suggestions = createMemo(() => (open() ? props.get_suggestions(query()) : []));
     const navigation = create_typeahead_navigation(suggestions);
     const shown = (): boolean => suggestions().length > 0;
 
@@ -56,6 +60,10 @@ export function PillInput<T>(props: {
     }
 
     function on_keydown(event: KeyboardEvent): void {
+        if (event.key === "Tab" && query().trim() === "") {
+            set_open(false);
+            return;
+        }
         if (shown()) {
             const action = navigation.handle_key(event);
             if (action !== undefined) {
@@ -66,6 +74,7 @@ export function PillInput<T>(props: {
                     // Esc closes the suggestions, not the dialog.
                     event.stopPropagation();
                     set_query("");
+                    set_open(false);
                     input!.value = "";
                 }
                 return;
@@ -152,10 +161,14 @@ export function PillInput<T>(props: {
                     }
                     onInput={(event) => {
                         set_query(event.currentTarget.value);
+                        set_open(true);
+                    }}
+                    onFocus={() => {
+                        set_open(true);
                     }}
                     onKeyDown={on_keydown}
                     onBlur={() => {
-                        set_query("");
+                        set_open(false);
                     }}
                 />
             </Show>
