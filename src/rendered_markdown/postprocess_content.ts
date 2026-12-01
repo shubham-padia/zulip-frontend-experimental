@@ -10,6 +10,7 @@
 import {image_emojiset, unicode_emoji_url} from "../emoji/emoji_images.ts";
 import {$t, intl} from "../i18n.ts";
 import {decode_hash_component} from "../narrow_url.ts";
+import {escape_html} from "../util.ts";
 
 import {highlight_alert_words} from "./alert_words.ts";
 import {add_copy_buttons} from "./code_blocks.ts";
@@ -354,7 +355,13 @@ function process_channel_links(content: DocumentFragment, context: PostprocessCo
             empty_topic.textContent = context.empty_topic_display_name;
             topic_name = empty_topic;
         } else {
-            topic_name = document.createTextNode(topic);
+            // As in Zulip, the topic shows the message's alert words.
+            const topic_html = document.createElement("template");
+            topic_html.innerHTML = highlight_alert_words(
+                escape_html(topic),
+                context.alert_words ?? [],
+            );
+            topic_name = topic_html.content;
         }
         link.replaceChildren(`#${name} > `, topic_name);
         if (link.classList.contains("message-link")) {

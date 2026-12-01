@@ -310,6 +310,20 @@ describe("postprocess_content", () => {
         expect(links[3]!.style.getPropertyValue("--color-channel-link")).toBe("#76ce90");
     });
 
+    it("highlights alert words in text and in a topic link's topic", () => {
+        const {root} = process(
+            '<p>Lunch: <a class="stream-topic" data-stream-id="9" href="/#narrow/channel/9-old/topic/lunch.20.3Ctoday.3E">#old &gt; lunch &lt;today&gt;</a> <a class="stream" data-stream-id="9" href="/#narrow/channel/9-old">#old</a></p>',
+            {alert_words: ["lunch", "denmark"]},
+        );
+        expect([...root.querySelectorAll(".alert-word")].map((word) => word.textContent)).toEqual([
+            "Lunch",
+            "lunch",
+        ]);
+        const topic_link = root.querySelector("a.stream-topic")!;
+        expect(topic_link.textContent).toBe("#Denmark > lunch <today>");
+        expect(topic_link.querySelector(".alert-word")!.textContent).toBe("lunch");
+    });
+
     it("shows timestamps in local time", () => {
         const {root} = process(
             '<p><time datetime="2017-06-05T22:30:00Z">2017-06-05T22:30</time><time datetime="soon">soon</time><time>bare</time></p>',
