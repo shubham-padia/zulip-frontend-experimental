@@ -273,6 +273,35 @@ it("highlights the current view", () => {
     expect(current()).toEqual([]);
 });
 
+it("shows the reminders' count, while there are reminders", () => {
+    const {container, set_state} = render_sidebar(undefined, make_state(), "#reminders");
+    const names = (): string[] => view_rows(container).map((row) => row_text(row).name);
+    expect(names()).not.toContain("Reminders");
+    const reminder = {
+        content: "",
+        rendered_content: "",
+        scheduled_delivery_timestamp: 1_764_600_000,
+        failed: false,
+        reminder_target_message_id: 42,
+    };
+    set_state((draft) => {
+        draft.reminders = {
+            17: {...reminder, reminder_id: 17},
+            18: {...reminder, reminder_id: 18},
+        };
+    });
+    expect(names().at(-1)).toBe("Reminders");
+    const row = view_row(container, "Reminders");
+    expect(row.getAttribute("href")).toBe("#reminders");
+    expect(row.getAttribute("aria-current")).toBe("page");
+    expect(row_text(row).count).toBe("2");
+    expect(row.parentElement?.querySelector(".sidebar-popover-trigger")).toBeNull();
+    set_state((draft) => {
+        draft.reminders = {};
+    });
+    expect(names()).not.toContain("Reminders");
+});
+
 it("lists direct message conversations with presence and unread counts", () => {
     const {container} = render_sidebar({kind: "dm", user_ids: [8]});
     const rows = [...container.querySelectorAll<HTMLAnchorElement>(".dm-row")];
