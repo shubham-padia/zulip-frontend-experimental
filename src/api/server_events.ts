@@ -111,6 +111,13 @@ const subscription_event_schema = z.discriminatedUnion("op", [
     z.object({
         id: z.number(),
         type: z.literal("subscription"),
+        op: z.enum(["peer_add", "peer_remove"]),
+        stream_ids: z.array(z.number()),
+        user_ids: z.array(z.number()),
+    }),
+    z.object({
+        id: z.number(),
+        type: z.literal("subscription"),
         op: z.literal("update"),
         stream_id: z.number(),
         property: z.string(),

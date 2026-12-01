@@ -124,6 +124,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
         current_user_id: response.user_id,
         users,
         channels,
+        channel_subscribers: {},
         topics,
         messages: {},
         narrows: {},

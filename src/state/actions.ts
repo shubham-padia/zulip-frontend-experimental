@@ -2,6 +2,7 @@
 // app's message_fetch.ts, echo.ts, message_flags.ts and
 // reactions.ts (Apache-2.0).
 
+import {get_channel_subscribers} from "../api/channels.ts";
 import type {Account} from "../api/client.ts";
 import {ApiError} from "../api/client.ts";
 import type {GetMessagesResponse} from "../api/messages.ts";
@@ -15,6 +16,7 @@ import {
 import {get_upload} from "../api/uploads.ts";
 import type {Narrow} from "../narrow_url.ts";
 
+import {set_channel_subscribers} from "./channel_subscribers.ts";
 import {apply_events} from "./events.ts";
 import {
     add_to_narrows,
@@ -485,6 +487,34 @@ export function create_actions(context: ActionContext): DataActions {
                 }
             })();
             await read_sending;
+        },
+
+        async load_channel_subscribers(channel_id) {
+            const existing = state.channel_subscribers[channel_id];
+            if (existing !== undefined && existing.status !== "failed") {
+                return;
+            }
+            update((draft) => {
+                draft.channel_subscribers[channel_id] = {status: "loading", subscribed: {}};
+            });
+            try {
+                const user_ids = await get_channel_subscribers(account, channel_id, signal);
+                update((draft) => {
+                    // Gone if a new register replaced the state.
+                    const subscribers = draft.channel_subscribers[channel_id];
+                    if (subscribers !== undefined) {
+                        set_channel_subscribers(subscribers, user_ids);
+                    }
+                });
+            } catch (error) {
+                update((draft) => {
+                    const subscribers = draft.channel_subscribers[channel_id];
+                    if (subscribers !== undefined) {
+                        subscribers.status = "failed";
+                    }
+                });
+                throw error;
+            }
         },
 
         async toggle_reaction(message_id, reaction) {

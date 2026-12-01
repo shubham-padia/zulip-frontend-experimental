@@ -7,6 +7,7 @@ import * as z from "zod/mini";
 import {channel_topics_policy_schema} from "../api/register.ts";
 import type {MessageDetails, ServerEvent, UpdateMessageEvent} from "../api/server_events.ts";
 
+import {apply_peer_change} from "./channel_subscribers.ts";
 import {convert_subscription, convert_user} from "./initial_state.ts";
 import {
     add_to_narrows,
@@ -289,12 +290,28 @@ function apply_subscription(
                 draft.channels[subscription.stream_id] = convert_subscription(subscription);
                 draft.topics[subscription.stream_id] ??= [];
             }
+            apply_peer_change(
+                draft,
+                event.subscriptions.map(({stream_id}) => stream_id),
+                [draft.current_user_id],
+                true,
+            );
             return;
         case "remove":
             for (const {stream_id} of event.subscriptions) {
                 Reflect.deleteProperty(draft.channels, stream_id);
                 Reflect.deleteProperty(draft.topics, stream_id);
             }
+            apply_peer_change(
+                draft,
+                event.subscriptions.map(({stream_id}) => stream_id),
+                [draft.current_user_id],
+                false,
+            );
+            return;
+        case "peer_add":
+        case "peer_remove":
+            apply_peer_change(draft, event.stream_ids, event.user_ids, event.op === "peer_add");
             return;
     }
     const channel = draft.channels[event.stream_id];
@@ -322,6 +339,7 @@ function apply_stream(draft: AppState, event: EventOf<"stream">): void {
         for (const stream_id of event.stream_ids) {
             Reflect.deleteProperty(draft.channels, stream_id);
             Reflect.deleteProperty(draft.topics, stream_id);
+            Reflect.deleteProperty(draft.channel_subscribers, stream_id);
         }
         return;
     }

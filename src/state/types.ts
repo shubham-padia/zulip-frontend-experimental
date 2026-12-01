@@ -45,6 +45,14 @@ export type Channel = {
     topics_policy: ChannelTopicsPolicy;
 };
 
+// The subscribers of a channel the client fetched them for.
+export type ChannelSubscribers = {
+    status: "loading" | "loaded" | "failed";
+    // true for subscribers. While loading, false for users who
+    // unsubscribed since the request started.
+    subscribed: Record<number, boolean>;
+};
+
 export type ChannelTopicsPolicy =
     "inherit" | "allow_empty_topic" | "disable_empty_topic" | "empty_topic_only";
 
@@ -150,6 +158,9 @@ export type AppState = {
     users: Record<number, User>;
     // Only channels the current user is subscribed to.
     channels: Record<number, Channel>;
+    // The subscribers of channels, by channel id, for the channels
+    // whose subscribers the client fetched.
+    channel_subscribers: Record<number, ChannelSubscribers>;
     // Topics of subscribed channels, newest first.
     topics: Record<number, TopicSummary[]>;
     messages: Record<number, Message>;
@@ -225,6 +236,9 @@ export type AppActions = {
         content: string,
     ) => Promise<void>;
     mark_as_read: (message_ids: number[]) => Promise<void>;
+    // Fetches a channel's subscribers, unless they are loaded or
+    // loading.
+    load_channel_subscribers: (channel_id: number) => Promise<void>;
     // Toggles the current user's reaction.
     toggle_reaction: (message_id: number, reaction: Omit<Reaction, "user_id">) => Promise<void>;
     // An object URL (blob:) with the contents of a file under

@@ -102,6 +102,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             9: make_channel({stream_id: 9, name: "Denmark", color: "#76ce90"}),
             10: make_channel({stream_id: 10, name: "Verona", color: "#c2726a"}),
         },
+        channel_subscribers: {},
         topics: {
             9: [{topic: "lunch", max_message_id: 3}],
             10: [],
@@ -153,6 +154,7 @@ export function make_fake_actions(): AppActions & {calls: unknown[][]} {
         load_older: record("load_older"),
         send_message: record("send_message"),
         mark_as_read: record("mark_as_read"),
+        load_channel_subscribers: record("load_channel_subscribers"),
         toggle_reaction: record("toggle_reaction"),
         async get_upload_url(path: string) {
             calls.push(["get_upload_url", path]);

@@ -568,6 +568,51 @@ describe("send_message", () => {
     });
 });
 
+describe("load_channel_subscribers", () => {
+    it("fetches a channel's subscribers once, keeping changes made meanwhile", async () => {
+        const fetch_mock = stub_fetch_sequence([success({subscribers: [8, 11, 12]})]);
+        const {state, actions} = setup();
+        const loading = actions.load_channel_subscribers(9);
+        expect(state.channel_subscribers[9]).toEqual({status: "loading", subscribed: {}});
+        apply_events(state, [
+            {id: 1, type: "subscription", op: "peer_remove", stream_ids: [9], user_ids: [12]},
+            {id: 2, type: "subscription", op: "peer_add", stream_ids: [9], user_ids: [20]},
+        ]);
+        await actions.load_channel_subscribers(9);
+        await loading;
+        expect(state.channel_subscribers[9]).toEqual({
+            status: "loaded",
+            subscribed: {8: true, 11: true, 20: true},
+        });
+        await actions.load_channel_subscribers(9);
+        expect(requests_of(fetch_mock)).toEqual([
+            {method: "GET", path: "/streams/9/members", params: {}},
+        ]);
+    });
+
+    it("tries again after a failure", async () => {
+        stub_fetch_sequence([error_reply("BAD_REQUEST", 500), success({subscribers: [8]})]);
+        const {state, actions} = setup();
+        await expect(actions.load_channel_subscribers(9)).rejects.toThrow();
+        expect(state.channel_subscribers[9]?.status).toBe("failed");
+        await actions.load_channel_subscribers(9);
+        expect(state.channel_subscribers[9]).toEqual({status: "loaded", subscribed: {8: true}});
+    });
+
+    it("drops a response that comes after the state was replaced", async () => {
+        stub_fetch_sequence([success({subscribers: [8]}), error_reply("BAD_REQUEST", 500)]);
+        const {state, actions} = setup();
+        const loading = actions.load_channel_subscribers(9);
+        state.channel_subscribers = {};
+        await loading;
+        expect(state.channel_subscribers).toEqual({});
+        const failing = actions.load_channel_subscribers(10);
+        state.channel_subscribers = {};
+        await expect(failing).rejects.toThrow();
+        expect(state.channel_subscribers).toEqual({});
+    });
+});
+
 describe("mark_as_read", () => {
     function unread_state(): AppState {
         return make_app_state({

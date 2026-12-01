@@ -135,7 +135,7 @@ describe("parse_events", () => {
     it("skips unknown and malformed events but counts their ids", () => {
         const batch = parse_events([
             {type: "presence", id: 20},
-            {type: "subscription", op: "peer_add", stream_ids: [9], user_ids: [12], id: 22},
+            {type: "typing", op: "start", id: 22},
             {type: "reaction", op: "add", id: 21},
             {type: "heartbeat", id: 19},
         ]);

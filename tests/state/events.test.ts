@@ -621,6 +621,38 @@ describe("subscription and stream events", () => {
         expect(state.topics[9]).toBeUndefined();
     });
 
+    it("keeps fetched subscribers current", () => {
+        const state = make_app_state({
+            channel_subscribers: {
+                9: {status: "loaded", subscribed: {8: true, 11: true}},
+                10: {status: "loading", subscribed: {}},
+            },
+        });
+        apply(
+            state,
+            {type: "subscription", op: "peer_add", stream_ids: [9, 10, 77], user_ids: [12]},
+            {type: "subscription", op: "peer_remove", stream_ids: [9, 10], user_ids: [8]},
+        );
+        // While loading, a removal is kept, to win over the list.
+        expect(state.channel_subscribers).toEqual({
+            9: {status: "loaded", subscribed: {11: true, 12: true}},
+            10: {status: "loading", subscribed: {8: false, 12: true}},
+        });
+        apply(
+            state,
+            {type: "subscription", op: "remove", subscriptions: [{name: "Denmark", stream_id: 9}]},
+            {
+                type: "subscription",
+                op: "add",
+                subscriptions: [server_subscription(10, "Verona", "#c2726a")],
+            },
+        );
+        expect(state.channel_subscribers[9]?.subscribed).toEqual({12: true});
+        expect(state.channel_subscribers[10]?.subscribed).toEqual({8: false, 11: true, 12: true});
+        apply(state, {type: "stream", op: "delete", stream_ids: [10], streams: []});
+        expect(state.channel_subscribers[10]).toBeUndefined();
+    });
+
     it("keeps the topics of a channel subscribed again", () => {
         const state = make_app_state();
         apply(state, {
