@@ -4,4 +4,8 @@
 
 import type {JSX} from "@solidjs/web";
 
-export const settings_section_views: Record<string, (() => JSX.Element) | undefined> = {};
+import {AlertWordsSection} from "./sections/alert_words.tsx";
+
+export const settings_section_views: Record<string, (() => JSX.Element) | undefined> = {
+    "settings/alert-words": AlertWordsSection,
+};
