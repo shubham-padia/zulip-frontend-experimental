@@ -1,0 +1,62 @@
+import {describe, expect, it} from "vitest";
+
+import {excludes_muted_topics, visible_message_ids} from "../../src/message_feed/muted_topics.ts";
+import type {NarrowCanonicalTerm} from "../../src/narrow_terms.ts";
+import type {Narrow} from "../../src/narrow_url.ts";
+import {make_app_state, make_channel_message, make_direct_message} from "../fixtures/app_state.ts";
+
+function filter(...terms: NarrowCanonicalTerm[]): Narrow {
+    return {kind: "filter", terms};
+}
+
+function is(operand: string, negated = false): NarrowCanonicalTerm {
+    return {operator: "is", operand, negated};
+}
+
+describe("excludes_muted_topics", () => {
+    it("follows the web app's Filter.excludes_muted_topics", () => {
+        expect(excludes_muted_topics({kind: "combined_feed"})).toBe(true);
+        expect(excludes_muted_topics({kind: "channel", channel_id: 9})).toBe(true);
+        expect(excludes_muted_topics({kind: "mentions"})).toBe(true);
+        expect(excludes_muted_topics({kind: "my_reactions"})).toBe(true);
+        expect(excludes_muted_topics({kind: "topic", channel_id: 9, topic: "lunch"})).toBe(false);
+        expect(excludes_muted_topics({kind: "dm", user_ids: [8]})).toBe(false);
+        expect(excludes_muted_topics({kind: "starred"})).toBe(false);
+        expect(excludes_muted_topics(filter(is("resolved")))).toBe(true);
+        expect(excludes_muted_topics(filter(is("resolved", true)))).toBe(true);
+        expect(
+            excludes_muted_topics(filter({operator: "search", operand: "pizza", negated: false})),
+        ).toBe(false);
+        expect(excludes_muted_topics(filter(is("muted")))).toBe(false);
+        expect(excludes_muted_topics(filter(is("dm")))).toBe(false);
+        expect(
+            excludes_muted_topics(filter({operator: "in", operand: "home", negated: true})),
+        ).toBe(false);
+        expect(
+            excludes_muted_topics(
+                filter(
+                    {operator: "channel", operand: 9, negated: false},
+                    {operator: "topic", operand: "lunch", negated: false},
+                ),
+            ),
+        ).toBe(false);
+    });
+});
+
+describe("visible_message_ids", () => {
+    it("leaves out the messages of muted topics only", () => {
+        const state = make_app_state({
+            messages: {
+                1: make_channel_message({id: 1, topic: "Lunch"}),
+                2: make_channel_message({id: 2, topic: "dinner"}),
+                3: make_direct_message({id: 3}),
+            },
+            user_topics: {9: {lunch: "muted", dinner: "followed"}},
+        });
+        expect(visible_message_ids({kind: "channel", channel_id: 9}, [1, 2, 3], state)).toEqual([
+            2, 3,
+        ]);
+        const topic: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
+        expect(visible_message_ids(topic, [1], state)).toEqual([1]);
+    });
+});

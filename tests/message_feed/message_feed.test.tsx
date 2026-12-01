@@ -210,6 +210,33 @@ it("shows messages that arrive, and adds rows without replacing those shown", as
     app.dispose();
 });
 
+it("leaves out muted topics in a channel view, live, as Zulip", async () => {
+    const channel: Narrow = {kind: "channel", channel_id: 9};
+    const app = render_with_app(() => <MessageFeed narrow={channel} />, {
+        state: make_feed_state(channel, [
+            make_channel_message({id: 1, topic: "lunch"}),
+            make_channel_message({id: 2, topic: "dinner"}),
+        ]),
+    });
+    await settle();
+    const topics = (): string[] =>
+        [...app.container.querySelectorAll(".recipient-header-topic")].map(
+            (topic) => topic.textContent,
+        );
+    expect(topics()).toEqual(["lunch", "dinner"]);
+    app.update((state) => {
+        state.user_topics[9] = {lunch: "muted"};
+    });
+    await settle();
+    expect(topics()).toEqual(["dinner"]);
+    app.update((state) => {
+        state.user_topics[9] = {};
+    });
+    await settle();
+    expect(topics()).toEqual(["lunch", "dinner"]);
+    app.dispose();
+});
+
 it("loads older messages while the top of a short feed is in view", async () => {
     const app = render_with_app(() => <MessageFeed narrow={combined_feed} />, {
         state: make_feed_state(combined_feed, [make_channel_message({id: 5})], {
