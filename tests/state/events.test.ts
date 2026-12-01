@@ -779,6 +779,30 @@ describe("subscription and stream events", () => {
         expect(state.channels).toEqual(before);
     });
 
+    it("updates who may administer a channel and move and delete its messages", () => {
+        const state = make_app_state();
+        const update = {type: "stream", op: "update", stream_id: 9};
+        const group = {direct_members: [8], direct_subgroups: [12]};
+        apply(
+            state,
+            {...update, property: "can_administer_channel_group", value: 11},
+            {...update, property: "can_move_messages_out_of_channel_group", value: group},
+            {...update, property: "can_move_messages_within_channel_group", value: 14},
+            {...update, property: "can_delete_any_message_group", value: 12},
+            {...update, property: "can_delete_own_message_group", value: 15},
+            {...update, property: "can_send_message_group", value: 15},
+        );
+        expect(state.channels[9]).toMatchObject({
+            can_administer_channel_group: 11,
+            can_move_messages_out_of_channel_group: group,
+            can_move_messages_within_channel_group: 14,
+            can_delete_any_message_group: 12,
+            can_delete_own_message_group: 15,
+        });
+        apply(state, {...update, property: "can_administer_channel_group", value: "x"});
+        expect(state.channels[9]?.can_administer_channel_group).toBe(11);
+    });
+
     it("removes deleted channels", () => {
         const state = make_app_state();
         apply(state, {type: "stream", op: "delete", streams: [{stream_id: 10}], stream_ids: [10]});
@@ -1149,6 +1173,56 @@ describe("realm events for compose", () => {
             realm_direct_message_permission_group: 10,
             realm_direct_message_initiator_group: 12,
         });
+    });
+});
+
+describe("realm events for message editing", () => {
+    it("updates who may edit, move and delete messages, and until when", () => {
+        const state = make_app_state();
+        apply(state, {
+            type: "realm",
+            op: "update_dict",
+            property: "default",
+            data: {
+                allow_message_editing: false,
+                message_content_edit_limit_seconds: null,
+                message_content_delete_limit_seconds: 60,
+                move_messages_within_stream_limit_seconds: null,
+                move_messages_between_streams_limit_seconds: 120,
+                can_delete_any_message_group: 12,
+                can_delete_own_message_group: {direct_members: [8], direct_subgroups: []},
+                can_move_messages_between_channels_group: 11,
+                can_move_messages_between_topics_group: 14,
+            },
+        });
+        const expected = {
+            realm_allow_message_editing: false,
+            realm_message_content_edit_limit_seconds: null,
+            realm_message_content_delete_limit_seconds: 60,
+            realm_move_messages_within_stream_limit_seconds: null,
+            realm_move_messages_between_streams_limit_seconds: 120,
+            realm_can_delete_any_message_group: 12,
+            realm_can_delete_own_message_group: {direct_members: [8], direct_subgroups: []},
+            realm_can_move_messages_between_channels_group: 11,
+            realm_can_move_messages_between_topics_group: 14,
+        };
+        expect(state.realm).toMatchObject(expected);
+        apply(
+            state,
+            {type: "realm", op: "update", property: "allow_message_editing", value: "x"},
+            {
+                type: "realm",
+                op: "update_dict",
+                property: "default",
+                data: {
+                    message_content_edit_limit_seconds: "x",
+                    can_delete_any_message_group: "x",
+                },
+            },
+        );
+        expect(state.realm).toMatchObject(expected);
+        apply(state, {type: "realm", op: "update", property: "allow_message_editing", value: true});
+        expect(state.realm.realm_allow_message_editing).toBe(true);
     });
 });
 

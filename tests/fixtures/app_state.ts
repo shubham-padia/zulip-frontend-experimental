@@ -26,6 +26,12 @@ export function make_user(fields: Partial<User> & {user_id: number}): User {
     };
 }
 
+// The dev server's system groups: role:nobody is 9, role:owners 10,
+// role:administrators 11, role:moderators 12, role:fullmembers 13,
+// role:members 14 and role:everyone 15. Tests that check
+// permissions add the groups they need to user_groups.
+const nobody_group = 9;
+
 export function make_channel(fields: Partial<Channel> & {stream_id: number}): Channel {
     return {
         name: `channel ${fields.stream_id}`,
@@ -37,6 +43,11 @@ export function make_channel(fields: Partial<Channel> & {stream_id: number}): Ch
         is_muted: false,
         pin_to_top: false,
         topics_policy: "inherit",
+        can_administer_channel_group: nobody_group,
+        can_move_messages_out_of_channel_group: nobody_group,
+        can_move_messages_within_channel_group: nobody_group,
+        can_delete_any_message_group: nobody_group,
+        can_delete_own_message_group: nobody_group,
         ...fields,
     };
 }
@@ -102,6 +113,15 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             realm_can_mention_many_users_group: 11,
             realm_direct_message_permission_group: 15,
             realm_direct_message_initiator_group: 15,
+            realm_allow_message_editing: true,
+            realm_message_content_edit_limit_seconds: 600,
+            realm_message_content_delete_limit_seconds: null,
+            realm_move_messages_within_stream_limit_seconds: 604_800,
+            realm_move_messages_between_streams_limit_seconds: 604_800,
+            realm_can_delete_any_message_group: 11,
+            realm_can_delete_own_message_group: 15,
+            realm_can_move_messages_between_channels_group: 14,
+            realm_can_move_messages_between_topics_group: 15,
         },
         current_user_id: 11,
         users: {

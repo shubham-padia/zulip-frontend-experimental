@@ -78,6 +78,11 @@ describe("register", () => {
             is_muted: false,
             pin_to_top: false,
             topics_policy: "inherit",
+            can_administer_channel_group: 9,
+            can_move_messages_out_of_channel_group: 9,
+            can_move_messages_within_channel_group: 9,
+            can_delete_any_message_group: 9,
+            can_delete_own_message_group: 9,
         });
         expect(response.unread_msgs.huddles).toEqual([
             {user_ids_string: "8,11,12", unread_message_ids: [36]},
