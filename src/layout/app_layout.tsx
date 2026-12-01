@@ -41,6 +41,7 @@ import {create_settings_route} from "../settings/settings_route.ts";
 import {use_app} from "../state/app_context.ts";
 import type {HiddenSidebars} from "../storage/sidebar_storage.ts";
 import {load_hidden_sidebars, save_hidden_sidebars} from "../storage/sidebar_storage.ts";
+import {UserProfileOverlay} from "../user_profile/user_profile.tsx";
 import type {ViewKind} from "../views/view_title.tsx";
 import {ViewTitle, view_document_title} from "../views/view_title.tsx";
 
@@ -383,6 +384,7 @@ export function AppLayout(): JSX.Element {
             <ChannelsOverlay />
             <DraftSavedNotice />
             <MessageEditHistory />
+            <UserProfileOverlay />
             <PopoverLayer />
             <Show when={settings.route()}>
                 {(settings_route) => (
