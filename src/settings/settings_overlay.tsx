@@ -10,6 +10,7 @@ import "./settings_overlay.css";
 import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, onSettled} from "solid-js";
 
+import {trap_tab} from "../focus_trap.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
@@ -133,6 +134,12 @@ export function SettingsOverlay(props: {route: SettingsRoute; on_close: () => vo
                 role="dialog"
                 aria-modal="true"
                 aria-label={tab_title(props.route.tab)}
+                onKeyDown={(event) => {
+                    // Focus stays in the overlay, as in a modal.
+                    if (event.key === "Tab" && page !== undefined) {
+                        trap_tab(page, event);
+                    }
+                }}
             >
                 <div class="settings-nav-column">
                     <nav
