@@ -9,6 +9,7 @@ import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 
 import {NarrowTitle} from "./narrow_title.tsx";
+import {GearMenu, HelpMenu} from "./navbar_menus.tsx";
 import {PersonalMenu} from "./personal_menu.tsx";
 
 export function Navbar(props: {
@@ -59,6 +60,8 @@ export function Navbar(props: {
                     <Show when={props.narrow}>{(narrow) => <NarrowTitle narrow={narrow()} />}</Show>
                 </div>
                 <div class="app-navbar-right">
+                    <HelpMenu />
+                    <GearMenu />
                     <PersonalMenu />
                     <Show when={props.right_sidebar}>
                         {(right_sidebar) => (
