@@ -3,7 +3,7 @@ import {afterEach, expect, it} from "vitest";
 
 import {compose_drafts} from "../../src/compose/compose_drafts.ts";
 import {compose_controller} from "../../src/compose/compose_state.ts";
-import {LeftSidebar} from "../../src/left_sidebar/left_sidebar.tsx";
+import {DM_SECTION_COLLAPSED_KEY, LeftSidebar} from "../../src/left_sidebar/left_sidebar.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {add_unread, count_unread_topics, remove_unread} from "../../src/state/unread.ts";
@@ -343,6 +343,21 @@ it("shows the conversations when the filter matches the heading", () => {
         "King Hamlet",
         "King Hamlet, Othello, the Moor of Venice",
     ]);
+});
+
+it("remembers whether the direct messages are collapsed", () => {
+    const first = render_sidebar(undefined);
+    section_toggle(first.container, "Direct messages").click();
+    flush();
+    expect(localStorage.getItem(DM_SECTION_COLLAPSED_KEY)).toBe("true");
+    dispose?.();
+    const second = render_sidebar(undefined);
+    expect(section_toggle(second.container, "Direct messages").getAttribute("aria-expanded")).toBe(
+        "false",
+    );
+    section_toggle(second.container, "Direct messages").click();
+    flush();
+    expect(localStorage.getItem(DM_SECTION_COLLAPSED_KEY)).toBe("false");
 });
 
 it("lists channels in sidebar order, with muted ones on request", () => {

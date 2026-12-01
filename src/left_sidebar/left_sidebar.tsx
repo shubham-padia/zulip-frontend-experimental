@@ -15,6 +15,7 @@ import {
     onSettled,
     untrack,
 } from "solid-js";
+import * as z from "zod/mini";
 
 import {vivid_channel_color} from "../channel_color.ts";
 import {BrowseChannelsButton, BrowseChannelsLink} from "../channels/browse_channels_link.tsx";
@@ -54,6 +55,7 @@ import {
     topic_unread_count,
 } from "../state/unread_counts.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
+import {load_saved, save} from "../views/views_util.ts";
 
 import type {ChannelSection} from "./channel_sort.ts";
 import {name_matches_search_term, sort_channel_sections} from "./channel_sort.ts";
@@ -63,6 +65,8 @@ import {DmSectionActions} from "./dm_section_actions.tsx";
 import "./left_sidebar.css";
 import type {TopicList} from "./topic_list_data.ts";
 import {get_topic_list, topic_matches_search_term} from "./topic_list_data.ts";
+
+export const DM_SECTION_COLLAPSED_KEY = "zulip_new_frontend.dm_section_collapsed";
 
 // Zulip marks a resolved topic by prefixing its name with this.
 const RESOLVED_TOPIC_PREFIX = "✔ ";
@@ -236,16 +240,21 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
 
     const [search_text, set_search_text] = createSignal("");
     const search_term = createMemo(() => search_text().trim());
-    const [collapsed, set_collapsed] = createSignal<ReadonlySet<string>>(new Set());
+    // As in Zulip, whether the direct messages are collapsed lasts
+    // across reloads.
+    const [collapsed, set_collapsed] = createSignal<ReadonlySet<string>>(
+        new Set(load_saved(DM_SECTION_COLLAPSED_KEY, z.boolean()) === true ? ["dms"] : []),
+    );
     const is_collapsed = (id: string): boolean => search_term() === "" && collapsed().has(id);
     const toggle_section = (id: string): void => {
-        set_collapsed((previous) => {
-            const next = new Set(previous);
-            if (!next.delete(id)) {
-                next.add(id);
-            }
-            return next;
-        });
+        const next = new Set(untrack(collapsed));
+        if (!next.delete(id)) {
+            next.add(id);
+        }
+        set_collapsed(next);
+        if (id === "dms") {
+            save(DM_SECTION_COLLAPSED_KEY, next.has(id));
+        }
     };
     // Sections showing their muted and inactive channels, and whether
     // all topics or conversations are shown.
