@@ -20,6 +20,8 @@ import {$t} from "../i18n.ts";
 import {InboxView} from "../inbox/inbox_ui.tsx";
 import {LeftSidebar} from "../left_sidebar/left_sidebar.tsx";
 import {MessageFeed} from "../message_feed/message_feed.tsx";
+import {browser_notification_api} from "../notifications/desktop_notifications.ts";
+import {use_message_notifications} from "../notifications/use_message_notifications.ts";
 import {PopoverLayer} from "../popovers/popover_layer.tsx";
 import {RecentView} from "../recent_view/recent_view_ui.tsx";
 import {RightSidebar} from "../right_sidebar/right_sidebar.tsx";
@@ -65,6 +67,8 @@ export function AppLayout(): JSX.Element {
         const kind = route().kind;
         return kind === "inbox" || kind === "recent" ? kind : undefined;
     });
+    const notification_api = browser_notification_api();
+    use_message_notifications({narrow, api: notification_api});
     const emoji_picker = create_compose_emoji_picker();
     const left_sidebar_id = createUniqueId();
     const right_sidebar_id = createUniqueId();
