@@ -5,12 +5,15 @@ import {BotsSection, zuliprc_content} from "../../src/settings/sections/bots.tsx
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state, make_user} from "../fixtures/app_state.ts";
 import {request_params, stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
+import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
+import {choose_dropdown_option} from "../fixtures/settings_dropdown.ts";
 
 let rendered: RenderedApp | undefined;
 
 beforeEach(() => {
+    stub_popover_api();
     HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
         this.open = true;
     });
@@ -176,10 +179,9 @@ describe("BotsSection", () => {
             .click();
         flush();
         const dialog = rendered.container.querySelector("dialog")!;
-        const owner = [...dialog.querySelectorAll("select")].at(-1)!;
-        owner.value = "11";
-        owner.dispatchEvent(new Event("change", {bubbles: true}));
-        flush();
+        const owner = dialog.querySelector<HTMLButtonElement>(".settings-dropdown-button")!;
+        expect(owner.textContent).toBe("King Hamlet");
+        choose_dropdown_option(owner, "Iago");
         dialog.querySelector<HTMLButtonElement>("button[type=submit]")!.click();
         await settle();
         const [url, init] = fetch_mock.mock.calls[0]!;

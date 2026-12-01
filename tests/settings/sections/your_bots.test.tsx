@@ -4,8 +4,10 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 import {YourBotsSection} from "../../../src/settings/sections/your_bots.tsx";
 import {make_app_state, make_user} from "../../fixtures/app_state.ts";
 import {json_response, stub_fetch_routes, success_response} from "../../fixtures/fetch.ts";
+import {stub_popover_api} from "../../fixtures/popover.ts";
 import type {RenderedApp} from "../../fixtures/render_with_app.tsx";
 import {render_with_app} from "../../fixtures/render_with_app.tsx";
+import {choose_dropdown_option} from "../../fixtures/settings_dropdown.ts";
 
 import {
     capture_link_clicks,
@@ -22,6 +24,7 @@ let rendered: RenderedApp | undefined;
 beforeEach(() => {
     stub_dialogs();
     window.location.hash = "#settings/bots";
+    stub_popover_api();
 });
 
 afterEach(() => {
@@ -242,7 +245,9 @@ describe("YourBotsSection", () => {
         const inputs = dialog().querySelectorAll<HTMLInputElement>("input.settings-text-input");
         expect(inputs[1]!.value).toBe("alpha");
         type_into(inputs[0]!, "Beta hook");
-        select_value(dialog().querySelectorAll("select")[1]!, "8");
+        const owner = dialog().querySelector<HTMLButtonElement>(".settings-dropdown-button")!;
+        expect(owner.textContent).toBe("Iago");
+        choose_dropdown_option(owner, "King Hamlet");
         click(submit);
         await settle();
         expect(fetch_mock.mock.calls[0]![1]!.method).toBe("PATCH");
@@ -254,7 +259,9 @@ describe("YourBotsSection", () => {
         click(container.querySelector<HTMLButtonElement>("button[aria-label='Manage bot']")!);
         const selects = dialog().querySelectorAll("select");
         expect(selects[0]!.disabled).toBe(true);
-        expect(selects[1]!.disabled).toBe(true);
+        expect(
+            dialog().querySelector<HTMLButtonElement>(".settings-dropdown-button")!.disabled,
+        ).toBe(true);
         // The owner role is only an option for owners.
         expect(Array.from(selects[0]!.options, (option) => option.value)).not.toContain("100");
     });

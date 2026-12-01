@@ -24,6 +24,7 @@ import {
     update_bot,
 } from "../api/bots.ts";
 import {DialogError, SettingsDialog} from "../controls/settings_dialog.tsx";
+import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
 import {SettingsIconButton} from "../controls/settings_list.tsx";
 import {$t_jsx} from "../controls/t_jsx.tsx";
 import {
@@ -608,7 +609,7 @@ export function ManageBotDialog(props: {
                     (!user.is_bot && user.is_active) || user.user_id === props.bot.bot_owner_id,
             )
             .toSorted((a, b) => a.full_name.localeCompare(b.full_name))
-            .map((user) => ({value: String(user.user_id), label: user.full_name})),
+            .map((user) => ({value: String(user.user_id), name: user.full_name})),
     );
 
     const changes = createMemo((): BotChanges => {
@@ -716,11 +717,12 @@ export function ManageBotDialog(props: {
                     />
                 </SettingsField>
                 <SettingsField label={$t({defaultMessage: "Owner"})} for_id={ids.owner}>
-                    <SettingsSelect
+                    <SettingsDropdown
                         id={ids.owner}
                         value={owner()}
                         options={owner_options()}
                         disabled={!is_admin}
+                        text_if_value_not_in_options={$t({defaultMessage: "No owner"})}
                         on_change={set_owner}
                     />
                 </SettingsField>
