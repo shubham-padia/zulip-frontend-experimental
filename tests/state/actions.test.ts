@@ -1514,6 +1514,26 @@ describe("toggle_reaction", () => {
         expect(state.messages[30]?.reactions).toEqual([{...tada, user_id: 8}]);
     });
 
+    it("keeps the change while it retries a server error", async () => {
+        vi.useFakeTimers();
+        const fetch_mock = stub_fetch_sequence([error_reply("BAD_RESPONSE", 502), success()]);
+        const {state, actions} = setup(reaction_state());
+        const adding = actions.toggle_reaction(30, tada);
+        await vi.advanceTimersByTimeAsync(5000);
+        await adding;
+        expect(state.messages[30]?.reactions).toHaveLength(2);
+        expect(fetch_mock).toHaveBeenCalledTimes(2);
+    });
+
+    it("leaves the change when the client stops", async () => {
+        stub_fetch_sequence([error_reply("BAD_REQUEST")]);
+        const {state, actions, controller} = setup(reaction_state());
+        const adding = actions.toggle_reaction(30, tada);
+        controller.abort();
+        await adding;
+        expect(state.messages[30]?.reactions).toHaveLength(2);
+    });
+
     it("ignores unknown and unconfirmed messages", async () => {
         const fetch_mock = stub_fetch_sequence([]);
         const {actions} = setup(reaction_state());
