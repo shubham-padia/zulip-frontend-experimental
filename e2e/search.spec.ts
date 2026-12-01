@@ -1,0 +1,49 @@
+import {CHANNEL, expect, test, unique_topic} from "./fixtures.ts";
+import {get_channel_id, send_channel_message} from "./zulip_api.ts";
+
+test.use({user_email: "hamlet@zulip.com"});
+
+test("a search picked from the suggestions shows highlighted results", async ({
+    page,
+    me,
+    othello,
+}) => {
+    const channel_id = await get_channel_id(me, CHANNEL);
+    // A word no other message has, so that the results are known.
+    const word = `zebra${Date.now().toString(36)}`;
+    const topic = unique_topic("search");
+    await send_channel_message(othello, {channel: CHANNEL, topic}, `Lunch with the ${word} today.`);
+
+    await page.goto("/");
+    await expect(page.locator(".message-feed .message-row").first()).toBeVisible();
+    const search = page.getByRole("combobox", {name: "Search messages"});
+
+    await page.keyboard.press("/");
+    await expect(search).toBeFocused();
+    await search.fill(`channel:${CHANNEL.slice(0, 3)}`);
+    const suggestions = page.getByRole("listbox", {name: "Search suggestions"});
+    await suggestions.getByRole("option").filter({hasText: CHANNEL}).first().click();
+    await expect(page).toHaveURL(new RegExp(`#narrow/channel/${channel_id}-${CHANNEL}$`));
+    await expect(page.locator(".search-box-pills .search-pill")).toHaveText([`channel:${CHANNEL}`]);
+
+    await search.fill(word);
+    await search.press("Enter");
+    await expect(page).toHaveURL(
+        new RegExp(`#narrow/channel/${channel_id}-${CHANNEL}/search/${word}$`),
+    );
+    await expect(page.locator(".narrow-title-name")).toHaveText("Search results");
+
+    const feed = page.locator(".message-feed");
+    await expect(feed.locator(".message-row")).toHaveCount(1);
+    await expect(feed.locator(".message-body .highlight")).toHaveText(word);
+    await expect(feed.locator(".recipient-header-topic")).toHaveText(topic);
+
+    // Escape goes back to the channel.
+    await search.press("Escape");
+    await expect(page).toHaveURL(new RegExp(`#narrow/channel/${channel_id}-${CHANNEL}$`));
+});
+
+test("a search with no results says so", async ({page}) => {
+    await page.goto(`/#narrow/search/nothingmatches${Date.now().toString(36)}`);
+    await expect(page.locator(".message-feed-empty")).toContainText("No search results.");
+});
