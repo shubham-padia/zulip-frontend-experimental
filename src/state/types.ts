@@ -5,6 +5,7 @@
 
 import type {TypingRecipient} from "../api/typing.ts";
 import type {Narrow} from "../narrow_url.ts";
+import type {SettingsData} from "../settings/settings_data.ts";
 
 export type User = {
     user_id: number;
@@ -213,6 +214,9 @@ export type RealmEmoji = {
 
 export type AppState = {
     realm: Realm;
+    // The register fields the settings overlay reads, as the server
+    // sent them and kept up to date by events.
+    settings_data: SettingsData;
     current_user_id: number;
     users: Record<number, User>;
     // Only channels the current user is subscribed to.

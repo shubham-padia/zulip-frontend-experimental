@@ -6,7 +6,7 @@
 
 import {describe, expect, it} from "vitest";
 
-import {register_response_schema} from "../../src/api/register.ts";
+import {parse_register_response} from "../../src/api/register.ts";
 import {parse_events} from "../../src/api/server_events.ts";
 import {apply_events} from "../../src/state/events.ts";
 import {build_initial_state} from "../../src/state/initial_state.ts";
@@ -15,7 +15,7 @@ import register_payload from "../fixtures/dev_server/register.json";
 
 describe("payloads from the development server", () => {
     it("parse a real register response", () => {
-        const response = register_response_schema.parse(register_payload);
+        const response = parse_register_response(register_payload);
         const state = build_initial_state(response);
         expect(state.realm.zulip_feature_level).toBe(527);
         expect(state.users[state.current_user_id]?.full_name).toBe("Iago");
@@ -41,7 +41,7 @@ describe("payloads from the development server", () => {
             "user_topic",
         ]);
         expect(batch.last_event_id).toBe(events_payload.events.at(-1)?.id);
-        const state = build_initial_state(register_response_schema.parse(register_payload));
+        const state = build_initial_state(parse_register_response(register_payload));
         apply_events(state, batch.events);
         const sent = batch.events[0];
         if (sent?.type !== "message") {

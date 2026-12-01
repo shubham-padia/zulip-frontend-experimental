@@ -46,6 +46,15 @@ export const fetch_event_types = [
     "user_settings",
     "user_status",
     "user_topic",
+    // For the settings overlay, kept raw in AppState.settings_data.
+    "alert_words",
+    "custom_profile_fields",
+    "default_streams",
+    "realm_bot",
+    "realm_domains",
+    "realm_linkifiers",
+    "realm_playgrounds",
+    "realm_user_settings_defaults",
 ];
 
 export const event_types = [
@@ -65,6 +74,17 @@ export const event_types = [
     "user_settings",
     "user_status",
     "user_topic",
+    // For the settings overlay; see fetch_event_types.
+    "alert_words",
+    "attachment",
+    "custom_profile_fields",
+    "default_streams",
+    "realm_bot",
+    "realm_domains",
+    "realm_export",
+    "realm_linkifiers",
+    "realm_playgrounds",
+    "realm_user_settings_defaults",
 ];
 
 export const client_capabilities = {
@@ -270,7 +290,16 @@ export const register_response_schema = z.object({
         z.object({user_ids: z.array(z.number()), max_message_id: z.number()}),
     ),
 });
-export type RegisterResponse = z.infer<typeof register_response_schema>;
+export type RegisterResponse = z.infer<typeof register_response_schema> & {
+    // The whole response, unvalidated, for the settings overlay, which
+    // reads many fields the rest of the client does not. Its readers
+    // validate each field they use; see src/settings/settings_data.ts.
+    raw: Record<string, unknown>;
+};
+
+export function parse_register_response(response: Record<string, unknown>): RegisterResponse {
+    return {...z.parse(register_response_schema, response), raw: response};
+}
 
 // Rejects with an UnsupportedServerError for a server older than
 // min_zulip_feature_level, whose response may not match the schema.
@@ -298,5 +327,5 @@ export async function register(account: Account, signal?: AbortSignal): Promise<
     if (response.zulip_feature_level < min_zulip_feature_level) {
         throw new UnsupportedServerError(response.zulip_feature_level, response.queue_id);
     }
-    return z.parse(register_response_schema, response);
+    return parse_register_response(response);
 }

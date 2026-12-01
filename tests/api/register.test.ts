@@ -35,6 +35,14 @@ describe("register", () => {
             "user_settings",
             "user_status",
             "user_topic",
+            "alert_words",
+            "custom_profile_fields",
+            "default_streams",
+            "realm_bot",
+            "realm_domains",
+            "realm_linkifiers",
+            "realm_playgrounds",
+            "realm_user_settings_defaults",
         ]);
         expect(JSON.parse(params["event_types"]!)).toEqual([
             "delete_message",
@@ -53,6 +61,16 @@ describe("register", () => {
             "user_settings",
             "user_status",
             "user_topic",
+            "alert_words",
+            "attachment",
+            "custom_profile_fields",
+            "default_streams",
+            "realm_bot",
+            "realm_domains",
+            "realm_export",
+            "realm_linkifiers",
+            "realm_playgrounds",
+            "realm_user_settings_defaults",
         ]);
         expect(JSON.parse(params["client_capabilities"]!)).toMatchObject({
             bulk_message_deletion: true,

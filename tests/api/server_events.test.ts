@@ -144,7 +144,11 @@ describe("parse_events", () => {
     });
 
     it("has no last event id for an empty batch", () => {
-        expect(parse_events([])).toEqual({last_event_id: undefined, events: []});
+        expect(parse_events([])).toEqual({
+            last_event_id: undefined,
+            events: [],
+            raw_events: [],
+        });
     });
 });
 
@@ -161,7 +165,11 @@ describe("event queue requests", () => {
             dont_block: false,
             signal: controller.signal,
         });
-        expect(batch).toEqual({last_event_id: 4, events: [{type: "heartbeat", id: 4}]});
+        expect(batch).toEqual({
+            last_event_id: 4,
+            events: [{type: "heartbeat", id: 4}],
+            raw_events: [{type: "heartbeat", id: 4}],
+        });
         expect(requests_of(fetch_mock)).toEqual([
             {
                 method: "GET",

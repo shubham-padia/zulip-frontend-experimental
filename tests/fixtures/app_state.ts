@@ -81,6 +81,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
         | "unread_direct_message_counts"
     > &
         Partial<AppState> = {
+        settings_data: {},
         realm: {
             realm_name: "Zulip Dev",
             realm_icon_url: "/static/images/logo/zulip-icon-square.svg",

@@ -1,11 +1,11 @@
 import {describe, expect, it} from "vitest";
 
-import {register_response_schema} from "../../src/api/register.ts";
+import {parse_register_response} from "../../src/api/register.ts";
 import {build_initial_state} from "../../src/state/initial_state.ts";
 import {register_payload, server_subscription} from "../fixtures/server_payloads.ts";
 
 function build(fields: Record<string, unknown> = {}): ReturnType<typeof build_initial_state> {
-    return build_initial_state(register_response_schema.parse(register_payload(fields)));
+    return build_initial_state(parse_register_response(register_payload(fields)));
 }
 
 describe("build_initial_state", () => {
