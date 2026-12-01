@@ -25,11 +25,14 @@ export type GetMessagesResponse = {
     found_newest: boolean;
 };
 
+// GET /messages takes the "date" anchor from this feature level on.
+export const DATE_ANCHOR_FEATURE_LEVEL = 445;
+
 export async function get_messages(options: {
     account: Account;
     narrow: NarrowTerm[];
     // "date" is the first message at or after anchor_date, new in
-    // feature level 445.
+    // DATE_ANCHOR_FEATURE_LEVEL.
     anchor: "newest" | "oldest" | "date" | number;
     anchor_date?: string | undefined;
     num_before: number;
