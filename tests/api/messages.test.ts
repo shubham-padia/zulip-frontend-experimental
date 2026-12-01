@@ -7,6 +7,7 @@ import {
     get_message_history,
     get_messages,
     get_raw_message_content,
+    move_time_limit_of,
     render_message,
     send_message,
     send_submessage,
@@ -256,6 +257,36 @@ describe("message actions", () => {
                 },
             },
         ]);
+    });
+
+    it("reads which messages may still move from a time limit error", async () => {
+        const limit = {
+            first_message_id_allowed_to_move: 123,
+            total_messages_allowed_to_move: 2,
+            total_messages_in_topic: 5,
+        };
+        stub_fetch_sequence([
+            [
+                400,
+                {
+                    result: "error",
+                    code: "MOVE_MESSAGES_TIME_LIMIT_EXCEEDED",
+                    msg: "You only have permission to move the 2/5 most recent messages in this topic.",
+                    ...limit,
+                },
+            ],
+            [400, {result: "error", code: "BAD_REQUEST", msg: "Invalid propagate_mode"}],
+        ]);
+        const errors: unknown[] = [];
+        for (let i = 0; i < 2; i += 1) {
+            try {
+                await update_message({account, message_id: 30, topic: "dinner"});
+            } catch (error) {
+                errors.push(error);
+            }
+        }
+        expect(errors.map((error) => move_time_limit_of(error))).toEqual([limit, undefined]);
+        expect(move_time_limit_of(new Error("offline"))).toBeUndefined();
     });
 
     it("deletes a message", async () => {

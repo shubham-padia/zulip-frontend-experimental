@@ -136,17 +136,10 @@ describe("upload_file", () => {
     it("reports the server's error", async () => {
         const request = stub_xhr();
         const result = upload_file({account, file});
-        request().respond(
-            400,
-            JSON.stringify({result: "error", msg: "File too big", code: "BAD_REQUEST"}),
-        );
+        const body = {result: "error", msg: "File too big", code: "BAD_REQUEST"};
+        request().respond(400, JSON.stringify(body));
         await expect(result).rejects.toEqual(
-            new ApiError({
-                msg: "File too big",
-                code: "BAD_REQUEST",
-                http_status: 400,
-                body: {result: "error", msg: "File too big", code: "BAD_REQUEST"},
-            }),
+            new ApiError({msg: "File too big", code: "BAD_REQUEST", http_status: 400, body}),
         );
     });
 
