@@ -6,6 +6,7 @@ import {
     get_direct_message_ids,
     get_enter_sends,
     get_raw_content,
+    get_subscriptions,
     get_topic_message_ids,
     send_channel_message,
     set_enter_sends,
@@ -96,7 +97,7 @@ test("starts a new topic with c and sends to it", async ({page, me}) => {
     await open_topic(page, me, unique_topic("elsewhere"));
     await expect(page.getByRole("button", {name: /^Message #/})).toBeVisible();
     await page.keyboard.press("c");
-    const topic_input = page.getByRole("textbox", {name: "Topic"});
+    const topic_input = page.getByRole("combobox", {name: "Topic"});
     await expect(topic_input).toBeFocused();
     await expect(topic_input).toHaveValue("");
     await topic_input.fill(topic);
@@ -117,7 +118,7 @@ test("sends a new direct message to a typed recipient", async ({page, me, othell
     await expect(recipients).toBeFocused();
     await recipients.fill("othello");
     await page.getByRole("option", {name: new RegExp(othello.full_name)}).click();
-    await expect(page.locator(".compose-user-pill")).toHaveText([othello.full_name]);
+    await expect(page.locator(".dm-pill")).toHaveText([othello.full_name]);
     const content = `Hello ${unique_topic("dm")}`;
     const textarea = page.getByRole("textbox", {name: "Message"});
     await textarea.fill(content);
@@ -178,4 +179,97 @@ test("uploads a file into the message and sends it", async ({page, me}) => {
             return ids.length < 2 ? undefined : get_raw_content(me, ids.at(-1)!);
         })
         .toMatch(/^The notes:\n\[notes\.txt\]\(\/user_uploads\/.+\/notes\.txt\)$/);
+});
+
+// The newest direct message to the user, once it holds content.
+async function expect_direct_message(
+    me: ZulipUser,
+    user_id: number,
+    content: string,
+): Promise<void> {
+    await expect
+        .poll(async () => {
+            const ids = await get_direct_message_ids(me, [user_id]);
+            return Promise.all(ids.slice(-1).map(async (id) => get_raw_content(me, id)));
+        })
+        .toEqual([content]);
+}
+
+test("inserts a mention picked from the typeahead", async ({page, me, othello}) => {
+    const topic = unique_topic("mention");
+    await open_new_topic(page, me, topic);
+    const textarea = page.getByRole("textbox", {name: "Message"});
+    await textarea.pressSequentially("Hi @othel");
+    const option = page.getByRole("option", {name: new RegExp(othello.full_name)});
+    await expect(option).toBeVisible();
+    // Enter picks the suggestion, whatever the enter_sends setting.
+    await textarea.press("Enter");
+    await expect(option).toHaveCount(0);
+    await expect(textarea).toHaveValue(`Hi @**${othello.full_name}** `);
+    await page.getByRole("button", {name: "Send", exact: true}).click();
+    await expect
+        .poll(async () => {
+            const ids = await get_topic_message_ids(me, {channel: CHANNEL, topic});
+            return ids.length < 2 ? undefined : get_raw_content(me, ids.at(-1)!);
+        })
+        .toBe(`Hi @**${othello.full_name}**`);
+});
+
+test("changes the channel with the channel picker", async ({page, me}) => {
+    const other = (await get_subscriptions(me))
+        .map((subscription) => subscription.name)
+        .filter((name) => name !== CHANNEL)
+        .toSorted()[0]!;
+    const topic = unique_topic("picker");
+    await open_new_topic(page, me, topic);
+    await page.getByRole("button", {name: `Channel: ${CHANNEL}`}).click();
+    const popover = page.getByRole("dialog", {name: "Choose a channel"});
+    await popover.getByRole("combobox", {name: "Filter channels"}).fill(other);
+    await popover.getByRole("option", {name: other, exact: true}).click();
+    await expect(page.getByRole("button", {name: `Channel: ${other}`})).toBeVisible();
+    const topic_input = page.getByRole("combobox", {name: "Topic"});
+    await expect(topic_input).toBeFocused();
+    await expect(topic_input).toHaveValue(topic);
+    await page.getByRole("textbox", {name: "Message"}).fill("Moved to another channel");
+    await page.getByRole("button", {name: "Send", exact: true}).click();
+    await expect
+        .poll(async () => get_topic_message_ids(me, {channel: other, topic}))
+        .toHaveLength(1);
+});
+
+test("switches to a direct message and sends to a recipient pill", async ({page, me, othello}) => {
+    await open_new_topic(page, me, unique_topic("to dm"));
+    await page.getByRole("button", {name: `Channel: ${CHANNEL}`}).click();
+    await page.getByRole("option", {name: "Direct message"}).click();
+    await expect(page.getByRole("button", {name: "Direct message"})).toBeVisible();
+    const recipients = page.getByRole("combobox", {name: "Add recipients"});
+    await expect(recipients).toBeFocused();
+    await recipients.pressSequentially("othello");
+    await expect(page.getByRole("option", {name: new RegExp(othello.full_name)})).toBeVisible();
+    await recipients.press("Enter");
+    await expect(page.locator(".dm-pill")).toHaveText([othello.full_name]);
+    await recipients.press("Enter");
+    const textarea = page.getByRole("textbox", {name: "Message"});
+    await expect(textarea).toBeFocused();
+    const content = `Pill ${unique_topic("dm")}`;
+    await textarea.fill(content);
+    await page.getByRole("button", {name: "Send", exact: true}).click();
+    await expect(textarea).toHaveValue("");
+    await expect_direct_message(me, othello.user_id, content);
+});
+
+test("inserts an emoji from the emoji picker", async ({page, me}) => {
+    await open_new_topic(page, me, unique_topic("emoji"));
+    const textarea = page.getByRole("textbox", {name: "Message"});
+    await textarea.fill("Look");
+    await page.getByRole("button", {name: "Add emoji"}).click();
+    const picker = page.getByRole("dialog", {name: "Emoji picker"});
+    const filter = picker.getByRole("textbox", {name: "Filter emoji"});
+    await expect(filter).toBeFocused();
+    await filter.fill("octopus");
+    await expect(picker.getByRole("button", {name: "octopus", exact: true})).toBeVisible();
+    await filter.press("Enter");
+    await expect(picker).toHaveCount(0);
+    await expect(textarea).toBeFocused();
+    await expect(textarea).toHaveValue("Look :octopus: ");
 });
