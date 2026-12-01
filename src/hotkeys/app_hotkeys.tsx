@@ -1,7 +1,8 @@
 // The keyboard shortcuts that act on the whole app rather than on one
 // part of it, as in zulip/zulip's web/src/hotkey.ts (Apache-2.0):
 // going to the next unread conversation, narrowing to the selected
-// message's conversation, and Esc when nothing else takes it.
+// message's conversation, the shortcuts overlay, and Esc when nothing
+// else takes it.
 
 import "./app_hotkeys.css";
 
@@ -18,6 +19,7 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState, Message} from "../state/types.ts";
 
 import {hotkey_priority, is_typing_target, use_hotkeys} from "./hotkey_dispatcher.ts";
+import {KeyboardShortcutsDialog, keyboard_shortcuts_overlay} from "./keyboard_shortcuts.tsx";
 import {next_unread_direct_message, next_unread_topic} from "./next_unread.ts";
 
 // How long a "You're done!" notice shows.
@@ -66,6 +68,7 @@ function go_to(narrow: Narrow, state: AppState): void {
 export function AppHotkeys(props: {narrow: Narrow | undefined}): JSX.Element {
     const {state} = use_app();
     const selection = feed_selection(state);
+    const shortcuts_overlay = keyboard_shortcuts_overlay(state);
     // The first unread message of topics the user left with n while
     // they still had unread messages, as Zulip's
     // topics_kept_unread_by_user.
@@ -90,7 +93,7 @@ export function AppHotkeys(props: {narrow: Narrow | undefined}): JSX.Element {
     }
 
     use_hotkeys({
-        keys: ["N", "Shift+N", "P", "S", "A"],
+        keys: ["N", "Shift+N", "P", "S", "A", "?"],
         priority: hotkey_priority.app,
         run(key) {
             switch (key) {
@@ -144,8 +147,11 @@ export function AppHotkeys(props: {narrow: Narrow | undefined}): JSX.Element {
                     go_to(narrow, state);
                     return true;
                 }
-                default:
+                case "A":
                     go_to({kind: "combined_feed"}, state);
+                    return true;
+                default:
+                    shortcuts_overlay.set_open(true);
                     return true;
             }
         },
@@ -176,15 +182,18 @@ export function AppHotkeys(props: {narrow: Narrow | undefined}): JSX.Element {
     });
 
     return (
-        <div class="hotkey-feedback-region" role="status" aria-live="polite">
-            <Show when={feedback()}>
-                {(current) => (
-                    <div class="hotkey-feedback">
-                        <span class="hotkey-feedback-title">{current().title}</span>
-                        <span class="hotkey-feedback-text">{current().text}</span>
-                    </div>
-                )}
-            </Show>
-        </div>
+        <>
+            <KeyboardShortcutsDialog overlay={shortcuts_overlay} />
+            <div class="hotkey-feedback-region" role="status" aria-live="polite">
+                <Show when={feedback()}>
+                    {(current) => (
+                        <div class="hotkey-feedback">
+                            <span class="hotkey-feedback-title">{current().title}</span>
+                            <span class="hotkey-feedback-text">{current().text}</span>
+                        </div>
+                    )}
+                </Show>
+            </div>
+        </>
     );
 }

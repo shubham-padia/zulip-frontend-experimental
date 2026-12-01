@@ -1,0 +1,168 @@
+/* The keyboard shortcuts overlay: a frosted glass dialog over a
+   softly blurred scrim, as Frosted's .dlg and .scrim. */
+
+.keyboard-shortcuts {
+    box-sizing: border-box;
+    width: min(560px, calc(100vw - 32px));
+    max-width: none;
+    max-height: min(620px, calc(100dvh - 100px));
+    padding: 0;
+    color: var(--color-text-default);
+    background-color: var(--color-background-popover-menu);
+    backdrop-filter: blur(18px) saturate(1.6);
+    border: 1px solid var(--color-border-popover-menu);
+    border-radius: 16px;
+    box-shadow: var(--box-shadow-popover-menu);
+    overflow: hidden;
+
+    &[open] {
+        display: flex;
+        flex-direction: column;
+        animation: keyboard-shortcuts-enter 300ms var(--easing-frosted);
+    }
+
+    &::backdrop {
+        background-color: var(--color-background-dialog-scrim);
+        backdrop-filter: blur(3px);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        &[open] {
+            animation: none;
+        }
+    }
+}
+
+@keyframes keyboard-shortcuts-enter {
+    from {
+        opacity: 0;
+        transform: translateY(4%) scale(0.96);
+    }
+}
+
+.keyboard-shortcuts-box {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.keyboard-shortcuts-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 18px 12px 6px 20px;
+}
+
+.keyboard-shortcuts-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+.keyboard-shortcuts-close {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    border-radius: var(--border-radius-button);
+    cursor: pointer;
+    transition: background-color 150ms;
+
+    &:hover {
+        color: var(--color-text-default);
+        background-color: var(--color-background-hover-popover-menu);
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: var(--focus-ring-outline-offset);
+    }
+}
+
+.keyboard-shortcuts-close-icon {
+    width: 18px;
+    height: 18px;
+}
+
+.keyboard-shortcuts-sections {
+    padding: 0 20px 18px;
+    overflow-y: auto;
+}
+
+.keyboard-shortcuts-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: calc(var(--base-font-size-px) - 1px);
+
+    & + & {
+        margin-top: 14px;
+    }
+}
+
+.keyboard-shortcuts-section-title {
+    padding: 8px 4px 4px;
+    font-size: var(--font-size-sidebar-heading);
+    font-weight: var(--font-weight-sidebar-heading);
+    letter-spacing: var(--letter-spacing-sidebar-heading);
+    text-align: start;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+}
+
+.keyboard-shortcuts-row {
+    border-bottom: 1px solid var(--color-line);
+
+    &:last-child {
+        border-bottom: 0;
+    }
+}
+
+.keyboard-shortcuts-description,
+.keyboard-shortcuts-keys-cell {
+    padding: 6px 4px;
+    vertical-align: middle;
+}
+
+.keyboard-shortcuts-keys-cell {
+    text-align: end;
+}
+
+.keyboard-shortcuts-keys {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 4px 6px;
+}
+
+.keyboard-shortcuts-combination {
+    display: inline-flex;
+    gap: 3px;
+    white-space: nowrap;
+}
+
+.keyboard-shortcuts-or {
+    font-size: calc(var(--base-font-size-px) - 3px);
+    color: var(--color-text-faint);
+}
+
+/* As Frosted's .kbd, and the search box's hint. */
+.keyboard-shortcuts-key {
+    min-width: 1em;
+    padding: 3px 5px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1;
+    text-align: center;
+    color: var(--color-text-muted);
+    background-color: var(--color-background-keyboard-hint);
+    border: 1px solid var(--color-line-strong);
+    border-radius: 5px;
+}
