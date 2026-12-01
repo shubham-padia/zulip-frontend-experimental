@@ -347,6 +347,12 @@ export function make_fake_actions(): AppActions & {
         load_more_recent_view_history: record("load_more_recent_view_history"),
         load_newer: record("load_newer"),
         load_narrow_edge: record("load_narrow_edge"),
+        // Finds no message; tests replace it to find one.
+        async find_message_id(narrow: unknown, place: unknown) {
+            calls.push(["find_message_id", narrow, place]);
+            await Promise.resolve();
+            return undefined;
+        },
         // Records the message, not the options.
         async send_message(to: unknown, content: string) {
             calls.push(["send_message", to, content]);
