@@ -322,6 +322,9 @@ export type Realm = {
     realm_create_multiuse_invite_group: GroupSettingValue;
     // Who may subscribe others to any channel they can read.
     realm_can_add_subscribers_group: GroupSettingValue;
+    // Who may see every user; guests may not, unless it is
+    // role:everyone.
+    realm_can_access_all_users_group: GroupSettingValue;
     // The Welcome Bot's message to new users, or "" for its default.
     realm_welcome_message_custom_text: string;
     // The channels new users join by default.

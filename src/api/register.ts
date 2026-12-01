@@ -381,6 +381,8 @@ export const register_response_schema = z.object({
     realm_create_multiuse_invite_group: group_setting_value_schema,
     // Who may subscribe others to any channel they can read.
     realm_can_add_subscribers_group: group_setting_value_schema,
+    // Who may see every user.
+    realm_can_access_all_users_group: group_setting_value_schema,
     // From feature level 416.
     realm_welcome_message_custom_text: z.optional(z.string()),
     // From "default_streams".
