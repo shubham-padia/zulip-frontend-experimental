@@ -10,6 +10,8 @@ import {For, Match, Show, Switch, createMemo, createSignal, onSettled} from "sol
 
 import {reply_mentioning} from "../compose/compose_reply.ts";
 import {compose_controller} from "../compose/compose_state.ts";
+import {has_mac_keyboard} from "../compose/compose_textarea.ts";
+import {hotkey_name} from "../hotkeys/hotkey_name.ts";
 import {$t} from "../i18n.ts";
 import {
     AtSignIcon,
@@ -270,6 +272,13 @@ export function UserCard(props: {
                     role="dialog"
                     class="user-card"
                     on_close={props.on_close}
+                    closes_on_key={(event) =>
+                        // As the web app, u closes a card opened from a
+                        // message, as it opens the selected message's
+                        // sender's card.
+                        props.message_id !== undefined &&
+                        hotkey_name(event, has_mac_keyboard()) === "U"
+                    }
                 >
                     <div class="user-card-header">
                         <span class="user-card-avatar-container">
