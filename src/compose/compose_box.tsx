@@ -20,8 +20,8 @@ import {narrow_key} from "../state/narrow_key.ts";
 import type {AppActions, Channel} from "../state/types.ts";
 
 import "./compose_box.css";
-import {compose_drafts} from "./compose_drafts.ts";
-import {compose_recipient} from "./compose_recipient.ts";
+import type {ComposeRecipient} from "./compose_recipient.ts";
+import {compose_controller} from "./compose_state.ts";
 import type {ComposeField} from "./compose_validate.ts";
 import {
     can_use_empty_topic,
@@ -56,7 +56,7 @@ export function should_enter_send(
 
 export function ComposeBox(props: {narrow: Narrow}): JSX.Element {
     const {state, actions} = use_app();
-    const drafts = compose_drafts(state);
+    const compose = compose_controller(state);
     const topic_hint_id = createUniqueId();
     const content_hint_id = createUniqueId();
 
@@ -64,12 +64,33 @@ export function ComposeBox(props: {narrow: Narrow}): JSX.Element {
     let topic_input: HTMLInputElement | undefined;
 
     const key = createMemo(() => narrow_key(props.narrow));
-    const recipient = createMemo(() => compose_recipient(props.narrow));
-    const content = (): string => drafts.get(key()).content;
+    // The combined feed has no single conversation to reply to.
+    const recipient = (): ComposeRecipient | {kind: "none"} =>
+        props.narrow.kind === "combined_feed" ? {kind: "none"} : compose.snapshot().recipient;
+    const content = (): string => compose.snapshot().content;
     const channel = (): Channel | undefined => {
         const current = recipient();
-        return current.kind === "channel" ? state.channels[current.channel_id] : undefined;
+        return current.kind === "channel" && current.channel_id !== undefined
+            ? state.channels[current.channel_id]
+            : undefined;
     };
+
+    // The box replies in the narrow's conversation, saving what it
+    // had as a draft, and restoring the conversation's own draft.
+    createEffect(
+        () => props.narrow,
+        (narrow) => {
+            if (narrow.kind !== "combined_feed") {
+                compose.start(
+                    {
+                        message_type: narrow.kind === "dm" ? "dm" : "channel",
+                        trigger: "reply_button",
+                    },
+                    narrow,
+                );
+            }
+        },
+    );
     // In a channel whose messages all go to the empty topic, the
     // topic field is disabled and empty, as in the Zulip web app.
     const empty_topic_only = (): boolean => is_empty_topic_only_channel(channel(), state.realm);
@@ -78,7 +99,7 @@ export function ComposeBox(props: {narrow: Narrow}): JSX.Element {
         if (current.kind !== "channel" || empty_topic_only()) {
             return "";
         }
-        return drafts.get(key()).topic ?? current.topic;
+        return current.topic;
     };
 
     const [error, set_error] = createSignal<ComposeBoxError | undefined>(undefined);
@@ -150,6 +171,14 @@ export function ComposeBox(props: {narrow: Narrow}): JSX.Element {
         if (current.kind === "none") {
             return;
         }
+        let to: Parameters<AppActions["send_message"]>[0];
+        if (current.kind === "dm") {
+            to = {kind: "dm", user_ids: current.user_ids};
+        } else if (current.channel_id === undefined) {
+            return;
+        } else {
+            to = {kind: "channel", channel_id: current.channel_id, topic: topic_to_send(topic())};
+        }
         const send_key = key();
         const typed = content();
         const invalid = validate_compose({
@@ -170,25 +199,36 @@ export function ComposeBox(props: {narrow: Narrow}): JSX.Element {
             return;
         }
 
-        const to: Parameters<AppActions["send_message"]>[0] =
-            current.kind === "channel"
-                ? {kind: "channel", channel_id: current.channel_id, topic: topic_to_send(topic())}
-                : {kind: "dm", user_ids: current.user_ids};
         const message_content = content_to_send(typed);
         // The local echo shows the message at once, so clear the box
-        // now rather than when the server answers.
-        drafts.set_content(send_key, "");
+        // now rather than when the server answers. The message is
+        // kept as a draft until then.
+        const draft_id = compose.start_sending();
         set_error(undefined);
         textarea?.focus();
         try {
             await actions.send_message(to, message_content);
+            if (draft_id !== undefined) {
+                compose.sent(draft_id);
+            }
         } catch (send_error) {
-            // Give the text back, keeping anything typed since.
-            const typed_since = drafts.get(send_key).content;
-            drafts.set_content(
-                send_key,
-                typed_since === "" ? typed : `${message_content}\n\n${typed_since}`,
-            );
+            if (draft_id !== undefined) {
+                compose.send_failed(draft_id);
+            }
+            // Give the text back from its draft, unless the user
+            // typed something since.
+            if (compose.snapshot().content === "") {
+                compose.start(
+                    {
+                        message_type: to.kind,
+                        trigger: "reply_button",
+                        ...(to.kind === "channel"
+                            ? {channel_id: to.channel_id, topic: to.topic}
+                            : {user_ids: to.user_ids}),
+                    },
+                    props.narrow,
+                );
+            }
             set_error({
                 key: send_key,
                 field: "send",
@@ -205,7 +245,7 @@ export function ComposeBox(props: {narrow: Narrow}): JSX.Element {
 
     function insert_newline(field: HTMLTextAreaElement): void {
         field.setRangeText("\n", field.selectionStart, field.selectionEnd, "end");
-        drafts.set_content(key(), field.value);
+        compose.set_content(field.value);
         clear_error("content", "send");
     }
 
@@ -294,7 +334,13 @@ export function ComposeBox(props: {narrow: Narrow}): JSX.Element {
                                         maxlength={state.realm.max_topic_length}
                                         autocomplete="off"
                                         onInput={(event) => {
-                                            drafts.set_topic(key(), event.currentTarget.value);
+                                            const current = recipient();
+                                            if (current.kind === "channel") {
+                                                compose.set_recipient({
+                                                    ...current,
+                                                    topic: event.currentTarget.value,
+                                                });
+                                            }
                                             clear_error("topic");
                                         }}
                                         onKeyDown={(event) => {
@@ -360,7 +406,7 @@ export function ComposeBox(props: {narrow: Narrow}): JSX.Element {
                                         : content_hint_id
                                 }
                                 onInput={(event) => {
-                                    drafts.set_content(key(), event.currentTarget.value);
+                                    compose.set_content(event.currentTarget.value);
                                     clear_error("content", "send");
                                 }}
                                 onKeyDown={(event) => {

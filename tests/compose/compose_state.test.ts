@@ -1,0 +1,321 @@
+import {flush} from "solid-js";
+import {describe, expect, it} from "vitest";
+
+import {compose_drafts} from "../../src/compose/compose_drafts.ts";
+import type {ComposeController} from "../../src/compose/compose_state.ts";
+import {compose_controller} from "../../src/compose/compose_state.ts";
+import type {Narrow} from "../../src/narrow_url.ts";
+import type {AppState} from "../../src/state/types.ts";
+import {make_app_state, make_channel} from "../fixtures/app_state.ts";
+
+const lunch: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
+const denmark: Narrow = {kind: "channel", channel_id: 9};
+const hamlet: Narrow = {kind: "dm", user_ids: [8]};
+
+function setup(state: AppState = make_app_state()): {
+    compose: ComposeController;
+    drafts: ReturnType<typeof compose_drafts>;
+    snapshot: () => ReturnType<ComposeController["snapshot"]>;
+} {
+    const compose = compose_controller(state);
+    return {
+        compose,
+        drafts: compose_drafts(state),
+        snapshot() {
+            flush();
+            return compose.snapshot();
+        },
+    };
+}
+
+describe("start", () => {
+    it("opens to the narrow's conversation", () => {
+        const {compose, snapshot} = setup();
+        expect(snapshot().open).toBe(false);
+        expect(compose.start({message_type: "channel", trigger: "reply_button"}, lunch)).toBe(
+            "content",
+        );
+        expect(snapshot()).toEqual({
+            open: true,
+            recipient: {kind: "channel", channel_id: 9, topic: "lunch"},
+            content: "",
+        });
+        expect(compose.start({message_type: "dm", trigger: "reply_button"}, hamlet)).toBe(
+            "content",
+        );
+        expect(snapshot().recipient).toEqual({kind: "dm", user_ids: [8]});
+    });
+
+    it("focuses the first field to fill in", () => {
+        const state = make_app_state();
+        state.realm.realm_topics_policy = "disable_empty_topic";
+        const {compose} = setup(state);
+        expect(compose.start({message_type: "channel", trigger: "reply_button"}, denmark)).toBe(
+            "topic",
+        );
+        expect(
+            compose.start(
+                {message_type: "channel", trigger: "reply_button"},
+                {kind: "combined_feed"},
+            ),
+        ).toBe("channel");
+        expect(compose.start({message_type: "dm", trigger: "new_direct_message"}, hamlet)).toBe(
+            "dm",
+        );
+    });
+
+    it("starts a new topic in the narrow's channel", () => {
+        const {compose, snapshot} = setup();
+        expect(compose.start({message_type: "channel", trigger: "new_conversation"}, lunch)).toBe(
+            "topic",
+        );
+        expect(snapshot().recipient).toEqual({kind: "channel", channel_id: 9, topic: ""});
+        expect(compose.start({message_type: "channel", trigger: "compose_hotkey"}, lunch)).toBe(
+            "topic",
+        );
+    });
+
+    it("picks the only subscribed channel for a new topic", () => {
+        const state = make_app_state({channels: {10: make_channel({stream_id: 10})}});
+        const {compose, snapshot} = setup(state);
+        compose.start({message_type: "channel", trigger: "new_conversation"}, hamlet);
+        expect(snapshot().recipient).toEqual({kind: "channel", channel_id: 10, topic: ""});
+    });
+
+    it("leaves out a channel the user is not subscribed to", () => {
+        const {compose, snapshot} = setup();
+        compose.start(
+            {message_type: "channel", trigger: "reply_button", channel_id: 404, topic: "x"},
+            undefined,
+        );
+        expect(snapshot().recipient).toEqual({kind: "channel", channel_id: undefined, topic: ""});
+    });
+
+    it("takes content, saving what the box had as a draft", () => {
+        const {compose, drafts, snapshot} = setup();
+        compose.start({message_type: "channel", trigger: "reply_button"}, lunch);
+        compose.set_content("Pizza?");
+        compose.start({message_type: "channel", trigger: "reply_button", content: "Quote"}, lunch);
+        expect(snapshot().content).toBe("Quote");
+        expect(Object.values(drafts.get_all()).map((draft) => draft.content)).toEqual(["Pizza?"]);
+    });
+
+    it("keeps the content when opened again to the same conversation", () => {
+        const {compose, snapshot} = setup();
+        compose.start({message_type: "channel", trigger: "reply_button"}, lunch);
+        compose.set_content("Pizza?");
+        compose.start({message_type: "channel", trigger: "reply_button"}, lunch);
+        expect(snapshot().content).toBe("Pizza?");
+    });
+});
+
+describe("drafts", () => {
+    it("saves the content when the box closes, and restores it", () => {
+        const {compose, drafts, snapshot} = setup();
+        compose.start({message_type: "channel", trigger: "reply_button"}, lunch);
+        compose.set_content("Pizza?");
+        compose.cancel();
+        expect(snapshot()).toMatchObject({open: false, content: ""});
+        expect(Object.values(drafts.get_all())).toMatchObject([
+            {kind: "channel", channel_id: 9, topic: "lunch", content: "Pizza?"},
+        ]);
+        compose.start(
+            {message_type: "channel", trigger: "reply_button"},
+            {...lunch, topic: "LUNCH"},
+        );
+        expect(snapshot().content).toBe("Pizza? ");
+        // An unedited restored draft is not new content, so another
+        // narrow closes the box.
+        compose.on_narrow(denmark);
+        expect(snapshot().open).toBe(false);
+        expect(Object.values(drafts.get_all())).toHaveLength(1);
+    });
+
+    it("doesn't restore a draft when asked to keep the box empty", () => {
+        const {compose, snapshot} = setup();
+        compose.start({message_type: "dm", trigger: "reply_button"}, hamlet);
+        compose.set_content("Hello!");
+        compose.cancel();
+        compose.start(
+            {message_type: "dm", trigger: "reply_button", keep_composebox_empty: true},
+            hamlet,
+        );
+        expect(snapshot().content).toBe("");
+        compose.cancel();
+        compose.start({message_type: "dm", trigger: "reply_button", user_ids: [8]}, undefined);
+        expect(snapshot().content).toBe("Hello! ");
+    });
+
+    it("restores the newest matching draft", () => {
+        const {compose, drafts, snapshot} = setup();
+        drafts.add({
+            kind: "dm",
+            user_ids: [12, 8],
+            content: "Older",
+            updated_at: 1,
+            is_sending_saving: false,
+        });
+        drafts.add({
+            kind: "dm",
+            user_ids: [8, 12],
+            content: "Newer",
+            updated_at: 2,
+            is_sending_saving: false,
+        });
+        drafts.add({
+            kind: "dm",
+            user_ids: [8],
+            content: "Other",
+            updated_at: 3,
+            is_sending_saving: false,
+        });
+        drafts.add({
+            kind: "dm",
+            user_ids: [8, 12],
+            content: "Sending",
+            updated_at: 4,
+            is_sending_saving: true,
+        });
+        compose.start(
+            {message_type: "dm", trigger: "reply_button"},
+            {kind: "dm", user_ids: [8, 12]},
+        );
+        expect(snapshot().content).toBe("Newer ");
+        compose.cancel();
+        compose.start({message_type: "dm", trigger: "new_direct_message"}, undefined);
+        expect(snapshot().content).toBe("");
+        compose.start({message_type: "channel", trigger: "new_conversation"}, undefined);
+        expect(snapshot().content).toBe("");
+    });
+
+    it("saves only messages longer than two characters, unless already saved", () => {
+        const {compose, drafts} = setup();
+        compose.start({message_type: "channel", trigger: "reply_button"}, lunch);
+        compose.set_content("Hi");
+        expect(drafts.get_all()).toEqual({});
+        compose.set_content("Hi!");
+        compose.set_content("H");
+        expect(Object.values(drafts.get_all())).toMatchObject([{content: "H"}]);
+        compose.set_content("");
+        expect(drafts.get_all()).toEqual({});
+    });
+
+    it("moves the draft with the recipient the user picks", () => {
+        const {compose, drafts} = setup();
+        compose.start({message_type: "channel", trigger: "reply_button"}, lunch);
+        compose.set_content("Pizza?");
+        compose.set_recipient({kind: "channel", channel_id: 10, topic: "food"});
+        expect(Object.values(drafts.get_all())).toMatchObject([
+            {kind: "channel", channel_id: 10, topic: "food", content: "Pizza?"},
+        ]);
+    });
+
+    it("saves a new draft when the restored one was deleted", () => {
+        const {compose, drafts} = setup();
+        compose.start({message_type: "channel", trigger: "reply_button"}, lunch);
+        compose.set_content("Pizza?");
+        drafts.delete(Object.keys(drafts.get_all()));
+        compose.set_content("Pizza!");
+        expect(Object.values(drafts.get_all())).toMatchObject([{content: "Pizza!"}]);
+    });
+});
+
+describe("sending", () => {
+    it("keeps the message as a draft until it is sent", () => {
+        const {compose, drafts, snapshot} = setup();
+        compose.start({message_type: "channel", trigger: "reply_button"}, lunch);
+        compose.set_content("Hi");
+        const draft_id = compose.start_sending()!;
+        expect(snapshot().content).toBe("");
+        expect(drafts.get(draft_id)).toMatchObject({content: "Hi", is_sending_saving: true});
+        compose.sent(draft_id);
+        expect(drafts.get_all()).toEqual({});
+    });
+
+    it("restores a draft whose message failed", () => {
+        const {compose, snapshot} = setup();
+        compose.start({message_type: "channel", trigger: "reply_button"}, lunch);
+        compose.set_content("Hi");
+        const draft_id = compose.start_sending()!;
+        compose.send_failed(draft_id);
+        compose.send_failed("deleted");
+        compose.cancel();
+        compose.start({message_type: "channel", trigger: "reply_button"}, lunch);
+        expect(snapshot().content).toBe("Hi ");
+    });
+
+    it("has nothing to send in a closed box", () => {
+        const {compose} = setup();
+        expect(compose.start_sending()).toBeUndefined();
+    });
+});
+
+describe("on_narrow", () => {
+    it("leaves a closed box closed, except for direct messages", () => {
+        const {compose, snapshot} = setup();
+        expect(compose.on_narrow(lunch)).toBeUndefined();
+        expect(compose.on_narrow(denmark)).toBeUndefined();
+        expect(snapshot().open).toBe(false);
+        expect(compose.on_narrow(hamlet)).toBe("content");
+        expect(snapshot()).toMatchObject({open: true, recipient: {kind: "dm", user_ids: [8]}});
+    });
+
+    it("closes for a DM narrow with unknown users", () => {
+        const {compose, snapshot} = setup();
+        compose.start({message_type: "dm", trigger: "reply_button"}, hamlet);
+        compose.on_narrow({kind: "dm", user_ids: [99]});
+        expect(snapshot().open).toBe(false);
+    });
+
+    it("keeps new content and edited recipients", () => {
+        const {compose, snapshot} = setup();
+        compose.start({message_type: "channel", trigger: "reply_button"}, lunch);
+        compose.set_content("Pizza?");
+        compose.on_narrow({kind: "topic", channel_id: 10, topic: "other"});
+        compose.on_narrow({kind: "combined_feed"});
+        compose.on_narrow({kind: "topic", channel_id: 9, topic: "other"});
+        expect(snapshot()).toMatchObject({
+            open: true,
+            recipient: {kind: "channel", channel_id: 9, topic: "lunch"},
+            content: "Pizza?",
+        });
+
+        compose.set_content("");
+        compose.set_recipient({kind: "channel", channel_id: 9, topic: "mine"});
+        compose.on_narrow({kind: "topic", channel_id: 9, topic: "other"});
+        compose.on_narrow({kind: "topic", channel_id: 10, topic: "other"});
+        compose.on_narrow(undefined);
+        expect(snapshot()).toMatchObject({open: true, recipient: {topic: "mine"}});
+    });
+
+    it("follows a topic narrow in the same channel when empty", () => {
+        const {compose, snapshot} = setup();
+        compose.start({message_type: "channel", trigger: "reply_button"}, lunch);
+        compose.on_narrow({kind: "topic", channel_id: 9, topic: "dinner"});
+        expect(snapshot().recipient).toEqual({kind: "channel", channel_id: 9, topic: "dinner"});
+        compose.on_narrow({kind: "topic", channel_id: 10, topic: "dinner"});
+        expect(snapshot().open).toBe(false);
+    });
+
+    it("follows the topic when the box has content but no topic", () => {
+        const state = make_app_state();
+        state.realm.realm_topics_policy = "disable_empty_topic";
+        const {compose, snapshot} = setup(state);
+        compose.start({message_type: "channel", trigger: "reply_button"}, denmark);
+        compose.set_content("Hi");
+        compose.on_narrow(lunch);
+        expect(snapshot()).toMatchObject({recipient: {topic: "lunch"}, content: "Hi"});
+    });
+
+    it("closes for other narrows", () => {
+        const {compose, snapshot} = setup();
+        compose.start({message_type: "dm", trigger: "reply_button"}, hamlet);
+        compose.on_narrow(lunch);
+        expect(snapshot().open).toBe(false);
+        compose.start({message_type: "dm", trigger: "reply_button"}, hamlet);
+        compose.on_narrow(denmark);
+        expect(snapshot().open).toBe(false);
+        compose.cancel();
+        expect(snapshot().open).toBe(false);
+    });
+});
