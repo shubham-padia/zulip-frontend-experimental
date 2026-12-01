@@ -1179,6 +1179,30 @@ describe("preview", () => {
         expect(document.activeElement).toBe(textarea(container));
     });
 
+    it("shows a local rendering, or a loading message, until the server's", async () => {
+        const {container} = mount(topic_narrow);
+        type(textarea(container), "*hi*");
+        click(container, ".compose-preview-button");
+        expect(preview(container)?.querySelector(".rendered-markdown")?.innerHTML).toBe(
+            "<p><em>hi</em></p>",
+        );
+        expect(preview(container)?.getAttribute("aria-busy")).toBe("true");
+        expect(container.querySelector(".compose-preview-button")!.getAttribute("title")).toBe(
+            "Exit preview mode",
+        );
+        await settle();
+        expect(preview(container)?.querySelector(".rendered-markdown")?.innerHTML).toBe(
+            "<p>*hi*</p>",
+        );
+        click(container, ".compose-preview-button");
+        // Only the server renders slash commands.
+        type(textarea(container), "/poll Lunch?");
+        click(container, ".compose-preview-button");
+        expect(preview(container)?.querySelector(".compose-preview-loading")?.textContent).toBe(
+            "Loading…",
+        );
+    });
+
     it("has nothing to preview for an empty message", () => {
         const {container, calls} = mount(topic_narrow);
         click(container, ".compose-preview-button");
