@@ -60,6 +60,12 @@ test("a date link opens the channel at the day's first message", async ({page, m
         `channel:${CHANNEL}`,
         `date:${day}`,
     ]);
+    // As in Zulip, the channel is current in the left sidebar, and
+    // the view is titled as a search.
+    await expect(page.locator(".channel-item.is-active .channel-row .row-name")).toHaveText(
+        CHANNEL,
+    );
+    await expect(page).toHaveTitle(/^(\(\d+\) )?Search results - /);
 
     // A date typed in the search bar is a pill too, and opens the
     // same view. The search bar opens empty, as in Zulip.

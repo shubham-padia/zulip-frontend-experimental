@@ -73,6 +73,7 @@ import {name_matches_search_term, sort_channel_sections} from "./channel_sort.ts
 import type {DmListItem} from "./dm_list_data.ts";
 import {get_dm_list} from "./dm_list_data.ts";
 import {DmSectionActions} from "./dm_section_actions.tsx";
+import {sidebar_narrow} from "./sidebar_narrow.ts";
 import "./left_sidebar.css";
 import {UnreadCount} from "./sidebar_row_parts.tsx";
 import type {TopicMenuHook} from "./topic_list.tsx";
@@ -220,14 +221,11 @@ export function LeftSidebar(props: {
 
     const counts = createMemo((): UnreadCounts => get_unread_counts(state));
     const mentions = createMemo((): MentionCounts => get_mention_counts(state));
-    const current_channel_id = createMemo(() =>
-        props.narrow?.kind === "channel" || props.narrow?.kind === "topic"
-            ? props.narrow.channel_id
-            : undefined,
-    );
-    const current_topic = createMemo(() =>
-        props.narrow?.kind === "topic" ? props.narrow.topic : undefined,
-    );
+    const current = createMemo(() => sidebar_narrow(props.narrow, state), {
+        equals: (a, b) => a?.channel_id === b?.channel_id && a?.topic === b?.topic,
+    });
+    const current_channel_id = createMemo(() => current()?.channel_id);
+    const current_topic = createMemo(() => current()?.topic);
     const zoomed_channel = createMemo((): Channel | undefined => {
         const channel_id = zoomed_channel_id();
         return channel_id === undefined ? undefined : state.channels[channel_id];
@@ -258,8 +256,9 @@ export function LeftSidebar(props: {
         }
         return undefined;
     });
+    // As in Zulip, the channel is highlighted unless a topic is.
     const is_channel_view = (channel_id: number): boolean =>
-        props.narrow?.kind === "channel" && props.narrow.channel_id === channel_id;
+        current_channel_id() === channel_id && current_topic() === undefined;
     const active_dm_key = createMemo(() =>
         props.narrow?.kind === "dm"
             ? dm_conversation_key(props.narrow.user_ids, state.current_user_id)
