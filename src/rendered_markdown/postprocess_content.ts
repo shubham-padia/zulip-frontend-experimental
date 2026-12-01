@@ -11,6 +11,7 @@ import {$t, intl} from "../i18n.ts";
 
 import {add_copy_buttons} from "./code_blocks.ts";
 import {emoji_code_to_text} from "./emoji.ts";
+import {animate_spoiler} from "./spoilers.ts";
 
 export type PostprocessContext = {
     current_user_id: number;
@@ -351,7 +352,7 @@ export function postprocess_content(html: string, context: PostprocessContext): 
 export function toggle_spoiler(target: Element): boolean {
     const header = target.closest(".spoiler-header");
     const block = header?.closest(".spoiler-block");
-    const spoiler_content = block?.querySelector(":scope > .spoiler-content");
+    const spoiler_content = block?.querySelector<HTMLElement>(":scope > .spoiler-content");
     if (header === null || header === undefined || !spoiler_content) {
         return false;
     }
@@ -361,5 +362,6 @@ export function toggle_spoiler(target: Element): boolean {
     const open = spoiler_content.classList.toggle("spoiler-content-open");
     spoiler_content.setAttribute("aria-hidden", String(!open));
     header.setAttribute("aria-expanded", String(open));
+    animate_spoiler(spoiler_content, open);
     return true;
 }
