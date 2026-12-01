@@ -11,7 +11,7 @@ import {is_user_in_group} from "../state/user_groups.ts";
 import {get_display_group_name} from "../typeahead/people_ranking.ts";
 
 import {copy_code_on_click} from "./code_blocks.ts";
-import {open_mention_popover} from "./mention_popovers.ts";
+import {move_mention_popover, open_mention_popover} from "./mention_popovers.ts";
 import {postprocess_content, toggle_spoiler, upload_path} from "./postprocess_content.ts";
 import type {UploadMedia} from "./postprocess_content.ts";
 import "./code_blocks.css";
@@ -186,6 +186,12 @@ export function RenderedContent(props: {
             });
         }
         return div;
+    });
+
+    createEffect(element, (content, previous) => {
+        if (previous !== undefined) {
+            move_mention_popover(previous, content);
+        }
     });
 
     createEffect(

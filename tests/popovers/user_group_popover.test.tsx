@@ -248,6 +248,28 @@ describe("user group popover", () => {
         expect(app.container.querySelector("[role=dialog][aria-label=Iago]")).not.toBeNull();
     });
 
+    it("stays open from a mention drawn again, and closes on a click on it", () => {
+        const app = mount(
+            '<p><span class="user-group-mention" data-user-group-id="5">@support</span></p>',
+        );
+        const popover = open(app)!;
+        app.update((state) => {
+            state.user_groups[5]!.name = "helpers";
+        });
+        const mention = app.container.querySelector<HTMLElement>(".user-group-mention")!;
+        expect(mention.textContent).toBe("@helpers");
+        expect(popover.isConnected).toBe(true);
+        expect(open_popover()?.anchor).toBe(mention);
+
+        // A press on the new mention is the mention's, not one
+        // outside the popover, and its click closes the popover.
+        mention.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true}));
+        mention.click();
+        flush();
+        expect(open_popover()).toBeUndefined();
+        expect(app.container.querySelector(".user-group-popover")).toBeNull();
+    });
+
     it("builds a group's hash as the web app's group_edit_url", () => {
         expect(group_edit_hash({id: 24, name: "role:moderators"}, "general")).toBe(
             "#groups/24/role.3Amoderators/general",

@@ -3,7 +3,11 @@
 // for a user mention, the group's popover for a group mention, and
 // nothing for a wildcard.
 
-import {toggle_popover} from "../popovers/popover_state.ts";
+import {
+    move_popover_anchor,
+    open_popover_anchor,
+    toggle_popover,
+} from "../popovers/popover_state.ts";
 import type {AppState} from "../state/types.ts";
 
 // Whether the click was on a mention that opens a popover.
@@ -46,4 +50,28 @@ export function open_mention_popover(
         return true;
     }
     return false;
+}
+
+const MENTION_SELECTOR = ".user-mention, .user-group-mention";
+
+// When content is drawn again, such as after a rename, a popover
+// open from one of its mentions moves to the same mention in the new
+// content: the one at the same place, naming the same user or group.
+// So a second click on the mention still closes the popover.
+export function move_mention_popover(previous: Element, content: Element): void {
+    const anchor = open_popover_anchor();
+    if (!(anchor instanceof HTMLElement) || !previous.contains(anchor)) {
+        return;
+    }
+    const index = [...previous.querySelectorAll(MENTION_SELECTOR)].indexOf(anchor);
+    const mention = content.querySelectorAll<HTMLElement>(MENTION_SELECTOR)[index];
+    if (
+        index === -1 ||
+        mention === undefined ||
+        mention.dataset["userId"] !== anchor.dataset["userId"] ||
+        mention.dataset["userGroupId"] !== anchor.dataset["userGroupId"]
+    ) {
+        return;
+    }
+    move_popover_anchor(anchor, mention);
 }
