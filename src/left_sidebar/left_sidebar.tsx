@@ -69,8 +69,9 @@ import type {DmListItem} from "./dm_list_data.ts";
 import {get_dm_list} from "./dm_list_data.ts";
 import {DmSectionActions} from "./dm_section_actions.tsx";
 import "./left_sidebar.css";
-import {TopicName, UnreadCount} from "./sidebar_row_parts.tsx";
-import type {TopicList} from "./topic_list_data.ts";
+import {UnreadCount} from "./sidebar_row_parts.tsx";
+import {TopicList} from "./topic_list.tsx";
+import type {TopicList as TopicListData} from "./topic_list_data.ts";
 import {get_topic_list, topic_matches_search_term} from "./topic_list_data.ts";
 
 export const DM_SECTION_COLLAPSED_KEY = "zulip_new_frontend.dm_section_collapsed";
@@ -239,7 +240,7 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
 
     const is_topic_muted = (channel_id: number, topic: string): boolean =>
         get_visibility_policy(state, channel_id, topic) === "muted";
-    const topic_list = createMemo((): TopicList | undefined => {
+    const topic_list = createMemo((): TopicListData | undefined => {
         const channel_id = current_channel_id();
         const channel = channel_id === undefined ? undefined : state.channels[channel_id];
         if (channel === undefined) {
@@ -438,81 +439,6 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
     const has_matches = (): boolean =>
         views().length > 0 || dm_list().items.length > 0 || sections().length > 0;
 
-    function TopicList(topic_list_props: {channel: Channel; list: TopicList}): JSX.Element {
-        const topic_target = (
-            topic: string,
-        ): {kind: "topic"; channel_id: number; topic: string} => ({
-            kind: "topic",
-            channel_id: topic_list_props.channel.stream_id,
-            topic,
-        });
-        return (
-            <ul
-                class="topic-list"
-                style={{
-                    "--color-sidebar-channel": vivid_channel_color(topic_list_props.channel.color),
-                }}
-            >
-                <For each={topic_list_props.list.items} keyed={(item) => item.topic}>
-                    {(item) => (
-                        <li
-                            class={[
-                                "left-sidebar-item",
-                                "topic-item",
-                                {
-                                    "is-active": item().is_active,
-                                    "has-unread": item().unread_count > 0,
-                                },
-                            ]}
-                        >
-                            <a
-                                class="left-sidebar-row topic-row"
-                                href={narrow_to_hash(
-                                    {
-                                        kind: "topic",
-                                        channel_id: topic_list_props.channel.stream_id,
-                                        topic: item().topic,
-                                    },
-                                    url_context,
-                                )}
-                                aria-current={item().is_active ? "page" : undefined}
-                                onContextMenu={(event) => {
-                                    open_sidebar_popover_at_pointer(
-                                        topic_target(item().topic),
-                                        event,
-                                    );
-                                }}
-                            >
-                                <TopicName topic={item().topic} />
-                                <UnreadCount count={item().unread_count} />
-                            </a>
-                            <SidebarPopoverButton target={topic_target(item().topic)} />
-                        </li>
-                    )}
-                </For>
-                <Show when={topic_list_props.list.has_more || show_all_topics()}>
-                    <li class="left-sidebar-item topic-item">
-                        <button
-                            type="button"
-                            class="left-sidebar-row topic-row left-sidebar-more-row"
-                            aria-expanded={show_all_topics() ? "true" : "false"}
-                            onClick={() => set_show_all_topics((shown) => !shown)}
-                        >
-                            <span class="row-name">
-                                {show_all_topics()
-                                    ? $t({defaultMessage: "Show fewer topics"})
-                                    : $t({defaultMessage: "Show all topics"})}
-                            </span>
-                            <Show when={!show_all_topics()}>
-                                <UnreadCount count={topic_list_props.list.more_unread_count} />
-                            </Show>
-                        </button>
-                    </li>
-                </Show>
-            </ul>
-        );
-    }
-
     function ChannelRow(row_props: {channel: Channel}): JSX.Element {
         const channel = (): Channel => row_props.channel;
         const display = (): ChannelCountDisplay =>
@@ -555,7 +481,14 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
                 </a>
                 <SidebarPopoverButton target={{kind: "channel", channel_id: channel().stream_id}} />
                 <Show when={channel().stream_id === current_channel_id() && topic_list()}>
-                    {(list) => <TopicList channel={channel()} list={list()} />}
+                    {(list) => (
+                        <TopicList
+                            channel={channel()}
+                            list={list()}
+                            show_all={show_all_topics()}
+                            on_toggle_show_all={() => set_show_all_topics((shown) => !shown)}
+                        />
+                    )}
                 </Show>
             </li>
         );
