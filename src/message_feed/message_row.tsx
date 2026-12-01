@@ -13,6 +13,7 @@ import {use_app} from "../state/app_context.ts";
 import type {Message, User} from "../state/types.ts";
 import {MessageContent} from "../widgets/message_content.tsx";
 
+import {CondensedContent} from "./condensed_content.tsx";
 import {mention_class} from "./mention_class.ts";
 import {MessageReactions} from "./message_reactions.tsx";
 import {format_full_time, format_message_time} from "./time_format.ts";
@@ -206,7 +207,12 @@ export function MessageRow(props: {
                     when={editing() !== undefined && message_actions}
                     fallback={
                         <Show when={status_message() === undefined}>
-                            <MessageContent message={props.message} content={props.match_content} />
+                            <CondensedContent message={props.message}>
+                                <MessageContent
+                                    message={props.message}
+                                    content={props.match_content}
+                                />
+                            </CondensedContent>
                         </Show>
                     }
                 >
