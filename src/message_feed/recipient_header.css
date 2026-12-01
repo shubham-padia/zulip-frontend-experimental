@@ -120,7 +120,7 @@
     display: flex;
     flex: none;
     gap: 1px;
-    margin-left: 2px;
+    margin-inline-start: 2px;
     opacity: 0.55;
     transition: opacity 200ms;
 
@@ -179,8 +179,8 @@
 
 .recipient-header-date {
     flex: none;
-    margin-left: auto;
-    padding-left: 8px;
+    margin-inline-start: auto;
+    padding-inline-start: 8px;
     font-size: calc(var(--base-font-size-px) - 3px);
     font-weight: 600;
     color: color-mix(

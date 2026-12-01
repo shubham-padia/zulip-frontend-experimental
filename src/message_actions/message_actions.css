@@ -6,7 +6,7 @@
     position: absolute;
     /* 3px above the first line, left of the time. */
     top: calc(var(--message-row-padding-top, 4px) - 3px);
-    right: calc(20px + (var(--base-font-size-px) - 3px) * 4.9);
+    inset-inline-end: calc(20px + (var(--base-font-size-px) - 3px) * 4.9);
     z-index: 2;
     display: flex;
     gap: 1px;
@@ -122,7 +122,7 @@
 
 @media (width < 768px) {
     .message-controls {
-        right: calc(14px + (var(--base-font-size-px) - 3px) * 4.9);
+        inset-inline-end: calc(14px + (var(--base-font-size-px) - 3px) * 4.9);
     }
 }
 
@@ -253,7 +253,7 @@
 .message-menu-hotkey {
     display: flex;
     gap: 3px;
-    padding-left: 16px;
+    padding-inline-start: 16px;
 
     & kbd {
         padding: 3px 5px;
@@ -394,7 +394,7 @@
 }
 
 .message-edit-hint {
-    margin-left: auto;
+    margin-inline-start: auto;
     font-size: 12px;
     color: var(--color-text-muted);
 }
