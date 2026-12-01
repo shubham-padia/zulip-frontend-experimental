@@ -323,12 +323,15 @@ export const register_response_schema = z.object({
     realm_mandatory_topics: z.optional(z.boolean()),
     realm_empty_topic_display_name: z.string(),
     realm_enable_guest_user_indicator: z.boolean(),
+    // From feature level 348.
+    realm_enable_guest_user_dm_warning: z.optional(z.boolean()),
     realm_presence_disabled: z.boolean(),
     server_presence_ping_interval_seconds: z.number(),
     server_presence_offline_threshold_seconds: z.number(),
     server_emoji_data_url: z.string(),
     realm_default_code_block_language: z.string(),
     realm_can_mention_many_users_group: group_setting_value_schema,
+    realm_can_add_subscribers_group: group_setting_value_schema,
     realm_direct_message_permission_group: group_setting_value_schema,
     realm_direct_message_initiator_group: group_setting_value_schema,
     // Who may create channels of each kind. Web-public channels also

@@ -248,6 +248,9 @@ export type Realm = {
     realm_empty_topic_display_name: string;
     // Whether to mark guests with "(guest)" after their names.
     realm_enable_guest_user_indicator: boolean;
+    // Whether to warn the user when they compose a direct message to
+    // a guest.
+    realm_enable_guest_user_dm_warning: boolean;
     // Whether the organization turned off presence, and with it the
     // user list.
     realm_presence_disabled: boolean;
@@ -262,6 +265,9 @@ export type Realm = {
     realm_default_code_block_language: string;
     // Who may use wildcard mentions in large channels and topics.
     realm_can_mention_many_users_group: GroupSettingValue;
+    // Who may subscribe other users to the channels they can access,
+    // in addition to whom each channel's settings allow.
+    realm_can_add_subscribers_group: GroupSettingValue;
     // Who may send direct messages, and who may start a direct
     // message conversation; see dm_permission.ts.
     realm_direct_message_permission_group: GroupSettingValue;

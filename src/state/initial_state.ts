@@ -243,6 +243,8 @@ export function build_initial_state(response: RegisterResponse): AppState {
                     : "allow_empty_topic"),
             realm_empty_topic_display_name: response.realm_empty_topic_display_name,
             realm_enable_guest_user_indicator: response.realm_enable_guest_user_indicator,
+            realm_enable_guest_user_dm_warning:
+                response.realm_enable_guest_user_dm_warning ?? false,
             realm_presence_disabled: response.realm_presence_disabled,
             server_presence_ping_interval_seconds: response.server_presence_ping_interval_seconds,
             server_presence_offline_threshold_seconds:
@@ -250,6 +252,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
             server_emoji_data_url: response.server_emoji_data_url,
             realm_default_code_block_language: response.realm_default_code_block_language,
             realm_can_mention_many_users_group: response.realm_can_mention_many_users_group,
+            realm_can_add_subscribers_group: response.realm_can_add_subscribers_group,
             realm_direct_message_permission_group: response.realm_direct_message_permission_group,
             realm_direct_message_initiator_group: response.realm_direct_message_initiator_group,
             realm_can_create_public_channel_group: response.realm_can_create_public_channel_group,
