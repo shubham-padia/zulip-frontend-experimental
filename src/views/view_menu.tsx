@@ -5,7 +5,7 @@
 import "./view_menu.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Match, Show, Switch, createUniqueId} from "solid-js";
+import {For, Match, Show, Switch, createUniqueId, onCleanup} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {
@@ -16,6 +16,7 @@ import {
     ChevronDownIcon,
     FollowIcon,
 } from "../icons.tsx";
+import {end_popover, focus_popover, place_popover} from "../popovers/popover_sheet.ts";
 import type {VisibilityPolicy} from "../state/types.ts";
 
 import type {TopicsFilter} from "./views_util.ts";
@@ -33,6 +34,11 @@ function OptionsMenu<T>(props: {
     on_select: (value: T) => void;
 }): JSX.Element {
     let menu: HTMLDivElement | undefined;
+    onCleanup(() => {
+        if (menu !== undefined) {
+            end_popover(menu);
+        }
+    });
     // Places the menu below its button, at the button's start or end
     // edge, within the window.
     function place_menu(element: HTMLElement): void {
@@ -50,11 +56,20 @@ function OptionsMenu<T>(props: {
             ref={(element) => {
                 menu = element;
                 element.addEventListener("toggle", (event) => {
-                    if (!("newState" in event) || event.newState !== "open") {
+                    if (!("newState" in event)) {
                         return;
                     }
-                    place_menu(element);
-                    element.querySelector<HTMLElement>("[aria-checked='true']")?.focus();
+                    if (event.newState !== "open") {
+                        end_popover(element);
+                        return;
+                    }
+                    place_popover(element, () => {
+                        place_menu(element);
+                    });
+                    focus_popover(
+                        element,
+                        element.querySelector<HTMLElement>("[aria-checked='true']") ?? undefined,
+                    );
                 });
             }}
             id={props.id}
