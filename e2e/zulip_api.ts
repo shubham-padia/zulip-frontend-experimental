@@ -341,3 +341,40 @@ export async function set_typing_status(
         schema: success_schema,
     });
 }
+
+const scheduled_messages_schema = z.object({
+    scheduled_messages: z.array(
+        z.object({
+            scheduled_message_id: z.number(),
+            content: z.string(),
+            scheduled_delivery_timestamp: z.number(),
+        }),
+    ),
+});
+
+// The user's scheduled messages that are not sent yet.
+export async function get_scheduled_messages(
+    user: ZulipUser,
+): Promise<
+    {scheduled_message_id: number; content: string; scheduled_delivery_timestamp: number}[]
+> {
+    const {scheduled_messages} = await request({
+        auth: user,
+        method: "GET",
+        path: "/scheduled_messages",
+        schema: scheduled_messages_schema,
+    });
+    return scheduled_messages;
+}
+
+export async function delete_scheduled_message(
+    user: ZulipUser,
+    scheduled_message_id: number,
+): Promise<void> {
+    await request({
+        auth: user,
+        method: "DELETE",
+        path: `/scheduled_messages/${scheduled_message_id}`,
+        schema: z.object({}),
+    });
+}
