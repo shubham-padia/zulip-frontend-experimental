@@ -25,7 +25,9 @@ export type SaveStatus =
     {kind: "idle"} | {kind: "saving"} | {kind: "saved"} | {kind: "failed"; message: string};
 
 export function error_message(error: unknown): string {
-    if (error instanceof ApiError) {
+    // Over HTTP/2 a response has no status text, so an error page
+    // that is not JSON gives an ApiError with an empty message.
+    if (error instanceof ApiError && error.message !== "") {
         return error.message;
     }
     return $t({defaultMessage: "Could not save the change."});
