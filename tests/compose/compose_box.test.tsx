@@ -1200,6 +1200,7 @@ describe("uploads", () => {
         files: File[];
         types: string[];
         items: {kind: string; webkitGetAsEntry: () => {isDirectory: boolean}}[];
+        getData: (format: string) => string;
     } {
         const files = options.files ?? [];
         return {
@@ -1212,6 +1213,7 @@ describe("uploads", () => {
                 kind: "file",
                 webkitGetAsEntry: () => ({isDirectory: options.folder === true}),
             })),
+            getData: (format) => (format === "text" ? (options.text ?? "") : ""),
         };
     }
 
@@ -1288,6 +1290,24 @@ describe("uploads", () => {
             dispatch(textarea(container), "paste", transfer({text: "hello"})).defaultPrevented,
         ).toBe(false);
         expect(dispatch(textarea(container), "paste", null).defaultPrevented).toBe(false);
+    });
+
+    it("links selected text to a pasted URL", () => {
+        const {container} = mount(topic_narrow);
+        type(textarea(container), "Read the docs");
+        textarea(container).setSelectionRange(9, 13);
+        const event = dispatch(
+            textarea(container),
+            "paste",
+            transfer({text: "https://zulip.com/help"}),
+        );
+        expect(event.defaultPrevented).toBe(true);
+        expect(textarea(container).value).toBe("Read the [docs](https://zulip.com/help)");
+        expect(textarea(container).selectionStart).toBe(39);
+        textarea(container).setSelectionRange(0, 4);
+        expect(
+            dispatch(textarea(container), "paste", transfer({text: "plain"})).defaultPrevented,
+        ).toBe(false);
     });
 
     it("uploads dropped files, but not folders", () => {

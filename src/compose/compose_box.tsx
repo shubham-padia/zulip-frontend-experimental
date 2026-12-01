@@ -35,7 +35,13 @@ import type {AppActions, AppState, Channel} from "../state/types.ts";
 import {ChannelPicker} from "./channel_picker.tsx";
 import "./compose_box.css";
 import type {FormatType} from "./compose_format.ts";
-import {format_shortcut, format_text, insert_block, insert_inline} from "./compose_format.ts";
+import {
+    format_shortcut,
+    format_text,
+    insert_block,
+    insert_inline,
+    paste_url_as_link,
+} from "./compose_format.ts";
 import type {ComposeRecipient} from "./compose_recipient.ts";
 import {narrow_compose_defaults} from "./compose_recipient.ts";
 import {reply_options} from "./compose_reply.ts";
@@ -1176,6 +1182,16 @@ export function ComposeBox(props: {
                                     if (files !== undefined && files.length > 0) {
                                         event.preventDefault();
                                         upload_files([...files]);
+                                        return;
+                                    }
+                                    const pasted_text = event.clipboardData?.getData("text") ?? "";
+                                    const link = paste_url_as_link(
+                                        textarea_selection(event.currentTarget),
+                                        pasted_text,
+                                    );
+                                    if (link !== undefined) {
+                                        event.preventDefault();
+                                        apply_selection(event.currentTarget, link);
                                     }
                                 }}
                                 onKeyDown={(event) => {
