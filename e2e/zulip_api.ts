@@ -443,3 +443,18 @@ export async function delete_scheduled_message(
         schema: z.object({}),
     });
 }
+
+// Mutes or unmutes another user for the user, as another client
+// would.
+export async function set_user_muted(
+    user: ZulipUser,
+    muted_user_id: number,
+    muted: boolean,
+): Promise<void> {
+    await request({
+        auth: user,
+        method: muted ? "POST" : "DELETE",
+        path: `/users/me/muted_users/${muted_user_id}`,
+        schema: success_schema,
+    });
+}
