@@ -10,6 +10,7 @@ import type {Account} from "../src/state/types.ts";
 import {ACCOUNT_STORAGE_KEY, load_account, save_account} from "../src/storage/account_storage.ts";
 
 import {make_app_state, make_fake_actions} from "./fixtures/app_state.ts";
+import {make_fake_connection} from "./fixtures/connection.ts";
 import {
     dev_list_users_payload,
     server_settings_payload,
@@ -56,7 +57,11 @@ beforeEach(() => {
         const pending = Promise.withResolvers<Session>();
         const stop = vi.fn();
         const [state] = createStore(make_app_state());
-        const context: AppContextValue = {state, actions: make_fake_actions()};
+        const context: AppContextValue = {
+            state,
+            actions: make_fake_actions(),
+            connection: make_fake_connection(),
+        };
         sessions.push({
             account: session_account,
             options,

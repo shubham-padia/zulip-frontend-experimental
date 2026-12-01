@@ -61,6 +61,9 @@ export type EventEffects = {
     // Loaded narrows that only the server can tell new or changed
     // messages belong to, such as a search, with those messages.
     narrow_match_checks: Map<string, Set<number>>;
+    // The server restarted with a new API feature level, so the
+    // client should register again, to load state of the new shape.
+    feature_level_changed: boolean;
 };
 
 function check_on_server(draft: AppState, message_ids: number[], effects: EventEffects): void {
@@ -970,6 +973,12 @@ function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects)
         case "typing":
             apply_typing(draft, event);
             return;
+        case "restart":
+            if (event.zulip_feature_level !== draft.realm.zulip_feature_level) {
+                draft.realm.zulip_feature_level = event.zulip_feature_level;
+                effects.feature_level_changed = true;
+            }
+            return;
         case "heartbeat":
             return;
     }
@@ -981,6 +990,7 @@ export function apply_events(draft: AppState, events: ServerEvent[]): EventEffec
         stale_topic_channel_ids: new Set(),
         stale_narrow_keys: new Set(),
         narrow_match_checks: new Map(),
+        feature_level_changed: false,
     };
     for (const event of events) {
         apply_event(draft, event, effects);

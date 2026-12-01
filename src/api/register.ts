@@ -65,6 +65,7 @@ export const event_types = [
     "realm_emoji",
     "realm_linkifiers",
     "realm_user",
+    "restart",
     "stream",
     "submessage",
     "subscription",

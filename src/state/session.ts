@@ -1,4 +1,4 @@
-import {createStore, flush, reconcile} from "solid-js";
+import {createSignal, createStore, flush, reconcile} from "solid-js";
 
 import type {RegisterResponse} from "../api/register.ts";
 import {UnsupportedServerError, register} from "../api/register.ts";
@@ -7,7 +7,7 @@ import {delete_queue} from "../api/server_events.ts";
 import {create_actions} from "./actions.ts";
 import {start_activity} from "./activity.ts";
 import type {AppContextValue} from "./app_context.ts";
-import type {EventQueue} from "./event_loop.ts";
+import type {ConnectionStatus, EventQueue} from "./event_loop.ts";
 import {start_event_loop} from "./event_loop.ts";
 import type {EventEffects} from "./events.ts";
 import {apply_events} from "./events.ts";
@@ -121,6 +121,13 @@ export async function start_session(account: Account, options: SessionOptions): 
 
     const typing_expiry = create_typing_expiry({state, update});
 
+    const [connection_status, set_connection_status] = createSignal<ConnectionStatus>({
+        kind: "connected",
+    });
+    const [reload_pending, set_reload_pending] = createSignal(false);
+    // Whether the client, rather than the server, dropped the queue.
+    let reloading_by_choice = false;
+
     const loop = start_event_loop({
         account,
         queue: queue_of(response),
@@ -129,10 +136,14 @@ export async function start_session(account: Account, options: SessionOptions): 
                 stale_topic_channel_ids: new Set(),
                 stale_narrow_keys: new Set(),
                 narrow_match_checks: new Map(),
+                feature_level_changed: false,
             };
             update((draft) => {
                 effects = apply_events(draft, events);
             });
+            if (effects.feature_level_changed) {
+                set_reload_pending(true);
+            }
             // Each poll is applied as one batch, readable at once.
             flush();
             typing_expiry.note_events(events.filter((event) => event.type === "typing"));
@@ -147,7 +158,13 @@ export async function start_session(account: Account, options: SessionOptions): 
             }
         },
         async on_queue_lost(signal) {
+            const old_queue_id = loop.queue_id();
             const new_response = await register(account, signal);
+            if (reloading_by_choice) {
+                reloading_by_choice = false;
+                run_in_background(async () => delete_queue(account, old_queue_id));
+            }
+            set_reload_pending(false);
             max_message_id = new_response.max_message_id;
             // Events may have been missed, so the loaded messages are
             // replaced, and the loaded narrows fetched again.
@@ -189,7 +206,18 @@ export async function start_session(account: Account, options: SessionOptions): 
             typing_expiry.stop();
             options.on_end("unauthorized");
         },
+        on_status: set_connection_status,
     });
 
-    return {context: {state, actions}, stop};
+    const connection = {
+        status: connection_status,
+        retry_now: loop.retry_now,
+        reload_pending,
+        reload() {
+            reloading_by_choice = true;
+            loop.reload();
+        },
+    };
+
+    return {context: {state, actions, connection}, stop};
 }

@@ -420,6 +420,13 @@ const typing_event_schema = z.union([
 ]);
 export type TypingEvent = z.infer<typeof typing_event_schema>;
 
+// The server restarted, as it does when it is upgraded.
+const restart_event_schema = z.object({
+    id: z.number(),
+    type: z.literal("restart"),
+    zulip_feature_level: z.number(),
+});
+
 const heartbeat_event_schema = z.object({id: z.number(), type: z.literal("heartbeat")});
 
 export const server_event_schema = z.union([
@@ -444,6 +451,7 @@ export const server_event_schema = z.union([
     user_status_event_schema,
     custom_profile_fields_event_schema,
     typing_event_schema,
+    restart_event_schema,
     heartbeat_event_schema,
 ]);
 export type ServerEvent = z.infer<typeof server_event_schema>;
