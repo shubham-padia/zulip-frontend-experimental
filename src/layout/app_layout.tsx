@@ -14,12 +14,14 @@ import {
 import {ChannelsOverlay} from "../channels/channels_overlay.tsx";
 import {ComposeBox} from "../compose/compose_box.tsx";
 import {create_compose_emoji_picker} from "../compose/compose_emoji_picker.tsx";
+import {DraftsView} from "../drafts/drafts_view.tsx";
 import {AppHotkeys} from "../hotkeys/app_hotkeys.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {InboxView} from "../inbox/inbox_ui.tsx";
 import {LeftSidebar} from "../left_sidebar/left_sidebar.tsx";
 import {MessageFeed} from "../message_feed/message_feed.tsx";
+import type {Narrow} from "../narrow_url.ts";
 import {PopoverLayer} from "../popovers/popover_layer.tsx";
 import {RecentView} from "../recent_view/recent_view_ui.tsx";
 import {RightSidebar} from "../right_sidebar/right_sidebar.tsx";
@@ -63,8 +65,18 @@ export function AppLayout(): JSX.Element {
     });
     const view = createMemo((): ViewKind | undefined => {
         const kind = route().kind;
-        return kind === "inbox" || kind === "recent" ? kind : undefined;
+        return kind === "inbox" || kind === "recent" || kind === "drafts" ? kind : undefined;
     });
+    // The last narrow shown, whose drafts the drafts view lists first.
+    const [previous_narrow, set_previous_narrow] = createSignal<Narrow | undefined>(undefined);
+    createEffect(
+        () => narrow(),
+        (current) => {
+            if (current !== undefined) {
+                set_previous_narrow(current);
+            }
+        },
+    );
     const emoji_picker = create_compose_emoji_picker();
     const left_sidebar_id = createUniqueId();
     const right_sidebar_id = createUniqueId();
@@ -266,6 +278,9 @@ export function AppLayout(): JSX.Element {
                                     </Match>
                                     <Match when={view() === "recent"}>
                                         <RecentView />
+                                    </Match>
+                                    <Match when={view() === "drafts"}>
+                                        <DraftsView previous_narrow={previous_narrow()} />
                                     </Match>
                                 </Switch>
                             </div>
