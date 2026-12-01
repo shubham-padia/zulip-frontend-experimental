@@ -27,6 +27,7 @@ import {create_narrow_route} from "../routing/narrow_route.ts";
 import {use_app} from "../state/app_context.ts";
 import type {HiddenSidebars} from "../storage/sidebar_storage.ts";
 import {load_hidden_sidebars, save_hidden_sidebars} from "../storage/sidebar_storage.ts";
+import {UserProfileOverlay} from "../user_profile/user_profile.tsx";
 import type {ViewKind} from "../views/view_title.tsx";
 import {ViewTitle, view_document_title} from "../views/view_title.tsx";
 
@@ -309,6 +310,7 @@ export function AppLayout(): JSX.Element {
                 </Show>
             </div>
             <ChannelsOverlay />
+            <UserProfileOverlay />
             <PopoverLayer />
         </div>
     );
