@@ -92,16 +92,24 @@ describe("SearchBox", () => {
         press(window, "/");
         await settle();
         type(input, "lunch plans");
-        // The first suggestion, the search itself, is highlighted.
+        // The first suggestion, the search itself, is highlighted. As
+        // in the web app, it searches all messages, not just the view.
         press(input, "Enter");
-        expect(window.location.hash).toBe("#narrow/channel/9-Denmark/search/lunch.20plans");
+        expect(window.location.hash).toBe("#narrow/search/lunch.20plans");
     });
 
-    it("shows the current view as pills, and removes the last with Backspace", async () => {
+    it("suggests the current view first, and removes the last pill with Backspace", async () => {
         const {input, container} = render_box({kind: "topic", channel_id: 9, topic: "lunch"});
-        expect(pills(container)).toEqual([]);
         press(window, "/");
         await settle();
+        expect(pills(container)).toEqual([]);
+        expect(options(container).slice(0, 2)).toEqual([
+            "channel:Denmark",
+            "channel:Denmarktopic:lunch",
+        ]);
+        press(input, "ArrowDown");
+        press(input, "ArrowDown");
+        press(input, "Enter");
         expect(pills(container)).toEqual(["channel:Denmark", "topic:lunch"]);
         press(input, "Backspace");
         expect(pills(container)).toEqual(["channel:Denmark"]);
@@ -153,9 +161,12 @@ describe("SearchBox", () => {
     });
 
     it("removes a pill with its button", async () => {
-        const {container} = render_box({kind: "topic", channel_id: 9, topic: "lunch"});
+        const {input, container} = render_box({kind: "topic", channel_id: 9, topic: "lunch"});
         press(window, "/");
         await settle();
+        press(input, "ArrowDown");
+        press(input, "ArrowDown");
+        press(input, "Enter");
         container.querySelector<HTMLElement>(".search-pill-remove")!.click();
         flush();
         expect(pills(container)).toEqual(["topic:lunch"]);
