@@ -1302,6 +1302,34 @@ export function create_actions(context: ActionContext): DataActions {
             }
         },
 
+        // As the web app's message_flags.unstar_all_messages_in_topic,
+        // which leaves any starred messages past the newest 1000 for
+        // another try rather than add an endpoint for this.
+        async unstar_all_messages_in_topic(channel_id, topic) {
+            const response = await get_messages({
+                account,
+                narrow: [
+                    ...narrow_terms({kind: "topic", channel_id, topic}, state.current_user_id),
+                    {operator: "is", operand: "starred"},
+                ],
+                anchor: "newest",
+                num_before: 1000,
+                num_after: 0,
+                signal,
+            });
+            const message_ids = response.messages.map((message) => message.id);
+            if (message_ids.length === 0) {
+                return;
+            }
+            await update_message_flags({
+                account,
+                message_ids,
+                op: "remove",
+                flag: "starred",
+                signal,
+            });
+        },
+
         // As Zulip's do_mark_unread_by_narrow: the server marks the
         // narrow's messages from the anchor on, in batches, and its
         // update_message_flags events show them as unread.
