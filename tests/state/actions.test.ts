@@ -727,6 +727,31 @@ describe("send_message", () => {
         expect(state.narrows["topic:9:lunch"]?.message_ids).toEqual([3, 42]);
     });
 
+    it("renders the local echo's Markdown as the server would", async () => {
+        stub_fetch_sequence([success({id: 42}), success({id: 43})]);
+        const {state, actions} = setup();
+        const sending = actions.send_message(
+            {kind: "channel", channel_id: 9, topic: "lunch"},
+            "**Lunch** with @**King Hamlet** and @**Iago** in #**Verona**?",
+        );
+        expect(state.messages[40.01]).toMatchObject({
+            content:
+                '<p><strong>Lunch</strong> with <span class="user-mention" data-user-id="8">@King Hamlet</span> and <span class="user-mention" data-user-id="11">@Iago</span> in <a class="stream" data-stream-id="10" href="/#narrow/channel/10-Verona">#Verona</a>?</p>',
+            is_mentioned: true,
+            is_me_message: false,
+        });
+        await sending;
+        expect(state.messages[42]?.content).toContain("<strong>Lunch</strong>");
+        expect(state.messages[42]?.is_mentioned).toBe(true);
+
+        const sending_tex = actions.send_message({kind: "dm", user_ids: [8]}, "$$x^2$$ *hi*");
+        expect(state.messages[42.01]).toMatchObject({
+            content: "<p>$$x^2$$ *hi*</p>",
+            is_mentioned: false,
+        });
+        await sending_tex;
+    });
+
     it("keeps the server's message when its event came first", async () => {
         stub_fetch_sequence([success({id: 42})]);
         const {state, actions} = setup();
