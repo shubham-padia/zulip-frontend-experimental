@@ -524,6 +524,9 @@ export type UserSettings = {
     demote_inactive_streams: "automatic" | "always" | "never";
     // Whether the left sidebar groups channels by channel folder.
     web_left_sidebar_show_channel_folders: boolean;
+    // Whether the left sidebar's home view shows the combined unread
+    // count.
+    web_left_sidebar_unreads_count_summary: boolean;
     // Whether emoticons such as :) in the user's messages become
     // emoji.
     translate_emoticons: boolean;
@@ -586,6 +589,17 @@ export type MessageMove = {
 };
 
 export type WebHomeView = "inbox" | "recent_topics" | "all_messages";
+
+export type ViewSettingsChange = Partial<
+    Pick<
+        UserSettings,
+        "starred_message_counts" | "web_left_sidebar_unreads_count_summary" | "web_home_view"
+    >
+>;
+
+// Which unread messages "Mark messages as read" marks, as the web
+// app's mark_as_read_option.
+export type MarkAllAsReadScope = "muted_topics" | "topics_not_followed" | "all_messages";
 
 export type Account = {
     email: string;
@@ -694,6 +708,15 @@ export type AppActions = {
     set_presence_enabled: (presence_enabled: boolean) => Promise<void>;
     // Changes the user_list_style setting at once, and on the server.
     set_user_list_style: (user_list_style: UserListStyle) => Promise<void>;
+    // Changes settings of the left sidebar's views on the server, as
+    // the web app's left sidebar menus do. They change in the state
+    // when the server's user_settings event arrives.
+    update_view_settings: (settings: ViewSettingsChange) => Promise<void>;
+    // Marks every unread message of these as read, as the web app's
+    // "Mark messages as read" dialog.
+    mark_all_as_read: (scope: MarkAllAsReadScope) => Promise<void>;
+    // Unstars every starred message.
+    unstar_all_messages: () => Promise<void>;
     // Toggles the current user's reaction.
     toggle_reaction: (message_id: number, reaction: Omit<Reaction, "user_id">) => Promise<void>;
     // Sends an event of a message's widget, such as a poll vote, as

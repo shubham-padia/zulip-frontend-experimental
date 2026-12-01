@@ -399,6 +399,10 @@ export function build_initial_state(response: RegisterResponse): AppState {
             // and no folders in the web app's left sidebar.
             web_left_sidebar_show_channel_folders:
                 response.user_settings.web_left_sidebar_show_channel_folders ?? false,
+            // Before feature level 398, the web app always showed the
+            // count.
+            web_left_sidebar_unreads_count_summary:
+                response.user_settings.web_left_sidebar_unreads_count_summary ?? true,
             translate_emoticons: response.user_settings.translate_emoticons,
             web_escape_navigates_to_home_view:
                 response.user_settings.web_escape_navigates_to_home_view,

@@ -418,6 +418,8 @@ export const register_response_schema = z.object({
         demote_inactive_streams: z.number(),
         // From feature level 411.
         web_left_sidebar_show_channel_folders: z.optional(z.boolean()),
+        // From feature level 398.
+        web_left_sidebar_unreads_count_summary: z.optional(z.boolean()),
         translate_emoticons: z.boolean(),
         web_escape_navigates_to_home_view: z.boolean(),
         // Which messages notify, and how; see message_notifications.ts.
