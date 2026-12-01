@@ -266,3 +266,13 @@
     color: var(--color-text-empty-list-message);
     font-size: calc(var(--base-font-size-px) - 2px);
 }
+
+/* As Frosted's .invite. */
+.buddy-list-invite-link {
+    display: block;
+    margin: 10px 8px;
+    color: var(--color-accent-text);
+    font-size: calc(var(--base-font-size-px) - 2px);
+    font-weight: 600;
+    text-decoration: none;
+}
