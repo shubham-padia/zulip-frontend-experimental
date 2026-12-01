@@ -46,6 +46,7 @@ describe("build_initial_state", () => {
             server_web_public_streams_enabled: true,
             max_stream_name_length: 60,
             max_stream_description_length: 1024,
+            stop_words: ["a", "the"],
             realm_allow_message_editing: true,
             realm_message_content_edit_limit_seconds: 600,
             realm_message_content_delete_limit_seconds: null,

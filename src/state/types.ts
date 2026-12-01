@@ -319,6 +319,8 @@ export type Realm = {
     // Limits in Unicode code points.
     max_stream_name_length: number;
     max_stream_description_length: number;
+    // The words the server's full-text search leaves out.
+    stop_words: string[];
     // Who may edit, move and delete messages, and for how long after
     // sending, in seconds; null means no limit. See
     // message_permissions.ts.
