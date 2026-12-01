@@ -66,6 +66,15 @@ export function apply_peer_change(
             set_subscribed(subscribers, user_id, is_subscribed);
         }
     }
+    for (const user_id of user_ids) {
+        const subscriptions = draft.user_subscriptions[user_id];
+        if (subscriptions === undefined) {
+            continue;
+        }
+        for (const channel_id of channel_ids) {
+            set_subscribed(subscriptions, channel_id, is_subscribed);
+        }
+    }
 }
 
 // Applies the fetched list of a channel's subscribers.

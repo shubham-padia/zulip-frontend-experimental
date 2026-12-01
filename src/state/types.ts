@@ -4,6 +4,7 @@
 // name for what the API calls a stream.
 
 import type {NewChannel, SubscriptionProperty} from "../api/channels.ts";
+import type {UserChange} from "../api/user_profile.ts";
 import type {Submessage} from "../api/server_message.ts";
 import type {TypingRecipient} from "../api/typing.ts";
 import type {Narrow} from "../narrow_url.ts";
@@ -404,6 +405,10 @@ export type AppState = {
     // The subscribers of channels, by channel id, for the channels
     // whose subscribers the client fetched.
     channel_subscribers: Record<number, ChannelSubscribers>;
+    // The channels of other users, by user id, for the users whose
+    // channels the client fetched. Kept as channel_subscribers keeps
+    // subscribers, with channel ids for user ids.
+    user_subscriptions: Record<number, ChannelSubscribers>;
     // Topics of subscribed channels, newest first.
     topics: Record<number, TopicSummary[]>;
     messages: Record<number, Message>;
@@ -673,6 +678,20 @@ export type AppActions = {
     // arrives.
     subscribe_to_channel: (channel_id: number) => Promise<void>;
     unsubscribe_from_channel: (channel_id: number) => Promise<void>;
+    // Fetches the channels a user is subscribed to, unless they are
+    // loaded or loading.
+    load_user_subscriptions: (user_id: number) => Promise<void>;
+    // Subscribes a user, or unsubscribes them, as the user profile
+    // does. The store changes with the server's events.
+    subscribe_user: (channel_id: number, user_id: number) => Promise<void>;
+    unsubscribe_user: (channel_id: number, user_id: number) => Promise<void>;
+    // Adds a user to a user group, or removes them.
+    set_user_group_member: (group_id: number, user_id: number, is_member: boolean) => Promise<void>;
+    // An administrator's changes to a user or bot. The store changes
+    // with the server's realm_user events.
+    update_user: (user_id: number, change: UserChange) => Promise<void>;
+    deactivate_user: (user_id: number) => Promise<void>;
+    reactivate_user: (user_id: number) => Promise<void>;
     // Creates a channel. It appears in the store with the server's
     // events.
     create_channel: (channel: NewChannel) => Promise<void>;
