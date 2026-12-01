@@ -286,6 +286,14 @@ export type Realm = {
     server_emoji_data_url: string;
     // The language of a code block that names none, or "" for none.
     realm_default_code_block_language: string;
+    // The organization's call provider, as an id among the server's
+    // providers, which are keyed by name, such as "jitsi_meet".
+    realm_video_chat_provider: number;
+    realm_available_video_chat_providers: Record<string, {name: string; id: number}>;
+    // The Jitsi server for calls: the organization's, or where that
+    // is null, the server's.
+    realm_jitsi_server_url: string | null;
+    server_jitsi_server_url: string | null;
     // Who may use wildcard mentions in large channels and topics.
     realm_can_mention_many_users_group: GroupSettingValue;
     // Who may send direct messages, and who may start a direct

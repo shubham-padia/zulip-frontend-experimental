@@ -985,6 +985,38 @@ describe("toolbar", () => {
     });
 });
 
+describe("call buttons", () => {
+    const topic_narrow: Narrow = {kind: "topic", channel_id: 9, topic: "calls"};
+
+    it("adds a video or voice call link on its own line", () => {
+        vi.spyOn(Math, "random").mockReturnValue(0);
+        try {
+            const {container} = mount(topic_narrow);
+            type(textarea(container), "Let's talk");
+            click(container, ".compose-video-call-button");
+            expect(textarea(container).value).toBe(
+                "Let's talk\n[Join video call.](https://meet.jit.si/100000000000000#config.startWithVideoMuted=false)\n",
+            );
+            click(container, ".compose-voice-call-button");
+            expect(textarea(container).value).toContain(
+                "[Join voice call.](https://meet.jit.si/100000000000000#config.startWithVideoMuted=true)",
+            );
+        } finally {
+            vi.restoreAllMocks();
+        }
+    });
+
+    it("shows the buttons while the organization uses Jitsi Meet", () => {
+        const {container, app} = mount(topic_narrow);
+        expect(container.querySelector(".compose-video-call-button")).not.toBeNull();
+        app.update((state) => {
+            state.realm.realm_video_chat_provider = 0;
+        });
+        expect(container.querySelector(".compose-video-call-button")).toBeNull();
+        expect(container.querySelector(".compose-voice-call-button")).toBeNull();
+    });
+});
+
 describe("preview", () => {
     const topic_narrow: Narrow = {kind: "topic", channel_id: 9, topic: "greetings"};
 

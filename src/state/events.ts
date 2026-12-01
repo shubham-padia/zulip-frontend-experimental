@@ -716,6 +716,8 @@ function apply_realm_setting(draft: AppState, property: string, value: unknown):
     const enabled = z.boolean().safeParse(value);
     const limit_seconds = z.nullable(z.number()).safeParse(value);
     const history_policy = z.enum(["all", "moves", "none"]).safeParse(value);
+    const provider = z.number().safeParse(value);
+    const url = z.nullable(z.string()).safeParse(value);
     switch (property) {
         case "message_edit_history_visibility_policy":
             if (history_policy.success) {
@@ -793,6 +795,16 @@ function apply_realm_setting(draft: AppState, property: string, value: unknown):
         case "enable_spectator_access":
             if (enabled.success) {
                 draft.realm.realm_enable_spectator_access = enabled.data;
+            }
+            break;
+        case "video_chat_provider":
+            if (provider.success) {
+                draft.realm.realm_video_chat_provider = provider.data;
+            }
+            break;
+        case "jitsi_server_url":
+            if (url.success) {
+                draft.realm.realm_jitsi_server_url = url.data;
             }
             break;
     }

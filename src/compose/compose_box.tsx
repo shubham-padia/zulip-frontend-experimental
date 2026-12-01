@@ -39,6 +39,7 @@ import type {AppState, Channel, MessageRecipient} from "../state/types.ts";
 
 import {ChannelPicker} from "./channel_picker.tsx";
 import "./compose_box.css";
+import {call_link_markdown, can_add_call_link} from "./compose_call.ts";
 import type {FormatType} from "./compose_format.ts";
 import {
     format_shortcut,
@@ -975,6 +976,14 @@ export function ComposeBox(props: {
         }
     }
 
+    // As Zulip's compose_call_ui, the link goes in on its own line.
+    function add_call_link(is_audio_call: boolean): void {
+        const markdown = call_link_markdown(state.realm, is_audio_call);
+        if (textarea !== undefined && markdown !== undefined) {
+            apply_selection(textarea, insert_block(textarea_selection(textarea), markdown, 1));
+        }
+    }
+
     function on_emoji_button(anchor: HTMLButtonElement): void {
         if (textarea === undefined) {
             return;
@@ -1519,6 +1528,8 @@ export function ComposeBox(props: {
                             is_mac={is_mac}
                             on_format={format}
                             on_emoji={on_emoji_button}
+                            can_add_call_link={can_add_call_link(state.realm)}
+                            on_call={add_call_link}
                         >
                             <button
                                 ref={(element) => {
