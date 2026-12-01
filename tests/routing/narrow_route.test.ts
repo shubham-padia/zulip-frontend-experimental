@@ -38,6 +38,17 @@ describe("parse_route", () => {
         expect(parse_route("#drafts", context)).toEqual({kind: "drafts"});
     });
 
+    it("parses the Inbox view of one channel", () => {
+        expect(parse_route("#topics/channel/9-Denmark", context)).toEqual({
+            kind: "channel_topics",
+            channel_id: 9,
+        });
+        expect(parse_route("#topics/channel/404", context)).toEqual({
+            kind: "channel_topics",
+            channel_id: undefined,
+        });
+    });
+
     it("parses Scheduled messages", () => {
         expect(parse_route("#scheduled", context)).toEqual({kind: "scheduled"});
     });

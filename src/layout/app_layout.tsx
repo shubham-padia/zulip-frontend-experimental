@@ -21,6 +21,7 @@ import {DraftsView} from "../drafts/drafts_view.tsx";
 import {AppHotkeys} from "../hotkeys/app_hotkeys.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
+import {InboxChannelView} from "../inbox/inbox_channel_view.tsx";
 import {InboxView} from "../inbox/inbox_ui.tsx";
 import {LeftSidebar} from "../left_sidebar/left_sidebar.tsx";
 import {MessageEditHistory} from "../message_edit_history/message_edit_history.tsx";
@@ -47,7 +48,7 @@ import {ViewTitle, view_document_title} from "../views/view_title.tsx";
 import {color_scheme_css} from "./color_scheme.ts";
 import {use_unread_favicon} from "./favicon.ts";
 import {create_media_query} from "./media_query.ts";
-import {narrow_document_title} from "./narrow_title.tsx";
+import {NarrowTitle, narrow_document_title} from "./narrow_title.tsx";
 import {Navbar} from "./navbar.tsx";
 
 // Which sidebar is open as an overlay, on screens too narrow to show
@@ -69,6 +70,16 @@ export function AppLayout(): JSX.Element {
         const current = route();
         return current.kind === "narrow" ? current.anchor_message_id : undefined;
     });
+    // The Inbox view of one channel, whose navbar and left sidebar
+    // show its channel as a channel narrow would, as in the web app.
+    const channel_topics = createMemo(() => {
+        const current = route();
+        return current.kind === "channel_topics" ? current : undefined;
+    });
+    const channel_topics_narrow = createMemo((): Narrow | undefined => {
+        const channel_id = channel_topics()?.channel_id;
+        return channel_id === undefined ? undefined : {kind: "channel", channel_id};
+    });
     // The hash of a view that is not a narrow, such as #inbox, which
     // the left sidebar marks as current.
     const view_hash = createMemo((): string => {
@@ -76,7 +87,9 @@ export function AppLayout(): JSX.Element {
         if (current.kind === "unsupported") {
             return current.hash;
         }
-        return current.kind === "narrow" ? "" : `#${current.kind}`;
+        return current.kind === "narrow" || current.kind === "channel_topics"
+            ? ""
+            : `#${current.kind}`;
     });
     const view = createMemo((): ViewKind | undefined => {
         const kind = route().kind;
@@ -115,7 +128,7 @@ export function AppLayout(): JSX.Element {
         () => {
             const current_view = view();
             return current_view === undefined
-                ? narrow_document_title(narrow(), state)
+                ? narrow_document_title(narrow() ?? channel_topics_narrow(), state)
                 : view_document_title(current_view, state);
         },
         (title) => {
@@ -243,7 +256,14 @@ export function AppLayout(): JSX.Element {
             <Navbar
                 narrow={narrow()}
                 view_title={
-                    <Show when={view()}>
+                    <Show
+                        when={view()}
+                        fallback={
+                            <Show when={channel_topics_narrow()}>
+                                {(channel_narrow) => <NarrowTitle narrow={channel_narrow()} />}
+                            </Show>
+                        }
+                    >
                         {(current_view) => <ViewTitle view={current_view()} />}
                     </Show>
                 }
@@ -303,7 +323,7 @@ export function AppLayout(): JSX.Element {
                     class={["app-left-column", {"app-left-column-open": open_overlay() === "left"}]}
                     aria-label={$t({defaultMessage: "Channels and topics"})}
                 >
-                    <LeftSidebar narrow={narrow()} hash={view_hash()} />
+                    <LeftSidebar narrow={narrow() ?? channel_topics_narrow()} hash={view_hash()} />
                 </nav>
                 <main class="app-main-column">
                     <NotificationsBanner api={notification_api} />
@@ -328,6 +348,11 @@ export function AppLayout(): JSX.Element {
                                 >
                                     <Match when={view() === "inbox"}>
                                         <InboxView />
+                                    </Match>
+                                    <Match when={channel_topics()}>
+                                        {(current) => (
+                                            <InboxChannelView channel_id={current().channel_id} />
+                                        )}
                                     </Match>
                                     <Match when={view() === "recent"}>
                                         <RecentView />

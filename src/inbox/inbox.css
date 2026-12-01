@@ -217,3 +217,17 @@
 .view-unread-count-static {
     padding-inline: 4px;
 }
+
+/* The Inbox view of one channel lists its topics with no header
+   above them, so they need no indent. */
+.inbox-channel-topic-list .inbox-row-link {
+    padding-inline-start: 12px;
+}
+
+.inbox-loading {
+    margin: 0;
+    padding: 12px;
+    text-align: center;
+    font-size: calc(var(--base-font-size-px) - 1px);
+    color: var(--color-text-muted);
+}
