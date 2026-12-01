@@ -322,6 +322,24 @@ it("opens at the message a link names, selected", async () => {
     app.dispose();
 });
 
+it("stops moving to a linked message once the user moves", async () => {
+    const topic: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
+    const app = render_with_app(() => <MessageFeed narrow={topic} anchor_message_id={5} />, {
+        state: make_feed_state(
+            topic,
+            [5, 7, 9].map((id) => make_channel_message({id})),
+            {fields: {found_newest: false}},
+        ),
+    });
+    await settle();
+    await next_frame();
+    expect(app.actions.calls.filter(([name]) => name === "load_newer")).toEqual([]);
+    // The feed is where the user moved it, and loads what is near.
+    press("j");
+    expect(app.actions.calls).toContainEqual(["load_newer", topic]);
+    app.dispose();
+});
+
 it("waits for the messages around the anchor before selecting", async () => {
     const topic: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
     const app = render_with_app(() => <MessageFeed narrow={topic} anchor_message_id={30} />, {
