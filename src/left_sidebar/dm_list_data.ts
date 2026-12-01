@@ -1,0 +1,118 @@
+// The direct message conversations in the left sidebar, adapted from
+// zulip/zulip's web/src/pm_list_data.ts (Apache-2.0).
+
+import {intl} from "../i18n.ts";
+import {dm_matches_search_string, get_recipient_names} from "../people.ts";
+import type {PresenceStatus} from "../state/presence.ts";
+import {presence_status} from "../state/presence.ts";
+import type {AppState, User} from "../state/types.ts";
+
+// The most recent conversations are shown even when read.
+const MAX_CONVERSATIONS = 8;
+// Older conversations with unread messages are shown until the list
+// has this many conversations.
+const MAX_CONVERSATIONS_WITH_UNREAD = 15;
+
+export type DmListItem = {
+    // As dm_conversation_key(): "" for the conversation with oneself.
+    key: string;
+    // The other participants, or just the current user.
+    user_ids: number[];
+    name: string;
+    unread_count: number;
+    is_active: boolean;
+    is_group: boolean;
+    is_bot: boolean;
+    // The other participant's presence, in a one-on-one conversation.
+    presence: PresenceStatus | "deactivated" | undefined;
+};
+
+export type DmList = {
+    items: DmListItem[];
+    // Whether some conversations are left out until all are shown.
+    has_more: boolean;
+    more_unread_count: number;
+};
+
+type DmListState = Pick<
+    AppState,
+    | "current_user_id"
+    | "users"
+    | "recent_dm_conversations"
+    | "unread_direct_message_counts"
+    | "presences"
+    | "realm"
+    | "user_settings"
+>;
+
+function user_ids_of(key: string, current_user_id: number): number[] {
+    return key === "" ? [current_user_id] : key.split(",").map(Number);
+}
+
+// active_key is the current conversation's dm_conversation_key(), if
+// any; it is always shown, first if it has no messages yet.
+export function get_dm_list(
+    state: DmListState,
+    options: {active_key: string | undefined; show_all: boolean; search_term: string},
+): DmList {
+    const keys = Object.entries(state.recent_dm_conversations)
+        .toSorted(([, a], [, b]) => b - a)
+        .map(([key]) => key);
+    if (options.active_key !== undefined && !keys.includes(options.active_key)) {
+        keys.unshift(options.active_key);
+    }
+    const show_all = options.show_all || options.search_term !== "";
+
+    const items: DmListItem[] = [];
+    let more_unread_count = 0;
+    let possible_count = 0;
+    for (const key of keys) {
+        const user_ids = user_ids_of(key, state.current_user_id);
+        const users = user_ids
+            .map((user_id) => state.users[user_id])
+            .filter((user) => user !== undefined);
+        if (options.search_term !== "" && !dm_matches_search_string(users, options.search_term)) {
+            continue;
+        }
+        possible_count += 1;
+        // Unread counts name the conversation with oneself by the
+        // user's own id.
+        const unread_count =
+            state.unread_direct_message_counts[key === "" ? String(state.current_user_id) : key] ??
+            0;
+        const is_active = key === options.active_key;
+        const includes_deactivated = users.some((user) => !user.is_active);
+        const should_show =
+            show_all ||
+            is_active ||
+            // Conversations with deactivated users are hidden unless
+            // they have unread messages.
+            (!(includes_deactivated && unread_count === 0) &&
+                (items.length < MAX_CONVERSATIONS ||
+                    (unread_count > 0 && items.length < MAX_CONVERSATIONS_WITH_UNREAD)));
+        if (!should_show) {
+            more_unread_count += unread_count;
+            continue;
+        }
+        const is_group = user_ids.length > 1;
+        const user: User | undefined = is_group ? undefined : users[0];
+        items.push({
+            key,
+            user_ids,
+            // As people.format_recipients for the sidebar, such as
+            // "Iago, King Hamlet".
+            name: intl.formatList(get_recipient_names(user_ids, state), {style: "narrow"}),
+            unread_count,
+            is_active,
+            is_group,
+            is_bot: user?.is_bot ?? false,
+            presence:
+                is_group || user === undefined
+                    ? undefined
+                    : user.is_active
+                      ? presence_status(state, user.user_id)
+                      : "deactivated",
+        });
+    }
+    return {items, has_more: items.length < possible_count, more_unread_count};
+}
