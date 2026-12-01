@@ -15,6 +15,7 @@ import {MessageContent} from "../widgets/message_content.tsx";
 
 import {mention_class} from "./mention_class.ts";
 import {MessageReactions} from "./message_reactions.tsx";
+import {SlowSendSpinner} from "./slow_send_spinner.tsx";
 import {format_full_time, format_message_time} from "./time_format.ts";
 import "./message_row.css";
 
@@ -196,6 +197,9 @@ export function MessageRow(props: {
                     state.user_settings.twenty_four_hour_time,
                 )}
             </time>
+            <Show when={props.message.is_local_echo && props.message.failed_request !== true}>
+                <SlowSendSpinner />
+            </Show>
             <Show when={props.message.is_local_echo ? undefined : message_actions}>
                 {(actions) => (
                     <MessageControls message={props.message} message_actions={actions()} />
