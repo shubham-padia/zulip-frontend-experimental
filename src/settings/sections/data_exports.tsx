@@ -4,6 +4,7 @@
 // (Apache-2.0).
 
 import "./people_table.css";
+import "./org_lists.css";
 import "./data_exports.css";
 
 import type {JSX} from "@solidjs/web";
@@ -277,6 +278,7 @@ export function DataExportsSection(): JSX.Element {
                         {
                             "z-link": (chunks) => (
                                 <a
+                                    class="org-list-help-link"
                                     href="/help/export-your-organization"
                                     target="_blank"
                                     rel="noopener noreferrer"
