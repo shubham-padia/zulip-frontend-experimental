@@ -341,3 +341,18 @@ export async function set_typing_status(
         schema: success_schema,
     });
 }
+
+// As an administrator, renames another user.
+export async function set_user_full_name(
+    admin: ZulipUser,
+    user_id: number,
+    full_name: string,
+): Promise<void> {
+    await request({
+        auth: admin,
+        method: "PATCH",
+        path: `/users/${String(user_id)}`,
+        params: {full_name},
+        schema: success_schema,
+    });
+}
