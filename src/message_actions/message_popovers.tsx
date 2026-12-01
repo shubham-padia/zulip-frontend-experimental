@@ -39,6 +39,7 @@ import {edit_history_access, view_history_label} from "../message_edit_history/e
 import {open_edit_history} from "../message_edit_history/edit_history_overlay.ts";
 import {message_condense} from "../message_feed/condense.ts";
 import type {MessageCondense} from "../message_feed/condense.ts";
+import {end_popover, focus_popover, place_popover} from "../popovers/popover_sheet.ts";
 import {RemindMenu} from "../reminders/remind_menu.tsx";
 import {reminders_supported} from "../reminders/reminders_data.ts";
 import {use_app} from "../state/app_context.ts";
@@ -516,12 +517,20 @@ function MessageMenu(props: {
             close(false);
         },
     );
+    onCleanup(() => {
+        if (popover !== undefined) {
+            end_popover(popover);
+        }
+    });
 
     function focus_first(): void {
         if (popover === undefined) {
             return;
         }
-        place(popover, props.anchor);
+        const element = popover;
+        place_popover(element, () => {
+            place(element, props.anchor);
+        });
         const buttons = menu_buttons(popover);
         if (props.view.kind === "remind") {
             // As the web app, the reminder's note comes first.
@@ -529,7 +538,11 @@ function MessageMenu(props: {
             return;
         }
         // A question focuses its answer, as Frosted's delete question.
-        (props.view.kind === "items" ? buttons[0] : buttons.at(-1))?.focus();
+        if (props.view.kind === "items") {
+            focus_popover(element, buttons[0]);
+        } else {
+            buttons.at(-1)?.focus();
+        }
     }
 
     function on_keydown(event: KeyboardEvent): void {
@@ -666,13 +679,20 @@ function ReactionPicker(props: {
             close(false);
         },
     );
+    onCleanup(() => {
+        if (popover !== undefined) {
+            end_popover(popover);
+        }
+    });
     return (
         <Portal>
             <div
                 ref={(element) => {
                     popover = element;
                     queueMicrotask(() => {
-                        place(element, props.anchor);
+                        place_popover(element, () => {
+                            place(element, props.anchor);
+                        });
                     });
                 }}
                 class="message-reaction-picker"
