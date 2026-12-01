@@ -3,8 +3,8 @@
 // left_sidebar_stream_actions_popover.hbs (Apache-2.0), with the
 // items this client supports.
 
+import {channel_settings_hash as channel_tab_hash} from "../channels/channels_route.ts";
 import {is_empty_topic_only_channel} from "../compose/compose_validate.ts";
-import {encode_hash_component} from "../narrow_url.ts";
 import type {AppState, Channel} from "../state/types.ts";
 import {is_user_in_setting_group} from "../state/user_groups.ts";
 
@@ -42,7 +42,7 @@ function can_administer_channel(state: ChannelPopoverState, channel: Channel): b
 // others their personal settings.
 export function channel_settings_hash(state: ChannelPopoverState, channel: Channel): string {
     const section = can_administer_channel(state, channel) ? "general" : "personal";
-    return `#channels/${channel.stream_id}/${encode_hash_component(channel.name)}/${section}`;
+    return channel_tab_hash(channel, section);
 }
 
 export function channel_popover_data(
