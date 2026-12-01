@@ -38,6 +38,8 @@ export type FeedNavigation = {
     select: (message_id: number, options: {scroll: boolean}) => void;
     // Call when the list scrolled.
     on_scroll: () => void;
+    // Selects the last message and scrolls to the bottom, as End.
+    to_bottom: () => void;
 };
 
 // Elements that Space and Enter activate.
@@ -275,6 +277,9 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
         select,
         on_scroll() {
             scroll_frame ??= requestAnimationFrame(keep_selection_in_view);
+        },
+        to_bottom() {
+            to_end(1);
         },
     };
 }
