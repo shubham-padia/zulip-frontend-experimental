@@ -113,7 +113,7 @@ function create_realm_default_binding(): SettingsBinding {
     return {
         source: "realm_default",
         value<T>(name: string, schema: z.ZodMiniType<T>, fallback: T): T {
-            const saved =
+            const saved = (): T =>
                 read_source_setting(state.settings_data, "realm_default", name, schema) ?? fallback;
             return pending.value(name, saved, schema);
         },

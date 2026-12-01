@@ -207,7 +207,7 @@ function JoinSettings(): JSX.Element {
     const server_restriction = (): OrgJoinRestriction =>
         org_join_restriction(emails_restricted(), disallow_disposable());
     const restriction = (): OrgJoinRestriction =>
-        pending.value("org_join_restrictions", server_restriction(), restriction_schema);
+        pending.value("org_join_restrictions", server_restriction, restriction_schema);
     const waiting_period_server = use_realm_setting(
         "realm_waiting_period_threshold",
         z.number(),
