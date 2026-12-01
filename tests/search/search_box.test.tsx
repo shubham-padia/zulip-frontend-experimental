@@ -77,6 +77,7 @@ describe("SearchBox", () => {
         render_box({kind: "combined_feed"});
         const textarea = document.createElement("textarea");
         document.body.append(textarea);
+        textarea.focus();
         expect(press(textarea, "/").defaultPrevented).toBe(false);
         textarea.remove();
     });

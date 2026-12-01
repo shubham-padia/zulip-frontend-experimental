@@ -9,17 +9,9 @@
 import "./search_box.css";
 
 import type {JSX} from "@solidjs/web";
-import {
-    For,
-    Show,
-    createEffect,
-    createMemo,
-    createSignal,
-    createUniqueId,
-    onSettled,
-    untrack,
-} from "solid-js";
+import {For, Show, createEffect, createMemo, createSignal, createUniqueId, untrack} from "solid-js";
 
+import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {CloseIcon, SearchIcon} from "../icons.tsx";
 import type {NarrowCanonicalTerm, SearchTermSuggestion} from "../narrow_terms.ts";
@@ -87,19 +79,6 @@ export function contents_from_suggestions(
         text: [...search_texts, ...invalid_texts, ...(partial === "" ? [] : [partial])].join(" "),
         has_invalid: invalid_texts.length > 0,
     };
-}
-
-// Whether a key goes to a text field, where "/" is text rather than
-// the shortcut.
-function is_typing_target(target: EventTarget | null): boolean {
-    return (
-        target instanceof HTMLElement &&
-        (target.isContentEditable ||
-            target instanceof HTMLTextAreaElement ||
-            target instanceof HTMLSelectElement ||
-            (target instanceof HTMLInputElement &&
-                !["button", "checkbox", "radio", "reset", "submit"].includes(target.type)))
-    );
 }
 
 export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
@@ -352,25 +331,15 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
         }
     }
 
-    onSettled(() => {
-        const on_window_keydown = (event: KeyboardEvent): void => {
-            if (
-                event.key !== "/" ||
-                event.defaultPrevented ||
-                event.ctrlKey ||
-                event.metaKey ||
-                event.altKey ||
-                is_typing_target(event.target)
-            ) {
-                return;
-            }
-            event.preventDefault();
+    // As the web app's hotkey.ts, "/" opens the search bar, except
+    // while typing.
+    use_hotkeys({
+        keys: ["/"],
+        priority: hotkey_priority.app,
+        run() {
             open();
-        };
-        window.addEventListener("keydown", on_window_keydown);
-        return () => {
-            window.removeEventListener("keydown", on_window_keydown);
-        };
+            return true;
+        },
     });
 
     const has_contents = (): boolean => pills().length > 0 || text() !== "";

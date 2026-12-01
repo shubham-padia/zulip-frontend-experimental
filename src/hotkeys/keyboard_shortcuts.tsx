@@ -68,6 +68,7 @@ const sections: ShortcutSection[] = [
                 description: () => $t({defaultMessage: "Next unread DM conversation"}),
                 keys: [["P"]],
             },
+            {description: () => $t({defaultMessage: "Initiate a search"}), keys: [["/"]]},
             {description: () => $t({defaultMessage: "Show keyboard shortcuts"}), keys: [["?"]]},
             {description: () => $t({defaultMessage: "Go to your home view"}), keys: [["Esc"]]},
         ],
