@@ -57,6 +57,9 @@ function is_settings_field(key: string): boolean {
             "password_min_length",
             "plan_includes_wide_organization_logo",
             "streams",
+            // For the channels' own notification settings, which
+            // AppState.channels does not keep.
+            "subscriptions",
             "upgrade_text_for_wide_organization_logo",
             "user_id",
             "user_settings",
@@ -135,6 +138,15 @@ const ROLE_MODERATOR = 300;
 const ROLE_GUEST = 600;
 
 const export_consent_event_schema = z.object({user_id: z.number(), consented: z.boolean()});
+
+const subscription_list_event_schema = z.object({
+    subscriptions: z.array(z.looseObject({stream_id: z.number()})),
+});
+const subscription_update_event_schema = z.object({
+    stream_id: z.number(),
+    property: z.string(),
+    value: z.unknown(),
+});
 
 function is_record(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -251,6 +263,41 @@ export const settings_event_handlers: Record<
         if (update.success) {
             record_of(data, "realm_user_settings_defaults")[update.data.property] =
                 update.data.value;
+        }
+    },
+    // Keeps each subscription's properties, from "update" events, and
+    // the list of subscriptions, from "add" and "remove" ones.
+    subscription(data, event) {
+        const current = data["subscriptions"];
+        const subscriptions: unknown[] = Array.isArray(current) ? current : [];
+        const has_stream_id = (subscription: unknown, stream_ids: unknown[]): boolean =>
+            is_record(subscription) && stream_ids.includes(subscription["stream_id"]);
+        const added = subscription_list_event_schema.safeParse(event);
+        if (added.success && event["op"] === "add") {
+            const stream_ids = added.data.subscriptions.map(({stream_id}) => stream_id);
+            data["subscriptions"] = [
+                ...subscriptions.filter((subscription) => !has_stream_id(subscription, stream_ids)),
+                ...added.data.subscriptions,
+            ];
+            return;
+        }
+        if (added.success && event["op"] === "remove") {
+            const stream_ids = added.data.subscriptions.map(({stream_id}) => stream_id);
+            data["subscriptions"] = subscriptions.filter(
+                (subscription) => !has_stream_id(subscription, stream_ids),
+            );
+            return;
+        }
+        const update = subscription_update_event_schema.safeParse(event);
+        if (update.success && event["op"] === "update") {
+            for (const subscription of subscriptions) {
+                if (
+                    is_record(subscription) &&
+                    subscription["stream_id"] === update.data.stream_id
+                ) {
+                    subscription[update.data.property] = update.data.value;
+                }
+            }
         }
     },
     alert_words(data, event) {
