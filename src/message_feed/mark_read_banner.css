@@ -1,0 +1,60 @@
+/* As the compose box's upload banners: an accent tint on the sheet,
+   below the feed's messages. */
+.mark-read-banner {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    margin: 4px 16px 8px;
+    padding: 4px 4px 4px 12px;
+    font-size: calc(var(--base-font-size-px) - 1px);
+    color: var(--color-text-default);
+    background-color: color-mix(in srgb, var(--color-accent) 8%, transparent);
+    border-radius: 10px;
+}
+
+.mark-read-banner-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+}
+
+.mark-read-banner-button,
+.mark-read-banner-dismiss {
+    flex: none;
+    margin: 0;
+    font: inherit;
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+
+    &:hover {
+        background-color: color-mix(
+            in srgb,
+            var(--color-accent) 12%,
+            transparent
+        );
+    }
+}
+
+.mark-read-banner-button {
+    min-height: 28px;
+    padding: 0 10px;
+    font-weight: 600;
+    color: var(--color-accent-text);
+}
+
+.mark-read-banner-dismiss {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    color: inherit;
+}
+
+.mark-read-banner-dismiss-icon {
+    width: 14px;
+    height: 14px;
+}
