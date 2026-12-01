@@ -270,6 +270,16 @@ export type Realm = {
     realm_can_delete_own_message_group: GroupSettingValue;
     realm_can_move_messages_between_channels_group: GroupSettingValue;
     realm_can_move_messages_between_topics_group: GroupSettingValue;
+    // Who may create user groups, and manage every group.
+    realm_can_create_groups: GroupSettingValue;
+    realm_can_manage_all_groups: GroupSettingValue;
+    // Who may invite users by email, and create invitation links.
+    realm_can_invite_users_group: GroupSettingValue;
+    realm_create_multiuse_invite_group: GroupSettingValue;
+    // The Welcome Bot's message to new users, or "" for its default.
+    realm_welcome_message_custom_text: string;
+    // The channels new users join by default.
+    realm_default_streams: number[];
 };
 
 // Who has a permission: the members of one group, or some users
@@ -286,8 +296,19 @@ export type UserGroup = {
     members: number[];
     direct_subgroup_ids: number[];
     is_system_group: boolean;
+    // Who created the group and when, in seconds since the epoch;
+    // null for system groups and old groups.
+    creator_id: number | null;
+    date_created: number | null;
     // Who may mention the group.
     can_mention_group: GroupSettingValue;
+    // Who may change the group, add and remove its members, and join
+    // and leave it; see https://zulip.com/help/manage-user-groups.
+    can_manage_group: GroupSettingValue;
+    can_add_members_group: GroupSettingValue;
+    can_remove_members_group: GroupSettingValue;
+    can_join_group: GroupSettingValue;
+    can_leave_group: GroupSettingValue;
     deactivated: boolean;
 };
 

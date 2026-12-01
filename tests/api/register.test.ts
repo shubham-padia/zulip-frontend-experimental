@@ -24,6 +24,7 @@ describe("register", () => {
         expect(JSON.parse(params["fetch_event_types"]!)).toEqual([
             "channel_folders",
             "custom_profile_fields",
+            "default_streams",
             "message",
             "muted_users",
             "presence",
@@ -43,6 +44,7 @@ describe("register", () => {
         expect(JSON.parse(params["event_types"]!)).toEqual([
             "channel_folder",
             "custom_profile_fields",
+            "default_streams",
             "delete_message",
             "message",
             "muted_users",

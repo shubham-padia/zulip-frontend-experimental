@@ -1641,6 +1641,44 @@ describe("realm events for channels", () => {
     });
 });
 
+describe("realm events for user groups and invitations", () => {
+    it("updates who may create and manage groups and invite users", () => {
+        const state = make_app_state();
+        apply(
+            state,
+            {
+                type: "realm",
+                op: "update_dict",
+                property: "default",
+                data: {
+                    can_create_groups: 11,
+                    can_manage_all_groups: {direct_members: [8], direct_subgroups: []},
+                    can_invite_users_group: 10,
+                    create_multiuse_invite_group: 12,
+                },
+            },
+            {
+                type: "realm",
+                op: "update",
+                property: "welcome_message_custom_text",
+                value: "Welcome to Elsinore!",
+            },
+            // Values of the wrong type are ignored.
+            {type: "realm", op: "update", property: "can_create_groups", value: "x"},
+            {type: "realm", op: "update", property: "welcome_message_custom_text", value: 3},
+            {type: "default_streams", default_streams: [9, 11]},
+        );
+        expect(state.realm).toMatchObject({
+            realm_can_create_groups: 11,
+            realm_can_manage_all_groups: {direct_members: [8], direct_subgroups: []},
+            realm_can_invite_users_group: 10,
+            realm_create_multiuse_invite_group: 12,
+            realm_welcome_message_custom_text: "Welcome to Elsinore!",
+            realm_default_streams: [9, 11],
+        });
+    });
+});
+
 describe("realm events for message editing", () => {
     it("updates who may edit, move and delete messages, and until when", () => {
         const state = make_app_state();
@@ -1784,9 +1822,13 @@ describe("user_group events", () => {
         is_system_group: false,
         can_mention_group: 9,
         deactivated: false,
-        creator_id: null,
-        date_created: null,
+        creator_id: 8,
+        date_created: 1_796_053_969,
+        can_add_members_group: {direct_members: [8], direct_subgroups: []},
         can_join_group: 9,
+        can_leave_group: 15,
+        can_manage_group: {direct_members: [8], direct_subgroups: []},
+        can_remove_members_group: 9,
     };
 
     it("adds, updates and removes groups", () => {
@@ -1803,6 +1845,10 @@ describe("user_group events", () => {
                 can_mention_group: {direct_members: [11], direct_subgroups: []},
                 deactivated: true,
                 can_join_group: 10,
+                can_leave_group: 9,
+                can_manage_group: 11,
+                can_add_members_group: 12,
+                can_remove_members_group: {direct_members: [], direct_subgroups: [11]},
             },
         });
         expect(state.user_groups[30]).toMatchObject({
@@ -1810,6 +1856,12 @@ describe("user_group events", () => {
             description: "Who is who",
             can_mention_group: {direct_members: [11], direct_subgroups: []},
             deactivated: true,
+            can_join_group: 10,
+            can_leave_group: 9,
+            can_manage_group: 11,
+            can_add_members_group: 12,
+            can_remove_members_group: {direct_members: [], direct_subgroups: [11]},
+            creator_id: 8,
         });
         apply(state, {type: "user_group", op: "update", group_id: 30, data: {}});
         expect(state.user_groups[30]?.name).toBe("hamlet");
