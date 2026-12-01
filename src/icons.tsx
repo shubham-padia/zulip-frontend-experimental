@@ -918,3 +918,11 @@ export function ArrowUpToLineIcon(props: IconProps): JSX.Element {
         </Icon>
     );
 }
+
+export function ExpandIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-expand">
+            <path d="m7 15 5 5 5-5M7 9l5-5 5 5" />
+        </Icon>
+    );
+}

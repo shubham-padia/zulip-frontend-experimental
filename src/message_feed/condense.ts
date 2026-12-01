@@ -1,0 +1,258 @@
+// Condensing and collapsing messages, adapted from zulip/zulip's
+// web/src/condense.ts (Apache-2.0):
+//
+// - Condensing cuts off a message taller than about half the screen,
+//   so that it does not distract, with a button to show all of it.
+// - Collapsing reduces a message to a single bar, with a button to
+//   show its content. It is the message's "collapsed" flag, which the
+//   server keeps.
+//
+// The feed is virtualized, so rows come and go as the user scrolls.
+// What a row needs to show the same way again lives here, by message
+// id: the height of its content, the user's own choice to condense
+// or show it, and whether it was unread when the feed first showed
+// it.
+
+import {createSignal, createStore} from "solid-js";
+
+import type {AppContextValue} from "../state/app_context.ts";
+import type {Message} from "../state/types.ts";
+
+// The app's text size, as --base-font-size-px. Zulip's cutoffs are in
+// multiples of the user's font size.
+const BASE_FONT_SIZE_PX = 15;
+
+// How a message's content shows: in full, as it is short; cut off,
+// with "Show more"; in full after the user showed more, with "Show
+// less"; or collapsed to a bar.
+export type MessageLength = "full" | "condensed" | "expanded" | "collapsed";
+
+// The height past which a message is condensed, as Zulip's
+// condense_and_collapse. A message that was unread when the feed
+// showed it may fill most of the screen, so that the user can read it
+// without a click. About 12em is the header and footer, and room to
+// see the edges of the messages around it.
+export function height_cutoff(viewport_height: number, unread_when_shown: boolean): number {
+    const minimum = 35 * BASE_FONT_SIZE_PX;
+    if (unread_when_shown) {
+        return Math.max(minimum, viewport_height - 12 * BASE_FONT_SIZE_PX);
+    }
+    return Math.max(minimum, 0.65 * viewport_height);
+}
+
+// As Zulip's condense_and_collapse: collapsing comes first, and the
+// user's own choice applies only while the message is long. A long
+// message is condensed unless the user showed all of it.
+export function message_length(options: {
+    collapsed: boolean;
+    long: boolean;
+    condensed: boolean | undefined;
+}): MessageLength {
+    if (options.collapsed) {
+        return "collapsed";
+    }
+    if (!options.long) {
+        return "full";
+    }
+    return options.condensed === false ? "expanded" : "condensed";
+}
+
+type CondenseStore = {
+    // The full height of each shown message's content, in pixels.
+    content_heights: Record<number, number>;
+    // The user's own choice, by the "Show more" and "Show less"
+    // buttons: true to condense, false to show in full.
+    condensed: Record<number, boolean>;
+    // The messages that were unread when the feed first showed them,
+    // which get the higher cutoff. As in Zulip, this starts over in
+    // each narrow, so that a message stays as it was while the user
+    // reads it.
+    unread_when_shown: Record<number, true>;
+};
+
+export type MessageCondense = {
+    // How the message shows. Reactive.
+    length: (message: Message) => MessageLength;
+    // Watches the element that holds the message's content, at its
+    // full height, until the returned function runs. The narrow is
+    // the feed's, by its key.
+    observe: (element: Element, message: Message, narrow: string) => () => void;
+    // "Show more": uncollapses or shows the message in full.
+    expand: (message: Message) => void;
+    // "Show less".
+    condense: (message: Message) => void;
+    // The multi-way toggle of "-" and the message actions menu.
+    toggle_collapse: (message: Message) => void;
+};
+
+// The viewport height, which the cutoffs follow.
+function window_height(): number {
+    return typeof window === "undefined" ? 0 : window.innerHeight;
+}
+
+export function create_message_condense(
+    app: Pick<AppContextValue, "state" | "actions">,
+): MessageCondense {
+    const {state, actions} = app;
+    const [store, set_store] = createStore<CondenseStore>({
+        content_heights: {},
+        condensed: {},
+        unread_when_shown: {},
+    });
+    const [viewport_height, set_viewport_height] = createSignal(window_height());
+    let current_narrow: string | undefined;
+
+    function update(change: (draft: CondenseStore) => void): void {
+        set_store((draft) => {
+            change(draft);
+        });
+    }
+
+    // One observer for every row: its callback only records heights,
+    // which the rows then read, so it never measures the layout
+    // itself. The heights apply at the next frame: a row that changes
+    // its size inside the callback, by condensing, would change the
+    // layout the browser is still reporting, which it reports as a
+    // "ResizeObserver loop" error.
+    const elements = new Map<Element, number>();
+    const pending_heights = new Map<number, number>();
+    let frame: number | undefined;
+    function apply_heights(): void {
+        frame = undefined;
+        update((draft) => {
+            for (const [message_id, height] of pending_heights) {
+                draft.content_heights[message_id] = height;
+            }
+        });
+        pending_heights.clear();
+    }
+    const observer =
+        typeof ResizeObserver === "undefined"
+            ? undefined
+            : new ResizeObserver((entries) => {
+                  for (const entry of entries) {
+                      const message_id = elements.get(entry.target);
+                      if (message_id !== undefined) {
+                          pending_heights.set(message_id, entry.contentRect.height);
+                      }
+                  }
+                  frame ??= requestAnimationFrame(apply_heights);
+              });
+    function on_resize(): void {
+        set_viewport_height(window_height());
+    }
+
+    function is_long(message_id: number): boolean {
+        const height = store.content_heights[message_id];
+        return (
+            height !== undefined &&
+            height >
+                height_cutoff(viewport_height(), store.unread_when_shown[message_id] !== undefined)
+        );
+    }
+
+    function length(message: Message): MessageLength {
+        return message_length({
+            collapsed: message.is_collapsed,
+            long: is_long(message.id),
+            condensed: store.condensed[message.id],
+        });
+    }
+
+    function set_collapsed(message: Message, collapsed: boolean): void {
+        void (async () => {
+            try {
+                await actions.set_collapsed(message.id, collapsed);
+            } catch {
+                // The message shows as it was again.
+            }
+        })();
+    }
+
+    function set_condensed(message_id: number, condensed: boolean): void {
+        update((draft) => {
+            draft.condensed[message_id] = condensed;
+        });
+    }
+
+    return {
+        length,
+        observe(element, message, narrow) {
+            if (narrow !== current_narrow) {
+                current_narrow = narrow;
+                update((draft) => {
+                    draft.unread_when_shown = {};
+                });
+            }
+            if (state.unread_message_ids[message.id] !== undefined) {
+                update((draft) => {
+                    draft.unread_when_shown[message.id] = true;
+                });
+            }
+            if (observer === undefined) {
+                return () => undefined;
+            }
+            if (elements.size === 0) {
+                window.addEventListener("resize", on_resize);
+                on_resize();
+            }
+            elements.set(element, message.id);
+            observer.observe(element);
+            return () => {
+                observer.unobserve(element);
+                elements.delete(element);
+                if (elements.size === 0) {
+                    window.removeEventListener("resize", on_resize);
+                }
+            };
+        },
+        expand(message) {
+            if (message.is_collapsed) {
+                set_collapsed(message, false);
+            } else if (length(message) === "condensed") {
+                set_condensed(message.id, false);
+            }
+        },
+        condense(message) {
+            set_condensed(message.id, true);
+        },
+        // As Zulip's toggle_collapse: a message that shows "Show
+        // more", collapsed or condensed, shows in full, except that a
+        // long message shows condensed once uncollapsed. A message
+        // shown in full collapses.
+        toggle_collapse(message) {
+            // As in Zulip, /me messages have no collapsed look.
+            if (message.is_me_message || message.is_local_echo) {
+                return;
+            }
+            switch (length(message)) {
+                case "collapsed":
+                    if (is_long(message.id)) {
+                        set_condensed(message.id, true);
+                    }
+                    set_collapsed(message, false);
+                    break;
+                case "condensed":
+                    set_condensed(message.id, false);
+                    break;
+                case "full":
+                case "expanded":
+                    set_collapsed(message, true);
+                    break;
+            }
+        },
+    };
+}
+
+const condense_by_state = new WeakMap<object, MessageCondense>();
+
+// The session's condensing, shared by every feed, so that the user's
+// choices last across narrows, as on Zulip's message objects.
+export function message_condense(app: Pick<AppContextValue, "state" | "actions">): MessageCondense {
+    let condense = condense_by_state.get(app.state);
+    if (condense === undefined) {
+        condense = create_message_condense(app);
+        condense_by_state.set(app.state, condense);
+    }
+    return condense;
+}

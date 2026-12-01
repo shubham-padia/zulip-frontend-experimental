@@ -16,6 +16,7 @@ import type {Message, User} from "../state/types.ts";
 import {UserStatusEmoji} from "../user_status/user_status_emoji.tsx";
 import {MessageContent} from "../widgets/message_content.tsx";
 
+import {CondensedContent} from "./condensed_content.tsx";
 import {mention_class} from "./mention_class.ts";
 import {MessageReactions} from "./message_reactions.tsx";
 import {HiddenMessageNotice, MutedSenderAvatar, RehideMessageButton} from "./muted_messages.tsx";
@@ -270,10 +271,12 @@ export function MessageRow(props: {
                             }
                         >
                             <Show when={status_message() === undefined}>
-                                <MessageContent
-                                    message={props.message}
-                                    content={props.match_content}
-                                />
+                                <CondensedContent message={props.message}>
+                                    <MessageContent
+                                        message={props.message}
+                                        content={props.match_content}
+                                    />
+                                </CondensedContent>
                             </Show>
                             <Show when={is_revealed()}>
                                 <RehideMessageButton

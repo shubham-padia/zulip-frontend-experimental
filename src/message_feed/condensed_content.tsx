@@ -1,0 +1,110 @@
+// A message's content as condense.ts says to show it: in full, cut
+// off with "Show more", in full with "Show less", or collapsed to a
+// bar, as the toggles of Zulip's message_length_toggle.hbs.
+
+import type {JSX} from "@solidjs/web";
+import {Show, createMemo, onSettled} from "solid-js";
+
+import {$t} from "../i18n.ts";
+import {ChevronDownIcon, ExpandIcon} from "../icons.tsx";
+import {use_message_actions} from "../message_actions/message_actions.ts";
+import {use_app} from "../state/app_context.ts";
+import {narrow_key} from "../state/narrow_key.ts";
+import type {Message} from "../state/types.ts";
+
+import {message_condense} from "./condense.ts";
+import "./condensed_content.css";
+
+export function CondensedContent(props: {message: Message; children: JSX.Element}): JSX.Element {
+    const app = use_app();
+    const condense = message_condense(app);
+    const message_actions = use_message_actions();
+    const length = createMemo(() => condense.length(props.message));
+
+    function select(): void {
+        message_actions?.select(props.message.id);
+    }
+
+    function Content(): JSX.Element {
+        let inner: HTMLDivElement | undefined;
+        onSettled(() => {
+            if (inner === undefined) {
+                return undefined;
+            }
+            const narrow = message_actions === undefined ? "" : narrow_key(message_actions.narrow);
+            return condense.observe(inner, props.message, narrow);
+        });
+        return (
+            <div
+                class={[
+                    "message-length-clip",
+                    {"message-length-condensed": length() === "condensed"},
+                ]}
+            >
+                <div
+                    class="message-length-inner"
+                    ref={(element) => {
+                        inner = element;
+                    }}
+                >
+                    {props.children}
+                </div>
+            </div>
+        );
+    }
+
+    // The content stays mounted while it changes between condensed,
+    // expanded and in full, so that its images do not load again.
+    const has_toggle = (): boolean => length() === "condensed" || length() === "expanded";
+    return (
+        <Show
+            when={length() === "collapsed"}
+            fallback={
+                <>
+                    <Content />
+                    <Show when={has_toggle()}>
+                        <button
+                            type="button"
+                            class={[
+                                "message-length-toggle",
+                                length() === "condensed" ? "message-expander" : "message-condenser",
+                            ]}
+                            aria-expanded={length() === "expanded" ? "true" : "false"}
+                            title={
+                                length() === "condensed"
+                                    ? $t({defaultMessage: "Show more (-)"})
+                                    : $t({defaultMessage: "Show less (-)"})
+                            }
+                            onClick={() => {
+                                select();
+                                if (length() === "condensed") {
+                                    condense.expand(props.message);
+                                } else {
+                                    condense.condense(props.message);
+                                }
+                            }}
+                        >
+                            <ChevronDownIcon class="message-length-icon" />
+                            {length() === "condensed"
+                                ? $t({defaultMessage: "Show more"})
+                                : $t({defaultMessage: "Show less"})}
+                        </button>
+                    </Show>
+                </>
+            }
+        >
+            <button
+                type="button"
+                class="message-collapsed-bar message-expander"
+                title={$t({defaultMessage: "Show more (-)"})}
+                onClick={() => {
+                    select();
+                    condense.expand(props.message);
+                }}
+            >
+                <ExpandIcon class="message-length-icon" />
+                {$t({defaultMessage: "Show more"})}
+            </button>
+        </Show>
+    );
+}
