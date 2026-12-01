@@ -13,7 +13,7 @@ const context: PostprocessContext = {
     channel_color: () => undefined,
     empty_topic_display_name: "general chat",
     twenty_four_hour_time: false,
-    emoji_as_text: false,
+    emojiset: "google",
     image_previews: {
         formats: {preferred: "840x560.webp", animated: "840x560-anim.webp"},
         animate: "on_hover",

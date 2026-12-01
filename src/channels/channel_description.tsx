@@ -29,7 +29,7 @@ export function ChannelDescription(props: {
             empty_topic_display_name: state.realm.realm_empty_topic_display_name,
             twenty_four_hour_time: state.user_settings.twenty_four_hour_time,
             image_previews: image_preview_settings(state.settings_data),
-            emoji_as_text: state.user_settings.emojiset === "text",
+            emojiset: state.user_settings.emojiset,
         });
         const description = document.createElement("div");
         description.className = `${props.class} rendered-markdown`;
