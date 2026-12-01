@@ -46,6 +46,15 @@ import {visibility_policy_number} from "./user_topics.ts";
 // Messages per GET /messages request, as in the web app's
 // message_fetch.ts.
 const fetch_batch_size = 100;
+
+// The size of the web app's first batch of message history, which
+// message_fetch.ts loads at start-up.
+const preload_batch_size = 1000;
+
+// How long the preload waits for the first narrow, for views that
+// fetch none.
+const first_narrow_wait_ms = 3000;
+
 // The most message ids per POST /messages/flags request, as in the
 // web app's message_flags.ts.
 const read_batch_size = 1000;
@@ -82,6 +91,12 @@ export type DataActions = AppActions & {
     // Fetches again the newest messages of a loaded narrow that may
     // miss some, keeping what it shows until the response arrives.
     refresh_narrow: (key: string) => Promise<void>;
+    // Fetches the newest messages the user received, of any narrow,
+    // so that new narrows can show them at once.
+    preload_messages: () => Promise<void>;
+    // Settles once the first narrow's fetch has settled, or after a
+    // few seconds if no narrow is fetched.
+    wait_for_first_narrow: () => Promise<void>;
 };
 
 function escape_html(text: string): string {
@@ -240,15 +255,22 @@ export function create_actions(context: ActionContext): DataActions {
         narrow_messages.failed = false;
     }
 
+    // Settles once a narrow's first fetch has settled.
+    const first_narrow_fetch = Promise.withResolvers<undefined>();
+
     async function get_newest(narrow: Narrow): Promise<GetMessagesResponse> {
-        return get_messages({
-            account,
-            narrow: narrow_terms(narrow, state.current_user_id),
-            anchor: "newest",
-            num_before: fetch_batch_size,
-            num_after: 0,
-            signal,
-        });
+        try {
+            return await get_messages({
+                account,
+                narrow: narrow_terms(narrow, state.current_user_id),
+                anchor: "newest",
+                num_before: fetch_batch_size,
+                num_after: 0,
+                signal,
+            });
+        } finally {
+            first_narrow_fetch.resolve(undefined);
+        }
     }
 
     // On failure, the narrow records it, so that every feed of the
@@ -302,6 +324,30 @@ export function create_actions(context: ActionContext): DataActions {
             }
         });
         await fetch_newest(narrow);
+    }
+
+    // Counts preloads, so that a preload replaced by another, after a
+    // new register, leaves the state alone.
+    let preload_count = 0;
+
+    async function preload_messages(): Promise<void> {
+        preload_count += 1;
+        const this_preload = preload_count;
+        const response = await get_messages({
+            account,
+            narrow: [],
+            anchor: "newest",
+            num_before: preload_batch_size,
+            num_after: 0,
+            signal,
+        });
+        if (this_preload !== preload_count) {
+            return;
+        }
+        update((draft) => {
+            const ids = store_messages(draft, response);
+            draft.held_from_id = response.found_oldest ? 0 : (ids[0] ?? 0);
+        });
     }
 
     async function reload_narrows(keys: string[]): Promise<void> {
@@ -483,6 +529,16 @@ export function create_actions(context: ActionContext): DataActions {
         refresh_topics,
         reload_narrows,
         refresh_narrow,
+        preload_messages,
+
+        async wait_for_first_narrow() {
+            await Promise.race([
+                first_narrow_fetch.promise,
+                new Promise((resolve) => {
+                    setTimeout(resolve, first_narrow_wait_ms);
+                }),
+            ]);
+        },
 
         async send_message(to, content, options) {
             const local_id = next_local_id();
