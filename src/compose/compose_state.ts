@@ -41,7 +41,9 @@ export type ComposeTrigger =
     // for the selected message, or quoting it.
     | "message_reply"
     // Going to a direct message narrow.
-    | "narrow";
+    | "narrow"
+    // Taking a scheduled message back to the box.
+    | "scheduled_message";
 
 export type ComposeStartOptions = {
     message_type: "channel" | "dm";
