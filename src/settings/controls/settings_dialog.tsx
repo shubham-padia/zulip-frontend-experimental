@@ -19,6 +19,9 @@ export function SettingsDialog(props: {
     // Rejects with the error to show in the dialog; resolves to close.
     on_submit: () => Promise<unknown>;
     on_close: () => void;
+    // Only the submit button, for a dialog that has nothing to
+    // cancel, such as one whose changes save at once.
+    single_button?: boolean;
     children: JSX.Element;
 }): JSX.Element {
     const title_id = createUniqueId();
@@ -89,14 +92,16 @@ export function SettingsDialog(props: {
                     )}
                 </Show>
                 <div class="settings-dialog-footer">
-                    <SettingsButton
-                        variant="neutral"
-                        on_click={() => {
-                            props.on_close();
-                        }}
-                    >
-                        {$t({defaultMessage: "Cancel"})}
-                    </SettingsButton>
+                    <Show when={props.single_button !== true}>
+                        <SettingsButton
+                            variant="neutral"
+                            on_click={() => {
+                                props.on_close();
+                            }}
+                        >
+                            {$t({defaultMessage: "Cancel"})}
+                        </SettingsButton>
+                    </Show>
                     <SettingsButton
                         variant={props.submit_variant ?? "brand"}
                         type="submit"

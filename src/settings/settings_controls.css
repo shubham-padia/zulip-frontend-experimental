@@ -173,6 +173,10 @@
     gap: 6px;
 }
 
+.settings-save-button-wrapper {
+    display: flex;
+}
+
 .settings-help-link {
     display: inline-flex;
     align-items: center;

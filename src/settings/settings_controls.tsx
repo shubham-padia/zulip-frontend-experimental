@@ -130,6 +130,11 @@ export function create_pending_changes(): PendingChanges {
 export function SaveDiscardButtons(props: {
     pending: PendingChanges;
     on_save: (changes: Record<string, unknown>) => Promise<unknown>;
+    // Keeps the changes from being saved while they are invalid, such
+    // as a custom time limit that is not a number; the reason, if
+    // given, shows on the Save button.
+    save_disabled?: boolean;
+    save_disabled_reason?: string | undefined;
 }): JSX.Element {
     const [saving, set_saving] = createSignal(false);
     const [failure, set_failure] = createSignal<string | undefined>(undefined);
@@ -149,18 +154,20 @@ export function SaveDiscardButtons(props: {
         <>
             <Show when={props.pending.has_changes()}>
                 <div class="settings-save-discard">
-                    <SettingsButton
-                        variant="brand"
-                        size="compact"
-                        disabled={saving()}
-                        on_click={() => {
-                            void save();
-                        }}
-                    >
-                        {saving()
-                            ? $t({defaultMessage: "Saving…"})
-                            : $t({defaultMessage: "Save changes"})}
-                    </SettingsButton>
+                    <span class="settings-save-button-wrapper" title={props.save_disabled_reason}>
+                        <SettingsButton
+                            variant="brand"
+                            size="compact"
+                            disabled={saving() || props.save_disabled === true}
+                            on_click={() => {
+                                void save();
+                            }}
+                        >
+                            {saving()
+                                ? $t({defaultMessage: "Saving…"})
+                                : $t({defaultMessage: "Save changes"})}
+                        </SettingsButton>
+                    </span>
                     <SettingsButton
                         variant="neutral"
                         size="compact"
@@ -324,6 +331,7 @@ export function SettingsTextInput(props: {
     value: string;
     on_input: (value: string) => void;
     on_change?: (value: string) => void;
+    on_keydown?: (event: KeyboardEvent) => void;
     type?: "text" | "email" | "url" | "number" | "password";
     placeholder?: string;
     maxlength?: number;
@@ -346,6 +354,9 @@ export function SettingsTextInput(props: {
             }}
             onChange={(event) => {
                 props.on_change?.(event.currentTarget.value);
+            }}
+            onKeyDown={(event) => {
+                props.on_keydown?.(event);
             }}
         />
     );
