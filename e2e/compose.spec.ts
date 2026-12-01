@@ -131,6 +131,31 @@ test("starts a new topic with c and sends to it", async ({page, me}) => {
         .toHaveLength(1);
 });
 
+test("starts a new topic from a channel's row in the left sidebar", async ({page, me}) => {
+    const topic = unique_topic("sidebar topic");
+    await open_topic(page, me, unique_topic("elsewhere"));
+    const sidebar = page.getByRole("navigation", {name: "Channels and topics"});
+    const row = sidebar.locator(".channel-item").filter({
+        has: page.locator(".channel-row", {hasText: CHANNEL}),
+    });
+    const button = row.getByRole("button", {name: "Start a new topic"});
+    await expect(button).toHaveCSS("opacity", "0");
+    await row.locator(".channel-row").hover();
+    await expect(button).toHaveCSS("opacity", "1");
+    await button.click();
+    const topic_input = page.getByRole("combobox", {name: "Topic"});
+    await expect(topic_input).toBeFocused();
+    await expect(topic_input).toHaveValue("");
+    await topic_input.fill(topic);
+    await topic_input.press("Enter");
+    const textarea = page.getByRole("textbox", {name: "Message"});
+    await textarea.fill("First message from the sidebar");
+    await page.getByRole("button", {name: "Send", exact: true}).click();
+    await expect
+        .poll(async () => get_topic_message_ids(me, {channel: CHANNEL, topic}))
+        .toHaveLength(1);
+});
+
 test("sends a new direct message to a typed recipient", async ({page, me, othello}) => {
     await open_topic(page, me, unique_topic("dm start"));
     await page.getByRole("button", {name: "New direct message"}).click();

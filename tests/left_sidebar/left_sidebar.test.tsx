@@ -485,6 +485,50 @@ it("starts a new direct message from a view without a compose box in the feed", 
     window.location.hash = "";
 });
 
+it("starts a new topic in a channel from its row", () => {
+    const initial = make_state();
+    initial.channels[11]!.topics_policy = "empty_topic_only";
+    const {container, state} = render_sidebar({kind: "channel", channel_id: 9}, initial);
+    const button = (channel_id: number): HTMLButtonElement => {
+        const row = container.querySelector(
+            `:scope .channel-row[href^="#narrow/channel/${CSS.escape(String(channel_id))}-"]`,
+        );
+        return row!.parentElement!.querySelector<HTMLButtonElement>(".channel-new-topic-button")!;
+    };
+    expect(button(9).getAttribute("aria-label")).toBe("Start a new topic");
+    expect(button(9).title).toBe("Start a new topic");
+    expect(button(11).getAttribute("aria-label")).toBe("New message");
+
+    const requests: unknown[] = [];
+    compose_controller(state).handle_requests((request) => {
+        requests.push(request);
+    });
+    button(11).click();
+    expect(requests).toEqual([
+        {
+            kind: "start",
+            options: {
+                message_type: "channel",
+                trigger: "new_topic_button",
+                channel_id: 11,
+                topic: "",
+                keep_composebox_empty: true,
+            },
+        },
+    ]);
+});
+
+it("starts a new topic from a view without a compose box in the channel", () => {
+    window.location.hash = "#inbox";
+    const {container} = render_sidebar(undefined, make_state(), "#inbox");
+    container
+        .querySelector('.channel-row[href^="#narrow/channel/9-"]')!
+        .parentElement!.querySelector<HTMLButtonElement>(".channel-new-topic-button")!
+        .click();
+    expect(window.location.hash).toBe("#narrow/channel/9-Denmark");
+    window.location.hash = "";
+});
+
 it("shows the conversations when the filter matches the heading", () => {
     const {container} = render_sidebar(undefined);
     filter(container, "direct");

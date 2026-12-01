@@ -70,6 +70,7 @@ import {get_dm_list} from "./dm_list_data.ts";
 import {DmSectionActions} from "./dm_section_actions.tsx";
 import "./left_sidebar.css";
 import {FolderMenuButton, LeftSidebarMenuButton} from "./left_sidebar_menu_buttons.tsx";
+import {NewTopicButton} from "./new_topic_button.tsx";
 import type {TopicList} from "./topic_list_data.ts";
 import {get_topic_list, topic_matches_search_term} from "./topic_list_data.ts";
 
@@ -660,6 +661,14 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
                     <span class="row-name">{channel().name}</span>
                     <UnreadCount count={display().count} masked={display().masked} />
                 </a>
+                <NewTopicButton
+                    channel={channel()}
+                    narrow={props.narrow}
+                    channel_hash={narrow_to_hash(
+                        {kind: "channel", channel_id: channel().stream_id},
+                        url_context,
+                    )}
+                />
                 <SidebarPopoverButton target={{kind: "channel", channel_id: channel().stream_id}} />
                 <Show when={channel().stream_id === current_channel_id() && topic_list()}>
                     {(list) => <TopicList channel={channel()} list={list()} />}
