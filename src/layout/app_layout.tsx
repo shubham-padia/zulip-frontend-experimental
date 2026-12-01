@@ -35,6 +35,7 @@ import {load_hidden_sidebars, save_hidden_sidebars} from "../storage/sidebar_sto
 import type {ViewKind} from "../views/view_title.tsx";
 import {ViewTitle, view_document_title} from "../views/view_title.tsx";
 
+import {use_unread_favicon} from "./favicon.ts";
 import {create_media_query} from "./media_query.ts";
 import {narrow_document_title} from "./narrow_title.tsx";
 import {Navbar} from "./navbar.tsx";
@@ -73,6 +74,7 @@ export function AppLayout(): JSX.Element {
     });
     const notification_api = browser_notification_api();
     use_message_notifications({narrow, api: notification_api});
+    use_unread_favicon(state);
     const emoji_picker = create_compose_emoji_picker();
     const left_sidebar_id = createUniqueId();
     const right_sidebar_id = createUniqueId();
