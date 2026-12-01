@@ -83,6 +83,9 @@ export type ChannelInfo = {
     can_move_messages_within_channel_group: GroupSettingValue;
     can_delete_any_message_group: GroupSettingValue;
     can_delete_own_message_group: GroupSettingValue;
+    // Who may resolve topics in the channel, in addition to whom the
+    // realm's setting allows.
+    can_resolve_topics_group: GroupSettingValue;
 };
 
 // A channel the current user is subscribed to, with their own
@@ -270,6 +273,9 @@ export type Realm = {
     realm_can_delete_own_message_group: GroupSettingValue;
     realm_can_move_messages_between_channels_group: GroupSettingValue;
     realm_can_move_messages_between_topics_group: GroupSettingValue;
+    // Who may resolve topics; undefined before feature level 367,
+    // where moving messages between topics allowed it.
+    realm_can_resolve_topics_group: GroupSettingValue | undefined;
 };
 
 // Who has a permission: the members of one group, or some users

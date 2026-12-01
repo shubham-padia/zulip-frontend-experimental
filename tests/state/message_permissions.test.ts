@@ -2,8 +2,12 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {
     can_delete_message,
+    can_delete_topic,
     can_mark_as_unread,
     can_move_message,
+    can_move_topic,
+    can_rename_topic,
+    can_resolve_topics,
     is_channel_editable,
     is_content_editable,
     is_topic_editable,
@@ -247,5 +251,63 @@ describe("can_mark_as_unread", () => {
         expect(can_mark_as_unread(state, sent_ago(10, {stream_id: 99}))).toBe(false);
         expect(can_mark_as_unread(state, sent_ago(10, {is_local_echo: true}))).toBe(false);
         expect(can_mark_as_unread(state, make_direct_message({id: 7}))).toBe(true);
+    });
+});
+
+describe("can_resolve_topics", () => {
+    it("follows the realm's setting, for guests too", () => {
+        const state = make_state();
+        const channel = state.channels[9]!;
+        expect(can_resolve_topics(as_user(state, 13), channel)).toBe(true);
+        state.realm.realm_can_resolve_topics_group = 11;
+        expect(can_resolve_topics(as_user(state, 8), channel)).toBe(false);
+        expect(can_resolve_topics(as_user(state, 11), channel)).toBe(true);
+    });
+
+    it("allows the channel's group when the realm's setting does not", () => {
+        const state = make_state();
+        state.realm.realm_can_resolve_topics_group = 9;
+        const channel = state.channels[9]!;
+        expect(can_resolve_topics(as_user(state, 8), channel)).toBe(false);
+        channel.can_resolve_topics_group = {direct_members: [8], direct_subgroups: []};
+        expect(can_resolve_topics(as_user(state, 8), channel)).toBe(true);
+    });
+
+    it("follows moving messages between topics before feature level 367", () => {
+        const state = make_state();
+        state.realm.realm_can_resolve_topics_group = undefined;
+        state.realm.realm_can_move_messages_between_topics_group = 11;
+        const channel = state.channels[9]!;
+        expect(can_resolve_topics(as_user(state, 8), channel)).toBe(false);
+        expect(can_resolve_topics(as_user(state, 11), channel)).toBe(true);
+    });
+});
+
+describe("topic permissions", () => {
+    it("moves topics out of the channel by the realm's and channel's settings", () => {
+        const state = make_state();
+        const channel = state.channels[9]!;
+        expect(can_move_topic(as_user(state, 8), channel)).toBe(true);
+        expect(can_move_topic(as_user(state, 13), channel)).toBe(false);
+        state.realm.realm_can_move_messages_between_channels_group = 11;
+        expect(can_move_topic(as_user(state, 8), channel)).toBe(false);
+        channel.can_move_messages_out_of_channel_group = 14;
+        expect(can_move_topic(as_user(state, 8), channel)).toBe(true);
+    });
+
+    it("renames topics, except in channels of general chat only", () => {
+        const state = make_state();
+        expect(can_rename_topic(as_user(state, 8), state.channels[9]!)).toBe(true);
+        state.realm.realm_can_move_messages_between_topics_group = 11;
+        expect(can_rename_topic(as_user(state, 8), state.channels[9]!)).toBe(false);
+        const general_chat_only = make_channel({stream_id: 9, topics_policy: "empty_topic_only"});
+        expect(can_rename_topic(as_user(state, 11), general_chat_only)).toBe(false);
+    });
+
+    it("lets only administrators delete topics", () => {
+        const state = make_state();
+        expect(can_delete_topic(as_user(state, 11))).toBe(true);
+        expect(can_delete_topic(as_user(state, 8))).toBe(false);
+        expect(can_delete_topic(as_user(state, 99))).toBe(false);
     });
 });

@@ -17,6 +17,7 @@ export type PermissionState = Pick<
 // The role value of moderators in the API. Owners (100) and
 // administrators (200) count as moderators too.
 const moderator_role = 300;
+const administrator_role = 200;
 
 // As the web app's current_user.is_moderator, which is true for
 // owners and administrators too: they may move messages after the
@@ -75,6 +76,40 @@ function can_move_messages_out_of_channel(state: PermissionState, channel: Chann
         has_permission(state, state.realm.realm_can_move_messages_between_channels_group, false) ||
         has_permission(state, channel.can_move_messages_out_of_channel_group, true)
     );
+}
+
+// As stream_data.can_resolve_topics. Before feature level 367,
+// resolving a topic was moving its messages to another topic.
+export function can_resolve_topics(state: PermissionState, channel: Channel): boolean {
+    const realm_group = state.realm.realm_can_resolve_topics_group;
+    if (realm_group === undefined) {
+        return can_move_messages_within_channel(state, channel);
+    }
+    return (
+        has_permission(state, realm_group, true) ||
+        has_permission(state, channel.can_resolve_topics_group, true)
+    );
+}
+
+// As the topic actions popover's can_move_topic: whether the user
+// may move a topic to another channel, and so also rename it.
+export function can_move_topic(state: PermissionState, channel: Channel): boolean {
+    return can_move_messages_out_of_channel(state, channel);
+}
+
+// As the topic actions popover's can_rename_topic.
+export function can_rename_topic(state: PermissionState, channel: Channel): boolean {
+    return (
+        !is_empty_topic_only_channel(channel, state.realm) &&
+        can_move_messages_within_channel(state, channel)
+    );
+}
+
+// As the topic actions popover's is_realm_admin: only organization
+// administrators may delete a topic.
+export function can_delete_topic(state: PermissionState): boolean {
+    const role = state.users[state.current_user_id]?.role;
+    return role !== undefined && role <= administrator_role;
 }
 
 // As message_edit.is_content_editable.
