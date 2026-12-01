@@ -30,10 +30,8 @@ function render_row(
             ...make_app_state(),
             messages: {[message.id]: message},
             user_settings: {
-                enter_sends: false,
+                ...make_app_state().user_settings,
                 twenty_four_hour_time,
-                presence_enabled: true,
-                fluid_layout_width: false,
             },
         },
     });

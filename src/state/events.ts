@@ -474,6 +474,12 @@ function apply_user_settings(draft: AppState, event: EventOf<"user_settings">): 
         case "fluid_layout_width":
             draft.user_settings.fluid_layout_width = value.data;
             break;
+        case "send_private_typing_notifications":
+            draft.user_settings.send_private_typing_notifications = value.data;
+            break;
+        case "send_stream_typing_notifications":
+            draft.user_settings.send_stream_typing_notifications = value.data;
+            break;
     }
 }
 

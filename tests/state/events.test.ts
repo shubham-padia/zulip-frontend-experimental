@@ -838,25 +838,25 @@ describe("user_settings events", () => {
             {...update, property: "twenty_four_hour_time", value: true},
             {...update, property: "presence_enabled", value: false},
             {...update, property: "fluid_layout_width", value: true},
+            {...update, property: "send_private_typing_notifications", value: false},
+            {...update, property: "send_stream_typing_notifications", value: false},
         );
-        expect(state.user_settings).toEqual({
+        const updated = {
             enter_sends: true,
             twenty_four_hour_time: true,
             presence_enabled: false,
             fluid_layout_width: true,
-        });
+            send_private_typing_notifications: false,
+            send_stream_typing_notifications: false,
+        };
+        expect(state.user_settings).toEqual(updated);
         apply(
             state,
             {...update, property: "enter_sends", value: "yes"},
             {...update, property: "left_side_userlist", value: false},
             {...update, property: "default_language", value: "de", language_name: "Deutsch"},
         );
-        expect(state.user_settings).toEqual({
-            enter_sends: true,
-            twenty_four_hour_time: true,
-            presence_enabled: false,
-            fluid_layout_width: true,
-        });
+        expect(state.user_settings).toEqual(updated);
     });
 });
 

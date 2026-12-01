@@ -86,6 +86,8 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             max_message_length: 10_000,
             max_topic_length: 60,
             max_file_upload_size_mib: 25,
+            server_typing_started_wait_period_milliseconds: 10_000,
+            server_typing_stopped_wait_period_milliseconds: 5000,
             realm_topics_policy: "allow_empty_topic",
             realm_empty_topic_display_name: "general chat",
             realm_enable_guest_user_indicator: true,
@@ -117,6 +119,8 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             twenty_four_hour_time: false,
             presence_enabled: true,
             fluid_layout_width: false,
+            send_private_typing_notifications: true,
+            send_stream_typing_notifications: true,
         },
         user_topics: {},
         presences: {},
@@ -148,8 +152,14 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
 }
 
 // Actions that record their calls and do nothing else.
-export function make_fake_actions(): AppActions & {calls: unknown[][]} {
+export function make_fake_actions(): AppActions & {
+    calls: unknown[][];
+    // Typing notifications, apart from the other calls, since every
+    // keystroke may make one.
+    typing_calls: unknown[][];
+} {
     const calls: unknown[][] = [];
+    const typing_calls: unknown[][] = [];
     const record =
         (name: string) =>
         async (...args: unknown[]): Promise<void> => {
@@ -158,6 +168,7 @@ export function make_fake_actions(): AppActions & {calls: unknown[][]} {
         };
     return {
         calls,
+        typing_calls,
         load_narrow: record("load_narrow"),
         load_older: record("load_older"),
         // Records the message, not the options.
@@ -173,6 +184,9 @@ export function make_fake_actions(): AppActions & {calls: unknown[][]} {
         load_channel_subscribers: record("load_channel_subscribers"),
         toggle_reaction: record("toggle_reaction"),
         set_enter_sends: record("set_enter_sends"),
+        set_typing_status(to: unknown, op: string) {
+            typing_calls.push([to, op]);
+        },
         async upload_file(file: File) {
             calls.push(["upload_file", file.name]);
             await Promise.resolve();

@@ -111,6 +111,10 @@ export function build_initial_state(response: RegisterResponse): AppState {
             max_message_length: response.max_message_length,
             max_topic_length: response.max_topic_length,
             max_file_upload_size_mib: response.max_file_upload_size_mib,
+            server_typing_started_wait_period_milliseconds:
+                response.server_typing_started_wait_period_milliseconds,
+            server_typing_stopped_wait_period_milliseconds:
+                response.server_typing_stopped_wait_period_milliseconds,
             realm_topics_policy:
                 response.realm_topics_policy ??
                 (response.realm_mandatory_topics === true
@@ -141,6 +145,10 @@ export function build_initial_state(response: RegisterResponse): AppState {
             twenty_four_hour_time: response.user_settings.twenty_four_hour_time,
             presence_enabled: response.user_settings.presence_enabled,
             fluid_layout_width: response.user_settings.fluid_layout_width,
+            send_private_typing_notifications:
+                response.user_settings.send_private_typing_notifications,
+            send_stream_typing_notifications:
+                response.user_settings.send_stream_typing_notifications,
         },
         user_topics,
         presences: {},
