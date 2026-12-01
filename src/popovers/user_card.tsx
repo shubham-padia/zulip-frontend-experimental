@@ -6,7 +6,7 @@
 import "./user_card.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createMemo, createSignal, onSettled} from "solid-js";
+import {For, Match, Show, Switch, createMemo, createSignal, onSettled} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {
@@ -43,6 +43,52 @@ import {
 // it is open.
 const CLOCK_INTERVAL_MS = 30_000;
 
+type UserCardView = "menu" | "confirm_mute";
+
+// A question the card asks before an action, in place of the web
+// app's confirmation dialogs.
+function UserCardConfirm(props: {
+    question: string;
+    text: string;
+    confirm_label: string;
+    on_cancel: () => void;
+    on_confirm: () => void;
+}): JSX.Element {
+    return (
+        <div
+            class="popover-menu-confirm user-card-confirm"
+            role="group"
+            aria-label={props.question}
+        >
+            <p class="popover-menu-confirm-question">{props.question}</p>
+            <p class="user-card-confirm-text">{props.text}</p>
+            <div class="popover-menu-confirm-buttons">
+                <button
+                    type="button"
+                    class="popover-menu-item popover-menu-confirm-button"
+                    role="menuitem"
+                    data-keep-open=""
+                    onClick={() => {
+                        props.on_cancel();
+                    }}
+                >
+                    {$t({defaultMessage: "Cancel"})}
+                </button>
+                <button
+                    type="button"
+                    class="popover-menu-item popover-menu-confirm-button user-card-confirm-button"
+                    role="menuitem"
+                    onClick={() => {
+                        props.on_confirm();
+                    }}
+                >
+                    {props.confirm_label}
+                </button>
+            </div>
+        </div>
+    );
+}
+
 export function UserCard(props: {
     user_id: number;
     anchor: PopoverAnchor;
@@ -60,6 +106,15 @@ export function UserCard(props: {
             clearInterval(timer);
         };
     });
+
+    const [view, set_view] = createSignal<UserCardView>("menu");
+    let actions_element: HTMLDivElement | undefined;
+    function show_view(next: UserCardView): void {
+        set_view(next);
+        queueMicrotask(() => {
+            actions_element?.querySelector<HTMLElement>(".popover-menu-item")?.focus();
+        });
+    }
 
     const user = createMemo(() => state.users[props.user_id]);
     const is_me = (): boolean => props.user_id === state.current_user_id;
@@ -84,9 +139,9 @@ export function UserCard(props: {
         }
     }
 
-    async function toggle_muted(): Promise<void> {
+    async function set_muted(muted: boolean): Promise<void> {
         try {
-            await actions.set_user_muted(props.user_id, !is_muted());
+            await actions.set_user_muted(props.user_id, muted);
         } catch {
             // The card shows the server's state, from its events.
         }
@@ -216,69 +271,104 @@ export function UserCard(props: {
                         </For>
                     </div>
                     <div
+                        ref={(element) => {
+                            actions_element = element;
+                        }}
                         class="user-card-actions"
                         role="menu"
                         aria-label={$t({defaultMessage: "User actions"})}
                     >
-                        <PopoverMenuItem
-                            icon={<UserIcon class="popover-menu-item-icon" />}
-                            label={
-                                is_me()
-                                    ? $t({defaultMessage: "View your profile"})
-                                    : $t({defaultMessage: "View profile"})
-                            }
-                            href={user_profile_hash(props.user_id)}
-                        />
-                        <Show when={!is_me() && shown_user().is_active}>
-                            <PopoverMenuItem
-                                icon={<SendDirectMessageIcon class="popover-menu-item-icon" />}
-                                label={$t({defaultMessage: "Send direct message"})}
-                                href={dm_hash()}
-                            />
-                        </Show>
-                        <Show when={is_me()}>
-                            <PopoverMenuItem
-                                icon={<UserGroupIcon class="popover-menu-item-icon" />}
-                                label={$t({defaultMessage: "View messages with yourself"})}
-                                href={dm_hash()}
-                            />
-                        </Show>
-                        <PopoverMenuItem
-                            icon={<MessageSquareIcon class="popover-menu-item-icon" />}
-                            label={$t({defaultMessage: "View messages sent"})}
-                            href={sent_by_hash()}
-                        />
-                        <Show when={!is_me()}>
-                            <PopoverMenuItem
-                                icon={<AtSignIcon class="popover-menu-item-icon" />}
-                                label={$t({defaultMessage: "Copy mention syntax"})}
-                                on_click={() => {
-                                    void copy_mention();
-                                }}
-                            />
-                            <PopoverMenuSeparator />
-                            <PopoverMenuItem
-                                icon={
-                                    is_muted() ? (
-                                        <EyeIcon class="popover-menu-item-icon" />
-                                    ) : (
-                                        <EyeOffIcon class="popover-menu-item-icon" />
-                                    )
-                                }
-                                label={
-                                    shown_user().is_bot
-                                        ? is_muted()
-                                            ? $t({defaultMessage: "Unmute this bot"})
-                                            : $t({defaultMessage: "Mute this bot"})
-                                        : is_muted()
-                                          ? $t({defaultMessage: "Unmute this user"})
-                                          : $t({defaultMessage: "Mute this user"})
-                                }
-                                on_click={() => {
-                                    void toggle_muted();
-                                }}
-                            />
-                        </Show>
+                        <Switch>
+                            <Match when={view() === "menu"}>
+                                <PopoverMenuItem
+                                    icon={<UserIcon class="popover-menu-item-icon" />}
+                                    label={
+                                        is_me()
+                                            ? $t({defaultMessage: "View your profile"})
+                                            : $t({defaultMessage: "View profile"})
+                                    }
+                                    href={user_profile_hash(props.user_id)}
+                                />
+                                <Show when={!is_me() && shown_user().is_active}>
+                                    <PopoverMenuItem
+                                        icon={
+                                            <SendDirectMessageIcon class="popover-menu-item-icon" />
+                                        }
+                                        label={$t({defaultMessage: "Send direct message"})}
+                                        href={dm_hash()}
+                                    />
+                                </Show>
+                                <Show when={is_me()}>
+                                    <PopoverMenuItem
+                                        icon={<UserGroupIcon class="popover-menu-item-icon" />}
+                                        label={$t({defaultMessage: "View messages with yourself"})}
+                                        href={dm_hash()}
+                                    />
+                                </Show>
+                                <PopoverMenuItem
+                                    icon={<MessageSquareIcon class="popover-menu-item-icon" />}
+                                    label={$t({defaultMessage: "View messages sent"})}
+                                    href={sent_by_hash()}
+                                />
+                                <Show when={!is_me()}>
+                                    <PopoverMenuItem
+                                        icon={<AtSignIcon class="popover-menu-item-icon" />}
+                                        label={$t({defaultMessage: "Copy mention syntax"})}
+                                        on_click={() => {
+                                            void copy_mention();
+                                        }}
+                                    />
+                                    <PopoverMenuSeparator />
+                                    {/* As in Zulip, muting asks first, and
+                                        unmuting does not. */}
+                                    <PopoverMenuItem
+                                        icon={
+                                            is_muted() ? (
+                                                <EyeIcon class="popover-menu-item-icon" />
+                                            ) : (
+                                                <EyeOffIcon class="popover-menu-item-icon" />
+                                            )
+                                        }
+                                        label={
+                                            shown_user().is_bot
+                                                ? is_muted()
+                                                    ? $t({defaultMessage: "Unmute this bot"})
+                                                    : $t({defaultMessage: "Mute this bot"})
+                                                : is_muted()
+                                                  ? $t({defaultMessage: "Unmute this user"})
+                                                  : $t({defaultMessage: "Mute this user"})
+                                        }
+                                        keep_open={!is_muted()}
+                                        on_click={() => {
+                                            if (is_muted()) {
+                                                void set_muted(false);
+                                            } else {
+                                                show_view("confirm_mute");
+                                            }
+                                        }}
+                                    />
+                                </Show>
+                            </Match>
+                            <Match when={view() === "confirm_mute"}>
+                                <UserCardConfirm
+                                    question={$t({defaultMessage: "Mute user"})}
+                                    text={$t(
+                                        {
+                                            defaultMessage:
+                                                "Are you sure you want to mute {user_name}? Messages sent by muted users will never trigger notifications, will be marked as read, and will be hidden.",
+                                        },
+                                        {user_name: shown_user().full_name},
+                                    )}
+                                    confirm_label={$t({defaultMessage: "Confirm"})}
+                                    on_cancel={() => {
+                                        show_view("menu");
+                                    }}
+                                    on_confirm={() => {
+                                        void set_muted(true);
+                                    }}
+                                />
+                            </Match>
+                        </Switch>
                     </div>
                 </Popover>
             )}

@@ -5,10 +5,11 @@ test.use({user_email: "shiva@zulip.com", viewport: {width: 1440, height: 900}});
 
 test("the user card opens from a message and from the user list", async ({page, me, othello}) => {
     const topic = unique_topic("user card");
-    await send_channel_message(othello, {channel: CHANNEL, topic}, "Who am I?");
+    const message_id = await send_channel_message(othello, {channel: CHANNEL, topic}, "Who am I?");
     await open_topic(page, me, topic);
 
-    const message = page.locator(".message-row", {hasText: "Who am I?"});
+    // By id, since a muted sender's message hides its text.
+    const message = page.locator(`.message-row[data-message-id="${String(message_id)}"]`);
     const name = message.locator(".message-sender-name");
     await name.click();
     const card = page.getByRole("dialog", {name: othello.full_name});
@@ -28,6 +29,7 @@ test("the user card opens from a message and from the user list", async ({page, 
     await row.hover();
     await row.getByRole("button", {name: "User card"}).click();
     await card.getByRole("menuitem", {name: "Mute this user"}).click();
+    await card.getByRole("menuitem", {name: "Confirm"}).click();
     await expect(card).toBeHidden();
     await expect(row).toBeHidden();
 

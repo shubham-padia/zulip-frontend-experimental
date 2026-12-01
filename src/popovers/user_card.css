@@ -153,3 +153,23 @@
 .user-card-trigger {
     cursor: pointer;
 }
+
+.user-card-confirm-text {
+    max-width: 260px;
+    margin: 0 0 10px;
+    color: var(--color-text-muted);
+}
+
+/* The confirm button, as the profile's primary button. */
+.user-card-confirm-button.popover-menu-confirm-button {
+    color: var(--color-on-accent);
+    background: var(--color-accent);
+    border-color: transparent;
+    box-shadow: var(--box-shadow-send-button);
+
+    &:hover,
+    &:focus {
+        color: var(--color-on-accent);
+        background: var(--color-accent-hover);
+    }
+}
