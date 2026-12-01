@@ -643,11 +643,25 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
                     <DmIcon item={item()} />
                     <span class="row-name">
                         {item().name}
+                        <Show when={item().is_current_user}>
+                            {" "}
+                            <span class="dm-you">{$t({defaultMessage: "(you)"})}</span>
+                        </Show>
                         <Show when={item().is_bot}>
                             {" "}
                             <BotIcon class="dm-bot-icon" />
                         </Show>
                     </span>
+                    <Show when={item().has_unread_mention}>
+                        <span
+                            class="dm-unread-mention"
+                            title={$t({defaultMessage: "You have unread mentions"})}
+                            aria-label={$t({defaultMessage: "You have unread mentions"})}
+                            role="img"
+                        >
+                            @
+                        </span>
+                    </Show>
                     <UnreadCount count={item().unread_count} />
                 </a>
             </li>
