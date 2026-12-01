@@ -2,6 +2,8 @@
 // hash_util.ts and hashchange.ts (Apache-2.0) read them, such as
 // "#channels/all" or "#channels/42/Denmark".
 
+import {createSignal} from "solid-js";
+
 import {encode_hash_component} from "../narrow_url.ts";
 
 // Which channels the list shows: those the user is subscribed to,
@@ -62,4 +64,25 @@ export function channel_settings_hash(
     tab: ChannelSettingsTab,
 ): string {
     return `#channels/${channel.stream_id}/${encode_hash_component(channel.name)}/${tab}`;
+}
+
+// Which folder's channels the list shows, as the web app's folder
+// filter: any folder, channels in no folder, or a folder's id.
+export type FolderFilter = "any" | "uncategorized" | number;
+
+// A folder filter for the list to take, such as from a channel
+// folder's menu in the left sidebar, as the web app's
+// stream_settings_ui.launch takes a folder_id.
+const [folder_filter_request, set_folder_filter_request] = createSignal<
+    {folder: FolderFilter} | undefined
+>(undefined);
+
+export {folder_filter_request};
+
+export function request_folder_filter(folder: FolderFilter): void {
+    set_folder_filter_request({folder});
+}
+
+export function clear_folder_filter_request(): void {
+    set_folder_filter_request(undefined);
 }

@@ -3,6 +3,7 @@ import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
 import {ChannelsOverlay} from "../../src/channels/channels_overlay.tsx";
+import {request_folder_filter} from "../../src/channels/channels_route.ts";
 import {hotkey_priority, register_hotkeys} from "../../src/hotkeys/hotkey_dispatcher.ts";
 import type {AppActions, AppState} from "../../src/state/types.ts";
 import {
@@ -655,5 +656,38 @@ describe("ChannelsOverlay", () => {
             });
             expect(values()).toEqual(["public", "private"]);
         });
+    });
+});
+
+describe("the Channels overlay's folder filter", () => {
+    it("filters by folder, and opens on the folder a menu asks for", async () => {
+        const state = overlay_state();
+        state.channel_folders = {
+            1: {id: 1, name: "Europe", order: 1, is_archived: false},
+            2: {id: 2, name: "Old", order: 2, is_archived: true},
+        };
+        state.unsubscribed_channels[11]!.folder_id = 1;
+        request_folder_filter(1);
+        const {container} = await render_overlay("#channels/all", {state});
+        const select = container.querySelector<HTMLSelectElement>(
+            ".channels-overlay-folder-filter",
+        )!;
+        expect(select.getAttribute("aria-label")).toBe("Filter by folder");
+        expect([...select.options].map((option) => option.textContent)).toEqual([
+            "Any folder",
+            "Uncategorized",
+            "Europe",
+        ]);
+        expect(select.value).toBe("1");
+        expect(rows(container)).toEqual(["Scotland"]);
+        select.value = "uncategorized";
+        select.dispatchEvent(new Event("change"));
+        flush();
+        expect(rows(container)).toEqual(["Denmark", "Rome"]);
+    });
+
+    it("has no folder filter without folders", async () => {
+        const {container} = await render_overlay("#channels/all");
+        expect(container.querySelector(".channels-overlay-folder-filter")).toBeNull();
     });
 });

@@ -5,7 +5,7 @@ import type {AppState, ChannelInfo} from "../state/types.ts";
 import {strcmp} from "../typeahead/typeahead.ts";
 
 import {can_toggle_subscription} from "./channel_permissions.ts";
-import type {ChannelsTab} from "./channels_route.ts";
+import type {ChannelsTab, FolderFilter} from "./channels_route.ts";
 
 type BrowseState = Pick<
     AppState,
@@ -32,8 +32,17 @@ function in_tab(state: BrowseState, channel: ChannelInfo, tab: ChannelsTab): boo
 // the pointer.
 export function browse_channels(
     state: BrowseState,
-    options: {tab: ChannelsTab; filter: string; always_show?: ReadonlySet<number>},
+    options: {
+        tab: ChannelsTab;
+        filter: string;
+        folder?: FolderFilter;
+        always_show?: ReadonlySet<number>;
+    },
 ): ChannelInfo[] {
+    const folder = options.folder ?? "any";
+    const in_folder = (channel: ChannelInfo): boolean =>
+        folder === "any" ||
+        (folder === "uncategorized" ? channel.folder_id === null : channel.folder_id === folder);
     const terms = options.filter
         .toLowerCase()
         .split(",")
@@ -47,7 +56,7 @@ export function browse_channels(
         ...Object.values(state.unsubscribed_channels),
     ]) {
         if (
-            !in_tab(state, channel, options.tab) &&
+            !(in_tab(state, channel, options.tab) && in_folder(channel)) &&
             options.always_show?.has(channel.stream_id) !== true
         ) {
             continue;

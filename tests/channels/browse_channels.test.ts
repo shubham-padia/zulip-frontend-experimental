@@ -46,3 +46,22 @@ it("keeps channels the user just toggled", () => {
         "verona",
     ]);
 });
+
+it("lists the channels of a folder, or of no folder", () => {
+    const foldered = make_app_state({
+        channels: {
+            9: make_channel({stream_id: 9, name: "Denmark", folder_id: 1}),
+            10: make_channel({stream_id: 10, name: "verona"}),
+        },
+        unsubscribed_channels: {
+            11: make_channel_info({stream_id: 11, name: "Scotland", folder_id: 2}),
+        },
+    });
+    expect(names(foldered, {tab: "all", filter: "", folder: "any"})).toEqual([
+        "Denmark",
+        "Scotland",
+        "verona",
+    ]);
+    expect(names(foldered, {tab: "all", filter: "", folder: 1})).toEqual(["Denmark"]);
+    expect(names(foldered, {tab: "all", filter: "", folder: "uncategorized"})).toEqual(["verona"]);
+});
