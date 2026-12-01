@@ -19,11 +19,15 @@ import {use_app} from "../state/app_context.ts";
 import type {AppActions, AppState, Channel} from "../state/types.ts";
 
 import "./compose_box.css";
+import type {FormatType} from "./compose_format.ts";
+import {format_shortcut, format_text, insert_inline} from "./compose_format.ts";
 import type {ComposeRecipient} from "./compose_recipient.ts";
 import {narrow_compose_defaults} from "./compose_recipient.ts";
 import {ChannelSelect, DmRecipientInput, TopicInput} from "./compose_recipient_fields.tsx";
 import type {ComposeFocus, ComposeStartOptions} from "./compose_state.ts";
 import {compose_controller} from "./compose_state.ts";
+import {apply_selection, has_mac_keyboard, textarea_selection} from "./compose_textarea.ts";
+import {ComposeToolbar} from "./compose_toolbar.tsx";
 import type {ComposeField} from "./compose_validate.ts";
 import {
     can_use_empty_topic,
@@ -98,9 +102,21 @@ function is_typing_target(target: EventTarget | null): boolean {
     );
 }
 
+// What the emoji button gets: the button, to place a picker by, and
+// a function that inserts an emoji's :name: syntax.
+export type EmojiButtonContext = {
+    anchor: HTMLButtonElement;
+    insert_emoji: (emoji_name: string) => void;
+};
+
 // The compose box: a bar with buttons to start a message while
 // closed, and the message form while open, as in Zulip.
-export function ComposeBox(props: {narrow: Narrow}): JSX.Element {
+export function ComposeBox(props: {
+    narrow: Narrow;
+    // Opens an emoji picker. Without one, the emoji button types
+    // the colon that starts emoji syntax.
+    on_emoji_button?: (context: EmojiButtonContext) => void;
+}): JSX.Element {
     const {state, actions} = use_app();
     const compose = compose_controller(state);
     const recipient_hint_id = createUniqueId();
@@ -377,6 +393,39 @@ export function ComposeBox(props: {narrow: Narrow}): JSX.Element {
         }
     }
 
+    const is_mac = has_mac_keyboard();
+
+    function format(type: FormatType): void {
+        if (textarea !== undefined) {
+            apply_selection(textarea, format_text(textarea_selection(textarea), type));
+        }
+    }
+
+    function on_emoji_button(anchor: HTMLButtonElement): void {
+        if (textarea === undefined) {
+            return;
+        }
+        const field = textarea;
+        if (props.on_emoji_button === undefined) {
+            const selection = textarea_selection(field);
+            apply_selection(field, {
+                text:
+                    selection.text.slice(0, selection.start) +
+                    ":" +
+                    selection.text.slice(selection.end),
+                start: selection.start + 1,
+                end: selection.start + 1,
+            });
+            return;
+        }
+        props.on_emoji_button({
+            anchor,
+            insert_emoji(emoji_name) {
+                apply_selection(field, insert_inline(textarea_selection(field), `:${emoji_name}:`));
+            },
+        });
+    }
+
     function insert_newline(field: HTMLTextAreaElement): void {
         field.setRangeText("\n", field.selectionStart, field.selectionEnd, "end");
         compose.set_content(field.value);
@@ -583,59 +632,79 @@ export function ComposeBox(props: {narrow: Narrow}): JSX.Element {
                             </p>
                         )}
                     </Show>
-                    <div class="compose-message-row">
-                        <div
-                            class={[
-                                "compose-content-field",
-                                {
-                                    "compose-missing-field":
-                                        field_error("content", "send") !== undefined,
-                                },
-                            ]}
-                        >
-                            <textarea
-                                ref={(element) => {
-                                    textarea = element;
-                                }}
-                                class="compose-textarea"
-                                rows={1}
-                                value={content()}
-                                placeholder={placeholder()}
-                                aria-label={$t({defaultMessage: "Message"})}
-                                aria-invalid={
-                                    field_error("content", "send") === undefined
-                                        ? undefined
-                                        : "true"
+                    <div
+                        class={[
+                            "compose-content-field",
+                            {
+                                "compose-missing-field":
+                                    field_error("content", "send") !== undefined,
+                            },
+                        ]}
+                    >
+                        <textarea
+                            ref={(element) => {
+                                textarea = element;
+                            }}
+                            class="compose-textarea"
+                            rows={1}
+                            value={content()}
+                            placeholder={placeholder()}
+                            aria-label={$t({defaultMessage: "Message"})}
+                            aria-invalid={
+                                field_error("content", "send") === undefined ? undefined : "true"
+                            }
+                            aria-describedby={
+                                field_error("content", "send") === undefined
+                                    ? undefined
+                                    : content_hint_id
+                            }
+                            onInput={(event) => {
+                                compose.set_content(event.currentTarget.value);
+                                clear_error("content", "send");
+                            }}
+                            onKeyDown={(event) => {
+                                if (event.isComposing) {
+                                    return;
                                 }
-                                aria-describedby={
-                                    field_error("content", "send") === undefined
-                                        ? undefined
-                                        : content_hint_id
+                                const format_type = format_shortcut(event, is_mac);
+                                if (format_type !== undefined) {
+                                    event.preventDefault();
+                                    format(format_type);
+                                    return;
                                 }
-                                onInput={(event) => {
-                                    compose.set_content(event.currentTarget.value);
-                                    clear_error("content", "send");
-                                }}
-                                onKeyDown={(event) => {
-                                    if (event.key !== "Enter" || event.isComposing) {
-                                        return;
-                                    }
-                                    if (should_enter_send(event, state.user_settings.enter_sends)) {
-                                        event.preventDefault();
-                                        void send();
-                                        return;
-                                    }
-                                    // The browser adds a newline on Enter
-                                    // and Shift+Enter, but not with Ctrl,
-                                    // Cmd or Alt, which add one in Zulip
-                                    // when Enter sends.
-                                    if (event.ctrlKey || event.metaKey || event.altKey) {
-                                        event.preventDefault();
-                                        insert_newline(event.currentTarget);
-                                    }
-                                }}
-                            />
-                        </div>
+                                if (event.key !== "Enter") {
+                                    return;
+                                }
+                                if (should_enter_send(event, state.user_settings.enter_sends)) {
+                                    event.preventDefault();
+                                    void send();
+                                    return;
+                                }
+                                // The browser adds a newline on Enter
+                                // and Shift+Enter, but not with Ctrl,
+                                // Cmd or Alt, which add one in Zulip
+                                // when Enter sends.
+                                if (event.ctrlKey || event.metaKey || event.altKey) {
+                                    event.preventDefault();
+                                    insert_newline(event.currentTarget);
+                                }
+                            }}
+                        />
+                    </div>
+                    <Show when={field_error("content", "send")}>
+                        {(message) => (
+                            <p id={content_hint_id} class="compose-field-hint" role="alert">
+                                {message()}
+                            </p>
+                        )}
+                    </Show>
+                    <div class="compose-toolbar">
+                        <ComposeToolbar
+                            preview_mode={false}
+                            is_mac={is_mac}
+                            on_format={format}
+                            on_emoji={on_emoji_button}
+                        />
                         <button
                             type="submit"
                             class="compose-send-button"
@@ -645,13 +714,6 @@ export function ComposeBox(props: {narrow: Narrow}): JSX.Element {
                             <SendIcon class="compose-send-icon" />
                         </button>
                     </div>
-                    <Show when={field_error("content", "send")}>
-                        {(message) => (
-                            <p id={content_hint_id} class="compose-field-hint" role="alert">
-                                {message()}
-                            </p>
-                        )}
-                    </Show>
                 </form>
             </Show>
         </section>

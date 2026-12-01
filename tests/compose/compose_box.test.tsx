@@ -2,6 +2,7 @@ import {createSignal, flush} from "solid-js";
 import {afterEach, describe, expect, it} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
+import type {EmojiButtonContext} from "../../src/compose/compose_box.tsx";
 import {ComposeBox, reply_button_label, should_enter_send} from "../../src/compose/compose_box.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {AppActions, AppState} from "../../src/state/types.ts";
@@ -18,14 +19,29 @@ afterEach(() => {
 
 function mount(
     narrow: Narrow,
-    options: {state?: AppState; actions?: AppActions & {calls: unknown[][]}; open?: boolean} = {},
+    options: {
+        state?: AppState;
+        actions?: AppActions & {calls: unknown[][]};
+        open?: boolean;
+        on_emoji_button?: (context: EmojiButtonContext) => void;
+    } = {},
 ): {
     container: HTMLElement;
     calls: unknown[][];
     set_narrow: (narrow: Narrow) => void;
 } {
     const [current_narrow, set_current_narrow] = createSignal<Narrow>(narrow);
-    const app = render_with_app(() => <ComposeBox narrow={current_narrow()} />, options);
+    const app = render_with_app(
+        () => (
+            <ComposeBox
+                narrow={current_narrow()}
+                {...(options.on_emoji_button !== undefined && {
+                    on_emoji_button: options.on_emoji_button,
+                })}
+            />
+        ),
+        options,
+    );
     cleanup = app.dispose;
     const reply = app.container.querySelector<HTMLButtonElement>(".compose-reply-button");
     if (options.open !== false && reply !== null) {
@@ -635,5 +651,112 @@ describe("recipient fields", () => {
         type(textarea(container), "Hi");
         press_enter(textarea(container), {ctrlKey: true});
         expect(calls).toEqual([["send_message", {kind: "dm", user_ids: [8]}, "Hi"]]);
+    });
+});
+
+describe("toolbar", () => {
+    const topic_narrow: Narrow = {kind: "topic", channel_id: 9, topic: "greetings"};
+
+    function select(field: HTMLTextAreaElement, start: number, end: number): void {
+        field.setSelectionRange(start, end);
+    }
+
+    it("formats the selection with a button", () => {
+        const {container} = mount(topic_narrow);
+        type(textarea(container), "hello world");
+        select(textarea(container), 6, 11);
+        click(container, '[data-format-type="bold"]');
+        expect(textarea(container).value).toBe("hello **world**");
+        expect(textarea(container).selectionStart).toBe(8);
+        expect(textarea(container).selectionEnd).toBe(13);
+    });
+
+    it("keeps the formatted text as the draft content", () => {
+        const {container} = mount(topic_narrow);
+        type(textarea(container), "hi");
+        select(textarea(container), 0, 2);
+        click(container, '[data-format-type="code"]');
+        click(container, ".compose-close-button");
+        click(container, ".compose-reply-button");
+        expect(textarea(container).value).toBe("`hi` ");
+    });
+
+    it("formats with keyboard shortcuts", () => {
+        const {container} = mount(topic_narrow);
+        type(textarea(container), "word");
+        select(textarea(container), 0, 4);
+        const event = press_key(textarea(container), "i", {ctrlKey: true});
+        expect(event.defaultPrevented).toBe(true);
+        expect(textarea(container).value).toBe("*word*");
+        press_key(textarea(container), "l", {ctrlKey: true, shiftKey: true});
+        // The selection is the word inside the italic syntax.
+        expect(textarea(container).value).toBe("*[word](url)*");
+    });
+
+    it("leaves other shortcuts to the browser", () => {
+        const {container} = mount(topic_narrow);
+        type(textarea(container), "word");
+        const event = press_key(textarea(container), "i", {ctrlKey: true, shiftKey: true});
+        expect(event.defaultPrevented).toBe(false);
+        expect(textarea(container).value).toBe("word");
+    });
+
+    it("labels the buttons with their shortcuts", () => {
+        const {container} = mount(topic_narrow);
+        const bold = container.querySelector('[data-format-type="bold"]')!;
+        expect(bold.getAttribute("aria-label")).toBe("Bold");
+        expect(bold.getAttribute("aria-keyshortcuts")).toMatch(/^(Control|Meta)\+B$/);
+        expect(
+            container
+                .querySelector('[data-format-type="quote"]')!
+                .hasAttribute("aria-keyshortcuts"),
+        ).toBe(false);
+    });
+
+    it("types a colon from the emoji button without a picker", () => {
+        const {container} = mount(topic_narrow);
+        type(textarea(container), "hi ");
+        select(textarea(container), 3, 3);
+        click(container, ".compose-emoji-button");
+        expect(textarea(container).value).toBe("hi :");
+        expect(textarea(container).selectionStart).toBe(4);
+    });
+
+    it("inserts the emoji that a picker chooses", () => {
+        const contexts: EmojiButtonContext[] = [];
+        const {container} = mount(topic_narrow, {
+            on_emoji_button(context) {
+                contexts.push(context);
+            },
+        });
+        type(textarea(container), "hi");
+        select(textarea(container), 2, 2);
+        click(container, ".compose-emoji-button");
+        expect(contexts[0]?.anchor).toBe(container.querySelector(".compose-emoji-button"));
+        contexts[0]?.insert_emoji("smile");
+        flush();
+        expect(textarea(container).value).toBe("hi :smile: ");
+    });
+
+    it("moves between buttons with arrow keys", () => {
+        const {container} = mount(topic_narrow);
+        const toolbar = container.querySelector<HTMLElement>('[role="toolbar"]')!;
+        const buttons = [...toolbar.querySelectorAll("button")];
+        expect(buttons.filter((button) => button.tabIndex === 0)).toEqual([buttons[0]]);
+        buttons[0]!.focus();
+        press_key(buttons[0]!, "ArrowRight");
+        expect(document.activeElement).toBe(buttons[1]);
+        expect(buttons[1]!.tabIndex).toBe(0);
+        expect(buttons[0]!.tabIndex).toBe(-1);
+        press_key(buttons[1]!, "End");
+        expect(document.activeElement).toBe(buttons.at(-1));
+        press_key(buttons.at(-1)!, "ArrowRight");
+        expect(document.activeElement).toBe(buttons[0]);
+        press_key(buttons[0]!, "ArrowLeft");
+        expect(document.activeElement).toBe(buttons.at(-1));
+        press_key(buttons.at(-1)!, "Home");
+        expect(document.activeElement).toBe(buttons[0]);
+        const other = press_key(buttons[0]!, "a");
+        expect(other.defaultPrevented).toBe(false);
     });
 });
