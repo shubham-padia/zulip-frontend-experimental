@@ -72,6 +72,30 @@ test.describe("at 800px wide", () => {
     });
 });
 
+test.describe("at 768px wide", () => {
+    test.use({viewport: {width: 768, height: 700}});
+
+    test("a topic's title takes two lines, with room for the topic", async ({page, me}) => {
+        await open_topic(page, me, "a topic name long enough to need room");
+        const title = page.getByRole("banner").getByRole("heading", {level: 1});
+        const channel = title.locator(".narrow-title-channel-name");
+        const topic = title.locator(".narrow-title-topic");
+        await expect(topic).toBeVisible();
+        // The search field gives way to its button.
+        await expect(page.getByRole("button", {name: "Search"})).toBeVisible();
+        const [channel_box, topic_box] = await Promise.all(
+            [channel, topic].map(async (part) =>
+                part.evaluate((element) => {
+                    const {top, bottom, width} = element.getBoundingClientRect();
+                    return {top, bottom, width};
+                }),
+            ),
+        );
+        expect(channel_box?.bottom).toBeLessThanOrEqual(topic_box?.top ?? 0);
+        expect(topic_box?.width).toBeGreaterThan(200);
+    });
+});
+
 test.describe("on a phone", () => {
     test.use({viewport: {width: 375, height: 760}});
 
