@@ -9,6 +9,7 @@ import type {PopoverPlacement} from "./popover_position.ts";
 
 export type PopoverRequest = {anchor: PopoverAnchor; placement: PopoverPlacement} & (
     | {kind: "user_card"; user_id: number}
+    | {kind: "user_group"; group_id: number}
     | {kind: "channel"; channel_id: number}
     | {kind: "topic"; channel_id: number; topic: string}
 );
