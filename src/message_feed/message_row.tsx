@@ -3,6 +3,7 @@ import {Show, createMemo} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {DismissIcon, RetryIcon} from "../icons.tsx";
+import {toggle_popover} from "../popovers/popover_state.ts";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {Message, User} from "../state/types.ts";
@@ -93,6 +94,15 @@ export function MessageRow(props: {
     const status_message = createMemo(() =>
         props.message.is_me_message ? status_message_content(props.message.content) : undefined,
     );
+    // As in Zulip, the sender's avatar and name open their user card.
+    const open_sender_card = (event: MouseEvent & {currentTarget: HTMLElement}): void => {
+        toggle_popover({
+            kind: "user_card",
+            user_id: props.message.sender_id,
+            anchor: event.currentTarget,
+            placement: "bottom-start",
+        });
+    };
 
     return (
         <div
@@ -122,7 +132,8 @@ export function MessageRow(props: {
                 }
             >
                 <img
-                    class="message-avatar"
+                    class="message-avatar user-card-trigger"
+                    onClick={open_sender_card}
                     src={avatar_url(props.message, sender())}
                     alt=""
                     loading="lazy"
@@ -130,7 +141,7 @@ export function MessageRow(props: {
                     height="34"
                 />
                 <span class="message-sender">
-                    <span class="message-sender-name">
+                    <span class="message-sender-name user-card-trigger" onClick={open_sender_card}>
                         {sender()?.full_name ?? props.message.sender_full_name}
                     </span>
                     <Show when={status_message()}>

@@ -367,6 +367,127 @@ export function EmojiCategoryIcon(props: IconProps & {category: string}): JSX.El
     );
 }
 
+export function SendDirectMessageIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-send-dm">
+            <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+        </Icon>
+    );
+}
+
+export function AtSignIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-at-sign">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8" />
+        </Icon>
+    );
+}
+
+export function ClockIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-clock">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 6v6l4 2" />
+        </Icon>
+    );
+}
+
+export function MailIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-mail">
+            <rect width="20" height="16" x="2" y="4" rx="2" />
+            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+        </Icon>
+    );
+}
+
+export function MessageSquareIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-message-square">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+        </Icon>
+    );
+}
+
+export function MarkAsReadIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-mark-as-read">
+            <path d="M18 6 7 17l-5-5M22 10l-7.5 7.5L13 16" />
+        </Icon>
+    );
+}
+
+export function MuteIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-mute">
+            <path d="M10.268 21a2 2 0 0 0 3.464 0M17 17H4a1 1 0 0 1-.74-1.673C4.59 13.956 6 12.499 6 8a6 6 0 0 1 .258-1.742M2 2l20 20M8.668 3.01A6 6 0 0 1 18 8c0 2.687.77 4.653 1.707 6.05" />
+        </Icon>
+    );
+}
+
+export function UnmuteIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-unmute">
+            <path d="M10.268 21a2 2 0 0 0 3.464 0M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />
+        </Icon>
+    );
+}
+
+export function FollowIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-follow">
+            <path d="M10.268 21a2 2 0 0 0 3.464 0M22 8c0-2.3-.8-4.3-2-6M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326M4 2C2.8 3.7 2 5.7 2 8" />
+        </Icon>
+    );
+}
+
+export function InheritIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-inherit">
+            <path d="M10.1 2.182a10 10 0 0 1 3.8 0M13.9 21.818a10 10 0 0 1-3.8 0M17.609 3.721a10 10 0 0 1 2.69 2.7M2.182 13.9a10 10 0 0 1 0-3.8M20.279 17.609a10 10 0 0 1-2.7 2.69M21.818 10.1a10 10 0 0 1 0 3.8M3.721 6.391a10 10 0 0 1 2.7-2.69M6.391 20.279a10 10 0 0 1-2.69-2.7" />
+        </Icon>
+    );
+}
+
+export function PinIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-pin">
+            <path d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+        </Icon>
+    );
+}
+
+export function UnpinIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-unpin">
+            <path d="M12 17v5M15 9.34V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H7.89M2 2l20 20M9 9v1.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h11" />
+        </Icon>
+    );
+}
+
+export function PaletteIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-pipette">
+            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
+            <circle cx="13.5" cy="6.5" r="1" />
+            <circle cx="17.5" cy="10.5" r="1" />
+            <circle cx="8.5" cy="7.5" r="1" />
+            <circle cx="6.5" cy="12.5" r="1" />
+        </Icon>
+    );
+}
+
+export function MoreVerticalIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-more-vertical">
+            <circle cx="12" cy="12" r="1" />
+            <circle cx="12" cy="5" r="1" />
+            <circle cx="12" cy="19" r="1" />
+        </Icon>
+    );
+}
+
 export function LogOutIcon(props: IconProps): JSX.Element {
     return (
         <Icon class={props.class} icon_class="zulip-icon-log-out">

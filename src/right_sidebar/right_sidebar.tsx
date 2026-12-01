@@ -18,6 +18,7 @@ import {$t, intl} from "../i18n.ts";
 import {ChevronDownIcon, SearchIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
+import {UserCardButton} from "../popovers/user_card_button.tsx";
 import {emoji_code_to_text} from "../rendered_markdown/emoji.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
@@ -139,6 +140,7 @@ function BuddyRow(props: {user_id: number; dm_user_ids: readonly number[]}): JSX
                     <span class="buddy-unread-count">{unread_count()}</span>
                 </Show>
             </a>
+            <UserCardButton user_id={props.user_id} />
         </li>
     );
 }

@@ -8,6 +8,7 @@ import {create_compose_emoji_picker} from "../compose/compose_emoji_picker.tsx";
 import {$t} from "../i18n.ts";
 import {LeftSidebar} from "../left_sidebar/left_sidebar.tsx";
 import {MessageFeed} from "../message_feed/message_feed.tsx";
+import {PopoverLayer} from "../popovers/popover_layer.tsx";
 import {RightSidebar} from "../right_sidebar/right_sidebar.tsx";
 import {create_narrow_route} from "../routing/narrow_route.ts";
 import {use_app} from "../state/app_context.ts";
@@ -248,6 +249,7 @@ export function AppLayout(): JSX.Element {
                     </aside>
                 </Show>
             </div>
+            <PopoverLayer />
         </div>
     );
 }
