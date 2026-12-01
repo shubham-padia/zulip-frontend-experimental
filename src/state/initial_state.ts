@@ -272,6 +272,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
             realm_can_manage_all_groups: response.realm_can_manage_all_groups,
             realm_can_invite_users_group: response.realm_can_invite_users_group,
             realm_create_multiuse_invite_group: response.realm_create_multiuse_invite_group,
+            realm_can_add_subscribers_group: response.realm_can_add_subscribers_group,
             realm_welcome_message_custom_text: response.realm_welcome_message_custom_text ?? "",
             realm_default_streams: response.realm_default_streams,
         },
