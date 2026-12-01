@@ -1,0 +1,122 @@
+/* A field of pills with an input that suggests more, as the compose
+   box's direct message recipients, Frosted's .dmto. */
+
+.member-pill-field {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 34px;
+    padding: 3px 6px;
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--border-radius-field);
+    background: var(--color-background-input);
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    cursor: text;
+    transition:
+        border-color 150ms,
+        box-shadow 150ms;
+
+    &:focus-within {
+        border-color: var(--color-border-input-focus);
+        box-shadow: var(--box-shadow-input-focus);
+    }
+}
+
+.member-pill-field-disabled {
+    background: transparent;
+    cursor: default;
+}
+
+.member-pills {
+    display: contents;
+}
+
+.member-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    height: 24px;
+    padding: 0 4px 0 2px;
+    border-radius: 99px;
+    background-color: color-mix(in srgb, var(--color-accent) 10%, transparent);
+    color: var(--color-text-default);
+    font-weight: 600;
+
+    .member-pill-field-disabled & {
+        padding-right: 8px;
+    }
+}
+
+.member-pill-group {
+    padding-left: 6px;
+}
+
+.member-pill-image {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.member-pill-icon {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    color: var(--color-text-muted);
+}
+
+.member-pill-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.member-pill-remove {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
+
+    &:hover {
+        background-color: var(--color-background-hover-popover-menu);
+        color: var(--color-text-default);
+    }
+}
+
+.member-pill-remove-icon {
+    width: 12px;
+    height: 12px;
+}
+
+.member-pill-input {
+    flex: 1 1 120px;
+    min-width: 120px;
+    height: 26px;
+    margin: 0;
+    padding: 0 4px;
+    border: 0;
+    outline: none;
+    background: none;
+    color: var(--color-text-default);
+    font: inherit;
+
+    &::placeholder {
+        color: var(--color-text-muted);
+    }
+}

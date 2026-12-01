@@ -4,20 +4,17 @@
 // the empty input removes the last pill.
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
+import {createMemo} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {CloseIcon, UserGroupIcon} from "../icons.tsx";
+import {UserGroupIcon} from "../icons.tsx";
+import type {Pill} from "../pills/pill_input.tsx";
+import {PillInput} from "../pills/pill_input.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {User, UserGroup} from "../state/types.ts";
 import type {GroupItem, UserItem} from "../typeahead/people_ranking.ts";
 import {get_display_group_name} from "../typeahead/people_ranking.ts";
 import {PersonTypeaheadItem, user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
-import {
-    TypeaheadList,
-    create_typeahead_navigation,
-    typeahead_option_id,
-} from "../typeahead/typeahead_list.tsx";
 import {clean_query_lowercase, query_matches_string_in_order} from "../typeahead/typeahead.ts";
 
 import type {MemberSelection} from "./browse_groups.ts";
@@ -39,12 +36,9 @@ export function MemberPillInput(props: {
     id?: string;
 }): JSX.Element {
     const {state} = use_app();
-    const list_id = createUniqueId();
-    const [query, set_query] = createSignal("");
-    let input: HTMLInputElement | undefined;
 
-    const suggestions = createMemo((): Suggestion[] => {
-        const text = clean_query_lowercase(query().trim());
+    function get_suggestions(query: string): Suggestion[] {
+        const text = clean_query_lowercase(query.trim());
         if (text === "") {
             return [];
         }
@@ -79,9 +73,7 @@ export function MemberPillInput(props: {
             )
             .map((group) => ({type: "user_group", group}));
         return [...users, ...groups].slice(0, max_suggestions);
-    });
-    const navigation = create_typeahead_navigation(suggestions);
-    const shown = (): boolean => suggestions().length > 0;
+    }
 
     function choose(item: Suggestion): void {
         const {user_ids, group_ids} = props.selection;
@@ -90,23 +82,6 @@ export function MemberPillInput(props: {
                 ? {user_ids: [...user_ids, item.user.user_id], group_ids}
                 : {user_ids, group_ids: [...group_ids, item.group.id]},
         );
-        set_query("");
-        input!.value = "";
-        input!.focus();
-    }
-
-    function remove_user(user_id: number): void {
-        props.on_change({
-            user_ids: props.selection.user_ids.filter((id) => id !== user_id),
-            group_ids: props.selection.group_ids,
-        });
-    }
-
-    function remove_group(group_id: number): void {
-        props.on_change({
-            user_ids: props.selection.user_ids,
-            group_ids: props.selection.group_ids.filter((id) => id !== group_id),
-        });
     }
 
     function user_name(user_id: number): string {
@@ -120,151 +95,58 @@ export function MemberPillInput(props: {
             : get_display_group_name(group.name);
     }
 
-    function on_keydown(event: KeyboardEvent): void {
-        if (shown()) {
-            const action = navigation.handle_key(event);
-            if (action !== undefined) {
-                event.preventDefault();
-                if (action === "select") {
-                    choose(suggestions()[navigation.active_index()]!);
-                } else if (action === "close") {
-                    // Esc closes the suggestions, not the dialog.
-                    event.stopPropagation();
-                    set_query("");
-                    input!.value = "";
-                }
-                return;
-            }
-        }
-        if (event.key === "Enter") {
-            // Only a suggestion makes a pill; Enter does not submit
-            // the form around the input.
-            event.preventDefault();
-            return;
-        }
-        if (event.key === "Backspace" && input!.value === "") {
-            const {user_ids, group_ids} = props.selection;
-            const last_group = group_ids.at(-1);
-            const last_user = user_ids.at(-1);
-            if (last_group !== undefined) {
-                remove_group(last_group);
-            } else if (last_user !== undefined) {
-                remove_user(last_user);
-            }
-        }
-    }
+    const pills = createMemo((): Pill[] => [
+        ...props.selection.user_ids.map((user_id) => ({
+            key: `user:${user_id}`,
+            name: user_name(user_id),
+            data: {"data-user-id": String(user_id)},
+            image: () => (
+                <img
+                    class="member-pill-image"
+                    src={
+                        state.users[user_id] === undefined
+                            ? `/avatar/${user_id}`
+                            : user_avatar_url(state.users[user_id])
+                    }
+                    alt=""
+                />
+            ),
+        })),
+        ...props.selection.group_ids.map((group_id) => ({
+            key: `group:${group_id}`,
+            name: group_name(group_id),
+            class: "member-pill-group",
+            data: {"data-group-id": String(group_id)},
+            image: () => <UserGroupIcon class="member-pill-icon" />,
+        })),
+    ]);
 
-    function RemoveButton(button_props: {name: string; on_remove: () => void}): JSX.Element {
-        return (
-            <Show when={props.disabled !== true}>
-                <button
-                    type="button"
-                    class="member-pill-remove"
-                    aria-label={$t({defaultMessage: "Remove {name}"}, {name: button_props.name})}
-                    onClick={() => {
-                        button_props.on_remove();
-                    }}
-                >
-                    <CloseIcon class="member-pill-remove-icon" />
-                </button>
-            </Show>
+    // Removes the pill at the index, as pills() lists them: users,
+    // then groups.
+    function remove(index: number): void {
+        const {user_ids, group_ids} = props.selection;
+        props.on_change(
+            index < user_ids.length
+                ? {user_ids: user_ids.filter((_, i) => i !== index), group_ids}
+                : {
+                      user_ids,
+                      group_ids: group_ids.filter((_, i) => i !== index - user_ids.length),
+                  },
         );
     }
 
     return (
-        <div
-            class={["member-pill-field", {"member-pill-field-disabled": props.disabled === true}]}
-            onClick={(event) => {
-                if (event.target === event.currentTarget) {
-                    input?.focus();
-                }
-            }}
-        >
-            <span class="member-pills" role="list" aria-label={props.label}>
-                <For each={props.selection.user_ids}>
-                    {(user_id) => (
-                        <span class="member-pill" role="listitem" data-user-id={user_id}>
-                            <img
-                                class="member-pill-image"
-                                src={
-                                    state.users[user_id] === undefined
-                                        ? `/avatar/${user_id}`
-                                        : user_avatar_url(state.users[user_id])
-                                }
-                                alt=""
-                            />
-                            <span class="member-pill-name">{user_name(user_id)}</span>
-                            <RemoveButton
-                                name={user_name(user_id)}
-                                on_remove={() => {
-                                    remove_user(user_id);
-                                }}
-                            />
-                        </span>
-                    )}
-                </For>
-                <For each={props.selection.group_ids}>
-                    {(group_id) => (
-                        <span
-                            class="member-pill member-pill-group"
-                            role="listitem"
-                            data-group-id={group_id}
-                        >
-                            <UserGroupIcon class="member-pill-icon" />
-                            <span class="member-pill-name">{group_name(group_id)}</span>
-                            <RemoveButton
-                                name={group_name(group_id)}
-                                on_remove={() => {
-                                    remove_group(group_id);
-                                }}
-                            />
-                        </span>
-                    )}
-                </For>
-            </span>
-            <TypeaheadList
-                id={list_id}
-                label={$t({defaultMessage: "Users and groups"})}
-                items={suggestions()}
-                navigation={navigation}
-                on_select={choose}
-                placement="below"
-                render_item={(item) => <PersonTypeaheadItem item={item} is_dm={false} />}
-            />
-            <Show when={props.disabled !== true}>
-                <input
-                    ref={(element) => {
-                        input = element;
-                    }}
-                    id={props.id}
-                    class="member-pill-input"
-                    type="text"
-                    autocomplete="off"
-                    spellcheck={false}
-                    placeholder={
-                        props.selection.user_ids.length + props.selection.group_ids.length === 0
-                            ? props.placeholder
-                            : ""
-                    }
-                    aria-label={props.placeholder}
-                    role="combobox"
-                    aria-autocomplete="list"
-                    aria-expanded={shown() ? "true" : "false"}
-                    aria-controls={list_id}
-                    aria-activedescendant={
-                        shown()
-                            ? typeahead_option_id(list_id, navigation.active_index())
-                            : undefined
-                    }
-                    onInput={(event) => {
-                        set_query(event.currentTarget.value);
-                    }}
-                    onKeyDown={on_keydown}
-                    onBlur={() => {
-                        set_query("");
-                    }}
-                />
-            </Show>
-        </div>
+        <PillInput
+            pills={pills()}
+            on_remove={remove}
+            get_suggestions={get_suggestions}
+            on_choose={choose}
+            render_suggestion={(item) => <PersonTypeaheadItem item={item} is_dm={false} />}
+            suggestions_label={$t({defaultMessage: "Users and groups"})}
+            placeholder={props.placeholder}
+            label={props.label}
+            disabled={props.disabled}
+            id={props.id}
+        />
     );
 }
