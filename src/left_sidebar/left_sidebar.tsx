@@ -43,6 +43,13 @@ import {use_app} from "../state/app_context.ts";
 import {dm_conversation_key} from "../state/dm_conversations.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Channel, WebHomeView} from "../state/types.ts";
+import type {UnreadCounts} from "../state/unread_counts.ts";
+import {
+    channel_unread_count,
+    combined_feed_unread_count,
+    get_unread_counts,
+    topic_unread_count,
+} from "../state/unread_counts.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
 
 import type {ChannelSection} from "./channel_sort.ts";
@@ -52,13 +59,6 @@ import {get_dm_list} from "./dm_list_data.ts";
 import "./left_sidebar.css";
 import type {TopicList} from "./topic_list_data.ts";
 import {get_topic_list, topic_matches_search_term} from "./topic_list_data.ts";
-import type {UnreadCounts} from "./unread_counts.ts";
-import {
-    channel_unread_count,
-    combined_feed_unread_count,
-    get_unread_counts,
-    topic_unread_count,
-} from "./unread_counts.ts";
 
 // Zulip marks a resolved topic by prefixing its name with this.
 const RESOLVED_TOPIC_PREFIX = "✔ ";

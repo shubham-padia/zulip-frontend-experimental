@@ -6,8 +6,8 @@ import {Show} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {ClockIcon, InboxIcon} from "../icons.tsx";
-import {combined_feed_unread_count, get_unread_counts} from "../left_sidebar/unread_counts.ts";
 import type {AppState} from "../state/types.ts";
+import {combined_feed_unread_count, get_unread_counts} from "../state/unread_counts.ts";
 
 export type ViewKind = "inbox" | "recent";
 
