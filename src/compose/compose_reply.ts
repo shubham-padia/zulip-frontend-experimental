@@ -1,8 +1,10 @@
-// Replying to and quoting a message, as zulip/zulip's
+// Replying to, quoting and forwarding a message, as zulip/zulip's
 // web/src/compose_reply.ts respond_to_message and quote_messages
 // (Apache-2.0). Quoting one message opens an empty box as a reply to
 // it, puts a placeholder in at the cursor, and replaces it with the
-// message's Markdown once that arrives.
+// message's Markdown once that arrives. Forwarding starts a new
+// message with the quote, from the message's channel and topic, or
+// to no one yet for a direct message, and focuses the recipient.
 
 import {$t} from "../i18n.ts";
 import {message_url} from "../message_link.ts";
@@ -95,6 +97,29 @@ export async function quote_message(options: QuoteOptions): Promise<void> {
         });
     }
     compose.request({kind: "insert_block", text: quoting_placeholder()});
+    await replace_placeholder_with_quote(options);
+}
+
+export async function forward_message(options: QuoteOptions): Promise<void> {
+    const {message, compose} = options;
+    compose.request({
+        kind: "start",
+        options:
+            message.type === "stream"
+                ? {
+                      message_type: "channel",
+                      trigger: "forward_message",
+                      channel_id: message.stream_id,
+                      topic: message.topic,
+                      content: quoting_placeholder(),
+                  }
+                : {
+                      message_type: "dm",
+                      trigger: "forward_message",
+                      user_ids: [],
+                      content: quoting_placeholder(),
+                  },
+    });
     await replace_placeholder_with_quote(options);
 }
 

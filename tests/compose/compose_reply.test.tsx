@@ -3,6 +3,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ComposeBox} from "../../src/compose/compose_box.tsx";
 import {
+    forward_message,
     get_unused_fence,
     quote_content,
     quote_message,
@@ -256,5 +257,70 @@ describe("reply_mentioning", () => {
         expect(compose.request({kind: "insert_inline", text: "@**King Hamlet**"})).toBe(false);
         reply_mentioning({message: channel_message, mention: "@**King Hamlet**", state, compose});
         expect(compose.snapshot().open).toBe(false);
+    });
+});
+
+describe("forward_message", () => {
+    function mount(narrow: Narrow): ReturnType<typeof render_with_app> {
+        return render_with_app(() => <ComposeBox narrow={narrow} />, {
+            state: make_app_state({messages: {30: channel_message}}),
+        });
+    }
+
+    function textarea(container: HTMLElement): HTMLTextAreaElement {
+        return container.querySelector<HTMLTextAreaElement>(".compose-textarea")!;
+    }
+
+    it("starts a new message quoting a channel message, to choose the channel", async () => {
+        const app = mount({kind: "topic", channel_id: 10, topic: "plays"});
+        const compose = compose_controller(app.state);
+        app.container.querySelector<HTMLButtonElement>(".compose-reply-button")!.click();
+        flush();
+        const field = textarea(app.container);
+        field.value = "Unsent text";
+        field.dispatchEvent(new InputEvent("input", {bubbles: true}));
+        flush();
+        const raw_content = Promise.withResolvers<string>();
+        const forwarding = forward_message({
+            message: channel_message,
+            state: app.state,
+            compose,
+            get_raw_content: async () => raw_content.promise,
+        });
+        flush();
+        expect(compose.snapshot().recipient).toEqual({
+            kind: "channel",
+            channel_id: 9,
+            topic: "lunch",
+        });
+        expect(textarea(app.container).value).toBe("[Quoting…]");
+        expect(document.activeElement).toBe(app.container.querySelector(".channel-picker-button"));
+        raw_content.resolve("Hello");
+        await forwarding;
+        flush();
+        expect(textarea(app.container).value).toBe(
+            "@_**King Hamlet|8** [said](http://localhost:9991/#narrow/channel/9-Denmark/topic/lunch/near/30):\n" +
+                "```quote\nHello\n```",
+        );
+        app.dispose();
+    });
+
+    it("forwards a direct message to no one yet", async () => {
+        const app = mount({kind: "channel", channel_id: 10});
+        const compose = compose_controller(app.state);
+        await forward_message({
+            message: make_direct_message({id: 31, recipient_ids: [8, 11]}),
+            state: app.state,
+            compose,
+            async get_raw_content() {
+                await Promise.resolve();
+                return "Secret";
+            },
+        });
+        flush();
+        expect(compose.snapshot().recipient).toEqual({kind: "dm", user_ids: []});
+        expect(document.activeElement).toBe(app.container.querySelector(".dm-recipient-input"));
+        expect(textarea(app.container).value).toMatch(/```quote\nSecret\n```$/);
+        app.dispose();
     });
 });

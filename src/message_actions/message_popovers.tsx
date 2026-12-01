@@ -23,6 +23,7 @@ import {
     ExpandIcon,
     EyeIcon,
     EyeOffIcon,
+    ForwardIcon,
     HistoryIcon,
     LinkIcon,
     MarkAsUnreadIcon,
@@ -147,6 +148,15 @@ export function menu_items(
                 icon: QuoteIcon,
                 run() {
                     message_actions.quote(id);
+                },
+            },
+            {
+                key: "forward",
+                label: $t({defaultMessage: "Forward message"}),
+                hotkey: "<",
+                icon: ForwardIcon,
+                run() {
+                    message_actions.forward(id);
                 },
             },
         ],

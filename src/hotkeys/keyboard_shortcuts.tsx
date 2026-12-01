@@ -175,6 +175,7 @@ const sections: ShortcutSection[] = [
             new_direct_message,
             reply,
             {description: () => $t({defaultMessage: "Quote message"}), keys: [[">"]]},
+            {description: () => $t({defaultMessage: "Forward message"}), keys: [["<"]]},
             {
                 description: () => $t({defaultMessage: "Reply directly to sender"}),
                 keys: [["Shift", "R"]],

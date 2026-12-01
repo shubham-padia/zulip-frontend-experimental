@@ -29,6 +29,7 @@ describe("message_hotkey", () => {
         expect(message_hotkey("=")).toBe("upvote");
         expect(message_hotkey(":")).toBe("react");
         expect(message_hotkey(">")).toBe("quote");
+        expect(message_hotkey("<")).toBe("forward");
         expect(message_hotkey("Shift+U")).toBe("mark_unread");
         expect(message_hotkey("Shift+M")).toBe("toggle_topic_mute");
         expect(message_hotkey("Shift+L")).toBe("toggle_link_previews");
@@ -114,6 +115,9 @@ describe("keyboard shortcuts", () => {
         press(">");
         await settle();
         expect(app.actions.calls).toContainEqual(["get_raw_content", 2]);
+        press("<");
+        await settle();
+        expect(app.actions.calls.filter((call) => call[0] === "get_raw_content")).toHaveLength(2);
         press("U", {shiftKey: true});
         await settle();
         expect(app.actions.calls).toContainEqual(["mark_as_unread_from", narrow, 2]);
