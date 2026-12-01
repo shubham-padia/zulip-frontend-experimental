@@ -367,3 +367,186 @@
     clip-path: inset(50%);
     white-space: nowrap;
 }
+
+.channels-overlay-create,
+.create-channel-submit {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    height: 32px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--border-radius-button);
+    background: var(--color-accent);
+    box-shadow: var(--box-shadow-send-button);
+    color: var(--color-on-accent);
+    font: inherit;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+        background-color 150ms,
+        opacity 150ms;
+
+    &:hover {
+        background: var(--color-accent-hover);
+    }
+}
+
+.channels-overlay-create-icon {
+    width: 16px;
+    height: 16px;
+}
+
+.create-channel-form {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    border-top: 1px solid var(--color-line);
+}
+
+.create-channel-fields {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 18px;
+    min-height: 0;
+    padding: 18px 20px;
+    overflow-y: auto;
+}
+
+.create-channel-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.create-channel-label {
+    padding: 0;
+    color: var(--color-text-default);
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    font-weight: 600;
+}
+
+.create-channel-input {
+    box-sizing: border-box;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--border-radius-field);
+    background: var(--color-background-input);
+    color: var(--color-text-default);
+    font: inherit;
+    transition: box-shadow 200ms;
+
+    &:focus {
+        outline: 0;
+        border-color: var(--color-border-input-focus);
+        box-shadow: var(--box-shadow-input-focus);
+    }
+
+    &[aria-invalid="true"] {
+        border-color: var(--color-danger);
+    }
+}
+
+.create-channel-error {
+    margin: 0;
+    color: var(--color-danger);
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+}
+
+.create-channel-request-error {
+    padding: 0 20px 10px;
+}
+
+.create-channel-privacy {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    & legend {
+        margin-bottom: 6px;
+    }
+}
+
+.create-channel-privacy-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--border-radius-row);
+    cursor: pointer;
+    transition:
+        background-color 150ms,
+        border-color 150ms;
+
+    &:hover {
+        background: var(--color-background-channels-overlay-row-hover);
+    }
+
+    &:has(input:checked) {
+        border-color: var(--color-border-input-focus);
+        background: var(--color-background-channels-overlay-row-highlighted);
+    }
+
+    & input {
+        margin: 3px 0 0;
+        accent-color: var(--color-accent);
+    }
+}
+
+.create-channel-privacy-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.create-channel-privacy-name {
+    font-weight: 600;
+}
+
+.create-channel-privacy-description {
+    color: var(--color-text-muted);
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+}
+
+.create-channel-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px 16px;
+    border-top: 1px solid var(--color-line);
+}
+
+.create-channel-cancel {
+    display: inline-flex;
+    align-items: center;
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--border-radius-button);
+    background: var(--color-background-channels-overlay-button);
+    color: var(--color-text-default);
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+        border-color: var(--color-border-input-focus);
+    }
+}
+
+.create-channel-submit[aria-busy="true"] {
+    cursor: default;
+    opacity: 0.7;
+}

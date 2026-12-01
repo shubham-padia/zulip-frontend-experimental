@@ -10,7 +10,9 @@ export type ChannelsRoute =
     | {kind: "list"; tab: ChannelsTab}
     // A channel's settings in the web app. This client has no channel
     // settings, so it shows the channel in the list instead.
-    | {kind: "channel"; channel_id: number};
+    | {kind: "channel"; channel_id: number}
+    // The form to create a channel.
+    | {kind: "new"};
 
 // Undefined for a hash that is not the overlay's. Unknown sections
 // show the subscribed channels, as the web app redirects them there.
@@ -24,6 +26,8 @@ export function parse_channels_hash(hash: string): ChannelsRoute | undefined {
         case "available":
         case "all":
             return {kind: "list", tab: section};
+        case "new":
+            return {kind: "new"};
     }
     if (section !== undefined && /^\d+$/.test(section)) {
         return {kind: "channel", channel_id: Number.parseInt(section, 10)};
@@ -34,3 +38,5 @@ export function parse_channels_hash(hash: string): ChannelsRoute | undefined {
 export function channels_tab_hash(tab: ChannelsTab): string {
     return `#channels/${tab}`;
 }
+
+export const new_channel_hash = "#channels/new";

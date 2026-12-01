@@ -1,0 +1,260 @@
+// The Channels overlay's form to create a channel, at "#channels/new",
+// as the web app's stream_create.ts. The user is its only subscriber,
+// and it opens the new channel once the server has created it.
+
+import type {JSX} from "@solidjs/web";
+import {
+    For,
+    Show,
+    createEffect,
+    createMemo,
+    createSignal,
+    createUniqueId,
+    onSettled,
+} from "solid-js";
+
+import {ApiError} from "../api/client.ts";
+import {$t} from "../i18n.ts";
+import {narrow_to_hash} from "../narrow_url.ts";
+import {use_app} from "../state/app_context.ts";
+import {make_narrow_url_context} from "../state/narrow_url_context.ts";
+import type {AppState, ChannelInfo} from "../state/types.ts";
+
+import type {ChannelPrivacy} from "./channel_permissions.ts";
+import {creatable_channel_privacies} from "./channel_permissions.ts";
+import {channels_tab_hash} from "./channels_route.ts";
+
+// Channel names are unique regardless of case.
+function find_by_name(channels: ChannelInfo[], name: string): ChannelInfo | undefined {
+    const key = name.toLowerCase();
+    return channels.find((channel) => channel.name.toLowerCase() === key);
+}
+
+function find_channel_by_name(state: AppState, name: string): ChannelInfo | undefined {
+    return find_by_name(
+        [...Object.values(state.channels), ...Object.values(state.unsubscribed_channels)],
+        name,
+    );
+}
+
+// The web app's names and descriptions for each kind of channel.
+function privacy_text(privacy: ChannelPrivacy): {label: string; description: string} {
+    if (privacy === "web_public") {
+        return {
+            label: $t({defaultMessage: "Web-public"}),
+            description: $t({defaultMessage: "Anyone on the internet can view"}),
+        };
+    }
+    if (privacy === "private") {
+        return {
+            label: $t({defaultMessage: "Private"}),
+            description: $t({defaultMessage: "Requires permission to view and join"}),
+        };
+    }
+    return {
+        label: $t({defaultMessage: "Public"}),
+        description: $t({defaultMessage: "Everyone except guests can view and join"}),
+    };
+}
+
+export function CreateChannelForm(): JSX.Element {
+    const {state, actions} = use_app();
+    const name_id = createUniqueId();
+    const name_error_id = createUniqueId();
+    const description_id = createUniqueId();
+    const privacies = createMemo(() => creatable_channel_privacies(state));
+    const [name, set_name] = createSignal("");
+    const [description, set_description] = createSignal("");
+    const [chosen_privacy, set_chosen_privacy] = createSignal<ChannelPrivacy>();
+    // Public by default, as in the web app, if the user may create it.
+    const privacy = (): ChannelPrivacy | undefined => {
+        const chosen = chosen_privacy();
+        if (chosen !== undefined && privacies().includes(chosen)) {
+            return chosen;
+        }
+        return privacies().includes("public") ? "public" : privacies()[0];
+    };
+    const [show_empty_error, set_show_empty_error] = createSignal(false);
+    const [request_error, set_request_error] = createSignal<string>();
+    // The name of the channel being created, until the server's
+    // subscription event adds it.
+    const [creating_name, set_creating_name] = createSignal<string>();
+
+    // As the web app, say early that the channel exists, before the
+    // user fills in the rest.
+    const name_error = (): string | undefined => {
+        const trimmed = name().trim();
+        if (trimmed === "") {
+            return show_empty_error()
+                ? $t({defaultMessage: "Choose a name for the new channel."})
+                : undefined;
+        }
+        if (creating_name() === undefined && find_channel_by_name(state, trimmed) !== undefined) {
+            return $t({defaultMessage: "A channel with this name already exists."});
+        }
+        return undefined;
+    };
+
+    let name_input: HTMLInputElement | undefined;
+    onSettled(() => {
+        name_input?.focus();
+    });
+
+    createEffect(
+        () => {
+            const created = creating_name();
+            return created === undefined
+                ? undefined
+                : find_by_name(Object.values(state.channels), created)?.stream_id;
+        },
+        (channel_id) => {
+            if (channel_id !== undefined) {
+                window.location.hash = narrow_to_hash(
+                    {kind: "channel", channel_id},
+                    make_narrow_url_context(state),
+                );
+            }
+        },
+    );
+
+    async function submit(): Promise<void> {
+        const trimmed = name().trim();
+        const chosen = privacy();
+        set_request_error(undefined);
+        if (trimmed === "") {
+            set_show_empty_error(true);
+            name_input?.focus();
+            return;
+        }
+        if (name_error() !== undefined || chosen === undefined) {
+            name_input?.focus();
+            return;
+        }
+        set_creating_name(trimmed);
+        try {
+            await actions.create_channel({
+                name: trimmed,
+                description: description().trim(),
+                invite_only: chosen === "private",
+                is_web_public: chosen === "web_public",
+                history_public_to_subscribers: true,
+                principals: [state.current_user_id],
+            });
+        } catch (error) {
+            set_creating_name(undefined);
+            // The server's message is already in the user's language.
+            set_request_error(
+                error instanceof ApiError
+                    ? error.message
+                    : $t({defaultMessage: "Could not reach the Zulip server."}),
+            );
+        }
+    }
+
+    return (
+        <form
+            class="create-channel-form"
+            novalidate
+            onSubmit={(event) => {
+                event.preventDefault();
+                void submit();
+            }}
+        >
+            <div class="create-channel-fields">
+                <div class="create-channel-field">
+                    <label class="create-channel-label" for={name_id}>
+                        {$t({defaultMessage: "Channel name"})}
+                    </label>
+                    <input
+                        ref={(element) => {
+                            name_input = element;
+                        }}
+                        id={name_id}
+                        class="create-channel-input"
+                        type="text"
+                        autocomplete="off"
+                        maxlength={state.realm.max_stream_name_length}
+                        aria-invalid={name_error() === undefined ? undefined : "true"}
+                        aria-describedby={name_error() === undefined ? undefined : name_error_id}
+                        onInput={(event) => {
+                            set_name(event.currentTarget.value);
+                            set_show_empty_error(false);
+                        }}
+                    />
+                    <Show when={name_error()}>
+                        {(message) => (
+                            <p id={name_error_id} class="create-channel-error">
+                                {message()}
+                            </p>
+                        )}
+                    </Show>
+                </div>
+                <div class="create-channel-field">
+                    <label class="create-channel-label" for={description_id}>
+                        {$t({defaultMessage: "Channel description"})}
+                    </label>
+                    <input
+                        id={description_id}
+                        class="create-channel-input"
+                        type="text"
+                        autocomplete="off"
+                        maxlength={state.realm.max_stream_description_length}
+                        onInput={(event) => {
+                            set_description(event.currentTarget.value);
+                        }}
+                    />
+                </div>
+                <fieldset class="create-channel-privacy">
+                    <legend class="create-channel-label">
+                        {$t({defaultMessage: "Who can access the channel?"})}
+                    </legend>
+                    <For each={privacies()}>
+                        {(option) => (
+                            <label class="create-channel-privacy-option">
+                                <input
+                                    type="radio"
+                                    name="privacy"
+                                    value={option}
+                                    checked={option === privacy()}
+                                    onChange={() => {
+                                        set_chosen_privacy(option);
+                                    }}
+                                />
+                                <span class="create-channel-privacy-text">
+                                    <span class="create-channel-privacy-name">
+                                        {privacy_text(option).label}
+                                    </span>
+                                    <span class="create-channel-privacy-description">
+                                        {privacy_text(option).description}
+                                    </span>
+                                </span>
+                            </label>
+                        )}
+                    </For>
+                </fieldset>
+            </div>
+            <Show when={request_error()}>
+                {(message) => (
+                    <p class="create-channel-error create-channel-request-error" role="alert">
+                        {message()}
+                    </p>
+                )}
+            </Show>
+            <div class="create-channel-actions">
+                <a class="create-channel-cancel" href={channels_tab_hash("all")}>
+                    {$t({defaultMessage: "Cancel"})}
+                </a>
+                <button
+                    type="submit"
+                    class="create-channel-submit"
+                    disabled={creating_name() !== undefined}
+                    aria-busy={creating_name() === undefined ? undefined : "true"}
+                >
+                    {creating_name() === undefined
+                        ? $t({defaultMessage: "Create"})
+                        : $t({defaultMessage: "Creating…"})}
+                </button>
+            </div>
+        </form>
+    );
+}

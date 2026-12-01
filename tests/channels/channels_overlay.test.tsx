@@ -4,7 +4,13 @@ import {afterEach, describe, expect, it, vi} from "vitest";
 import {ApiError} from "../../src/api/client.ts";
 import {ChannelsOverlay} from "../../src/channels/channels_overlay.tsx";
 import type {AppActions, AppState} from "../../src/state/types.ts";
-import {make_app_state, make_channel, make_channel_info, make_user} from "../fixtures/app_state.ts";
+import {
+    make_app_state,
+    make_channel,
+    make_channel_info,
+    make_user,
+    make_user_group,
+} from "../fixtures/app_state.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -286,5 +292,157 @@ describe("ChannelsOverlay", () => {
         const disabled = [...container.querySelectorAll(".channels-overlay-tab[aria-disabled]")];
         expect(disabled.map((tab) => tab.textContent)).toEqual(["Available", "All"]);
         expect(disabled.some((tab) => tab.hasAttribute("href"))).toBe(false);
+    });
+
+    describe("creating a channel", () => {
+        // Iago (11) is in the members' group 14, which may create
+        // public and private channels.
+        function creator_state(): AppState {
+            const state = overlay_state();
+            state.user_groups[14] = make_user_group({id: 14, name: "role:members", members: [11]});
+            return state;
+        }
+
+        function type(input: HTMLInputElement, value: string): void {
+            input.value = value;
+            input.dispatchEvent(new Event("input", {bubbles: true}));
+            flush();
+        }
+
+        function inputs(container: HTMLElement): HTMLInputElement[] {
+            return [...container.querySelectorAll<HTMLInputElement>(".create-channel-input")];
+        }
+
+        function submit(container: HTMLElement): void {
+            container
+                .querySelector("form")!
+                .dispatchEvent(new Event("submit", {bubbles: true, cancelable: true}));
+            flush();
+        }
+
+        it("is offered only to users who may create channels", async () => {
+            const {container} = await render_overlay("#channels/new");
+            // Others see their channels, as in the web app.
+            expect(container.querySelector("form")).toBeNull();
+            expect(container.querySelector(".channels-overlay-create")).toBeNull();
+            expect(rows(container)).toEqual(["Denmark"]);
+        });
+
+        it("creates the channel and then opens it", async () => {
+            const {container, actions, update} = await render_overlay("#channels/all", {
+                state: creator_state(),
+            });
+            const create = container.querySelector(".channels-overlay-create")!;
+            expect(create.getAttribute("href")).toBe("#channels/new");
+            await go_to("#channels/new");
+            expect(container.querySelector(".channels-overlay-title")?.textContent).toBe(
+                "Create channel",
+            );
+            const [name, description] = inputs(container);
+            expect(document.activeElement).toBe(name);
+            expect(name!.maxLength).toBe(60);
+            const privacies = [
+                ...container.querySelectorAll<HTMLInputElement>("input[type='radio']"),
+            ];
+            expect(privacies.map((radio) => [radio.value, radio.checked])).toEqual([
+                ["public", true],
+                ["private", false],
+            ]);
+
+            type(name!, " Elsinore ");
+            type(description!, "The castle");
+            privacies[1]!.click();
+            flush();
+            submit(container);
+            expect(actions.calls).toEqual([
+                [
+                    "create_channel",
+                    {
+                        name: "Elsinore",
+                        description: "The castle",
+                        invite_only: true,
+                        is_web_public: false,
+                        history_public_to_subscribers: true,
+                        principals: [11],
+                    },
+                ],
+            ]);
+            const button = container.querySelector<HTMLButtonElement>(".create-channel-submit")!;
+            expect(button.textContent).toBe("Creating…");
+            expect(button.disabled).toBe(true);
+
+            update((draft) => {
+                draft.channels[30] = make_channel({stream_id: 30, name: "Elsinore"});
+            });
+            await next_task();
+            flush();
+            expect(window.location.hash).toBe("#narrow/channel/30-Elsinore");
+            expect(container.querySelector("dialog")).toBeNull();
+        });
+
+        it("checks the name before asking the server", async () => {
+            const {container, actions} = await render_overlay("#channels/new", {
+                state: creator_state(),
+            });
+            const [name] = inputs(container);
+            submit(container);
+            expect(container.querySelector(".create-channel-error")?.textContent).toBe(
+                "Choose a name for the new channel.",
+            );
+            expect(name!.getAttribute("aria-invalid")).toBe("true");
+            // Names are unique regardless of case, and include channels
+            // the user is not subscribed to.
+            type(name!, "scotland");
+            expect(container.querySelector(".create-channel-error")?.textContent).toBe(
+                "A channel with this name already exists.",
+            );
+            submit(container);
+            type(name!, "Elsinore");
+            expect(container.querySelector(".create-channel-error")).toBeNull();
+            expect(actions.calls).toEqual([]);
+        });
+
+        it("shows the server's error", async () => {
+            const {container} = await render_overlay("#channels/new", {
+                state: creator_state(),
+                actions: {
+                    async create_channel() {
+                        await Promise.resolve();
+                        throw new ApiError({
+                            msg: "Channel name is too long.",
+                            code: "BAD_REQUEST",
+                            http_status: 400,
+                        });
+                    },
+                },
+            });
+            type(inputs(container)[0]!, "Elsinore");
+            submit(container);
+            await next_task();
+            flush();
+            expect(container.querySelector("[role='alert']")?.textContent).toBe(
+                "Channel name is too long.",
+            );
+            expect(container.querySelector(".create-channel-submit")?.textContent).toBe("Create");
+        });
+
+        it("offers web-public channels where the organization allows them", async () => {
+            const state = creator_state();
+            state.user_groups[11] = make_user_group({
+                id: 11,
+                name: "role:administrators",
+                members: [11],
+            });
+            const {container, update} = await render_overlay("#channels/new", {state});
+            const values = (): string[] =>
+                [...container.querySelectorAll<HTMLInputElement>("input[type='radio']")].map(
+                    (radio) => radio.value,
+                );
+            expect(values()).toEqual(["public", "private", "web_public"]);
+            update((draft) => {
+                draft.realm.realm_enable_spectator_access = false;
+            });
+            expect(values()).toEqual(["public", "private"]);
+        });
     });
 });
