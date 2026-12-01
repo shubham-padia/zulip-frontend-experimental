@@ -145,3 +145,12 @@ export function BotIcon(props: IconProps): JSX.Element {
         </Icon>
     );
 }
+
+export function CornerDownRightIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-corner-down-right">
+            <path d="m15 10 5 5-5 5" />
+            <path d="M4 4v7a4 4 0 0 0 4 4h12" />
+        </Icon>
+    );
+}

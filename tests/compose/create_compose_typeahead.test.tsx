@@ -1,0 +1,327 @@
+import type {JSX} from "@solidjs/web";
+import {createSignal, flush} from "solid-js";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
+
+import type {ComposeTypeahead} from "../../src/compose/create_compose_typeahead.tsx";
+import {create_compose_typeahead} from "../../src/compose/create_compose_typeahead.tsx";
+import type {AppState} from "../../src/state/types.ts";
+import {make_app_state, make_channel, make_user} from "../fixtures/app_state.ts";
+import {server_emoji_data} from "../fixtures/emoji_data.ts";
+import type {RenderedApp} from "../fixtures/render_with_app.tsx";
+import {render_with_app} from "../fixtures/render_with_app.tsx";
+import {stub_fetch_sequence} from "../fixtures/server_payloads.ts";
+
+beforeEach(() => {
+    // jsdom does not lay out, so it has no scrollIntoView.
+    Element.prototype.scrollIntoView = vi.fn();
+    // Nor execCommand, so insertions take the fallback.
+    Object.defineProperty(document, "execCommand", {
+        value: vi.fn(() => false),
+        configurable: true,
+    });
+});
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+    document.body.replaceChildren();
+});
+
+async function settle(): Promise<void> {
+    await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+    });
+    flush();
+}
+
+type Target = {channel_id?: number; topic?: string; dm_user_ids?: number[]};
+
+function make_state(): AppState {
+    const base = make_app_state();
+    return make_app_state({
+        realm: {...base.realm, server_emoji_data_url: `/emoji-${Math.random()}.json`},
+        users: {
+            ...base.users,
+            20: make_user({user_id: 20, full_name: "Hamlet bot", is_bot: true}),
+        },
+        channels: {
+            ...base.channels,
+            11: make_channel({
+                stream_id: 11,
+                name: "design",
+                rendered_description: "<p>Pixels</p>",
+            }),
+        },
+        topics: {9: [{topic: "lunch", max_message_id: 3}], 10: []},
+    });
+}
+
+// A textarea wired to the typeahead as the compose box wires it.
+function Harness(props: {
+    target: Target;
+    on_ready: (typeahead: ComposeTypeahead) => void;
+    on_send: () => void;
+}): JSX.Element {
+    let textarea: HTMLTextAreaElement | undefined;
+    const [content, set_content] = createSignal("");
+    const typeahead = create_compose_typeahead({
+        get_textarea: () => textarea,
+        set_content,
+        get_context: () => props.target,
+    });
+    props.on_ready(typeahead);
+    return (
+        <div style={{position: "relative"}}>
+            {typeahead.view()}
+            <textarea
+                ref={(element) => {
+                    textarea = element;
+                }}
+                data-content={content()}
+                onInput={() => {
+                    typeahead.on_input();
+                }}
+                onKeyDown={(event) => {
+                    if (typeahead.on_keydown(event)) {
+                        return;
+                    }
+                    if (event.key === "Enter") {
+                        props.on_send();
+                    }
+                }}
+                onBlur={() => {
+                    typeahead.on_blur();
+                }}
+            />
+        </div>
+    );
+}
+
+type Setup = {
+    app: RenderedApp;
+    textarea: HTMLTextAreaElement;
+    sent: () => number;
+    typeahead: ComposeTypeahead;
+};
+
+async function setup(target?: Target): Promise<Setup> {
+    stub_fetch_sequence([[200, server_emoji_data]]);
+    let sends = 0;
+    let typeahead: ComposeTypeahead | undefined;
+    const app = render_with_app(
+        () => (
+            <Harness
+                target={target ?? {channel_id: 9, topic: "lunch"}}
+                on_ready={(value) => {
+                    typeahead = value;
+                }}
+                on_send={() => {
+                    sends += 1;
+                }}
+            />
+        ),
+        {state: make_state()},
+    );
+    await settle();
+    return {
+        app,
+        textarea: app.container.querySelector("textarea")!,
+        sent: () => sends,
+        typeahead: typeahead!,
+    };
+}
+
+function type(textarea: HTMLTextAreaElement, text: string): void {
+    textarea.focus();
+    textarea.value = text;
+    textarea.setSelectionRange(text.length, text.length);
+    textarea.dispatchEvent(new Event("input", {bubbles: true}));
+    flush();
+}
+
+function press(textarea: HTMLTextAreaElement, key: string, init: KeyboardEventInit = {}): void {
+    textarea.dispatchEvent(
+        new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true, ...init}),
+    );
+    flush();
+}
+
+function options(app: RenderedApp): string[] {
+    return [...app.container.querySelectorAll('[role="option"]')].map(
+        (option) => option.textContent ?? "",
+    );
+}
+
+function selected(app: RenderedApp): string | undefined {
+    return (
+        app.container.querySelector('[role="option"][aria-selected="true"]')?.textContent ??
+        undefined
+    );
+}
+
+describe("create_compose_typeahead", () => {
+    it("suggests mentions and inserts the one picked with Enter", async () => {
+        const {app, textarea, sent} = await setup();
+        type(textarea, "hi @ham");
+        expect(options(app)).toEqual(["King Hamlet", "Hamlet bot"]);
+        expect(textarea.getAttribute("role")).toBe("combobox");
+        expect(textarea.getAttribute("aria-expanded")).toBe("true");
+        expect(textarea.getAttribute("aria-activedescendant")).toBe(
+            app.container.querySelector('[role="option"]')!.id,
+        );
+        expect(app.container.querySelector('[role="img"]')!.getAttribute("aria-label")).toBe("Bot");
+        press(textarea, "ArrowDown");
+        expect(selected(app)).toBe("Hamlet bot");
+        press(textarea, "ArrowDown");
+        expect(selected(app)).toBe("King Hamlet");
+        press(textarea, "ArrowUp");
+        expect(selected(app)).toBe("Hamlet bot");
+        press(textarea, "Enter");
+        expect(textarea.value).toBe("hi @**Hamlet bot** ");
+        expect(textarea.selectionStart).toBe(textarea.value.length);
+        expect(textarea.dataset["content"]).toBe("hi @**Hamlet bot** ");
+        expect(options(app)).toEqual([]);
+        expect(textarea.getAttribute("aria-expanded")).toBe("false");
+        expect(textarea.hasAttribute("aria-activedescendant")).toBe(false);
+        expect(sent()).toBe(0);
+        press(textarea, "Enter");
+        expect(sent()).toBe(1);
+        app.dispose();
+    });
+
+    it("shows wildcards and the silent mention hint", async () => {
+        const {app, textarea} = await setup();
+        type(textarea, "@_al");
+        expect(options(app)).toEqual([]);
+        type(textarea, "@_ham");
+        expect(options(app)).toEqual(["King Hamlet", "Hamlet bot"]);
+        expect(app.container.querySelector(".typeahead-footer")!.textContent).toBe(
+            "This silent mention won't trigger notifications.",
+        );
+        type(textarea, "@topi");
+        expect(options(app)).toEqual(["topicNotify participants in this conversation"]);
+        app.dispose();
+    });
+
+    it("offers direct message wildcards and silences the recipient", async () => {
+        const {app, textarea} = await setup({dm_user_ids: [8]});
+        type(textarea, "@al");
+        expect(options(app)).toEqual(["allNotify recipients"]);
+        type(textarea, "@King");
+        press(textarea, "Tab");
+        expect(textarea.value).toBe("@_**King Hamlet** ");
+        app.dispose();
+    });
+
+    it("closes on Escape and blur, and leaves other keys alone", async () => {
+        const {app, textarea, sent} = await setup();
+        type(textarea, "@ham");
+        press(textarea, "Enter", {shiftKey: true});
+        expect(sent()).toBe(1);
+        press(textarea, "Escape");
+        expect(options(app)).toEqual([]);
+        press(textarea, "Escape");
+        type(textarea, "@ham");
+        textarea.dispatchEvent(new FocusEvent("blur"));
+        flush();
+        expect(options(app)).toEqual([]);
+        app.dispose();
+    });
+
+    it("picks with the mouse once it moves", async () => {
+        const {app, textarea} = await setup();
+        type(textarea, "@ham");
+        const [, second] = app.container.querySelectorAll<HTMLElement>('[role="option"]');
+        second!.dispatchEvent(new MouseEvent("mouseenter"));
+        flush();
+        expect(selected(app)).toBe("King Hamlet");
+        second!.dispatchEvent(new MouseEvent("mousemove", {bubbles: true}));
+        flush();
+        expect(selected(app)).toBe("Hamlet bot");
+        const [first] = app.container.querySelectorAll<HTMLElement>('[role="option"]');
+        first!.dispatchEvent(new MouseEvent("mouseenter"));
+        flush();
+        expect(selected(app)).toBe("King Hamlet");
+        const mousedown = new MouseEvent("mousedown", {bubbles: true, cancelable: true});
+        first!.dispatchEvent(mousedown);
+        expect(mousedown.defaultPrevented).toBe(true);
+        first!.click();
+        flush();
+        expect(textarea.value).toBe("@**King Hamlet** ");
+        app.dispose();
+    });
+
+    it("suggests emoji, languages and slash commands", async () => {
+        const {app, textarea} = await setup();
+        type(textarea, "nice :octo");
+        expect(options(app)).toEqual(["🐙octopus"]);
+        press(textarea, "Enter");
+        expect(textarea.value).toBe("nice :octopus: ");
+
+        type(textarea, "```tex");
+        expect(options(app)).toContain("text(no highlighting)");
+        type(textarea, "/po");
+        press(textarea, "Enter");
+        expect(textarea.value).toBe("/poll Question");
+        expect(textarea.value.slice(textarea.selectionStart, textarea.selectionEnd)).toBe(
+            "Question",
+        );
+        app.dispose();
+    });
+
+    it("marks the organization's default code block language", async () => {
+        const {app, textarea} = await setup();
+        app.update((draft) => {
+            draft.realm.realm_default_code_block_language = "python";
+        });
+        type(textarea, "```pyth");
+        expect(options(app)[0]).toBe("python(default)");
+        app.dispose();
+    });
+
+    it("goes from a channel to its topics", async () => {
+        const {app, textarea} = await setup();
+        type(textarea, "see #des");
+        expect(options(app)).toEqual(["designPixels"]);
+        press(textarea, "Enter");
+        expect(textarea.value).toBe("see #**design**");
+        expect(options(app)).toEqual(["designPixels(link to channel)"]);
+        expect(app.actions.calls).toContainEqual(["load_channel_topics", 11]);
+        press(textarea, "Escape");
+        expect(textarea.value).toBe("see #**design** ");
+
+        type(textarea, "see #den");
+        press(textarea, ">");
+        expect(textarea.value).toBe("see #**Denmark**");
+        type(textarea, "see #**Denmark**>");
+        expect(textarea.value).toBe("see #**Denmark>");
+        expect(options(app)).toEqual(["Denmark(link to channel)", "lunch"]);
+        type(textarea, "see #**Denmark>nu");
+        expect(options(app)).toEqual(["nuNew"]);
+        press(textarea, "Enter");
+        expect(textarea.value).toBe("see #**Denmark>nu** ");
+
+        app.update((draft) => {
+            draft.topics[9] = [{topic: "", max_message_id: 4}];
+        });
+        type(textarea, "see #**Denmark>gen");
+        expect(options(app)).toEqual(["genNew", "general chat"]);
+        expect(app.container.querySelector(".typeahead-empty-topic")!.textContent).toBe(
+            "general chat",
+        );
+        app.dispose();
+    });
+
+    it("follows the cursor", async () => {
+        const {app, textarea} = await setup();
+        vi.useFakeTimers();
+        type(textarea, "@ham and more");
+        expect(options(app)).toEqual([]);
+        textarea.setSelectionRange(4, 4);
+        press(textarea, "ArrowLeft");
+        vi.runAllTimers();
+        flush();
+        expect(options(app)).toEqual(["King Hamlet", "Hamlet bot"]);
+        app.dispose();
+    });
+});
