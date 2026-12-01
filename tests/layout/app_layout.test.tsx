@@ -166,8 +166,12 @@ describe("AppLayout", () => {
         expect(is_open()).toBe(false);
 
         toggle.click();
-        document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape"}));
+        expect(is_open()).toBe(true);
+        const escape = new KeyboardEvent("keydown", {key: "Escape", cancelable: true});
+        document.dispatchEvent(escape);
         expect(is_open()).toBe(false);
+        // The compose box leaves this Esc alone.
+        expect(escape.defaultPrevented).toBe(true);
 
         toggle.click();
         expect(is_open()).toBe(true);
@@ -226,6 +230,7 @@ describe("AppLayout", () => {
         expect(document.activeElement).toBe(toggle);
 
         toggle.click();
+        expect(open_overlay()).toEqual(["app-right-column app-right-column-open"]);
         document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape"}));
         expect(open_overlay()).toEqual([]);
 

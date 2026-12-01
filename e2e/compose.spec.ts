@@ -3,6 +3,7 @@ import type {Page} from "@playwright/test";
 import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
 import {
     type ZulipUser,
+    get_direct_message_ids,
     get_enter_sends,
     get_raw_content,
     get_topic_message_ids,
@@ -32,6 +33,7 @@ async function open_new_topic(page: Page, me: ZulipUser, topic: string): Promise
     await send_channel_message(me, {channel: CHANNEL, topic}, "Start of the topic.");
     await open_topic(page, me, topic);
     await expect(page.locator(".message-feed").getByText("Start of the topic.")).toBeVisible();
+    await page.getByRole("button", {name: `Message #${CHANNEL} > ${topic}`}).click();
 }
 
 for (const enter_sends of [true, false]) {
@@ -72,3 +74,59 @@ for (const enter_sends of [true, false]) {
         }
     });
 }
+
+test("opens, closes with Esc and keeps the draft", async ({page, me}) => {
+    const topic = unique_topic("draft");
+    await open_new_topic(page, me, topic);
+    const textarea = page.getByRole("textbox", {name: "Message"});
+    await expect(textarea).toBeFocused();
+    await textarea.fill("A draft to keep");
+    await page.keyboard.press("Escape");
+    await expect(textarea).toHaveCount(0);
+    const reply = page.getByRole("button", {name: `Message #${CHANNEL} > ${topic}`});
+    await expect(reply).toBeFocused();
+    await reply.click();
+    await expect(textarea).toHaveValue("A draft to keep ");
+    await page.getByRole("button", {name: "Close compose box"}).click();
+    await expect(textarea).toHaveCount(0);
+});
+
+test("starts a new topic with c and sends to it", async ({page, me}) => {
+    const topic = unique_topic("new topic");
+    await open_topic(page, me, unique_topic("elsewhere"));
+    await expect(page.getByRole("button", {name: /^Message #/})).toBeVisible();
+    await page.keyboard.press("c");
+    const topic_input = page.getByRole("textbox", {name: "Topic"});
+    await expect(topic_input).toBeFocused();
+    await expect(topic_input).toHaveValue("");
+    await topic_input.fill(topic);
+    await topic_input.press("Enter");
+    const textarea = page.getByRole("textbox", {name: "Message"});
+    await expect(textarea).toBeFocused();
+    await textarea.fill("First message of a new topic");
+    await page.getByRole("button", {name: "Send"}).click();
+    await expect
+        .poll(async () => get_topic_message_ids(me, {channel: CHANNEL, topic}))
+        .toHaveLength(1);
+});
+
+test("sends a new direct message to a typed recipient", async ({page, me, othello}) => {
+    await open_topic(page, me, unique_topic("dm start"));
+    await page.getByRole("button", {name: "New direct message"}).click();
+    const recipients = page.getByRole("combobox", {name: "Add recipients"});
+    await expect(recipients).toBeFocused();
+    await recipients.fill("othello");
+    await page.getByRole("option", {name: new RegExp(othello.full_name)}).click();
+    await expect(page.locator(".compose-user-pill")).toHaveText([othello.full_name]);
+    const content = `Hello ${unique_topic("dm")}`;
+    const textarea = page.getByRole("textbox", {name: "Message"});
+    await textarea.fill(content);
+    await page.getByRole("button", {name: "Send"}).click();
+    await expect(textarea).toHaveValue("");
+    await expect
+        .poll(async () => {
+            const ids = await get_direct_message_ids(me, [othello.user_id]);
+            return Promise.all(ids.slice(-1).map(async (id) => get_raw_content(me, id)));
+        })
+        .toEqual([content]);
+});

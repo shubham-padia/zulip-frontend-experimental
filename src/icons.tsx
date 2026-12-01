@@ -152,3 +152,11 @@ export function CloseIcon(props: IconProps): JSX.Element {
         </Icon>
     );
 }
+
+export function PlusIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-square-plus">
+            <path d="M5 12h14M12 5v14" />
+        </Icon>
+    );
+}

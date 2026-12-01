@@ -2,7 +2,7 @@ import {createSignal, flush} from "solid-js";
 import {afterEach, describe, expect, it} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
-import {ComposeBox, should_enter_send} from "../../src/compose/compose_box.tsx";
+import {ComposeBox, reply_button_label, should_enter_send} from "../../src/compose/compose_box.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {AppActions, AppState} from "../../src/state/types.ts";
 import {make_app_state, make_channel, make_fake_actions} from "../fixtures/app_state.ts";
@@ -18,7 +18,7 @@ afterEach(() => {
 
 function mount(
     narrow: Narrow,
-    options: {state?: AppState; actions?: AppActions & {calls: unknown[][]}} = {},
+    options: {state?: AppState; actions?: AppActions & {calls: unknown[][]}; open?: boolean} = {},
 ): {
     container: HTMLElement;
     calls: unknown[][];
@@ -27,6 +27,11 @@ function mount(
     const [current_narrow, set_current_narrow] = createSignal<Narrow>(narrow);
     const app = render_with_app(() => <ComposeBox narrow={current_narrow()} />, options);
     cleanup = app.dispose;
+    const reply = app.container.querySelector<HTMLButtonElement>(".compose-reply-button");
+    if (options.open !== false && reply !== null) {
+        reply.click();
+        flush();
+    }
     return {
         container: app.container,
         calls: app.actions.calls,
@@ -62,6 +67,41 @@ function press_enter(
         ...modifiers,
     });
     field.dispatchEvent(event);
+    flush();
+    return event;
+}
+
+function dm_input(container: HTMLElement): HTMLInputElement {
+    return container.querySelector<HTMLInputElement>(".compose-dm-input")!;
+}
+
+function pills(container: HTMLElement): string[] {
+    return [...container.querySelectorAll(".compose-user-pill-name")].map(
+        (pill) => pill.textContent,
+    );
+}
+
+function is_open(container: HTMLElement): boolean {
+    return container.querySelector(".compose-box") !== null;
+}
+
+function click(container: HTMLElement, selector: string): void {
+    container.querySelector<HTMLElement>(selector)!.click();
+    flush();
+}
+
+function press_key(
+    target: EventTarget,
+    key: string,
+    modifiers: {shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean} = {},
+): KeyboardEvent {
+    const event = new KeyboardEvent("keydown", {
+        key,
+        bubbles: true,
+        cancelable: true,
+        ...modifiers,
+    });
+    target.dispatchEvent(event);
     flush();
     return event;
 }
@@ -156,33 +196,27 @@ describe("recipient row", () => {
         ).toBe(true);
     });
 
-    it("names a channel that is not in the state", () => {
+    it("asks for a channel where the narrow has none", () => {
         const {container} = mount({kind: "channel", channel_id: 99});
-        expect(container.querySelector(".compose-channel-name")!.textContent).toBe(
-            "Unknown channel",
+        expect(container.querySelector(".compose-channel-button")!.textContent).toBe(
+            "Select a channel",
         );
+        expect(document.activeElement).toBe(container.querySelector(".compose-channel-button"));
         expect(textarea(container).placeholder).toBe("Compose your message here");
     });
 
-    it("lists the recipients of a DM narrow", () => {
+    it("lists the recipients of a DM narrow as pills", () => {
         const {container} = mount({kind: "dm", user_ids: [8, 12]});
-        expect(container.querySelector(".compose-dm-recipient")!.textContent).toBe(
-            "To: King Hamlet and Othello, the Moor of Venice",
-        );
+        expect(pills(container)).toEqual(["King Hamlet", "Othello, the Moor of Venice"]);
         expect(container.querySelector(".compose-topic-input")).toBeNull();
+        expect(textarea(container).placeholder).toBe(
+            "Message King Hamlet and Othello, the Moor of Venice",
+        );
     });
 
     it("offers a note to self in a DM with yourself", () => {
         const {container} = mount({kind: "dm", user_ids: [11]});
         expect(textarea(container).placeholder).toBe("Write yourself a note");
-    });
-
-    it("asks to pick a conversation in the combined feed", () => {
-        const {container} = mount({kind: "combined_feed"});
-        expect(container.querySelector(".compose-textarea")).toBeNull();
-        expect(container.querySelector(".compose-pick-conversation")!.textContent).toBe(
-            "Pick a channel, topic or direct message conversation to reply.",
-        );
     });
 });
 
@@ -373,40 +407,233 @@ describe("validation", () => {
         expect(hints(container)).toEqual(["Topic length shouldn't be greater than 3 characters."]);
     });
 
-    it("shows an error only in the narrow it belongs to", () => {
-        const {container, set_narrow} = mount({kind: "dm", user_ids: [8]});
+    it("asks for a channel, shaking its button", () => {
+        const {container, calls} = mount({kind: "combined_feed"});
+        type(textarea(container), "Hi");
+        press_enter(textarea(container), {ctrlKey: true});
+        expect(calls).toEqual([]);
+        const button = container.querySelector<HTMLButtonElement>(".compose-channel-button")!;
+        expect(hints(container)).toEqual(["Please select a channel."]);
+        expect(button.classList.contains("compose-shake")).toBe(true);
+        expect(button.getAttribute("aria-invalid")).toBe("true");
+        expect(document.activeElement).toBe(button);
+        button.dispatchEvent(new Event("animationend", {bubbles: true}));
+        flush();
+        expect(button.classList.contains("compose-shake")).toBe(false);
+    });
+
+    it("asks for direct message recipients", () => {
+        const {container, calls} = mount({kind: "combined_feed"}, {open: false});
+        click(container, ".compose-new-dm-button");
+        type(textarea(container), "Hi");
+        press_enter(textarea(container), {ctrlKey: true});
+        expect(calls).toEqual([]);
+        expect(hints(container)).toEqual(["Please add a valid recipient."]);
+        expect(document.activeElement).toBe(dm_input(container));
+        expect(
+            container.querySelector(".compose-dm-recipients.compose-missing-field"),
+        ).not.toBeNull();
+        type(dm_input(container), "hamlet");
+        press_key(dm_input(container), "Enter");
+        expect(hints(container)).toEqual([]);
+    });
+
+    it("clears an error on the first Esc, and closes on the second", () => {
+        const {container} = mount({kind: "dm", user_ids: [8]});
         press_enter(textarea(container), {ctrlKey: true});
         expect(hints(container)).toEqual(["Compose a message."]);
-        set_narrow({kind: "dm", user_ids: [12]});
+        press_key(textarea(container), "Escape");
         expect(hints(container)).toEqual([]);
-        set_narrow({kind: "dm", user_ids: [8]});
-        expect(hints(container)).toEqual(["Compose a message."]);
+        expect(is_open(container)).toBe(true);
+        press_key(textarea(container), "Escape");
+        expect(is_open(container)).toBe(false);
     });
 });
 
 describe("drafts", () => {
-    it("restores the draft of each conversation while switching narrows", () => {
-        const {container, set_narrow} = mount({kind: "topic", channel_id: 9, topic: "lunch"});
+    it("saves the text when the box closes, and restores it", () => {
+        const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"});
         type(textarea(container), "Lunch plans");
-        set_narrow({kind: "dm", user_ids: [8]});
-        expect(textarea(container).value).toBe("");
-        type(textarea(container), "Hello Hamlet");
-        set_narrow({kind: "combined_feed"});
-        expect(container.querySelector(".compose-textarea")).toBeNull();
-        set_narrow({kind: "topic", channel_id: 9, topic: "lunch"});
+        click(container, ".compose-close-button");
+        expect(is_open(container)).toBe(false);
+        expect(document.activeElement).toBe(container.querySelector(".compose-reply-button"));
+        click(container, ".compose-reply-button");
         expect(textarea(container).value).toBe("Lunch plans ");
-        set_narrow({kind: "dm", user_ids: [8]});
-        expect(textarea(container).value).toBe("Hello Hamlet ");
     });
 
     it("saves a draft for the topic the user typed", () => {
         const {container, set_narrow} = mount({kind: "channel", channel_id: 9});
         type(topic_input(container), "dinner");
         type(textarea(container), "Pasta?");
-        set_narrow({kind: "channel", channel_id: 10});
-        expect(topic_input(container).value).toBe("");
-        expect(textarea(container).value).toBe("");
+        click(container, ".compose-close-button");
         set_narrow({kind: "topic", channel_id: 9, topic: "Dinner"});
+        click(container, ".compose-reply-button");
         expect(textarea(container).value).toBe("Pasta? ");
+    });
+});
+
+describe("reply_button_label", () => {
+    const state = make_app_state();
+
+    it("names the narrow's conversation", () => {
+        expect(reply_button_label({kind: "topic", channel_id: 9, topic: "lunch"}, state)).toBe(
+            "Message #Denmark > lunch",
+        );
+        expect(reply_button_label({kind: "topic", channel_id: 9, topic: ""}, state)).toBe(
+            "Message #Denmark > general chat",
+        );
+        expect(reply_button_label({kind: "channel", channel_id: 9}, state)).toBe(
+            "Message #Denmark",
+        );
+        expect(reply_button_label({kind: "dm", user_ids: [8, 12]}, state)).toBe(
+            "Message King Hamlet and Othello, the Moor of Venice",
+        );
+        expect(reply_button_label({kind: "dm", user_ids: [11]}, state)).toBe(
+            "Write yourself a note",
+        );
+    });
+
+    it("says compose message without a known conversation", () => {
+        expect(reply_button_label({kind: "combined_feed"}, state)).toBe("Compose message");
+        expect(reply_button_label({kind: "channel", channel_id: 99}, state)).toBe(
+            "Compose message",
+        );
+        expect(reply_button_label(undefined, state)).toBe("Compose message");
+    });
+});
+
+describe("opening and closing", () => {
+    it("starts closed in a channel narrow, and opens to reply", () => {
+        const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"}, {open: false});
+        expect(is_open(container)).toBe(false);
+        expect(container.querySelector(".compose-reply-button")!.textContent).toBe(
+            "Message #Denmark > lunch",
+        );
+        click(container, ".compose-reply-button");
+        expect(is_open(container)).toBe(true);
+        expect(document.activeElement).toBe(textarea(container));
+        expect(topic_input(container).value).toBe("lunch");
+    });
+
+    it("opens by itself in a DM narrow", () => {
+        const {container} = mount({kind: "dm", user_ids: [8]}, {open: false});
+        expect(is_open(container)).toBe(true);
+        expect(document.activeElement).toBe(textarea(container));
+    });
+
+    it("starts a new topic in the narrow's channel", () => {
+        const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"}, {open: false});
+        click(container, ".compose-new-conversation-button");
+        expect(container.querySelector(".compose-channel-button")!.textContent).toBe("Denmark");
+        expect(topic_input(container).value).toBe("");
+        expect(document.activeElement).toBe(topic_input(container));
+    });
+
+    it("starts a new topic in no channel from the plus button", () => {
+        const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"}, {open: false});
+        click(container, ".compose-bar-icon-button");
+        expect(container.querySelector(".compose-channel-button")!.textContent).toBe(
+            "Select a channel",
+        );
+    });
+
+    it("starts a new direct message", () => {
+        const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"}, {open: false});
+        click(container, ".compose-new-dm-button");
+        expect(pills(container)).toEqual([]);
+        expect(document.activeElement).toBe(dm_input(container));
+    });
+
+    it("closes with Esc and the close button", () => {
+        const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"});
+        press_key(document.body, "Escape");
+        expect(is_open(container)).toBe(false);
+        // Esc in a closed box is left to others.
+        expect(press_key(document.body, "Escape").defaultPrevented).toBe(false);
+        click(container, ".compose-reply-button");
+        click(container, ".compose-close-button");
+        expect(is_open(container)).toBe(false);
+    });
+
+    it("leaves Esc to a handler that took it first", () => {
+        const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"});
+        const take_escape = (event: KeyboardEvent): void => {
+            event.preventDefault();
+        };
+        document.addEventListener("keydown", take_escape);
+        press_key(document.body, "Escape");
+        document.removeEventListener("keydown", take_escape);
+        expect(is_open(container)).toBe(true);
+    });
+
+    it("closes when the user goes to read another narrow", () => {
+        const {container, set_narrow} = mount({kind: "topic", channel_id: 9, topic: "lunch"});
+        set_narrow({kind: "channel", channel_id: 10});
+        expect(is_open(container)).toBe(false);
+    });
+
+    it("stays open with new text in another narrow", () => {
+        const {container, set_narrow} = mount({kind: "topic", channel_id: 9, topic: "lunch"});
+        type(textarea(container), "Hi");
+        set_narrow({kind: "channel", channel_id: 10});
+        expect(is_open(container)).toBe(true);
+        expect(topic_input(container).value).toBe("lunch");
+    });
+});
+
+describe("keyboard shortcuts", () => {
+    it("starts a new topic with c and a direct message with x", () => {
+        const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"}, {open: false});
+        expect(press_key(document.body, "c").defaultPrevented).toBe(true);
+        expect(topic_input(container).value).toBe("");
+        expect(document.activeElement).toBe(topic_input(container));
+        // Only a closed box opens.
+        press_key(document.body, "x");
+        expect(container.querySelector(".compose-dm-recipients")).toBeNull();
+        click(container, ".compose-close-button");
+        press_key(document.body, "x");
+        expect(document.activeElement).toBe(dm_input(container));
+    });
+
+    it("leaves keys to text fields and modified keys alone", () => {
+        const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"}, {open: false});
+        const input = document.createElement("input");
+        document.body.append(input);
+        expect(press_key(input, "c").defaultPrevented).toBe(false);
+        expect(press_key(document.body, "c", {ctrlKey: true}).defaultPrevented).toBe(false);
+        expect(press_key(document.body, "r").defaultPrevented).toBe(false);
+        expect(is_open(container)).toBe(false);
+    });
+});
+
+describe("recipient fields", () => {
+    it("picks a channel from the menu", () => {
+        const {container, calls} = mount({kind: "topic", channel_id: 9, topic: "lunch"});
+        click(container, ".compose-channel-button");
+        const filter = container.querySelector<HTMLInputElement>(".compose-recipient-menu-filter")!;
+        expect(document.activeElement).toBe(filter);
+        type(filter, "ver");
+        press_key(filter, "Enter");
+        expect(container.querySelector(".compose-recipient-menu")).toBeNull();
+        expect(container.querySelector(".compose-channel-button")!.textContent).toBe("Verona");
+        expect(document.activeElement).toBe(topic_input(container));
+        expect(topic_input(container).value).toBe("lunch");
+        type(textarea(container), "Hi");
+        press_enter(textarea(container), {ctrlKey: true});
+        expect(calls).toEqual([
+            ["send_message", {kind: "channel", channel_id: 10, topic: "lunch"}, "Hi"],
+        ]);
+    });
+
+    it("adds and removes direct message recipients", () => {
+        const {container, calls} = mount({kind: "dm", user_ids: [8]});
+        type(dm_input(container), "othello");
+        press_key(dm_input(container), "Enter");
+        expect(pills(container)).toEqual(["King Hamlet", "Othello, the Moor of Venice"]);
+        press_key(dm_input(container), "Backspace");
+        expect(pills(container)).toEqual(["King Hamlet"]);
+        type(textarea(container), "Hi");
+        press_enter(textarea(container), {ctrlKey: true});
+        expect(calls).toEqual([["send_message", {kind: "dm", user_ids: [8]}, "Hi"]]);
     });
 });

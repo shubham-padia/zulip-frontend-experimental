@@ -9,13 +9,24 @@ import {
     validate_compose,
 } from "../../src/compose/compose_validate.ts";
 import type {Realm} from "../../src/state/types.ts";
-import {make_app_state, make_channel} from "../fixtures/app_state.ts";
+import {make_app_state, make_channel, make_user} from "../fixtures/app_state.ts";
 
 function realm(fields: Partial<Realm> = {}): Realm {
     return {...make_app_state().realm, ...fields};
 }
 
 const denmark = make_channel({stream_id: 9, name: "Denmark"});
+
+// A channel message to Denmark; tests change what they check.
+const recipient: Pick<
+    Parameters<typeof validate_compose>[0],
+    "kind" | "channel_id" | "user_ids" | "users"
+> = {
+    kind: "channel",
+    channel_id: 9,
+    user_ids: [8],
+    users: make_app_state().users,
+};
 
 describe("content_to_send", () => {
     it("drops trailing whitespace and leading blank lines", () => {
@@ -71,7 +82,7 @@ describe("validate_compose", () => {
     it("accepts a channel message", () => {
         expect(
             validate_compose({
-                kind: "channel",
+                ...recipient,
                 channel: denmark,
                 topic: "lunch",
                 content: "Hi",
@@ -83,7 +94,7 @@ describe("validate_compose", () => {
     it("accepts the empty topic when the organization allows it", () => {
         expect(
             validate_compose({
-                kind: "channel",
+                ...recipient,
                 channel: denmark,
                 topic: " ",
                 content: "Hi",
@@ -97,7 +108,7 @@ describe("validate_compose", () => {
         for (const topic of ["", "  ", "(no topic)", " general chat "]) {
             expect(
                 validate_compose({
-                    kind: "channel",
+                    ...recipient,
                     channel: denmark,
                     topic,
                     content: "Hi",
@@ -111,7 +122,7 @@ describe("validate_compose", () => {
         }
         expect(
             validate_compose({
-                kind: "channel",
+                ...recipient,
                 channel: denmark,
                 topic: "lunch",
                 content: "Hi",
@@ -123,13 +134,10 @@ describe("validate_compose", () => {
     it("requires a topic in a channel that disables the empty topic", () => {
         const channel = make_channel({stream_id: 2, topics_policy: "disable_empty_topic"});
         expect(
-            validate_compose({kind: "channel", channel, topic: "", content: "Hi", realm: realm()})
-                ?.field,
-        ).toBe("topic");
-        expect(
             validate_compose({
-                kind: "channel",
-                channel: undefined,
+                ...recipient,
+                channel_id: 2,
+                channel,
                 topic: "",
                 content: "Hi",
                 realm: realm(),
@@ -137,11 +145,58 @@ describe("validate_compose", () => {
         ).toBe("topic");
     });
 
+    it("requires a known channel", () => {
+        expect(
+            validate_compose({
+                ...recipient,
+                channel_id: undefined,
+                channel: undefined,
+                topic: "x",
+                content: "Hi",
+                realm: realm(),
+            }),
+        ).toEqual({field: "channel", message: "Please select a channel."});
+        expect(
+            validate_compose({
+                ...recipient,
+                channel_id: 404,
+                channel: undefined,
+                topic: "x",
+                content: "Hi",
+                realm: realm(),
+            }),
+        ).toEqual({field: "channel", message: "Please select a valid channel."});
+    });
+
+    it("requires active direct message recipients", () => {
+        const users = make_app_state().users;
+        users[12] = make_user({user_id: 12, is_active: false});
+        const dm: Parameters<typeof validate_compose>[0] = {
+            ...recipient,
+            kind: "dm",
+            channel: undefined,
+            topic: "",
+            users,
+            content: "Hi",
+            realm: realm(),
+        };
+        expect(validate_compose({...dm, user_ids: []})).toEqual({
+            field: "dm",
+            message: "Please add a valid recipient.",
+        });
+        expect(validate_compose({...dm, user_ids: [8, 12]})).toEqual({
+            field: "dm",
+            message: "You cannot send messages to deactivated users.",
+        });
+        expect(validate_compose({...dm, user_ids: [8, 99]})?.field).toBe("dm");
+        expect(validate_compose({...dm, user_ids: [8]})).toBeUndefined();
+    });
+
     it("checks the topic before the content", () => {
         const strict = realm({realm_topics_policy: "disable_empty_topic"});
         expect(
             validate_compose({
-                kind: "channel",
+                ...recipient,
                 channel: denmark,
                 topic: "",
                 content: "",
@@ -154,7 +209,7 @@ describe("validate_compose", () => {
         const short = realm({max_topic_length: 3});
         expect(
             validate_compose({
-                kind: "channel",
+                ...recipient,
                 channel: denmark,
                 topic: " 🙂🙂🙂 ",
                 content: "Hi",
@@ -163,7 +218,7 @@ describe("validate_compose", () => {
         ).toBeUndefined();
         expect(
             validate_compose({
-                kind: "channel",
+                ...recipient,
                 channel: denmark,
                 topic: "abcd",
                 content: "Hi",
@@ -179,6 +234,7 @@ describe("validate_compose", () => {
         const strict = realm({realm_topics_policy: "disable_empty_topic", max_topic_length: 1});
         expect(
             validate_compose({
+                ...recipient,
                 kind: "dm",
                 channel: undefined,
                 topic: "",
@@ -188,6 +244,7 @@ describe("validate_compose", () => {
         ).toBeUndefined();
         expect(
             validate_compose({
+                ...recipient,
                 kind: "dm",
                 channel: undefined,
                 topic: "long",
@@ -201,6 +258,7 @@ describe("validate_compose", () => {
         for (const content of ["", " \n\t "]) {
             expect(
                 validate_compose({
+                    ...recipient,
                     kind: "dm",
                     channel: undefined,
                     topic: "",
@@ -218,6 +276,7 @@ describe("validate_compose", () => {
         const short = realm({max_message_length: 3});
         expect(
             validate_compose({
+                ...recipient,
                 kind: "dm",
                 channel: undefined,
                 topic: "",
@@ -227,6 +286,7 @@ describe("validate_compose", () => {
         ).toBeUndefined();
         expect(
             validate_compose({
+                ...recipient,
                 kind: "dm",
                 channel: undefined,
                 topic: "",
