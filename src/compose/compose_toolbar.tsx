@@ -2,7 +2,7 @@
 // compose_control_buttons.hbs (Apache-2.0).
 
 import type {JSX} from "@solidjs/web";
-import {For, onSettled} from "solid-js";
+import {For, Show, onSettled} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {
@@ -17,6 +17,8 @@ import {
     SmileIcon,
     SpoilerIcon,
     StrikethroughIcon,
+    VideoCallIcon,
+    VoiceCallIcon,
 } from "../icons.tsx";
 
 import type {FormatType} from "./compose_format.ts";
@@ -130,6 +132,10 @@ export function ComposeToolbar(props: {
     is_mac: boolean;
     on_format: (type: FormatType) => void;
     on_emoji: (anchor: HTMLButtonElement) => void;
+    // Whether the organization's call provider lets the box add call
+    // links, and adds one.
+    can_add_call_link: boolean;
+    on_call: (is_audio_call: boolean) => void;
     // Buttons before the formatting buttons, such as Preview.
     children?: JSX.Element;
 }): JSX.Element {
@@ -155,6 +161,33 @@ export function ComposeToolbar(props: {
             }}
         >
             {props.children}
+            <Show when={props.can_add_call_link}>
+                <button
+                    type="button"
+                    class="compose-toolbar-button compose-video-call-button"
+                    aria-label={$t({defaultMessage: "Add video call"})}
+                    title={$t({defaultMessage: "Add video call"})}
+                    disabled={props.preview_mode}
+                    onClick={() => {
+                        props.on_call(false);
+                    }}
+                >
+                    <VideoCallIcon class="compose-toolbar-icon" />
+                </button>
+                <button
+                    type="button"
+                    class="compose-toolbar-button compose-voice-call-button"
+                    aria-label={$t({defaultMessage: "Add voice call"})}
+                    title={$t({defaultMessage: "Add voice call"})}
+                    disabled={props.preview_mode}
+                    onClick={() => {
+                        props.on_call(true);
+                    }}
+                >
+                    <VoiceCallIcon class="compose-toolbar-icon" />
+                </button>
+            </Show>
+            <span class="compose-toolbar-divider" aria-hidden="true" />
             <button
                 type="button"
                 class="compose-toolbar-button compose-emoji-button"

@@ -334,6 +334,16 @@ export const register_response_schema = z.object({
     server_presence_offline_threshold_seconds: z.number(),
     server_emoji_data_url: z.string(),
     realm_default_code_block_language: z.string(),
+    // The organization's call provider, by its id in the server's
+    // providers, and the Jitsi server, the organization's or else
+    // the server's.
+    realm_video_chat_provider: z.number(),
+    realm_available_video_chat_providers: z.record(
+        z.string(),
+        z.object({name: z.string(), id: z.number()}),
+    ),
+    realm_jitsi_server_url: z.nullable(z.string()),
+    server_jitsi_server_url: z.nullable(z.string()),
     realm_can_mention_many_users_group: group_setting_value_schema,
     realm_direct_message_permission_group: group_setting_value_schema,
     realm_direct_message_initiator_group: group_setting_value_schema,

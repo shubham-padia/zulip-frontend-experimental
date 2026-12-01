@@ -1734,6 +1734,29 @@ describe("realm events for channels", () => {
     });
 });
 
+describe("realm events for calls", () => {
+    it("updates the call provider and the Jitsi server", () => {
+        const state = make_app_state();
+        apply(
+            state,
+            {type: "realm", op: "update", property: "video_chat_provider", value: 0},
+            {
+                type: "realm",
+                op: "update",
+                property: "jitsi_server_url",
+                value: "https://jitsi.example.com",
+            },
+            {type: "realm", op: "update", property: "video_chat_provider", value: "x"},
+        );
+        expect(state.realm).toMatchObject({
+            realm_video_chat_provider: 0,
+            realm_jitsi_server_url: "https://jitsi.example.com",
+        });
+        apply(state, {type: "realm", op: "update", property: "jitsi_server_url", value: null});
+        expect(state.realm.realm_jitsi_server_url).toBeNull();
+    });
+});
+
 describe("realm events for message editing", () => {
     it("updates who may edit, move and delete messages, and until when", () => {
         const state = make_app_state();
