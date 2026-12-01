@@ -12,6 +12,7 @@
 import * as z from "zod/mini";
 
 import {apply_realm_bot_event} from "./realm_bot_events.ts";
+import {apply_realm_user_event} from "./realm_user_events.ts";
 
 export type SettingsData = Record<string, unknown>;
 
@@ -31,6 +32,7 @@ function is_settings_field(key: string): boolean {
             "avatar_url_medium",
             "can_create_streams",
             "can_invite_others_to_realm",
+            "cross_realm_bots",
             "custom_profile_field_types",
             "custom_profile_fields",
             "delivery_email",
@@ -68,6 +70,8 @@ const dict_event_schema = z.object({
     property: z.string(),
     data: z.record(z.string(), z.unknown()),
 });
+
+const export_consent_event_schema = z.object({user_id: z.number(), consented: z.boolean()});
 
 function is_record(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -135,6 +139,25 @@ export const settings_event_handlers: Record<
         data["custom_profile_fields"] = event["fields"];
     },
     realm_bot: apply_realm_bot_event,
+    realm_user: apply_realm_user_event,
+    // Register has no data exports; the event carries all of them.
+    realm_export(data, event) {
+        data["realm_exports"] = event["exports"];
+    },
+    // Consents that changed since register, by user id, over those
+    // that GET /export/realm/consents returns.
+    realm_export_consent(data, event) {
+        const consent = export_consent_event_schema.safeParse(event);
+        if (consent.success) {
+            record_of(data, "export_consent_changes")[String(consent.data.user_id)] =
+                consent.data.consented;
+        }
+    },
+    // The invitations changed; whoever shows them fetches them again.
+    invites_changed(data) {
+        const count = data["invites_changed_count"];
+        data["invites_changed_count"] = (typeof count === "number" ? count : 0) + 1;
+    },
 };
 
 // Applies one poll's raw events, in order, to a draft of the data.
