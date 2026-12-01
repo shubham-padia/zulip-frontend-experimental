@@ -9,8 +9,9 @@
     color-scheme: light dark;
 
     /* Typography. 15px with a 140% line height, as in Frosted. Sizes
-       elsewhere are steps from --base-font-size-px, so that a font
-       size setting can scale the whole app. */
+       elsewhere are steps from --base-font-size-px, so that the font
+       size and line spacing settings, which information_density.ts
+       sets these from, scale the whole app. */
     --base-font-size-px: 15px;
     --base-line-height-unitless: 1.4;
     --line-height-px: calc(
@@ -388,7 +389,9 @@
 
     /* Rendered message content. */
     --media-preview-max-height: 10em;
-    --markdown-interelement-space-px: 5px;
+    /* 5px at the default 21px line height, and in step with it, as
+       the web app keeps it at a fraction of the line height. */
+    --markdown-interelement-space-px: calc(var(--line-height-px) * 5 / 21);
     --markdown-interelement-doubled-space-px: calc(
         var(--markdown-interelement-space-px) * 2
     );

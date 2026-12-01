@@ -49,6 +49,7 @@ import {ViewTitle, view_document_title} from "../views/view_title.tsx";
 
 import {color_scheme_css} from "./color_scheme.ts";
 import {use_unread_favicon} from "./favicon.ts";
+import {information_density_css} from "./information_density.ts";
 import {create_media_query} from "./media_query.ts";
 import {narrow_document_title} from "./narrow_title.tsx";
 import {Navbar} from "./navbar.tsx";
@@ -111,6 +112,26 @@ export function AppLayout(): JSX.Element {
             document.documentElement.style.colorScheme = color_scheme;
             return () => {
                 document.documentElement.style.colorScheme = "";
+            };
+        },
+    );
+    // As the web app's font size and line spacing settings: they
+    // resize the app's text live, from user_settings events.
+    createEffect(
+        () =>
+            information_density_css(
+                read_user_setting(state.settings_data, "web_font_size_px", z.number()),
+                read_user_setting(state.settings_data, "web_line_height_percent", z.number()),
+            ),
+        (variables) => {
+            const root = document.documentElement.style;
+            for (const [name, value] of Object.entries(variables)) {
+                root.setProperty(name, value);
+            }
+            return () => {
+                for (const name of Object.keys(variables)) {
+                    root.removeProperty(name);
+                }
             };
         },
     );
