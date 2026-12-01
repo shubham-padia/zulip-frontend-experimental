@@ -130,3 +130,29 @@ test("sends a new direct message to a typed recipient", async ({page, me, othell
         })
         .toEqual([content]);
 });
+
+test("formats with a shortcut and previews the message", async ({page, me}) => {
+    const topic = unique_topic("format");
+    await open_new_topic(page, me, topic);
+    const textarea = page.getByRole("textbox", {name: "Message"});
+    await textarea.fill("bold words");
+    await textarea.press("ControlOrMeta+a");
+    await textarea.press("ControlOrMeta+b");
+    await expect(textarea).toHaveValue("**bold words**");
+    // The browser's undo takes the formatting back.
+    await textarea.press("ControlOrMeta+z");
+    await expect(textarea).toHaveValue("bold words");
+    await textarea.press("ControlOrMeta+a");
+    await page.getByRole("button", {name: "Italic"}).click();
+    await expect(textarea).toHaveValue("*bold words*");
+
+    const preview_button = page.getByRole("button", {name: "Preview mode"});
+    await preview_button.click();
+    await expect(preview_button).toHaveAttribute("aria-pressed", "true");
+    const preview = page.getByRole("region", {name: "Message preview"});
+    await expect(preview.locator("em")).toHaveText("bold words");
+    await expect(textarea).toBeHidden();
+    await preview_button.click();
+    await expect(textarea).toBeFocused();
+    await expect(textarea).toHaveValue("*bold words*");
+});

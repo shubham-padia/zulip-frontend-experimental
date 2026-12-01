@@ -109,7 +109,13 @@ function click(container: HTMLElement, selector: string): void {
 function press_key(
     target: EventTarget,
     key: string,
-    modifiers: {shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean} = {},
+    modifiers: {
+        shiftKey?: boolean;
+        ctrlKey?: boolean;
+        metaKey?: boolean;
+        altKey?: boolean;
+        code?: string;
+    } = {},
 ): KeyboardEvent {
     const event = new KeyboardEvent("keydown", {
         key,
@@ -758,5 +764,132 @@ describe("toolbar", () => {
         expect(document.activeElement).toBe(buttons[0]);
         const other = press_key(buttons[0]!, "a");
         expect(other.defaultPrevented).toBe(false);
+    });
+});
+
+describe("preview", () => {
+    const topic_narrow: Narrow = {kind: "topic", channel_id: 9, topic: "greetings"};
+
+    function preview(container: HTMLElement): HTMLElement | null {
+        return container.querySelector(".compose-preview");
+    }
+
+    it("shows the server's rendering in place of the textarea", async () => {
+        const {container, calls} = mount(topic_narrow);
+        type(textarea(container), "**hi**");
+        click(container, ".compose-preview-button");
+        expect(preview(container)?.getAttribute("aria-busy")).toBe("true");
+        expect(textarea(container).hidden).toBe(true);
+        expect(
+            container.querySelector('.compose-preview-button[aria-pressed="true"]'),
+        ).not.toBeNull();
+        expect(
+            container.querySelector<HTMLButtonElement>('[data-format-type="bold"]')!.disabled,
+        ).toBe(true);
+        expect(document.activeElement).toBe(container.querySelector(".compose-preview-button"));
+        await settle();
+        expect(calls).toContainEqual(["render_message", "**hi**"]);
+        expect(preview(container)?.querySelector(".rendered-markdown")?.innerHTML).toBe(
+            "<p>**hi**</p>",
+        );
+        expect(preview(container)?.hasAttribute("aria-busy")).toBe(false);
+
+        click(container, ".compose-preview-button");
+        expect(preview(container)).toBeNull();
+        expect(textarea(container).hidden).toBe(false);
+        expect(document.activeElement).toBe(textarea(container));
+    });
+
+    it("has nothing to preview for an empty message", () => {
+        const {container, calls} = mount(topic_narrow);
+        click(container, ".compose-preview-button");
+        expect(preview(container)?.textContent).toBe("Nothing to preview");
+        expect(calls.some((call) => call[0] === "render_message")).toBe(false);
+    });
+
+    it("says when the preview failed", async () => {
+        const actions = make_fake_actions();
+        actions.render_message = async () => {
+            await Promise.resolve();
+            throw new Error("offline");
+        };
+        const {container} = mount(topic_narrow, {actions});
+        type(textarea(container), "hi");
+        click(container, ".compose-preview-button");
+        await settle();
+        expect(preview(container)?.textContent).toBe("Failed to generate preview");
+    });
+
+    it("ignores a rendering that arrives after preview mode ended", async () => {
+        const actions = make_fake_actions();
+        const pending: ((html: string) => void)[] = [];
+        actions.render_message = async () =>
+            new Promise((resolve) => {
+                pending.push(resolve);
+            });
+        const {container} = mount(topic_narrow, {actions});
+        type(textarea(container), "one");
+        click(container, ".compose-preview-button");
+        click(container, ".compose-preview-button");
+        click(container, ".compose-preview-button");
+        pending[0]?.("<p>stale</p>");
+        await settle();
+        expect(preview(container)?.getAttribute("aria-busy")).toBe("true");
+        pending[1]?.("<p>fresh</p>");
+        await settle();
+        expect(preview(container)?.textContent).toBe("fresh");
+    });
+
+    it("toggles with Alt+P", () => {
+        const {container} = mount(topic_narrow);
+        press_key(window, "p", {altKey: true, code: "KeyP"});
+        expect(preview(container)).not.toBeNull();
+        press_key(window, "p", {altKey: true, code: "KeyP"});
+        expect(preview(container)).toBeNull();
+    });
+
+    it("sends or edits on Enter, by the enter_sends setting", async () => {
+        const state = make_app_state();
+        state.user_settings.enter_sends = false;
+        const {container, calls} = mount(topic_narrow, {state});
+        type(textarea(container), "hello");
+        click(container, ".compose-preview-button");
+        press_enter(preview(container)!);
+        expect(preview(container)).toBeNull();
+        click(container, ".compose-preview-button");
+        press_enter(preview(container)!, {ctrlKey: true});
+        await settle();
+        expect(calls).toContainEqual([
+            "send_message",
+            {kind: "channel", channel_id: 9, topic: "greetings"},
+            "hello",
+        ]);
+        expect(preview(container)).toBeNull();
+    });
+
+    it("ends when the box closes", () => {
+        const {container} = mount(topic_narrow);
+        click(container, ".compose-preview-button");
+        click(container, ".compose-close-button");
+        click(container, ".compose-reply-button");
+        expect(preview(container)).toBeNull();
+    });
+
+    it("ends when the narrow changes the recipient", () => {
+        const {container, set_narrow} = mount(topic_narrow);
+        click(container, ".compose-preview-button");
+        set_narrow({kind: "dm", user_ids: [11]});
+        expect(is_open(container)).toBe(true);
+        expect(preview(container)).toBeNull();
+        expect(textarea(container).hidden).toBe(false);
+    });
+
+    it("ends when the narrow closes the box", () => {
+        const {container, set_narrow} = mount(topic_narrow);
+        click(container, ".compose-preview-button");
+        set_narrow({kind: "channel", channel_id: 9});
+        expect(is_open(container)).toBe(false);
+        set_narrow({kind: "dm", user_ids: [11]});
+        expect(preview(container)).toBeNull();
     });
 });

@@ -163,6 +163,11 @@ export function make_fake_actions(): AppActions & {calls: unknown[][]} {
         mark_as_read: record("mark_as_read"),
         load_channel_subscribers: record("load_channel_subscribers"),
         toggle_reaction: record("toggle_reaction"),
+        async render_message(content: string) {
+            calls.push(["render_message", content]);
+            await Promise.resolve();
+            return `<p>${content}</p>`;
+        },
         async get_upload_url(path: string) {
             calls.push(["get_upload_url", path]);
             await Promise.resolve();

@@ -819,3 +819,14 @@ describe("get_upload_url and log_out", () => {
         expect(on_log_out).toHaveBeenCalledTimes(1);
     });
 });
+
+describe("compose requests", () => {
+    it("renders a preview", async () => {
+        const fetch_mock = stub_fetch_sequence([success({rendered: "<p>hi</p>"})]);
+        const {actions} = setup();
+        expect(await actions.render_message("hi")).toBe("<p>hi</p>");
+        expect(requests_of(fetch_mock)).toEqual([
+            {method: "POST", path: "/messages/render", params: {content: "hi"}},
+        ]);
+    });
+});

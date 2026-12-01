@@ -12,9 +12,10 @@ import {
 
 import {ApiError} from "../api/client.ts";
 import {$t, intl} from "../i18n.ts";
-import {ChevronRightIcon, CloseIcon, PlusIcon, SendIcon} from "../icons.tsx";
+import {ChevronRightIcon, CloseIcon, PlusIcon, PreviewIcon, SendIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
+import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {AppActions, AppState, Channel} from "../state/types.ts";
 
@@ -36,6 +37,13 @@ import {
     topic_to_send,
     validate_compose,
 } from "./compose_validate.ts";
+
+// The preview of the message: its HTML once the server rendered it.
+type ComposePreview = {
+    content: string;
+    rendered: string | undefined;
+    failed: boolean;
+};
 
 type ComposeBoxError = {
     field: ComposeField | "send";
@@ -224,7 +232,52 @@ export function ComposeBox(props: {
         },
     );
 
+    // Preview mode, as in Zulip's compose_ui.render_and_show_preview.
+    const [preview, set_preview] = createSignal<ComposePreview | undefined>(undefined);
+    let preview_button: HTMLButtonElement | undefined;
+    // Counts preview renders, so that a late response to an earlier
+    // one does not apply.
+    let preview_count = 0;
+
+    async function show_preview(): Promise<void> {
+        preview_count += 1;
+        const count = preview_count;
+        const message_content = content();
+        set_preview({content: message_content, rendered: undefined, failed: false});
+        if (message_content === "") {
+            return;
+        }
+        let result: ComposePreview;
+        try {
+            const rendered = await actions.render_message(message_content);
+            result = {content: message_content, rendered, failed: false};
+        } catch {
+            result = {content: message_content, rendered: undefined, failed: true};
+        }
+        if (count === preview_count) {
+            set_preview(result);
+        }
+    }
+
+    function hide_preview(): void {
+        preview_count += 1;
+        set_preview(undefined);
+    }
+
+    function toggle_preview(): void {
+        if (preview() === undefined) {
+            void show_preview();
+            flush();
+            preview_button?.focus();
+        } else {
+            hide_preview();
+            flush();
+            textarea?.focus();
+        }
+    }
+
     function start(options: ComposeStartOptions): void {
+        hide_preview();
         set_error(undefined);
         focus_field(compose.start(options, props.narrow));
     }
@@ -233,6 +286,7 @@ export function ComposeBox(props: {
         const had_focus =
             compose_element !== undefined && compose_element.contains(document.activeElement);
         set_error(undefined);
+        hide_preview();
         compose.cancel();
         if (had_focus) {
             flush();
@@ -247,6 +301,11 @@ export function ComposeBox(props: {
         (narrow) => {
             set_error(undefined);
             const field = compose.on_narrow(narrow);
+            // As compose_actions.start and cancel, which end preview
+            // mode.
+            if (field !== undefined || !compose.snapshot().open) {
+                hide_preview();
+            }
             if (field !== undefined) {
                 focus_field(field);
             }
@@ -285,6 +344,19 @@ export function ComposeBox(props: {
                     return;
                 }
                 close();
+                return;
+            }
+            // Alt+P toggles preview mode, as in Zulip.
+            if (
+                open() &&
+                event.altKey &&
+                !event.ctrlKey &&
+                !event.metaKey &&
+                !event.shiftKey &&
+                event.code === "KeyP"
+            ) {
+                event.preventDefault();
+                toggle_preview();
                 return;
             }
             if (
@@ -355,6 +427,7 @@ export function ComposeBox(props: {
         // now rather than when the server answers. The message is
         // kept as a draft until then.
         const draft_id = compose.start_sending();
+        hide_preview();
         set_error(undefined);
         textarea?.focus();
         try {
@@ -641,10 +714,72 @@ export function ComposeBox(props: {
                             },
                         ]}
                     >
+                        <Show when={preview()}>
+                            {(current) => (
+                                <div
+                                    class="compose-preview"
+                                    tabindex={0}
+                                    role="region"
+                                    aria-label={$t({defaultMessage: "Message preview"})}
+                                    aria-busy={
+                                        current().content !== "" &&
+                                        current().rendered === undefined &&
+                                        !current().failed
+                                            ? "true"
+                                            : undefined
+                                    }
+                                    onKeyDown={(event) => {
+                                        // As Zulip's
+                                        // handle_enter_key_with_preview_open.
+                                        if (event.key !== "Enter") {
+                                            return;
+                                        }
+                                        event.preventDefault();
+                                        if (
+                                            should_enter_send(
+                                                event,
+                                                state.user_settings.enter_sends,
+                                            )
+                                        ) {
+                                            void send();
+                                        } else {
+                                            toggle_preview();
+                                        }
+                                    }}
+                                >
+                                    <Switch>
+                                        <Match when={current().content === ""}>
+                                            <p class="compose-preview-message">
+                                                {$t({defaultMessage: "Nothing to preview"})}
+                                            </p>
+                                        </Match>
+                                        <Match when={current().failed}>
+                                            <p class="compose-preview-message">
+                                                {$t({
+                                                    defaultMessage: "Failed to generate preview",
+                                                })}
+                                            </p>
+                                        </Match>
+                                        <Match when={current().rendered}>
+                                            {(rendered) => (
+                                                <RenderedContent
+                                                    message={{
+                                                        content: rendered(),
+                                                        is_stream_wildcard_mentioned: false,
+                                                        is_topic_wildcard_mentioned: false,
+                                                    }}
+                                                />
+                                            )}
+                                        </Match>
+                                    </Switch>
+                                </div>
+                            )}
+                        </Show>
                         <textarea
                             ref={(element) => {
                                 textarea = element;
                             }}
+                            hidden={preview() !== undefined}
                             class="compose-textarea"
                             rows={1}
                             value={content()}
@@ -700,11 +835,26 @@ export function ComposeBox(props: {
                     </Show>
                     <div class="compose-toolbar">
                         <ComposeToolbar
-                            preview_mode={false}
+                            preview_mode={preview() !== undefined}
                             is_mac={is_mac}
                             on_format={format}
                             on_emoji={on_emoji_button}
-                        />
+                        >
+                            <button
+                                ref={(element) => {
+                                    preview_button = element;
+                                }}
+                                type="button"
+                                class="compose-toolbar-button compose-preview-button"
+                                aria-label={$t({defaultMessage: "Preview mode"})}
+                                title={$t({defaultMessage: "Preview mode"})}
+                                aria-pressed={preview() === undefined ? "false" : "true"}
+                                aria-keyshortcuts="Alt+P"
+                                onClick={toggle_preview}
+                            >
+                                <PreviewIcon class="compose-toolbar-icon" />
+                            </button>
+                        </ComposeToolbar>
                         <button
                             type="submit"
                             class="compose-send-button"

@@ -10,6 +10,7 @@ import {
     add_read_flag,
     get_channel_topics,
     get_messages,
+    render_message,
     send_message,
     update_reaction,
 } from "../api/messages.ts";
@@ -555,6 +556,10 @@ export function create_actions(context: ActionContext): DataActions {
             } finally {
                 pending_reactions.delete(request_id);
             }
+        },
+
+        async render_message(content) {
+            return render_message(account, content, signal);
         },
 
         async get_upload_url(path) {

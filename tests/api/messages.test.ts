@@ -4,6 +4,7 @@ import {
     add_read_flag,
     get_channel_topics,
     get_messages,
+    render_message,
     send_message,
     update_reaction,
 } from "../../src/api/messages.ts";
@@ -181,6 +182,16 @@ describe("flags, reactions and topics", () => {
         ]);
         expect(requests_of(fetch_mock)).toEqual([
             {method: "GET", path: "/users/me/9/topics", params: {allow_empty_topic_name: "true"}},
+        ]);
+    });
+});
+
+describe("render_message", () => {
+    it("returns the rendered HTML", async () => {
+        const fetch_mock = stub_fetch_sequence([success({rendered: "<p><strong>hi</strong></p>"})]);
+        expect(await render_message(account, "**hi**")).toBe("<p><strong>hi</strong></p>");
+        expect(requests_of(fetch_mock)).toEqual([
+            {method: "POST", path: "/messages/render", params: {content: "**hi**"}},
         ]);
     });
 });

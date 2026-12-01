@@ -249,6 +249,9 @@ export type AppActions = {
     // Fetches a channel's subscribers, unless they are loaded or
     // loading.
     load_channel_subscribers: (channel_id: number) => Promise<void>;
+    // The HTML the server renders for a message's Markdown, for a
+    // preview.
+    render_message: (content: string) => Promise<string>;
     // Toggles the current user's reaction.
     toggle_reaction: (message_id: number, reaction: Omit<Reaction, "user_id">) => Promise<void>;
     // An object URL (blob:) with the contents of a file under
