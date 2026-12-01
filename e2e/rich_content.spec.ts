@@ -1,5 +1,5 @@
 import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
-import {send_channel_message, send_widget_event} from "./zulip_api.ts";
+import {get_topic_message_ids, send_channel_message, send_widget_event} from "./zulip_api.ts";
 
 test.use({user_email: "hamlet@zulip.com"});
 
@@ -63,3 +63,37 @@ test("a code block's copy button copies its code", async ({page, context, me}) =
         "print('hello')\n",
     );
 });
+
+// The local echo shows the command as text; the message event brings
+// the widget's first submessage.
+for (const {name, command, widget} of [
+    {name: "a poll", command: "/poll Lunch?\nPizza\nTacos", widget: ".poll-widget"},
+    {name: "a todo list", command: "/todo Chores\nDishes\nLaundry", widget: ".todo-widget"},
+]) {
+    test(`${name} sent from compose shows as a widget without a reload`, async ({page, me}) => {
+        const topic = unique_topic("widget");
+        await send_channel_message(me, {channel: CHANNEL, topic}, "Start of the topic.");
+        await open_topic(page, me, topic);
+        await page.getByRole("button", {name: `Message #${CHANNEL} > ${topic}`}).click();
+        await page.getByRole("textbox", {name: "Message"}).fill(command);
+        await page.getByRole("button", {name: "Send", exact: true}).click();
+
+        await expect
+            .poll(async () => get_topic_message_ids(me, {channel: CHANNEL, topic}))
+            .toHaveLength(2);
+        const [, message_id] = await get_topic_message_ids(me, {channel: CHANNEL, topic});
+        const row = page.locator(`.message-row[data-message-id="${message_id}"]`);
+        if (widget === ".poll-widget") {
+            const poll = row.locator(widget);
+            await poll.getByRole("button", {name: "0 votes for Pizza"}).click();
+            await expect(poll.getByRole("button", {name: "1 vote for Pizza"})).toHaveAttribute(
+                "aria-pressed",
+                "true",
+            );
+        } else {
+            const dishes = row.locator(widget).getByRole("checkbox", {name: "Dishes"});
+            await dishes.click();
+            await expect(dishes).toBeChecked();
+        }
+    });
+}
