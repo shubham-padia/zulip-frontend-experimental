@@ -8,6 +8,7 @@ import {type Narrow, type NarrowUrlContext, parse_narrow_location} from "../narr
 import {parse_settings_hash} from "../settings/settings_sections.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState} from "../state/types.ts";
+import {parse_user_profile_hash} from "../user_profile/user_profile_route.ts";
 
 export type NarrowRoute =
     // The view, and the message to open it at, if the link names one.
@@ -63,11 +64,12 @@ export function create_location_hash(): Accessor<string> {
 // views are not rebuilt.
 export function create_narrow_route(state: AppState): Accessor<NarrowRoute> {
     const location_hash = create_location_hash();
-    // An overlay, such as #channels/all or #settings/profile, opens
-    // over the view before it, which stays.
+    // An overlay, such as #channels/all, #settings/profile or #user/8,
+    // opens over the view before it, which stays.
     const hash = createMemo<string>((previous = "") =>
         parse_channels_hash(location_hash()) === undefined &&
-        parse_settings_hash(location_hash()) === undefined
+        parse_settings_hash(location_hash()) === undefined &&
+        parse_user_profile_hash(location_hash()) === undefined
             ? location_hash()
             : previous,
     );

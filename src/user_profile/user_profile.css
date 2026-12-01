@@ -1,0 +1,761 @@
+/* The user profile: a Frosted dialog, as the prototype's .dlg and
+   the Channels overlay, with the user card's (.ucard) header and the
+   prototype's segmented control (.seg) for tabs. */
+
+:root {
+    --color-background-user-profile-tabs: light-dark(
+        hsl(222deg 47% 11% / 6%),
+        hsl(222deg 40% 94% / 7%)
+    );
+    --color-background-user-profile-tab-current: light-dark(
+        hsl(0deg 0% 100%),
+        hsl(222deg 40% 94% / 14%)
+    );
+    --box-shadow-user-profile-tab-current: 0 1px 3px
+        light-dark(hsl(222deg 47% 11% / 12%), hsl(0deg 0% 0% / 35%));
+    --color-background-user-profile-button: light-dark(
+        hsl(0deg 0% 100%),
+        hsl(230deg 28% 16%)
+    );
+    --color-background-user-profile-row-hover: light-dark(
+        hsl(223deg 100% 59% / 6%),
+        hsl(223deg 100% 72% / 8%)
+    );
+    --color-background-user-profile-chip: light-dark(
+        hsl(222deg 47% 11% / 5%),
+        hsl(222deg 40% 94% / 8%)
+    );
+    --color-user-profile-success: light-dark(
+        hsl(142deg 76% 30%),
+        hsl(142deg 60% 60%)
+    );
+}
+
+.user-profile {
+    box-sizing: border-box;
+    width: min(640px, calc(100vw - 32px));
+    max-width: none;
+    height: min(640px, calc(100vh - 80px));
+    max-height: none;
+    padding: 0;
+    border: 1px solid var(--color-border-popover-menu);
+    border-radius: 16px;
+    background: var(--color-background-popover-menu);
+    backdrop-filter: blur(18px) saturate(1.6);
+    box-shadow: var(--box-shadow-popover-menu);
+    color: var(--color-text-default);
+    animation: user-profile-in var(--duration-reveal) var(--easing-frosted);
+
+    &::backdrop {
+        background: var(--color-background-overlay-scrim);
+        backdrop-filter: blur(3px);
+    }
+}
+
+.user-profile-not-found {
+    height: auto;
+}
+
+@keyframes user-profile-in {
+    from {
+        opacity: 0;
+        transform: translateY(1.5%) scale(0.96);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .user-profile {
+        animation: none;
+    }
+}
+
+.user-profile-sheet {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+}
+
+.user-profile-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--border-radius-button);
+    background: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    transition:
+        background-color 150ms,
+        color 150ms;
+
+    &:hover {
+        background: var(--color-background-hover-glass);
+        color: var(--color-text-default);
+    }
+}
+
+.user-profile-close-icon {
+    width: 18px;
+    height: 18px;
+}
+
+.user-profile-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* Header: the user card's, a size up. */
+.user-profile-identity {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 20px 56px 14px 20px;
+}
+
+.user-profile-avatar {
+    flex: none;
+    width: 64px;
+    height: 64px;
+    object-fit: cover;
+    border-radius: 18px;
+}
+
+.user-profile-avatar-guest {
+    outline: 2px dashed var(--color-text-muted);
+    outline-offset: 2px;
+}
+
+.user-profile-identity-text {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+}
+
+.user-profile-name-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.user-profile-name {
+    min-width: 0;
+    font-size: calc(var(--base-font-size-px) + 3px);
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+    user-select: text;
+}
+
+.user-profile-bot-icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--color-text-muted);
+}
+
+/* Zulip's presence circle, as the user card's. */
+.user-profile-presence {
+    flex: none;
+    box-sizing: border-box;
+    width: 10px;
+    height: 10px;
+    border: 1.5px solid var(--color-text-muted);
+    border-radius: 50%;
+}
+
+.user-profile-presence-active {
+    background-color: var(--color-user-circle-active);
+    border-color: var(--color-user-circle-active);
+}
+
+.user-profile-presence-idle {
+    background: linear-gradient(
+        to right,
+        var(--color-user-circle-idle) 50%,
+        color-mix(in srgb, var(--color-user-circle-idle) 35%, transparent) 50%
+    );
+    border-color: var(--color-user-circle-idle);
+}
+
+.user-profile-header-actions {
+    display: flex;
+    flex: none;
+    gap: 2px;
+}
+
+.user-profile-copy {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--border-radius-button);
+    background: none;
+    color: var(--color-text-muted);
+    vertical-align: middle;
+    cursor: pointer;
+    transition:
+        background-color 150ms,
+        color 150ms;
+
+    &:hover {
+        background: var(--color-background-hover-glass);
+        color: var(--color-text-default);
+    }
+}
+
+.user-profile-copy-icon {
+    width: 15px;
+    height: 15px;
+}
+
+.user-profile-role-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    color: var(--color-text-muted);
+}
+
+.user-profile-role-badge {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--color-background-user-profile-chip);
+    color: var(--color-text-default);
+    font-size: calc(var(--base-font-size-px) - 2.5px);
+    font-weight: 600;
+}
+
+.user-profile-deactivated {
+    font-style: italic;
+}
+
+.user-profile-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    color: var(--color-text-sidebar-row);
+    overflow-wrap: anywhere;
+}
+
+/* Tabs: the prototype's .seg. */
+.user-profile-tabs {
+    display: flex;
+    align-self: flex-start;
+    gap: 2px;
+    max-width: calc(100% - 40px);
+    margin: 0 20px 12px;
+    padding: 3px;
+    overflow-x: auto;
+    border-radius: 10px;
+    background: var(--color-background-user-profile-tabs);
+}
+
+.user-profile-tab {
+    flex: none;
+    height: 28px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--color-text-muted);
+    font: inherit;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+        background-color 150ms,
+        color 150ms;
+
+    &:hover {
+        color: var(--color-text-default);
+    }
+
+    &[aria-selected="true"] {
+        background: var(--color-background-user-profile-tab-current);
+        box-shadow: var(--box-shadow-user-profile-tab-current);
+        color: var(--color-text-default);
+    }
+}
+
+.user-profile-panel {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+    border-top: 1px solid var(--color-line);
+}
+
+/* Profile tab */
+.user-profile-fields {
+    display: grid;
+    grid-template-columns: minmax(7em, max-content) minmax(0, 1fr);
+    gap: 10px 20px;
+    margin: 0;
+    padding: 16px 20px 20px;
+}
+
+.user-profile-field {
+    display: contents;
+}
+
+.user-profile-field-name {
+    color: var(--color-text-muted);
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    font-weight: 500;
+    line-height: var(--line-height-px);
+    overflow-wrap: anywhere;
+}
+
+.user-profile-field-dd {
+    min-width: 0;
+    margin: 0;
+}
+
+.user-profile-field-value {
+    overflow-wrap: anywhere;
+    user-select: text;
+
+    &.rendered-markdown p {
+        margin: 0;
+    }
+}
+
+.user-profile-field-text {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.user-profile-field-link {
+    color: var(--color-accent-text);
+    overflow-wrap: anywhere;
+}
+
+.user-profile-user-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.user-profile-user-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 2px 8px 2px 2px;
+    border-radius: 8px;
+    background: var(--color-background-user-profile-chip);
+    color: var(--color-text-default);
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    text-decoration: none;
+    transition: background-color 150ms;
+
+    &:hover {
+        background: var(--color-background-user-profile-row-hover);
+    }
+}
+
+.user-profile-user-chip-avatar {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    object-fit: cover;
+    border-radius: 6px;
+}
+
+.user-profile-user-chip-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Channels and User groups tabs */
+.user-profile-list-tab {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 0;
+    padding: 14px 20px 18px;
+}
+
+.user-profile-list-section {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+}
+
+.user-profile-list-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+}
+
+.user-profile-list-heading,
+.user-profile-add-heading {
+    margin: 0;
+    font-size: calc(var(--base-font-size-px) - 1px);
+    font-weight: 600;
+}
+
+.user-profile-filter {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 0 1 220px;
+    min-width: 0;
+}
+
+.user-profile-filter-icon {
+    position: absolute;
+    left: 9px;
+    width: 15px;
+    height: 15px;
+    color: var(--color-text-muted);
+    pointer-events: none;
+}
+
+.user-profile-filter-input,
+.user-profile-input,
+.user-profile-add-select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--border-radius-field);
+    background: var(--color-background-input);
+    color: var(--color-text-default);
+    font: inherit;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    transition: box-shadow 200ms;
+
+    &::placeholder {
+        color: var(--color-text-muted);
+    }
+
+    &:focus {
+        outline: 0;
+        border-color: var(--color-border-input-focus);
+        box-shadow: var(--box-shadow-input-focus);
+    }
+
+    &:disabled,
+    &[readonly] {
+        color: var(--color-text-muted);
+    }
+
+    &[aria-invalid="true"] {
+        border-color: var(--color-danger);
+    }
+}
+
+.user-profile-filter-input {
+    padding: 0 30px;
+}
+
+.user-profile-filter-clear {
+    position: absolute;
+    right: 4px;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
+
+    &:hover {
+        color: var(--color-text-default);
+    }
+}
+
+.user-profile-filter-clear-icon {
+    width: 14px;
+    height: 14px;
+}
+
+.user-profile-list {
+    /* The list scrolls, so that the filter above and the control to
+       add below stay in view. */
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    border-top: 1px solid var(--color-line);
+    list-style: none;
+}
+
+.user-profile-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-right: 6px;
+    border-bottom: 1px solid var(--color-line);
+    border-radius: var(--border-radius-row);
+    transition: background-color 150ms;
+
+    &:hover {
+        background: var(--color-background-user-profile-row-hover);
+    }
+}
+
+.user-profile-row-link {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 9px 6px 9px 10px;
+    border-radius: var(--border-radius-row);
+    color: inherit;
+    text-decoration: none;
+
+    &:focus-visible {
+        outline-offset: -2px;
+    }
+}
+
+.user-profile-row-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    color: var(--color-text-muted);
+}
+
+.user-profile-channel-icon {
+    width: 16px;
+    height: 16px;
+}
+
+.user-profile-row-name {
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.user-profile-row-remove-wrapper {
+    display: flex;
+    flex: none;
+}
+
+.user-profile-row-remove {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--border-radius-button);
+    background: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    opacity: 0;
+    transition:
+        background-color 150ms,
+        color 150ms,
+        opacity 150ms;
+
+    &:disabled {
+        cursor: default;
+    }
+
+    &:focus-visible,
+    .user-profile-row:hover &,
+    .user-profile-row:focus-within & {
+        opacity: 1;
+    }
+
+    &:hover:not(:disabled) {
+        background: color-mix(in srgb, var(--color-danger) 10%, transparent);
+        color: var(--color-danger);
+    }
+
+    .user-profile-row:hover &:disabled {
+        opacity: 0.45;
+    }
+}
+
+.user-profile-row-remove-icon {
+    width: 15px;
+    height: 15px;
+}
+
+@media (hover: none) {
+    .user-profile-row-remove {
+        opacity: 1;
+    }
+}
+
+.user-profile-list-empty {
+    margin: 0;
+    padding: 24px 0;
+    color: var(--color-text-empty-list-message);
+    text-align: center;
+}
+
+.user-profile-list-error {
+    color: var(--color-danger);
+}
+
+.user-profile-add {
+    display: flex;
+    flex-shrink: 0;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 14px;
+    border-top: 1px solid var(--color-line);
+}
+
+.user-profile-add-row {
+    display: flex;
+    gap: 8px;
+}
+
+.user-profile-notice {
+    margin: 0;
+    padding: 8px 12px;
+    border-radius: var(--border-radius-row);
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+}
+
+.user-profile-notice-success {
+    background: color-mix(
+        in srgb,
+        var(--color-user-profile-success) 12%,
+        transparent
+    );
+    color: var(--color-user-profile-success);
+}
+
+.user-profile-notice-error {
+    background: color-mix(in srgb, var(--color-danger) 10%, transparent);
+    color: var(--color-danger);
+}
+
+/* Buttons, as the Channels overlay's. */
+.user-profile-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--border-radius-button);
+    background: var(--color-background-user-profile-button);
+    color: var(--color-text-default);
+    font: inherit;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+        background-color 150ms,
+        border-color 150ms,
+        opacity 150ms;
+
+    &:disabled {
+        cursor: default;
+        opacity: 0.45;
+    }
+
+    &:hover:not(:disabled) {
+        border-color: var(--color-border-input-focus);
+    }
+
+    &[aria-busy="true"] {
+        opacity: 0.7;
+    }
+}
+
+.user-profile-button-primary {
+    border-color: transparent;
+    background: var(--color-accent);
+    box-shadow: var(--box-shadow-send-button);
+    color: var(--color-on-accent);
+
+    &:disabled {
+        box-shadow: none;
+    }
+
+    &:hover:not(:disabled) {
+        border-color: transparent;
+        background: var(--color-accent-hover);
+    }
+}
+
+/* No user found */
+.user-profile-error {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 20px;
+}
+
+.user-profile-error-title {
+    margin: 0;
+    padding-right: 40px;
+    font-size: calc(var(--base-font-size-px) + 3px);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+.user-profile-error-text {
+    margin: 0;
+    color: var(--color-text-muted);
+}
+
+.user-profile-error-buttons {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 8px;
+}
+
+@media (width < 480px) {
+    .user-profile {
+        width: 100vw;
+        height: 100dvh;
+        border-radius: 0;
+    }
+
+    .user-profile-fields {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2px;
+    }
+
+    .user-profile-field-dd {
+        margin-bottom: 8px;
+    }
+}
