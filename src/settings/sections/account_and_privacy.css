@@ -1,0 +1,137 @@
+/* Personal settings / Account & privacy, as the redesign's
+   #account-settings. */
+
+.account-email {
+    position: relative;
+    width: var(--settings-field-width);
+    max-width: 100%;
+}
+
+/* The read-only email reads as a value: a transparent field with a
+   light border and muted text. */
+.account-email-input.settings-text-input:disabled {
+    width: 100%;
+    background-color: transparent;
+    box-shadow: none;
+    color: var(--color-text-settings-muted);
+    cursor: default;
+    opacity: 1;
+}
+
+.account-email-editable .account-email-input.settings-text-input {
+    padding-right: 40px;
+}
+
+/* The edit button: a 28px ghost icon button inside the field's
+   right end. (34px field - 28px button) / 2 = 3px */
+.account-email-edit {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--color-text-settings-muted);
+    cursor: pointer;
+}
+
+.account-email-edit:hover,
+.account-email-edit:focus-visible {
+    background-color: var(--color-background-settings-button-neutral-hover);
+    color: var(--color-text-settings);
+}
+
+.account-email-edit:focus-visible {
+    outline: 2px solid var(--color-border-settings-field-focus);
+}
+
+.account-email-edit-icon {
+    width: 16px;
+    height: 16px;
+}
+
+.account-email-status {
+    margin: 6px 0 0;
+    color: var(--color-text-settings-muted);
+    font-size: 14px;
+}
+
+.account-add-email-text {
+    margin: 0 0 10px;
+}
+
+.account-role-container,
+.account-email-visibility-container,
+.account-api-key-button-container {
+    display: inline-block;
+    max-width: 100%;
+}
+
+.account-deactivate {
+    display: inline-block;
+}
+
+.account-email-visibility {
+    margin-top: 20px;
+}
+
+.account-api-key-note {
+    max-width: 47.5em;
+    margin: 0 0 12px;
+    font-size: 15px;
+    line-height: 22px;
+}
+
+.account-password-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.account-forgot-password {
+    font-size: 15px;
+}
+
+.account-dialog-small {
+    margin: 0 0 8px;
+    color: var(--color-text-settings-muted);
+    font-size: 13px;
+    line-height: 18px;
+}
+
+.account-api-key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.account-api-key-value {
+    padding: 2px 6px;
+    border-radius: 4px;
+    background-color: var(--color-background-settings-button-quiet);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.account-api-key-copy-icon {
+    width: 16px;
+    height: 16px;
+}
+
+.account-api-key-copied {
+    color: var(--color-text-settings-saved);
+    font-size: 14px;
+}
+
+.account-download-zuliprc {
+    margin-right: auto;
+    text-decoration: none;
+}
