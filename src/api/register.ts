@@ -363,6 +363,18 @@ export const register_response_schema = z.object({
         web_left_sidebar_show_channel_folders: z.optional(z.boolean()),
         translate_emoticons: z.boolean(),
         web_escape_navigates_to_home_view: z.boolean(),
+        // Which messages notify, and how; see message_notifications.ts.
+        enable_desktop_notifications: z.boolean(),
+        enable_sounds: z.boolean(),
+        enable_stream_desktop_notifications: z.boolean(),
+        enable_stream_audible_notifications: z.boolean(),
+        wildcard_mentions_notify: z.boolean(),
+        // From feature level 189, below the client's minimum.
+        enable_followed_topic_desktop_notifications: z.boolean(),
+        enable_followed_topic_audible_notifications: z.boolean(),
+        enable_followed_topic_wildcard_mentions_notify: z.boolean(),
+        pm_content_in_desktop_notifications: z.boolean(),
+        notification_sound: z.string(),
     }),
     // From "message" with "update_message_flags".
     unread_msgs: unread_msgs_schema,
