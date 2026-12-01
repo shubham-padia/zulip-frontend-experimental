@@ -80,6 +80,9 @@ export type EventEffects = {
     // New messages, and messages whose content was edited, in order:
     // the ones that may notify.
     received_message_ids: number[];
+    // The server restarted with a new API feature level, so the
+    // client should register again, to load state of the new shape.
+    feature_level_changed: boolean;
 };
 
 function check_on_server(draft: AppState, message_ids: number[], effects: EventEffects): void {
@@ -1331,6 +1334,12 @@ function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects)
         case "scheduled_messages":
             apply_scheduled_messages(draft, event);
             return;
+        case "restart":
+            if (event.zulip_feature_level !== draft.realm.zulip_feature_level) {
+                draft.realm.zulip_feature_level = event.zulip_feature_level;
+                effects.feature_level_changed = true;
+            }
+            return;
         // Drafts live outside the state, in the drafts store, which
         // the session's draft sync updates.
         case "drafts":
@@ -1346,6 +1355,7 @@ export function apply_events(draft: AppState, events: ServerEvent[]): EventEffec
         stale_narrow_keys: new Set(),
         narrow_match_checks: new Map(),
         received_message_ids: [],
+        feature_level_changed: false,
     };
     for (const event of events) {
         apply_event(draft, event, effects);

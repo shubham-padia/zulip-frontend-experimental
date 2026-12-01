@@ -9,6 +9,8 @@ import {AppContext} from "../../src/state/app_context.ts";
 import type {AppActions, AppState} from "../../src/state/types.ts";
 
 import {make_app_state, make_fake_actions} from "./app_state.ts";
+import type {FakeConnection} from "./connection.ts";
+import {make_fake_connection} from "./connection.ts";
 
 export type RenderedApp = {
     container: HTMLElement;
@@ -17,6 +19,7 @@ export type RenderedApp = {
     // update to the DOM.
     update: (change: (draft: AppState) => void) => void;
     actions: ReturnType<typeof make_fake_actions>;
+    connection: FakeConnection;
     dispose: () => void;
 };
 
@@ -29,6 +32,7 @@ export function render_with_app(
 ): RenderedApp {
     const [state, set_state] = createStore(options.state ?? make_app_state());
     const actions = {...make_fake_actions(), ...options.actions};
+    const connection = make_fake_connection();
     const container = document.createElement("div");
     document.body.append(container);
     const dispose_render = render(
@@ -39,6 +43,7 @@ export function render_with_app(
                     actions,
                     account: test_account,
                     on_received_messages: () => () => undefined,
+                    connection,
                 }}
             >
                 {ui()}
@@ -57,6 +62,7 @@ export function render_with_app(
             flush();
         },
         actions,
+        connection,
         dispose() {
             dispose_render();
             container.remove();

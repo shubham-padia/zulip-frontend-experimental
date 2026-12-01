@@ -344,6 +344,53 @@ describe("start_session", () => {
         });
     });
 
+    it("asks for a reload when the server restarts with a new feature level", async () => {
+        const level = 527;
+        const server = stub_server({
+            "POST /register": [
+                [200, register_payload()],
+                [200, register_payload({queue_id: "q2", last_event_id: 3})],
+            ],
+            "GET /events": [
+                events({type: "restart", zulip_feature_level: level, id: 0}),
+                events({type: "restart", zulip_feature_level: level + 1, id: 1}),
+            ],
+        });
+        const session = await start_session(account, {on_end: vi.fn()});
+        const {state, connection} = session.context;
+        const statuses: string[] = [];
+        createRoot(() => {
+            createEffect(
+                () => connection.status().kind,
+                (kind) => {
+                    statuses.push(kind);
+                },
+            );
+        });
+        await vi.waitFor(() => {
+            expect(connection.reload_pending()).toBe(true);
+        });
+        expect(state.realm.zulip_feature_level).toBe(level + 1);
+
+        connection.reload();
+        await vi.waitFor(() => {
+            expect(server.params("GET /events").at(-1)).toEqual({
+                queue_id: "q2",
+                last_event_id: "3",
+                dont_block: "false",
+            });
+        });
+        expect(connection.reload_pending()).toBe(false);
+        // The client dropped the old queue, so it deletes it.
+        await vi.waitFor(() => {
+            expect(server.params("DELETE /events")).toEqual([{queue_id: "1764500000:1"}]);
+        });
+        flush();
+        expect(statuses).toEqual(["connected", "reloading", "connected"]);
+        connection.retry_now();
+        session.stop();
+    });
+
     it("preloads the newest messages, and again after re-registering", async () => {
         const {promise: first_poll, resolve: expire_queue} =
             Promise.withResolvers<[number, unknown]>();

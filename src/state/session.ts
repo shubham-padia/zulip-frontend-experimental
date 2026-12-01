@@ -1,4 +1,4 @@
-import {createStore, flush, reconcile} from "solid-js";
+import {createSignal, createStore, flush, reconcile} from "solid-js";
 
 import {create_drafts, delete_draft, edit_draft} from "../api/drafts.ts";
 import type {RegisterResponse} from "../api/register.ts";
@@ -11,7 +11,7 @@ import {apply_settings_events} from "../settings/settings_data.ts";
 import {create_actions} from "./actions.ts";
 import {start_activity} from "./activity.ts";
 import type {AppContextValue} from "./app_context.ts";
-import type {EventQueue} from "./event_loop.ts";
+import type {ConnectionStatus, EventQueue} from "./event_loop.ts";
 import {start_event_loop} from "./event_loop.ts";
 import type {EventEffects} from "./events.ts";
 import {apply_events} from "./events.ts";
@@ -141,6 +141,13 @@ export async function start_session(account: Account, options: SessionOptions): 
     });
     draft_sync.on_register(response.user_settings.enable_drafts_synchronization, response.drafts);
 
+    const [connection_status, set_connection_status] = createSignal<ConnectionStatus>({
+        kind: "connected",
+    });
+    const [reload_pending, set_reload_pending] = createSignal(false);
+    // Whether the client, rather than the server, dropped the queue.
+    let reloading_by_choice = false;
+
     const loop = start_event_loop({
         account,
         queue: queue_of(response),
@@ -150,6 +157,7 @@ export async function start_session(account: Account, options: SessionOptions): 
                 stale_narrow_keys: new Set(),
                 narrow_match_checks: new Map(),
                 received_message_ids: [],
+                feature_level_changed: false,
             };
             // Views that follow moved messages read where they were.
             notify_messages_moved(moves_of(events));
@@ -157,6 +165,9 @@ export async function start_session(account: Account, options: SessionOptions): 
                 effects = apply_events(draft, events);
                 apply_settings_events(draft.settings_data, raw_events);
             });
+            if (effects.feature_level_changed) {
+                set_reload_pending(true);
+            }
             // Each poll is applied as one batch, readable at once.
             flush();
             typing_expiry.note_events(events.filter((event) => event.type === "typing"));
@@ -177,7 +188,13 @@ export async function start_session(account: Account, options: SessionOptions): 
             }
         },
         async on_queue_lost(signal) {
+            const old_queue_id = loop.queue_id();
             const new_response = await register(account, signal);
+            if (reloading_by_choice) {
+                reloading_by_choice = false;
+                run_in_background(async () => delete_queue(account, old_queue_id));
+            }
+            set_reload_pending(false);
             max_message_id = new_response.max_message_id;
             // Events may have been missed, so the loaded messages are
             // replaced, and the loaded narrows fetched again.
@@ -224,7 +241,18 @@ export async function start_session(account: Account, options: SessionOptions): 
             typing_expiry.stop();
             options.on_end("unauthorized");
         },
+        on_status: set_connection_status,
     });
+
+    const connection = {
+        status: connection_status,
+        retry_now: loop.retry_now,
+        reload_pending,
+        reload() {
+            reloading_by_choice = true;
+            loop.reload();
+        },
+    };
 
     return {
         context: {
@@ -237,6 +265,7 @@ export async function start_session(account: Account, options: SessionOptions): 
                     received_messages_listeners.delete(listener);
                 };
             },
+            connection,
         },
         stop,
     };

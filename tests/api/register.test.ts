@@ -69,6 +69,7 @@ describe("register", () => {
             "realm_emoji",
             "realm_linkifiers",
             "realm_user",
+            "restart",
             "scheduled_messages",
             "stream",
             "submessage",

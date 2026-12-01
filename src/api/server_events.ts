@@ -492,6 +492,13 @@ const default_streams_event_schema = z.object({
     default_streams: z.array(z.number()),
 });
 
+// The server restarted, as it does when it is upgraded.
+const restart_event_schema = z.object({
+    id: z.number(),
+    type: z.literal("restart"),
+    zulip_feature_level: z.number(),
+});
+
 const heartbeat_event_schema = z.object({id: z.number(), type: z.literal("heartbeat")});
 
 export const server_event_schema = z.union([
@@ -520,6 +527,7 @@ export const server_event_schema = z.union([
     typing_event_schema,
     scheduled_messages_event_schema,
     default_streams_event_schema,
+    restart_event_schema,
     heartbeat_event_schema,
 ]);
 export type ServerEvent = z.infer<typeof server_event_schema>;
