@@ -10,9 +10,10 @@ import type {JSX} from "@solidjs/web";
 
 import {$t} from "../i18n.ts";
 import {FileTextIcon, GearIcon, GitPullRequestIcon, HelpIcon, MonitorIcon} from "../icons.tsx";
+import {SettingsIcon} from "../settings/settings_icons.tsx";
 import {use_app} from "../state/app_context.ts";
 
-import {NavbarMenu, NavbarMenuLink} from "./navbar_menu.tsx";
+import {NavbarMenu, NavbarMenuLink, NavbarMenuSeparator} from "./navbar_menu.tsx";
 
 // As the web app's apps_page_url for a server without Zulip Cloud's
 // corporate pages.
@@ -59,6 +60,17 @@ export function GearMenu(): JSX.Element {
                 </div>
             }
         >
+            <NavbarMenuLink
+                href="#organization"
+                icon={<SettingsIcon name="building" class="navbar-menu-item-icon" />}
+                label={$t({defaultMessage: "Organization settings"})}
+            />
+            <NavbarMenuLink
+                href="#settings"
+                icon={<GearIcon class="navbar-menu-item-icon" />}
+                label={$t({defaultMessage: "Personal settings"})}
+            />
+            <NavbarMenuSeparator />
             <NavbarMenuLink
                 href={APPS_PAGE_URL}
                 external

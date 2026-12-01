@@ -8,8 +8,11 @@ import {create_compose_emoji_picker} from "../compose/compose_emoji_picker.tsx";
 import {$t} from "../i18n.ts";
 import {LeftSidebar} from "../left_sidebar/left_sidebar.tsx";
 import {MessageFeed} from "../message_feed/message_feed.tsx";
+import type {Narrow} from "../narrow_url.ts";
 import {RightSidebar} from "../right_sidebar/right_sidebar.tsx";
 import {create_narrow_route} from "../routing/narrow_route.ts";
+import {SettingsOverlay} from "../settings/settings_overlay.tsx";
+import {create_settings_route} from "../settings/settings_route.ts";
 import {use_app} from "../state/app_context.ts";
 import type {HiddenSidebars} from "../storage/sidebar_storage.ts";
 import {load_hidden_sidebars, save_hidden_sidebars} from "../storage/sidebar_storage.ts";
@@ -28,9 +31,17 @@ type OpenOverlay = "left" | "right" | undefined;
 export function AppLayout(): JSX.Element {
     const {state} = use_app();
     const route = create_narrow_route(state);
+    const settings = create_settings_route();
+    // The settings overlay opens over the view the user was on, or
+    // over the combined feed if the app opened at a settings hash.
+    let narrow_behind_overlay: Narrow = {kind: "combined_feed"};
     const narrow = createMemo(() => {
         const current = route();
-        return current.kind === "narrow" ? current.narrow : undefined;
+        if (current.kind === "narrow") {
+            narrow_behind_overlay = current.narrow;
+            return current.narrow;
+        }
+        return settings.route() === undefined ? undefined : narrow_behind_overlay;
     });
     const emoji_picker = create_compose_emoji_picker();
     const left_sidebar_id = createUniqueId();
@@ -248,6 +259,11 @@ export function AppLayout(): JSX.Element {
                     </aside>
                 </Show>
             </div>
+            <Show when={settings.route()}>
+                {(settings_route) => (
+                    <SettingsOverlay route={settings_route()} on_close={settings.close} />
+                )}
+            </Show>
         </div>
     );
 }

@@ -26,9 +26,11 @@ function open_menu(app: RenderedApp, menu_class: string): HTMLElement {
 
 function links(menu: HTMLElement): {label: string | null; href: string | null}[] {
     return [...menu.querySelectorAll<HTMLAnchorElement>("a.navbar-menu-item")].map((link) => {
-        // Server pages open in a new tab, without access to this one.
-        expect(link.target).toBe("_blank");
-        expect(link.rel).toBe("noopener noreferrer");
+        // Server pages open in a new tab, without access to this one;
+        // the client's own views open in this one.
+        const is_server_page = !link.getAttribute("href")!.startsWith("#");
+        expect(link.target).toBe(is_server_page ? "_blank" : "");
+        expect(link.rel).toBe(is_server_page ? "noopener noreferrer" : "");
         return {label: link.textContent, href: link.getAttribute("href")};
     });
 }
@@ -56,6 +58,8 @@ describe("GearMenu", () => {
             "http://localhost:9991",
         );
         expect(links(menu)).toEqual([
+            {label: "Organization settings", href: "#organization"},
+            {label: "Personal settings", href: "#settings"},
             {label: "Desktop & mobile apps", href: "https://zulip.com/apps/"},
             {label: "Integrations", href: "http://localhost:9991/integrations/"},
             {label: "API documentation", href: "http://localhost:9991/api/"},

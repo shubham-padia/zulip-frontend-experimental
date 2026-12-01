@@ -1,0 +1,179 @@
+// The settings overlay: personal and organization settings, as
+// zulip/zulip's settings_overlay.hbs and settings.ts (Apache-2.0), in
+// the look of the "Tidy" settings redesign with its Aurora sidebar.
+// It opens over the app at #settings/<section> or
+// #organization/<section>, and closing it returns to the view it
+// opened over.
+
+import "./settings_overlay.css";
+
+import type {JSX} from "@solidjs/web";
+import {For, Show, createMemo, onSettled} from "solid-js";
+
+import {$t} from "../i18n.ts";
+import {CloseIcon} from "../icons.tsx";
+import {create_media_query} from "../layout/media_query.ts";
+import {use_app} from "../state/app_context.ts";
+
+import {settings_section_views} from "./section_views.tsx";
+import {SettingsIcon} from "./settings_icons.tsx";
+import {is_organization_admin} from "./settings_permissions.ts";
+import type {SettingsRoute, SettingsSection, SettingsTab} from "./settings_sections.ts";
+import {first_section, settings_hash, settings_sections} from "./settings_sections.ts";
+
+function tab_title(tab: SettingsTab): string {
+    return tab === "settings"
+        ? $t({defaultMessage: "Personal settings"})
+        : $t({defaultMessage: "Organization settings"});
+}
+
+function SectionPlaceholder(): JSX.Element {
+    return (
+        <p class="settings-placeholder">
+            {$t({defaultMessage: "This section is not available yet."})}
+        </p>
+    );
+}
+
+export function SettingsOverlay(props: {route: SettingsRoute; on_close: () => void}): JSX.Element {
+    const {state} = use_app();
+    // Below Zulip's md breakpoint, the overlay shows either the
+    // navigation or a section, as the web app's mobile settings do.
+    const is_wide = create_media_query("(width >= 768px)");
+    const is_narrow = (): boolean => !is_wide();
+    const visible_sections = createMemo(() =>
+        settings_sections.filter(
+            (section) =>
+                section.tab === props.route.tab &&
+                (section.admin_only !== true || is_organization_admin(state)),
+        ),
+    );
+    const section_view = createMemo(
+        () => settings_section_views[`${props.route.tab}/${props.route.section.key}`],
+    );
+    // On narrow screens, the bare "#settings" hash shows the
+    // navigation, and a section hash shows the section.
+    const show_nav_only = (): boolean => is_narrow() && !props.route.section_given;
+
+    // Focus moves into the overlay, onto its scrolling content, so
+    // that the keyboard scrolls it and Tab reaches its controls.
+    let content: HTMLDivElement | undefined;
+    onSettled(() => {
+        content?.focus({preventScroll: true});
+        const on_keydown = (event: KeyboardEvent): void => {
+            if (event.key === "Escape" && !event.defaultPrevented) {
+                event.preventDefault();
+                props.on_close();
+            }
+        };
+        document.addEventListener("keydown", on_keydown);
+        return () => {
+            document.removeEventListener("keydown", on_keydown);
+        };
+    });
+
+    const tab_link = (tab: SettingsTab, label: string): JSX.Element => (
+        <a
+            class={["settings-tab", {"settings-tab-selected": props.route.tab === tab}]}
+            href={settings_hash(first_section(tab))}
+            aria-current={props.route.tab === tab ? "page" : undefined}
+        >
+            {label}
+        </a>
+    );
+
+    const nav_row = (section: SettingsSection): JSX.Element => (
+        <li>
+            <a
+                class={[
+                    "settings-nav-row",
+                    {"settings-nav-row-current": section === props.route.section},
+                ]}
+                href={settings_hash(section)}
+                aria-current={section === props.route.section ? "page" : undefined}
+            >
+                <SettingsIcon name={section.icon} class="settings-nav-icon" />
+                <span class="settings-nav-label">{section.label()}</span>
+            </a>
+        </li>
+    );
+
+    return (
+        <div
+            class="settings-overlay"
+            onClick={(event) => {
+                // As in the web app, a click on the backdrop closes it.
+                if (event.target === event.currentTarget) {
+                    props.on_close();
+                }
+            }}
+        >
+            <div
+                class={[
+                    "settings-page",
+                    {
+                        "settings-page-nav-only": show_nav_only(),
+                        "settings-page-section-only": is_narrow() && !show_nav_only(),
+                    },
+                ]}
+                role="dialog"
+                aria-modal="true"
+                aria-label={tab_title(props.route.tab)}
+            >
+                <div class="settings-nav-column">
+                    <nav
+                        class="settings-tabs"
+                        aria-label={$t({defaultMessage: "Settings categories"})}
+                    >
+                        {tab_link("settings", $t({defaultMessage: "Personal"}))}
+                        {tab_link("organization", $t({defaultMessage: "Organization"}))}
+                    </nav>
+                    <ul class="settings-nav" aria-label={tab_title(props.route.tab)}>
+                        <For each={visible_sections()}>{(section) => nav_row(section)}</For>
+                    </ul>
+                </div>
+                <div class="settings-content-column">
+                    <header class="settings-header">
+                        <Show when={is_narrow()}>
+                            <a
+                                class="settings-back-button"
+                                href={`#${props.route.tab}`}
+                                aria-label={$t({defaultMessage: "Back"})}
+                            >
+                                ‹
+                            </a>
+                        </Show>
+                        <h1 class="settings-header-title">
+                            <span class="settings-header-prefix">{tab_title(props.route.tab)}</span>
+                            <span class="settings-header-section">
+                                {" / "}
+                                {props.route.section.label()}
+                            </span>
+                        </h1>
+                        <button
+                            type="button"
+                            class="settings-close-button"
+                            aria-label={$t({defaultMessage: "Close"})}
+                            onClick={() => {
+                                props.on_close();
+                            }}
+                        >
+                            <CloseIcon class="settings-close-icon" />
+                        </button>
+                    </header>
+                    <div
+                        ref={(element) => {
+                            content = element;
+                        }}
+                        class="settings-content"
+                        tabindex="-1"
+                    >
+                        <Show when={section_view()} keyed fallback={<SectionPlaceholder />}>
+                            {(view) => view()}
+                        </Show>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
