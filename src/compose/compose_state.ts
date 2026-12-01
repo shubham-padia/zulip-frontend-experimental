@@ -84,6 +84,11 @@ export type ComposeController = {
     take_requested_focus: () => ComposeFocus | undefined;
     // Closes the box, saving its content as a draft.
     cancel: () => void;
+    // Calls the listener when closing the box, or opening it to
+    // another conversation, saves changes that the user has not been
+    // told about, as Zulip's draft_notify. Returns a function that
+    // removes the listener.
+    on_saved_as_draft: (listener: () => void) => () => void;
     // Updates the box for a new narrow, as Zulip's
     // compose_actions.on_narrow. Returns the field to focus when it
     // opened the box.
@@ -132,6 +137,10 @@ function create_compose_controller(state: AppState): ComposeController {
     let is_content_unedited_restored_draft = false;
     let force_close_on_narrow = false;
     let request_handler: ((request: ComposeRequest) => void) | undefined;
+    // Whether the draft has changes saved as the user typed, which
+    // Zulip saves without notice, as its autosave does.
+    let has_unannounced_changes = false;
+    const saved_as_draft_listeners = new Set<() => void>();
 
     const [snapshot, set_snapshot] = createSignal<ComposeSnapshot>({open, recipient, content});
     function publish(): void {
@@ -174,6 +183,16 @@ function create_compose_controller(state: AppState): ComposeController {
         return draft_id;
     }
 
+    // As Zulip's update_draft without no_notify.
+    function save_draft_with_notice(): void {
+        if (update_draft() !== undefined && has_unannounced_changes) {
+            for (const listener of saved_as_draft_listeners) {
+                listener();
+            }
+        }
+        has_unannounced_changes = false;
+    }
+
     // As Zulip's drafts.get_last_restorable_draft_based_on_compose_state.
     function last_restorable_draft(): [string, Draft] | undefined {
         if (recipient.kind === "dm" && recipient.user_ids.length === 0) {
@@ -200,6 +219,7 @@ function create_compose_controller(state: AppState): ComposeController {
         draft_id = undefined;
         is_content_unedited_restored_draft = false;
         recipient_edited_manually = false;
+        has_unannounced_changes = false;
     }
 
     // As Zulip's compose_ui get_focus_area.
@@ -263,7 +283,7 @@ function create_compose_controller(state: AppState): ComposeController {
             open &&
             (!same_recipient_exactly(recipient, new_recipient) || opts.content !== undefined)
         ) {
-            update_draft();
+            save_draft_with_notice();
             clear_box();
         }
         recipient = new_recipient;
@@ -296,7 +316,7 @@ function create_compose_controller(state: AppState): ComposeController {
         if (!open) {
             return;
         }
-        update_draft();
+        save_draft_with_notice();
         clear_box();
         open = false;
         publish();
@@ -362,6 +382,12 @@ function create_compose_controller(state: AppState): ComposeController {
             return field;
         },
         cancel,
+        on_saved_as_draft(listener) {
+            saved_as_draft_listeners.add(listener);
+            return () => {
+                saved_as_draft_listeners.delete(listener);
+            };
+        },
         on_narrow,
         close_on_next_narrow() {
             force_close_on_narrow = true;
@@ -369,13 +395,13 @@ function create_compose_controller(state: AppState): ComposeController {
         set_content(new_content) {
             content = new_content;
             is_content_unedited_restored_draft = false;
-            update_draft();
+            has_unannounced_changes = update_draft() !== undefined;
             publish();
         },
         set_recipient(new_recipient) {
             recipient = draft_recipient(new_recipient);
             recipient_edited_manually = true;
-            update_draft();
+            has_unannounced_changes = update_draft() !== undefined;
             publish();
         },
         start_sending() {
@@ -386,6 +412,7 @@ function create_compose_controller(state: AppState): ComposeController {
             draft_id = undefined;
             is_content_unedited_restored_draft = false;
             recipient_edited_manually = false;
+            has_unannounced_changes = false;
             publish();
             return sending_draft_id;
         },

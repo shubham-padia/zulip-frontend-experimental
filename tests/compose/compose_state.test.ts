@@ -255,6 +255,57 @@ describe("drafts", () => {
     });
 });
 
+describe("on_saved_as_draft", () => {
+    it("tells when closing or leaving the box saves new changes", () => {
+        const {compose, drafts} = setup();
+        let notices = 0;
+        const remove = compose.on_saved_as_draft(() => {
+            notices += 1;
+        });
+        compose.start({message_type: "channel", trigger: "reply_button"}, lunch);
+        compose.cancel();
+        expect(notices).toBe(0);
+
+        compose.start({message_type: "channel", trigger: "reply_button"}, lunch);
+        compose.set_content("Soup?");
+        compose.cancel();
+        expect(notices).toBe(1);
+
+        // The restored draft, unchanged, is not news.
+        compose.start({message_type: "channel", trigger: "reply_button"}, lunch);
+        compose.cancel();
+        expect(notices).toBe(1);
+
+        compose.start({message_type: "channel", trigger: "reply_button"}, lunch);
+        compose.set_content("Soup? Bread?");
+        compose.start({message_type: "dm", trigger: "reply_button"}, hamlet);
+        expect(notices).toBe(2);
+        compose.set_content("To Hamlet");
+        compose.set_recipient({kind: "dm", user_ids: [12]});
+        compose.cancel();
+        expect(notices).toBe(3);
+
+        // Emptying the box deletes the draft, without notice.
+        compose.start({message_type: "dm", trigger: "reply_button"}, {kind: "dm", user_ids: [12]});
+        compose.set_content("");
+        compose.cancel();
+        expect(notices).toBe(3);
+
+        compose.start({message_type: "channel", trigger: "reply_button"}, lunch);
+        compose.set_content("Sent");
+        compose.start_sending();
+        compose.cancel();
+        expect(notices).toBe(3);
+
+        remove();
+        compose.start({message_type: "dm", trigger: "reply_button"}, hamlet);
+        compose.set_content("Hello there");
+        compose.cancel();
+        expect(notices).toBe(3);
+        expect(Object.keys(drafts.get_all()).length).toBeGreaterThan(0);
+    });
+});
+
 describe("sending", () => {
     it("keeps the message as a draft until it is sent", () => {
         const {compose, drafts, snapshot} = setup();
