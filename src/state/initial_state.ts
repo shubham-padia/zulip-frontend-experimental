@@ -52,6 +52,17 @@ export function convert_channel(channel: ServerChannel): ChannelInfo {
             channel.can_move_messages_within_channel_group ?? nobody,
         can_delete_any_message_group: channel.can_delete_any_message_group ?? nobody,
         can_delete_own_message_group: channel.can_delete_own_message_group ?? nobody,
+        can_send_message_group: channel.can_send_message_group,
+        can_remove_subscribers_group: channel.can_remove_subscribers_group,
+        can_resolve_topics_group: channel.can_resolve_topics_group ?? nobody,
+        can_create_topic_group: channel.can_create_topic_group ?? nobody,
+        history_public_to_subscribers: channel.history_public_to_subscribers,
+        date_created: channel.date_created,
+        creator_id: channel.creator_id,
+        message_retention_days: channel.message_retention_days,
+        stream_weekly_traffic: channel.stream_weekly_traffic,
+        default_push_notifications: channel.default_push_notifications,
+        is_archived: channel.is_archived,
     };
 }
 
@@ -61,7 +72,33 @@ export function convert_subscription(subscription: ServerSubscription): Channel 
         color: subscription.color,
         is_muted: subscription.is_muted,
         pin_to_top: subscription.pin_to_top,
+        desktop_notifications: subscription.desktop_notifications,
+        audible_notifications: subscription.audible_notifications,
+        push_notifications: subscription.push_notifications,
+        email_notifications: subscription.email_notifications,
+        wildcard_mentions_notify: subscription.wildcard_mentions_notify,
     };
+}
+
+// A subscribed channel without the user's own settings for it, as
+// it is once they unsubscribe.
+export function channel_info_of(channel: Channel): ChannelInfo {
+    const {
+        color,
+        is_muted,
+        pin_to_top,
+        desktop_notifications,
+        audible_notifications,
+        push_notifications,
+        email_notifications,
+        wildcard_mentions_notify,
+        ...info
+    } = channel;
+    return info;
+}
+
+export function is_subscribed_channel(channel: ChannelInfo | Channel): channel is Channel {
+    return "color" in channel;
 }
 
 // A value the client does not know falls back to the server's
@@ -155,12 +192,21 @@ export function build_initial_state(response: RegisterResponse): AppState {
 
     const channels: Record<number, Channel> = {};
     const topics: Record<number, TopicSummary[]> = {};
+    const archived_channels: Record<number, ChannelInfo | Channel> = {};
     for (const subscription of response.subscriptions) {
+        if (subscription.is_archived) {
+            archived_channels[subscription.stream_id] = convert_subscription(subscription);
+            continue;
+        }
         channels[subscription.stream_id] = convert_subscription(subscription);
         topics[subscription.stream_id] = [];
     }
     const unsubscribed_channels: Record<number, ChannelInfo> = {};
     for (const channel of [...response.unsubscribed, ...response.never_subscribed]) {
+        if (channel.is_archived) {
+            archived_channels[channel.stream_id] = convert_channel(channel);
+            continue;
+        }
         unsubscribed_channels[channel.stream_id] = convert_channel(channel);
     }
 
@@ -282,6 +328,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
             ]),
         ),
         unsubscribed_channels,
+        archived_channels,
         channel_subscribers: {},
         topics,
         messages: {},

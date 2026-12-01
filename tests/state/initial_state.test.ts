@@ -284,6 +284,22 @@ describe("build_initial_state", () => {
             can_move_messages_within_channel_group: 9,
             can_delete_any_message_group: 9,
             can_delete_own_message_group: 9,
+            can_send_message_group: 15,
+            can_remove_subscribers_group: 11,
+            can_resolve_topics_group: {direct_members: [], direct_subgroups: []},
+            can_create_topic_group: {direct_members: [], direct_subgroups: []},
+            history_public_to_subscribers: true,
+            date_created: 1_764_000_000,
+            creator_id: null,
+            message_retention_days: null,
+            stream_weekly_traffic: null,
+            default_push_notifications: undefined,
+            is_archived: false,
+            desktop_notifications: null,
+            audible_notifications: null,
+            push_notifications: null,
+            email_notifications: null,
+            wildcard_mentions_notify: null,
         });
     });
 
@@ -342,7 +358,43 @@ describe("build_initial_state", () => {
             can_move_messages_within_channel_group: 9,
             can_delete_any_message_group: 9,
             can_delete_own_message_group: 9,
+            can_send_message_group: 15,
+            can_remove_subscribers_group: 11,
+            can_resolve_topics_group: {direct_members: [], direct_subgroups: []},
+            can_create_topic_group: {direct_members: [], direct_subgroups: []},
+            history_public_to_subscribers: true,
+            date_created: 1_764_000_000,
+            creator_id: null,
+            message_retention_days: null,
+            stream_weekly_traffic: null,
+            default_push_notifications: undefined,
+            is_archived: false,
         });
+    });
+
+    it("keeps archived channels apart, with their subscriptions", () => {
+        const {color, is_muted, pin_to_top, ...never_subscribed} = server_subscription(
+            12,
+            "Rome",
+            "",
+        );
+        const state = build({
+            subscriptions: [
+                {...server_subscription(9, "Denmark", "#76ce90"), is_archived: true},
+                server_subscription(10, "Verona", "#c2726a"),
+            ],
+            never_subscribed: [{...never_subscribed, is_archived: true}],
+        });
+        expect(Object.keys(state.channels)).toEqual(["10"]);
+        expect(state.topics[9]).toBeUndefined();
+        expect(state.unsubscribed_channels[12]).toBeUndefined();
+        expect(state.archived_channels[9]).toMatchObject({
+            name: "Denmark",
+            color: "#76ce90",
+            is_archived: true,
+        });
+        expect(state.archived_channels[12]).toMatchObject({name: "Rome", is_archived: true});
+        expect(state.archived_channels[12]).not.toHaveProperty("color");
     });
 
     it("takes channel folders and each channel's folder", () => {

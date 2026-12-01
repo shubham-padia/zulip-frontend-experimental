@@ -84,16 +84,51 @@ export type ChannelInfo = {
     can_move_messages_within_channel_group: GroupSettingValue;
     can_delete_any_message_group: GroupSettingValue;
     can_delete_own_message_group: GroupSettingValue;
+    // Who may post, remove subscribers, resolve topics and start new
+    // topics. Servers before feature levels 402 and 441 have no
+    // setting for resolving and starting topics, which are then
+    // nobody here; see server_supported_permission_settings.
+    can_send_message_group: GroupSettingValue;
+    can_remove_subscribers_group: GroupSettingValue;
+    can_resolve_topics_group: GroupSettingValue;
+    can_create_topic_group: GroupSettingValue;
+    // Whether subscribers see the messages sent before they joined.
+    history_public_to_subscribers: boolean;
+    // When the channel was created, in seconds since the epoch, and
+    // by whom, if known.
+    date_created: number;
+    creator_id: number | null;
+    // How many days messages are kept: null follows the
+    // organization's setting, and -1 keeps them forever.
+    message_retention_days: number | null;
+    // The average number of messages a week, or null for a channel
+    // too new to say.
+    stream_weekly_traffic: number | null;
+    // Whether subscribers get mobile notifications by default, from
+    // feature level 507.
+    default_push_notifications: boolean | undefined;
+    is_archived: boolean;
+};
+
+// The current user's notification settings for a channel. Null
+// follows their global setting for channels.
+export type ChannelNotificationSettings = {
+    desktop_notifications: boolean | null;
+    audible_notifications: boolean | null;
+    push_notifications: boolean | null;
+    email_notifications: boolean | null;
+    wildcard_mentions_notify: boolean | null;
 };
 
 // A channel the current user is subscribed to, with their own
 // settings for it.
-export type Channel = ChannelInfo & {
-    // A CSS color, such as "#76ce90".
-    color: string;
-    is_muted: boolean;
-    pin_to_top: boolean;
-};
+export type Channel = ChannelInfo &
+    ChannelNotificationSettings & {
+        // A CSS color, such as "#76ce90".
+        color: string;
+        is_muted: boolean;
+        pin_to_top: boolean;
+    };
 
 // A folder of channels, which the organization's administrators
 // set up.
@@ -329,6 +364,10 @@ export type AppState = {
     // The other channels the current user can see. Archived channels
     // are left out.
     unsubscribed_channels: Record<number, ChannelInfo>;
+    // The archived channels the current user can see, with their
+    // subscription where the user is subscribed. The rest of the
+    // client leaves them out, as if they were gone.
+    archived_channels: Record<number, ChannelInfo | Channel>;
     // The subscribers of channels, by channel id, for the channels
     // whose subscribers the client fetched.
     channel_subscribers: Record<number, ChannelSubscribers>;

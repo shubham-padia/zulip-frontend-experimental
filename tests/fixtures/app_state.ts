@@ -56,6 +56,17 @@ export function make_channel_info(fields: Partial<ChannelInfo> & {stream_id: num
         can_move_messages_within_channel_group: nobody_group,
         can_delete_any_message_group: nobody_group,
         can_delete_own_message_group: nobody_group,
+        can_send_message_group: nobody_group,
+        can_remove_subscribers_group: nobody_group,
+        can_resolve_topics_group: nobody_group,
+        can_create_topic_group: nobody_group,
+        history_public_to_subscribers: true,
+        date_created: 1_764_000_000,
+        creator_id: null,
+        message_retention_days: null,
+        stream_weekly_traffic: null,
+        default_push_notifications: false,
+        is_archived: false,
         ...fields,
     };
 }
@@ -66,6 +77,11 @@ export function make_channel(fields: Partial<Channel> & {stream_id: number}): Ch
         color: "#76ce90",
         is_muted: false,
         pin_to_top: false,
+        desktop_notifications: null,
+        audible_notifications: null,
+        push_notifications: null,
+        email_notifications: null,
+        wildcard_mentions_notify: null,
         ...fields,
     };
 }
@@ -181,6 +197,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
         },
         channel_folders: {},
         unsubscribed_channels: {},
+        archived_channels: {},
         channel_subscribers: {},
         topics: {
             9: [{topic: "lunch", max_message_id: 3}],

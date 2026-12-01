@@ -176,6 +176,7 @@ const stream_event_schema = z.discriminatedUnion("op", [
         value: z.unknown(),
         // Sent with changes to invite_only.
         is_web_public: z.optional(z.boolean()),
+        history_public_to_subscribers: z.optional(z.boolean()),
         // Sent with changes to description.
         rendered_description: z.optional(z.string()),
     }),

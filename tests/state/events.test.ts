@@ -851,12 +851,30 @@ describe("subscription and stream events", () => {
         // Servers also send the legacy in_home_view, which is ignored.
         apply(state, {...update, property: "in_home_view", value: true});
         expect(state.channels[9]?.is_muted).toBe(true);
+        apply(
+            state,
+            {...update, property: "desktop_notifications", value: true},
+            {...update, property: "audible_notifications", value: false},
+            {...update, property: "push_notifications", value: true},
+            {...update, property: "email_notifications", value: true},
+            {...update, property: "wildcard_mentions_notify", value: false},
+        );
+        expect(state.channels[9]).toMatchObject({
+            desktop_notifications: true,
+            audible_notifications: false,
+            push_notifications: true,
+            email_notifications: true,
+            wildcard_mentions_notify: false,
+        });
+        apply(state, {...update, property: "desktop_notifications", value: null});
+        expect(state.channels[9]?.desktop_notifications).toBeNull();
         const before = structuredClone(state.channels);
         apply(
             state,
-            {...update, property: "desktop_notifications", value: null},
             {...update, property: "color", value: 3},
-            {...update, property: "audible_notifications", value: true},
+            {...update, property: "audible_notifications", value: "yes"},
+            {...update, property: "is_muted", value: null},
+            {...update, property: "web_left_sidebar_topics_order", value: null},
             {...update, stream_id: 99, property: "color", value: "#a6c7e5"},
         );
         expect(state.channels).toEqual(before);
@@ -905,14 +923,35 @@ describe("subscription and stream events", () => {
             {...update, property: "invite_only", value: true, is_web_public: false},
             {...update, property: "is_web_public", value: true},
             {...update, property: "topics_policy", value: "empty_topic_only"},
+            {
+                ...update,
+                property: "invite_only",
+                value: true,
+                is_web_public: false,
+                history_public_to_subscribers: false,
+            },
+            {...update, property: "message_retention_days", value: 30},
+            {...update, property: "default_push_notifications", value: true},
         );
         expect(state.channels[9]).toMatchObject({
             name: "Danmark",
             description: "Hamlet's home",
             rendered_description: "<p>Hamlet's home</p>",
             invite_only: true,
-            is_web_public: true,
+            is_web_public: false,
             topics_policy: "empty_topic_only",
+            history_public_to_subscribers: false,
+            message_retention_days: 30,
+            default_push_notifications: true,
+        });
+        apply(
+            state,
+            {...update, property: "history_public_to_subscribers", value: true},
+            {...update, property: "message_retention_days", value: null},
+        );
+        expect(state.channels[9]).toMatchObject({
+            history_public_to_subscribers: true,
+            message_retention_days: null,
         });
         const before = structuredClone(state.channels);
         apply(
@@ -920,7 +959,7 @@ describe("subscription and stream events", () => {
             {...update, property: "rendered_description", value: "<p>x</p>"},
             {...update, property: "is_announcement_only", value: false},
             {...update, property: "topics_policy", value: "weird"},
-            {...update, property: "message_retention_days", value: 30},
+            {...update, property: "stream_post_policy", value: 2},
             {...update, stream_id: 99, property: "name", value: "Nowhere"},
         );
         expect(state.channels).toEqual(before);
@@ -1046,6 +1085,7 @@ describe("subscription and stream events", () => {
                 invite_only: true,
                 can_subscribe_group: {direct_members: [11], direct_subgroups: []},
                 can_add_subscribers_group: 14,
+                can_remove_subscribers_group: 14,
             }),
         );
     });
@@ -1062,6 +1102,8 @@ describe("subscription and stream events", () => {
             {...update, property: "can_delete_any_message_group", value: 12},
             {...update, property: "can_delete_own_message_group", value: 15},
             {...update, property: "can_send_message_group", value: 15},
+            {...update, property: "can_resolve_topics_group", value: 13},
+            {...update, property: "can_create_topic_group", value: group},
         );
         expect(state.channels[9]).toMatchObject({
             can_administer_channel_group: 11,
@@ -1069,16 +1111,86 @@ describe("subscription and stream events", () => {
             can_move_messages_within_channel_group: 14,
             can_delete_any_message_group: 12,
             can_delete_own_message_group: 15,
+            can_send_message_group: 15,
+            can_resolve_topics_group: 13,
+            can_create_topic_group: group,
         });
         apply(state, {...update, property: "can_administer_channel_group", value: "x"});
         expect(state.channels[9]?.can_administer_channel_group).toBe(11);
     });
 
     it("removes deleted channels", () => {
-        const state = make_app_state();
-        apply(state, {type: "stream", op: "delete", streams: [{stream_id: 10}], stream_ids: [10]});
+        const state = make_app_state({
+            archived_channels: {12: make_channel_info({stream_id: 12, is_archived: true})},
+        });
+        apply(
+            state,
+            {type: "stream", op: "delete", streams: [{stream_id: 10}], stream_ids: [10]},
+            {type: "stream", op: "delete", streams: [], stream_ids: [12]},
+        );
         expect(Object.keys(state.channels)).toEqual(["9"]);
         expect(Object.keys(state.topics)).toEqual(["9"]);
+        expect(state.archived_channels).toEqual({});
+    });
+
+    it("moves archived channels apart, and back when unarchived", () => {
+        const state = make_app_state({
+            unsubscribed_channels: {11: make_channel_info({stream_id: 11, name: "Scotland"})},
+        });
+        const archive = (stream_id: number, value: unknown): Record<string, unknown> => ({
+            type: "stream",
+            op: "update",
+            stream_id,
+            property: "is_archived",
+            value,
+        });
+        apply(state, archive(9, true), archive(11, true), archive(99, true));
+        expect(Object.keys(state.channels)).toEqual(["10"]);
+        expect(state.topics[9]).toBeUndefined();
+        expect(state.unsubscribed_channels).toEqual({});
+        expect(state.archived_channels[9]).toMatchObject({name: "Denmark", is_archived: true});
+        expect(state.archived_channels[11]).toMatchObject({name: "Scotland", is_archived: true});
+
+        // Archived channels still get renamed, and their subscribers
+        // counted.
+        apply(
+            state,
+            {type: "stream", op: "update", stream_id: 9, property: "name", value: "Danmark"},
+            {type: "subscription", op: "peer_add", stream_ids: [11], user_ids: [8]},
+            {
+                type: "subscription",
+                op: "update",
+                stream_id: 9,
+                property: "pin_to_top",
+                value: true,
+            },
+        );
+        expect(state.archived_channels[9]).toMatchObject({name: "Danmark", pin_to_top: true});
+        expect(state.archived_channels[11]?.subscriber_count).toBe(4);
+
+        // Leaving an archived channel keeps it, without the user's
+        // settings for it.
+        apply(state, {type: "subscription", op: "remove", subscriptions: [{stream_id: 9}]});
+        expect(state.archived_channels[9]).not.toHaveProperty("color");
+        apply(state, {
+            type: "subscription",
+            op: "add",
+            subscriptions: [{...server_subscription(9, "Danmark", "#a6c7e5"), is_archived: true}],
+        });
+        expect(state.archived_channels[9]).toMatchObject({color: "#a6c7e5"});
+        expect(state.channels[9]).toBeUndefined();
+
+        apply(state, archive(9, false), archive(11, false), archive(99, false), archive(10, "x"));
+        expect(state.archived_channels).toEqual({});
+        expect(state.channels[9]).toMatchObject({name: "Danmark", is_archived: false});
+        expect(state.topics[9]).toEqual([]);
+        expect(state.unsubscribed_channels[11]).toMatchObject({is_archived: false});
+        expect(state.channels[10]?.is_archived).toBe(false);
+
+        const {color, is_muted, pin_to_top, ...created} = server_subscription(12, "Rome", "");
+        apply(state, {type: "stream", op: "create", streams: [{...created, is_archived: true}]});
+        expect(state.archived_channels[12]).toMatchObject({name: "Rome"});
+        expect(state.unsubscribed_channels[12]).toBeUndefined();
     });
 });
 
