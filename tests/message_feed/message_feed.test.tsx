@@ -813,3 +813,18 @@ it("links an empty search to the same search in all public channels", async () =
     expect(action.getAttribute("href")).toBe("#narrow/channels/public/search/lunch");
     app.dispose();
 });
+
+it("strikes out the stop words of an empty search", async () => {
+    const search: Narrow = {
+        kind: "filter",
+        terms: [{operator: "search", operand: "the lunch", negated: false}],
+    };
+    const app = render_with_app(() => <MessageFeed narrow={search} />, {
+        state: make_feed_state(search, []),
+    });
+    await settle();
+    const description = app.container.querySelector(".message-feed-empty-description")!;
+    expect(description.textContent).toBe("Common words were excluded from your search:the lunch");
+    expect(description.querySelector("del")!.textContent).toBe("the");
+    app.dispose();
+});

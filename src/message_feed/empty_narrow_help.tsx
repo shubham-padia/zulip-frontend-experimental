@@ -102,10 +102,36 @@ export function EmptyNarrowNotice(props: {narrow: Narrow}): JSX.Element {
             <p class="message-feed-empty-title">
                 <Parts parts={banner().title} />
             </p>
-            <Show when={banner().description}>
-                {(description) => (
+            <Show
+                when={banner().search_words}
+                fallback={
+                    <Show when={banner().description}>
+                        {(description) => (
+                            <p class="message-feed-empty-description">
+                                <Parts parts={description()} />
+                            </p>
+                        )}
+                    </Show>
+                }
+            >
+                {(search_words) => (
                     <p class="message-feed-empty-description">
-                        <Parts parts={description()} />
+                        {$t({defaultMessage: "Common words were excluded from your search:"})}
+                        <br />
+                        <For each={search_words()}>
+                            {(word, index) => (
+                                <>
+                                    {index() > 0 ? " " : ""}
+                                    {word.is_stop_word ? (
+                                        <del class="message-feed-empty-stop-word">{word.word}</del>
+                                    ) : (
+                                        <span class="message-feed-empty-search-word">
+                                            {word.word}
+                                        </span>
+                                    )}
+                                </>
+                            )}
+                        </For>
                     </p>
                 )}
             </Show>

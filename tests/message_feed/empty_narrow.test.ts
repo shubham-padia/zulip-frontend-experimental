@@ -270,6 +270,29 @@ describe("searches", () => {
         });
     });
 
+    it("names the common words the server left out", () => {
+        expect(banner(filter(term("search", "The lunch plans")))).toEqual({
+            title: history,
+            public_search_hash: "#narrow/channels/public/search/The.20lunch.20plans",
+            search_words: [
+                {word: "The", is_stop_word: true},
+                {word: "lunch", is_stop_word: false},
+                {word: "plans", is_stop_word: false},
+            ],
+        });
+        expect(
+            banner(
+                filter({operator: "channel", operand: 99, negated: false}, term("search", "a b")),
+            ),
+        ).toEqual({
+            title: "No search results.",
+            search_words: [
+                {word: "a", is_stop_word: true},
+                {word: "b", is_stop_word: false},
+            ],
+        });
+    });
+
     it("searches channel history and the user's own flags in full", () => {
         expect(banner(filter(term("search", "x"), term("is", "starred")))).toEqual({
             title: "No search results.",
