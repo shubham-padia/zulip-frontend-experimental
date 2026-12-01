@@ -1,0 +1,117 @@
+import {type Locator, type Page, devices} from "@playwright/test";
+
+import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
+import {get_channel_id, send_channel_message} from "./zulip_api.ts";
+
+// A phone, in the installed Chrome rather than the device's own
+// browser, which a test file cannot switch.
+const phone = devices["iPhone 13"];
+test.use({
+    user_email: "imported-user@zulip.com",
+    viewport: phone.viewport,
+    userAgent: phone.userAgent,
+    deviceScaleFactor: phone.deviceScaleFactor,
+    isMobile: phone.isMobile,
+    hasTouch: phone.hasTouch,
+});
+
+// Holds a finger on the element's middle, as Playwright has no long
+// press of its own.
+async function long_press(page: Page, element: Locator): Promise<void> {
+    const box = await element.boundingBox();
+    if (box === null) {
+        throw new Error("The element is not visible.");
+    }
+    const point = {x: box.x + box.width / 2, y: box.y + box.height / 2};
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: [point]});
+    await page.waitForTimeout(900);
+    await cdp.send("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []});
+    await cdp.detach();
+}
+
+// A sheet lies along the bottom of the window, across its width.
+async function expect_sheet(page: Page, sheet: Locator): Promise<void> {
+    await expect(sheet).toHaveClass(/\bpopover-sheet\b/);
+    const viewport = page.viewportSize();
+    expect(viewport).not.toBeNull();
+    // Once it has slid up into place.
+    await expect(async () => {
+        const box = await sheet.boundingBox();
+        expect(box).not.toBeNull();
+        expect(box!.x).toBe(0);
+        expect(box!.width).toBe(viewport!.width);
+        expect(Math.round(box!.y + box!.height)).toBe(viewport!.height);
+    }).toPass();
+    await expect(page.locator(".popover-sheet-scrim")).toBeVisible();
+}
+
+test("a tap shows a message's controls, and a long press opens its menu", async ({
+    page,
+    me,
+    othello,
+}) => {
+    const topic = unique_topic("long press");
+    const message_id = await send_channel_message(othello, {channel: CHANNEL, topic}, "Hold me.");
+    await open_topic(page, me, topic);
+    const row = page.locator(`.message-feed .message-row[data-message-id="${message_id}"]`);
+    const body = row.locator(".message-body");
+    // The controls fade in and out, rather than leave the layout.
+    const control = row.locator(".message-control").first();
+    await expect(body).toHaveText("Hold me.");
+    await expect(control).toHaveCSS("opacity", "0");
+
+    await body.tap();
+    await expect(row).toHaveClass(/\bmessage-row-touch-controls\b/);
+    await expect(control).toHaveCSS("opacity", "1");
+    await body.tap();
+    await expect(row).not.toHaveClass(/\bmessage-row-touch-controls\b/);
+    await expect(control).toHaveCSS("opacity", "0");
+
+    await long_press(page, body);
+    const menu = page.locator(".message-menu");
+    await expect(menu).toBeVisible();
+    await expect_sheet(page, menu);
+    // Lifting the finger does not choose the item under it.
+    await expect(menu).toBeVisible();
+    await expect(page).toHaveURL(/\/topic\//);
+
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    await expect(page.locator(".popover-sheet-scrim")).toHaveCount(0);
+});
+
+test("opens a navbar menu as a sheet, which a tap outside closes", async ({page}) => {
+    await page.goto("/#inbox");
+    await page.getByRole("button", {name: "Help menu"}).tap();
+    const menu = page.locator(".navbar-menu:popover-open");
+    await expect(menu).toBeVisible();
+    await expect_sheet(page, menu);
+    await expect(menu.getByRole("menuitem", {name: "Keyboard shortcuts"})).toBeVisible();
+
+    await page.touchscreen.tap(20, 200);
+    await expect(menu).toBeHidden();
+    await expect(page.locator(".popover-sheet-scrim")).toHaveCount(0);
+});
+
+test("the navbar's back button goes back, or up from a first page", async ({page, me, othello}) => {
+    const topic = unique_topic("back");
+    await send_channel_message(othello, {channel: CHANNEL, topic}, "Back.");
+    const channel_id = await get_channel_id(me, CHANNEL);
+    const back = page.getByRole("link", {name: "Back", exact: true});
+
+    await page.goto("/#inbox");
+    await expect(back).toHaveCount(0);
+    await page.locator(".inbox-row-link", {hasText: topic}).tap();
+    await expect(page.locator(".message-body")).toHaveText("Back.");
+    await back.tap();
+    await expect(page).toHaveURL(/#inbox$/);
+
+    // A topic opened from outside the app goes up to its channel.
+    await page.goto("about:blank");
+    await open_topic(page, me, topic);
+    await expect(page.locator(".message-body")).toHaveText("Back.");
+    await back.tap();
+    await expect(page).toHaveURL(new RegExp(`#narrow/channel/${channel_id}-${CHANNEL}$`));
+    await expect(back).toBeVisible();
+});
