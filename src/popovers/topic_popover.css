@@ -1,0 +1,36 @@
+/* The topic popover's title and visibility picker, a segmented
+   control as Frosted's .seg. */
+
+.topic-popover-header {
+    color: var(--color-text-default);
+}
+
+.topic-popover-header-empty {
+    font-style: italic;
+}
+
+.topic-visibility-picker {
+    display: flex;
+    gap: 2px;
+    margin: 4px 2px;
+    padding: 3px;
+    background-color: var(--color-background-hover-popover-menu);
+    border-radius: 10px;
+}
+
+.topic-visibility-option.popover-menu-item {
+    flex: 1;
+    justify-content: center;
+    height: 30px;
+    padding: 0;
+    border-radius: var(--border-radius-popover-menu-item);
+
+    &[aria-checked="true"] {
+        background-color: var(--color-background-selected-glass);
+        box-shadow: var(--box-shadow-selected-glass);
+
+        .popover-menu-item-icon {
+            color: var(--color-text-default);
+        }
+    }
+}

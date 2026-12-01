@@ -9,6 +9,10 @@ import {$t} from "../i18n.ts";
 import {AllMessagesIcon, ChannelIcon, ChevronDownIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
+import {
+    SidebarPopoverButton,
+    open_sidebar_popover_at_pointer,
+} from "../popovers/sidebar_popover_buttons.tsx";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Channel} from "../state/types.ts";
@@ -149,6 +153,13 @@ export function LeftSidebar(props: {narrow: Narrow | undefined}): JSX.Element {
     const views_list_id = createUniqueId();
 
     function TopicList(topic_list_props: {channel_id: number}): JSX.Element {
+        const topic_target = (
+            topic: string,
+        ): {kind: "topic"; channel_id: number; topic: string} => ({
+            kind: "topic",
+            channel_id: topic_list_props.channel_id,
+            topic,
+        });
         return (
             <ul class="topic-list">
                 <For each={topic_items()} keyed={(item) => item.topic}>
@@ -171,10 +182,17 @@ export function LeftSidebar(props: {narrow: Narrow | undefined}): JSX.Element {
                                     url_context,
                                 )}
                                 aria-current={item().is_active ? "page" : undefined}
+                                onContextMenu={(event) => {
+                                    open_sidebar_popover_at_pointer(
+                                        topic_target(item().topic),
+                                        event,
+                                    );
+                                }}
                             >
                                 <TopicName topic={item().topic} />
                                 <UnreadCount count={item().unread_count} />
                             </a>
+                            <SidebarPopoverButton target={topic_target(item().topic)} />
                         </li>
                     )}
                 </For>
@@ -225,6 +243,12 @@ export function LeftSidebar(props: {narrow: Narrow | undefined}): JSX.Element {
                                     aria-current={
                                         is_channel_view(channel.stream_id) ? "page" : undefined
                                     }
+                                    onContextMenu={(event) => {
+                                        open_sidebar_popover_at_pointer(
+                                            {kind: "channel", channel_id: channel.stream_id},
+                                            event,
+                                        );
+                                    }}
                                 >
                                     <ChannelIcon class="channel-icon" channel={channel} />
                                     <span class="row-name">{channel.name}</span>
@@ -232,6 +256,9 @@ export function LeftSidebar(props: {narrow: Narrow | undefined}): JSX.Element {
                                         count={channel_unread_count(counts(), channel.stream_id)}
                                     />
                                 </a>
+                                <SidebarPopoverButton
+                                    target={{kind: "channel", channel_id: channel.stream_id}}
+                                />
                                 <Show
                                     when={
                                         channel.stream_id === current_channel_id() &&

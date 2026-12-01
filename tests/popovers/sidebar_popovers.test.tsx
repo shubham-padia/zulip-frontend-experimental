@@ -1,0 +1,311 @@
+import {flush} from "solid-js";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
+
+import {LeftSidebar} from "../../src/left_sidebar/left_sidebar.tsx";
+import {PopoverLayer} from "../../src/popovers/popover_layer.tsx";
+import {close_popover, toggle_popover} from "../../src/popovers/popover_state.ts";
+import type {AppState} from "../../src/state/types.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {is_popover_open, stub_popover_api} from "../fixtures/popover.ts";
+import type {RenderedApp} from "../fixtures/render_with_app.tsx";
+import {render_with_app} from "../fixtures/render_with_app.tsx";
+
+let rendered: RenderedApp | undefined;
+let anchor: HTMLButtonElement | undefined;
+let write_text: ReturnType<typeof vi.fn>;
+
+beforeEach(() => {
+    stub_popover_api();
+    write_text = vi.fn(async () => {
+        await Promise.resolve();
+    });
+    vi.stubGlobal("navigator", {...navigator, clipboard: {writeText: write_text}});
+});
+
+afterEach(() => {
+    close_popover();
+    flush();
+    rendered?.dispose();
+    rendered = undefined;
+    anchor?.remove();
+    vi.unstubAllGlobals();
+});
+
+function render_layer(state: AppState = make_app_state()): RenderedApp {
+    rendered = render_with_app(() => <PopoverLayer />, {state});
+    anchor = document.createElement("button");
+    document.body.append(anchor);
+    return rendered;
+}
+
+function popover(app: RenderedApp): HTMLElement | null {
+    return app.container.querySelector(".popover-menu");
+}
+
+function labels(element: HTMLElement): string[] {
+    return [...element.querySelectorAll(".popover-menu-item-label")].map(
+        (label) => label.textContent,
+    );
+}
+
+function item(element: HTMLElement, label: string): HTMLElement {
+    const found = [...element.querySelectorAll<HTMLElement>(".popover-menu-item")].find(
+        (candidate) =>
+            candidate.textContent === label || candidate.getAttribute("aria-label") === label,
+    );
+    if (found === undefined) {
+        throw new Error(`No item ${label}`);
+    }
+    return found;
+}
+
+function click(element: HTMLElement): void {
+    element.click();
+    flush();
+}
+
+function open_channel(app: RenderedApp, channel_id = 9): HTMLElement {
+    toggle_popover({kind: "channel", channel_id, anchor: anchor!, placement: "right-start"});
+    flush();
+    return popover(app)!;
+}
+
+function open_topic(app: RenderedApp, topic = "lunch", channel_id = 9): HTMLElement {
+    toggle_popover({kind: "topic", channel_id, topic, anchor: anchor!, placement: "right-start"});
+    flush();
+    return popover(app)!;
+}
+
+describe("ChannelPopover", () => {
+    it("has Zulip's items for the channel, and updates live", () => {
+        const app = render_layer();
+        const element = open_channel(app);
+        expect(element.getAttribute("aria-label")).toBe("Denmark");
+        expect(element.querySelector(".channel-popover-name")!.textContent).toBe("Denmark");
+        expect(labels(element)).toEqual([
+            "Copy link to channel",
+            "Pin channel to top",
+            "Mute channel",
+            "Unsubscribe",
+            "Change color",
+        ]);
+        app.update((draft) => {
+            draft.unread_topic_counts[9] = {lunch: 2};
+            draft.channels[9]!.pin_to_top = true;
+            draft.channels[9]!.is_muted = true;
+            draft.channels[9]!.name = "Danmark";
+        });
+        expect(labels(element)).toEqual([
+            "Mark all messages as read",
+            "Copy link to channel",
+            "Unpin channel from top",
+            "Unmute channel",
+            "Unsubscribe",
+            "Change color",
+        ]);
+        expect(element.querySelector(".channel-popover-name")!.textContent).toBe("Danmark");
+    });
+
+    it("marks the channel as read, pins it and mutes it", () => {
+        const state = make_app_state();
+        state.unread_topic_counts[9] = {lunch: 1};
+        const app = render_layer(state);
+        click(item(open_channel(app), "Mark all messages as read"));
+        click(item(open_channel(app), "Pin channel to top"));
+        click(item(open_channel(app), "Mute channel"));
+        expect(app.actions.calls).toEqual([
+            ["mark_narrow_as_read", {kind: "channel", channel_id: 9}],
+            ["set_subscription_property", 9, {property: "pin_to_top", value: true}],
+            ["set_subscription_property", 9, {property: "is_muted", value: true}],
+        ]);
+        expect(popover(app)).toBeNull();
+    });
+
+    it("copies a link to the channel on the organization's server", () => {
+        const app = render_layer();
+        click(item(open_channel(app), "Copy link to channel"));
+        expect(write_text).toHaveBeenCalledWith("http://localhost:9991/#narrow/channel/9-Denmark");
+    });
+
+    it("unsubscribes from a public channel at once", () => {
+        const app = render_layer();
+        click(item(open_channel(app), "Unsubscribe"));
+        expect(app.actions.calls).toEqual([["unsubscribe", 9]]);
+        expect(popover(app)).toBeNull();
+    });
+
+    it("asks before unsubscribing from a private channel", async () => {
+        const state = make_app_state();
+        state.channels[9]!.invite_only = true;
+        const app = render_layer(state);
+        const element = open_channel(app);
+        click(item(element, "Unsubscribe"));
+        flush();
+        expect(app.actions.calls).toEqual([]);
+        expect(element.querySelector(".popover-menu-confirm-question")!.textContent).toBe(
+            "Unsubscribe from #Denmark? Once you leave this channel, you might not be able to rejoin.",
+        );
+        await vi.waitFor(() => {
+            expect(document.activeElement?.textContent).toBe("Cancel");
+        });
+        click(item(element, "Cancel"));
+        flush();
+        expect(labels(element)).toContain("Change color");
+        click(item(element, "Unsubscribe"));
+        flush();
+        const confirm = element.querySelector<HTMLElement>(".popover-menu-confirm-button-danger")!;
+        click(confirm);
+        expect(app.actions.calls).toEqual([["unsubscribe", 9]]);
+        expect(popover(app)).toBeNull();
+    });
+
+    it("changes the channel's color from Zulip's palette", async () => {
+        const app = render_layer();
+        const element = open_channel(app);
+        click(item(element, "Change color"));
+        flush();
+        const swatches = [...element.querySelectorAll<HTMLElement>(".channel-color-swatch")];
+        expect(swatches).toHaveLength(24);
+        expect(swatches.filter((swatch) => swatch.getAttribute("aria-checked") === "true")).toEqual(
+            [item(element, "#76ce90")],
+        );
+        await vi.waitFor(() => {
+            expect(document.activeElement).toBe(swatches[0]);
+        });
+        click(item(element, "#e4523d"));
+        expect(app.actions.calls).toEqual([
+            ["set_subscription_property", 9, {property: "color", value: "#e4523d"}],
+        ]);
+        expect(popover(app)).toBeNull();
+    });
+
+    it("closes when the user unsubscribes", () => {
+        const app = render_layer();
+        const element = open_channel(app);
+        app.update((draft) => {
+            Reflect.deleteProperty(draft.channels, 9);
+        });
+        expect(popover(app)).toBeNull();
+        expect(is_popover_open(element)).toBe(false);
+    });
+});
+
+describe("TopicPopover", () => {
+    it("picks the topic's visibility policy", () => {
+        const app = render_layer();
+        const element = open_topic(app);
+        expect(element.getAttribute("aria-label")).toBe("lunch");
+        const options = (): string[] =>
+            [...element.querySelectorAll(".topic-visibility-option")].map(
+                (option) =>
+                    `${option.getAttribute("aria-label")}:${option.getAttribute("aria-checked")}`,
+            );
+        expect(options()).toEqual(["Mute:false", "Default:true", "Follow:false"]);
+        app.update((draft) => {
+            draft.user_topics[9] = {lunch: "followed"};
+        });
+        expect(options()).toEqual(["Mute:false", "Default:false", "Follow:true"]);
+        // A muted channel offers unmuting the topic.
+        app.update((draft) => {
+            draft.channels[9]!.is_muted = true;
+        });
+        expect(options()).toEqual(["Mute:false", "Default:false", "Unmute:false", "Follow:true"]);
+
+        click(item(element, "Mute"));
+        expect(app.actions.calls).toEqual([["set_topic_visibility_policy", 9, "lunch", "muted"]]);
+        click(item(open_topic(app), "Default"));
+        expect(app.actions.calls.at(-1)).toEqual([
+            "set_topic_visibility_policy",
+            9,
+            "lunch",
+            undefined,
+        ]);
+    });
+
+    it("marks the topic as read and copies its link", () => {
+        const state = make_app_state();
+        const app = render_layer(state);
+        const element = open_topic(app);
+        expect(labels(element)).toEqual(["Copy link to topic"]);
+        app.update((draft) => {
+            draft.unread_topic_counts[9] = {lunch: 3};
+        });
+        expect(labels(element)).toEqual(["Mark all messages as read", "Copy link to topic"]);
+        click(item(element, "Mark all messages as read"));
+        expect(app.actions.calls).toEqual([
+            ["mark_narrow_as_read", {kind: "topic", channel_id: 9, topic: "lunch"}],
+        ]);
+        click(item(open_topic(app), "Copy link to topic"));
+        expect(write_text).toHaveBeenCalledWith(
+            "http://localhost:9991/#narrow/channel/9-Denmark/topic/lunch",
+        );
+    });
+
+    it("names the empty topic as the organization does", () => {
+        const app = render_layer();
+        const element = open_topic(app, "");
+        expect(element.querySelector(".topic-popover-header")!.textContent).toBe("general chat");
+        expect(element.querySelector(".topic-popover-header-empty")).not.toBeNull();
+    });
+});
+
+describe("left sidebar triggers", () => {
+    function render_sidebar(): RenderedApp {
+        const state = make_app_state();
+        rendered = render_with_app(
+            () => (
+                <>
+                    <LeftSidebar narrow={{kind: "topic", channel_id: 9, topic: "lunch"}} />
+                    <PopoverLayer />
+                </>
+            ),
+            {state},
+        );
+        return rendered;
+    }
+
+    it("opens the channel and topic popovers from their buttons", () => {
+        const app = render_sidebar();
+        const channel_button = app.container
+            .querySelector(".channel-item")!
+            .querySelector<HTMLButtonElement>(":scope > .sidebar-popover-trigger")!;
+        expect(channel_button.getAttribute("aria-label")).toBe("Channel actions");
+        channel_button.click();
+        flush();
+        expect(popover(app)!.getAttribute("aria-label")).toBe("Denmark");
+        expect(channel_button.getAttribute("aria-expanded")).toBe("true");
+        channel_button.click();
+        flush();
+        expect(popover(app)).toBeNull();
+
+        const topic_button = app.container
+            .querySelector(".topic-item")!
+            .querySelector<HTMLButtonElement>(":scope > .sidebar-popover-trigger")!;
+        expect(topic_button.getAttribute("aria-label")).toBe("Topic actions");
+        topic_button.click();
+        flush();
+        expect(popover(app)!.getAttribute("aria-label")).toBe("lunch");
+    });
+
+    it("opens them with a right click at the pointer", () => {
+        const app = render_sidebar();
+        const channel_row = app.container.querySelector<HTMLElement>(".channel-row")!;
+        const event = new MouseEvent("contextmenu", {
+            bubbles: true,
+            cancelable: true,
+            clientX: 40,
+            clientY: 50,
+        });
+        channel_row.dispatchEvent(event);
+        flush();
+        expect(event.defaultPrevented).toBe(true);
+        expect(popover(app)!.getAttribute("aria-label")).toBe("Denmark");
+        expect(popover(app)!.style.top).toBe("56px");
+
+        app.container
+            .querySelector(".topic-row")!
+            .dispatchEvent(new MouseEvent("contextmenu", {bubbles: true, cancelable: true}));
+        flush();
+        expect(popover(app)!.getAttribute("aria-label")).toBe("lunch");
+    });
+});

@@ -126,6 +126,7 @@
 }
 
 .popover-menu-confirm-button {
+    width: auto;
     padding: 5px 12px;
     font: inherit;
     font-weight: 600;
@@ -135,7 +136,8 @@
     border-radius: var(--border-radius-popover-menu-item);
     cursor: pointer;
 
-    &:hover {
+    &:hover,
+    &:focus {
         background-color: var(--color-background-hover-popover-menu);
     }
 }
@@ -145,7 +147,9 @@
     background-color: var(--color-danger);
     border-color: var(--color-danger);
 
-    &:hover {
+    &:hover,
+    &:focus {
+        color: var(--color-on-accent);
         background-color: color-mix(
             in srgb,
             var(--color-danger) 88%,

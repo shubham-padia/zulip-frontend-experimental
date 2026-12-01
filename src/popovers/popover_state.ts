@@ -7,12 +7,11 @@ import {createSignal} from "solid-js";
 import type {PopoverAnchor} from "./popover.tsx";
 import type {PopoverPlacement} from "./popover_position.ts";
 
-export type PopoverRequest = {
-    kind: "user_card";
-    user_id: number;
-    anchor: PopoverAnchor;
-    placement: PopoverPlacement;
-};
+export type PopoverRequest = {anchor: PopoverAnchor; placement: PopoverPlacement} & (
+    | {kind: "user_card"; user_id: number}
+    | {kind: "channel"; channel_id: number}
+    | {kind: "topic"; channel_id: number; topic: string}
+);
 
 const [open_popover, set_open_popover] = createSignal<PopoverRequest | undefined>(undefined);
 
