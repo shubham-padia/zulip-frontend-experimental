@@ -6,7 +6,12 @@ import {create_actions} from "../../src/state/actions.ts";
 import {apply_events} from "../../src/state/events.ts";
 import {narrow_key} from "../../src/state/narrow_key.ts";
 import type {AppState, SentMessage} from "../../src/state/types.ts";
-import {make_app_state, make_channel_info, make_channel_message} from "../fixtures/app_state.ts";
+import {
+    make_app_state,
+    make_channel,
+    make_channel_info,
+    make_channel_message,
+} from "../fixtures/app_state.ts";
 import {
     requests_of,
     server_stream_message,
@@ -1239,6 +1244,34 @@ describe("channel subscriptions", () => {
                 method: "POST",
                 path: "/users/me/subscriptions",
                 params: {subscriptions: '[{"name":"Denmark"}]', principals: "[8,12]"},
+            },
+        ]);
+    });
+
+    it("subscribes to and unsubscribes from archived channels", async () => {
+        const fetch_mock = stub_fetch_sequence([success(), success()]);
+        const {actions} = setup(
+            make_app_state({
+                archived_channels: {
+                    11: make_channel_info({stream_id: 11, name: "Scotland", is_archived: true}),
+                    12: make_channel({stream_id: 12, name: "Rome", is_archived: true}),
+                },
+            }),
+        );
+        await actions.subscribe_to_channel(11);
+        await actions.unsubscribe_from_channel(12);
+        await actions.subscribe_to_channel(12);
+        await actions.unsubscribe_from_channel(11);
+        expect(requests_of(fetch_mock)).toEqual([
+            {
+                method: "POST",
+                path: "/users/me/subscriptions",
+                params: {subscriptions: '[{"name":"Scotland"}]'},
+            },
+            {
+                method: "DELETE",
+                path: "/users/me/subscriptions",
+                params: {subscriptions: '["Rome"]'},
             },
         ]);
     });

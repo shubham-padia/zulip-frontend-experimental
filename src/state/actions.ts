@@ -55,7 +55,7 @@ import {toggled_resolved_name} from "../resolved_topic.ts";
 
 import {set_channel_subscribers} from "./channel_subscribers.ts";
 import {apply_events} from "./events.ts";
-import {user_list_style_codes, web_home_view_code} from "./initial_state.ts";
+import {is_subscribed_channel, user_list_style_codes, web_home_view_code} from "./initial_state.ts";
 import {
     add_to_narrows,
     convert_fetched_message,
@@ -1156,8 +1156,9 @@ export function create_actions(context: ActionContext): DataActions {
         // As the web app's stream_settings_components.ts, by the
         // channel's name, which the API takes.
         async subscribe_to_channel(channel_id) {
-            const channel = state.unsubscribed_channels[channel_id];
-            if (channel !== undefined) {
+            const channel =
+                state.unsubscribed_channels[channel_id] ?? state.archived_channels[channel_id];
+            if (channel !== undefined && !is_subscribed_channel(channel)) {
                 await subscribe_to_channel(account, channel.name, signal);
             }
         },
@@ -1170,8 +1171,8 @@ export function create_actions(context: ActionContext): DataActions {
         },
 
         async unsubscribe_from_channel(channel_id) {
-            const channel = state.channels[channel_id];
-            if (channel !== undefined) {
+            const channel = state.channels[channel_id] ?? state.archived_channels[channel_id];
+            if (channel !== undefined && is_subscribed_channel(channel)) {
                 await unsubscribe_from_channel(account, channel.name, signal);
             }
         },
