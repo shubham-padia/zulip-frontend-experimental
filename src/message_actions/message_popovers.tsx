@@ -17,6 +17,7 @@ import {EmojiPicker} from "../emoji/emoji_picker.tsx";
 import {use_emoji_data} from "../emoji/use_emoji_data.ts";
 import {$t} from "../i18n.ts";
 import {
+    AlarmClockIcon,
     EditIcon,
     EyeIcon,
     EyeOffIcon,
@@ -31,6 +32,8 @@ import {
 } from "../icons.tsx";
 import {edit_history_access, view_history_label} from "../message_edit_history/edit_history.ts";
 import {open_edit_history} from "../message_edit_history/edit_history_overlay.ts";
+import {RemindMenu} from "../reminders/remind_menu.tsx";
+import {reminders_supported} from "../reminders/reminders_data.ts";
 import {use_app} from "../state/app_context.ts";
 import {
     can_delete_message,
@@ -208,6 +211,17 @@ export function menu_items(
             },
         });
     }
+    if (reminders_supported(state)) {
+        view.push({
+            key: "remind",
+            label: $t({defaultMessage: "Remind me about this"}),
+            hotkey: undefined,
+            icon: AlarmClockIcon,
+            run() {
+                message_actions.set_menu_view({kind: "remind"});
+            },
+        });
+    }
     if (can_toggle_link_previews(state, message)) {
         view.push({
             key: "link_previews",
@@ -329,6 +343,9 @@ function MenuContent(props: {
                     </For>
                 </div>
             </Match>
+            <Match when={props.view.kind === "remind"}>
+                <RemindMenu message_id={props.message.id} message_actions={props.message_actions} />
+            </Match>
             <Match when={props.view.kind === "confirm_delete"}>
                 <div
                     class="message-menu-confirm"
@@ -441,6 +458,11 @@ function MessageMenu(props: {
         }
         place(popover, props.anchor);
         const buttons = menu_buttons(popover);
+        if (props.view.kind === "remind") {
+            // As the web app, the reminder's note comes first.
+            (popover.querySelector<HTMLElement>(".remind-menu-note") ?? buttons[0])?.focus();
+            return;
+        }
         // A question focuses its answer, as Frosted's delete question.
         (props.view.kind === "items" ? buttons[0] : buttons.at(-1))?.focus();
     }
@@ -455,8 +477,18 @@ function MessageMenu(props: {
             close(true);
             return;
         }
+        // The reminder page's fields take their own keys, and Tab
+        // moves between them.
+        if (
+            event.target instanceof HTMLTextAreaElement ||
+            event.target instanceof HTMLInputElement
+        ) {
+            return;
+        }
         if (event.key === "Tab") {
-            close(false);
+            if (props.view.kind !== "remind") {
+                close(false);
+            }
             return;
         }
         const buttons = menu_buttons(popover);
