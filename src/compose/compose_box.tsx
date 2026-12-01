@@ -43,6 +43,7 @@ import {create_compose_banners} from "./compose_banners.tsx";
 import "./compose_box.css";
 import type {FormatType} from "./compose_format.ts";
 import {format_shortcut, format_text, insert_block, insert_inline} from "./compose_format.ts";
+import {ComposeInsertTools} from "./compose_insert_tools.tsx";
 import {message_length_status} from "./compose_limit.ts";
 import {ComposeLimitIndicator} from "./compose_limit_indicator.tsx";
 import type {ComposeRecipient} from "./compose_recipient.ts";
@@ -968,6 +969,12 @@ export function ComposeBox(props: {
         });
     }
 
+    function insert_inline_syntax(syntax: string): void {
+        if (textarea !== undefined) {
+            apply_selection(textarea, insert_inline(textarea_selection(textarea), syntax));
+        }
+    }
+
     function insert_newline(field: HTMLTextAreaElement): void {
         field.setRangeText("\n", field.selectionStart, field.selectionEnd, "end");
         compose.set_content(field.value);
@@ -1507,6 +1514,12 @@ export function ComposeBox(props: {
                             is_mac={is_mac}
                             on_format={format}
                             on_emoji={on_emoji_button}
+                            tools={
+                                <ComposeInsertTools
+                                    preview_mode={preview() !== undefined}
+                                    insert_inline={insert_inline_syntax}
+                                />
+                            }
                         >
                             <button
                                 ref={(element) => {
