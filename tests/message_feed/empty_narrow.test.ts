@@ -1,7 +1,7 @@
 import {expect, it} from "vitest";
 
 import {empty_narrow_banner} from "../../src/message_feed/empty_narrow.ts";
-import {make_app_state, make_user} from "../fixtures/app_state.ts";
+import {make_app_state, make_channel_info, make_user} from "../fixtures/app_state.ts";
 
 const state = make_app_state({
     users: {
@@ -20,6 +20,12 @@ it("describes empty channel narrows and the combined feed", () => {
     expect(empty_narrow_banner({kind: "topic", channel_id: 9, topic: "x"}, state).title).toBe(
         "There are no messages here.",
     );
+    expect(
+        empty_narrow_banner(
+            {kind: "channel", channel_id: 20},
+            {...state, unsubscribed_channels: {20: make_channel_info({stream_id: 20})}},
+        ).title,
+    ).toBe("There are no messages here.");
     expect(empty_narrow_banner({kind: "channel", channel_id: 99}, state).title).toBe(
         "This channel doesn't exist, or you are not allowed to view it.",
     );

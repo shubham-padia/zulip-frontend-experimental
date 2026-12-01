@@ -2,7 +2,7 @@ import {afterEach, describe, expect, it} from "vitest";
 
 import {NarrowTitle, narrow_document_title} from "../../src/layout/narrow_title.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
-import {make_app_state, make_channel} from "../fixtures/app_state.ts";
+import {make_app_state, make_channel, make_channel_info} from "../fixtures/app_state.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -119,6 +119,24 @@ describe("NarrowTitle", () => {
             draft.realm.realm_empty_topic_display_name = "misc";
         });
         expect(text(container, ".narrow-title-empty-topic")).toBe("misc");
+    });
+
+    it("names a channel the user is not subscribed to", () => {
+        const {container, update} = render_title({kind: "channel", channel_id: 20});
+        update((draft) => {
+            draft.unsubscribed_channels[20] = make_channel_info({
+                stream_id: 20,
+                name: "Rome",
+                invite_only: true,
+                rendered_description: "<p>The eternal city</p>",
+            });
+        });
+        expect(text(container, ".narrow-title-name")).toBe("Rome");
+        expect(text(container, ".narrow-title-description")).toBe("The eternal city");
+        expect(container.querySelector(".zulip-icon-lock")).not.toBeNull();
+        expect(
+            narrow_document_title({kind: "topic", channel_id: 20, topic: "forum"}, rendered!.state),
+        ).toBe("#Rome > forum - Zulip Dev - Zulip");
     });
 
     it("names an unknown channel", () => {

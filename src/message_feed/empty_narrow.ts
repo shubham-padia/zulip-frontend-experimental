@@ -3,6 +3,7 @@
 
 import {$t} from "../i18n.ts";
 import type {Narrow} from "../narrow_url.ts";
+import {get_channel_info} from "../state/channel_info.ts";
 import type {AppState} from "../state/types.ts";
 
 export type EmptyNarrowBanner = {
@@ -16,7 +17,7 @@ export function empty_narrow_banner(narrow: Narrow, state: AppState): EmptyNarro
             return {title: $t({defaultMessage: "There are no messages in your combined feed."})};
         case "channel":
         case "topic":
-            if (state.channels[narrow.channel_id] === undefined) {
+            if (get_channel_info(state, narrow.channel_id) === undefined) {
                 return {
                     title: $t({
                         defaultMessage:
