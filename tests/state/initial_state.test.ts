@@ -274,6 +274,7 @@ describe("build_initial_state", () => {
             web_home_view: "inbox",
             demote_inactive_streams: "automatic",
             web_left_sidebar_show_channel_folders: true,
+            web_left_sidebar_unreads_count_summary: true,
             translate_emoticons: false,
             web_escape_navigates_to_home_view: true,
             enable_desktop_notifications: true,
@@ -332,6 +333,10 @@ describe("build_initial_state", () => {
         // Before feature level 411.
         expect(settings({web_left_sidebar_show_channel_folders: undefined})).toMatchObject({
             web_left_sidebar_show_channel_folders: false,
+        });
+        // Before feature level 398.
+        expect(settings({web_left_sidebar_unreads_count_summary: undefined})).toMatchObject({
+            web_left_sidebar_unreads_count_summary: true,
         });
     });
 

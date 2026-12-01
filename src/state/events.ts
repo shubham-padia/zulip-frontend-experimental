@@ -1017,6 +1017,9 @@ function apply_user_settings(draft: AppState, event: EventOf<"user_settings">): 
         case "web_left_sidebar_show_channel_folders":
             draft.user_settings.web_left_sidebar_show_channel_folders = value.data;
             break;
+        case "web_left_sidebar_unreads_count_summary":
+            draft.user_settings.web_left_sidebar_unreads_count_summary = value.data;
+            break;
         case "translate_emoticons":
             draft.user_settings.translate_emoticons = value.data;
             break;

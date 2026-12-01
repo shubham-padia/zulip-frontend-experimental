@@ -223,6 +223,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             web_home_view: "inbox",
             demote_inactive_streams: "automatic",
             web_left_sidebar_show_channel_folders: true,
+            web_left_sidebar_unreads_count_summary: true,
             translate_emoticons: false,
             web_escape_navigates_to_home_view: true,
             enable_desktop_notifications: true,
@@ -369,6 +370,9 @@ export function make_fake_actions(): AppActions & {
         set_enter_sends: record("set_enter_sends"),
         set_presence_enabled: record("set_presence_enabled"),
         set_user_list_style: record("set_user_list_style"),
+        update_view_settings: record("update_view_settings"),
+        mark_all_as_read: record("mark_all_as_read"),
+        unstar_all_messages: record("unstar_all_messages"),
         set_typing_status(to: unknown, op: string) {
             typing_calls.push([to, op]);
         },

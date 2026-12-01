@@ -47,7 +47,7 @@ import {toggled_resolved_name} from "../resolved_topic.ts";
 
 import {set_channel_subscribers} from "./channel_subscribers.ts";
 import {apply_events} from "./events.ts";
-import {user_list_style_codes} from "./initial_state.ts";
+import {user_list_style_codes, web_home_view_code} from "./initial_state.ts";
 import {
     add_to_narrows,
     convert_fetched_message,
@@ -62,6 +62,7 @@ import {narrow_key} from "./narrow_key.ts";
 import type {
     AppActions,
     AppState,
+    MarkAllAsReadScope,
     Message,
     MessageRecipient,
     NarrowMessages,
@@ -147,6 +148,21 @@ function scheduled_message_to(to: MessageRecipient): ScheduledMessageFields["to"
         ? {type: "stream", stream_id: to.channel_id, topic: to.topic}
         : {type: "private", user_ids: to.user_ids};
 }
+
+// The unread messages of each scope of "Mark messages as read", as
+// the web app's unread_ops.ts.
+const mark_all_as_read_terms: Record<MarkAllAsReadScope, ReturnType<typeof narrow_terms>> = {
+    muted_topics: [
+        {operator: "is", operand: "unread"},
+        {operator: "is", operand: "muted"},
+    ],
+    topics_not_followed: [
+        {operator: "is", operand: "unread"},
+        {operator: "is", operand: "followed", negated: true},
+        {operator: "is", operand: "dm", negated: true},
+    ],
+    all_messages: [{operator: "is", operand: "unread"}],
+};
 
 function same_reaction(a: Omit<Reaction, "user_id">, b: Omit<Reaction, "user_id">): boolean {
     return a.reaction_type === b.reaction_type && a.emoji_code === b.emoji_code;
@@ -1408,6 +1424,45 @@ export function create_actions(context: ActionContext): DataActions {
                 });
                 throw error;
             }
+        },
+
+        // As the web app's left sidebar menus, the settings change
+        // when the server's event arrives.
+        async update_view_settings(settings) {
+            const {web_home_view, ...others} = settings;
+            await update_settings(
+                account,
+                {
+                    ...others,
+                    ...(web_home_view !== undefined && {
+                        web_home_view: web_home_view_code(
+                            web_home_view,
+                            state.realm.zulip_feature_level,
+                        ),
+                    }),
+                },
+                signal,
+            );
+        },
+
+        async mark_all_as_read(scope) {
+            await update_read_flag_for_narrow(mark_all_as_read_terms[scope], "add");
+        },
+
+        // As the web app's message_flags.unstar_all_messages; the
+        // server's events unstar them.
+        async unstar_all_messages() {
+            const message_ids = Object.keys(state.starred_message_ids).map(Number);
+            if (message_ids.length === 0) {
+                return;
+            }
+            await update_message_flags({
+                account,
+                message_ids,
+                op: "remove",
+                flag: "starred",
+                signal,
+            });
         },
 
         async send_submessage(message_id, content) {

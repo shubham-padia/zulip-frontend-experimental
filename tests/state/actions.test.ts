@@ -2158,3 +2158,67 @@ describe("scheduled messages", () => {
         ]);
     });
 });
+
+describe("the left sidebar views' menus", () => {
+    it("changes the views' settings on the server, and waits for its event", async () => {
+        const fetch_mock = stub_fetch_sequence([success(), success()]);
+        const {state, actions} = setup();
+        state.realm.zulip_feature_level = 454;
+        await actions.update_view_settings({starred_message_counts: false});
+        await actions.update_view_settings({
+            web_left_sidebar_unreads_count_summary: false,
+            web_home_view: "recent_topics",
+        });
+        expect(state.user_settings.starred_message_counts).toBe(true);
+        expect(requests_of(fetch_mock)).toEqual([
+            {method: "PATCH", path: "/settings", params: {starred_message_counts: "false"}},
+            {
+                method: "PATCH",
+                path: "/settings",
+                params: {web_left_sidebar_unreads_count_summary: "false", web_home_view: "recent"},
+            },
+        ]);
+    });
+
+    it("marks each scope's unread messages as read", async () => {
+        const done = success({
+            processed_count: 1,
+            updated_count: 1,
+            first_processed_id: 1,
+            last_processed_id: 1,
+            found_oldest: true,
+            found_newest: true,
+        });
+        const fetch_mock = stub_fetch_sequence([done, done, done]);
+        const {actions} = setup();
+        await actions.mark_all_as_read("muted_topics");
+        await actions.mark_all_as_read("topics_not_followed");
+        await actions.mark_all_as_read("all_messages");
+        expect(requests_of(fetch_mock).map((request) => request.params["narrow"])).toEqual([
+            JSON.stringify([
+                {operator: "is", operand: "unread"},
+                {operator: "is", operand: "muted"},
+            ]),
+            JSON.stringify([
+                {operator: "is", operand: "unread"},
+                {operator: "is", operand: "followed", negated: true},
+                {operator: "is", operand: "dm", negated: true},
+            ]),
+            JSON.stringify([{operator: "is", operand: "unread"}]),
+        ]);
+    });
+
+    it("unstars every starred message", async () => {
+        const fetch_mock = stub_fetch_sequence([success()]);
+        const {state, actions} = setup();
+        state.starred_message_ids = {4: true, 7: true};
+        await actions.unstar_all_messages();
+        expect(requests_of(fetch_mock)).toEqual([
+            {
+                method: "POST",
+                path: "/messages/flags",
+                params: {messages: "[4,7]", op: "remove", flag: "starred"},
+            },
+        ]);
+    });
+});
