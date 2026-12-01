@@ -31,6 +31,7 @@ describe("message_hotkey", () => {
         expect(message_hotkey(">")).toBe("quote");
         expect(message_hotkey("Shift+U")).toBe("mark_unread");
         expect(message_hotkey("Shift+M")).toBe("toggle_topic_mute");
+        expect(message_hotkey("Shift+L")).toBe("toggle_link_previews");
         expect(message_hotkey("L")).toBe("copy_link");
         expect(message_hotkey("Shift+H")).toBe("edit_history");
         expect(message_hotkey("Ctrl+S")).toBe("star");

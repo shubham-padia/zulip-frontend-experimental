@@ -203,7 +203,12 @@ export function MessageRow(props: {
                     <MessageControls message={props.message} message_actions={actions()} />
                 )}
             </Show>
-            <div class="message-body">
+            <div
+                class={[
+                    "message-body",
+                    {"message-hide-link-previews": props.message.hide_link_previews},
+                ]}
+            >
                 <Show
                     when={editing() !== undefined && message_actions}
                     fallback={

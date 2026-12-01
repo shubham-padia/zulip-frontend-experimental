@@ -339,6 +339,7 @@ export function make_fake_actions(): AppActions & {
         toggle_reaction: record("toggle_reaction"),
         send_submessage: record("send_submessage"),
         toggle_starred: record("toggle_starred"),
+        toggle_hide_link_previews: record("toggle_hide_link_previews"),
         async get_raw_content(message_id: number) {
             calls.push(["get_raw_content", message_id]);
             await Promise.resolve();

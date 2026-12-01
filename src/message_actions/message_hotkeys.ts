@@ -3,8 +3,9 @@
 // actions menu, m moves, Ctrl+S (Cmd+S on a Mac) stars, + reacts
 // with a thumbs up, = toggles the first reaction, : opens the
 // reaction picker, > quotes, Shift+U marks as unread from the
-// message, Shift+M toggles its topic's mute, l copies its link and
-// Shift+H opens its edit history.
+// message, Shift+M toggles its topic's mute, Shift+L hides or shows
+// its link previews, l copies its link and Shift+H opens its edit
+// history.
 
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {edit_history_access} from "../message_edit_history/edit_history.ts";
@@ -14,6 +15,7 @@ import {can_move_message} from "../state/message_permissions.ts";
 import type {AppActions, AppState} from "../state/types.ts";
 import {toggled_visibility_policy} from "../views/views_util.ts";
 
+import {can_toggle_link_previews} from "./link_previews.ts";
 import type {MessageActions} from "./message_actions.ts";
 
 type MessageCommand =
@@ -27,6 +29,7 @@ type MessageCommand =
     | "quote"
     | "mark_unread"
     | "toggle_topic_mute"
+    | "toggle_link_previews"
     | "copy_link"
     | "edit_history";
 
@@ -44,6 +47,7 @@ const message_commands = new Map<string, MessageCommand>([
     [">", "quote"],
     ["Shift+U", "mark_unread"],
     ["Shift+M", "toggle_topic_mute"],
+    ["Shift+L", "toggle_link_previews"],
     ["L", "copy_link"],
     ["Shift+H", "edit_history"],
 ]);
@@ -132,6 +136,12 @@ export function use_message_hotkeys(
                             toggled_visibility_policy(state, message.stream_id, message.topic),
                         ),
                     );
+                    break;
+                case "toggle_link_previews":
+                    if (!can_toggle_link_previews(state, message)) {
+                        return false;
+                    }
+                    message_actions.toggle_hide_link_previews(message_id);
                     break;
                 case "copy_link":
                     message_actions.copy_link(message_id);

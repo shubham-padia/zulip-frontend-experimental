@@ -698,6 +698,9 @@ export type AppActions = {
     send_submessage: (message_id: number, content: string) => Promise<void>;
     // Stars or unstars a message, at once and on the server.
     toggle_starred: (message_id: number) => Promise<void>;
+    // Hides or shows a message's link previews, at once and on the
+    // server.
+    toggle_hide_link_previews: (message_id: number) => Promise<void>;
     // The message's Markdown, as its sender wrote it.
     get_raw_content: (message_id: number) => Promise<string>;
     // Replaces a message's content. The server's update_message event

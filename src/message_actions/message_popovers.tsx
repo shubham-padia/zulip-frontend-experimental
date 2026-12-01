@@ -18,6 +18,8 @@ import {use_emoji_data} from "../emoji/use_emoji_data.ts";
 import {$t} from "../i18n.ts";
 import {
     EditIcon,
+    EyeIcon,
+    EyeOffIcon,
     HistoryIcon,
     LinkIcon,
     MarkAsUnreadIcon,
@@ -38,6 +40,7 @@ import {
 } from "../state/message_permissions.ts";
 import type {AppState, Message} from "../state/types.ts";
 
+import {can_toggle_link_previews} from "./link_previews.ts";
 import type {MenuView, MessageActions} from "./message_actions.ts";
 import {first_control} from "./message_controls.tsx";
 
@@ -193,19 +196,32 @@ export function menu_items(
         ]);
     }
 
+    const view: MenuItem[] = [];
     if (can_mark_as_unread(state, message)) {
-        groups.push([
-            {
-                key: "unread",
-                label: $t({defaultMessage: "Mark as unread from here"}),
-                hotkey: "Shift U",
-                icon: MarkAsUnreadIcon,
-                run() {
-                    message_actions.mark_as_unread(id);
-                },
+        view.push({
+            key: "unread",
+            label: $t({defaultMessage: "Mark as unread from here"}),
+            hotkey: "Shift U",
+            icon: MarkAsUnreadIcon,
+            run() {
+                message_actions.mark_as_unread(id);
             },
-        ]);
+        });
     }
+    if (can_toggle_link_previews(state, message)) {
+        view.push({
+            key: "link_previews",
+            label: message.hide_link_previews
+                ? $t({defaultMessage: "Show link previews"})
+                : $t({defaultMessage: "Hide link previews"}),
+            hotkey: "Shift L",
+            icon: message.hide_link_previews ? EyeIcon : EyeOffIcon,
+            run() {
+                message_actions.toggle_hide_link_previews(id);
+            },
+        });
+    }
+    groups.push(view);
 
     const last: MenuItem[] = [];
     if (!editable) {
