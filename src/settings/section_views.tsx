@@ -5,7 +5,9 @@
 import type {JSX} from "@solidjs/web";
 
 import {AlertWordsSection} from "./sections/alert_words.tsx";
+import {MutedUsersSection} from "./sections/muted_users.tsx";
 
 export const settings_section_views: Record<string, (() => JSX.Element) | undefined> = {
     "settings/alert-words": AlertWordsSection,
+    "settings/muted-users": MutedUsersSection,
 };
