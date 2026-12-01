@@ -329,6 +329,11 @@ const user_group_event_schema = z.discriminatedUnion("op", [
             name: z.optional(z.string()),
             description: z.optional(z.string()),
             can_mention_group: z.optional(group_setting_value_schema),
+            can_manage_group: z.optional(group_setting_value_schema),
+            can_add_members_group: z.optional(group_setting_value_schema),
+            can_remove_members_group: z.optional(group_setting_value_schema),
+            can_join_group: z.optional(group_setting_value_schema),
+            can_leave_group: z.optional(group_setting_value_schema),
             deactivated: z.optional(z.boolean()),
         }),
     }),
@@ -466,6 +471,12 @@ const scheduled_messages_event_schema = z.discriminatedUnion("op", [
     }),
 ]);
 
+const default_streams_event_schema = z.object({
+    id: z.number(),
+    type: z.literal("default_streams"),
+    default_streams: z.array(z.number()),
+});
+
 const heartbeat_event_schema = z.object({id: z.number(), type: z.literal("heartbeat")});
 
 export const server_event_schema = z.union([
@@ -492,6 +503,7 @@ export const server_event_schema = z.union([
     custom_profile_fields_event_schema,
     typing_event_schema,
     scheduled_messages_event_schema,
+    default_streams_event_schema,
     heartbeat_event_schema,
 ]);
 export type ServerEvent = z.infer<typeof server_event_schema>;

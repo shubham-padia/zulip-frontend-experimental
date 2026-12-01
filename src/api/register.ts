@@ -38,6 +38,7 @@ export const fetch_event_types = [
     // From feature level 389; older servers ignore unknown types.
     "channel_folders",
     "custom_profile_fields",
+    "default_streams",
     "drafts",
     "message",
     "muted_users",
@@ -57,7 +58,6 @@ export const fetch_event_types = [
     "user_topic",
     // For the settings overlay, kept raw in AppState.settings_data.
     "alert_words",
-    "default_streams",
     "realm_bot",
     "realm_domains",
     "realm_playgrounds",
@@ -70,6 +70,7 @@ export const fetch_event_types = [
 export const event_types = [
     "channel_folder",
     "custom_profile_fields",
+    "default_streams",
     "delete_message",
     "drafts",
     "message",
@@ -94,7 +95,6 @@ export const event_types = [
     // For the settings overlay; see fetch_event_types.
     "alert_words",
     "attachment",
-    "default_streams",
     "invites_changed",
     "realm_bot",
     "realm_domains",
@@ -280,7 +280,16 @@ export const user_group_schema = z.object({
     members: z.array(z.number()),
     direct_subgroup_ids: z.array(z.number()),
     is_system_group: z.boolean(),
+    // Null for system groups, and groups from before the server
+    // recorded them.
+    creator_id: z.nullable(z.number()),
+    date_created: z.nullable(z.number()),
+    can_add_members_group: group_setting_value_schema,
+    can_join_group: group_setting_value_schema,
+    can_leave_group: group_setting_value_schema,
+    can_manage_group: group_setting_value_schema,
     can_mention_group: group_setting_value_schema,
+    can_remove_members_group: group_setting_value_schema,
     deactivated: z.boolean(),
 });
 
@@ -364,6 +373,16 @@ export const register_response_schema = z.object({
     // From feature level 367; before, whoever could move messages
     // between topics could resolve topics.
     realm_can_resolve_topics_group: z.optional(group_setting_value_schema),
+    // Who may create user groups, and manage all of them.
+    realm_can_create_groups: group_setting_value_schema,
+    realm_can_manage_all_groups: group_setting_value_schema,
+    // Who may invite users by email, and create invitation links.
+    realm_can_invite_users_group: group_setting_value_schema,
+    realm_create_multiuse_invite_group: group_setting_value_schema,
+    // From feature level 416.
+    realm_welcome_message_custom_text: z.optional(z.string()),
+    // From "default_streams".
+    realm_default_streams: z.array(z.number()),
     event_queue_longpoll_timeout_seconds: z.number(),
     // From "custom_profile_fields".
     custom_profile_fields: z.array(custom_profile_field_schema),

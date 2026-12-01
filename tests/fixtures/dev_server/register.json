@@ -98,6 +98,7 @@
     "realm_can_add_custom_emoji_group": 14,
     "realm_can_create_bots_group": 14,
     "realm_can_create_groups": 14,
+    "realm_default_streams": [1, 2, 3, 10, 11, 13, 14],
     "realm_can_create_public_channel_group": 14,
     "realm_can_create_private_channel_group": 14,
     "realm_can_create_web_public_channel_group": 10,

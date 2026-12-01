@@ -51,6 +51,12 @@ describe("build_initial_state", () => {
             realm_can_move_messages_between_channels_group: 14,
             realm_can_move_messages_between_topics_group: 15,
             realm_can_resolve_topics_group: 15,
+            realm_can_create_groups: 14,
+            realm_can_manage_all_groups: 10,
+            realm_can_invite_users_group: 14,
+            realm_create_multiuse_invite_group: 11,
+            realm_welcome_message_custom_text: "",
+            realm_default_streams: [],
         });
         expect(state.current_user_id).toBe(11);
         expect(state.messages).toEqual({});
@@ -217,7 +223,14 @@ describe("build_initial_state", () => {
             members: [8, 11, 12],
             direct_subgroup_ids: [],
             is_system_group: true,
+            creator_id: null,
+            date_created: null,
+            can_add_members_group: 9,
+            can_join_group: 9,
+            can_leave_group: 9,
+            can_manage_group: 9,
             can_mention_group: 9,
+            can_remove_members_group: 9,
             deactivated: false,
         });
     });

@@ -8,7 +8,7 @@ import {describe, expect, it} from "vitest";
 
 import {render_local_echo} from "../../src/markdown/local_echo.ts";
 import type {AppState, UserGroup} from "../../src/state/types.ts";
-import {make_app_state, make_channel, make_user} from "../fixtures/app_state.ts";
+import {make_app_state, make_channel, make_user, make_user_group} from "../fixtures/app_state.ts";
 import {make_realm_emoji} from "../fixtures/emoji_data.ts";
 import markdown_emoji_data from "../fixtures/markdown_emoji_data.json";
 import markdown_test_cases from "../fixtures/markdown_test_cases.json";
@@ -53,6 +53,7 @@ const cases_for_the_server = new Set([
 
 function make_group(fields: Pick<UserGroup, "id" | "name" | "members">): UserGroup {
     return {
+        ...make_user_group({id: fields.id}),
         description: "",
         direct_subgroup_ids: [],
         is_system_group: false,

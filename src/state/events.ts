@@ -715,8 +715,17 @@ function apply_realm_setting(draft: AppState, property: string, value: unknown):
         case "can_move_messages_between_channels_group":
         case "can_move_messages_between_topics_group":
         case "can_resolve_topics_group":
+        case "can_create_groups":
+        case "can_manage_all_groups":
+        case "can_invite_users_group":
+        case "create_multiuse_invite_group":
             if (group_setting.success) {
                 draft.realm[`realm_${property}`] = group_setting.data;
+            }
+            break;
+        case "welcome_message_custom_text":
+            if (language.success) {
+                draft.realm.realm_welcome_message_custom_text = language.data;
             }
             break;
         case "default_code_block_language":
@@ -815,6 +824,16 @@ function apply_realm_emoji(draft: AppState, event: EventOf<"realm_emoji">): void
     }
 }
 
+// The group settings of a user group, which update events change.
+const group_setting_names = [
+    "can_mention_group",
+    "can_manage_group",
+    "can_add_members_group",
+    "can_remove_members_group",
+    "can_join_group",
+    "can_leave_group",
+] as const;
+
 function apply_user_group(draft: AppState, event: EventOf<"user_group">): void {
     if (event.op === "add") {
         draft.user_groups[event.group.id] = event.group;
@@ -830,15 +849,18 @@ function apply_user_group(draft: AppState, event: EventOf<"user_group">): void {
     }
     switch (event.op) {
         case "update": {
-            const {name, description, can_mention_group, deactivated} = event.data;
+            const {name, description, deactivated, ...settings} = event.data;
             if (name !== undefined) {
                 group.name = name;
             }
             if (description !== undefined) {
                 group.description = description;
             }
-            if (can_mention_group !== undefined) {
-                group.can_mention_group = can_mention_group;
+            for (const setting of group_setting_names) {
+                const value = settings[setting];
+                if (value !== undefined) {
+                    group[setting] = value;
+                }
             }
             if (deactivated !== undefined) {
                 group.deactivated = deactivated;
@@ -1108,6 +1130,9 @@ function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects)
             return;
         case "realm_linkifiers":
             draft.realm_linkifiers = event.realm_linkifiers;
+            return;
+        case "default_streams":
+            draft.realm.realm_default_streams = event.default_streams;
             return;
         case "user_group":
             apply_user_group(draft, event);

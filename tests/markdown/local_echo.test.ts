@@ -4,11 +4,12 @@ import type {LocalEcho} from "../../src/markdown/local_echo.ts";
 import {plain_text_local_echo, render_local_echo} from "../../src/markdown/local_echo.ts";
 import {postprocess_content} from "../../src/rendered_markdown/postprocess_content.ts";
 import type {AppState, UserGroup} from "../../src/state/types.ts";
-import {make_app_state, make_channel, make_user} from "../fixtures/app_state.ts";
+import {make_app_state, make_channel, make_user, make_user_group} from "../fixtures/app_state.ts";
 import {make_realm_emoji, server_emoji_data} from "../fixtures/emoji_data.ts";
 
 function make_group(fields: Partial<UserGroup> & Pick<UserGroup, "id" | "name">): UserGroup {
     return {
+        ...make_user_group({id: fields.id}),
         description: "",
         members: [],
         direct_subgroup_ids: [],
