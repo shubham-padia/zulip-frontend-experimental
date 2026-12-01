@@ -221,6 +221,25 @@ describe("Default user settings", () => {
         ]);
     });
 
+    it("discards changes when another client changes the subsection", async () => {
+        const {container, update} = render_defaults(200);
+        const left_sidebar = subsection(container, "Left sidebar");
+        click_checkbox(checkbox(container, "Show counts for starred messages"));
+        await settle();
+        expect(left_sidebar.querySelector(".settings-save-discard")).not.toBeNull();
+        update((draft) => {
+            draft.settings_data["realm_user_settings_defaults"] = {
+                ...user_settings,
+                send_read_receipts: true,
+                email_address_visibility: 1,
+                demote_inactive_streams: 2,
+            };
+        });
+        await settle();
+        expect(left_sidebar.querySelector(".settings-save-discard")).toBeNull();
+        expect(checkbox(container, "Show counts for starred messages").checked).toBe(true);
+    });
+
     it("resets a setting of existing users to the default", async () => {
         const sent = stub_settings_routes();
         const {container} = render_defaults(200);

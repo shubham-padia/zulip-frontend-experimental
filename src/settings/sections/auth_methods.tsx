@@ -50,7 +50,7 @@ export function AuthMethodsSection(): JSX.Element {
         ),
     );
     const enabled = (): Record<string, boolean> =>
-        pending.value("authentication_methods", server_enabled(), enabled_schema);
+        pending.value("authentication_methods", server_enabled, enabled_schema);
     const names = createMemo(() => Object.keys(methods()).toSorted((a, b) => a.localeCompare(b)));
     const enabled_count = (): number => Object.values(enabled()).filter(Boolean).length;
 
