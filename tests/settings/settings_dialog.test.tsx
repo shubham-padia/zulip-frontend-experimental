@@ -1,0 +1,117 @@
+import {flush} from "solid-js";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
+
+import {ApiError} from "../../src/api/client.ts";
+import {SettingsDialog} from "../../src/settings/controls/settings_dialog.tsx";
+import type {RenderedApp} from "../fixtures/render_with_app.tsx";
+import {render_with_app} from "../fixtures/render_with_app.tsx";
+
+let rendered: RenderedApp | undefined;
+
+// jsdom has no modal dialogs.
+beforeEach(() => {
+    HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
+        this.open = true;
+    });
+    HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
+        this.open = false;
+    });
+});
+
+afterEach(() => {
+    rendered?.dispose();
+    rendered = undefined;
+});
+
+async function settle(): Promise<void> {
+    await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+    });
+    flush();
+}
+
+describe("SettingsDialog", () => {
+    it("submits, and closes once the action succeeds", async () => {
+        const on_submit = vi.fn(async (): Promise<void> => {
+            await Promise.resolve();
+        });
+        const on_close = vi.fn();
+        rendered = render_with_app(() => (
+            <SettingsDialog
+                title="Delete linkifier?"
+                submit_label="Delete"
+                submit_variant="danger"
+                on_submit={on_submit}
+                on_close={on_close}
+            >
+                <p>This cannot be undone.</p>
+            </SettingsDialog>
+        ));
+        const dialog = rendered.container.querySelector("dialog")!;
+        expect(dialog.open).toBe(true);
+        expect(dialog.querySelector("h2")!.textContent).toBe("Delete linkifier?");
+        const submit = dialog.querySelector<HTMLButtonElement>("button[type=submit]")!;
+        expect(submit.textContent).toBe("Delete");
+        expect(submit.classList).toContain("settings-button-danger");
+        submit.click();
+        await settle();
+        expect(on_submit).toHaveBeenCalledOnce();
+        expect(on_close).toHaveBeenCalledOnce();
+    });
+
+    it("shows the server's error and stays open", async () => {
+        const on_close = vi.fn();
+        rendered = render_with_app(() => (
+            <SettingsDialog
+                title="Add"
+                submit_label="Add"
+                on_submit={async () => {
+                    await Promise.resolve();
+                    throw new ApiError({
+                        msg: "Invalid pattern",
+                        code: "BAD_REQUEST",
+                        http_status: 400,
+                    });
+                }}
+                on_close={on_close}
+            >
+                <p />
+            </SettingsDialog>
+        ));
+        const dialog = rendered.container.querySelector("dialog")!;
+        dialog.querySelector<HTMLButtonElement>("button[type=submit]")!.click();
+        await settle();
+        expect(dialog.querySelector("[role=alert]")!.textContent).toBe("Invalid pattern");
+        expect(on_close).not.toHaveBeenCalled();
+    });
+
+    it("closes on Cancel, Esc and a click outside, without closing the overlay", () => {
+        const on_close = vi.fn();
+        rendered = render_with_app(() => (
+            <SettingsDialog
+                title="Add"
+                submit_label="Add"
+                on_submit={async (): Promise<void> => {
+                    await Promise.resolve();
+                }}
+                on_close={on_close}
+            >
+                <p />
+            </SettingsDialog>
+        ));
+        const dialog = rendered.container.querySelector("dialog")!;
+        const buttons = dialog.querySelectorAll<HTMLButtonElement>("button");
+        buttons[0]!.click();
+        const cancel = new Event("cancel", {cancelable: true});
+        dialog.dispatchEvent(cancel);
+        expect(cancel.defaultPrevented).toBe(true);
+        const escape = new KeyboardEvent("keydown", {key: "Escape", bubbles: true});
+        const on_document_key = vi.fn();
+        document.addEventListener("keydown", on_document_key);
+        dialog.dispatchEvent(escape);
+        document.removeEventListener("keydown", on_document_key);
+        expect(on_document_key).not.toHaveBeenCalled();
+        dialog.click();
+        expect(on_close).toHaveBeenCalledTimes(3);
+    });
+});
