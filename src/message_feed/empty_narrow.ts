@@ -10,6 +10,10 @@ import type {AppState} from "../state/types.ts";
 export type EmptyNarrowBanner = {
     title: string;
     description?: string;
+    // The views whose empty state explains how to fill them, with a
+    // link to the help center, as narrow_banner.ts's
+    // STARRED_MESSAGES_VIEW_EMPTY_BANNER and MENTIONS_VIEW_EMPTY_BANNER.
+    help?: "starred" | "mentioned";
 };
 
 export function empty_narrow_banner(narrow: Narrow, state: AppState): EmptyNarrowBanner {
@@ -21,9 +25,10 @@ export function empty_narrow_banner(narrow: Narrow, state: AppState): EmptyNarro
                 title: $t({
                     defaultMessage: "This view will show messages where you are mentioned.",
                 }),
+                help: "mentioned",
             };
         case "starred":
-            return {title: $t({defaultMessage: "You have no starred messages."})};
+            return {title: $t({defaultMessage: "You have no starred messages."}), help: "starred"};
         case "my_reactions":
             return {title: $t({defaultMessage: "None of your messages have emoji reactions yet."})};
         case "channel":
