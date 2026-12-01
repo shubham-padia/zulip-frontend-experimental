@@ -249,12 +249,6 @@
     }
 }
 
-.compose-message-row {
-    display: flex;
-    align-items: flex-end;
-    gap: 8px;
-}
-
 .compose-content-field {
     display: flex;
     flex: 1 1 0;
@@ -345,8 +339,8 @@
     gap: 6px;
     box-sizing: border-box;
     width: 74px;
-    height: calc(var(--line-height-px) + 20px);
-    margin: 0;
+    height: 32px;
+    margin: 0 0 0 auto;
     padding: 0;
     font: inherit;
     color: var(--color-on-accent);
@@ -372,10 +366,82 @@
     }
 
     @media (width < 849px) {
-        width: calc(var(--line-height-px) + 20px);
+        width: 40px;
     }
 }
 
 .compose-recipient-row + .compose-field-hint {
     margin: -3px 2px 8px;
+}
+
+/* The row under the message: formatting buttons and Send. */
+.compose-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    padding-top: 8px;
+}
+
+.compose-toolbar-buttons {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    gap: 1px;
+    min-width: 0;
+    /* Room for focus rings, which the scrolling would clip. */
+    margin: -3px;
+    padding: 3px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.compose-toolbar-button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    margin: 0;
+    padding: 0;
+    color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    border-radius: 7px;
+    cursor: pointer;
+    transition:
+        background-color 150ms,
+        color 150ms;
+
+    &:disabled {
+        opacity: 0.4;
+        cursor: default;
+    }
+
+    &:hover:not(:disabled) {
+        color: var(--color-text-default);
+        background-color: var(--color-background-hover-popover-menu);
+    }
+
+    &[aria-pressed="true"] {
+        color: var(--color-accent-text);
+        background-color: color-mix(
+            in srgb,
+            var(--color-accent) 12%,
+            transparent
+        );
+    }
+}
+
+.compose-toolbar-icon {
+    width: 16px;
+    height: 16px;
+}
+
+.compose-toolbar-divider {
+    flex: none;
+    width: 1px;
+    height: 18px;
+    margin: 0 4px;
+    background-color: var(--color-line-strong);
 }

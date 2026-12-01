@@ -1,0 +1,74 @@
+// Applies the plain text edits of compose_format.ts to the compose
+// textarea, as zulip/zulip's compose_ui.ts does with text-field-edit
+// (Apache-2.0).
+
+import type {TextSelection} from "./compose_format.ts";
+
+// As Zulip's common.has_mac_keyboard: whether Cmd rather than Ctrl
+// is the shortcut modifier.
+export function has_mac_keyboard(): boolean {
+    return /mac/i.test(navigator.platform);
+}
+
+export function textarea_selection(textarea: HTMLTextAreaElement): TextSelection {
+    return {
+        text: textarea.value,
+        start: textarea.selectionStart,
+        end: textarea.selectionEnd,
+    };
+}
+
+// The part of the text that an edit replaces: the text between the
+// longest common prefix and the longest common suffix.
+export function changed_range(
+    before: string,
+    after: string,
+): {start: number; end: number; text: string} {
+    let prefix = 0;
+    while (prefix < before.length && prefix < after.length && before[prefix] === after[prefix]) {
+        prefix += 1;
+    }
+    let suffix = 0;
+    while (
+        suffix < before.length - prefix &&
+        suffix < after.length - prefix &&
+        before[before.length - 1 - suffix] === after[after.length - 1 - suffix]
+    ) {
+        suffix += 1;
+    }
+    return {
+        start: prefix,
+        end: before.length - suffix,
+        text: after.slice(prefix, after.length - suffix),
+    };
+}
+
+function exec_command(command: "insertText" | "delete", text: string): boolean {
+    try {
+        // execCommand is deprecated, but it is the only way to edit
+        // a textarea with undo, and every browser supports it.
+        // eslint-disable-next-line @typescript-eslint/no-deprecated
+        return document.execCommand(command, false, text);
+    } catch {
+        // Test environments without editing commands.
+        return false;
+    }
+}
+
+// Replaces the textarea's text and selection. Only the changed part
+// is replaced, through the browser's editing commands where it has
+// them, so that the browser's undo works as for typing. Either way
+// the textarea gets an input event.
+export function apply_selection(textarea: HTMLTextAreaElement, result: TextSelection): void {
+    const range = changed_range(textarea.value, result.text);
+    if (range.start !== range.end || range.text !== "") {
+        textarea.focus();
+        textarea.setSelectionRange(range.start, range.end);
+        const command = range.text === "" ? "delete" : "insertText";
+        if (!exec_command(command, range.text) || textarea.value !== result.text) {
+            textarea.value = result.text;
+            textarea.dispatchEvent(new InputEvent("input", {bubbles: true}));
+        }
+    }
+    textarea.setSelectionRange(result.start, result.end);
+}
