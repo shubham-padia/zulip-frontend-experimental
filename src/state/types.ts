@@ -176,7 +176,12 @@ type MessageBase = {
     // Whether sending the local echo failed.
     failed_request?: boolean;
     // Seconds since the epoch, when the content was last edited.
+    // Before feature level 365, also when the message last moved.
     last_edit_timestamp: number | undefined;
+    // Seconds since the epoch, when the message last moved to another
+    // channel or topic; resolving or unresolving its topic does not
+    // count.
+    last_moved_timestamp: number | undefined;
 };
 
 export type ChannelMessage = MessageBase & {

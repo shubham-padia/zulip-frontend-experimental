@@ -50,6 +50,24 @@ function message_event(
 }
 
 describe("message events", () => {
+    it("keeps when a message was last edited and moved", () => {
+        const state = make_app_state();
+        apply(
+            state,
+            message_event(
+                server_stream_message({
+                    id: 41,
+                    last_edit_timestamp: 1_764_500_100,
+                    last_moved_timestamp: 1_764_500_200,
+                }),
+            ),
+        );
+        expect(state.messages[41]).toMatchObject({
+            last_edit_timestamp: 1_764_500_100,
+            last_moved_timestamp: 1_764_500_200,
+        });
+    });
+
     it("adds a message to each loaded narrow it belongs to", () => {
         const state = make_app_state({
             messages: {
@@ -386,6 +404,38 @@ describe("update_message events", () => {
         orig_subject: "lunch",
         topic_links: [],
     };
+
+    it("marks moved messages, but not for resolving their topic", () => {
+        const state = moved_state();
+        apply(state, {
+            ...move,
+            subject: "✔ lunch",
+            propagate_mode: "change_all",
+            message_ids: [5, 6, 7],
+        });
+        expect(state.messages[6]!.last_moved_timestamp).toBeUndefined();
+        apply(state, {
+            ...move,
+            orig_subject: "✔ lunch",
+            subject: "lunch",
+            propagate_mode: "change_all",
+            message_ids: [5, 6, 7],
+        });
+        expect(state.messages[6]!.last_moved_timestamp).toBeUndefined();
+        apply(state, {...move, subject: "dinner", propagate_mode: "change_one", message_ids: [6]});
+        expect(state.messages[6]!.last_moved_timestamp).toBe(1_764_600_000);
+        expect(state.messages[5]!.last_moved_timestamp).toBeUndefined();
+        expect(state.messages[6]!.last_edit_timestamp).toBeUndefined();
+        apply(state, {
+            ...move,
+            edit_timestamp: 1_764_600_100,
+            orig_subject: "dinner",
+            new_stream_id: 10,
+            propagate_mode: "change_one",
+            message_ids: [6],
+        });
+        expect(state.messages[6]!.last_moved_timestamp).toBe(1_764_600_100);
+    });
 
     it("keeps the objects of unread messages it moves", () => {
         const state = moved_state();

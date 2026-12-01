@@ -793,6 +793,7 @@ export function create_actions(context: ActionContext): DataActions {
                     has_alert_word: false,
                     is_local_echo,
                     last_edit_timestamp: undefined,
+                    last_moved_timestamp: undefined,
                 };
                 return to.kind === "channel"
                     ? {...base, type: "stream", stream_id: to.channel_id, topic: to.topic}

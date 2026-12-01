@@ -42,6 +42,7 @@ export function convert_message(server_message: ServerMessage, flags: string[]):
         is_me_message: server_message.is_me_message,
         is_local_echo: false,
         last_edit_timestamp: server_message.last_edit_timestamp,
+        last_moved_timestamp: server_message.last_moved_timestamp,
     };
     if (server_message.type === "stream") {
         return {

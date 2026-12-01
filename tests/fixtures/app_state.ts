@@ -92,6 +92,7 @@ const message_defaults = {
     is_me_message: false,
     is_local_echo: false,
     last_edit_timestamp: undefined,
+    last_moved_timestamp: undefined,
 };
 
 export function make_channel_message(
