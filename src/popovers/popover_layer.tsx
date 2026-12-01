@@ -1,6 +1,7 @@
 // Shows the open popover, if any. The app has one layer, so that the
 // feed's rows and the sidebars' rows need only open popovers, not
-// hold them.
+// hold them. The layer also holds the dialog that the topic
+// popover's "Move topic" opens, which outlives the popover.
 
 import type {JSX} from "@solidjs/web";
 import {For} from "solid-js";
@@ -8,6 +9,7 @@ import {For} from "solid-js";
 import {ChannelPopover} from "./channel_popover.tsx";
 import type {PopoverRequest} from "./popover_state.ts";
 import {close_popover, open_popover} from "./popover_state.ts";
+import {TopicMoveDialog} from "./topic_move_dialog.tsx";
 import {TopicPopover} from "./topic_popover.tsx";
 import {UserCard} from "./user_card.tsx";
 
@@ -49,5 +51,10 @@ export function PopoverLayer(): JSX.Element {
         const request = open_popover();
         return request === undefined ? [] : [request];
     };
-    return <For each={requests()}>{(request) => render_popover(request)}</For>;
+    return (
+        <>
+            <For each={requests()}>{(request) => render_popover(request)}</For>
+            <TopicMoveDialog />
+        </>
+    );
 }

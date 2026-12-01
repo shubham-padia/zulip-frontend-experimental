@@ -94,8 +94,9 @@ export type MoveFormProps = {
     // Which messages move by default, or undefined to move the whole
     // topic without asking, as the web app's "Move topic" modal.
     default_propagate_mode: PropagateMode | undefined;
-    // The narrow on screen, which follows the moved messages.
-    narrow: Narrow;
+    // The narrow on screen, which follows the moved messages, if
+    // this client shows one.
+    narrow: Narrow | undefined;
     on_close: () => void;
 };
 
@@ -158,7 +159,9 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
             }
             await actions.move_messages(message_id, move);
             props.on_close();
-            follow_moved_topic(props.narrow, from, move, state);
+            if (props.narrow !== undefined) {
+                follow_moved_topic(props.narrow, from, move, state);
+            }
         } catch (error_) {
             set_error(error_text(error_, $t({defaultMessage: "Could not move the messages."})));
         } finally {
