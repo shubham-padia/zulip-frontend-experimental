@@ -1,0 +1,67 @@
+import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
+import {get_channel_id, send_channel_message} from "./zulip_api.ts";
+
+test.use({user_email: "hamlet@zulip.com", viewport: {width: 1280, height: 900}});
+
+test("keyboard shortcuts select, reply, narrow and show help", async ({page, me, othello}) => {
+    const topic = unique_topic("hotkeys");
+    // Array.fromAsync sends them one at a time, in order.
+    const ids = await Array.fromAsync(
+        ["First hotkey message.", "Second hotkey message.", "Third."],
+        async (content) => send_channel_message(othello, {channel: CHANNEL, topic}, content),
+    );
+    await open_topic(page, me, topic);
+    const feed = page.locator(".message-feed");
+    const selected = feed.locator(".message-row-selected");
+    const row = (id: number): ReturnType<typeof feed.locator> =>
+        feed.locator(`.message-row[data-message-id="${id}"]`);
+
+    // The newest message starts selected; k and the arrow keys move.
+    await expect(selected).toHaveAttribute("data-message-id", String(ids[2]));
+    await page.keyboard.press("k");
+    await expect(selected).toHaveAttribute("data-message-id", String(ids[1]));
+    await page.keyboard.press("ArrowUp");
+    await expect(selected).toHaveAttribute("data-message-id", String(ids[0]));
+    await page.keyboard.press("j");
+    await expect(selected).toHaveAttribute("data-message-id", String(ids[1]));
+    await page.keyboard.press("End");
+    await expect(selected).toHaveAttribute("data-message-id", String(ids[2]));
+    await expect(selected).toHaveCount(1);
+
+    // Clicking a message selects it.
+    await row(ids[0]!).locator(".message-body").click();
+    await expect(selected).toHaveAttribute("data-message-id", String(ids[0]));
+
+    // r replies to the selected message's topic, and Esc closes the
+    // box.
+    await page.keyboard.press("r");
+    const textarea = page.locator(".compose-textarea");
+    await expect(textarea).toBeFocused();
+    await expect(page.locator(".topic-input")).toHaveValue(topic);
+    // Letters typed in the box are text, not shortcuts.
+    await page.keyboard.type("jk");
+    await expect(textarea).toHaveValue("jk");
+    await expect(selected).toHaveAttribute("data-message-id", String(ids[0]));
+    await page.keyboard.press("Escape");
+    await expect(textarea).toHaveCount(0);
+
+    // ? shows the shortcuts, and Esc closes them.
+    await page.keyboard.press("?");
+    const dialog = page.getByRole("dialog", {name: "Keyboard shortcuts"});
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText("Next unread topic", {exact: true})).toBeVisible();
+    // Keys in the overlay do not reach the feed.
+    await page.keyboard.press("k");
+    await expect(selected).toHaveAttribute("data-message-id", String(ids[0]));
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+
+    // s goes from a topic to its channel.
+    const channel_id = await get_channel_id(me, CHANNEL);
+    await page.keyboard.press("s");
+    await expect(page).toHaveURL(new RegExp(`#narrow/channel/${channel_id}-${CHANNEL}$`));
+    await expect(feed).toHaveAttribute("data-narrow-kind", "channel");
+    // Esc goes to the home view, the combined feed.
+    await page.keyboard.press("Escape");
+    await expect(page).toHaveURL(/#feed$/);
+});
