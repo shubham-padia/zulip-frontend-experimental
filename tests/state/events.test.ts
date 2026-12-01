@@ -10,6 +10,7 @@ import {
     make_channel,
     make_channel_message,
     make_direct_message,
+    make_user_group,
 } from "../fixtures/app_state.ts";
 import {
     server_private_message,
@@ -954,5 +955,70 @@ describe("realm_emoji events", () => {
         const state = make_app_state({realm_emoji: {"1": {...stored, id: "1"}}});
         apply(state, {type: "realm_emoji", op: "update", realm_emoji: {"2": emoji}});
         expect(state.realm_emoji).toEqual({"2": stored});
+    });
+});
+
+describe("user_group events", () => {
+    const group = {
+        id: 30,
+        name: "hamletcharacters",
+        description: "Characters of Hamlet",
+        members: [8],
+        direct_subgroup_ids: [],
+        is_system_group: false,
+        can_mention_group: 9,
+        deactivated: false,
+        creator_id: null,
+        date_created: null,
+        can_join_group: 9,
+    };
+
+    it("adds, updates and removes groups", () => {
+        const state = make_app_state();
+        apply(state, {type: "user_group", op: "add", group});
+        expect(state.user_groups[30]?.name).toBe("hamletcharacters");
+        apply(state, {
+            type: "user_group",
+            op: "update",
+            group_id: 30,
+            data: {
+                name: "hamlet",
+                description: "Who is who",
+                can_mention_group: {direct_members: [11], direct_subgroups: []},
+                deactivated: true,
+                can_join_group: 10,
+            },
+        });
+        expect(state.user_groups[30]).toMatchObject({
+            name: "hamlet",
+            description: "Who is who",
+            can_mention_group: {direct_members: [11], direct_subgroups: []},
+            deactivated: true,
+        });
+        apply(state, {type: "user_group", op: "update", group_id: 30, data: {}});
+        expect(state.user_groups[30]?.name).toBe("hamlet");
+        apply(state, {type: "user_group", op: "remove", group_id: 30});
+        expect(state.user_groups[30]).toBeUndefined();
+    });
+
+    it("adds and removes members and subgroups once", () => {
+        const state = make_app_state({user_groups: {30: make_user_group({id: 30, members: [8]})}});
+        apply(
+            state,
+            {type: "user_group", op: "add_members", group_id: 30, user_ids: [8, 11]},
+            {type: "user_group", op: "add_subgroups", group_id: 30, direct_subgroup_ids: [31, 32]},
+            {type: "user_group", op: "add_subgroups", group_id: 30, direct_subgroup_ids: [31]},
+        );
+        expect(state.user_groups[30]?.members).toEqual([8, 11]);
+        expect(state.user_groups[30]?.direct_subgroup_ids).toEqual([31, 32]);
+        apply(
+            state,
+            {type: "user_group", op: "remove_members", group_id: 30, user_ids: [8]},
+            {type: "user_group", op: "remove_subgroups", group_id: 30, direct_subgroup_ids: [31]},
+            {type: "user_group", op: "add_members", group_id: 99, user_ids: [8]},
+        );
+        expect(state.user_groups[30]?.members).toEqual([11]);
+        expect(state.user_groups[30]?.direct_subgroup_ids).toEqual([32]);
+        expect(state.user_groups[99]).toBeUndefined();
     });
 });

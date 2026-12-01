@@ -124,6 +124,25 @@ export type Realm = {
     server_emoji_data_url: string;
 };
 
+// Who has a permission: the members of one group, or some users
+// and the members of some groups.
+export type GroupSettingValue = number | {direct_members: number[]; direct_subgroups: number[]};
+
+export type UserGroup = {
+    id: number;
+    // System groups have names such as "role:members"; see
+    // user_group_display_name.
+    name: string;
+    description: string;
+    // Direct members only; members of subgroups are members too.
+    members: number[];
+    direct_subgroup_ids: number[];
+    is_system_group: boolean;
+    // Who may mention the group.
+    can_mention_group: GroupSettingValue;
+    deactivated: boolean;
+};
+
 // A custom emoji of the organization.
 export type RealmEmoji = {
     id: string;
@@ -168,6 +187,9 @@ export type AppState = {
     // The organization's custom emoji, by id, including deactivated
     // ones, which old messages and reactions may still use.
     realm_emoji: Record<string, RealmEmoji>;
+    // The organization's user groups, by id, including deactivated
+    // ones.
+    user_groups: Record<number, UserGroup>;
 };
 
 // Whether the user muted, unmuted or followed a topic. Unmuting

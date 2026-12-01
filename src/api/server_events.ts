@@ -8,10 +8,12 @@ import * as z from "zod/mini";
 import type {Account} from "./client.ts";
 import {api_request} from "./client.ts";
 import {
+    group_setting_value_schema,
     realm_emoji_schema,
     server_subscription_schema,
     server_user_schema,
     server_user_topic_schema,
+    user_group_schema,
 } from "./register.ts";
 import {reaction_type_schema, server_message_schema} from "./server_message.ts";
 
@@ -208,6 +210,51 @@ const realm_emoji_event_schema = z.discriminatedUnion("op", [
     }),
 ]);
 
+const user_group_members_schema = {
+    id: z.number(),
+    type: z.literal("user_group"),
+    group_id: z.number(),
+    user_ids: z.array(z.number()),
+};
+const user_group_subgroups_schema = {
+    id: z.number(),
+    type: z.literal("user_group"),
+    group_id: z.number(),
+    direct_subgroup_ids: z.array(z.number()),
+};
+
+const user_group_event_schema = z.discriminatedUnion("op", [
+    z.object({
+        id: z.number(),
+        type: z.literal("user_group"),
+        op: z.literal("add"),
+        group: user_group_schema,
+    }),
+    z.object({
+        id: z.number(),
+        type: z.literal("user_group"),
+        op: z.literal("update"),
+        group_id: z.number(),
+        // The changed properties, among others the client ignores.
+        data: z.object({
+            name: z.optional(z.string()),
+            description: z.optional(z.string()),
+            can_mention_group: z.optional(group_setting_value_schema),
+            deactivated: z.optional(z.boolean()),
+        }),
+    }),
+    z.object({...user_group_members_schema, op: z.literal("add_members")}),
+    z.object({...user_group_members_schema, op: z.literal("remove_members")}),
+    z.object({...user_group_subgroups_schema, op: z.literal("add_subgroups")}),
+    z.object({...user_group_subgroups_schema, op: z.literal("remove_subgroups")}),
+    z.object({
+        id: z.number(),
+        type: z.literal("user_group"),
+        op: z.literal("remove"),
+        group_id: z.number(),
+    }),
+]);
+
 const user_settings_event_schema = z.object({
     id: z.number(),
     type: z.literal("user_settings"),
@@ -234,6 +281,7 @@ export const server_event_schema = z.union([
     realm_user_event_schema,
     realm_event_schema,
     realm_emoji_event_schema,
+    user_group_event_schema,
     user_settings_event_schema,
     user_topic_event_schema,
     heartbeat_event_schema,

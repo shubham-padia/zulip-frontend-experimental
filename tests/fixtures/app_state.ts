@@ -8,6 +8,7 @@ import type {
     ChannelMessage,
     DirectMessage,
     User,
+    UserGroup,
 } from "../../src/state/types.ts";
 import {count_unread_topics} from "../../src/state/unread.ts";
 
@@ -101,6 +102,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
         user_settings: {enter_sends: false, twenty_four_hour_time: false, emojiset: "google"},
         user_topics: {},
         realm_emoji: {},
+        user_groups: {},
         ...fields,
     };
     return {
@@ -139,5 +141,18 @@ export function make_fake_actions(): AppActions & {calls: unknown[][]} {
         log_out() {
             calls.push(["log_out"]);
         },
+    };
+}
+
+export function make_user_group(fields: Partial<UserGroup> & {id: number}): UserGroup {
+    return {
+        name: `group ${fields.id}`,
+        description: "",
+        members: [],
+        direct_subgroup_ids: [],
+        is_system_group: false,
+        can_mention_group: 9,
+        deactivated: false,
+        ...fields,
     };
 }

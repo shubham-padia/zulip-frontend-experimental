@@ -434,6 +434,57 @@ function apply_realm_emoji(draft: AppState, event: EventOf<"realm_emoji">): void
     }
 }
 
+function apply_user_group(draft: AppState, event: EventOf<"user_group">): void {
+    if (event.op === "add") {
+        draft.user_groups[event.group.id] = event.group;
+        return;
+    }
+    if (event.op === "remove") {
+        Reflect.deleteProperty(draft.user_groups, event.group_id);
+        return;
+    }
+    const group = draft.user_groups[event.group_id];
+    if (group === undefined) {
+        return;
+    }
+    switch (event.op) {
+        case "update": {
+            const {name, description, can_mention_group, deactivated} = event.data;
+            if (name !== undefined) {
+                group.name = name;
+            }
+            if (description !== undefined) {
+                group.description = description;
+            }
+            if (can_mention_group !== undefined) {
+                group.can_mention_group = can_mention_group;
+            }
+            if (deactivated !== undefined) {
+                group.deactivated = deactivated;
+            }
+            break;
+        }
+        case "add_members":
+            group.members.push(...event.user_ids.filter((id) => !group.members.includes(id)));
+            break;
+        case "remove_members":
+            group.members = group.members.filter((id) => !event.user_ids.includes(id));
+            break;
+        case "add_subgroups":
+            group.direct_subgroup_ids.push(
+                ...event.direct_subgroup_ids.filter(
+                    (id) => !group.direct_subgroup_ids.includes(id),
+                ),
+            );
+            break;
+        case "remove_subgroups":
+            group.direct_subgroup_ids = group.direct_subgroup_ids.filter(
+                (id) => !event.direct_subgroup_ids.includes(id),
+            );
+            break;
+    }
+}
+
 function apply_user_settings(draft: AppState, event: EventOf<"user_settings">): void {
     if (event.property === "emojiset") {
         const emojiset = z.string().safeParse(event.value);
@@ -508,6 +559,9 @@ function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects)
             return;
         case "realm_emoji":
             apply_realm_emoji(draft, event);
+            return;
+        case "user_group":
+            apply_user_group(draft, event);
             return;
         case "user_settings":
             apply_user_settings(draft, event);

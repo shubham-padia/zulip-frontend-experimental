@@ -112,5 +112,8 @@ export function build_initial_state(response: RegisterResponse): AppState {
         },
         user_topics,
         realm_emoji: response.realm_emoji,
+        user_groups: Object.fromEntries(
+            response.realm_user_groups.map((group) => [group.id, group]),
+        ),
     };
 }
