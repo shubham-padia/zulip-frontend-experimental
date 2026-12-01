@@ -75,6 +75,7 @@ describe("message actions menu", () => {
             "Move messages",
             "Mark as unread from here",
             "View original message",
+            "View read receipts",
             "Copy link to message",
         ]);
         const items = [...document.querySelectorAll<HTMLElement>("[role=menuitem]")];
@@ -105,6 +106,7 @@ describe("message actions menu", () => {
             "Delete message",
             "Add emoji reaction",
             "Mark as unread from here",
+            "View read receipts",
             "Copy link to message",
         ]);
         app.dispose();

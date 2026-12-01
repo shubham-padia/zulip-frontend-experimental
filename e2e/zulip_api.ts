@@ -239,6 +239,17 @@ export async function get_message_flags(user: ZulipUser, message_id: number): Pr
     return message.flags;
 }
 
+// Marks messages as read for the user.
+export async function mark_as_read(user: ZulipUser, message_ids: number[]): Promise<void> {
+    await request({
+        auth: user,
+        method: "POST",
+        path: "/messages/flags",
+        params: {messages: message_ids, op: "add", flag: "read"},
+        schema: z.object({}),
+    });
+}
+
 // The Markdown source of a message, as the server stored it.
 export async function get_raw_content(user: ZulipUser, message_id: number): Promise<string> {
     const result = await request({

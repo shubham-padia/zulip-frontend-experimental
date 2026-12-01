@@ -1,0 +1,222 @@
+/* The read receipts dialog: frosted glass over a softly blurred
+   scrim, as Frosted's .dlg and .scrim, sized as Zulip's read
+   receipts modal. Its people are rows as Frosted's .urow, with the
+   hover of its menu items, .mi. */
+
+.read-receipts {
+    box-sizing: border-box;
+    width: min(360px, calc(100vw - 32px));
+    max-width: none;
+    max-height: min(560px, calc(100dvh - 100px));
+    padding: 0;
+    color: var(--color-text-default);
+    background-color: var(--color-background-popover-menu);
+    backdrop-filter: blur(18px) saturate(1.6);
+    border: 1px solid var(--color-border-popover-menu);
+    border-radius: 16px;
+    box-shadow: var(--box-shadow-popover-menu);
+    overflow: hidden;
+
+    &[open] {
+        display: flex;
+        flex-direction: column;
+        animation: read-receipts-enter 300ms var(--easing-frosted);
+    }
+
+    &::backdrop {
+        background-color: var(--color-background-dialog-scrim);
+        backdrop-filter: blur(3px);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        &[open] {
+            animation: none;
+        }
+    }
+}
+
+@keyframes read-receipts-enter {
+    from {
+        opacity: 0;
+        transform: translateY(4%) scale(0.96);
+    }
+}
+
+.read-receipts-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 12px 6px 20px;
+}
+
+.read-receipts-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+.read-receipts-close {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    border-radius: var(--border-radius-button);
+    cursor: pointer;
+    transition: background-color 150ms;
+
+    &:hover {
+        color: var(--color-text-default);
+        background-color: var(--color-background-hover-popover-menu);
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: var(--focus-ring-outline-offset);
+    }
+}
+
+.read-receipts-close-icon {
+    width: 18px;
+    height: 18px;
+}
+
+/* As Zulip's modal, a minimum height keeps the loading indicator
+   from resizing the dialog. */
+.read-receipts-body {
+    display: flex;
+    flex-direction: column;
+    min-height: 88px;
+    padding: 0 12px 14px;
+    overflow-y: auto;
+}
+
+.read-receipts-info {
+    margin: 0;
+    padding: 2px 8px 8px;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    line-height: var(--base-line-height-unitless);
+    color: var(--color-text-muted);
+
+    & .read-receipts-help-link {
+        color: var(--color-accent-text);
+        text-decoration: underline;
+        text-decoration-color: color-mix(
+            in srgb,
+            currentcolor 35%,
+            transparent
+        );
+        text-underline-offset: 3px;
+    }
+}
+
+.read-receipts-error {
+    margin: 2px 8px 10px;
+    padding: 8px 10px;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    line-height: var(--base-line-height-unitless);
+    color: var(--color-danger);
+    background-color: color-mix(in srgb, var(--color-danger) 8%, transparent);
+    border-radius: var(--border-radius-popover-menu-item);
+}
+
+.read-receipts-error-title,
+.read-receipts-error-detail {
+    margin: 0;
+}
+
+.read-receipts-error-detail {
+    color: var(--color-text-muted);
+}
+
+.read-receipts-loading {
+    display: grid;
+    flex: 1;
+    place-items: center;
+}
+
+.read-receipts-spinner {
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--color-line-strong);
+    border-top-color: var(--color-accent);
+    border-radius: 50%;
+    animation: read-receipts-spin 0.8s linear infinite;
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+}
+
+@keyframes read-receipts-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.read-receipts-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.read-receipts-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.read-receipts-user {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 4px 8px;
+    font: inherit;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    line-height: var(--base-line-height-unitless);
+    text-align: start;
+    color: var(--color-text-sidebar-row);
+    background: none;
+    border: 0;
+    border-radius: var(--border-radius-row);
+    cursor: pointer;
+    transition: background-color 150ms;
+
+    &:hover,
+    &[aria-expanded="true"] {
+        color: var(--color-text-default);
+        background-color: var(--color-background-hover-popover-menu);
+    }
+
+    &:focus-visible {
+        outline: 0;
+        box-shadow: inset 0 0 0 2px var(--color-accent);
+    }
+}
+
+.read-receipts-avatar {
+    flex: none;
+    width: var(--avatar-size-user-list);
+    height: var(--avatar-size-user-list);
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+.read-receipts-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
