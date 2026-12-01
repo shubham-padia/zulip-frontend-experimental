@@ -7,6 +7,7 @@ import {For, Show, createEffect, createMemo, createSignal} from "solid-js";
 import * as z from "zod/mini";
 
 import {get_channel_topics} from "../api/messages.ts";
+import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {use_app} from "../state/app_context.ts";
 import {get_channel_info} from "../state/channel_info.ts";
@@ -53,6 +54,19 @@ export function InboxChannelView(props: {channel_id: number | undefined}): JSX.E
         channel_searches = new Map([...searches(), [channel_id, value]]);
         set_searches(channel_searches);
     }
+
+    // As in the web app, Y in this view focuses its search.
+    use_hotkeys({
+        keys: ["Y"],
+        priority: hotkey_priority.app,
+        run() {
+            const input = document.querySelector<HTMLInputElement>(
+                ".inbox-view .view-search-input",
+            );
+            input?.focus();
+            return input !== null;
+        },
+    });
 
     function topics(channel_id: number): readonly TopicSummary[] {
         if (state.channels[channel_id] !== undefined) {
@@ -136,7 +150,7 @@ export function InboxChannelView(props: {channel_id: number | undefined}): JSX.E
                     ),
                 );
                 return (
-                    <InboxPage>
+                    <InboxPage channel_view>
                         <div
                             class="view-tools"
                             role="group"

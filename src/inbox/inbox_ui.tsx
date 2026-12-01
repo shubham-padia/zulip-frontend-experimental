@@ -20,6 +20,7 @@ import {TopicsFilterDropdown, VisibilityPolicyButton} from "../views/view_menu.t
 import {MarkAsReadCount, UnreadMentionMarker, ViewSearch} from "../views/view_parts.tsx";
 import type {TopicsFilter} from "../views/views_util.ts";
 import {
+    go_to_focused_channel_topics,
     load_saved,
     save,
     toggled_visibility_policy,
@@ -129,12 +130,16 @@ export function InboxTopicRowView(props: {
 
 // The page of Inbox, and of its view of one channel, with their
 // keyboard navigation.
-export function InboxPage(props: {children: JSX.Element}): JSX.Element {
+export function InboxPage(props: {children: JSX.Element; channel_view?: boolean}): JSX.Element {
     const {state, actions} = use_app();
     let view: HTMLDivElement | undefined;
 
     function on_keydown(event: KeyboardEvent): void {
         if (view === undefined || handle_view_keydown(event, view)) {
+            return;
+        }
+        // In the view of one channel, Y focuses the search instead.
+        if (props.channel_view !== true && go_to_focused_channel_topics(event, state)) {
             return;
         }
         // Shift+M toggles the focused topic's visibility, as the web

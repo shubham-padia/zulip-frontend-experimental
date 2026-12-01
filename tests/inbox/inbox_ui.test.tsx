@@ -244,6 +244,16 @@ describe("InboxView", () => {
         ]);
     });
 
+    it("goes to a topic's channel's list of topics with y", () => {
+        const {container} = render_inbox();
+        const direct_message = container.querySelector<HTMLElement>(":scope .inbox-dm-group a")!;
+        press(direct_message, "y");
+        expect(window.location.hash).toBe("");
+        press(container.querySelector(":scope [data-topic='castle'] a")!, "y");
+        expect(window.location.hash).toBe("#topics/channel/12-Scotland");
+        window.location.hash = "";
+    });
+
     it("moves with the arrow keys", () => {
         const {container} = render_inbox();
         const search = container.querySelector<HTMLInputElement>(".view-search-input")!;

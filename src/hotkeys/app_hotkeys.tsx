@@ -14,7 +14,7 @@ import {drafts_hash} from "../drafts/drafts_data.ts";
 import {$t} from "../i18n.ts";
 import {feed_selection} from "../message_feed/message_selection.ts";
 import type {Narrow} from "../narrow_url.ts";
-import {narrow_to_hash} from "../narrow_url.ts";
+import {channel_topic_list_hash, narrow_to_hash} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState, Message} from "../state/types.ts";
@@ -94,7 +94,7 @@ export function AppHotkeys(props: {narrow: Narrow | undefined}): JSX.Element {
     }
 
     use_hotkeys({
-        keys: ["N", "Shift+N", "P", "Shift+P", "S", "A", "D", "?"],
+        keys: ["N", "Shift+N", "P", "Shift+P", "S", "Y", "A", "D", "?"],
         priority: hotkey_priority.app,
         run(key) {
             switch (key) {
@@ -152,6 +152,29 @@ export function AppHotkeys(props: {narrow: Narrow | undefined}): JSX.Element {
                         return false;
                     }
                     go_to(narrow, state);
+                    return true;
+                }
+                case "Y": {
+                    // As the web app's list_of_channel_topics: the
+                    // selected message's channel, or with none, the
+                    // narrow's.
+                    const narrow = props.narrow;
+                    const message = selected_message();
+                    const channel_id =
+                        message === undefined
+                            ? narrow?.kind === "channel" || narrow?.kind === "topic"
+                                ? narrow.channel_id
+                                : undefined
+                            : message.type === "stream"
+                              ? message.stream_id
+                              : undefined;
+                    if (narrow === undefined || channel_id === undefined) {
+                        return false;
+                    }
+                    window.location.hash = channel_topic_list_hash(
+                        channel_id,
+                        make_narrow_url_context(state),
+                    );
                     return true;
                 }
                 case "A":
