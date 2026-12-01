@@ -77,6 +77,10 @@ import {
     set_unread_mention,
     unread_place_of,
 } from "./unread.ts";
+import {
+    channel_default_view_code,
+    stream_unreads_count_display_policy_code,
+} from "./user_settings.ts";
 import {visibility_policy_number} from "./user_topics.ts";
 
 // Messages per GET /messages request, as in the web app's
@@ -1410,11 +1414,26 @@ export function create_actions(context: ActionContext): DataActions {
         // As the web app's left sidebar menus, the settings change
         // when the server's event arrives.
         async update_view_settings(settings) {
-            const {web_home_view, ...others} = settings;
+            const {
+                web_home_view,
+                web_stream_unreads_count_display_policy,
+                web_channel_default_view,
+                ...others
+            } = settings;
             await update_settings(
                 account,
                 {
                     ...others,
+                    ...(web_stream_unreads_count_display_policy !== undefined && {
+                        web_stream_unreads_count_display_policy:
+                            stream_unreads_count_display_policy_code(
+                                web_stream_unreads_count_display_policy,
+                            ),
+                    }),
+                    ...(web_channel_default_view !== undefined && {
+                        web_channel_default_view:
+                            channel_default_view_code(web_channel_default_view),
+                    }),
                     ...(web_home_view !== undefined && {
                         web_home_view: web_home_view_code(
                             web_home_view,

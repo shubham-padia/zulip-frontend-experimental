@@ -237,6 +237,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             enable_drafts_synchronization: true,
             web_mark_read_on_scroll_policy: "always",
             web_stream_unreads_count_display_policy: "unmuted_channels",
+            web_channel_default_view: "top_topic",
             desktop_icon_count_display: "all_messages",
             user_list_style: "with_avatar",
         },

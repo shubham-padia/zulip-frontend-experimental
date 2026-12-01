@@ -29,6 +29,7 @@ import type {
 } from "./types.ts";
 import {count_unread_topics, direct_message_key} from "./unread.ts";
 import {
+    convert_channel_default_view,
     convert_desktop_icon_count_display,
     convert_mark_read_on_scroll_policy,
     convert_stream_unreads_count_display_policy,
@@ -431,6 +432,10 @@ export function build_initial_state(response: RegisterResponse): AppState {
                 convert_stream_unreads_count_display_policy(
                     response.user_settings.web_stream_unreads_count_display_policy,
                 ) ?? "unmuted_channels",
+            web_channel_default_view:
+                convert_channel_default_view(
+                    response.user_settings.web_channel_default_view ?? 1,
+                ) ?? "top_topic",
             desktop_icon_count_display:
                 convert_desktop_icon_count_display(
                     response.user_settings.desktop_icon_count_display,

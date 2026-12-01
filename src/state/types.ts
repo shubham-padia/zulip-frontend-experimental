@@ -560,6 +560,9 @@ export type UserSettings = {
     // Which channels in the left sidebar show their unread count as
     // a number, rather than a dot.
     web_stream_unreads_count_display_policy: StreamUnreadsCountDisplayPolicy;
+    // Where clicking a channel in the left sidebar goes: its top
+    // topic, its top unread topic, its list of topics, or its feed.
+    web_channel_default_view: ChannelDefaultView;
     // Which unread messages the browser tab's title counts.
     desktop_icon_count_display: DesktopIconCountDisplay;
     // How the right sidebar lists users: names only, names with
@@ -570,6 +573,9 @@ export type UserSettings = {
 export type MarkReadOnScrollPolicy = "always" | "conversation_only" | "never";
 
 export type StreamUnreadsCountDisplayPolicy = "all_channels" | "unmuted_channels" | "no_channels";
+
+export type ChannelDefaultView =
+    "top_topic" | "channel_feed" | "list_of_topics" | "top_unread_topic";
 
 // All unread messages; direct messages, mentions and followed
 // topics; direct messages and mentions; or none.
@@ -593,7 +599,12 @@ export type WebHomeView = "inbox" | "recent_topics" | "all_messages";
 export type ViewSettingsChange = Partial<
     Pick<
         UserSettings,
-        "starred_message_counts" | "web_left_sidebar_unreads_count_summary" | "web_home_view"
+        | "starred_message_counts"
+        | "web_left_sidebar_unreads_count_summary"
+        | "web_home_view"
+        | "web_left_sidebar_show_channel_folders"
+        | "web_stream_unreads_count_display_policy"
+        | "web_channel_default_view"
     >
 >;
 

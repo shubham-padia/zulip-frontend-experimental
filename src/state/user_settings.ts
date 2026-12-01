@@ -2,6 +2,7 @@
 // web/src/settings_config.ts (Apache-2.0).
 
 import type {
+    ChannelDefaultView,
     DesktopIconCountDisplay,
     MarkReadOnScrollPolicy,
     StreamUnreadsCountDisplayPolicy,
@@ -17,6 +18,13 @@ const stream_unreads_count_display_policies = new Map<number, StreamUnreadsCount
     [1, "all_channels"],
     [2, "unmuted_channels"],
     [3, "no_channels"],
+]);
+
+const channel_default_views = new Map<number, ChannelDefaultView>([
+    [1, "top_topic"],
+    [2, "channel_feed"],
+    [3, "list_of_topics"],
+    [4, "top_unread_topic"],
 ]);
 
 const desktop_icon_count_displays = new Map<number, DesktopIconCountDisplay>([
@@ -43,4 +51,28 @@ export function convert_desktop_icon_count_display(
     value: number,
 ): DesktopIconCountDisplay | undefined {
     return desktop_icon_count_displays.get(value);
+}
+
+export function convert_channel_default_view(value: number): ChannelDefaultView | undefined {
+    return channel_default_views.get(value);
+}
+
+// The codes that PATCH /settings takes.
+export function stream_unreads_count_display_policy_code(
+    policy: StreamUnreadsCountDisplayPolicy,
+): number {
+    return code_of(stream_unreads_count_display_policies, policy);
+}
+
+export function channel_default_view_code(view: ChannelDefaultView): number {
+    return code_of(channel_default_views, view);
+}
+
+function code_of<T>(values: Map<number, T>, value: T): number {
+    for (const [code, each] of values) {
+        if (each === value) {
+            return code;
+        }
+    }
+    throw new Error("Unknown setting value");
 }

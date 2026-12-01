@@ -1508,6 +1508,7 @@ describe("user_settings events", () => {
             {...update, property: "enable_drafts_synchronization", value: false},
             {...update, property: "web_mark_read_on_scroll_policy", value: 3},
             {...update, property: "web_stream_unreads_count_display_policy", value: 1},
+            {...update, property: "web_channel_default_view", value: 3},
             {...update, property: "desktop_icon_count_display", value: 2},
             {...update, property: "user_list_style", value: 2},
         );
@@ -1540,6 +1541,7 @@ describe("user_settings events", () => {
             enable_drafts_synchronization: false,
             web_mark_read_on_scroll_policy: "never",
             web_stream_unreads_count_display_policy: "all_channels",
+            web_channel_default_view: "list_of_topics",
             desktop_icon_count_display: "dm_mention_followed_topic",
             user_list_style: "with_status",
         };

@@ -15,6 +15,9 @@ export async function update_settings(
         starred_message_counts?: boolean;
         web_left_sidebar_unreads_count_summary?: boolean;
         web_home_view?: string;
+        web_left_sidebar_show_channel_folders?: boolean;
+        web_stream_unreads_count_display_policy?: number;
+        web_channel_default_view?: number;
     },
     signal?: AbortSignal,
 ): Promise<void> {

@@ -51,6 +51,7 @@ import {
     unread_place_of,
 } from "./unread.ts";
 import {
+    convert_channel_default_view,
     convert_desktop_icon_count_display,
     convert_mark_read_on_scroll_policy,
     convert_stream_unreads_count_display_policy,
@@ -960,6 +961,14 @@ function apply_user_settings(draft: AppState, event: EventOf<"user_settings">): 
                 : undefined;
             if (policy !== undefined) {
                 draft.user_settings.web_stream_unreads_count_display_policy = policy;
+            }
+            return;
+        }
+        case "web_channel_default_view": {
+            const code = z.number().safeParse(event.value);
+            const view = code.success ? convert_channel_default_view(code.data) : undefined;
+            if (view !== undefined) {
+                draft.user_settings.web_channel_default_view = view;
             }
             return;
         }

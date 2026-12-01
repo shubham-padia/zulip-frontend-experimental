@@ -2116,13 +2116,18 @@ describe("scheduled messages", () => {
 
 describe("the left sidebar views' menus", () => {
     it("changes the views' settings on the server, and waits for its event", async () => {
-        const fetch_mock = stub_fetch_sequence([success(), success()]);
+        const fetch_mock = stub_fetch_sequence([success(), success(), success()]);
         const {state, actions} = setup();
         state.realm.zulip_feature_level = 454;
         await actions.update_view_settings({starred_message_counts: false});
         await actions.update_view_settings({
             web_left_sidebar_unreads_count_summary: false,
             web_home_view: "recent_topics",
+        });
+        await actions.update_view_settings({
+            web_left_sidebar_show_channel_folders: false,
+            web_stream_unreads_count_display_policy: "no_channels",
+            web_channel_default_view: "channel_feed",
         });
         expect(state.user_settings.starred_message_counts).toBe(true);
         expect(requests_of(fetch_mock)).toEqual([
@@ -2131,6 +2136,15 @@ describe("the left sidebar views' menus", () => {
                 method: "PATCH",
                 path: "/settings",
                 params: {web_left_sidebar_unreads_count_summary: "false", web_home_view: "recent"},
+            },
+            {
+                method: "PATCH",
+                path: "/settings",
+                params: {
+                    web_left_sidebar_show_channel_folders: "false",
+                    web_stream_unreads_count_display_policy: "3",
+                    web_channel_default_view: "2",
+                },
             },
         ]);
     });
