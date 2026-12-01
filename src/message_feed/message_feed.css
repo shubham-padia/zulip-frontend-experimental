@@ -70,6 +70,27 @@
     font-weight: 700;
 }
 
+.message-feed-empty-description {
+    max-width: 34em;
+    line-height: 1.5;
+}
+
+.message-feed-empty-inline-icon {
+    width: 1.1em;
+    height: 1.1em;
+    vertical-align: -0.2em;
+}
+
+.message-feed-empty-link {
+    font-weight: 600;
+    color: var(--color-accent-text);
+    text-decoration: none;
+
+    &:hover {
+        text-decoration: underline;
+    }
+}
+
 .message-feed-spinner {
     width: 20px;
     height: 20px;

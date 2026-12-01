@@ -146,6 +146,53 @@ it("shows Zulip's message for an empty narrow", async () => {
     app.dispose();
 });
 
+it("explains how to star messages in an empty Starred messages view", async () => {
+    const starred: Narrow = {kind: "starred"};
+    const app = render_with_app(() => <MessageFeed narrow={starred} />, {
+        state: make_feed_state(starred, []),
+    });
+    await settle();
+    const empty = app.container.querySelector(".message-feed-empty")!;
+    expect(
+        empty.querySelector(":scope .message-feed-empty-icon-tile .zulip-icon-star"),
+    ).not.toBeNull();
+    expect(empty.querySelector(".message-feed-empty-title")!.textContent).toBe(
+        "You have no starred messages.",
+    );
+    const help = empty.querySelector(".message-feed-empty-description")!;
+    expect(help.textContent).toBe(
+        "Starring messages is a good way to keep track of important messages, such as tasks you need to go back to, or useful references. To star a message, hover over a message and click the . Learn more",
+    );
+    expect(help.querySelector(".zulip-icon-star")).not.toBeNull();
+    const link = help.querySelector("a")!;
+    expect(link.href).toBe("http://localhost:9991/help/star-a-message");
+    expect(link.target).toBe("_blank");
+    expect(link.rel).toBe("noopener noreferrer");
+    app.dispose();
+});
+
+it("explains mentions in an empty Mentions view", async () => {
+    const mentions: Narrow = {kind: "mentions"};
+    const app = render_with_app(() => <MessageFeed narrow={mentions} />, {
+        state: make_feed_state(mentions, []),
+    });
+    await settle();
+    const empty = app.container.querySelector(".message-feed-empty")!;
+    expect(
+        empty.querySelector(":scope .message-feed-empty-icon-tile .zulip-icon-at-sign"),
+    ).not.toBeNull();
+    expect(empty.querySelector(".message-feed-empty-title")!.textContent).toBe(
+        "This view will show messages where you are mentioned.",
+    );
+    expect(empty.querySelector(".message-feed-empty-description")!.textContent).toContain(
+        "Type @ in the compose box",
+    );
+    expect(empty.querySelector("a")!.href).toBe(
+        "http://localhost:9991/help/mention-a-user-or-group",
+    );
+    app.dispose();
+});
+
 it("offers to retry when loading fails", async () => {
     const app = render_with_app(() => <MessageFeed narrow={combined_feed} />, {
         state: make_feed_state(combined_feed, [], {

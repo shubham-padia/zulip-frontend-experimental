@@ -32,12 +32,14 @@ it("describes empty channel narrows and the combined feed", () => {
 });
 
 it("describes the empty mentions, starred and reactions views", () => {
-    expect(empty_narrow_banner({kind: "mentions"}, state).title).toBe(
-        "This view will show messages where you are mentioned.",
-    );
-    expect(empty_narrow_banner({kind: "starred"}, state).title).toBe(
-        "You have no starred messages.",
-    );
+    expect(empty_narrow_banner({kind: "mentions"}, state)).toEqual({
+        title: "This view will show messages where you are mentioned.",
+        help: "mentioned",
+    });
+    expect(empty_narrow_banner({kind: "starred"}, state)).toEqual({
+        title: "You have no starred messages.",
+        help: "starred",
+    });
     expect(empty_narrow_banner({kind: "my_reactions"}, state).title).toBe(
         "None of your messages have emoji reactions yet.",
     );
