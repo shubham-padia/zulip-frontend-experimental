@@ -48,23 +48,29 @@ function is_settings_field(key: string): boolean {
             "delivery_email",
             "email",
             "full_name",
+            "giphy_api_key",
+            "gif_rating_policy_options",
             "is_admin",
             "is_guest",
             "is_moderator",
             "is_owner",
+            "klipy_api_key",
             "muted_users",
             "password_min_guesses",
             "password_min_length",
             "plan_includes_wide_organization_logo",
+            "settings_send_digest_emails",
             "streams",
             // For the channels' own notification settings, which
             // AppState.channels does not keep.
             "subscriptions",
+            "tenor_api_key",
             "upgrade_text_for_wide_organization_logo",
             "user_id",
             "user_settings",
             "user_topics",
             "zulip_feature_level",
+            "zulip_plan_is_not_limited",
             "zulip_version",
         ].includes(key)
     );
@@ -229,6 +235,18 @@ export type AttachmentChanges = {
 };
 
 export const attachment_changes_key = "attachment_changes";
+
+// The domains new users' emails may be in, when the organization
+// restricts them; see https://zulip.com/api/get-events#realm_domains-add.
+export const realm_domain_schema = z.object({domain: z.string(), allow_subdomains: z.boolean()});
+export type RealmDomain = z.infer<typeof realm_domain_schema>;
+export const realm_domains_schema = z.array(realm_domain_schema);
+
+const realm_domain_event_schema = z.discriminatedUnion("op", [
+    z.object({op: z.literal("add"), realm_domain: realm_domain_schema}),
+    z.object({op: z.literal("change"), realm_domain: realm_domain_schema}),
+    z.object({op: z.literal("remove"), domain: z.string()}),
+]);
 
 // Handlers for event types whose state is one register field that
 // each event replaces, or that need their own logic. Keyed by event
@@ -476,6 +494,32 @@ export const settings_event_handlers: Record<
             parsed.data.op === "remove" ? null : parsed.data.attachment;
         changes["by_id"] = by_id;
         changes["upload_space_used"] = parsed.data.upload_space_used;
+    },
+    realm_domains(data, event) {
+        const domains = read_setting(data, "realm_domains", realm_domains_schema) ?? [];
+        const change = realm_domain_event_schema.safeParse(event);
+        if (!change.success) {
+            return;
+        }
+        switch (change.data.op) {
+            case "add":
+                data["realm_domains"] = [...domains, change.data.realm_domain];
+                break;
+            case "change": {
+                const {domain, allow_subdomains} = change.data.realm_domain;
+                data["realm_domains"] = domains.map((realm_domain) =>
+                    realm_domain.domain === domain ? {domain, allow_subdomains} : realm_domain,
+                );
+                break;
+            }
+            case "remove": {
+                const removed = change.data.domain;
+                data["realm_domains"] = domains.filter(
+                    (realm_domain) => realm_domain.domain !== removed,
+                );
+                break;
+            }
+        }
     },
 };
 

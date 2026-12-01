@@ -43,11 +43,14 @@ describe("register", () => {
             "user_topic",
             "alert_words",
             "default_streams",
+            "giphy",
+            "klipy",
             "realm_bot",
             "realm_domains",
             "realm_playgrounds",
             "realm_user_settings_defaults",
             "stream",
+            "tenor",
         ]);
         expect(JSON.parse(params["event_types"]!)).toEqual([
             "channel_folder",

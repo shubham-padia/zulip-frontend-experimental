@@ -293,6 +293,40 @@ describe("apply_settings_events", () => {
         expect(data).toEqual({subscriptions: [{stream_id: 9}]});
     });
 
+    it("adds, changes and removes allowed domains", () => {
+        const data = build_settings_data({
+            realm_domains: [{domain: "zulip.com", allow_subdomains: false}],
+        });
+        apply_settings_events(data, [
+            {
+                id: 1,
+                type: "realm_domains",
+                op: "add",
+                realm_domain: {domain: "acme.com", allow_subdomains: false},
+            },
+            {
+                id: 2,
+                type: "realm_domains",
+                op: "change",
+                realm_domain: {domain: "acme.com", allow_subdomains: true},
+            },
+            {id: 3, type: "realm_domains", op: "remove", domain: "zulip.com"},
+            {id: 4, type: "realm_domains", op: "unknown"},
+        ]);
+        expect(data).toEqual({realm_domains: [{domain: "acme.com", allow_subdomains: true}]});
+
+        const empty = build_settings_data({});
+        apply_settings_events(empty, [
+            {
+                id: 5,
+                type: "realm_domains",
+                op: "add",
+                realm_domain: {domain: "acme.com", allow_subdomains: false},
+            },
+        ]);
+        expect(empty).toEqual({realm_domains: [{domain: "acme.com", allow_subdomains: false}]});
+    });
+
     it("skips events it has no handler for", () => {
         const data = build_settings_data({realm_name: "Zulip"});
         apply_settings_events(data, [{id: 1, type: "heartbeat"}, {id: 2}]);

@@ -58,6 +58,10 @@ export const fetch_event_types = [
     // For the settings overlay, kept raw in AppState.settings_data.
     "alert_words",
     "default_streams",
+    // Whether the server has a GIF service, for the GIF picker
+    // setting.
+    "giphy",
+    "klipy",
     "realm_bot",
     "realm_domains",
     "realm_playgrounds",
@@ -65,6 +69,7 @@ export const fetch_event_types = [
     // Every channel the user can see, subscribed or not, for the
     // default channels and channel folders settings.
     "stream",
+    "tenor",
 ];
 
 export const event_types = [
