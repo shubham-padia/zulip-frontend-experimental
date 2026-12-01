@@ -109,6 +109,18 @@ export async function get_channel_id(user: ZulipUser, name: string): Promise<num
     return channel.stream_id;
 }
 
+// Creates a public channel, with the user as its only subscriber.
+export async function create_channel(user: ZulipUser, name: string): Promise<number> {
+    await request({
+        auth: user,
+        method: "POST",
+        path: "/users/me/subscriptions",
+        params: {subscriptions: [{name}]},
+        schema: success_schema,
+    });
+    return get_channel_id(user, name);
+}
+
 const send_schema = z.object({id: z.number()});
 
 export async function send_channel_message(
