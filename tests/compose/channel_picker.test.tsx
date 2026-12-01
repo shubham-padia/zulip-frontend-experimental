@@ -165,8 +165,13 @@ describe("ChannelPicker", () => {
         expect(app.container.querySelector(".channel-picker-empty")!.textContent).toBe(
             "No matching results",
         );
-        key(search, "Enter");
+        // Enter must not submit the compose form around the picker,
+        // and Escape must close only the picker.
+        expect(key(search, "Enter").defaultPrevented).toBe(true);
         expect(picked).toEqual([1]);
+        expect(key(search, "Escape").defaultPrevented).toBe(true);
+        expect(is_popover_open(popover)).toBe(false);
+        expect(document.activeElement).toBe(button);
         app.dispose();
     });
 

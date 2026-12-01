@@ -149,6 +149,15 @@ export function ChannelPicker(props: {
         }
         const action = navigation.handle_key(event);
         if (action === undefined) {
+            // With no matches, the navigation ignores Enter and Escape.
+            // They still belong to the picker: Enter must not submit
+            // the compose form, and Escape must not close compose.
+            if (event.key === "Enter") {
+                event.preventDefault();
+            } else if (event.key === "Escape") {
+                event.preventDefault();
+                close(true);
+            }
             return;
         }
         event.preventDefault();
