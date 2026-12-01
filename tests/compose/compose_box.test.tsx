@@ -179,6 +179,12 @@ function press_key(
     return event;
 }
 
+function banners(container: HTMLElement): string[] {
+    return [...container.querySelectorAll(".compose-banner-text")].map(
+        (banner) => banner.textContent,
+    );
+}
+
 function hints(container: HTMLElement): string[] {
     return [...container.querySelectorAll(".compose-field-hint")].map((hint) => hint.textContent);
 }
@@ -536,9 +542,13 @@ describe("validation", () => {
         expect(topic.classList.contains("compose-shake")).toBe(true);
         expect(topic.getAttribute("aria-invalid")).toBe("true");
         expect(document.activeElement).toBe(topic);
-        expect(hints(container)).toEqual([
+        expect(hints(container)).toEqual([]);
+        expect(banners(container)).toEqual([
             "Sending messages to the general chat topic is not allowed in this channel.",
         ]);
+        expect(document.querySelector(`#${topic.getAttribute("aria-describedby") ?? ""}`)).toBe(
+            container.querySelector(".compose-banner-topic-missing"),
+        );
         expect(textarea(container).value).toBe("Hi");
 
         topic.dispatchEvent(new Event("animationend", {bubbles: true}));
@@ -547,7 +557,7 @@ describe("validation", () => {
 
         type(topic, "lunch");
         expect(topic.classList.contains("topic-input-invalid")).toBe(false);
-        expect(hints(container)).toEqual([]);
+        expect(banners(container)).toEqual([]);
     });
 
     it("rejects a topic that is too long", () => {
@@ -1260,10 +1270,12 @@ describe("uploads", () => {
         files: File[];
         types: string[];
         items: {kind: string; webkitGetAsEntry: () => {isDirectory: boolean}}[];
+        getData: (format: string) => string;
     } {
         const files = options.files ?? [];
         return {
             files,
+            getData: (format) => (format === "text" ? (options.text ?? "") : ""),
             types: [
                 ...(files.length > 0 ? ["Files"] : []),
                 ...(options.text === undefined ? [] : ["text/plain"]),

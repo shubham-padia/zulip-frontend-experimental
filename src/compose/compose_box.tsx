@@ -39,6 +39,7 @@ import {narrow_key} from "../state/narrow_key.ts";
 import type {AppState, Channel, MessageRecipient} from "../state/types.ts";
 
 import {ChannelPicker} from "./channel_picker.tsx";
+import {create_compose_banners} from "./compose_banners.tsx";
 import "./compose_box.css";
 import type {FormatType} from "./compose_format.ts";
 import {format_shortcut, format_text, insert_block, insert_inline} from "./compose_format.ts";
@@ -74,7 +75,6 @@ import {
 import {create_compose_typeahead} from "./create_compose_typeahead.tsx";
 import {DmRecipientInput} from "./dm_recipient_input.tsx";
 import {TopicInput} from "./topic_input.tsx";
-import {WildcardWarningBanner} from "./wildcard_warning_banner.tsx";
 
 // The preview of the message: its HTML once the server rendered it.
 type ComposePreview = {
@@ -190,9 +190,7 @@ export function ComposeBox(props: {
     const [error, set_error] = createSignal<ComposeError | undefined>(undefined);
     const field_error = (...fields: ComposeField[]): string | undefined => {
         const current = error();
-        return current !== undefined &&
-            current.wildcard_warning === undefined &&
-            fields.includes(current.field)
+        return current !== undefined && fields.includes(current.field)
             ? current.message
             : undefined;
     };
@@ -203,8 +201,13 @@ export function ComposeBox(props: {
         const current = recipient();
         return current.kind === "dm" ? dm_recipient_error(current.user_ids, state) : undefined;
     });
-    const recipient_error = (): string | undefined =>
-        field_error("channel", "dm", "topic") ?? dm_error();
+    // An error with a banner shows there, rather than under its
+    // field.
+    const hint = (...fields: ComposeField[]): string | undefined =>
+        error()?.banner === undefined ? field_error(...fields) : undefined;
+    const hint_id = (field: ComposeField): string =>
+        field === "content" ? content_hint_id : recipient_hint_id;
+    const recipient_error = (): string | undefined => hint("channel", "dm", "topic") ?? dm_error();
     const [shaking, set_shaking] = createSignal(false);
     // A banner about scheduling the message.
     const [schedule_banner, set_schedule_banner] = createSignal<ScheduleBannerState | undefined>(
@@ -672,10 +675,13 @@ export function ComposeBox(props: {
     // large channel.
     function validated_recipient(wildcard_acknowledged = false): MessageRecipient | undefined {
         const current = recipient();
+        const channel_id = current.kind === "channel" ? current.channel_id : undefined;
         const invalid = validate_compose({
             kind: current.kind,
-            channel_id: current.kind === "channel" ? current.channel_id : undefined,
+            channel_id,
             channel: channel(),
+            unsubscribed_channel:
+                channel_id === undefined ? undefined : state.unsubscribed_channels[channel_id],
             topic: topic(),
             user_ids: current.kind === "dm" ? current.user_ids : [],
             users: state.users,
@@ -689,7 +695,7 @@ export function ComposeBox(props: {
         });
         if (invalid !== undefined) {
             set_error(invalid);
-            if (invalid.wildcard_warning !== undefined) {
+            if (invalid.banner?.kind === "wildcard_warning") {
                 return undefined;
             }
             if (invalid.field !== "content") {
@@ -713,6 +719,7 @@ export function ComposeBox(props: {
         if (to === undefined) {
             return;
         }
+        const sent_to = banner_recipient();
         // Sending a scheduled message that the box edits sends it
         // now, so it is no longer scheduled.
         const edited = editing();
@@ -738,6 +745,7 @@ export function ComposeBox(props: {
         // now rather than when the server answers. The message is
         // kept as a draft until then.
         const draft_id = compose.start_sending();
+        banners.on_sending();
         hide_preview();
         update_typing(undefined);
         set_error(undefined);
@@ -748,6 +756,9 @@ export function ComposeBox(props: {
                     if (draft_id !== undefined) {
                         compose.sent(draft_id);
                     }
+                },
+                on_sent(sent) {
+                    banners.on_sent(sent_to, sent);
                 },
             });
             if (draft_id !== undefined) {
@@ -973,6 +984,32 @@ export function ComposeBox(props: {
         },
     });
 
+    // Where the message goes, with the topic it would be sent to.
+    function banner_recipient(): ComposeRecipient {
+        const current = recipient();
+        return current.kind === "channel" ? {...current, topic: topic_to_send(topic())} : current;
+    }
+
+    // Errors, warnings and notices above the compose box.
+    const banners = create_compose_banners({
+        open,
+        narrow: () => props.narrow,
+        recipient: banner_recipient,
+        content,
+        error,
+        error_id: hint_id,
+        clear_error() {
+            set_error(undefined);
+        },
+        confirm_wildcard() {
+            void send(true);
+        },
+        upload_file(file) {
+            upload_files([file]);
+        },
+        get_textarea: () => textarea,
+    });
+
     function set_recipient(new_recipient: ComposeRecipient): void {
         compose.set_recipient(new_recipient);
         clear_error("channel", "dm", "topic");
@@ -1114,6 +1151,7 @@ export function ComposeBox(props: {
                         upload_files([...transfer.files]);
                     }}
                 >
+                    {banners.view()}
                     <div class="compose-recipient-row">
                         <ChannelPicker
                             channel_id={channel()?.stream_id}
@@ -1226,16 +1264,6 @@ export function ComposeBox(props: {
                                 on_dismiss={() => {
                                     set_schedule_banner(undefined);
                                     textarea?.focus();
-                                }}
-                            />
-                        )}
-                    </Show>
-                    <Show when={error()?.wildcard_warning}>
-                        {(warning) => (
-                            <WildcardWarningBanner
-                                warning={warning()}
-                                on_confirm={() => {
-                                    void send(true);
                                 }}
                             />
                         )}
@@ -1399,11 +1427,13 @@ export function ComposeBox(props: {
                                     clear_error("content");
                                     update_typing(event.currentTarget.value);
                                     typeahead.on_input();
+                                    banners.on_input();
                                 }}
                                 onBlur={() => {
                                     typeahead.on_blur();
                                 }}
                                 onPaste={(event) => {
+                                    banners.on_paste(event, event.currentTarget);
                                     const files = event.clipboardData?.files;
                                     if (files !== undefined && files.length > 0) {
                                         event.preventDefault();
@@ -1446,7 +1476,7 @@ export function ComposeBox(props: {
                         </div>
                         <ComposeDraftsLink />
                     </div>
-                    <Show when={field_error("content")}>
+                    <Show when={hint("content")}>
                         {(message) => (
                             <p id={content_hint_id} class="compose-field-hint" role="alert">
                                 {message()}

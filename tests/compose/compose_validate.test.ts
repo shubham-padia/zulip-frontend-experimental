@@ -484,11 +484,6 @@ describe("mentions", () => {
         expect(check("@**everyone** lunch!", state)).toEqual({
             field: "content",
             message: "Please acknowledge the warning to send the message.",
-            wildcard_warning: {
-                wildcard_mention: "everyone",
-                subscriber_count: 20,
-                channel_name: "Denmark",
-            },
             banner: {
                 kind: "wildcard_warning",
                 wildcard: "everyone",

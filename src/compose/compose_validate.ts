@@ -31,19 +31,9 @@ export type ComposeErrorBanner =
     // confirm it.
     | {kind: "wildcard_warning"; wildcard: string; channel_id: number; subscriber_count: number};
 
-// A wildcard mention in a large channel, which the user must
-// confirm, as the web app's stream_wildcard_warning banner.
-export type WildcardWarning = {
-    wildcard_mention: string;
-    subscriber_count: number;
-    channel_name: string;
-};
-
 export type ComposeError = {
     field: ComposeField;
     message: string;
-    // Set for a warning the user may send past.
-    wildcard_warning?: WildcardWarning;
     banner?: ComposeErrorBanner;
 };
 
@@ -226,7 +216,6 @@ function validate_mentions(
     return {
         field: "content",
         message: $t({defaultMessage: "Please acknowledge the warning to send the message."}),
-        wildcard_warning: {wildcard_mention, subscriber_count, channel_name: channel.name},
         banner: {
             kind: "wildcard_warning",
             wildcard: wildcard_mention,
