@@ -1,5 +1,6 @@
-import {expect, it} from "vitest";
+import {describe, expect, it} from "vitest";
 
+import type {DesktopIconCountDisplay} from "../../src/state/types.ts";
 import {
     add_unread,
     remove_all_unreads,
@@ -7,9 +8,14 @@ import {
     set_unread_channel,
 } from "../../src/state/unread.ts";
 import {
+    channel_count_display,
     channel_unread_count,
     combined_feed_unread_count,
+    get_mention_counts,
     get_unread_counts,
+    notifiable_unread_count,
+    section_unread_count,
+    tab_title_unread_prefix,
     topic_unread_count,
 } from "../../src/state/unread_counts.ts";
 import {make_app_state, make_channel} from "../fixtures/app_state.ts";
@@ -20,6 +26,10 @@ function unread(...message_ids: number[]): Record<number, true> {
 
 it("counts unread messages by channel and topic", () => {
     const state = make_app_state({
+        channels: {
+            9: make_channel({stream_id: 9, name: "Denmark"}),
+            10: make_channel({stream_id: 10, name: "Verona"}),
+        },
         unread_message_ids: unread(1, 2, 3, 4, 5, 6),
         unread_channel_messages: {
             1: {stream_id: 9, topic: "lunch"},
@@ -90,5 +100,156 @@ it("counts in the Combined feed what the combined feed shows", () => {
     // The direct message 8, lunch and tea in Denmark, and the unmuted
     // and followed topics of the muted Verona; not the muted topic,
     // the muted channel's other topic or the unsubscribed channel.
-    expect(combined_feed_unread_count(counts, state)).toBe(5);
+    expect(combined_feed_unread_count(counts)).toBe(5);
+    expect(counts.channels.get(9)).toEqual({
+        unmuted_count: 2,
+        muted_count: 1,
+        followed_count: 1,
+        is_muted: false,
+    });
+    expect(counts.channels.get(10)).toEqual({
+        unmuted_count: 2,
+        muted_count: 1,
+        followed_count: 1,
+        is_muted: true,
+    });
+    // Unsubscribed channels are not counted, but their topics are.
+    expect(counts.channels.has(99)).toBe(false);
+    expect(channel_unread_count(counts, 99)).toBe(0);
+    expect(topic_unread_count(counts, 99, "elsewhere")).toBe(1);
+    expect(counts.followed_topics).toBe(2);
+});
+
+function display_state(): ReturnType<typeof make_app_state> {
+    return make_app_state({
+        channels: {
+            1: make_channel({stream_id: 1, name: "plain"}),
+            2: make_channel({stream_id: 2, name: "muted", is_muted: true}),
+            3: make_channel({stream_id: 3, name: "muted with unmuted", is_muted: true}),
+            4: make_channel({stream_id: 4, name: "muted topic only"}),
+            5: make_channel({stream_id: 5, name: "muted topic mention"}),
+            6: make_channel({stream_id: 6, name: "read"}),
+        },
+        unread_message_ids: unread(1, 2, 3, 4, 5, 6, 7),
+        unread_channel_messages: {
+            1: {stream_id: 1, topic: "a"},
+            2: {stream_id: 2, topic: "a"},
+            3: {stream_id: 2, topic: "b"},
+            4: {stream_id: 3, topic: "a"},
+            5: {stream_id: 3, topic: "loud"},
+            6: {stream_id: 4, topic: "quiet"},
+            7: {stream_id: 5, topic: "quiet"},
+        },
+        unread_mention_ids: unread(7),
+        user_topics: {3: {loud: "unmuted"}, 4: {quiet: "muted"}, 5: {quiet: "muted"}},
+    });
+}
+
+describe("channel_count_display", () => {
+    it("shows the counts the web app's left sidebar shows", () => {
+        const state = display_state();
+        const counts = get_unread_counts(state);
+        const mentions = get_mention_counts(state);
+        const display = (channel_id: number): {count: number; masked: boolean} =>
+            channel_count_display(counts, mentions, channel_id, "all_channels");
+        expect(display(1)).toEqual({count: 1, masked: false});
+        // A muted channel shows its muted unread messages.
+        expect(display(2)).toEqual({count: 2, masked: false});
+        // Unless it has unmuted ones, which it shows instead.
+        expect(display(3)).toEqual({count: 1, masked: false});
+        // A channel that is not muted hides the unread messages of
+        // its muted topics, unless one mentions the user.
+        expect(display(4)).toEqual({count: 0, masked: false});
+        expect(display(5)).toEqual({count: 1, masked: false});
+        expect(display(6)).toEqual({count: 0, masked: false});
+        expect(display(99)).toEqual({count: 0, masked: false});
+    });
+
+    it("masks counts as web_stream_unreads_count_display_policy says", () => {
+        const state = display_state();
+        const counts = get_unread_counts(state);
+        const mentions = get_mention_counts(state);
+        const masked = (policy: "unmuted_channels" | "no_channels"): boolean[] =>
+            [1, 2, 3, 4].map(
+                (channel_id) => channel_count_display(counts, mentions, channel_id, policy).masked,
+            );
+        // Only muted channels without unmuted unread messages; a
+        // count of zero is never masked.
+        expect(masked("unmuted_channels")).toEqual([false, true, false, false]);
+        expect(masked("no_channels")).toEqual([true, true, true, false]);
+    });
+});
+
+describe("section_unread_count", () => {
+    it("counts unmuted unread messages, or muted ones if there are no others", () => {
+        const counts = get_unread_counts(display_state());
+        expect(section_unread_count(counts, [1, 2, 3])).toBe(2);
+        expect(section_unread_count(counts, [2, 4])).toBe(3);
+        expect(section_unread_count(counts, [6, 99])).toBe(0);
+    });
+});
+
+describe("mentions", () => {
+    it("counts mentions by where they are", () => {
+        const state = make_app_state({
+            channels: {
+                9: make_channel({stream_id: 9, name: "Denmark"}),
+                10: make_channel({stream_id: 10, name: "Verona", is_muted: true}),
+            },
+            unread_message_ids: unread(1, 2, 3, 4, 5),
+            unread_channel_messages: {
+                1: {stream_id: 9, topic: "lunch"},
+                2: {stream_id: 9, topic: "tea"},
+                3: {stream_id: 10, topic: "plays"},
+                4: {stream_id: 99, topic: "elsewhere"},
+            },
+            unread_mention_ids: unread(1, 2, 3, 4, 5),
+            user_topics: {9: {tea: "followed"}},
+        });
+        const mentions = get_mention_counts(state);
+        expect(mentions.count).toBe(5);
+        expect(mentions.direct_message_count).toBe(1);
+        expect(mentions.followed_topic_count).toBe(1);
+        expect(mentions.channels).toEqual(new Set([9, 10]));
+        expect(mentions.unmuted_channels).toEqual(new Set([9]));
+    });
+});
+
+describe("notifiable_unread_count", () => {
+    // Three direct messages, one of them a mention; a mention in an
+    // unfollowed topic; two messages in a followed topic, one of them
+    // a mention; and a message in a muted channel.
+    const state = make_app_state({
+        channels: {
+            9: make_channel({stream_id: 9, name: "Denmark"}),
+            10: make_channel({stream_id: 10, name: "Verona", is_muted: true}),
+        },
+        unread_message_ids: unread(1, 2, 3, 4, 5, 6, 7),
+        unread_direct_message_count: 3,
+        unread_channel_messages: {
+            4: {stream_id: 9, topic: "lunch"},
+            5: {stream_id: 9, topic: "tea"},
+            6: {stream_id: 9, topic: "tea"},
+            7: {stream_id: 10, topic: "plays"},
+        },
+        unread_mention_ids: unread(1, 4, 5),
+        user_topics: {9: {tea: "followed"}},
+    });
+
+    it.each<[DesktopIconCountDisplay, number]>([
+        ["all_messages", 6],
+        ["dm_mention_followed_topic", 6],
+        ["dm_mention", 5],
+        ["none", 0],
+    ])("counts %s", (setting, count) => {
+        expect(
+            notifiable_unread_count(get_unread_counts(state), get_mention_counts(state), setting),
+        ).toBe(count);
+    });
+
+    it("prefixes the tab title with the count", () => {
+        expect(tab_title_unread_prefix(state)).toBe("(6) ");
+        state.user_settings.desktop_icon_count_display = "none";
+        expect(tab_title_unread_prefix(state)).toBe("");
+    });
 });

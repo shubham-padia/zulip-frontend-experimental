@@ -8,7 +8,7 @@ import {Match, Show, Switch} from "solid-js";
 import {$t} from "../i18n.ts";
 import {CalendarIcon, ClockIcon, FileTextIcon, InboxIcon} from "../icons.tsx";
 import type {AppState} from "../state/types.ts";
-import {combined_feed_unread_count, get_unread_counts} from "../state/unread_counts.ts";
+import {tab_title_unread_prefix} from "../state/unread_counts.ts";
 
 export type ViewKind = "inbox" | "recent" | "drafts" | "scheduled";
 
@@ -35,8 +35,7 @@ function view_description(view: ViewKind): string | undefined {
 // The browser tab's title, as narrow_document_title's, such as
 // "(3) Inbox - Zulip Dev - Zulip".
 export function view_document_title(view: ViewKind, state: AppState): string {
-    const unread_count = combined_feed_unread_count(get_unread_counts(state), state);
-    const prefix = unread_count > 0 ? `(${unread_count}) ` : "";
+    const prefix = tab_title_unread_prefix(state);
     return `${prefix}${view_name(view)} - ${state.realm.realm_name} - Zulip`;
 }
 
