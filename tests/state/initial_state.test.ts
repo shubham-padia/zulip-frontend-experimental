@@ -291,7 +291,24 @@ describe("build_initial_state", () => {
             web_stream_unreads_count_display_policy: "unmuted_channels",
             desktop_icon_count_display: "all_messages",
             user_list_style: "with_avatar",
+            web_channel_default_view: "top_topic",
         });
+    });
+
+    it("reads the channel default view, with the top topic for an unknown code", () => {
+        const view = (code: number): unknown => {
+            const payload = register_payload();
+            const user_settings = z.record(z.string(), z.unknown()).parse(payload["user_settings"]);
+            return build({user_settings: {...user_settings, web_channel_default_view: code}})
+                .user_settings.web_channel_default_view;
+        };
+        expect([1, 2, 3, 4, 9].map((code) => view(code))).toEqual([
+            "top_topic",
+            "channel_feed",
+            "list_of_topics",
+            "top_unread_topic",
+            "top_topic",
+        ]);
     });
 
     it("reads the user list style, with avatars for an unknown code", () => {

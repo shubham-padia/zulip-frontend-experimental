@@ -19,6 +19,7 @@ import {
     convert_subscription,
     convert_user,
     convert_user_list_style,
+    convert_web_channel_default_view,
     convert_web_home_view,
 } from "./initial_state.ts";
 import {
@@ -984,6 +985,15 @@ function apply_user_settings(draft: AppState, event: EventOf<"user_settings">): 
             const code = z.number().safeParse(event.value);
             if (code.success) {
                 draft.user_settings.user_list_style = convert_user_list_style(code.data);
+            }
+            return;
+        }
+        case "web_channel_default_view": {
+            const code = z.number().safeParse(event.value);
+            if (code.success) {
+                draft.user_settings.web_channel_default_view = convert_web_channel_default_view(
+                    code.data,
+                );
             }
             return;
         }

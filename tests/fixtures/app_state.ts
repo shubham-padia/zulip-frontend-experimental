@@ -240,6 +240,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             web_stream_unreads_count_display_policy: "unmuted_channels",
             desktop_icon_count_display: "all_messages",
             user_list_style: "with_avatar",
+            web_channel_default_view: "top_topic",
         },
         user_topics: {},
         presences: {},
