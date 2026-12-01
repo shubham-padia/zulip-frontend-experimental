@@ -339,6 +339,8 @@ export type Realm = {
     // realm_allow_edit_history boolean instead, where true means
     // "all".
     realm_message_edit_history_visibility_policy: MessageEditHistoryVisibilityPolicy;
+    // Whether users may see who has read a message.
+    realm_enable_read_receipts: boolean;
 };
 
 export type MessageEditHistoryVisibilityPolicy = "all" | "moves" | "none";
@@ -755,6 +757,9 @@ export type AppActions = {
     toggle_hide_link_previews: (message_id: number) => Promise<void>;
     // The message's Markdown, as its sender wrote it.
     get_raw_content: (message_id: number) => Promise<string>;
+    // Who has read the message, by user ID, as far as they share
+    // it.
+    get_read_receipts: (message_id: number) => Promise<number[]>;
     // Replaces a message's content. The server's update_message event
     // shows the edit.
     edit_message: (message_id: number, content: string) => Promise<void>;

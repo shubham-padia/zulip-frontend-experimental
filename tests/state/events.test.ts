@@ -2109,6 +2109,23 @@ describe("realm events for edit history", () => {
     });
 });
 
+describe("realm events for read receipts", () => {
+    it("turns read receipts off and on", () => {
+        const state = make_app_state();
+        apply(state, {
+            type: "realm",
+            op: "update_dict",
+            property: "default",
+            data: {enable_read_receipts: false},
+        });
+        expect(state.realm.realm_enable_read_receipts).toBe(false);
+        apply(state, {type: "realm", op: "update", property: "enable_read_receipts", value: "x"});
+        expect(state.realm.realm_enable_read_receipts).toBe(false);
+        apply(state, {type: "realm", op: "update", property: "enable_read_receipts", value: true});
+        expect(state.realm.realm_enable_read_receipts).toBe(true);
+    });
+});
+
 describe("apply_events", () => {
     it("applies a mixed batch in order", () => {
         const state = make_app_state({narrows: {"topic:9:lunch": loaded([3])}});

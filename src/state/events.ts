@@ -817,6 +817,11 @@ function apply_realm_setting(draft: AppState, property: string, value: unknown):
                 draft.realm.realm_enable_spectator_access = enabled.data;
             }
             break;
+        case "enable_read_receipts":
+            if (enabled.success) {
+                draft.realm.realm_enable_read_receipts = enabled.data;
+            }
+            break;
     }
 }
 

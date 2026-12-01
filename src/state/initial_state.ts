@@ -356,6 +356,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
             realm_message_edit_history_visibility_policy:
                 response.realm_message_edit_history_visibility_policy ??
                 (response.realm_allow_edit_history === false ? "none" : "all"),
+            realm_enable_read_receipts: response.realm_enable_read_receipts,
         },
         current_user_id: response.user_id,
         users,

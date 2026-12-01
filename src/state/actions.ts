@@ -21,6 +21,7 @@ import {
     get_messages,
     get_messages_matching_narrow,
     get_raw_message_content,
+    get_read_receipts,
     render_message,
     send_message,
     send_submessage,
@@ -1251,6 +1252,10 @@ export function create_actions(context: ActionContext): DataActions {
 
         async get_raw_content(message_id) {
             return get_raw_message_content(account, message_id, signal);
+        },
+
+        async get_read_receipts(message_id) {
+            return get_read_receipts(account, message_id, signal);
         },
 
         async edit_message(message_id, content) {

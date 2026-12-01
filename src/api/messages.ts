@@ -265,6 +265,23 @@ export async function get_message_history(options: {
     return response.message_history;
 }
 
+// The users who have read the message and share their read
+// receipts, by ID. The sender is never among them.
+export async function get_read_receipts(
+    account: Account,
+    message_id: number,
+    signal?: AbortSignal,
+): Promise<number[]> {
+    const response = await api_request({
+        account,
+        method: "GET",
+        path: `/messages/${message_id}/read_receipts`,
+        schema: z.object({user_ids: z.array(z.number())}),
+        ...(signal !== undefined && {signal}),
+    });
+    return response.user_ids;
+}
+
 // Edits a message's content, or moves it, with the messages around
 // it that propagate_mode names, to another topic or channel. A
 // message's content and channel cannot change in one request.

@@ -57,6 +57,7 @@ describe("build_initial_state", () => {
             realm_can_move_messages_between_topics_group: 15,
             realm_can_resolve_topics_group: 15,
             realm_message_edit_history_visibility_policy: "all",
+            realm_enable_read_receipts: true,
         });
         expect(state.current_user_id).toBe(11);
         expect(state.messages).toEqual({});

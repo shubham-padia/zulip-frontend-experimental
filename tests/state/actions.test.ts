@@ -1650,6 +1650,15 @@ describe("message edits, moves and deletes", () => {
         expect(await actions.get_raw_content(30)).toBe("Hello *there*");
     });
 
+    it("fetches who has read a message", async () => {
+        const fetch_mock = stub_fetch_sequence([success({user_ids: [8, 12]})]);
+        const {actions} = setup();
+        expect(await actions.get_read_receipts(30)).toEqual([8, 12]);
+        const input = fetch_mock.mock.calls[0]![0];
+        const url = input instanceof Request ? input.url : input.toString();
+        expect(url).toContain("/api/v1/messages/30/read_receipts");
+    });
+
     it("edits and deletes a message, leaving the state to the server's events", async () => {
         const fetch_mock = stub_fetch_sequence([success(), success()]);
         const state = make_app_state({messages: {30: make_channel_message({id: 30})}});
