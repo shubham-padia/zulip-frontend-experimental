@@ -3,7 +3,8 @@
 // web/templates/stream_settings/stream_settings.hbs and
 // selected_stream_title.hbs (Apache-2.0): the channel's name with
 // buttons to subscribe, view it and archive it, and its General,
-// Personal and Subscribers tabs, in the look of the "Tidy" settings.
+// Personal, Subscribers and Permissions tabs, in the look of the
+// "Tidy" settings.
 
 import "../settings/settings_overlay.css";
 import "../settings/settings_table.css";
@@ -34,6 +35,7 @@ import {
     has_content_access,
     has_metadata_access,
 } from "./channel_permissions.ts";
+import {ChannelPermissionsTab} from "./channel_permissions_tab.tsx";
 import {ChannelPersonalTab} from "./channel_personal_tab.tsx";
 import {channel_announcement_roles} from "./channel_settings_data.ts";
 import {ChannelSubscribersTab} from "./channel_subscribers_tab.tsx";
@@ -53,13 +55,12 @@ type Dialog = "edit" | "archive" | "unarchive" | "unsubscribe" | undefined;
 
 // The tab shown, and the tabs that are disabled: "Personal" for
 // channels the user is not subscribed to or that are archived, and
-// "Subscribers" for those whose subscribers they may not see. Tabs
-// this client does not have yet show "General".
+// "Subscribers" for those whose subscribers they may not see.
 function shown_tab(
     tab: ChannelSettingsTab,
     disabled: ReadonlySet<ChannelSettingsTab>,
 ): ChannelSettingsTab {
-    return disabled.has(tab) || tab === "permissions" ? "general" : tab;
+    return disabled.has(tab) ? "general" : tab;
 }
 
 export function ChannelSettingsPane(props: {
@@ -87,6 +88,7 @@ export function ChannelSettingsPane(props: {
         {tab: "general", label: $t({defaultMessage: "General"})},
         {tab: "personal", label: $t({defaultMessage: "Personal"})},
         {tab: "subscribers", label: $t({defaultMessage: "Subscribers"})},
+        {tab: "permissions", label: $t({defaultMessage: "Permissions"})},
     ];
 
     const narrow_url = (): string =>
@@ -269,6 +271,9 @@ export function ChannelSettingsPane(props: {
                     </Match>
                     <Match when={tab() === "subscribers"}>
                         <ChannelSubscribersTab channel={props.channel} />
+                    </Match>
+                    <Match when={tab() === "permissions"}>
+                        <ChannelPermissionsTab channel={props.channel} />
                     </Match>
                 </Switch>
             </div>

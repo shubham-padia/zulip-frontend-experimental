@@ -187,6 +187,10 @@
     margin-bottom: 12px;
 }
 
+.channel-settings-group-field .settings-user-pill-input {
+    max-width: var(--settings-field-width);
+}
+
 .channel-settings-add-subscribers {
     display: flex;
     align-items: flex-start;
