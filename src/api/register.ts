@@ -238,6 +238,16 @@ export const register_response_schema = z.object({
     realm_can_mention_many_users_group: group_setting_value_schema,
     realm_direct_message_permission_group: group_setting_value_schema,
     realm_direct_message_initiator_group: group_setting_value_schema,
+    // Who may create channels of each kind. Web-public channels also
+    // need the server and the organization to allow them.
+    realm_can_create_public_channel_group: group_setting_value_schema,
+    realm_can_create_private_channel_group: group_setting_value_schema,
+    realm_can_create_web_public_channel_group: group_setting_value_schema,
+    realm_enable_spectator_access: z.boolean(),
+    server_web_public_streams_enabled: z.boolean(),
+    // Limits in Unicode code points.
+    max_stream_name_length: z.number(),
+    max_stream_description_length: z.number(),
     event_queue_longpoll_timeout_seconds: z.number(),
     // From "realm_user".
     user_id: z.number(),

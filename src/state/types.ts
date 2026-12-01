@@ -191,6 +191,17 @@ export type Realm = {
     // message conversation; see dm_permission.ts.
     realm_direct_message_permission_group: GroupSettingValue;
     realm_direct_message_initiator_group: GroupSettingValue;
+    // Who may create channels of each kind. Web-public channels also
+    // need server_web_public_streams_enabled and
+    // realm_enable_spectator_access.
+    realm_can_create_public_channel_group: GroupSettingValue;
+    realm_can_create_private_channel_group: GroupSettingValue;
+    realm_can_create_web_public_channel_group: GroupSettingValue;
+    realm_enable_spectator_access: boolean;
+    server_web_public_streams_enabled: boolean;
+    // Limits in Unicode code points.
+    max_stream_name_length: number;
+    max_stream_description_length: number;
 };
 
 // Who has a permission: the members of one group, or some users

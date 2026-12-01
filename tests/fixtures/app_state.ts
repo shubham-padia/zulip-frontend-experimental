@@ -116,6 +116,13 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             realm_can_mention_many_users_group: 11,
             realm_direct_message_permission_group: 15,
             realm_direct_message_initiator_group: 15,
+            realm_can_create_public_channel_group: 14,
+            realm_can_create_private_channel_group: 14,
+            realm_can_create_web_public_channel_group: 11,
+            realm_enable_spectator_access: true,
+            server_web_public_streams_enabled: true,
+            max_stream_name_length: 60,
+            max_stream_description_length: 1024,
         },
         current_user_id: 11,
         users: {

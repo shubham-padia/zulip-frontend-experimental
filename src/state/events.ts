@@ -471,6 +471,7 @@ function apply_realm_user(draft: AppState, event: EventOf<"realm_user">): void {
 function apply_realm_setting(draft: AppState, property: string, value: unknown): void {
     const group_setting = group_setting_value_schema.safeParse(value);
     const language = z.string().safeParse(value);
+    const enabled = z.boolean().safeParse(value);
     switch (property) {
         case "default_code_block_language":
             if (language.success) {
@@ -490,6 +491,26 @@ function apply_realm_setting(draft: AppState, property: string, value: unknown):
         case "direct_message_initiator_group":
             if (group_setting.success) {
                 draft.realm.realm_direct_message_initiator_group = group_setting.data;
+            }
+            break;
+        case "can_create_public_channel_group":
+            if (group_setting.success) {
+                draft.realm.realm_can_create_public_channel_group = group_setting.data;
+            }
+            break;
+        case "can_create_private_channel_group":
+            if (group_setting.success) {
+                draft.realm.realm_can_create_private_channel_group = group_setting.data;
+            }
+            break;
+        case "can_create_web_public_channel_group":
+            if (group_setting.success) {
+                draft.realm.realm_can_create_web_public_channel_group = group_setting.data;
+            }
+            break;
+        case "enable_spectator_access":
+            if (enabled.success) {
+                draft.realm.realm_enable_spectator_access = enabled.data;
             }
             break;
     }
