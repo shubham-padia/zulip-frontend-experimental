@@ -52,6 +52,7 @@ export function convert_channel(channel: ServerChannel): ChannelInfo {
         subscriber_count: channel.subscriber_count,
         can_subscribe_group: channel.can_subscribe_group,
         can_add_subscribers_group: channel.can_add_subscribers_group,
+        can_remove_subscribers_group: channel.can_remove_subscribers_group,
         can_administer_channel_group: channel.can_administer_channel_group,
         can_move_messages_out_of_channel_group:
             channel.can_move_messages_out_of_channel_group ?? nobody,
@@ -298,6 +299,8 @@ export function build_initial_state(response: RegisterResponse): AppState {
             realm_can_create_private_channel_group: response.realm_can_create_private_channel_group,
             realm_can_create_web_public_channel_group:
                 response.realm_can_create_web_public_channel_group,
+            realm_can_add_subscribers_group: response.realm_can_add_subscribers_group,
+            realm_can_manage_all_groups: response.realm_can_manage_all_groups,
             realm_enable_spectator_access: response.realm_enable_spectator_access,
             server_web_public_streams_enabled: response.server_web_public_streams_enabled,
             max_stream_name_length: response.max_stream_name_length,
