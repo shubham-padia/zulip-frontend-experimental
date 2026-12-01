@@ -76,6 +76,14 @@ describe("add_dm_recipient", () => {
         expect(add_dm_recipient([8], user(8), state)).toEqual([8]);
     });
 
+    it("replaces the user alone with whoever is added", () => {
+        const group: DmRecipientSuggestion = {type: "user_group", group: state.user_groups[1]!};
+        expect(add_dm_recipient([11], user(12), state)).toEqual([12]);
+        expect(add_dm_recipient([11], user(11), state)).toEqual([11]);
+        expect(add_dm_recipient([11], group, state).toSorted((a, b) => a - b)).toEqual([8, 14]);
+        expect(add_dm_recipient([11, 8], user(12), state)).toEqual([11, 8, 12]);
+    });
+
     it("adds a group's active members, but not the user", () => {
         const group: DmRecipientSuggestion = {type: "user_group", group: state.user_groups[1]!};
         expect(add_dm_recipient([14], group, state)).toEqual([14, 8]);
