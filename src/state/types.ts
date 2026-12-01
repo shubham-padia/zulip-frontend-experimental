@@ -12,6 +12,9 @@ export type User = {
     avatar_url: string | null;
     is_bot: boolean;
     is_active: boolean;
+    is_guest: boolean;
+    // The real email, where the current user may see it.
+    delivery_email: string | null;
 };
 
 export type Channel = {
@@ -119,6 +122,8 @@ export type Realm = {
     // How to show the empty topic, such as "general chat". Topics
     // in the state are "" for it.
     realm_empty_topic_display_name: string;
+    // Whether to mark guests with "(guest)" after their names.
+    realm_enable_guest_user_indicator: boolean;
 };
 
 export type AppState = {

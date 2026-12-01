@@ -19,6 +19,7 @@ describe("build_initial_state", () => {
             max_topic_length: 60,
             realm_topics_policy: "allow_empty_topic",
             realm_empty_topic_display_name: "general chat",
+            realm_enable_guest_user_indicator: true,
         });
         expect(state.current_user_id).toBe(11);
         expect(state.messages).toEqual({});
@@ -50,18 +51,30 @@ describe("build_initial_state", () => {
             avatar_url: "/avatar/8",
             is_bot: false,
             is_active: true,
+            is_guest: false,
+            delivery_email: null,
         });
         expect(state.users[20]?.is_active).toBe(false);
         expect(state.users[1]?.is_bot).toBe(true);
     });
 
-    it("defaults a missing avatar URL to null", () => {
+    it("defaults a missing avatar URL and real email to null", () => {
         const state = build({
             realm_users: [
-                {user_id: 8, full_name: "King Hamlet", email: "hamlet@zulip.com", is_bot: false},
+                {
+                    user_id: 8,
+                    full_name: "King Hamlet",
+                    email: "hamlet@zulip.com",
+                    is_bot: false,
+                    is_guest: true,
+                },
             ],
         });
-        expect(state.users[8]?.avatar_url).toBeNull();
+        expect(state.users[8]).toMatchObject({
+            avatar_url: null,
+            delivery_email: null,
+            is_guest: true,
+        });
     });
 
     it("takes the user settings the client uses", () => {

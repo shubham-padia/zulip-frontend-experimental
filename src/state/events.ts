@@ -361,6 +361,9 @@ function apply_stream(draft: AppState, event: EventOf<"stream">): void {
     }
 }
 
+// The role value of guests in the API.
+const guest_role = 600;
+
 function apply_realm_user(draft: AppState, event: EventOf<"realm_user">): void {
     switch (event.op) {
         case "add":
@@ -389,6 +392,12 @@ function apply_realm_user(draft: AppState, event: EventOf<"realm_user">): void {
     if (person.is_active !== undefined) {
         user.is_active = person.is_active;
     }
+    if (person.role !== undefined) {
+        user.is_guest = person.role === guest_role;
+    }
+    if (person.delivery_email !== undefined) {
+        user.delivery_email = person.delivery_email;
+    }
     // Loaded messages carry their sender's name and avatar.
     for (const message of Object.values(draft.messages)) {
         if (message.sender_id === person.user_id) {
@@ -404,8 +413,11 @@ function apply_realm(draft: AppState, event: EventOf<"realm">): void {
         const topics_policy = z
             .enum(["allow_empty_topic", "disable_empty_topic"])
             .safeParse(event.value);
+        const enabled = z.boolean().safeParse(event.value);
         if (event.property === "name" && name.success) {
             draft.realm.realm_name = name.data;
+        } else if (event.property === "enable_guest_user_indicator" && enabled.success) {
+            draft.realm.realm_enable_guest_user_indicator = enabled.data;
         } else if (event.property === "topics_policy" && topics_policy.success) {
             draft.realm.realm_topics_policy = topics_policy.data;
         }

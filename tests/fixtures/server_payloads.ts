@@ -138,6 +138,7 @@ export function register_payload(fields: Record<string, unknown> = {}): Record<s
         realm_mandatory_topics: false,
         event_queue_longpoll_timeout_seconds: 90,
         realm_empty_topic_display_name: "general chat",
+        realm_enable_guest_user_indicator: true,
         user_id: 11,
         email: "iago@zulip.com",
         full_name: "Iago",

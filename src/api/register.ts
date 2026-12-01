@@ -80,6 +80,9 @@ export const server_user_schema = z.object({
     email: z.string(),
     avatar_url: z.nullish(z.string()),
     is_bot: z.boolean(),
+    is_guest: z.boolean(),
+    // The real email, where the current user may see it.
+    delivery_email: z.nullish(z.string()),
 });
 export type ServerUser = z.infer<typeof server_user_schema>;
 
@@ -149,6 +152,7 @@ export const register_response_schema = z.object({
     realm_topics_policy: z.optional(z.enum(["allow_empty_topic", "disable_empty_topic"])),
     realm_mandatory_topics: z.optional(z.boolean()),
     realm_empty_topic_display_name: z.string(),
+    realm_enable_guest_user_indicator: z.boolean(),
     event_queue_longpoll_timeout_seconds: z.number(),
     // From "realm_user".
     user_id: z.number(),

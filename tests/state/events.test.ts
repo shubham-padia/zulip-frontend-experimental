@@ -748,6 +748,8 @@ describe("realm_user events", () => {
             avatar_url: "/avatar/38",
             is_bot: false,
             is_active: true,
+            is_guest: false,
+            delivery_email: null,
         });
         apply(
             state,
@@ -759,6 +761,12 @@ describe("realm_user events", () => {
                 person: {user_id: 8, avatar_url: "/avatar/8?v=2", avatar_version: 2},
             },
             {type: "realm_user", op: "update", person: {user_id: 8, is_active: false}},
+            {type: "realm_user", op: "update", person: {user_id: 8, role: 600}},
+            {
+                type: "realm_user",
+                op: "update",
+                person: {user_id: 8, delivery_email: "hamlet@example.com"},
+            },
             {type: "realm_user", op: "update", person: {user_id: 99, full_name: "Nobody"}},
         );
         expect(state.users[8]).toMatchObject({
@@ -766,7 +774,15 @@ describe("realm_user events", () => {
             email: "prince@zulip.com",
             avatar_url: "/avatar/8?v=2",
             is_active: false,
+            is_guest: true,
+            delivery_email: "hamlet@example.com",
         });
+        apply(
+            state,
+            {type: "realm_user", op: "update", person: {user_id: 8, role: 400}},
+            {type: "realm_user", op: "update", person: {user_id: 8, delivery_email: null}},
+        );
+        expect(state.users[8]).toMatchObject({is_guest: false, delivery_email: null});
         expect(state.messages[5]).toMatchObject({
             sender_full_name: "Prince Hamlet",
             avatar_url: "/avatar/8?v=2",
@@ -879,7 +895,7 @@ describe("user_topic events", () => {
 });
 
 describe("realm events", () => {
-    it("updates the realm's name, icon and topics policy", () => {
+    it("updates the realm's name, icon, topics policy and guest indicator", () => {
         const state = make_app_state();
         apply(
             state,
@@ -887,6 +903,7 @@ describe("realm events", () => {
             {type: "realm", op: "update", property: "topics_policy", value: "disable_empty_topic"},
             {type: "realm", op: "update", property: "topics_policy", value: "weird"},
             {type: "realm", op: "update", property: "description", value: "Castle"},
+            {type: "realm", op: "update", property: "enable_guest_user_indicator", value: false},
             {
                 type: "realm",
                 op: "update_dict",
@@ -905,6 +922,7 @@ describe("realm events", () => {
             realm_name: "Elsinore",
             realm_icon_url: "/icon.png",
             realm_topics_policy: "disable_empty_topic",
+            realm_enable_guest_user_indicator: false,
         });
     });
 });

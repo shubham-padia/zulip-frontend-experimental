@@ -18,6 +18,8 @@ export function make_user(fields: Partial<User> & {user_id: number}): User {
         avatar_url: null,
         is_bot: false,
         is_active: true,
+        is_guest: false,
+        delivery_email: null,
         ...fields,
     };
 }
@@ -85,6 +87,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             max_topic_length: 60,
             realm_topics_policy: "allow_empty_topic",
             realm_empty_topic_display_name: "general chat",
+            realm_enable_guest_user_indicator: true,
         },
         current_user_id: 11,
         users: {

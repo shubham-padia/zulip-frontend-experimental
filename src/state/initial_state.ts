@@ -29,6 +29,8 @@ export function convert_user(user: ServerUser, is_active: boolean): User {
         avatar_url: user.avatar_url ?? null,
         is_bot: user.is_bot,
         is_active,
+        is_guest: user.is_guest,
+        delivery_email: user.delivery_email ?? null,
     };
 }
 
@@ -112,6 +114,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
                     ? "disable_empty_topic"
                     : "allow_empty_topic"),
             realm_empty_topic_display_name: response.realm_empty_topic_display_name,
+            realm_enable_guest_user_indicator: response.realm_enable_guest_user_indicator,
         },
         current_user_id: response.user_id,
         users,
