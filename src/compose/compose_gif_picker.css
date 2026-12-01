@@ -1,0 +1,134 @@
+/* The GIF picker, a centered overlay as the web app's, in the
+   Frosted popover look. */
+
+.gif-picker {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    width: min(480px, calc(100vw - 32px));
+    height: min(70dvh, 560px);
+    padding: 10px;
+    color: var(--color-text-default);
+    background-color: var(--color-background-popover-menu);
+    backdrop-filter: blur(18px) saturate(1.6);
+    border: 1px solid var(--color-border-popover-menu);
+    border-radius: 16px;
+    box-shadow: var(--box-shadow-popover-menu);
+
+    &:not([open]) {
+        display: none;
+    }
+
+    &::backdrop {
+        background-color: var(--color-background-scrim);
+    }
+
+    &[open] {
+        animation: gif-picker-enter 240ms var(--easing-frosted);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        &[open] {
+            animation: none;
+        }
+    }
+}
+
+@keyframes gif-picker-enter {
+    from {
+        opacity: 0;
+        transform: scale(0.96);
+    }
+}
+
+.gif-picker-search {
+    position: relative;
+    flex: none;
+    margin-bottom: 8px;
+}
+
+.gif-picker-search-icon {
+    position: absolute;
+    top: 50%;
+    left: 10px;
+    width: 15px;
+    height: 15px;
+    color: var(--color-text-muted);
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.gif-picker-search-input {
+    box-sizing: border-box;
+    width: 100%;
+    height: 34px;
+    padding: 0 10px 0 32px;
+    font: inherit;
+    color: var(--color-text-default);
+    background-color: var(--color-background-input);
+    border: 1px solid var(--color-line-strong);
+    border-radius: 9px;
+
+    &:focus-visible {
+        border-color: var(--color-border-input-focus);
+        outline: 0;
+        box-shadow: var(--box-shadow-input-focus);
+    }
+}
+
+.gif-picker-scroll {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    border-radius: 9px;
+}
+
+.gif-picker-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 4px;
+}
+
+.gif-picker-gif {
+    display: block;
+    height: 110px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: var(--color-background-hover-popover-menu);
+    border: 0;
+    border-radius: 7px;
+    cursor: pointer;
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: -2px;
+    }
+}
+
+.gif-picker-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.gif-picker-sentinel {
+    height: 1px;
+}
+
+.gif-picker-message {
+    margin: 0;
+    padding: 24px 8px;
+    text-align: center;
+    color: var(--color-text-muted);
+}
+
+.gif-picker-attribution {
+    flex: none;
+    margin: 8px 0 0;
+    font-size: calc(var(--base-font-size-px) - 3px);
+    font-weight: 600;
+    text-align: center;
+    color: var(--color-text-muted);
+}
