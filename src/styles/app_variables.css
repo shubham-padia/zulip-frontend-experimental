@@ -245,7 +245,6 @@
         hsl(33deg 89% 36%)
     );
     --color-user-circle-deactivated: hsl(0deg 0% 50%);
-    --opacity-user-list-offline: 0.55;
 
     /* Message feed. */
     --color-background-message-hover: light-dark(
