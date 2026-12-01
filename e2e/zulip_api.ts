@@ -328,6 +328,19 @@ export async function set_presence_enabled(
     });
 }
 
+export async function set_user_status(
+    user: ZulipUser,
+    status: {status_text: string; emoji_name: string},
+): Promise<void> {
+    await request({
+        auth: user,
+        method: "POST",
+        path: "/users/me/status",
+        params: status,
+        schema: success_schema,
+    });
+}
+
 // Oldest first: the messages of a topic, as the server has them.
 export async function get_topic_message_ids(
     user: ZulipUser,
