@@ -193,7 +193,7 @@
     );
 }
 
-/* Offline users have no circle; their row fades. */
+/* Offline users have no circle; their name is muted. */
 .user-circle-offline {
     display: none;
 }
@@ -210,12 +210,8 @@
     text-overflow: ellipsis;
 }
 
-.buddy-row-offline :is(.buddy-avatar, .buddy-label) {
-    opacity: var(--opacity-user-list-offline);
-}
-
-.buddy-row-offline:hover :is(.buddy-avatar, .buddy-label) {
-    opacity: 1;
+.buddy-row-offline .buddy-label {
+    color: var(--color-text-muted);
 }
 
 .buddy-name-note {
