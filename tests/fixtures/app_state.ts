@@ -362,6 +362,7 @@ export function make_fake_actions(): AppActions & {
         set_enter_sends: record("set_enter_sends"),
         set_presence_enabled: record("set_presence_enabled"),
         set_user_list_style: record("set_user_list_style"),
+        update_user_status: record("update_user_status"),
         set_typing_status(to: unknown, op: string) {
             typing_calls.push([to, op]);
         },

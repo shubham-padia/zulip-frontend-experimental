@@ -1856,6 +1856,29 @@ describe("compose requests", () => {
         expect(state.user_settings.user_list_style).toBe("compact");
     });
 
+    it("sets the user's status", async () => {
+        const fetch_mock = stub_fetch_sequence([success()]);
+        const {actions} = setup();
+        await actions.update_user_status({
+            status_text: "Out sick",
+            emoji_name: "hurt",
+            emoji_code: "1f915",
+            reaction_type: "unicode_emoji",
+        });
+        expect(requests_of(fetch_mock)).toEqual([
+            {
+                method: "POST",
+                path: "/users/me/status",
+                params: {
+                    status_text: "Out sick",
+                    emoji_name: "hurt",
+                    emoji_code: "1f915",
+                    reaction_type: "unicode_emoji",
+                },
+            },
+        ]);
+    });
+
     it("renders a preview", async () => {
         const fetch_mock = stub_fetch_sequence([success({rendered: "<p>hi</p>"})]);
         const {actions} = setup();

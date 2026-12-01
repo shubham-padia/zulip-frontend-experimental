@@ -7,6 +7,7 @@ import type {NewChannel, SubscriptionProperty} from "../api/channels.ts";
 import type {MessageHistoryEntry} from "../api/messages.ts";
 import type {Submessage} from "../api/server_message.ts";
 import type {TypingRecipient} from "../api/typing.ts";
+import type {UserStatusUpdate} from "../api/users.ts";
 import type {Narrow} from "../narrow_url.ts";
 import type {SettingsData} from "../settings/settings_data.ts";
 
@@ -688,6 +689,9 @@ export type AppActions = {
     set_presence_enabled: (presence_enabled: boolean) => Promise<void>;
     // Changes the user_list_style setting at once, and on the server.
     set_user_list_style: (user_list_style: UserListStyle) => Promise<void>;
+    // Sets or clears the current user's status. The server's
+    // user_status event shows it.
+    update_user_status: (status: UserStatusUpdate) => Promise<void>;
     // Toggles the current user's reaction.
     toggle_reaction: (message_id: number, reaction: Omit<Reaction, "user_id">) => Promise<void>;
     // Sends an event of a message's widget, such as a poll vote, as
