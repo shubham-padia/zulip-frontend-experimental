@@ -1046,6 +1046,7 @@ describe("subscription and stream events", () => {
                 invite_only: true,
                 can_subscribe_group: {direct_members: [11], direct_subgroups: []},
                 can_add_subscribers_group: 14,
+                can_remove_subscribers_group: 14,
             }),
         );
     });
@@ -1628,6 +1629,8 @@ describe("realm events for channels", () => {
                     can_create_public_channel_group: group,
                     can_create_private_channel_group: 10,
                     can_create_web_public_channel_group: 12,
+                    can_add_subscribers_group: 11,
+                    can_manage_all_groups: group,
                 },
             },
             // Values of the wrong type are ignored.
@@ -1640,6 +1643,8 @@ describe("realm events for channels", () => {
                     can_create_public_channel_group: "x",
                     can_create_private_channel_group: "x",
                     can_create_web_public_channel_group: "x",
+                    can_add_subscribers_group: "x",
+                    can_manage_all_groups: "x",
                 },
             },
         );
@@ -1648,6 +1653,8 @@ describe("realm events for channels", () => {
             realm_can_create_public_channel_group: group,
             realm_can_create_private_channel_group: 10,
             realm_can_create_web_public_channel_group: 12,
+            realm_can_add_subscribers_group: 11,
+            realm_can_manage_all_groups: group,
         });
     });
 });
@@ -1797,7 +1804,11 @@ describe("user_group events", () => {
         deactivated: false,
         creator_id: null,
         date_created: null,
+        can_manage_group: 9,
+        can_add_members_group: 9,
+        can_remove_members_group: 9,
         can_join_group: 9,
+        can_leave_group: 9,
     };
 
     it("adds, updates and removes groups", () => {
@@ -1813,13 +1824,22 @@ describe("user_group events", () => {
                 description: "Who is who",
                 can_mention_group: {direct_members: [11], direct_subgroups: []},
                 deactivated: true,
+                can_manage_group: 11,
+                can_add_members_group: 12,
+                can_remove_members_group: 13,
                 can_join_group: 10,
+                can_leave_group: {direct_members: [8], direct_subgroups: []},
             },
         });
         expect(state.user_groups[30]).toMatchObject({
             name: "hamlet",
             description: "Who is who",
             can_mention_group: {direct_members: [11], direct_subgroups: []},
+            can_manage_group: 11,
+            can_add_members_group: 12,
+            can_remove_members_group: 13,
+            can_join_group: 10,
+            can_leave_group: {direct_members: [8], direct_subgroups: []},
             deactivated: true,
         });
         apply(state, {type: "user_group", op: "update", group_id: 30, data: {}});

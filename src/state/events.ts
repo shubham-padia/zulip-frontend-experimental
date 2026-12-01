@@ -490,6 +490,7 @@ function apply_stream(draft: AppState, event: EventOf<"stream">): void {
             case "can_add_subscribers_group":
                 channel.can_add_subscribers_group = group_setting.data;
                 break;
+            case "can_remove_subscribers_group":
             case "can_administer_channel_group":
             case "can_move_messages_out_of_channel_group":
             case "can_move_messages_within_channel_group":
@@ -673,6 +674,16 @@ function apply_realm_setting(draft: AppState, property: string, value: unknown):
                 draft.realm.realm_can_create_web_public_channel_group = group_setting.data;
             }
             break;
+        case "can_add_subscribers_group":
+            if (group_setting.success) {
+                draft.realm.realm_can_add_subscribers_group = group_setting.data;
+            }
+            break;
+        case "can_manage_all_groups":
+            if (group_setting.success) {
+                draft.realm.realm_can_manage_all_groups = group_setting.data;
+            }
+            break;
         case "enable_spectator_access":
             if (enabled.success) {
                 draft.realm.realm_enable_spectator_access = enabled.data;
@@ -734,6 +745,16 @@ function apply_realm_emoji(draft: AppState, event: EventOf<"realm_emoji">): void
     }
 }
 
+// The group settings of user groups that update events change.
+const user_group_settings = [
+    "can_mention_group",
+    "can_manage_group",
+    "can_add_members_group",
+    "can_remove_members_group",
+    "can_join_group",
+    "can_leave_group",
+] as const;
+
 function apply_user_group(draft: AppState, event: EventOf<"user_group">): void {
     if (event.op === "add") {
         draft.user_groups[event.group.id] = event.group;
@@ -749,18 +770,21 @@ function apply_user_group(draft: AppState, event: EventOf<"user_group">): void {
     }
     switch (event.op) {
         case "update": {
-            const {name, description, can_mention_group, deactivated} = event.data;
+            const {name, description, deactivated} = event.data;
             if (name !== undefined) {
                 group.name = name;
             }
             if (description !== undefined) {
                 group.description = description;
             }
-            if (can_mention_group !== undefined) {
-                group.can_mention_group = can_mention_group;
-            }
             if (deactivated !== undefined) {
                 group.deactivated = deactivated;
+            }
+            for (const setting of user_group_settings) {
+                const value = event.data[setting];
+                if (value !== undefined) {
+                    group[setting] = value;
+                }
             }
             break;
         }

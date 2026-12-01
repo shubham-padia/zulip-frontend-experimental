@@ -57,6 +57,11 @@ function make_group(fields: Pick<UserGroup, "id" | "name" | "members">): UserGro
         direct_subgroup_ids: [],
         is_system_group: false,
         can_mention_group: {direct_members: [101], direct_subgroups: []},
+        can_manage_group: {direct_members: [], direct_subgroups: []},
+        can_add_members_group: {direct_members: [], direct_subgroups: []},
+        can_remove_members_group: {direct_members: [], direct_subgroups: []},
+        can_join_group: {direct_members: [], direct_subgroups: []},
+        can_leave_group: {direct_members: [], direct_subgroups: []},
         deactivated: false,
         ...fields,
     };

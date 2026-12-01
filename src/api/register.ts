@@ -159,6 +159,8 @@ export const server_channel_schema = z.object({
     // Who may subscribe themselves, and who may subscribe anyone.
     can_subscribe_group: group_setting_value_schema,
     can_add_subscribers_group: group_setting_value_schema,
+    // Who may unsubscribe others.
+    can_remove_subscribers_group: group_setting_value_schema,
     // Who may administer the channel, and so move and delete its
     // messages.
     can_administer_channel_group: group_setting_value_schema,
@@ -252,6 +254,13 @@ export const user_group_schema = z.object({
     direct_subgroup_ids: z.array(z.number()),
     is_system_group: z.boolean(),
     can_mention_group: group_setting_value_schema,
+    // Who may manage the group, add and remove its members, and join
+    // and leave it.
+    can_manage_group: group_setting_value_schema,
+    can_add_members_group: group_setting_value_schema,
+    can_remove_members_group: group_setting_value_schema,
+    can_join_group: group_setting_value_schema,
+    can_leave_group: group_setting_value_schema,
     deactivated: z.boolean(),
 });
 
@@ -321,6 +330,10 @@ export const register_response_schema = z.object({
     realm_can_create_public_channel_group: group_setting_value_schema,
     realm_can_create_private_channel_group: group_setting_value_schema,
     realm_can_create_web_public_channel_group: group_setting_value_schema,
+    // Who may subscribe others to every channel they can see, and who
+    // may manage every user group.
+    realm_can_add_subscribers_group: group_setting_value_schema,
+    realm_can_manage_all_groups: group_setting_value_schema,
     realm_enable_spectator_access: z.boolean(),
     server_web_public_streams_enabled: z.boolean(),
     // Limits in Unicode code points.
