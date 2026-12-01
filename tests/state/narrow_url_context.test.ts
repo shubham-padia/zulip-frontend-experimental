@@ -2,7 +2,7 @@ import {expect, it} from "vitest";
 
 import {narrow_to_hash, parse_narrow_hash} from "../../src/narrow_url.ts";
 import {make_narrow_url_context} from "../../src/state/narrow_url_context.ts";
-import {make_app_state} from "../fixtures/app_state.ts";
+import {make_app_state, make_channel_info} from "../fixtures/app_state.ts";
 
 it("builds and parses narrow URLs from the app state", () => {
     const context = make_narrow_url_context(make_app_state());
@@ -23,6 +23,21 @@ it("finds channels by name without regard to case", () => {
     expect(parse_narrow_hash("#narrow/stream/verona", context)).toEqual({
         kind: "channel",
         channel_id: 10,
+    });
+});
+
+it("knows channels the user is not subscribed to", () => {
+    const context = make_narrow_url_context(
+        make_app_state({
+            unsubscribed_channels: {20: make_channel_info({stream_id: 20, name: "Rome"})},
+        }),
+    );
+    expect(narrow_to_hash({kind: "channel", channel_id: 20}, context)).toBe(
+        "#narrow/channel/20-Rome",
+    );
+    expect(parse_narrow_hash("#narrow/stream/rome", context)).toEqual({
+        kind: "channel",
+        channel_id: 20,
     });
 });
 

@@ -20,6 +20,7 @@ import {get_recipient_names, is_conversation_with_self} from "../people.ts";
 import {postprocess_content} from "../rendered_markdown/postprocess_content.ts";
 import {content_user_group} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
+import {get_channel_info} from "../state/channel_info.ts";
 import type {AppState} from "../state/types.ts";
 
 // The names of a direct message conversation's other participants,
@@ -59,7 +60,7 @@ function narrow_tab_title(narrow: Narrow, state: AppState): string {
             return $t({defaultMessage: "Reactions"});
         case "channel":
         case "topic": {
-            const channel = state.channels[narrow.channel_id];
+            const channel = get_channel_info(state, narrow.channel_id);
             if (channel === undefined) {
                 return $t({defaultMessage: "Unknown channel"});
             }
@@ -78,7 +79,7 @@ function narrow_tab_title(narrow: Narrow, state: AppState): string {
 
 function ChannelTitle(props: {channel_id: number; topic: string | undefined}): JSX.Element {
     const {state} = use_app();
-    const channel = createMemo(() => state.channels[props.channel_id]);
+    const channel = createMemo(() => get_channel_info(state, props.channel_id));
     return (
         <Show
             when={channel()}
@@ -98,7 +99,10 @@ function ChannelTitle(props: {channel_id: number; topic: string | undefined}): J
         >
             {(channel) => (
                 <>
-                    <span class="narrow-title-icon" style={{color: channel().color}}>
+                    <span
+                        class="narrow-title-icon"
+                        style={{color: state.channels[props.channel_id]?.color}}
+                    >
                         <ChannelIcon class="app-icon" channel={channel()} />
                     </span>
                     <Show

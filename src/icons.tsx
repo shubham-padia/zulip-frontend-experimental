@@ -8,7 +8,7 @@
 import type {JSX} from "@solidjs/web";
 import {Match, Show, Switch} from "solid-js";
 
-import type {Channel} from "./state/types.ts";
+import type {ChannelInfo} from "./state/types.ts";
 
 type IconProps = {class: string};
 
@@ -60,7 +60,9 @@ export function GlobeIcon(props: IconProps): JSX.Element {
 
 // The icon of a channel's privacy, as in Zulip: a lock for a private
 // channel, a globe for a web-public one, and a hashtag otherwise.
-export function ChannelIcon(props: IconProps & {channel: Channel}): JSX.Element {
+export function ChannelIcon(
+    props: IconProps & {channel: Pick<ChannelInfo, "invite_only" | "is_web_public">},
+): JSX.Element {
     return (
         <Show
             when={props.channel.invite_only}
