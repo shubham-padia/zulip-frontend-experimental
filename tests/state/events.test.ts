@@ -720,6 +720,28 @@ describe("submessage events", () => {
         expect(state.messages[5]?.submessages.map(({id}) => id)).toEqual([1, 2]);
     });
 
+    it("gives a sent message's echo the widget from its message event", () => {
+        // As the web app's echo.process_from_server: the send response
+        // left the echo under its server id, with no submessages.
+        const state = make_app_state({messages: {5: make_channel_message({id: 5, sender_id: 8})}});
+        const setup = {
+            id: 1,
+            message_id: 5,
+            sender_id: 8,
+            msg_type: "widget",
+            content: '{"widget_type":"poll","extra_data":null}',
+        };
+        apply(
+            state,
+            message_event(
+                server_stream_message({id: 5, sender_id: 8, submessages: [setup]}),
+                ["read"],
+                "4.01",
+            ),
+        );
+        expect(state.messages[5]?.submessages).toEqual([setup]);
+    });
+
     it("adds each submessage once, in id order", () => {
         const state = make_app_state({messages: {5: make_channel_message({id: 5})}});
         apply(
