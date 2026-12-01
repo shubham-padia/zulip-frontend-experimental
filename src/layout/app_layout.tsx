@@ -10,6 +10,7 @@ import {
     createSignal,
     createUniqueId,
 } from "solid-js";
+import * as z from "zod/mini";
 
 import {ChannelsOverlay} from "../channels/channels_overlay.tsx";
 import {ComposeBox} from "../compose/compose_box.tsx";
@@ -32,6 +33,7 @@ import {RightSidebar} from "../right_sidebar/right_sidebar.tsx";
 import {create_narrow_route} from "../routing/narrow_route.ts";
 import {ScheduledMessagesIndicator} from "../scheduled_messages/scheduled_messages_indicator.tsx";
 import {ScheduledMessagesView} from "../scheduled_messages/scheduled_messages_view.tsx";
+import {read_user_setting} from "../settings/settings_data.ts";
 import {SettingsOverlay} from "../settings/settings_overlay.tsx";
 import {create_settings_route} from "../settings/settings_route.ts";
 import {use_app} from "../state/app_context.ts";
@@ -40,6 +42,7 @@ import {load_hidden_sidebars, save_hidden_sidebars} from "../storage/sidebar_sto
 import type {ViewKind} from "../views/view_title.tsx";
 import {ViewTitle, view_document_title} from "../views/view_title.tsx";
 
+import {color_scheme_css} from "./color_scheme.ts";
 import {use_unread_favicon} from "./favicon.ts";
 import {create_media_query} from "./media_query.ts";
 import {narrow_document_title} from "./narrow_title.tsx";
@@ -95,6 +98,17 @@ export function AppLayout(): JSX.Element {
     const emoji_picker = create_compose_emoji_picker();
     const left_sidebar_id = createUniqueId();
     const right_sidebar_id = createUniqueId();
+    // As the web app's theme setting: it changes the page live, from
+    // user_settings events.
+    createEffect(
+        () => color_scheme_css(read_user_setting(state.settings_data, "color_scheme", z.number())),
+        (color_scheme) => {
+            document.documentElement.style.colorScheme = color_scheme;
+            return () => {
+                document.documentElement.style.colorScheme = "";
+            };
+        },
+    );
     createEffect(
         () => {
             const current_view = view();
