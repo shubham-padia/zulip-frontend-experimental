@@ -228,6 +228,13 @@
     color: var(--color-text-muted);
 }
 
+.buddy-name-unsubscribed {
+    font-style: italic;
+    /* Italic glyphs extend past their advance width, so leave room
+       for them inside the label's overflow: hidden box. */
+    padding-right: 0.1em;
+}
+
 .buddy-name-note {
     color: var(--color-text-muted);
     font-style: italic;
