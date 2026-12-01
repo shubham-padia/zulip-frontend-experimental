@@ -1,15 +1,122 @@
-/* The left sidebar on glass: plain rows, with a white chip for the
-   current view. */
+/* The left sidebar on glass, as the Frosted design: a filter field on
+   top, then plain rows that scroll, with a white chip that glides to
+   the current view. */
 
 .left-sidebar {
+    display: flex;
+    flex-direction: column;
     box-sizing: border-box;
+    height: 100%;
     min-width: 0;
-    padding: 6px 8px 16px;
+    min-height: 0;
     color: var(--color-text-sidebar-row);
 }
 
-.left-sidebar-section + .left-sidebar-section {
-    margin-top: 2px;
+.left-sidebar-top {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    padding: 12px 10px 6px;
+}
+
+.left-sidebar-filter {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 7px;
+    box-sizing: border-box;
+    min-width: 0;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--color-border-field);
+    border-radius: 9px;
+    background-color: var(--color-background-field);
+    color: var(--color-text-muted);
+    cursor: text;
+    transition:
+        box-shadow 200ms,
+        background-color 200ms;
+
+    &:focus-within {
+        background-color: var(--color-background-input);
+        box-shadow: var(--box-shadow-input-focus);
+    }
+}
+
+.left-sidebar-filter-icon {
+    display: flex;
+    flex: none;
+    width: 14px;
+    height: 14px;
+}
+
+.left-sidebar-filter-input {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: var(--color-text-default);
+    font: inherit;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+
+    &::placeholder {
+        color: var(--color-text-muted);
+    }
+
+    /* The field's own ring shows focus. */
+    &:focus-visible {
+        outline: 0;
+    }
+}
+
+.left-sidebar-scroll {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    padding: 2px 8px 16px;
+    overflow: hidden auto;
+    scrollbar-width: thin;
+    scrollbar-color: light-dark(
+            hsl(222deg 47% 11% / 18%),
+            hsl(222deg 40% 94% / 18%)
+        )
+        transparent;
+}
+
+/* The chip behind the current row. Its position and height are set
+   from the row's. */
+.left-sidebar-glide {
+    position: absolute;
+    z-index: 0;
+    top: 0;
+    right: 8px;
+    left: 8px;
+    height: 0;
+    border-radius: var(--border-radius-row);
+    background-color: var(--color-background-selected-glass);
+    box-shadow: var(--box-shadow-selected-glass);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+        transform 280ms var(--easing-frosted),
+        opacity 200ms;
+}
+
+.left-sidebar-glide-visible {
+    opacity: 1;
+}
+
+.left-sidebar-glide-instant {
+    transition: none;
+}
+
+.left-sidebar-content {
+    position: relative;
+    z-index: 1;
 }
 
 .left-sidebar-section-header {
@@ -18,10 +125,11 @@
 }
 
 .left-sidebar-section-chevron {
+    display: flex;
     flex: none;
     width: 14px;
     height: 14px;
-    transition: rotate 260ms var(--easing-frosted);
+    transition: transform 260ms var(--easing-frosted);
 }
 
 /* Section headings are muted sentence-case labels. */
@@ -50,7 +158,7 @@
     }
 
     &[aria-expanded="false"] .left-sidebar-section-chevron {
-        rotate: -90deg;
+        transform: rotate(-90deg);
     }
 }
 
@@ -58,6 +166,35 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+}
+
+/* A collapsed section's unread count, on a faint pill. */
+.left-sidebar-section-count {
+    flex: none;
+    min-width: 20px;
+    height: max(18px, calc(var(--base-font-size-px) + 3px));
+    box-sizing: border-box;
+    padding: 0 6px;
+    border-radius: 99px;
+    background-color: var(--color-background-section-count);
+    color: var(--color-text-sidebar-row);
+    font-size: max(11px, calc(var(--base-font-size-px) - 3.5px));
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    line-height: max(18px, calc(var(--base-font-size-px) + 3px));
+    letter-spacing: normal;
+    text-align: center;
+}
+
+.left-sidebar-section-body:not([hidden]) {
+    animation: left-sidebar-enter 300ms var(--easing-frosted);
+}
+
+.left-sidebar-separator {
+    height: 1px;
+    margin: 8px 6px 2px;
+    border: 0;
+    background-color: var(--color-sidebar-separator);
 }
 
 .left-sidebar-list,
@@ -72,13 +209,21 @@
     display: flex;
     align-items: center;
     gap: 9px;
+    box-sizing: border-box;
+    width: 100%;
     min-width: 0;
+    margin: 0;
     padding: 4px 8px;
+    border: 0;
     border-radius: var(--border-radius-row);
+    background: none;
     color: inherit;
+    font: inherit;
     font-size: calc(var(--base-font-size-px) - 1px);
     line-height: var(--base-line-height-unitless);
+    text-align: start;
     text-decoration: none;
+    cursor: pointer;
     transition:
         background-color 150ms,
         color 150ms;
@@ -94,10 +239,9 @@
     }
 }
 
-/* The current view lifts off the glass as a white chip. */
+/* The current row reads in the darker ink; the glide chip sits
+   behind it. */
 .left-sidebar-item.is-active > .left-sidebar-row {
-    background-color: var(--color-background-selected-glass);
-    box-shadow: var(--box-shadow-selected-glass);
     color: var(--color-text-default);
     font-weight: 600;
 }
@@ -118,12 +262,9 @@
     }
 }
 
+/* A channel's icon is in its own color, at full strength. */
 .channel-icon {
-    color: color-mix(
-        in srgb,
-        var(--color-sidebar-channel),
-        var(--color-text-default) var(--channel-icon-ink-mix)
-    );
+    color: var(--color-sidebar-channel);
 }
 
 .row-name,
@@ -139,7 +280,7 @@
 }
 
 /* A row with unread messages reads in the darker ink. */
-.left-sidebar-row:has(> .unread-count:not(:empty)) :is(.row-name, .topic-name) {
+.left-sidebar-item.has-unread > .left-sidebar-row :is(.row-name, .topic-name) {
     color: var(--color-text-default);
     font-weight: 600;
 }
@@ -161,17 +302,25 @@
     flex: none;
     margin-left: auto;
     min-width: 20px;
+    height: max(18px, calc(var(--base-font-size-px) + 3px));
     padding: 0 2px;
     box-sizing: border-box;
     color: var(--color-unread-count);
     font-size: max(11px, calc(var(--base-font-size-px) - 3.5px));
     font-weight: 650;
     font-variant-numeric: tabular-nums;
+    line-height: max(18px, calc(var(--base-font-size-px) + 3px));
     text-align: center;
 
     &:empty {
         display: none;
     }
+}
+
+/* Counts that are not of unread messages, such as of drafts. */
+.unread-count-quiet {
+    color: var(--color-text-muted);
+    font-weight: 500;
 }
 
 /* A live change to an unread count pops the number. */
@@ -186,7 +335,7 @@
     }
 
     35% {
-        transform: scale(1.4);
+        transform: scale(1.35);
     }
 }
 
@@ -211,12 +360,19 @@
     }
 }
 
-/* A thin guide line ties a channel's topics together. */
-.topic-list {
-    animation: topic-list-enter 300ms var(--easing-frosted);
+/* Rows that show more, such as "Show all topics". */
+.left-sidebar-more-row {
+    color: var(--color-accent-text);
+    font-size: calc(var(--base-font-size-px) - 2.5px);
+    font-weight: 500;
 }
 
-@keyframes topic-list-enter {
+/* A thin guide line ties a channel's topics together. */
+.topic-list {
+    animation: left-sidebar-enter 300ms var(--easing-frosted);
+}
+
+@keyframes left-sidebar-enter {
     from {
         opacity: 0;
         transform: translateY(-4px);
@@ -238,28 +394,82 @@
         background-color: var(--color-topic-guide-line);
         pointer-events: none;
     }
+
+    &.left-sidebar-more-row {
+        color: var(--color-accent-text);
+        font-size: calc(var(--base-font-size-px) - 2.5px);
+    }
 }
 
-.topic-item.is-active > .topic-row {
-    color: var(--color-text-default);
-
-    /* The current topic is marked on the guide line by a short bar
-       in its channel's color. */
-    &::after {
-        content: "";
-        position: absolute;
-        top: 22%;
-        bottom: 22%;
-        left: 16px;
-        width: 3px;
-        border-radius: 3px;
-        background-color: var(--color-sidebar-channel, var(--color-accent));
-        pointer-events: none;
-    }
+/* The current topic is marked on the guide line by a short bar in
+   its channel's color. */
+.topic-item.is-active > .topic-row::after {
+    content: "";
+    position: absolute;
+    top: 22%;
+    bottom: 22%;
+    left: 16px;
+    width: 3px;
+    border-radius: 3px;
+    background-color: var(--color-sidebar-channel, var(--color-accent));
+    pointer-events: none;
 }
 
 .topic-resolved-check {
     flex: none;
     margin-right: -5px;
     line-height: 1;
+}
+
+/* The slot for a conversation's presence dot or group icon. */
+.dm-icon {
+    display: flex;
+    flex: none;
+    justify-content: center;
+    width: 18px;
+    color: var(--color-text-muted);
+}
+
+.dm-group-icon {
+    display: flex;
+    width: 14px;
+    height: 14px;
+}
+
+/* An offline user's dot is a faint ring; an idle user's, a ring in
+   the idle color; an active user's, filled. */
+.dm-presence {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1.6px var(--color-text-faint);
+}
+
+.dm-presence-active {
+    background-color: var(--color-presence-active);
+    box-shadow: none;
+}
+
+.dm-presence-idle {
+    box-shadow: inset 0 0 0 2.4px var(--color-presence-idle);
+}
+
+.dm-presence-deactivated {
+    opacity: 0.5;
+}
+
+.dm-bot-icon {
+    display: inline-block;
+    width: 13px;
+    height: 13px;
+    color: var(--color-text-muted);
+    vertical-align: -2px;
+}
+
+.left-sidebar-empty {
+    margin: 0;
+    padding: 16px 8px;
+    color: var(--color-text-muted);
+    font-size: calc(var(--base-font-size-px) - 1px);
+    text-align: center;
 }

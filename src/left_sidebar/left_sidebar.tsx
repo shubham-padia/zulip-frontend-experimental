@@ -1,22 +1,52 @@
-// The left sidebar: Combined feed, then the subscribed channels, with
-// the topics of the current channel. Its structure follows zulip/zulip's
-// web/templates/left_sidebar.hbs and web/src/stream_list.ts.
+// The left sidebar: a filter, the views, the direct message
+// conversations, then the channels in sections, with the topics of
+// the current channel. Its content follows zulip/zulip's
+// web/templates/left_sidebar.hbs, web/src/stream_list.ts and
+// web/src/pm_list.ts; its look is the Frosted design's.
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createEffect, createMemo, createSignal, createUniqueId} from "solid-js";
+import {
+    For,
+    Show,
+    createEffect,
+    createMemo,
+    createSignal,
+    createUniqueId,
+    onSettled,
+    untrack,
+} from "solid-js";
 
+import {compose_drafts} from "../compose/compose_drafts.ts";
 import {$t} from "../i18n.ts";
-import {AllMessagesIcon, ChannelIcon, ChevronDownIcon} from "../icons.tsx";
+import {
+    AllMessagesIcon,
+    AtSignIcon,
+    BotIcon,
+    ChannelIcon,
+    ChevronDownIcon,
+    DraftsIcon,
+    InboxIcon,
+    RecentIcon,
+    SearchIcon,
+    SmileIcon,
+    StarIcon,
+    UsersIcon,
+} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
+import {dm_conversation_key} from "../state/dm_conversations.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
-import type {Channel} from "../state/types.ts";
+import type {Channel, WebHomeView} from "../state/types.ts";
+import {get_visibility_policy} from "../state/user_topics.ts";
 
-import {sort_channel_sections} from "./channel_sort.ts";
+import type {ChannelSection} from "./channel_sort.ts";
+import {name_matches_search_term, sort_channel_sections} from "./channel_sort.ts";
+import type {DmListItem} from "./dm_list_data.ts";
+import {get_dm_list} from "./dm_list_data.ts";
 import "./left_sidebar.css";
-import {get_topic_list} from "./topic_list_data.ts";
-import type {TopicListItem} from "./topic_list_data.ts";
+import type {TopicList} from "./topic_list_data.ts";
+import {get_topic_list, topic_matches_search_term} from "./topic_list_data.ts";
 import type {UnreadCounts} from "./unread_counts.ts";
 import {
     channel_unread_count,
@@ -28,7 +58,27 @@ import {
 // Zulip marks a resolved topic by prefixing its name with this.
 const RESOLVED_TOPIC_PREFIX = "✔ ";
 
-function UnreadCount(props: {count: number}): JSX.Element {
+// The views of the left sidebar, as Zulip's built-in views, in its
+// order.
+type ViewId =
+    "inbox" | "recent" | "combined_feed" | "mentions" | "my_reactions" | "starred" | "drafts";
+
+// The hashes of the views that are not narrows, as the web app's.
+const view_hashes: Record<"inbox" | "recent" | "drafts", string[]> = {
+    inbox: ["#inbox"],
+    recent: ["#recent", "#recent_topics"],
+    drafts: ["#drafts"],
+};
+
+const home_views: Record<WebHomeView, ViewId> = {
+    inbox: "inbox",
+    recent_topics: "recent",
+    all_messages: "combined_feed",
+};
+
+// Plain-number counts; "quiet" ones, such as of starred messages and
+// drafts, are not unread messages, and read in the muted color.
+function UnreadCount(props: {count: number; quiet?: boolean}): JSX.Element {
     let element: HTMLSpanElement | undefined;
     // A live change to a count pops the number, so that the change
     // catches the eye. The first render does not pop.
@@ -55,7 +105,7 @@ function UnreadCount(props: {count: number}): JSX.Element {
             ref={(el) => {
                 element = el;
             }}
-            class="unread-count"
+            class={["unread-count", {"unread-count-quiet": props.quiet === true}]}
             onAnimationEnd={(event) => {
                 event.currentTarget.classList.remove("unread-count-pop");
             }}
@@ -65,27 +115,49 @@ function UnreadCount(props: {count: number}): JSX.Element {
     );
 }
 
-function SectionHeader(props: {
+// A collapsible section. A collapsed section shows its unread count
+// beside its title, and keeps the rows passed as pinned_rows, such as
+// the current channel.
+function SidebarSection(props: {
     title: string;
+    class?: string;
+    unread_count?: number;
     collapsed: boolean;
-    list_id: string;
     on_toggle: () => void;
+    children: JSX.Element;
+    pinned_rows?: JSX.Element;
 }): JSX.Element {
+    const list_id = createUniqueId();
     return (
-        <h2 class="left-sidebar-section-header">
-            <button
-                type="button"
-                class="left-sidebar-section-toggle"
-                aria-expanded={props.collapsed ? "false" : "true"}
-                aria-controls={props.list_id}
-                onClick={() => {
-                    props.on_toggle();
-                }}
-            >
-                <ChevronDownIcon class="left-sidebar-section-chevron" />
-                <span class="left-sidebar-title">{props.title}</span>
-            </button>
-        </h2>
+        <section
+            class={[
+                "left-sidebar-section",
+                props.class,
+                {"left-sidebar-section-collapsed": props.collapsed},
+            ]}
+        >
+            <h2 class="left-sidebar-section-header">
+                <button
+                    type="button"
+                    class="left-sidebar-section-toggle"
+                    aria-expanded={props.collapsed ? "false" : "true"}
+                    aria-controls={list_id}
+                    onClick={() => {
+                        props.on_toggle();
+                    }}
+                >
+                    <ChevronDownIcon class="left-sidebar-section-chevron" />
+                    <span class="left-sidebar-title">{props.title}</span>
+                    <Show when={props.collapsed && (props.unread_count ?? 0) > 0}>
+                        <span class="left-sidebar-section-count">{props.unread_count}</span>
+                    </Show>
+                </button>
+            </h2>
+            <div id={list_id} class="left-sidebar-section-body" hidden={props.collapsed}>
+                {props.children}
+            </div>
+            <Show when={props.collapsed}>{props.pinned_rows}</Show>
+        </section>
     );
 }
 
@@ -95,34 +167,73 @@ function TopicName(props: {topic: string}): JSX.Element {
     const bare_name = (): string =>
         is_resolved() ? props.topic.slice(RESOLVED_TOPIC_PREFIX.length) : props.topic;
     return (
-        <>
+        <span class="row-name topic-name">
             <Show when={is_resolved()}>
                 <span class="topic-resolved-check" aria-hidden="true">
-                    ✔
+                    ✔{" "}
                 </span>
             </Show>
             <Show
                 when={bare_name() !== ""}
                 fallback={
-                    <span class="topic-name topic-name-empty">
+                    <span class="topic-name-empty">
                         {state.realm.realm_empty_topic_display_name}
                     </span>
                 }
             >
-                <span class="topic-name">{bare_name()}</span>
+                {bare_name()}
             </Show>
-        </>
+        </span>
+    );
+}
+
+// Zulip's presence circle for a one-on-one conversation, or a group
+// icon.
+function DmIcon(props: {item: DmListItem}): JSX.Element {
+    return (
+        <span class="dm-icon">
+            <Show
+                when={props.item.presence}
+                fallback={
+                    <Show when={props.item.is_group}>
+                        <UsersIcon class="dm-group-icon" />
+                    </Show>
+                }
+            >
+                {(presence) => <span class={["dm-presence", `dm-presence-${presence()}`]} />}
+            </Show>
+        </span>
     );
 }
 
 // Takes the current narrow, or undefined in a view that is not a
-// narrow, where nothing is highlighted.
-export function LeftSidebar(props: {narrow: Narrow | undefined}): JSX.Element {
+// narrow, and the location's hash, which names such views.
+export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): JSX.Element {
     const {state} = use_app();
     const url_context = make_narrow_url_context(state);
+    // The drafts are loaded once per session, not per render.
+    const drafts = untrack(() => compose_drafts(state));
+
+    const [search_text, set_search_text] = createSignal("");
+    const search_term = createMemo(() => search_text().trim());
+    const [collapsed, set_collapsed] = createSignal<ReadonlySet<string>>(new Set());
+    const is_collapsed = (id: string): boolean => search_term() === "" && collapsed().has(id);
+    const toggle_section = (id: string): void => {
+        set_collapsed((previous) => {
+            const next = new Set(previous);
+            if (!next.delete(id)) {
+                next.add(id);
+            }
+            return next;
+        });
+    };
+    // Sections showing their muted and inactive channels, and whether
+    // all topics or conversations are shown.
+    const [expanded_sections, set_expanded_sections] = createSignal<ReadonlySet<string>>(new Set());
+    const [show_all_topics, set_show_all_topics] = createSignal(false);
+    const [show_all_dms, set_show_all_dms] = createSignal(false);
 
     const counts = createMemo((): UnreadCounts => get_unread_counts(state));
-    const sections = createMemo(() => sort_channel_sections(Object.values(state.channels)));
     const current_channel_id = createMemo(() =>
         props.narrow?.kind === "channel" || props.narrow?.kind === "topic"
             ? props.narrow.channel_id
@@ -131,33 +242,181 @@ export function LeftSidebar(props: {narrow: Narrow | undefined}): JSX.Element {
     const current_topic = createMemo(() =>
         props.narrow?.kind === "topic" ? props.narrow.topic : undefined,
     );
-    const is_combined_feed = (): boolean => props.narrow?.kind === "combined_feed";
+    createEffect(current_channel_id, () => {
+        set_show_all_topics(false);
+    });
+    const current_view = createMemo((): ViewId | undefined => {
+        const narrow = props.narrow;
+        if (narrow === undefined) {
+            for (const [view, hashes] of Object.entries(view_hashes)) {
+                if (hashes.includes(props.hash)) {
+                    return view === "inbox" ? "inbox" : view === "recent" ? "recent" : "drafts";
+                }
+            }
+            return undefined;
+        }
+        switch (narrow.kind) {
+            case "combined_feed":
+            case "mentions":
+            case "my_reactions":
+            case "starred":
+                return narrow.kind;
+        }
+        return undefined;
+    });
     const is_channel_view = (channel_id: number): boolean =>
         props.narrow?.kind === "channel" && props.narrow.channel_id === channel_id;
+    const active_dm_key = createMemo(() =>
+        props.narrow?.kind === "dm"
+            ? dm_conversation_key(props.narrow.user_ids, state.current_user_id)
+            : undefined,
+    );
 
-    const topic_items = createMemo((): TopicListItem[] => {
+    const is_topic_muted = (channel_id: number, topic: string): boolean =>
+        get_visibility_policy(state, channel_id, topic) === "muted";
+    const topic_list = createMemo((): TopicList | undefined => {
         const channel_id = current_channel_id();
-        if (channel_id === undefined) {
-            return [];
+        const channel = channel_id === undefined ? undefined : state.channels[channel_id];
+        if (channel === undefined) {
+            return undefined;
         }
-        return get_topic_list(state.topics[channel_id] ?? [], current_topic(), (topic) =>
-            topic_unread_count(counts(), channel_id, topic),
+        const list = get_topic_list(state.topics[channel.stream_id] ?? [], {
+            active_topic: current_topic(),
+            unread_count: (topic) => topic_unread_count(counts(), channel.stream_id, topic),
+            is_muted: (topic) => is_topic_muted(channel.stream_id, topic),
+            show_all: show_all_topics(),
+            // As in Zulip, a channel found by its name shows all its
+            // topics.
+            search_term: name_matches_search_term(channel.name, search_term()) ? "" : search_term(),
+            empty_topic_display_name: state.realm.realm_empty_topic_display_name,
+        });
+        return list.items.length > 0 || list.has_more ? list : undefined;
+    });
+    // As Zulip, the filter also finds the current channel by its
+    // topics that are not muted.
+    const has_matching_topic = (channel: Channel): boolean =>
+        channel.stream_id === current_channel_id() &&
+        (state.topics[channel.stream_id] ?? []).some(
+            (summary) =>
+                !is_topic_muted(channel.stream_id, summary.topic) &&
+                topic_matches_search_term(
+                    summary.topic,
+                    search_term(),
+                    state.realm.realm_empty_topic_display_name,
+                ),
         );
+    const sections = createMemo(() =>
+        sort_channel_sections(state, search_term(), has_matching_topic),
+    );
+    const dm_list = createMemo(() =>
+        get_dm_list(state, {
+            active_key: active_dm_key(),
+            show_all: show_all_dms(),
+            search_term: search_term(),
+        }),
+    );
+
+    const views = createMemo(() => {
+        const home_view = home_views[state.user_settings.web_home_view];
+        const home_count = combined_feed_unread_count(counts(), state);
+        const all: {
+            id: ViewId;
+            href: string;
+            label: string;
+            icon: (icon_props: {class: string}) => JSX.Element;
+            count: number;
+            quiet: boolean;
+        }[] = [
+            {
+                id: "inbox",
+                href: "#inbox",
+                label: $t({defaultMessage: "Inbox"}),
+                icon: InboxIcon,
+                count: 0,
+                quiet: false,
+            },
+            {
+                id: "recent",
+                href: "#recent",
+                label: $t({defaultMessage: "Recent conversations"}),
+                icon: RecentIcon,
+                count: 0,
+                quiet: false,
+            },
+            {
+                id: "combined_feed",
+                href: narrow_to_hash({kind: "combined_feed"}, url_context),
+                label: $t({defaultMessage: "Combined feed"}),
+                icon: AllMessagesIcon,
+                count: 0,
+                quiet: false,
+            },
+            {
+                id: "mentions",
+                href: narrow_to_hash({kind: "mentions"}, url_context),
+                label: $t({defaultMessage: "Mentions"}),
+                icon: AtSignIcon,
+                count: state.unread_mention_count,
+                quiet: false,
+            },
+            {
+                id: "my_reactions",
+                href: narrow_to_hash({kind: "my_reactions"}, url_context),
+                label: $t({defaultMessage: "Reactions"}),
+                icon: SmileIcon,
+                count: 0,
+                quiet: false,
+            },
+            {
+                id: "starred",
+                href: narrow_to_hash({kind: "starred"}, url_context),
+                label: $t({defaultMessage: "Starred messages"}),
+                icon: StarIcon,
+                count: state.user_settings.starred_message_counts ? state.starred_message_count : 0,
+                quiet: true,
+            },
+            {
+                id: "drafts",
+                href: "#drafts",
+                label: $t({defaultMessage: "Drafts"}),
+                icon: DraftsIcon,
+                count: drafts.count(),
+                quiet: true,
+            },
+        ];
+        // As Zulip, the home view shows the combined unread count.
+        return all
+            .map((view) => (view.id === home_view ? {...view, count: home_count} : view))
+            .filter(
+                (view) =>
+                    search_term() === "" || name_matches_search_term(view.label, search_term()),
+            );
     });
 
-    const [views_collapsed, set_views_collapsed] = createSignal(false);
-    const views_list_id = createUniqueId();
+    const section_unread_count = (section: ChannelSection): number =>
+        [...section.channels, ...section.muted_channels, ...section.inactive_channels]
+            .filter((channel) => !channel.is_muted)
+            .reduce((sum, channel) => sum + channel_unread_count(counts(), channel.stream_id), 0);
 
-    function TopicList(topic_list_props: {channel_id: number}): JSX.Element {
+    const has_matches = (): boolean =>
+        views().length > 0 || dm_list().items.length > 0 || sections().length > 0;
+
+    function TopicList(topic_list_props: {channel: Channel; list: TopicList}): JSX.Element {
         return (
-            <ul class="topic-list">
-                <For each={topic_items()} keyed={(item) => item.topic}>
+            <ul
+                class="topic-list"
+                style={{"--color-sidebar-channel": topic_list_props.channel.color}}
+            >
+                <For each={topic_list_props.list.items} keyed={(item) => item.topic}>
                     {(item) => (
                         <li
                             class={[
                                 "left-sidebar-item",
                                 "topic-item",
-                                {"is-active": item().is_active},
+                                {
+                                    "is-active": item().is_active,
+                                    "has-unread": item().unread_count > 0,
+                                },
                             ]}
                         >
                             <a
@@ -165,7 +424,7 @@ export function LeftSidebar(props: {narrow: Narrow | undefined}): JSX.Element {
                                 href={narrow_to_hash(
                                     {
                                         kind: "topic",
-                                        channel_id: topic_list_props.channel_id,
+                                        channel_id: topic_list_props.channel.stream_id,
                                         topic: item().topic,
                                     },
                                     url_context,
@@ -178,117 +437,399 @@ export function LeftSidebar(props: {narrow: Narrow | undefined}): JSX.Element {
                         </li>
                     )}
                 </For>
+                <Show
+                    when={
+                        search_term() === "" &&
+                        (topic_list_props.list.has_more || show_all_topics())
+                    }
+                >
+                    <li class="left-sidebar-item topic-item">
+                        <button
+                            type="button"
+                            class="left-sidebar-row topic-row left-sidebar-more-row"
+                            aria-expanded={show_all_topics() ? "true" : "false"}
+                            onClick={() => set_show_all_topics((shown) => !shown)}
+                        >
+                            <span class="row-name">
+                                {show_all_topics()
+                                    ? $t({defaultMessage: "Show fewer topics"})
+                                    : $t({defaultMessage: "Show all topics"})}
+                            </span>
+                            <Show when={!show_all_topics()}>
+                                <UnreadCount count={topic_list_props.list.more_unread_count} />
+                            </Show>
+                        </button>
+                    </li>
+                </Show>
             </ul>
         );
     }
 
-    function ChannelSection(section_props: {title: string; channels: Channel[]}): JSX.Element {
-        const [collapsed, set_collapsed] = createSignal(false);
-        const list_id = createUniqueId();
-        // A collapsed section still shows the current channel, as in
-        // Zulip.
-        const visible_channels = createMemo(() =>
-            collapsed()
-                ? section_props.channels.filter(
-                      (channel) => channel.stream_id === current_channel_id(),
-                  )
-                : section_props.channels,
-        );
+    function ChannelRow(row_props: {channel: Channel}): JSX.Element {
+        const channel = (): Channel => row_props.channel;
+        const unread = (): number => channel_unread_count(counts(), channel().stream_id);
         return (
-            <section class="left-sidebar-section">
-                <SectionHeader
-                    title={section_props.title}
-                    collapsed={collapsed()}
-                    list_id={list_id}
-                    on_toggle={() => set_collapsed((value) => !value)}
-                />
-                <ul id={list_id} class="left-sidebar-list">
-                    <For each={visible_channels()}>
-                        {(channel) => (
-                            <li
-                                class={[
-                                    "left-sidebar-item",
-                                    "channel-item",
-                                    {
-                                        "is-active": is_channel_view(channel.stream_id),
-                                        "is-muted": channel.is_muted,
-                                    },
-                                ]}
-                                style={{"--color-sidebar-channel": channel.color}}
-                            >
-                                <a
-                                    class="left-sidebar-row channel-row"
-                                    href={narrow_to_hash(
-                                        {kind: "channel", channel_id: channel.stream_id},
-                                        url_context,
-                                    )}
-                                    aria-current={
-                                        is_channel_view(channel.stream_id) ? "page" : undefined
-                                    }
-                                >
-                                    <ChannelIcon class="channel-icon" channel={channel} />
-                                    <span class="row-name">{channel.name}</span>
-                                    <UnreadCount
-                                        count={channel_unread_count(counts(), channel.stream_id)}
-                                    />
-                                </a>
-                                <Show
-                                    when={
-                                        channel.stream_id === current_channel_id() &&
-                                        topic_items().length > 0
-                                    }
-                                >
-                                    <TopicList channel_id={channel.stream_id} />
-                                </Show>
-                            </li>
-                        )}
-                    </For>
-                </ul>
-            </section>
+            <li
+                class={[
+                    "left-sidebar-item",
+                    "channel-item",
+                    {
+                        "is-active": is_channel_view(channel().stream_id),
+                        "is-muted": channel().is_muted,
+                        "has-unread": unread() > 0,
+                    },
+                ]}
+                style={{"--color-sidebar-channel": channel().color}}
+            >
+                <a
+                    class="left-sidebar-row channel-row"
+                    href={narrow_to_hash(
+                        {kind: "channel", channel_id: channel().stream_id},
+                        url_context,
+                    )}
+                    aria-current={is_channel_view(channel().stream_id) ? "page" : undefined}
+                >
+                    <ChannelIcon class="channel-icon" channel={channel()} />
+                    <span class="row-name">{channel().name}</span>
+                    <UnreadCount count={unread()} />
+                </a>
+                <Show when={channel().stream_id === current_channel_id() && topic_list()}>
+                    {(list) => <TopicList channel={channel()} list={list()} />}
+                </Show>
+            </li>
         );
     }
 
+    function ChannelSectionView(section_props: {section: ChannelSection}): JSX.Element {
+        const section = (): ChannelSection => section_props.section;
+        const hidden_channels = (): Channel[] => [
+            ...section().muted_channels,
+            ...section().inactive_channels,
+        ];
+        // Pinned sections show their muted channels; others keep
+        // muted and inactive channels behind a toggle, except while
+        // filtering.
+        const hides_channels = (): boolean =>
+            section().id !== "pinned" && search_term() === "" && hidden_channels().length > 0;
+        const showing_hidden = (): boolean =>
+            !hides_channels() || expanded_sections().has(section().id);
+        const toggle_label = (): string => {
+            const muted = section().muted_channels.length;
+            const inactive = section().inactive_channels.length;
+            if (muted > 0 && inactive > 0) {
+                return $t({defaultMessage: "{count} inactive or muted"}, {count: muted + inactive});
+            }
+            if (muted > 0) {
+                return $t({defaultMessage: "{count} muted"}, {count: muted});
+            }
+            return $t({defaultMessage: "{count} inactive"}, {count: inactive});
+        };
+        const current_hidden_channel = (): Channel | undefined =>
+            showing_hidden()
+                ? undefined
+                : hidden_channels().find((channel) => channel.stream_id === current_channel_id());
+        const current_channel = (): Channel | undefined =>
+            [...section().channels, ...hidden_channels()].find(
+                (channel) => channel.stream_id === current_channel_id(),
+            );
+        return (
+            <SidebarSection
+                title={section().title}
+                class="left-sidebar-channel-section"
+                unread_count={section_unread_count(section())}
+                collapsed={is_collapsed(section().id)}
+                on_toggle={() => {
+                    toggle_section(section().id);
+                }}
+                pinned_rows={
+                    <Show when={current_channel()}>
+                        {(channel) => (
+                            <ul class="left-sidebar-list">
+                                <ChannelRow channel={channel()} />
+                            </ul>
+                        )}
+                    </Show>
+                }
+            >
+                <ul class="left-sidebar-list">
+                    <For each={section().channels} keyed={(channel) => channel.stream_id}>
+                        {(channel) => <ChannelRow channel={channel()} />}
+                    </For>
+                    <Show when={hides_channels()}>
+                        <li class="left-sidebar-item">
+                            <button
+                                type="button"
+                                class="left-sidebar-row left-sidebar-more-row left-sidebar-hidden-channels-toggle"
+                                aria-expanded={showing_hidden() ? "true" : "false"}
+                                onClick={() => {
+                                    set_expanded_sections((previous) => {
+                                        const next = new Set(previous);
+                                        if (!next.delete(section().id)) {
+                                            next.add(section().id);
+                                        }
+                                        return next;
+                                    });
+                                }}
+                            >
+                                <span class="row-name">{toggle_label()}</span>
+                            </button>
+                        </li>
+                    </Show>
+                    <For
+                        each={showing_hidden() ? hidden_channels() : []}
+                        keyed={(channel) => channel.stream_id}
+                    >
+                        {(channel) => <ChannelRow channel={channel()} />}
+                    </For>
+                    <Show when={current_hidden_channel()}>
+                        {(channel) => <ChannelRow channel={channel()} />}
+                    </Show>
+                </ul>
+            </SidebarSection>
+        );
+    }
+
+    function DmRow(row_props: {item: DmListItem}): JSX.Element {
+        const item = (): DmListItem => row_props.item;
+        return (
+            <li
+                class={[
+                    "left-sidebar-item",
+                    "dm-item",
+                    {"is-active": item().is_active, "has-unread": item().unread_count > 0},
+                ]}
+            >
+                <a
+                    class="left-sidebar-row dm-row"
+                    href={narrow_to_hash({kind: "dm", user_ids: item().user_ids}, url_context)}
+                    aria-current={item().is_active ? "page" : undefined}
+                >
+                    <DmIcon item={item()} />
+                    <span class="row-name">
+                        {item().name}
+                        <Show when={item().is_bot}>
+                            {" "}
+                            <BotIcon class="dm-bot-icon" />
+                        </Show>
+                    </span>
+                    <UnreadCount count={item().unread_count} />
+                </a>
+            </li>
+        );
+    }
+
+    // The current row is marked by a chip that glides from row to row
+    // as the view changes. It appears in place the first time.
+    let scroll_element: HTMLDivElement | undefined;
+    let glide_element: HTMLDivElement | undefined;
+    let content_element: HTMLDivElement | undefined;
+    function place_glide(reveal_row: boolean): void {
+        if (scroll_element === undefined || glide_element === undefined) {
+            return;
+        }
+        const row = scroll_element.querySelector<HTMLElement>(
+            ".left-sidebar-row[aria-current='page']",
+        );
+        if (row === null || row.closest("[hidden]") !== null) {
+            glide_element.classList.remove("left-sidebar-glide-visible");
+            return;
+        }
+        const scroll_rect = scroll_element.getBoundingClientRect();
+        const row_rect = row.getBoundingClientRect();
+        const top = row_rect.top - scroll_rect.top + scroll_element.scrollTop;
+        glide_element.classList.toggle(
+            "left-sidebar-glide-instant",
+            !glide_element.classList.contains("left-sidebar-glide-visible"),
+        );
+        glide_element.style.transform = `translateY(${top}px)`;
+        glide_element.style.height = `${row_rect.height}px`;
+        glide_element.classList.add("left-sidebar-glide-visible");
+        if (
+            reveal_row &&
+            (row_rect.top < scroll_rect.top || row_rect.bottom > scroll_rect.bottom)
+        ) {
+            row.scrollIntoView({block: "nearest"});
+        }
+    }
+    createEffect(
+        () => [props.narrow, props.hash],
+        () => {
+            requestAnimationFrame(() => {
+                place_glide(true);
+            });
+        },
+    );
+    onSettled(() => {
+        // Rows also move without the view changing, such as when a
+        // section collapses or the filter changes.
+        const observer =
+            typeof ResizeObserver === "undefined"
+                ? undefined
+                : new ResizeObserver(() => {
+                      // Placing the chip in the next frame avoids the
+                      // "ResizeObserver loop" error.
+                      requestAnimationFrame(() => {
+                          place_glide(false);
+                      });
+                  });
+        if (content_element !== undefined) {
+            observer?.observe(content_element);
+        }
+        return () => {
+            observer?.disconnect();
+        };
+    });
+
     return (
         <div class="left-sidebar">
-            <section class="left-sidebar-section">
-                <SectionHeader
-                    title={$t({defaultMessage: "Views"})}
-                    collapsed={views_collapsed()}
-                    list_id={views_list_id}
-                    on_toggle={() => set_views_collapsed((collapsed) => !collapsed)}
+            <div class="left-sidebar-top">
+                <label class="left-sidebar-filter">
+                    <SearchIcon class="left-sidebar-filter-icon" />
+                    <input
+                        type="text"
+                        class="left-sidebar-filter-input"
+                        placeholder={$t({defaultMessage: "Filter left sidebar"})}
+                        aria-label={$t({defaultMessage: "Filter left sidebar"})}
+                        autocomplete="off"
+                        value={search_text()}
+                        onInput={(event) => {
+                            set_search_text(event.currentTarget.value);
+                        }}
+                        onKeyDown={(event) => {
+                            // As in Zulip, Esc clears the filter and
+                            // leaves it.
+                            if (event.key === "Escape") {
+                                event.preventDefault();
+                                event.stopPropagation();
+                                set_search_text("");
+                                event.currentTarget.blur();
+                            }
+                        }}
+                    />
+                </label>
+            </div>
+            <div
+                ref={(element) => {
+                    scroll_element = element;
+                }}
+                class="left-sidebar-scroll"
+            >
+                <div
+                    ref={(element) => {
+                        glide_element = element;
+                    }}
+                    class="left-sidebar-glide"
+                    aria-hidden="true"
                 />
-                <ul id={views_list_id} class="left-sidebar-list" hidden={views_collapsed()}>
-                    <li class={["left-sidebar-item", {"is-active": is_combined_feed()}]}>
-                        <a
-                            class="left-sidebar-row view-row"
-                            href={narrow_to_hash({kind: "combined_feed"}, url_context)}
-                            aria-current={is_combined_feed() ? "page" : undefined}
+                <div
+                    ref={(element) => {
+                        content_element = element;
+                    }}
+                    class="left-sidebar-content"
+                >
+                    <Show when={views().length > 0}>
+                        <SidebarSection
+                            title={$t({defaultMessage: "Views"})}
+                            collapsed={is_collapsed("views")}
+                            on_toggle={() => {
+                                toggle_section("views");
+                            }}
                         >
-                            <AllMessagesIcon class="view-icon" />
-                            <span class="row-name">{$t({defaultMessage: "Combined feed"})}</span>
-                            <UnreadCount count={combined_feed_unread_count(counts(), state)} />
-                        </a>
-                    </li>
-                </ul>
-            </section>
-            {/* As in Zulip, an empty section is not shown, and the other
-                channels are "Other" when there are pinned channels. */}
-            <Show when={sections().pinned.length > 0}>
-                <ChannelSection
-                    title={$t({defaultMessage: "Pinned channels"})}
-                    channels={sections().pinned}
-                />
-            </Show>
-            <Show when={sections().normal.length > 0}>
-                <ChannelSection
-                    title={
-                        sections().pinned.length > 0
-                            ? $t({defaultMessage: "Other"})
-                            : $t({defaultMessage: "Channels"})
-                    }
-                    channels={sections().normal}
-                />
-            </Show>
+                            <ul class="left-sidebar-list">
+                                <For each={views()} keyed={(view) => view.id}>
+                                    {(view) => (
+                                        <li
+                                            class={[
+                                                "left-sidebar-item",
+                                                "view-item",
+                                                {"is-active": current_view() === view().id},
+                                            ]}
+                                        >
+                                            <a
+                                                class="left-sidebar-row view-row"
+                                                href={view().href}
+                                                aria-current={
+                                                    current_view() === view().id
+                                                        ? "page"
+                                                        : undefined
+                                                }
+                                            >
+                                                {view().icon({class: "view-icon"})}
+                                                <span class="row-name">{view().label}</span>
+                                                <UnreadCount
+                                                    count={view().count}
+                                                    quiet={view().quiet}
+                                                />
+                                            </a>
+                                        </li>
+                                    )}
+                                </For>
+                            </ul>
+                        </SidebarSection>
+                    </Show>
+                    <Show when={dm_list().items.length > 0}>
+                        <SidebarSection
+                            title={$t({defaultMessage: "Direct messages"})}
+                            unread_count={counts().direct_messages}
+                            collapsed={is_collapsed("dms")}
+                            on_toggle={() => {
+                                toggle_section("dms");
+                            }}
+                            pinned_rows={
+                                <Show when={dm_list().items.find((item) => item.is_active)}>
+                                    {(item) => (
+                                        <ul class="left-sidebar-list">
+                                            <DmRow item={item()} />
+                                        </ul>
+                                    )}
+                                </Show>
+                            }
+                        >
+                            <ul class="left-sidebar-list">
+                                <For each={dm_list().items} keyed={(item) => item.key}>
+                                    {(item) => <DmRow item={item()} />}
+                                </For>
+                                <Show
+                                    when={
+                                        search_term() === "" &&
+                                        (dm_list().has_more || show_all_dms())
+                                    }
+                                >
+                                    <li class="left-sidebar-item">
+                                        <button
+                                            type="button"
+                                            class="left-sidebar-row left-sidebar-more-row"
+                                            aria-expanded={show_all_dms() ? "true" : "false"}
+                                            onClick={() => set_show_all_dms((shown) => !shown)}
+                                        >
+                                            <span class="row-name">
+                                                {show_all_dms()
+                                                    ? $t({
+                                                          defaultMessage:
+                                                              "Show fewer conversations",
+                                                      })
+                                                    : $t({defaultMessage: "More conversations"})}
+                                            </span>
+                                            <Show when={!show_all_dms()}>
+                                                <UnreadCount count={dm_list().more_unread_count} />
+                                            </Show>
+                                        </button>
+                                    </li>
+                                </Show>
+                            </ul>
+                        </SidebarSection>
+                    </Show>
+                    <Show when={sections().length > 0}>
+                        <hr class="left-sidebar-separator" />
+                    </Show>
+                    <For each={sections()} keyed={(section) => section.id}>
+                        {(section) => <ChannelSectionView section={section()} />}
+                    </For>
+                    <Show when={!has_matches()}>
+                        <p class="left-sidebar-empty">{$t({defaultMessage: "No matches."})}</p>
+                    </Show>
+                </div>
+            </div>
         </div>
     );
 }

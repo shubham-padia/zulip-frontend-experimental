@@ -32,6 +32,11 @@ export function AppLayout(): JSX.Element {
         const current = route();
         return current.kind === "narrow" ? current.narrow : undefined;
     });
+    // The hash of a view that is not a narrow, such as #inbox.
+    const view_hash = createMemo(() => {
+        const current = route();
+        return current.kind === "unsupported" ? current.hash : "";
+    });
     const emoji_picker = create_compose_emoji_picker();
     const left_sidebar_id = createUniqueId();
     const right_sidebar_id = createUniqueId();
@@ -196,7 +201,7 @@ export function AppLayout(): JSX.Element {
                     class={["app-left-column", {"app-left-column-open": open_overlay() === "left"}]}
                     aria-label={$t({defaultMessage: "Channels and topics"})}
                 >
-                    <LeftSidebar narrow={narrow()} />
+                    <LeftSidebar narrow={narrow()} hash={view_hash()} />
                 </nav>
                 <main class="app-main-column">
                     <Show
