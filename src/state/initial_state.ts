@@ -581,6 +581,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
             web_channel_default_view: convert_web_channel_default_view(
                 response.user_settings.web_channel_default_view,
             ),
+            default_language: response.user_settings.default_language,
         },
         user_topics,
         presences: {},

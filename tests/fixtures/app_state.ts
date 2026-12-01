@@ -279,6 +279,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             desktop_icon_count_display: "all_messages",
             user_list_style: "with_avatar",
             web_channel_default_view: "top_topic",
+            default_language: "en",
         },
         user_topics: {},
         presences: {},

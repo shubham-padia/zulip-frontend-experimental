@@ -577,6 +577,8 @@ export const register_response_schema = z.object({
         // From feature level 269, below the client's minimum. 1 top
         // topic, 2 channel feed, 3 list of topics, 4 top unread topic.
         web_channel_default_view: z.number(),
+        // A language code, such as "de" or "zh-hans".
+        default_language: z.string(),
     }),
     // From "drafts": the newest drafts, at most 1000, or none when
     // enable_drafts_synchronization is off.

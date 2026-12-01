@@ -1,10 +1,10 @@
 import "./app.css";
 
 import type {JSX} from "@solidjs/web";
-import {Match, Show, Switch, createMemo, createSignal, onSettled} from "solid-js";
+import {Match, Show, Switch, createEffect, createMemo, createSignal, onSettled} from "solid-js";
 
 import {ApiError} from "./api/client.ts";
-import {$t} from "./i18n.ts";
+import {$t, browser_language, set_language} from "./i18n.ts";
 import {AppLayout} from "./layout/app_layout.tsx";
 import {DevLogin} from "./login/dev_login.tsx";
 import {AppContext, type AppContextValue} from "./state/app_context.ts";
@@ -73,6 +73,12 @@ function SessionView(props: {account: Account; on_end: () => void}): JSX.Element
                 return;
             }
             attempt.session = session;
+            // Showing the app in the user's language from the start
+            // spares a flash of English.
+            await set_language(session.context.state.user_settings.default_language);
+            if (attempt.stopped) {
+                return;
+            }
             set_session_state({kind: "ready", context: session.context});
         } catch (error) {
             if (attempt.stopped) {
@@ -85,6 +91,15 @@ function SessionView(props: {account: Account; on_end: () => void}): JSX.Element
             set_session_state({kind: "error", error});
         }
     }
+
+    createEffect(
+        () => ready_context()?.state.user_settings.default_language,
+        (language) => {
+            if (language !== undefined) {
+                void set_language(language);
+            }
+        },
+    );
 
     onSettled(() => {
         void start();
@@ -161,6 +176,7 @@ export function App(): JSX.Element {
                 <SessionView
                     account={current_account}
                     on_end={() => {
+                        void set_language(browser_language(navigator.languages));
                         clear_account();
                         set_account(undefined);
                     }}

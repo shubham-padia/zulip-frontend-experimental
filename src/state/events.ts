@@ -1078,6 +1078,13 @@ function apply_user_settings(draft: AppState, event: EventOf<"user_settings">): 
             }
             return;
         }
+        case "default_language": {
+            const language = z.string().safeParse(event.value);
+            if (language.success) {
+                draft.user_settings.default_language = language.data;
+            }
+            return;
+        }
         case "demote_inactive_streams": {
             const code = z.number().safeParse(event.value);
             if (code.success) {
