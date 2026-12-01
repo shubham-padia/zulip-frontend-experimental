@@ -199,6 +199,26 @@ const sections: ShortcutSection[] = [
             },
         ],
     },
+    {
+        title: () => $t({defaultMessage: "Channel settings"}),
+        shortcuts: [
+            {
+                description: () => $t({defaultMessage: "Scroll through channels"}),
+                keys: [["↑"], ["↓"]],
+            },
+            {description: () => $t({defaultMessage: "Switch between tabs"}), keys: [["←"], ["→"]]},
+            {
+                description: () => $t({defaultMessage: "View channel messages"}),
+                keys: [["Shift", "V"]],
+            },
+            {
+                description: () =>
+                    $t({defaultMessage: "Subscribe to/unsubscribe from selected channel"}),
+                keys: [["Shift", "S"]],
+            },
+            {description: () => $t({defaultMessage: "Create new channel"}), keys: [["N"]]},
+        ],
+    },
 ];
 
 // As Zulip's adjust_mac_kbd_tags, a Mac keyboard names Alt ⌥, and

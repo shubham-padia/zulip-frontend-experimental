@@ -427,4 +427,36 @@ describe("ChannelSettingsPane", () => {
             },
         ]);
     });
+
+    it("goes through channels and tabs with the keyboard", async () => {
+        const {container, actions} = await render_pane("#channels/all");
+        key("ArrowDown");
+        await settle();
+        expect(window.location.hash).toBe("#channels/9/Denmark/personal");
+        key("ArrowDown");
+        await settle();
+        expect(window.location.hash).toBe("#channels/11/Scotland/personal");
+        // From the list, not the filter, where it is text.
+        container
+            .querySelector<HTMLElement>(':scope .channels-overlay-row[data-stream-id="11"] > a')!
+            .focus();
+        key("S", {shiftKey: true});
+        await settle();
+        expect(actions.calls).toContainEqual(["subscribe_to_channel", 11]);
+        key("V", {shiftKey: true});
+        await settle();
+        expect(window.location.hash).toBe("#narrow/channel/11-Scotland");
+
+        await go_to("#channels/all");
+        container
+            .querySelector<HTMLElement>(':scope .channels-overlay-row[data-stream-id="9"] > a')!
+            .focus();
+        key("ArrowLeft");
+        await settle();
+        expect(window.location.hash).toBe("#channels/available");
+        container.querySelector<HTMLElement>(".channels-overlay-close")!.focus();
+        key("N");
+        await settle();
+        expect(window.location.hash).toBe("#channels/new");
+    });
 });

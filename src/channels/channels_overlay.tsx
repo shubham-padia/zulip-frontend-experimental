@@ -18,11 +18,13 @@ import {
 
 import {ApiError} from "../api/client.ts";
 import {vivid_channel_color} from "../channel_color.ts";
-import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
+import {hotkey_priority, is_typing_target, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, CloseIcon, PlusIcon, UsersIcon} from "../icons.tsx";
+import {narrow_to_hash} from "../narrow_url.ts";
 import {create_location_hash} from "../routing/narrow_route.ts";
 import {use_app} from "../state/app_context.ts";
+import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {ChannelInfo} from "../state/types.ts";
 
 import {browse_channels} from "./browse_channels.ts";
@@ -189,6 +191,8 @@ function ChannelsTabs(props: {tab: ChannelsTab}): JSX.Element {
     );
 }
 
+const list_tabs: readonly ChannelsTab[] = ["subscribed", "available", "all"];
+
 // The right side of the overlay: the channel's settings, or what
 // channels are for.
 function SettingsPane(props: {route: ChannelsRoute}): JSX.Element {
@@ -241,7 +245,10 @@ function SettingsPane(props: {route: ChannelsRoute}): JSX.Element {
     );
 }
 
-function ChannelList(props: {route: ChannelsRoute}): JSX.Element {
+function ChannelList(props: {
+    route: ChannelsRoute;
+    dialog: () => HTMLDialogElement | undefined;
+}): JSX.Element {
     const {state, actions} = use_app();
     const highlighted_id = (): number | undefined =>
         props.route.kind === "channel" ? props.route.channel_id : undefined;
@@ -341,6 +348,91 @@ function ChannelList(props: {route: ChannelsRoute}): JSX.Element {
             );
         }
     }
+
+    // The overlay's keys, as the web app's hotkey.ts handles them in
+    // the channel settings: Up and Down go through the rows, Left and
+    // Right through the lists, Shift+S toggles the selected channel's
+    // subscription, Shift+V views it and N starts a new channel.
+    use_hotkeys({
+        keys: ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Shift+S", "Shift+V", "N"],
+        priority: hotkey_priority.overlay,
+        overlay: props.dialog,
+        // Up and Down also work from the filter, as in the web app.
+        while_typing: true,
+        run(key) {
+            // Not from a dialog over the overlay, such as a
+            // confirmation.
+            const focused = document.activeElement;
+            if (focused instanceof Element && focused.closest("dialog") !== props.dialog()) {
+                return false;
+            }
+            if (
+                is_typing_target(focused) &&
+                (focused !== filter_input || !["ArrowUp", "ArrowDown"].includes(key))
+            ) {
+                return false;
+            }
+            const list = channels();
+            const selected = list.find((channel) => channel.stream_id === highlighted_id());
+            switch (key) {
+                case "ArrowUp":
+                case "ArrowDown": {
+                    if (list.length === 0) {
+                        return false;
+                    }
+                    const index = selected === undefined ? -1 : list.indexOf(selected);
+                    const next_index =
+                        key === "ArrowUp"
+                            ? Math.max(0, index - 1)
+                            : Math.min(list.length - 1, index + 1);
+                    const next = list[index === -1 ? 0 : next_index];
+                    if (next !== undefined) {
+                        window.location.hash = channel_settings_hash(next, remembered_tab());
+                    }
+                    return true;
+                }
+                case "ArrowLeft":
+                case "ArrowRight": {
+                    const is_guest = state.users[state.current_user_id]?.is_guest === true;
+                    if (is_guest) {
+                        return false;
+                    }
+                    const index = list_tabs.indexOf(tab());
+                    const next =
+                        list_tabs[
+                            key === "ArrowLeft"
+                                ? Math.max(0, index - 1)
+                                : Math.min(list_tabs.length - 1, index + 1)
+                        ];
+                    if (next !== undefined && next !== tab()) {
+                        window.location.hash = channels_tab_hash(next);
+                    }
+                    return true;
+                }
+                case "Shift+S":
+                    if (selected === undefined || !can_toggle_subscription(state, selected)) {
+                        return false;
+                    }
+                    void toggle(selected);
+                    return true;
+                case "Shift+V":
+                    if (selected === undefined) {
+                        return false;
+                    }
+                    window.location.hash = narrow_to_hash(
+                        {kind: "channel", channel_id: selected.stream_id},
+                        make_narrow_url_context(state),
+                    );
+                    return true;
+                default:
+                    if (!can_create_channels(state)) {
+                        return false;
+                    }
+                    window.location.hash = new_channel_hash;
+                    return true;
+            }
+        },
+    });
 
     const empty_message = (): string => {
         if (filter().trim() !== "") {
@@ -505,7 +597,7 @@ function ChannelsDialog(props: {route: ChannelsRoute; on_close: () => void}): JS
                             ]}
                         >
                             <div class="channels-overlay-list-pane">
-                                <ChannelList route={props.route} />
+                                <ChannelList route={props.route} dialog={() => dialog} />
                             </div>
                             <div class="channels-overlay-settings-pane">
                                 <SettingsPane route={props.route} />
