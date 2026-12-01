@@ -70,7 +70,9 @@ test("edits, reactions and deletes by other users update live", async ({page, me
     const reaction = row.getByRole("group", {name: "Reactions"}).getByRole("button");
     await expect(reaction).toHaveCount(1);
     await expect(reaction).toHaveAttribute("aria-pressed", "false");
-    await expect(reaction.locator(".message-reaction-count")).toHaveText("1");
+    await expect(reaction.locator(".message-reaction-count")).toHaveText(
+        "Othello, the Moor of Venice",
+    );
     await expect(reaction).toHaveAccessibleName(/octopus/);
 
     // Only administrators can delete other users' messages.
