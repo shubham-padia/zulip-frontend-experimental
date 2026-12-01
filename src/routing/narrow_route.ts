@@ -5,6 +5,7 @@ import {type Accessor, createMemo, createSignal, onSettled} from "solid-js";
 
 import {parse_channels_hash} from "../channels/channels_route.ts";
 import {parse_groups_hash} from "../groups/groups_route.ts";
+import {invite_hash} from "../invite/invite_state.ts";
 import {type Narrow, type NarrowUrlContext, parse_narrow_location} from "../narrow_url.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState} from "../state/types.ts";
@@ -57,7 +58,8 @@ export function create_narrow_route(state: AppState): Accessor<NarrowRoute> {
     // it, which stays.
     const hash = createMemo<string>((previous = "") =>
         parse_channels_hash(location_hash()) === undefined &&
-        parse_groups_hash(location_hash()) === undefined
+        parse_groups_hash(location_hash()) === undefined &&
+        location_hash() !== invite_hash
             ? location_hash()
             : previous,
     );
