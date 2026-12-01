@@ -25,13 +25,15 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
+// Both times are at 10:00 UTC, so their dates are the same in every
+// time zone from UTC-10 to UTC+13.
 const attachments = [
     {
         id: 1,
         name: "notes.txt",
         path_id: "2/aa/notes.txt",
         size: 4500,
-        create_time: 1_700_040_000,
+        create_time: 1_700_042_400,
         message_ids: [42, 43],
     },
     {
@@ -39,7 +41,7 @@ const attachments = [
         name: "photo.png",
         path_id: "2/bb/photo.png",
         size: 12_000_000,
-        create_time: 1_600_040_000,
+        create_time: 1_600_077_600,
         message_ids: [],
     },
 ];
