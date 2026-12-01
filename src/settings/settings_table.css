@@ -85,6 +85,24 @@
     white-space: nowrap;
 }
 
+/* A cell whose text wraps, such as a name, a description or a
+   pattern. Long words break anywhere, but the column keeps a readable
+   width instead of collapsing to a few characters: 8em of text, plus
+   the side padding, as cells are border boxes. */
+.settings-table-cell-wrap {
+    min-width: calc(8em + 24px);
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/* A cell that stays on one line and ends in an ellipsis instead of
+   widening its column. Give the column a width, such as a share of
+   the table: `max-width: 0` keeps the cell's content from counting
+   towards the column's width. */
+.settings-table-cell-truncate {
+    max-width: 0;
+}
+
 .settings-table-row:nth-child(even) > .settings-table-cell {
     background-color: var(--color-background-settings-table-zebra);
 }

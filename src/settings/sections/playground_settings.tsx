@@ -301,7 +301,7 @@ export function PlaygroundSettings(): JSX.Element {
                         <tr class="settings-table-row" data-playground-id={playground.id}>
                             <td class="settings-table-cell">{playground.pygments_language}</td>
                             <td class="settings-table-cell">{playground.name}</td>
-                            <td class="settings-table-cell org-list-wrapped-cell">
+                            <td class="settings-table-cell settings-table-cell-wrap">
                                 <span class="org-list-monospace">{playground.url_template}</span>
                             </td>
                             <Show when={is_admin()}>

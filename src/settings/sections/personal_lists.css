@@ -48,11 +48,6 @@
     width: 1%;
 }
 
-.settings-table-cell.settings-table-cell-wrap {
-    white-space: normal;
-    overflow-wrap: anywhere;
-}
-
 .settings-icon-button-brand {
     color: var(--color-text-settings-icon-brand);
 }
@@ -66,13 +61,15 @@
 }
 
 /* As the redesign, long names wrap, but not below a readable width. */
-.settings-user-topic-channel {
-    min-width: 6em;
+.settings-table-cell-wrap.settings-user-topic-channel {
+    min-width: calc(6em + 24px);
 }
 
-.settings-user-topic-name,
-.settings-attachment-name {
-    min-width: 10em;
+.settings-table-cell-wrap:is(
+    .settings-user-topic-name,
+    .settings-attachment-name
+) {
+    min-width: calc(10em + 24px);
 }
 
 .settings-table .settings-user-topic-select {
@@ -134,14 +131,9 @@
 }
 
 /* The bots table fits the content column without scrolling sideways,
-   as the redesign's: every cell stays on one line, inner cells have
-   8px side padding, and the name, email and owner columns share what
-   role, bot type and actions leave, truncated with an ellipsis.
-   `max-width: 0` keeps a cell's content from widening its column. */
-.settings-bots-table :is(.settings-table-header-cell, .settings-table-cell) {
-    white-space: nowrap;
-}
-
+   as the redesign's: inner cells have 8px side padding, and the name,
+   email and owner columns share what role, bot type and actions
+   leave, truncated with an ellipsis. */
 .settings-bots-table
     :is(.settings-table-header-cell, .settings-table-cell):not(
         :first-child,
@@ -149,17 +141,6 @@
     ) {
     padding-right: 8px;
     padding-left: 8px;
-}
-
-.settings-bots-table
-    :is(
-        .settings-bots-name-column,
-        .settings-bots-email-column,
-        .settings-bots-owner-column
-    ) {
-    max-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
 .settings-bots-table .settings-bots-name-column {

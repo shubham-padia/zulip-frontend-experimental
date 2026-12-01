@@ -21,10 +21,6 @@
     margin-top: 16px;
 }
 
-.settings-table-cell.data-exports-wrap {
-    white-space: normal;
-}
-
 .data-exports-spinner {
     display: inline-block;
     width: 16px;

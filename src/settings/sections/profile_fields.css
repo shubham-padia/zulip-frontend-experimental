@@ -17,11 +17,6 @@
     align-items: flex-start;
 }
 
-.settings-table-cell.profile-fields-label-column,
-.settings-table-cell.profile-fields-wrap {
-    white-space: normal;
-}
-
 .profile-fields-check-column {
     width: 1%;
     text-align: center;

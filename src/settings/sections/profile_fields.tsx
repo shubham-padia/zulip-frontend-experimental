@@ -153,7 +153,7 @@ export function ProfileFieldsSection(): JSX.Element {
                                 dragged = undefined;
                             }}
                         >
-                            <td class="settings-table-cell profile-fields-label-column">
+                            <td class="settings-table-cell settings-table-cell-wrap profile-fields-label-column">
                                 <span class="profile-fields-label">
                                     <Show when={is_admin()}>
                                         <button
@@ -191,8 +191,10 @@ export function ProfileFieldsSection(): JSX.Element {
                                     <span>{field.name}</span>
                                 </span>
                             </td>
-                            <td class="settings-table-cell profile-fields-wrap">{field.hint}</td>
-                            <td class="settings-table-cell profile-fields-wrap">
+                            <td class="settings-table-cell settings-table-cell-wrap">
+                                {field.hint}
+                            </td>
+                            <td class="settings-table-cell settings-table-cell-wrap">
                                 {field_type_name(state.settings_data, field.type)}
                             </td>
                             <Show when={is_admin()}>

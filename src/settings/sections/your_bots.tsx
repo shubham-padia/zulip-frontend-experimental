@@ -230,18 +230,18 @@ export function YourBotsSection(): JSX.Element {
                                     {"settings-bot-row-inactive": !bot.is_active},
                                 ]}
                             >
-                                <td class="settings-table-cell settings-bots-name-column">
+                                <td class="settings-table-cell settings-table-cell-truncate settings-bots-name-column">
                                     <UserPill
                                         user_id={bot.user_id}
                                         name={bot.full_name}
                                         avatar_url={bot.avatar_url}
                                     />
                                 </td>
-                                <td class="settings-table-cell settings-table-cell-muted settings-bots-email-column">
+                                <td class="settings-table-cell settings-table-cell-truncate settings-table-cell-muted settings-bots-email-column">
                                     {bot.email}
                                 </td>
                                 <td class="settings-table-cell">{user_role_label(bot.role)}</td>
-                                <td class="settings-table-cell settings-bots-owner-column">
+                                <td class="settings-table-cell settings-table-cell-truncate settings-bots-owner-column">
                                     <Show
                                         when={
                                             bot.bot_owner_id !== null &&
