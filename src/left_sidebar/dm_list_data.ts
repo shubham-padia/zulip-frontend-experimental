@@ -2,6 +2,7 @@
 // zulip/zulip's web/src/pm_list_data.ts (Apache-2.0).
 
 import {intl} from "../i18n.ts";
+import {all_others_muted} from "../muted_users.ts";
 import {dm_matches_search_string, get_recipient_names} from "../people.ts";
 import type {PresenceStatus} from "../state/presence.ts";
 import {presence_status} from "../state/presence.ts";
@@ -38,6 +39,7 @@ type DmListState = Pick<
     AppState,
     | "current_user_id"
     | "users"
+    | "muted_user_ids"
     | "recent_dm_conversations"
     | "unread_direct_message_counts"
     | "presences"
@@ -68,6 +70,12 @@ export function get_dm_list(
     let possible_count = 0;
     for (const key of keys) {
         const user_ids = user_ids_of(key, state.current_user_id);
+        const is_active = key === options.active_key;
+        // As pm_conversations.ts, conversations with only muted
+        // users are hidden, except the one the user is in.
+        if (!is_active && all_others_muted(user_ids, state)) {
+            continue;
+        }
         const users = user_ids
             .map((user_id) => state.users[user_id])
             .filter((user) => user !== undefined);
@@ -80,7 +88,6 @@ export function get_dm_list(
         const unread_count =
             state.unread_direct_message_counts[key === "" ? String(state.current_user_id) : key] ??
             0;
-        const is_active = key === options.active_key;
         const includes_deactivated = users.some((user) => !user.is_active);
         const should_show =
             show_all ||

@@ -135,3 +135,19 @@ it("names users the client does not know", () => {
         presence: undefined,
     });
 });
+
+it("hides conversations with only muted users, unless current, and names muted users", () => {
+    const state = make_state({
+        recent_dm_conversations: {"8": 30, "8,12": 20, "20": 10},
+        muted_user_ids: {8: true},
+    });
+    expect(get_dm_list(state, no_options).items.map(({key, name}) => [key, name])).toEqual([
+        ["8,12", "Muted user, Othello, the Moor of Venice"],
+        ["20", "User 20"],
+    ]);
+    expect(get_dm_list(state, {...no_options, active_key: "8"}).items.map(({key}) => key)).toEqual([
+        "8",
+        "8,12",
+        "20",
+    ]);
+});
