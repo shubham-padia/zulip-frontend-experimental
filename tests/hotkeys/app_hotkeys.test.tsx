@@ -155,6 +155,19 @@ describe("AppHotkeys", () => {
         expect(window.location.hash).toBe("#narrow/is/dm");
     });
 
+    it("zooms to the selected message in its conversation with z", () => {
+        const state = make_app_state();
+        state.messages[4] = make_channel_message({id: 4, stream_id: 10, topic: "plays"});
+        state.messages[5] = make_channel_message({id: 5, is_local_echo: true});
+        const app = render({kind: "channel", channel_id: 10}, state);
+        expect(press("z").defaultPrevented).toBe(false);
+        feed_selection(app.state).set_selected_id(5);
+        expect(press("z").defaultPrevented).toBe(false);
+        feed_selection(app.state).set_selected_id(4);
+        press("z");
+        expect(window.location.hash).toBe("#narrow/channel/10-Verona/topic/plays/near/4");
+    });
+
     it("goes to the combined feed with a", () => {
         render({kind: "channel", channel_id: 9});
         press("a");
