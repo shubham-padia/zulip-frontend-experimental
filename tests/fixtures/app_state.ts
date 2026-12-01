@@ -327,6 +327,7 @@ export function make_fake_actions(): AppActions & {
         load_channel_topics(channel_id: number) {
             calls.push(["load_channel_topics", channel_id]);
         },
+        fetch_channel_topics: record("fetch_channel_topics"),
         mark_as_read: record("mark_as_read"),
         mark_narrow_as_read: record("mark_narrow_as_read"),
         mark_narrow_as_unread: record("mark_narrow_as_unread"),
