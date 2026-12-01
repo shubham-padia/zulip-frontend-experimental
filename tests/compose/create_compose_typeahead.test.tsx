@@ -217,11 +217,9 @@ describe("create_compose_typeahead", () => {
         app.dispose();
     });
 
-    it("closes on Escape and blur, and leaves other keys alone", async () => {
-        const {app, textarea, sent} = await setup();
+    it("closes on Escape and blur", async () => {
+        const {app, textarea} = await setup();
         type(textarea, "@ham");
-        press(textarea, "Enter", {shiftKey: true});
-        expect(sent()).toBe(1);
         press(textarea, "Escape");
         expect(options(app)).toEqual([]);
         press(textarea, "Escape");
@@ -229,6 +227,24 @@ describe("create_compose_typeahead", () => {
         textarea.dispatchEvent(new FocusEvent("blur"));
         flush();
         expect(options(app)).toEqual([]);
+        app.dispose();
+    });
+
+    it("picks with Enter and Tab whatever modifier is held", async () => {
+        const {app, textarea, sent} = await setup();
+        for (const init of [{shiftKey: true}, {ctrlKey: true}, {metaKey: true}]) {
+            type(textarea, "@ham");
+            press(textarea, "Enter", init);
+            expect(textarea.value).toBe("@**King Hamlet** ");
+        }
+        type(textarea, "@ham");
+        press(textarea, "Tab", {shiftKey: true});
+        expect(textarea.value).toBe("@**King Hamlet** ");
+        expect(sent()).toBe(0);
+        // Not while an input method composes the text.
+        type(textarea, "@ham");
+        press(textarea, "Enter", {isComposing: true});
+        expect(textarea.value).toBe("@ham");
         app.dispose();
     });
 

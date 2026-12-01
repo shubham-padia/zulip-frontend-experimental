@@ -334,6 +334,15 @@ export function create_compose_typeahead(options: ComposeTypeaheadOptions): Comp
             select_active({key: ">"});
             return true;
         }
+        // As in the web app, Enter and Tab pick a suggestion whatever
+        // modifier is held, so that Shift+Enter or Ctrl+Enter never
+        // sends or breaks the line with half a mention.
+        if ((event.key === "Enter" || event.key === "Tab") && !event.isComposing) {
+            navigation.set_mouse_moved(false);
+            event.preventDefault();
+            select_active({key: event.key});
+            return true;
+        }
         switch (navigation.handle_key(event)) {
             case "moved":
                 event.preventDefault();
