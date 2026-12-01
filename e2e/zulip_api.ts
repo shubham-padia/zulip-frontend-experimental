@@ -354,6 +354,16 @@ const drafts_schema = z.object({
     ),
 });
 
+const scheduled_messages_schema = z.object({
+    scheduled_messages: z.array(
+        z.object({
+            scheduled_message_id: z.number(),
+            content: z.string(),
+            scheduled_delivery_timestamp: z.number(),
+        }),
+    ),
+});
+
 export type ServerDraft = z.infer<typeof drafts_schema>["drafts"][number];
 
 // The user's drafts on the server, which it keeps when the user's
@@ -404,5 +414,32 @@ export async function delete_draft(user: ZulipUser, draft_id: number): Promise<v
         method: "DELETE",
         path: `/drafts/${draft_id}`,
         schema: success_schema,
+    });
+}
+
+// The user's scheduled messages that are not sent yet.
+export async function get_scheduled_messages(
+    user: ZulipUser,
+): Promise<
+    {scheduled_message_id: number; content: string; scheduled_delivery_timestamp: number}[]
+> {
+    const {scheduled_messages} = await request({
+        auth: user,
+        method: "GET",
+        path: "/scheduled_messages",
+        schema: scheduled_messages_schema,
+    });
+    return scheduled_messages;
+}
+
+export async function delete_scheduled_message(
+    user: ZulipUser,
+    scheduled_message_id: number,
+): Promise<void> {
+    await request({
+        auth: user,
+        method: "DELETE",
+        path: `/scheduled_messages/${scheduled_message_id}`,
+        schema: z.object({}),
     });
 }
