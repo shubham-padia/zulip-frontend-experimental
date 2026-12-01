@@ -198,6 +198,31 @@ export async function create_channel(
     return get_channel_id(user, name);
 }
 
+// Adds a code playground, which an administrator may do, and
+// returns its id.
+export async function add_playground(
+    user: ZulipUser,
+    playground: {name: string; pygments_language: string; url_template: string},
+): Promise<number> {
+    const {id} = await request({
+        auth: user,
+        method: "POST",
+        path: "/realm/playgrounds",
+        params: playground,
+        schema: z.object({id: z.number()}),
+    });
+    return id;
+}
+
+export async function delete_playground(user: ZulipUser, playground_id: number): Promise<void> {
+    await request({
+        auth: user,
+        method: "DELETE",
+        path: `/realm/playgrounds/${playground_id}`,
+        schema: success_schema,
+    });
+}
+
 // Archives a channel, which an administrator may do.
 export async function archive_channel(user: ZulipUser, channel_id: number): Promise<void> {
     await request({
