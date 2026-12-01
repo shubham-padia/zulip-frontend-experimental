@@ -1,17 +1,10 @@
 // The Channels overlay's form to create a channel, at "#channels/new",
-// as the web app's stream_create.ts. The user is its only subscriber,
-// and it opens the new channel once the server has created it.
+// as the web app's stream_create.ts: the channel's settings, then its
+// subscribers. It opens the new channel once the server has created
+// it.
 
 import type {JSX} from "@solidjs/web";
-import {
-    For,
-    Show,
-    createEffect,
-    createMemo,
-    createSignal,
-    createUniqueId,
-    onSettled,
-} from "solid-js";
+import {For, Show, createEffect, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {ApiError} from "../api/client.ts";
 import {$t} from "../i18n.ts";
@@ -23,6 +16,9 @@ import type {AppState, ChannelInfo} from "../state/types.ts";
 import type {ChannelPrivacy} from "./channel_permissions.ts";
 import {creatable_channel_privacies} from "./channel_permissions.ts";
 import {channels_tab_hash} from "./channels_route.ts";
+import {CreateChannelSubscribers} from "./create_channel_subscribers.tsx";
+
+type Step = "settings" | "subscribers";
 
 // Channel names are unique regardless of case.
 function find_by_name(channels: ChannelInfo[], name: string): ChannelInfo | undefined {
@@ -74,6 +70,9 @@ export function CreateChannelForm(): JSX.Element {
         }
         return privacies().includes("public") ? "public" : privacies()[0];
     };
+    const [step, set_step] = createSignal<Step>("settings");
+    // The creator to start with, as in the web app.
+    const [subscriber_ids, set_subscriber_ids] = createSignal<number[]>([state.current_user_id]);
     const [show_empty_error, set_show_empty_error] = createSignal(false);
     const [request_error, set_request_error] = createSignal<string>();
     // The name of the channel being created, until the server's
@@ -96,9 +95,16 @@ export function CreateChannelForm(): JSX.Element {
     };
 
     let name_input: HTMLInputElement | undefined;
-    onSettled(() => {
-        name_input?.focus();
-    });
+    // The name has focus at first, and on coming back to the
+    // settings, once they show.
+    createEffect(
+        () => step(),
+        (current) => {
+            if (current === "settings") {
+                name_input?.focus();
+            }
+        },
+    );
 
     createEffect(
         () => {
@@ -117,17 +123,34 @@ export function CreateChannelForm(): JSX.Element {
         },
     );
 
-    async function submit(): Promise<void> {
-        const trimmed = name().trim();
-        const chosen = privacy();
-        set_request_error(undefined);
-        if (trimmed === "") {
+    // Whether the settings can be submitted, focusing the name if
+    // not.
+    function check_settings(): boolean {
+        if (name().trim() === "") {
             set_show_empty_error(true);
             name_input?.focus();
+            return false;
+        }
+        if (name_error() !== undefined || privacy() === undefined) {
+            name_input?.focus();
+            return false;
+        }
+        return true;
+    }
+
+    async function submit(): Promise<void> {
+        set_request_error(undefined);
+        if (!check_settings()) {
+            set_step("settings");
             return;
         }
-        if (name_error() !== undefined || chosen === undefined) {
-            name_input?.focus();
+        if (step() === "settings") {
+            set_step("subscribers");
+            return;
+        }
+        const trimmed = name().trim();
+        const chosen = privacy();
+        if (chosen === undefined) {
             return;
         }
         set_creating_name(trimmed);
@@ -138,7 +161,7 @@ export function CreateChannelForm(): JSX.Element {
                 invite_only: chosen === "private",
                 is_web_public: chosen === "web_public",
                 history_public_to_subscribers: true,
-                principals: [state.current_user_id],
+                principals: subscriber_ids(),
             });
         } catch (error) {
             set_creating_name(undefined);
@@ -160,7 +183,7 @@ export function CreateChannelForm(): JSX.Element {
                 void submit();
             }}
         >
-            <div class="create-channel-fields">
+            <div class="create-channel-fields" hidden={step() !== "settings"}>
                 <div class="create-channel-field">
                     <label class="create-channel-label" for={name_id}>
                         {$t({defaultMessage: "Channel name"})}
@@ -233,6 +256,14 @@ export function CreateChannelForm(): JSX.Element {
                     </For>
                 </fieldset>
             </div>
+            <Show when={step() === "subscribers"}>
+                <div class="create-channel-fields">
+                    <CreateChannelSubscribers
+                        subscriber_ids={subscriber_ids()}
+                        on_change={set_subscriber_ids}
+                    />
+                </div>
+            </Show>
             <Show when={request_error()}>
                 {(message) => (
                     <p class="create-channel-error create-channel-request-error" role="alert">
@@ -241,6 +272,18 @@ export function CreateChannelForm(): JSX.Element {
                 )}
             </Show>
             <div class="create-channel-actions">
+                <Show when={step() === "subscribers"}>
+                    <button
+                        type="button"
+                        class="create-channel-back"
+                        disabled={creating_name() !== undefined}
+                        onClick={() => {
+                            set_step("settings");
+                        }}
+                    >
+                        {$t({defaultMessage: "Back to settings"})}
+                    </button>
+                </Show>
                 <a class="create-channel-cancel" href={channels_tab_hash("all")}>
                     {$t({defaultMessage: "Cancel"})}
                 </a>
@@ -250,9 +293,11 @@ export function CreateChannelForm(): JSX.Element {
                     disabled={creating_name() !== undefined}
                     aria-busy={creating_name() === undefined ? undefined : "true"}
                 >
-                    {creating_name() === undefined
-                        ? $t({defaultMessage: "Create"})
-                        : $t({defaultMessage: "Creating…"})}
+                    {step() === "settings"
+                        ? $t({defaultMessage: "Continue to add subscribers"})
+                        : creating_name() === undefined
+                          ? $t({defaultMessage: "Create"})
+                          : $t({defaultMessage: "Creating…"})}
                 </button>
             </div>
         </form>
