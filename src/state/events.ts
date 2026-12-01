@@ -31,6 +31,7 @@ import {
     set_unread_channel,
     unread_place_of,
 } from "./unread.ts";
+import {set_user_status} from "./user_status.ts";
 import {
     convert_visibility_policy,
     is_topic_visible_in_home,
@@ -562,6 +563,9 @@ function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects)
             return;
         case "presence":
             apply_presence(draft, event);
+            return;
+        case "user_status":
+            set_user_status(draft, event.user_id, event);
             return;
         case "heartbeat":
             return;

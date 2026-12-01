@@ -30,6 +30,7 @@ describe("register", () => {
             "subscription",
             "update_message_flags",
             "user_settings",
+            "user_status",
             "user_topic",
         ]);
         expect(JSON.parse(params["event_types"]!)).toEqual([
@@ -45,6 +46,7 @@ describe("register", () => {
             "update_message",
             "update_message_flags",
             "user_settings",
+            "user_status",
             "user_topic",
         ]);
         expect(JSON.parse(params["client_capabilities"]!)).toMatchObject({

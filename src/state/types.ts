@@ -56,6 +56,9 @@ export type ChannelSubscribers = {
 export type ChannelTopicsPolicy =
     "inherit" | "allow_empty_topic" | "disable_empty_topic" | "empty_topic_only";
 
+// The emoji of a user's status.
+export type StatusEmoji = Omit<Reaction, "user_id">;
+
 export type Reaction = {
     emoji_name: string;
     emoji_code: string;
@@ -195,6 +198,10 @@ export type AppState = {
     // What the next presence request passes as last_update_id, so
     // that the server sends only what changed.
     presence_last_update_id: number;
+    // Users' status texts and emoji, by user id, for users who set
+    // them.
+    user_status_texts: Record<number, string>;
+    user_status_emoji: Record<number, StatusEmoji>;
     // The users the current user muted, whom the user list hides.
     muted_user_ids: Record<number, true>;
     // The current user's visibility policy for topics that have one,

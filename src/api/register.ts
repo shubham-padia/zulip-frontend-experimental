@@ -5,6 +5,7 @@ import * as z from "zod/mini";
 
 import type {Account} from "./client.ts";
 import {api_request} from "./client.ts";
+import {reaction_type_schema} from "./server_message.ts";
 
 // The oldest server this client supports, by API feature level:
 // Zulip 10.0, as zulip-flutter's kMinSupportedZulipFeatureLevel.
@@ -40,6 +41,7 @@ export const fetch_event_types = [
     "subscription",
     "update_message_flags",
     "user_settings",
+    "user_status",
     "user_topic",
 ];
 
@@ -56,6 +58,7 @@ export const event_types = [
     "update_message",
     "update_message_flags",
     "user_settings",
+    "user_status",
     "user_topic",
 ];
 
@@ -135,6 +138,16 @@ export const server_presence_schema = z.object({
 });
 export type ServerPresence = z.infer<typeof server_presence_schema>;
 
+// A user's status, or in an event, its changed fields. An empty
+// emoji_name or status_text clears it.
+export const server_user_status_schema = z.object({
+    status_text: z.optional(z.string()),
+    emoji_name: z.optional(z.string()),
+    emoji_code: z.optional(z.string()),
+    reaction_type: z.optional(reaction_type_schema),
+});
+export type ServerUserStatus = z.infer<typeof server_user_status_schema>;
+
 export const unread_msgs_schema = z.object({
     pms: z.array(z.object({other_user_id: z.number(), unread_message_ids: unread_ids_schema})),
     streams: z.array(
@@ -192,6 +205,9 @@ export const register_response_schema = z.object({
     presences: z.record(z.string(), server_presence_schema),
     server_timestamp: z.number(),
     presence_last_update_id: z.number(),
+    // From "user_status", by user id; users without a status are
+    // missing.
+    user_status: z.record(z.string(), server_user_status_schema),
     // From "muted_users".
     muted_users: muted_users_schema,
     // From "user_topic": only topics with a visibility policy.

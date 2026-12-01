@@ -115,6 +115,8 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
         user_topics: {},
         presences: {},
         presence_last_update_id: -1,
+        user_status_texts: {},
+        user_status_emoji: {},
         muted_user_ids: {},
         ...fields,
     };

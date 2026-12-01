@@ -97,6 +97,14 @@ describe("build_initial_state", () => {
         expect(state.presence_last_update_id).toBe(42);
     });
 
+    it("takes users' status texts and emoji", () => {
+        const state = build();
+        expect(state.user_status_texts).toEqual({8: "In a meeting"});
+        expect(state.user_status_emoji).toEqual({
+            8: {emoji_name: "calendar", emoji_code: "1f4c6", reaction_type: "unicode_emoji"},
+        });
+    });
+
     it("takes the users the current user muted", () => {
         expect(build().muted_user_ids).toEqual({12: true});
     });

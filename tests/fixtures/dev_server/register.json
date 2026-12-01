@@ -1,7 +1,7 @@
 {
     "result": "success",
     "msg": "",
-    "queue_id": "ce2bcce7-198c-403c-9c2f-341f03206d87",
+    "queue_id": "cf435caa-7f41-44eb-bb22-6298d198e6a9",
     "idle_queue_timeout_secs": 600,
     "zulip_version": "14.0-dev+git",
     "zulip_feature_level": 527,
@@ -51,7 +51,7 @@
         }
     },
     "presence_last_update_id": 0,
-    "server_timestamp": 1796109753.9852085,
+    "server_timestamp": 1796110201.5270283,
     "realm_allow_message_editing": true,
     "realm_avatar_changes_disabled": false,
     "realm_default_avatar_source": "J",
@@ -1694,6 +1694,7 @@
             "zulip"
         ]
     },
+    "user_status": {},
     "user_topics": [
         {
             "stream_id": 4,

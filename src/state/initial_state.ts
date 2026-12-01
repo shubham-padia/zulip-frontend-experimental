@@ -5,6 +5,7 @@ import type {RegisterResponse, ServerSubscription, ServerUser} from "../api/regi
 import {set_presences} from "./presence.ts";
 import type {AppState, Channel, TopicSummary, User} from "./types.ts";
 import {count_unread_topics, direct_message_key} from "./unread.ts";
+import {set_user_status} from "./user_status.ts";
 import {convert_visibility_policy} from "./user_topics.ts";
 
 export function convert_subscription(subscription: ServerSubscription): Channel {
@@ -142,6 +143,8 @@ export function build_initial_state(response: RegisterResponse): AppState {
         user_topics,
         presences: {},
         presence_last_update_id: -1,
+        user_status_texts: {},
+        user_status_emoji: {},
         muted_user_ids: Object.fromEntries(response.muted_users.map(({id}) => [id, true])),
     };
     set_presences(
@@ -150,5 +153,8 @@ export function build_initial_state(response: RegisterResponse): AppState {
         response.server_timestamp,
         response.presence_last_update_id,
     );
+    for (const [user_id, status] of Object.entries(response.user_status)) {
+        set_user_status(state, Number(user_id), status);
+    }
     return state;
 }

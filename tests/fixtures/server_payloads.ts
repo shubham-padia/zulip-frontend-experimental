@@ -188,6 +188,15 @@ export function register_payload(fields: Record<string, unknown> = {}): Record<s
             "12": {active_timestamp: 1_764_490_000, idle_timestamp: 1_764_499_900},
         },
         server_timestamp: 1_764_500_000,
+        user_status: {
+            "8": {
+                status_text: "In a meeting",
+                emoji_name: "calendar",
+                emoji_code: "1f4c6",
+                reaction_type: "unicode_emoji",
+            },
+            "12": {away: true},
+        },
         presence_last_update_id: 42,
         muted_users: [{id: 12, timestamp: 1_764_000_000}],
         user_topics: [

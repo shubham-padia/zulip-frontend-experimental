@@ -995,6 +995,38 @@ describe("presence events", () => {
     });
 });
 
+describe("user_status events", () => {
+    it("sets and clears a user's status text and emoji", () => {
+        const state = make_app_state();
+        apply(
+            state,
+            {type: "user_status", user_id: 8, status_text: "Out sick"},
+            {type: "user_status", user_id: 8, emoji_name: "house", emoji_code: "1f3e0"},
+            {
+                type: "user_status",
+                user_id: 12,
+                emoji_name: "octopus",
+                emoji_code: "realm_1",
+                reaction_type: "realm_emoji",
+            },
+        );
+        expect(state.user_status_texts).toEqual({8: "Out sick"});
+        expect(state.user_status_emoji).toEqual({
+            8: {emoji_name: "house", emoji_code: "1f3e0", reaction_type: "unicode_emoji"},
+            12: {emoji_name: "octopus", emoji_code: "realm_1", reaction_type: "realm_emoji"},
+        });
+        apply(
+            state,
+            {type: "user_status", user_id: 8, status_text: "", emoji_name: ""},
+            {type: "user_status", user_id: 12, away: false},
+        );
+        expect(state.user_status_texts).toEqual({});
+        expect(state.user_status_emoji).toEqual({
+            12: {emoji_name: "octopus", emoji_code: "realm_1", reaction_type: "realm_emoji"},
+        });
+    });
+});
+
 describe("realm events", () => {
     it("updates the realm's name, icon, topics policy and guest indicator", () => {
         const state = make_app_state();
