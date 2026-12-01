@@ -102,6 +102,7 @@ export function MessageRow(props: {
                 {
                     "message-row-includes-sender": props.include_sender,
                     "message-row-local-echo": props.message.is_local_echo,
+                    "message-row-unread": state.unread_message_ids[props.message.id] !== undefined,
                     "message-row-failed": props.message.failed_request === true,
                     "message-row-status": status_message() !== undefined,
                     "message-row-direct-mention": mention() === "direct",

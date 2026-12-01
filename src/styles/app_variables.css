@@ -252,6 +252,7 @@
         hsl(222deg 47% 11% / 2.8%),
         hsl(222deg 40% 94% / 3.5%)
     );
+    --color-unread-marker: var(--color-accent);
     /* Mentions of the current user tint the whole message. */
     --color-background-direct-mention: light-dark(
         hsl(223deg 100% 59% / 5%),
