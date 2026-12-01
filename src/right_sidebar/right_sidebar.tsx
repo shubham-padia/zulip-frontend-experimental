@@ -93,6 +93,13 @@ function BuddyRow(props: {
     // the user's status text under their name.
     const shown_status_text = (): string | undefined =>
         style() === "with_status" ? state.user_status_texts[props.user_id] : undefined;
+    // The time the tooltip's last seen time counts from. As the web
+    // app's buddy list tooltips, it is new each time the tooltip
+    // shows, on hover or focus.
+    const [now, set_now] = createSignal(new Date());
+    const refresh_now = (): void => {
+        set_now(new Date());
+    };
     // As the web app's buddy_list_tooltip_content.
     const title = (): string => {
         if (is_deactivated()) {
@@ -104,7 +111,7 @@ function BuddyRow(props: {
                 ? $t({defaultMessage: "Not subscribed to this channel."})
                 : undefined,
             status_text,
-            last_seen_status(state, props.user_id, new Date()),
+            last_seen_status(state, props.user_id, now()),
         ]
             .filter((line) => line !== undefined)
             .join("\n");
@@ -123,6 +130,8 @@ function BuddyRow(props: {
                 href={narrow_to_hash({kind: "dm", user_ids: [props.user_id]}, url_context)}
                 title={title()}
                 data-user-id={props.user_id}
+                onPointerEnter={refresh_now}
+                onFocus={refresh_now}
                 onClick={() => {
                     props.on_open();
                 }}
