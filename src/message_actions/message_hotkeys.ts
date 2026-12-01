@@ -2,8 +2,9 @@
 // hotkey.ts: e edits (or views the source), i opens the message
 // actions menu, m moves, Ctrl+S (Cmd+S on a Mac) stars, + reacts
 // with a thumbs up, = toggles the first reaction, : opens the
-// reaction picker, > quotes, Shift+U marks as unread from the
-// message, Shift+M toggles its topic's mute and l copies its link.
+// reaction picker, > quotes, < forwards, Shift+U marks as unread
+// from the message, Shift+M toggles its topic's mute and l copies its
+// link.
 
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {ignore_failure} from "../popovers/channel_popover.tsx";
@@ -22,6 +23,7 @@ type MessageCommand =
     | "upvote"
     | "react"
     | "quote"
+    | "forward"
     | "mark_unread"
     | "toggle_topic_mute"
     | "copy_link";
@@ -38,6 +40,7 @@ const message_commands = new Map<string, MessageCommand>([
     ["=", "upvote"],
     [":", "react"],
     [">", "quote"],
+    ["<", "forward"],
     ["Shift+U", "mark_unread"],
     ["Shift+M", "toggle_topic_mute"],
     ["L", "copy_link"],
@@ -107,6 +110,9 @@ export function use_message_hotkeys(
                     break;
                 case "quote":
                     message_actions.quote(message_id);
+                    break;
+                case "forward":
+                    message_actions.forward(message_id);
                     break;
                 case "mark_unread":
                     message_actions.mark_as_unread(message_id);

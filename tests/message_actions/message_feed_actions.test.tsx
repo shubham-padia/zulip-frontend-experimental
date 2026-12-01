@@ -68,6 +68,7 @@ describe("message actions menu", () => {
         expect(row(app, 1).classList.contains("message-row-popover-open")).toBe(true);
         expect(menu_labels()).toEqual([
             "Quote message",
+            "Forward message",
             "Move messages",
             "Mark as unread from here",
             "View original message",
@@ -96,6 +97,7 @@ describe("message actions menu", () => {
         await settle();
         expect(menu_labels()).toEqual([
             "Quote message",
+            "Forward message",
             "Edit message",
             "Move messages",
             "Delete message",

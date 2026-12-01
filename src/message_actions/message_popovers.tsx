@@ -18,6 +18,7 @@ import {use_emoji_data} from "../emoji/use_emoji_data.ts";
 import {$t} from "../i18n.ts";
 import {
     EditIcon,
+    ForwardIcon,
     LinkIcon,
     MarkAsUnreadIcon,
     MoveIcon,
@@ -132,6 +133,15 @@ export function menu_items(
                 icon: QuoteIcon,
                 run() {
                     message_actions.quote(id);
+                },
+            },
+            {
+                key: "forward",
+                label: $t({defaultMessage: "Forward message"}),
+                hotkey: "<",
+                icon: ForwardIcon,
+                run() {
+                    message_actions.forward(id);
                 },
             },
         ],

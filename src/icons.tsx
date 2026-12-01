@@ -274,6 +274,14 @@ export function QuoteIcon(props: IconProps): JSX.Element {
     );
 }
 
+export function ForwardIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-forward-message">
+            <path d="m15 17 5-5-5-5M4 18v-2a4 4 0 0 1 4-4h12" />
+        </Icon>
+    );
+}
+
 export function SpoilerIcon(props: IconProps): JSX.Element {
     return (
         <Icon class={props.class} icon_class="zulip-icon-spoiler">

@@ -169,6 +169,7 @@ const sections: ShortcutSection[] = [
             },
             {description: () => $t({defaultMessage: "Add emoji reaction"}), keys: [[":"]]},
             {description: () => $t({defaultMessage: "Quote message"}), keys: [[">"]]},
+            {description: () => $t({defaultMessage: "Forward message"}), keys: [["<"]]},
             {
                 description: () => $t({defaultMessage: "Mark as unread from selected message"}),
                 keys: [["Shift", "U"]],

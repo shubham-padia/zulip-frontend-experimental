@@ -9,7 +9,7 @@ import type {Accessor} from "solid-js";
 import {createContext, createSignal, useContext} from "solid-js";
 
 import {ApiError} from "../api/client.ts";
-import {quote_message} from "../compose/compose_reply.ts";
+import {forward_message, quote_message} from "../compose/compose_reply.ts";
 import {compose_controller} from "../compose/compose_state.ts";
 import {$t} from "../i18n.ts";
 import type {FeedSelection} from "../message_feed/message_selection.ts";
@@ -88,6 +88,8 @@ export type MessageActions = {
     // Toggles the user's vote on the message's first reaction.
     upvote_first_reaction: (message_id: number) => void;
     quote: (message_id: number) => void;
+    // Starts a new message quoting this one, to choose where it goes.
+    forward: (message_id: number) => void;
     copy_link: (message_id: number) => void;
     // Marks the message and those after it as unread, asking first
     // where the web app asks.
@@ -302,6 +304,19 @@ export function create_message_actions(options: {
             }
             set_menu(undefined);
             void quote_message({
+                message,
+                state,
+                compose: compose_controller(state),
+                get_raw_content: actions.get_raw_content,
+            });
+        },
+        forward(message_id) {
+            const message = message_of(message_id);
+            if (message === undefined) {
+                return;
+            }
+            set_menu(undefined);
+            void forward_message({
                 message,
                 state,
                 compose: compose_controller(state),

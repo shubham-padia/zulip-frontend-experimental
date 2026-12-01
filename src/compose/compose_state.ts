@@ -40,6 +40,8 @@ export type ComposeTrigger =
     // Replying to a message: the r, R and Enter keyboard shortcuts
     // for the selected message, or quoting it.
     | "message_reply"
+    // Forwarding a message, which asks where to.
+    | "forward_message"
     // Going to a direct message narrow.
     | "narrow"
     // Restoring a draft from the drafts view.
@@ -226,6 +228,9 @@ function create_compose_controller(state: AppState): ComposeController {
 
     // As Zulip's compose_ui get_focus_area.
     function focus_area(trigger: ComposeTrigger): ComposeFocus {
+        if (trigger === "forward_message") {
+            return recipient.kind === "channel" ? "channel" : "dm";
+        }
         if (recipient.kind === "channel") {
             if (recipient.channel_id === undefined) {
                 return "channel";
