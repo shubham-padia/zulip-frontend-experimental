@@ -301,6 +301,7 @@ describe("UserCard", () => {
         const {card} = open_card(8);
         const element = card()!;
         expect(labels(element)).toEqual([
+            "View profile",
             "Send direct message",
             "View messages sent",
             "Copy mention syntax",
@@ -308,6 +309,7 @@ describe("UserCard", () => {
         ]);
         const links = [...element.querySelectorAll<HTMLAnchorElement>("a.popover-menu-item")];
         expect(links.map((link) => link.getAttribute("href"))).toEqual([
+            "#user/8",
             "#narrow/dm/8-King-Hamlet",
             "#narrow/sender/8-King-Hamlet",
         ]);
@@ -320,7 +322,7 @@ describe("UserCard", () => {
         });
         vi.stubGlobal("navigator", {...navigator, clipboard: {writeText: write_text}});
         const {card} = open_card(8);
-        const item = [...card()!.querySelectorAll<HTMLElement>(".popover-menu-item")][2]!;
+        const item = [...card()!.querySelectorAll<HTMLElement>(".popover-menu-item")][3]!;
         item.click();
         flush();
         await vi.waitFor(() => {
@@ -348,7 +350,11 @@ describe("UserCard", () => {
 
     it("offers the current user their own messages, but no mute or mention", () => {
         const {card} = open_card(11);
-        expect(labels(card()!)).toEqual(["View messages with yourself", "View messages sent"]);
+        expect(labels(card()!)).toEqual([
+            "View your profile",
+            "View messages with yourself",
+            "View messages sent",
+        ]);
     });
 
     it("shows deactivated users and bots", () => {
@@ -358,7 +364,7 @@ describe("UserCard", () => {
         const {card} = open_card(12, {state});
         expect(text_of(card()!, ".user-card-deactivated")).toBe("This user has been deactivated.");
         expect(card()!.querySelector(".user-card-local-time")).toBeNull();
-        expect(labels(card()!)[0]).toBe("View messages sent");
+        expect(labels(card()!)[1]).toBe("View messages sent");
 
         const bot_anchor = document.createElement("button");
         document.body.append(bot_anchor);
