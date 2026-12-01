@@ -24,6 +24,7 @@ import {compose_drafts} from "../compose/compose_drafts.ts";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {$t} from "../i18n.ts";
 import {
+    AlarmClockIcon,
     AllMessagesIcon,
     ArrowLeftIcon,
     AtSignIcon,
@@ -80,14 +81,22 @@ const RESOLVED_TOPIC_PREFIX = "✔ ";
 // The views of the left sidebar, as Zulip's built-in views, in its
 // order.
 type ViewId =
-    "inbox" | "recent" | "combined_feed" | "mentions" | "my_reactions" | "starred" | "drafts";
+    | "inbox"
+    | "recent"
+    | "combined_feed"
+    | "mentions"
+    | "my_reactions"
+    | "starred"
+    | "drafts"
+    | "reminders";
 
 // The hashes of the views that are not narrows, as the web app's.
-const view_hashes: Record<"inbox" | "recent" | "drafts", string[]> = {
-    inbox: ["#inbox"],
-    recent: ["#recent", "#recent_topics"],
-    drafts: ["#drafts"],
-};
+const view_hashes: [ViewId, string[]][] = [
+    ["inbox", ["#inbox"]],
+    ["recent", ["#recent", "#recent_topics"]],
+    ["drafts", ["#drafts"]],
+    ["reminders", ["#reminders"]],
+];
 
 const home_views: Record<WebHomeView, ViewId> = {
     inbox: "inbox",
@@ -288,9 +297,9 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
     const current_view = createMemo((): ViewId | undefined => {
         const narrow = props.narrow;
         if (narrow === undefined) {
-            for (const [view, hashes] of Object.entries(view_hashes)) {
+            for (const [view, hashes] of view_hashes) {
                 if (hashes.includes(props.hash)) {
-                    return view === "inbox" ? "inbox" : view === "recent" ? "recent" : "drafts";
+                    return view;
                 }
             }
             return undefined;
@@ -494,18 +503,30 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
                 count: drafts.count(),
                 quiet: true,
             },
+            {
+                id: "reminders",
+                href: "#reminders",
+                label: $t({defaultMessage: "Reminders"}),
+                icon: AlarmClockIcon,
+                count: Object.keys(state.reminders).length,
+                quiet: true,
+            },
         ];
         // As Zulip, the home view shows the combined unread count,
         // unless the user hid it.
         const show_home_count = state.user_settings.web_left_sidebar_unreads_count_summary;
-        return all
-            .map((view) =>
-                view.id === home_view && show_home_count ? {...view, count: home_count} : view,
-            )
-            .filter(
-                (view) =>
-                    search_term() === "" || name_matches_search_term(view.label, search_term()),
-            );
+        return (
+            all
+                // As Zulip, the reminders show only while there are some.
+                .filter((view) => view.id !== "reminders" || view.count > 0)
+                .map((view) =>
+                    view.id === home_view && show_home_count ? {...view, count: home_count} : view,
+                )
+                .filter(
+                    (view) =>
+                        search_term() === "" || name_matches_search_term(view.label, search_term()),
+                )
+        );
     });
 
     const section_count = (section: ChannelSection): number =>
