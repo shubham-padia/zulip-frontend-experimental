@@ -174,6 +174,17 @@ describe("build_initial_state", () => {
         ]);
     });
 
+    it("takes the saved snippets, by id", () => {
+        expect(build().saved_snippets).toEqual({
+            3: {
+                id: 3,
+                title: "Welcome",
+                content: "Welcome to the team!",
+                date_created: 1_764_000_000,
+            },
+        });
+    });
+
     it("takes the custom emoji", () => {
         const state = build();
         expect(state.realm_emoji).toEqual({

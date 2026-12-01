@@ -330,6 +330,9 @@ export function build_initial_state(response: RegisterResponse): AppState {
         muted_user_ids: Object.fromEntries(response.muted_users.map(({id}) => [id, true])),
         realm_emoji: response.realm_emoji,
         realm_linkifiers: response.realm_linkifiers,
+        saved_snippets: Object.fromEntries(
+            response.saved_snippets.map((snippet) => [snippet.id, snippet]),
+        ),
         recent_dm_conversations: Object.fromEntries(
             response.recent_private_conversations.map(({user_ids, max_message_id}) => [
                 dm_conversation_key(user_ids, response.user_id),

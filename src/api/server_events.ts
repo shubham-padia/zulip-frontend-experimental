@@ -14,6 +14,7 @@ import {
     muted_users_schema,
     realm_emoji_schema,
     realm_linkifier_schema,
+    saved_snippet_schema,
     server_channel_schema,
     server_presence_schema,
     server_subscription_schema,
@@ -296,6 +297,22 @@ const realm_linkifiers_event_schema = z.object({
     realm_linkifiers: z.array(realm_linkifier_schema),
 });
 
+// The current user added, edited or deleted a saved snippet.
+const saved_snippets_event_schema = z.union([
+    z.object({
+        id: z.number(),
+        type: z.literal("saved_snippets"),
+        op: z.enum(["add", "update"]),
+        saved_snippet: saved_snippet_schema,
+    }),
+    z.object({
+        id: z.number(),
+        type: z.literal("saved_snippets"),
+        op: z.literal("remove"),
+        saved_snippet_id: z.number(),
+    }),
+]);
+
 const user_group_members_schema = {
     id: z.number(),
     type: z.literal("user_group"),
@@ -436,6 +453,7 @@ export const server_event_schema = z.union([
     realm_event_schema,
     realm_emoji_event_schema,
     realm_linkifiers_event_schema,
+    saved_snippets_event_schema,
     user_group_event_schema,
     user_settings_event_schema,
     user_topic_event_schema,
