@@ -975,6 +975,15 @@ export function ComposeBox(props: {
         }
     }
 
+    function insert_block_syntax(syntax: string, padding_newlines: number): void {
+        if (textarea !== undefined) {
+            apply_selection(
+                textarea,
+                insert_block(textarea_selection(textarea), syntax, padding_newlines),
+            );
+        }
+    }
+
     function insert_newline(field: HTMLTextAreaElement): void {
         field.setRangeText("\n", field.selectionStart, field.selectionEnd, "end");
         compose.set_content(field.value);
@@ -1518,6 +1527,7 @@ export function ComposeBox(props: {
                                 <ComposeInsertTools
                                     preview_mode={preview() !== undefined}
                                     insert_inline={insert_inline_syntax}
+                                    insert_block={insert_block_syntax}
                                     content={content}
                                     focus={() => textarea?.focus()}
                                     is_mac={is_mac}

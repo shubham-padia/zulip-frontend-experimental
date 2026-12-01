@@ -518,6 +518,15 @@ export function MessageSquareIcon(props: IconProps): JSX.Element {
     );
 }
 
+export function GifIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-gif">
+            <rect x="2.5" y="5" width="19" height="14" rx="3" />
+            <path d="M10 9.5H8.25a1.25 1.25 0 0 0-1.25 1.25v2.5c0 .69.56 1.25 1.25 1.25H10v-2.25H8.75M12.5 9.5v5M15.5 14.5v-5h2.5M15.5 12h2" />
+        </Icon>
+    );
+}
+
 export function MessageSquareTextIcon(props: IconProps): JSX.Element {
     return (
         <Icon class={props.class} icon_class="zulip-icon-message-square-text">
