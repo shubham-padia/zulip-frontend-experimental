@@ -465,10 +465,11 @@ export function DraftsView(props: {
         },
     });
 
-    // Esc closes the drafts, as Zulip's overlay, back to the view
-    // before them, before the compose box or the home view sees it.
+    // Esc, or D again, closes the drafts, as Zulip's overlay, back
+    // to the view before them, before the compose box or the home
+    // view sees the key.
     use_hotkeys({
-        keys: ["Escape"],
+        keys: ["Escape", "D"],
         priority: hotkey_priority.overlay,
         run() {
             window.location.hash = exit_hash(untrack(() => props.previous_narrow));
