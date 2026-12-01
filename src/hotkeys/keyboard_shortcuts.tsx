@@ -54,6 +54,7 @@ const sections: ShortcutSection[] = [
                 description: () => $t({defaultMessage: "Cancel compose and save draft"}),
                 keys: [["Esc"]],
             },
+            {description: () => $t({defaultMessage: "View drafts"}), keys: [["D"]]},
             {description: () => $t({defaultMessage: "Next message"}), keys: [["↓"], ["J"]]},
             {
                 description: () => $t({defaultMessage: "Last message"}),
@@ -114,6 +115,17 @@ const sections: ShortcutSection[] = [
                 keys: [["P"]],
             },
             {description: () => $t({defaultMessage: "Go to combined feed"}), keys: [["A"]]},
+        ],
+    },
+    {
+        title: () => $t({defaultMessage: "Drafts"}),
+        shortcuts: [
+            {description: () => $t({defaultMessage: "View drafts"}), keys: [["D"]]},
+            {description: () => $t({defaultMessage: "Edit selected draft"}), keys: [["Enter"]]},
+            {
+                description: () => $t({defaultMessage: "Delete selected draft"}),
+                keys: [["Backspace"]],
+            },
         ],
     },
     {
