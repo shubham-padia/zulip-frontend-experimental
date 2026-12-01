@@ -15,6 +15,7 @@ import {
     adjacent_message_id,
     is_long_message,
     page_scroll_amount,
+    passed_message_ids,
     recenter_scroll_delta,
     selection_in_view,
 } from "./message_selection.ts";
@@ -40,6 +41,8 @@ export type FeedNavigationOptions = {
     load_end: (direction: 1 | -1) => Promise<void>;
     // Scrolls the list to its end or its start.
     scroll_to_end: (direction: 1 | -1) => void;
+    // Marks messages as read, where the narrow allows it.
+    mark_as_read: (message_ids: number[]) => Promise<void>;
 };
 
 export type FeedNavigation = {
@@ -116,8 +119,28 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
         return true;
     }
 
-    function select(message_id: number, {scroll}: {scroll: boolean}): void {
+    // Moves the selection, reading the messages it moves past, as
+    // Zulip's message_selected handler.
+    function move_selection(message_id: number): void {
+        const previous_id = selection.current_id();
         selection.set_selected_id(message_id);
+        const passed = passed_message_ids(options.message_ids(), previous_id, message_id);
+        if (passed.length > 0) {
+            void options.mark_as_read(passed);
+        }
+    }
+
+    // A feed scrolled to its newest message has been read, as Zulip's
+    // unread_ops.process_visible.
+    function process_visible(): void {
+        const list = options.list();
+        if (list !== undefined && document.hasFocus() && at_bottom(list) && options.has_end(1)) {
+            void options.mark_as_read([...options.message_ids()]);
+        }
+    }
+
+    function select(message_id: number, {scroll}: {scroll: boolean}): void {
+        move_selection(message_id);
         if (!scroll || recenter(message_id)) {
             return;
         }
@@ -144,7 +167,10 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
         if (direction === 1 ? at_bottom(list) : at_top(list)) {
             const edge_id = direction === 1 ? ids.at(-1) : ids[0];
             if (edge_id !== undefined) {
-                selection.set_selected_id(edge_id);
+                move_selection(edge_id);
+            }
+            if (direction === 1) {
+                process_visible();
             }
             return;
         }
@@ -177,10 +203,11 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
             // Zulip's down(with_centering).
             if (direction === 1) {
                 options.scroll_to_end(1);
+                process_visible();
             }
             return;
         }
-        selection.set_selected_id(next_id);
+        move_selection(next_id);
         if (!recenter(next_id, page_scroll_amount(area))) {
             select(next_id, {scroll: true});
         }
@@ -212,8 +239,11 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
         if (edge_id === undefined || options.list() === undefined) {
             return;
         }
-        selection.set_selected_id(edge_id);
+        move_selection(edge_id);
         options.scroll_to_end(direction);
+        if (direction === 1) {
+            process_visible();
+        }
     }
 
     use_hotkeys({
@@ -290,8 +320,9 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
             at_bottom: at_bottom(list),
         });
         if (new_id !== undefined) {
-            selection.set_selected_id(new_id);
+            move_selection(new_id);
         }
+        process_visible();
     }
 
     onSettled(() => () => {

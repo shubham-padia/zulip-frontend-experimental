@@ -423,6 +423,24 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                 list.scrollToIndex(0, {align: "start"});
             }
         },
+        async mark_as_read(message_ids) {
+            const unread_ids = message_ids.filter(
+                (message_id) =>
+                    state.unread_message_ids[message_id] === true &&
+                    state.messages[message_id]?.is_local_echo === false,
+            );
+            // The same policy as scrolling: the user's
+            // web_mark_read_on_scroll_policy, and the view's own.
+            if (current_not_marking_reason() !== undefined || unread_ids.length === 0) {
+                return;
+            }
+            try {
+                await actions.mark_as_read(unread_ids);
+            } catch {
+                // The messages are unread again, and reading them again
+                // retries.
+            }
+        },
     });
     // The selection follows the narrow's messages. It starts afresh
     // in each feed, rather than near the previous narrow's selection.

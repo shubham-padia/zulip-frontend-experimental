@@ -737,6 +737,61 @@ it("loads the oldest or newest messages for Home and End", async () => {
     app.dispose();
 });
 
+it("reads the messages the selection moves past, and all of them at the end", async () => {
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    const topic: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
+    const app = render_with_app(() => <MessageFeed narrow={topic} anchor_message_id={1} />, {
+        state: {
+            ...make_feed_state(
+                topic,
+                [1, 2, 3, 4].map((id) => make_channel_message({id})),
+            ),
+            unread_message_ids: {1: true, 2: true, 3: true, 4: true},
+        },
+    });
+    await settle();
+    await next_frame();
+    expect(selected_ids(app.container)).toEqual([1]);
+    const read_calls = (): unknown[][] =>
+        app.actions.calls.filter(([name]) => name === "mark_as_read");
+    // Going up reads nothing; going down reads what the selection
+    // moved past, but not the message it reached.
+    press("k");
+    expect(read_calls()).toEqual([]);
+    press("j");
+    expect(read_calls()).toEqual([["mark_as_read", [1]]]);
+    press("End");
+    await settle();
+    expect(selected_ids(app.container)).toEqual([4]);
+    expect(read_calls()).toContainEqual(["mark_as_read", [2, 3, 4]]);
+    app.dispose();
+    vi.restoreAllMocks();
+});
+
+it("leaves messages unread in a search when the selection moves", async () => {
+    const search: Narrow = {
+        kind: "filter",
+        terms: [{operator: "search", operand: "lunch", negated: false}],
+    };
+    const app = render_with_app(() => <MessageFeed narrow={search} anchor_message_id={1} />, {
+        state: {
+            ...make_feed_state(
+                search,
+                [1, 2].map((id) => make_channel_message({id})),
+            ),
+            unread_message_ids: {1: true, 2: true},
+        },
+    });
+    await settle();
+    await next_frame();
+    press("j");
+    press("End");
+    await settle();
+    expect(selected_ids(app.container)).toEqual([2]);
+    expect(app.actions.calls.filter(([name]) => name === "mark_as_read")).toEqual([]);
+    app.dispose();
+});
+
 it("selects a clicked message, but not for clicks on controls", async () => {
     const app = render_with_app(() => <MessageFeed narrow={combined_feed} />, {
         state: make_feed_state(combined_feed, [

@@ -6,6 +6,7 @@ import {
     feed_selection,
     is_long_message,
     page_scroll_amount,
+    passed_message_ids,
     recenter_scroll_delta,
     selection_in_view,
     updated_selection,
@@ -31,6 +32,25 @@ describe("adjacent_message_id", () => {
         expect(adjacent_message_id(ids, 20.01, 1)).toBeUndefined();
         expect(adjacent_message_id(ids, 10, -1)).toBeUndefined();
         expect(adjacent_message_id(ids, 15, 1)).toBeUndefined();
+    });
+});
+
+describe("passed_message_ids", () => {
+    const ids = [10, 20, 30, 40];
+
+    it("reads the messages passed going down", () => {
+        expect(passed_message_ids(ids, 10, 30)).toEqual([10, 20]);
+        expect(passed_message_ids(ids, 20, 30)).toEqual([20]);
+    });
+
+    it("reads the last message once the selection reaches it", () => {
+        expect(passed_message_ids(ids, 20, 40)).toEqual([20, 30, 40]);
+    });
+
+    it("reads nothing going up, staying, or with no earlier selection", () => {
+        expect(passed_message_ids(ids, 30, 10)).toEqual([]);
+        expect(passed_message_ids(ids, 30, 30)).toEqual([]);
+        expect(passed_message_ids(ids, undefined, 40)).toEqual([]);
     });
 });
 
