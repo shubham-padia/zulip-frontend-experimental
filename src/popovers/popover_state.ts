@@ -4,6 +4,7 @@
 
 import {createSignal} from "solid-js";
 
+import type {PlaygroundLink} from "./playground_links_popover.tsx";
 import type {PopoverAnchor} from "./popover.tsx";
 import type {PopoverPlacement} from "./popover_position.ts";
 
@@ -13,6 +14,7 @@ export type PopoverRequest = {anchor: PopoverAnchor; placement: PopoverPlacement
     | {kind: "channel"; channel_id: number}
     | {kind: "topic"; channel_id: number; topic: string}
     | {kind: "buddy_list_menu"}
+    | {kind: "playground_links"; links: PlaygroundLink[]}
 );
 
 const [open_popover, set_open_popover] = createSignal<PopoverRequest | undefined>(undefined);
