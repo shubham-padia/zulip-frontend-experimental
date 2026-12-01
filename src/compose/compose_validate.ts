@@ -3,9 +3,10 @@
 // recipient fields first, then the message content.
 
 import {$t} from "../i18n.ts";
-import type {Channel, Realm} from "../state/types.ts";
+import type {Channel, Realm, User} from "../state/types.ts";
 
-export type ComposeField = "topic" | "content";
+// The compose box's fields, named as compose_state's ComposeFocus.
+export type ComposeField = "channel" | "topic" | "dm" | "content";
 
 export type ComposeError = {field: ComposeField; message: string};
 
@@ -66,14 +67,30 @@ export function is_empty_topic_only_channel(channel: Channel | undefined, realm:
 
 export function validate_compose(options: {
     kind: "channel" | "dm";
-    // The channel a channel message goes to, if it is in the state.
+    // The channel id a channel message goes to, if one is picked.
+    channel_id: number | undefined;
+    // The channel, if it is in the state.
     channel: Channel | undefined;
     topic: string;
+    // The recipients of a direct message.
+    user_ids: readonly number[];
+    users: Record<number, User>;
     content: string;
     realm: Realm;
 }): ComposeError | undefined {
     const {realm} = options;
     if (options.kind === "channel") {
+        if (options.channel_id === undefined) {
+            return {field: "channel", message: $t({defaultMessage: "Please select a channel."})};
+        }
+        // The user may have unsubscribed, or the channel been
+        // deleted, while composing.
+        if (options.channel === undefined) {
+            return {
+                field: "channel",
+                message: $t({defaultMessage: "Please select a valid channel."}),
+            };
+        }
         if (
             !can_use_empty_topic(options.channel, realm) &&
             is_topic_considered_empty(options.topic, realm)
@@ -99,6 +116,16 @@ export function validate_compose(options: {
                     },
                     {max_length: realm.max_topic_length},
                 ),
+            };
+        }
+    } else {
+        if (options.user_ids.length === 0) {
+            return {field: "dm", message: $t({defaultMessage: "Please add a valid recipient."})};
+        }
+        if (options.user_ids.some((user_id) => options.users[user_id]?.is_active !== true)) {
+            return {
+                field: "dm",
+                message: $t({defaultMessage: "You cannot send messages to deactivated users."}),
             };
         }
     }

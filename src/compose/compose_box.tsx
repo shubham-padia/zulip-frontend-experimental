@@ -4,23 +4,25 @@ import {
     Show,
     Switch,
     createEffect,
-    createMemo,
     createSignal,
     createUniqueId,
     flush,
+    onSettled,
 } from "solid-js";
 
 import {ApiError} from "../api/client.ts";
 import {$t, intl} from "../i18n.ts";
-import {ChannelIcon, ChevronRightIcon, HashtagIcon, SendIcon} from "../icons.tsx";
+import {ChevronRightIcon, CloseIcon, PlusIcon, SendIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
 import {use_app} from "../state/app_context.ts";
-import {narrow_key} from "../state/narrow_key.ts";
-import type {AppActions, Channel} from "../state/types.ts";
+import type {AppActions, AppState, Channel} from "../state/types.ts";
 
 import "./compose_box.css";
 import type {ComposeRecipient} from "./compose_recipient.ts";
+import {narrow_compose_defaults} from "./compose_recipient.ts";
+import {ChannelSelect, DmRecipientInput, TopicInput} from "./compose_recipient_fields.tsx";
+import type {ComposeFocus, ComposeStartOptions} from "./compose_state.ts";
 import {compose_controller} from "./compose_state.ts";
 import type {ComposeField} from "./compose_validate.ts";
 import {
@@ -32,8 +34,6 @@ import {
 } from "./compose_validate.ts";
 
 type ComposeBoxError = {
-    // The narrow the error belongs to, so it is shown only there.
-    key: string;
     field: ComposeField | "send";
     message: string;
 };
@@ -54,19 +54,67 @@ export function should_enter_send(
     return has_non_shift_modifier_key;
 }
 
+// The label of the closed compose box's reply button, as Zulip's
+// compose_closed_ui for a narrow to one conversation. With no
+// message selection in this client, a channel narrow names only
+// the channel.
+export function reply_button_label(narrow: Narrow | undefined, state: AppState): string {
+    const defaults = narrow_compose_defaults(narrow, state);
+    if (defaults.user_ids !== undefined) {
+        if (is_conversation_with_self(defaults.user_ids, state)) {
+            return $t({defaultMessage: "Write yourself a note"});
+        }
+        return $t(
+            {defaultMessage: "Message {recipient_names}"},
+            {recipient_names: intl.formatList(get_recipient_names(defaults.user_ids, state))},
+        );
+    }
+    const channel_name =
+        defaults.channel_id === undefined ? undefined : state.channels[defaults.channel_id]?.name;
+    if (channel_name === undefined) {
+        return $t({defaultMessage: "Compose message"});
+    }
+    if (defaults.topic === undefined) {
+        return $t({defaultMessage: "Message #{channel_name}"}, {channel_name});
+    }
+    const topic_name =
+        defaults.topic === "" ? state.realm.realm_empty_topic_display_name : defaults.topic;
+    return $t(
+        {defaultMessage: "Message #{channel_name} > {topic_name}"},
+        {channel_name, topic_name},
+    );
+}
+
+// Whether a key press goes to a text field, where letters are text
+// rather than keyboard shortcuts.
+function is_typing_target(target: EventTarget | null): boolean {
+    return (
+        target instanceof HTMLElement &&
+        (target.isContentEditable ||
+            target instanceof HTMLTextAreaElement ||
+            (target instanceof HTMLInputElement &&
+                !["button", "checkbox", "radio", "reset", "submit"].includes(target.type)) ||
+            target instanceof HTMLSelectElement)
+    );
+}
+
+// The compose box: a bar with buttons to start a message while
+// closed, and the message form while open, as in Zulip.
 export function ComposeBox(props: {narrow: Narrow}): JSX.Element {
     const {state, actions} = use_app();
     const compose = compose_controller(state);
-    const topic_hint_id = createUniqueId();
+    const recipient_hint_id = createUniqueId();
     const content_hint_id = createUniqueId();
 
     let textarea: HTMLTextAreaElement | undefined;
     let topic_input: HTMLInputElement | undefined;
+    let channel_button: HTMLButtonElement | undefined;
+    let dm_input: HTMLInputElement | undefined;
+    let reply_button: HTMLButtonElement | undefined;
+    let compose_element: HTMLElement | undefined;
 
-    const key = createMemo(() => narrow_key(props.narrow));
-    // The combined feed has no single conversation to reply to.
-    const recipient = (): ComposeRecipient | {kind: "none"} =>
-        props.narrow.kind === "combined_feed" ? {kind: "none"} : compose.snapshot().recipient;
+    const open = (): boolean => compose.snapshot().open;
+    const recipient = (): ComposeRecipient => compose.snapshot().recipient;
     const content = (): string => compose.snapshot().content;
     const channel = (): Channel | undefined => {
         const current = recipient();
@@ -74,23 +122,6 @@ export function ComposeBox(props: {narrow: Narrow}): JSX.Element {
             ? state.channels[current.channel_id]
             : undefined;
     };
-
-    // The box replies in the narrow's conversation, saving what it
-    // had as a draft, and restoring the conversation's own draft.
-    createEffect(
-        () => props.narrow,
-        (narrow) => {
-            if (narrow.kind !== "combined_feed") {
-                compose.start(
-                    {
-                        message_type: narrow.kind === "dm" ? "dm" : "channel",
-                        trigger: "reply_button",
-                    },
-                    narrow,
-                );
-            }
-        },
-    );
     // In a channel whose messages all go to the empty topic, the
     // topic field is disabled and empty, as in the Zulip web app.
     const empty_topic_only = (): boolean => is_empty_topic_only_channel(channel(), state.realm);
@@ -105,28 +136,28 @@ export function ComposeBox(props: {narrow: Narrow}): JSX.Element {
     const [error, set_error] = createSignal<ComposeBoxError | undefined>(undefined);
     const field_error = (...fields: ComposeBoxError["field"][]): string | undefined => {
         const current = error();
-        if (current === undefined || current.key !== key() || !fields.includes(current.field)) {
-            return undefined;
-        }
-        return current.message;
+        return current !== undefined && fields.includes(current.field)
+            ? current.message
+            : undefined;
     };
     const [shaking, set_shaking] = createSignal(false);
-
-    const dm_names = (): string => {
-        const current = recipient();
-        return current.kind === "dm"
-            ? intl.formatList(get_recipient_names(current.user_ids, state))
-            : "";
-    };
 
     // The same placeholders as the Zulip web app.
     const placeholder = (): string => {
         const current = recipient();
         if (current.kind === "dm") {
+            if (current.user_ids.length === 0) {
+                return $t({defaultMessage: "Compose your message here"});
+            }
             if (is_conversation_with_self(current.user_ids, state)) {
                 return $t({defaultMessage: "Write yourself a note"});
             }
-            return $t({defaultMessage: "Message {recipient_names}"}, {recipient_names: dm_names()});
+            return $t(
+                {defaultMessage: "Message {recipient_names}"},
+                {
+                    recipient_names: intl.formatList(get_recipient_names(current.user_ids, state)),
+                },
+            );
         }
         const channel_name = channel()?.name;
         if (channel_name === undefined) {
@@ -145,9 +176,70 @@ export function ComposeBox(props: {narrow: Narrow}): JSX.Element {
         );
     };
 
+    // A field to focus once the box has rendered it.
+    const [focus_request, set_focus_request] = createSignal<{field: ComposeFocus; done: boolean}>(
+        {field: "content", done: true},
+        {equals: false},
+    );
+    function focus_field(field: ComposeFocus): void {
+        set_focus_request({field, done: false});
+    }
+    createEffect(
+        () => [focus_request(), open()] as const,
+        ([request]) => {
+            if (request.done) {
+                return;
+            }
+            const element = {
+                channel: channel_button,
+                topic: topic_input,
+                dm: dm_input,
+                content: textarea,
+            }[request.field];
+            if (element === undefined || !element.isConnected) {
+                return;
+            }
+            request.done = true;
+            element.focus();
+            if (element === textarea) {
+                textarea.selectionStart = textarea.value.length;
+                textarea.selectionEnd = textarea.value.length;
+            }
+        },
+    );
+
+    function start(options: ComposeStartOptions): void {
+        set_error(undefined);
+        focus_field(compose.start(options, props.narrow));
+    }
+
+    function close(): void {
+        const had_focus =
+            compose_element !== undefined && compose_element.contains(document.activeElement);
+        set_error(undefined);
+        compose.cancel();
+        if (had_focus) {
+            flush();
+            reply_button?.focus();
+        }
+    }
+
+    // The box follows the narrow as in Zulip: it closes for reading,
+    // and opens for a direct message conversation.
+    createEffect(
+        () => props.narrow,
+        (narrow) => {
+            set_error(undefined);
+            const field = compose.on_narrow(narrow);
+            if (field !== undefined) {
+                focus_field(field);
+            }
+        },
+    );
+
     // Grow the textarea with its content; CSS caps the height.
     createEffect(
-        () => [content(), recipient().kind],
+        () => [content(), open()],
         () => {
             if (textarea === undefined) {
                 return;
@@ -157,18 +249,80 @@ export function ComposeBox(props: {narrow: Narrow}): JSX.Element {
         },
     );
 
-    function shake_topic(): void {
+    // Zulip's compose keyboard shortcuts: c starts a new topic, x a
+    // new direct message, and Esc closes the box. Listening on the
+    // window lets handlers on the document, such as the left
+    // sidebar's, take Esc first.
+    onSettled(() => {
+        const on_keydown = (event: KeyboardEvent): void => {
+            if (event.defaultPrevented || event.isComposing) {
+                return;
+            }
+            if (event.key === "Escape") {
+                if (!open()) {
+                    return;
+                }
+                event.preventDefault();
+                // As in Zulip, a first Esc clears an error.
+                if (error() !== undefined) {
+                    set_error(undefined);
+                    return;
+                }
+                close();
+                return;
+            }
+            if (
+                open() ||
+                event.ctrlKey ||
+                event.metaKey ||
+                event.altKey ||
+                is_typing_target(event.target)
+            ) {
+                return;
+            }
+            if (event.key === "c" || event.key === "x") {
+                event.preventDefault();
+                start({
+                    message_type: event.key === "c" ? "channel" : "dm",
+                    trigger: "compose_hotkey",
+                    keep_composebox_empty: true,
+                });
+            }
+        };
+        window.addEventListener("keydown", on_keydown);
+        return () => {
+            window.removeEventListener("keydown", on_keydown);
+        };
+    });
+
+    function shake(): void {
         // Restart the animation when the field is still shaking from
         // an earlier failed send.
         set_shaking(false);
         flush();
-        topic_input?.getBoundingClientRect();
+        compose_element?.getBoundingClientRect();
         set_shaking(true);
     }
 
     async function send(): Promise<void> {
         const current = recipient();
-        if (current.kind === "none") {
+        const typed = content();
+        const invalid = validate_compose({
+            kind: current.kind,
+            channel_id: current.kind === "channel" ? current.channel_id : undefined,
+            channel: channel(),
+            topic: topic(),
+            user_ids: current.kind === "dm" ? current.user_ids : [],
+            users: state.users,
+            content: typed,
+            realm: state.realm,
+        });
+        if (invalid !== undefined) {
+            set_error(invalid);
+            if (invalid.field !== "content") {
+                shake();
+            }
+            focus_field(invalid.field);
             return;
         }
         let to: Parameters<AppActions["send_message"]>[0];
@@ -178,25 +332,6 @@ export function ComposeBox(props: {narrow: Narrow}): JSX.Element {
             return;
         } else {
             to = {kind: "channel", channel_id: current.channel_id, topic: topic_to_send(topic())};
-        }
-        const send_key = key();
-        const typed = content();
-        const invalid = validate_compose({
-            kind: current.kind,
-            channel: channel(),
-            topic: topic(),
-            content: typed,
-            realm: state.realm,
-        });
-        if (invalid !== undefined) {
-            set_error({key: send_key, ...invalid});
-            if (invalid.field === "topic") {
-                shake_topic();
-                topic_input?.focus();
-            } else {
-                textarea?.focus();
-            }
-            return;
         }
 
         const message_content = content_to_send(typed);
@@ -230,7 +365,6 @@ export function ComposeBox(props: {narrow: Narrow}): JSX.Element {
                 );
             }
             set_error({
-                key: send_key,
                 field: "send",
                 message:
                     send_error instanceof ApiError
@@ -251,26 +385,92 @@ export function ComposeBox(props: {narrow: Narrow}): JSX.Element {
 
     function clear_error(...fields: ComposeBoxError["field"][]): void {
         const current = error();
-        if (current !== undefined && current.key === key() && fields.includes(current.field)) {
+        if (current !== undefined && fields.includes(current.field)) {
             set_error(undefined);
         }
     }
 
+    function set_recipient(new_recipient: ComposeRecipient): void {
+        compose.set_recipient(new_recipient);
+        clear_error("channel", "dm", "topic");
+    }
+
     return (
-        <div class="compose-box">
-            <Show
-                when={recipient().kind !== "none"}
-                fallback={
-                    <p class="compose-pick-conversation">
-                        {$t({
-                            defaultMessage:
-                                "Pick a channel, topic or direct message conversation to reply.",
-                        })}
-                    </p>
-                }
-            >
+        <section
+            ref={(element) => {
+                compose_element = element;
+            }}
+            class={["compose", {"compose-open": open()}]}
+            aria-label={$t({defaultMessage: "Compose"})}
+        >
+            <Show when={!open()}>
+                <div class="compose-bar">
+                    <button
+                        ref={(element) => {
+                            reply_button = element;
+                        }}
+                        type="button"
+                        class="compose-reply-button"
+                        onClick={() => {
+                            start({
+                                message_type: props.narrow.kind === "dm" ? "dm" : "channel",
+                                trigger: "reply_button",
+                            });
+                        }}
+                    >
+                        <span class="compose-reply-button-label">
+                            {reply_button_label(props.narrow, state)}
+                        </span>
+                    </button>
+                    <button
+                        type="button"
+                        class="compose-bar-button compose-new-conversation-button"
+                        onClick={() => {
+                            start({
+                                message_type: "channel",
+                                trigger: "new_conversation",
+                                keep_composebox_empty: true,
+                            });
+                        }}
+                    >
+                        {$t({defaultMessage: "Start new conversation"})}
+                    </button>
+                    <button
+                        type="button"
+                        class="compose-bar-button compose-new-dm-button"
+                        onClick={() => {
+                            start({
+                                message_type: "dm",
+                                trigger: "new_direct_message",
+                                keep_composebox_empty: true,
+                            });
+                        }}
+                    >
+                        {$t({defaultMessage: "New direct message"})}
+                    </button>
+                    <button
+                        type="button"
+                        class="compose-bar-icon-button"
+                        aria-label={$t({defaultMessage: "Start new conversation"})}
+                        title={$t({defaultMessage: "Start new conversation"})}
+                        onClick={() => {
+                            // As Zulip's mobile button: no channel or
+                            // topic assumed.
+                            start({
+                                message_type: "channel",
+                                trigger: "new_conversation",
+                                channel_id: undefined,
+                                keep_composebox_empty: true,
+                            });
+                        }}
+                    >
+                        <PlusIcon class="compose-bar-icon" />
+                    </button>
+                </div>
+            </Show>
+            <Show when={open()}>
                 <form
-                    class="compose-form"
+                    class="compose-box"
                     onSubmit={(event) => {
                         event.preventDefault();
                         void send();
@@ -279,103 +479,110 @@ export function ComposeBox(props: {narrow: Narrow}): JSX.Element {
                     <div class="compose-recipient-row">
                         <Switch>
                             <Match when={recipient().kind === "channel"}>
-                                <span
-                                    class="compose-channel"
-                                    style={{"--compose-channel-color": channel()?.color}}
-                                >
-                                    <Show
-                                        when={channel()}
-                                        fallback={<HashtagIcon class="compose-channel-icon" />}
-                                    >
-                                        {(channel) => (
-                                            <ChannelIcon
-                                                class="compose-channel-icon"
-                                                channel={channel()}
-                                            />
-                                        )}
-                                    </Show>
-                                    <span class="compose-channel-name">
-                                        {channel()?.name ?? $t({defaultMessage: "Unknown channel"})}
-                                    </span>
-                                </span>
+                                <ChannelSelect
+                                    channel_id={channel()?.stream_id}
+                                    error_id={
+                                        field_error("channel") === undefined
+                                            ? undefined
+                                            : recipient_hint_id
+                                    }
+                                    shaking={shaking() && field_error("channel") !== undefined}
+                                    on_shake_end={() => {
+                                        set_shaking(false);
+                                    }}
+                                    on_select={(channel_id) => {
+                                        set_recipient({
+                                            kind: "channel",
+                                            channel_id,
+                                            topic: topic(),
+                                        });
+                                        focus_field("topic");
+                                    }}
+                                    ref={(element) => {
+                                        channel_button = element;
+                                    }}
+                                />
                                 <ChevronRightIcon class="compose-recipient-chevron" />
                                 <div class="compose-topic-field">
-                                    <input
-                                        ref={(element) => {
-                                            topic_input = element;
-                                        }}
-                                        class={[
-                                            "compose-topic-input",
-                                            {
-                                                "compose-missing-field":
-                                                    field_error("topic") !== undefined,
-                                                "compose-shake": shaking(),
-                                                "compose-topic-input-empty-topic":
-                                                    empty_topic_only(),
-                                            },
-                                        ]}
-                                        type="text"
+                                    <TopicInput
                                         value={topic()}
+                                        on_input={(value) => {
+                                            set_recipient({
+                                                kind: "channel",
+                                                channel_id: channel()?.stream_id,
+                                                topic: value,
+                                            });
+                                        }}
+                                        on_enter={() => {
+                                            textarea?.focus();
+                                        }}
                                         disabled={empty_topic_only()}
                                         placeholder={
                                             empty_topic_only()
                                                 ? state.realm.realm_empty_topic_display_name
                                                 : $t({defaultMessage: "Topic"})
                                         }
-                                        aria-label={$t({defaultMessage: "Topic"})}
-                                        aria-invalid={
-                                            field_error("topic") === undefined ? undefined : "true"
-                                        }
-                                        aria-describedby={
+                                        placeholder_is_empty_topic={empty_topic_only()}
+                                        max_length={state.realm.max_topic_length}
+                                        error_id={
                                             field_error("topic") === undefined
                                                 ? undefined
-                                                : topic_hint_id
+                                                : recipient_hint_id
                                         }
-                                        maxlength={state.realm.max_topic_length}
-                                        autocomplete="off"
-                                        onInput={(event) => {
-                                            const current = recipient();
-                                            if (current.kind === "channel") {
-                                                compose.set_recipient({
-                                                    ...current,
-                                                    topic: event.currentTarget.value,
-                                                });
-                                            }
-                                            clear_error("topic");
-                                        }}
-                                        onKeyDown={(event) => {
-                                            if (event.key === "Enter" && !event.isComposing) {
-                                                event.preventDefault();
-                                                textarea?.focus();
-                                            }
-                                        }}
-                                        onAnimationEnd={() => {
+                                        shaking={shaking() && field_error("topic") !== undefined}
+                                        on_shake_end={() => {
                                             set_shaking(false);
                                         }}
+                                        ref={(element) => {
+                                            topic_input = element;
+                                        }}
                                     />
-                                    <Show when={field_error("topic")}>
-                                        {(message) => (
-                                            <p
-                                                id={topic_hint_id}
-                                                class="compose-field-hint"
-                                                role="alert"
-                                            >
-                                                {message()}
-                                            </p>
-                                        )}
-                                    </Show>
                                 </div>
                             </Match>
                             <Match when={recipient().kind === "dm"}>
-                                <p class="compose-dm-recipient">
-                                    {$t(
-                                        {defaultMessage: "To: {recipient_names}"},
-                                        {recipient_names: dm_names()},
-                                    )}
-                                </p>
+                                <DmRecipientInput
+                                    user_ids={(() => {
+                                        const current = recipient();
+                                        return current.kind === "dm" ? current.user_ids : [];
+                                    })()}
+                                    on_change={(user_ids) => {
+                                        set_recipient({kind: "dm", user_ids});
+                                    }}
+                                    on_enter={() => {
+                                        textarea?.focus();
+                                    }}
+                                    error_id={
+                                        field_error("dm") === undefined
+                                            ? undefined
+                                            : recipient_hint_id
+                                    }
+                                    shaking={shaking() && field_error("dm") !== undefined}
+                                    on_shake_end={() => {
+                                        set_shaking(false);
+                                    }}
+                                    ref={(element) => {
+                                        dm_input = element;
+                                    }}
+                                />
                             </Match>
                         </Switch>
+                        <button
+                            type="button"
+                            class="compose-close-button"
+                            aria-label={$t({defaultMessage: "Close compose box"})}
+                            title={$t({defaultMessage: "Close (Esc)"})}
+                            onClick={close}
+                        >
+                            <CloseIcon class="compose-close-icon" />
+                        </button>
                     </div>
+                    <Show when={field_error("channel", "dm", "topic")}>
+                        {(message) => (
+                            <p id={recipient_hint_id} class="compose-field-hint" role="alert">
+                                {message()}
+                            </p>
+                        )}
+                    </Show>
                     <div class="compose-message-row">
                         <div
                             class={[
@@ -447,6 +654,6 @@ export function ComposeBox(props: {narrow: Narrow}): JSX.Element {
                     </Show>
                 </form>
             </Show>
-        </div>
+        </section>
     );
 }

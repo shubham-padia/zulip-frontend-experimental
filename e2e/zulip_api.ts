@@ -252,3 +252,24 @@ export async function get_topic_message_ids(
     });
     return messages.map((message) => message.id);
 }
+
+// Oldest first: the messages of the current user's direct message
+// conversation with these users.
+export async function get_direct_message_ids(
+    user: ZulipUser,
+    user_ids: number[],
+): Promise<number[]> {
+    const {messages} = await request({
+        auth: user,
+        method: "GET",
+        path: "/messages",
+        params: {
+            anchor: "newest",
+            num_before: 20,
+            num_after: 0,
+            narrow: [{operator: "dm", operand: user_ids}],
+        },
+        schema: z.object({messages: z.array(z.object({id: z.number()}))}),
+    });
+    return messages.map((message) => message.id);
+}

@@ -60,7 +60,9 @@ export function AppLayout(): JSX.Element {
     );
     onSettled(() => {
         const on_keydown = (event: KeyboardEvent): void => {
-            if (event.key === "Escape") {
+            // Esc closes the overlay first, before the compose box.
+            if (event.key === "Escape" && left_sidebar_open()) {
+                event.preventDefault();
                 set_left_sidebar_open(false);
             }
         };
