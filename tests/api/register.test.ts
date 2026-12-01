@@ -97,6 +97,7 @@ describe("register", () => {
             can_move_messages_within_channel_group: 9,
             can_delete_any_message_group: 9,
             can_delete_own_message_group: 9,
+            can_resolve_topics_group: 9,
         });
         expect(response.unread_msgs.huddles).toEqual([
             {user_ids_string: "8,11,12", unread_message_ids: [36]},

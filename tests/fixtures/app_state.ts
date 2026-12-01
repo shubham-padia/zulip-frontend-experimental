@@ -56,6 +56,7 @@ export function make_channel_info(fields: Partial<ChannelInfo> & {stream_id: num
         can_move_messages_within_channel_group: nobody_group,
         can_delete_any_message_group: nobody_group,
         can_delete_own_message_group: nobody_group,
+        can_resolve_topics_group: nobody_group,
         ...fields,
     };
 }
@@ -166,6 +167,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             realm_can_delete_own_message_group: 15,
             realm_can_move_messages_between_channels_group: 14,
             realm_can_move_messages_between_topics_group: 15,
+            realm_can_resolve_topics_group: 15,
         },
         current_user_id: 11,
         custom_profile_fields: [],

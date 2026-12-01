@@ -90,6 +90,7 @@ export function server_subscription(
         can_move_messages_within_channel_group: 9,
         can_delete_any_message_group: 9,
         can_delete_own_message_group: 9,
+        can_resolve_topics_group: 9,
         audible_notifications: null,
         desktop_notifications: null,
         email_notifications: null,
@@ -175,6 +176,7 @@ export function register_payload(fields: Record<string, unknown> = {}): Record<s
         realm_can_delete_own_message_group: 15,
         realm_can_move_messages_between_channels_group: 14,
         realm_can_move_messages_between_topics_group: 15,
+        realm_can_resolve_topics_group: 15,
         realm_emoji: {
             "1": {
                 id: "1",

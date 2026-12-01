@@ -50,6 +50,7 @@ describe("build_initial_state", () => {
             realm_can_delete_own_message_group: 15,
             realm_can_move_messages_between_channels_group: 14,
             realm_can_move_messages_between_topics_group: 15,
+            realm_can_resolve_topics_group: 15,
         });
         expect(state.current_user_id).toBe(11);
         expect(state.messages).toEqual({});
@@ -284,6 +285,7 @@ describe("build_initial_state", () => {
             can_move_messages_within_channel_group: 9,
             can_delete_any_message_group: 9,
             can_delete_own_message_group: 9,
+            can_resolve_topics_group: 9,
         });
     });
 
@@ -297,6 +299,7 @@ describe("build_initial_state", () => {
                     can_move_messages_within_channel_group: undefined,
                     can_delete_any_message_group: undefined,
                     can_delete_own_message_group: undefined,
+                    can_resolve_topics_group: undefined,
                 },
             ],
         });
@@ -306,7 +309,13 @@ describe("build_initial_state", () => {
             can_move_messages_within_channel_group: nobody,
             can_delete_any_message_group: nobody,
             can_delete_own_message_group: nobody,
+            can_resolve_topics_group: nobody,
         });
+    });
+
+    it("leaves who may resolve topics unknown on servers before feature level 367", () => {
+        const state = build({realm_can_resolve_topics_group: undefined});
+        expect(state.realm.realm_can_resolve_topics_group).toBeUndefined();
     });
 
     it("keeps the channels the user is not subscribed to", () => {
@@ -342,6 +351,7 @@ describe("build_initial_state", () => {
             can_move_messages_within_channel_group: 9,
             can_delete_any_message_group: 9,
             can_delete_own_message_group: 9,
+            can_resolve_topics_group: 9,
         });
     });
 

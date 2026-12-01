@@ -495,6 +495,7 @@ function apply_stream(draft: AppState, event: EventOf<"stream">): void {
             case "can_move_messages_within_channel_group":
             case "can_delete_any_message_group":
             case "can_delete_own_message_group":
+            case "can_resolve_topics_group":
                 channel[event.property] = group_setting.data;
                 break;
         }
@@ -628,6 +629,7 @@ function apply_realm_setting(draft: AppState, property: string, value: unknown):
         case "can_delete_own_message_group":
         case "can_move_messages_between_channels_group":
         case "can_move_messages_between_topics_group":
+        case "can_resolve_topics_group":
             if (group_setting.success) {
                 draft.realm[`realm_${property}`] = group_setting.data;
             }
