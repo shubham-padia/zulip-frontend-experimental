@@ -9,11 +9,12 @@ import type {JSX} from "@solidjs/web";
 import {createMemo} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {EyeIcon, EyeOffIcon, GearIcon, LogOutIcon, UserGroupIcon} from "../icons.tsx";
+import {EyeIcon, EyeOffIcon, GearIcon, LogOutIcon, UserGroupIcon, UserIcon} from "../icons.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {presence_status} from "../state/presence.ts";
+import {user_profile_hash} from "../user_profile/user_profile_route.ts";
 
 import {NavbarMenu, NavbarMenuButton, NavbarMenuLink, NavbarMenuSeparator} from "./navbar_menu.tsx";
 
@@ -101,6 +102,11 @@ export function PersonalMenu(): JSX.Element {
                 }}
             />
             <NavbarMenuSeparator />
+            <NavbarMenuLink
+                href={user_profile_hash(state.current_user_id)}
+                icon={<UserIcon class="navbar-menu-item-icon" />}
+                label={$t({defaultMessage: "View your profile"})}
+            />
             <NavbarMenuLink
                 href={narrow_to_hash({kind: "dm", user_ids: [state.current_user_id]}, url_context)}
                 icon={<UserGroupIcon class="navbar-menu-item-icon" />}
