@@ -21,6 +21,7 @@ import {PreferenceIcon} from "../controls/preference_icons.tsx";
 import {create_settings_binding} from "../controls/settings_binding.tsx";
 import type {SettingsBinding} from "../controls/settings_binding.tsx";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
+import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
 import {$t_jsx} from "../controls/t_jsx.tsx";
 import {
     HelpLink,
@@ -351,6 +352,10 @@ function ChannelNotificationRows(props: {
     const [resetting, set_resetting] = createSignal<Channel | undefined>(undefined);
     const customizable = (): Channel[] =>
         channels().filter((channel) => !custom_channels().includes(channel));
+    const customize_text = (): string =>
+        custom_channels().length > 0
+            ? $t({defaultMessage: "Customize another channel"})
+            : $t({defaultMessage: "Customize a channel"});
 
     const save = async (changes: SubscriptionPropertyChange[]): Promise<boolean> =>
         await props.binding.run(async () => {
@@ -475,31 +480,18 @@ function ChannelNotificationRows(props: {
             <tbody class="notification-table-customize">
                 <tr class="notification-table-row">
                     <td class="notification-table-label">
-                        <SettingsSelect
+                        <SettingsDropdown
                             id={`${props.column_id("visual")}-customize`}
                             class="notification-table-customize-select"
-                            label={
-                                custom_channels().length > 0
-                                    ? $t({defaultMessage: "Customize another channel"})
-                                    : $t({defaultMessage: "Customize a channel"})
-                            }
-                            value={String(customizing() ?? "")}
-                            options={[
-                                {
-                                    value: "",
-                                    label:
-                                        custom_channels().length > 0
-                                            ? $t({defaultMessage: "Customize another channel"})
-                                            : $t({defaultMessage: "Customize a channel"}),
-                                },
-                                ...customizable().map((channel) => ({
-                                    value: String(channel.stream_id),
-                                    label: channel.name,
-                                })),
-                            ]}
-                            on_change={(value) => {
-                                set_customizing(value === "" ? undefined : Number(value));
-                            }}
+                            label={customize_text()}
+                            value={customizing()}
+                            text_if_value_not_in_options={customize_text()}
+                            options={customizable().map((channel) => ({
+                                value: channel.stream_id,
+                                name: channel.name,
+                                channel,
+                            }))}
+                            on_change={set_customizing}
                         />
                     </td>
                     {checkbox_cells(
