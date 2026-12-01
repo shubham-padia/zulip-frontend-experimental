@@ -3,6 +3,7 @@
 // be compared with the Zulip web app. "Channel" is the user-facing
 // name for what the API calls a stream.
 
+import type {SubscriptionProperty} from "../api/channels.ts";
 import type {TypingRecipient} from "../api/typing.ts";
 import type {Narrow} from "../narrow_url.ts";
 
@@ -384,6 +385,12 @@ export type AppActions = {
         topic: string,
         policy: VisibilityPolicy | undefined,
     ) => Promise<void>;
+    // Change the current user's personal settings for a channel,
+    // unsubscribe them from it, and mute or unmute a user, on the
+    // server. The server's events then update the state.
+    set_subscription_property: (channel_id: number, change: SubscriptionProperty) => Promise<void>;
+    unsubscribe: (channel_id: number) => Promise<void>;
+    set_user_muted: (user_id: number, muted: boolean) => Promise<void>;
     // Fetches a channel's subscribers, unless they are loaded or
     // loading.
     load_channel_subscribers: (channel_id: number) => Promise<void>;

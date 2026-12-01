@@ -2,7 +2,11 @@
 // app's message_fetch.ts, echo.ts, message_flags.ts and
 // reactions.ts (Apache-2.0).
 
-import {get_channel_subscribers} from "../api/channels.ts";
+import {
+    delete_subscription,
+    get_channel_subscribers,
+    update_subscription_property,
+} from "../api/channels.ts";
 import type {Account} from "../api/client.ts";
 import {ApiError} from "../api/client.ts";
 import type {GetMessagesResponse} from "../api/messages.ts";
@@ -19,6 +23,7 @@ import {update_settings} from "../api/settings.ts";
 import {set_typing_status} from "../api/typing.ts";
 import {get_upload, upload_file} from "../api/uploads.ts";
 import {update_user_topic} from "../api/user_topics.ts";
+import {update_muted_user} from "../api/users.ts";
 import type {Narrow} from "../narrow_url.ts";
 
 import {set_channel_subscribers} from "./channel_subscribers.ts";
@@ -594,6 +599,21 @@ export function create_actions(context: ActionContext): DataActions {
                 visibility_policy: visibility_policy_number(policy),
                 signal,
             });
+        },
+
+        async set_subscription_property(channel_id, change) {
+            await update_subscription_property(account, channel_id, change, signal);
+        },
+
+        async unsubscribe(channel_id) {
+            const channel = state.channels[channel_id];
+            if (channel !== undefined) {
+                await delete_subscription(account, channel.name, signal);
+            }
+        },
+
+        async set_user_muted(user_id, muted) {
+            await update_muted_user(account, user_id, muted, signal);
         },
 
         async load_channel_subscribers(channel_id) {
