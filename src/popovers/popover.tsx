@@ -9,7 +9,7 @@
 import "./popover.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show, onSettled} from "solid-js";
+import {Show, createEffect, onSettled} from "solid-js";
 
 import type {PopoverPlacement, Rect} from "./popover_position.ts";
 import {compute_popover_position} from "./popover_position.ts";
@@ -100,9 +100,10 @@ export function Popover(props: {
     children: JSX.Element;
 }): JSX.Element {
     let popover: HTMLDivElement | undefined;
+    let shown = false;
 
     function place(): void {
-        if (popover === undefined) {
+        if (popover === undefined || !shown) {
             return;
         }
         const position = compute_popover_position(
@@ -148,6 +149,7 @@ export function Popover(props: {
         }
         const element = popover;
         element.showPopover();
+        shown = true;
         place();
         (popover_menu_items(element)[0] ?? element).focus({preventScroll: true});
 
@@ -185,6 +187,14 @@ export function Popover(props: {
             }
         };
     });
+
+    // An anchor drawn again moves the popover to its new element.
+    createEffect(
+        () => props.anchor,
+        () => {
+            place();
+        },
+    );
 
     return (
         <div

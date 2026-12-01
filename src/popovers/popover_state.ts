@@ -1,6 +1,8 @@
 // Which popover is open. As in the web app, at most one is open at a
 // time: opening one closes the other, and opening the open one again
-// from the same anchor closes it.
+// from the same anchor closes it. The anchor may be drawn again while
+// the popover is open, as a mention is when the user it names is
+// renamed; the popover then moves to the new element.
 
 import {createSignal} from "solid-js";
 
@@ -14,17 +16,48 @@ export type PopoverRequest = {anchor: PopoverAnchor; placement: PopoverPlacement
     | {kind: "topic"; channel_id: number; topic: string}
 );
 
-const [open_popover, set_open_popover] = createSignal<PopoverRequest | undefined>(undefined);
+const [request, set_request] = createSignal<PopoverRequest | undefined>(undefined);
+// The element the open popover moved to, when its anchor was drawn
+// again.
+const [moved_anchor, set_moved_anchor] = createSignal<HTMLElement | undefined>(undefined);
 
-export {open_popover};
+function set_open_popover(next: PopoverRequest | undefined): void {
+    set_moved_anchor(undefined);
+    set_request(next);
+}
 
-export function toggle_popover(request: PopoverRequest): void {
+// The open popover as it was asked for, which keeps its identity
+// when the popover moves to a new anchor.
+export {request as open_popover_request};
+
+// The open popover, next to its current anchor.
+export function open_popover(): PopoverRequest | undefined {
+    const current = request();
+    const anchor = moved_anchor();
+    return current === undefined || anchor === undefined ? current : {...current, anchor};
+}
+
+// The anchor the open popover is next to.
+export function open_popover_anchor(): PopoverAnchor | undefined {
+    return moved_anchor() ?? request()?.anchor;
+}
+
+export function toggle_popover(next: PopoverRequest): void {
     const current = open_popover();
-    if (current?.kind === request.kind && current.anchor === request.anchor) {
+    if (current?.kind === next.kind && current.anchor === next.anchor) {
         set_open_popover(undefined);
         return;
     }
-    set_open_popover(request);
+    set_open_popover(next);
+}
+
+// Moves the open popover from an anchor that was drawn again to the
+// element that replaced it, so that a click on the new element
+// closes the popover, as a click on the old one would have.
+export function move_popover_anchor(from: HTMLElement, to: HTMLElement): void {
+    if (open_popover_anchor() === from) {
+        set_moved_anchor(to);
+    }
 }
 
 export function close_popover(): void {
@@ -34,5 +67,5 @@ export function close_popover(): void {
 // Whether a popover is open from this element, for its
 // aria-expanded.
 export function is_popover_open_from(anchor: HTMLElement | undefined): boolean {
-    return anchor !== undefined && open_popover()?.anchor === anchor;
+    return anchor !== undefined && open_popover_anchor() === anchor;
 }
