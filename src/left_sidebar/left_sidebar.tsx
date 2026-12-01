@@ -780,6 +780,7 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
                                                 "view-item",
                                                 {"is-active": current_view() === view().id},
                                             ]}
+                                            data-view={view().id}
                                         >
                                             <a
                                                 class="left-sidebar-row view-row"

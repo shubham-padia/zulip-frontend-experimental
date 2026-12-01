@@ -1,0 +1,30 @@
+/* As the prototype's tooltips. */
+:root {
+    --color-background-draft-saved-notice: light-dark(
+        hsl(222deg 47% 11% / 90%),
+        hsl(230deg 28% 22% / 94%)
+    );
+    --color-text-draft-saved-notice: hsl(0deg 0% 100%);
+}
+
+.draft-saved-notice {
+    position: fixed;
+    z-index: 400;
+    padding: 5px 8px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--color-text-draft-saved-notice);
+    white-space: nowrap;
+    background-color: var(--color-background-draft-saved-notice);
+    border-radius: 7px;
+    pointer-events: none;
+    transform: translateY(-50%);
+    animation: draft-saved-notice-in 150ms var(--easing-frosted);
+}
+
+@keyframes draft-saved-notice-in {
+    from {
+        opacity: 0;
+        transform: translate(-3px, -50%);
+    }
+}
