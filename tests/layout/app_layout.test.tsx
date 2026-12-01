@@ -37,6 +37,9 @@ vi.mock("../../src/inbox/inbox_ui.tsx", () => ({
 vi.mock("../../src/recent_view/recent_view_ui.tsx", () => ({
     RecentView: () => <div class="stub-recent-view" />,
 }));
+vi.mock("../../src/scheduled_messages/scheduled_messages_view.tsx", () => ({
+    ScheduledMessagesView: () => <div class="stub-scheduled-messages" />,
+}));
 vi.mock("../../src/compose/compose_box.tsx", () => ({
     ComposeBox: (props: {narrow: unknown}) => (
         <div class="stub-compose-box">{JSON.stringify(props.narrow)}</div>
@@ -169,6 +172,20 @@ describe("AppLayout", () => {
             "Overview of ongoing conversations.",
         );
         expect(document.title).toBe("(1) Recent conversations - Zulip Dev - Zulip");
+    });
+
+    it("shows Scheduled messages on the message sheet, with no description", async () => {
+        const {container} = await render_at("#scheduled");
+        expect(
+            container.querySelector(":scope .message-sheet > .stub-scheduled-messages"),
+        ).not.toBeNull();
+        expect(container.querySelector(".stub-compose-box")).toBeNull();
+        expect(text(container, ".narrow-title-name")).toBe("Scheduled messages");
+        expect(
+            container.querySelector(":scope .narrow-title-icon .zulip-icon-calendar"),
+        ).not.toBeNull();
+        expect(container.querySelector(".narrow-title-description")).toBeNull();
+        expect(document.title).toBe("Scheduled messages - Zulip Dev - Zulip");
     });
 
     it("says when a view is not available yet", async () => {

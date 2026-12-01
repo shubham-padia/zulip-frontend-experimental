@@ -1,26 +1,33 @@
-// The navbar title and the browser tab title of Inbox and Recent
-// conversations, as the web app's message_view_header for them.
+// The navbar title and the browser tab title of Inbox, Recent
+// conversations and Scheduled messages, as the web app's
+// message_view_header for them.
 
 import type {JSX} from "@solidjs/web";
-import {Show} from "solid-js";
+import {Match, Show, Switch} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {ClockIcon, InboxIcon} from "../icons.tsx";
+import {CalendarIcon, ClockIcon, InboxIcon} from "../icons.tsx";
 import {combined_feed_unread_count, get_unread_counts} from "../left_sidebar/unread_counts.ts";
 import type {AppState} from "../state/types.ts";
 
-export type ViewKind = "inbox" | "recent";
+export type ViewKind = "inbox" | "recent" | "scheduled";
 
 export function view_name(view: ViewKind): string {
-    return view === "inbox"
-        ? $t({defaultMessage: "Inbox"})
-        : $t({defaultMessage: "Recent conversations"});
+    return {
+        inbox: () => $t({defaultMessage: "Inbox"}),
+        recent: () => $t({defaultMessage: "Recent conversations"}),
+        scheduled: () => $t({defaultMessage: "Scheduled messages"}),
+    }[view]();
 }
 
-function view_description(view: ViewKind): string {
-    return view === "inbox"
-        ? $t({defaultMessage: "Overview of your conversations with unread messages."})
-        : $t({defaultMessage: "Overview of ongoing conversations."});
+// The web app shows scheduled messages in an overlay, which has no
+// description.
+function view_description(view: ViewKind): string | undefined {
+    return {
+        inbox: () => $t({defaultMessage: "Overview of your conversations with unread messages."}),
+        recent: () => $t({defaultMessage: "Overview of ongoing conversations."}),
+        scheduled: () => undefined,
+    }[view]();
 }
 
 // The browser tab's title, as narrow_document_title's, such as
@@ -36,12 +43,22 @@ export function ViewTitle(props: {view: ViewKind}): JSX.Element {
     return (
         <div class="narrow-title">
             <span class="narrow-title-icon">
-                <Show when={props.view === "inbox"} fallback={<ClockIcon class="app-icon" />}>
-                    <InboxIcon class="app-icon" />
-                </Show>
+                <Switch>
+                    <Match when={props.view === "inbox"}>
+                        <InboxIcon class="app-icon" />
+                    </Match>
+                    <Match when={props.view === "recent"}>
+                        <ClockIcon class="app-icon" />
+                    </Match>
+                    <Match when={props.view === "scheduled"}>
+                        <CalendarIcon class="app-icon" />
+                    </Match>
+                </Switch>
             </span>
             <h1 class="narrow-title-name">{view_name(props.view)}</h1>
-            <p class="narrow-title-description">{view_description(props.view)}</p>
+            <Show when={view_description(props.view)}>
+                {(description) => <p class="narrow-title-description">{description()}</p>}
+            </Show>
         </div>
     );
 }
