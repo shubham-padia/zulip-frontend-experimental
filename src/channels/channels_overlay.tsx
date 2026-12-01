@@ -3,7 +3,6 @@
 // stream_settings_ui.ts. It opens over the current view, which stays
 // behind it, and closing it goes back to that view.
 
-import "../rendered_markdown/rendered_markdown.css";
 import "./channels_overlay.css";
 
 import type {JSX} from "@solidjs/web";
@@ -23,18 +22,13 @@ import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, CloseIcon, PlusIcon, UsersIcon} from "../icons.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
-import {postprocess_content} from "../rendered_markdown/postprocess_content.ts";
-import {
-    content_show_guest_indicator,
-    content_user_group,
-} from "../rendered_markdown/rendered_content.tsx";
 import {create_location_hash} from "../routing/narrow_route.ts";
 import {use_app} from "../state/app_context.ts";
-import {get_channel_info} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {ChannelInfo} from "../state/types.ts";
 
 import {browse_channels} from "./browse_channels.ts";
+import {ChannelDescription} from "./channel_description.tsx";
 import {can_create_channels, can_toggle_subscription} from "./channel_permissions.ts";
 import type {ChannelsRoute, ChannelsTab} from "./channels_route.ts";
 import {channels_tab_hash, new_channel_hash, parse_channels_hash} from "./channels_route.ts";
@@ -45,32 +39,6 @@ function error_text(error: unknown): string {
     return error instanceof ApiError
         ? error.message
         : $t({defaultMessage: "Could not reach the Zulip server."});
-}
-
-// A channel's server-rendered description, through the same
-// post-processing as message content.
-function ChannelDescription(props: {rendered_description: string}): JSX.Element {
-    const {state} = use_app();
-    const element = createMemo(() => {
-        const {fragment} = postprocess_content(props.rendered_description, {
-            current_user_id: state.current_user_id,
-            is_stream_wildcard_mentioned: false,
-            is_topic_wildcard_mentioned: false,
-            user_full_name: (user_id) => state.users[user_id]?.full_name,
-            show_guest_indicator: (user_id) => content_show_guest_indicator(user_id, state),
-            user_group: (group_id) => content_user_group(group_id, state),
-            channel_name: (channel_id) => get_channel_info(state, channel_id)?.name,
-            channel_color: (channel_id) => vivid_channel_color(state.channels[channel_id]?.color),
-            empty_topic_display_name: state.realm.realm_empty_topic_display_name,
-            twenty_four_hour_time: state.user_settings.twenty_four_hour_time,
-            emoji_as_text: state.user_settings.emojiset === "text",
-        });
-        const description = document.createElement("div");
-        description.className = "channels-overlay-row-description rendered-markdown";
-        description.append(fragment);
-        return description;
-    });
-    return <>{element()}</>;
 }
 
 function ChannelRow(props: {
@@ -119,6 +87,7 @@ function ChannelRow(props: {
                     <span class="channels-overlay-row-name">{props.channel.name}</span>
                     <Show when={props.channel.rendered_description !== ""}>
                         <ChannelDescription
+                            class="channels-overlay-row-description"
                             rendered_description={props.channel.rendered_description}
                         />
                     </Show>
