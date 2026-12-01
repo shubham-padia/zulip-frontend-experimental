@@ -4,6 +4,7 @@ import type {ServerEvent} from "../../src/api/server_events.ts";
 import {server_event_schema} from "../../src/api/server_events.ts";
 import type {EventEffects} from "../../src/state/events.ts";
 import {apply_events} from "../../src/state/events.ts";
+import {narrow_key} from "../../src/state/narrow_key.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {
     make_app_state,
@@ -1276,5 +1277,112 @@ describe("user_group events", () => {
         expect(state.user_groups[30]?.members).toEqual([11]);
         expect(state.user_groups[30]?.direct_subgroup_ids).toEqual([32]);
         expect(state.user_groups[99]).toBeUndefined();
+    });
+});
+
+describe("filter narrows", () => {
+    const starred = narrow_key({
+        kind: "filter",
+        terms: [{operator: "is", operand: "starred", negated: false}],
+    });
+    const unread = narrow_key({
+        kind: "filter",
+        terms: [{operator: "is", operand: "unread", negated: false}],
+    });
+    const reactions = narrow_key({
+        kind: "filter",
+        terms: [{operator: "has", operand: "reaction", negated: false}],
+    });
+    const search = narrow_key({
+        kind: "filter",
+        terms: [{operator: "search", operand: "lunch", negated: false}],
+    });
+    const tada = {emoji_name: "tada", emoji_code: "1f389", reaction_type: "unicode_emoji"};
+
+    function filter_state(): AppState {
+        return make_app_state({
+            messages: {
+                5: make_channel_message({id: 5, is_starred: true, reactions: []}),
+                6: make_channel_message({id: 6, is_read: false, reactions: []}),
+                7: make_channel_message({id: 7, reactions: []}),
+            },
+            narrows: {
+                [starred]: loaded([5]),
+                [unread]: loaded([6], true, true),
+                [reactions]: loaded([], true, true),
+                [search]: {
+                    ...loaded([5, 7]),
+                    search_matches: {
+                        5: {match_content: "<p>a</p>", match_subject: "lunch"},
+                        7: {match_content: "<p>b</p>", match_subject: "lunch"},
+                    },
+                },
+            },
+        });
+    }
+
+    it("follows starring, reading and reactions", () => {
+        const state = filter_state();
+        apply(
+            state,
+            {type: "update_message_flags", op: "add", flag: "starred", messages: [7], all: false},
+            {
+                type: "update_message_flags",
+                op: "remove",
+                flag: "starred",
+                messages: [5],
+                all: false,
+            },
+            {type: "update_message_flags", op: "add", flag: "read", messages: [6], all: false},
+            {type: "reaction", op: "add", message_id: 7, user_id: 8, ...tada},
+        );
+        expect(state.narrows[starred]?.message_ids).toEqual([7]);
+        expect(state.narrows[unread]?.message_ids).toEqual([]);
+        expect(state.narrows[reactions]?.message_ids).toEqual([7]);
+        apply(state, {
+            type: "update_message_flags",
+            op: "remove",
+            flag: "read",
+            messages: [5],
+            message_details: {5: {type: "stream", stream_id: 9, topic: "lunch"}},
+            all: false,
+        });
+        expect(state.narrows[unread]?.message_ids).toEqual([5]);
+    });
+
+    it("asks the server about new and edited messages in a search", () => {
+        const state = filter_state();
+        const effects = apply(state, message_event(server_stream_message({id: 41})), {
+            type: "update_message",
+            user_id: 8,
+            edit_timestamp: 1_764_600_000,
+            message_id: 7,
+            message_ids: [7],
+            flags: [],
+            rendering_only: false,
+            rendered_content: "<p>edited</p>",
+            content: "edited",
+        });
+        // The client cannot tell, so it waits for the server.
+        expect(state.narrows[search]?.message_ids).toEqual([5, 7]);
+        expect(state.narrows[search]?.search_matches).toEqual({
+            5: {match_content: "<p>a</p>", match_subject: "lunch"},
+        });
+        expect(effects.narrow_match_checks).toEqual(new Map([[search, new Set([41, 7])]]));
+        // Narrows the client can check are not asked about.
+        expect(state.narrows[starred]?.message_ids).toEqual([5]);
+    });
+
+    it("forgets the highlights of deleted messages", () => {
+        const state = filter_state();
+        apply(state, {
+            type: "delete_message",
+            message_ids: [7],
+            message_type: "stream",
+            stream_id: 9,
+            topic: "lunch",
+        });
+        expect(state.narrows[search]?.message_ids).toEqual([5]);
+        expect(Object.keys(state.narrows[search]?.search_matches ?? {})).toEqual(["5"]);
     });
 });

@@ -10,6 +10,7 @@ import {
     add_read_flag,
     get_channel_topics,
     get_messages,
+    get_messages_matching_narrow,
     render_message,
     send_message,
     update_reaction,
@@ -24,6 +25,8 @@ import {apply_events} from "./events.ts";
 import {
     add_to_narrows,
     convert_fetched_message,
+    forget_search_matches,
+    in_loaded_range,
     insert_sorted,
     remove_from_narrows,
     set_channel_topics,
@@ -65,6 +68,10 @@ export type DataActions = AppActions & {
     // Fetches again the newest messages of a loaded narrow that may
     // miss some, keeping what it shows until the response arrives.
     refresh_narrow: (key: string) => Promise<void>;
+    // Asks the server which of these new or changed messages belong
+    // to a loaded narrow the client cannot check itself, such as a
+    // search, and adds or removes them.
+    check_narrow_matches: (key: string, message_ids: number[]) => Promise<void>;
 };
 
 function escape_html(text: string): string {
@@ -282,6 +289,50 @@ export function create_actions(context: ActionContext): DataActions {
         });
     }
 
+    async function check_narrow_matches(key: string, message_ids: number[]): Promise<void> {
+        const narrow = narrow_from_key(key);
+        if (narrow === undefined || state.narrows[key] === undefined) {
+            return;
+        }
+        const matches = await get_messages_matching_narrow({
+            account,
+            message_ids,
+            narrow: narrow_terms(narrow),
+            signal,
+        });
+        update((draft) => {
+            const narrow_messages = draft.narrows[key];
+            if (narrow_messages === undefined) {
+                return;
+            }
+            const leaving = new Set<number>();
+            for (const id of message_ids) {
+                const match = matches.get(id);
+                if (match === undefined) {
+                    leaving.add(id);
+                } else if (
+                    draft.messages[id] !== undefined &&
+                    in_loaded_range(narrow_messages, id)
+                ) {
+                    insert_sorted(narrow_messages.message_ids, id);
+                    if (
+                        narrow.kind === "filter" &&
+                        narrow.terms.some((term) => term.operator === "search")
+                    ) {
+                        (narrow_messages.search_matches ??= {})[id] = match;
+                    }
+                }
+            }
+            const ids = narrow_messages.message_ids;
+            for (let index = ids.length - 1; index >= 0; index -= 1) {
+                if (leaving.has(ids[index]!)) {
+                    ids.splice(index, 1);
+                }
+            }
+            forget_search_matches(narrow_messages, leaving);
+        });
+    }
+
     async function load_narrow(narrow: Narrow): Promise<void> {
         const key = narrow_key(narrow);
         load_topics_once(narrow);
@@ -422,6 +473,7 @@ export function create_actions(context: ActionContext): DataActions {
         refresh_topics,
         reload_narrows,
         refresh_narrow,
+        check_narrow_matches,
 
         async send_message(to, content, options) {
             const local_id = next_local_id();

@@ -118,6 +118,7 @@ export async function start_session(account: Account, options: SessionOptions): 
             let effects: EventEffects = {
                 stale_topic_channel_ids: new Set(),
                 stale_narrow_keys: new Set(),
+                narrow_match_checks: new Map(),
             };
             update((draft) => {
                 effects = apply_events(draft, events);
@@ -129,6 +130,9 @@ export async function start_session(account: Account, options: SessionOptions): 
             }
             for (const key of effects.stale_narrow_keys) {
                 run_in_background(async () => actions.refresh_narrow(key));
+            }
+            for (const [key, message_ids] of effects.narrow_match_checks) {
+                run_in_background(async () => actions.check_narrow_matches(key, [...message_ids]));
             }
         },
         async on_queue_lost(signal) {

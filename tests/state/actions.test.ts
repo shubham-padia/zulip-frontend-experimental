@@ -1057,4 +1057,67 @@ describe("search narrows", () => {
             },
         });
     });
+
+    it("adds and removes messages the server says match", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            success({
+                messages: {
+                    41: {match_content: "<p>new</p>", match_subject: "lunch"},
+                },
+            }),
+        ]);
+        const state = make_app_state({
+            messages: {
+                30: make_channel_message({id: 30}),
+                41: make_channel_message({id: 41}),
+            },
+            narrows: {
+                [key]: {
+                    message_ids: [30],
+                    found_oldest: false,
+                    found_newest: true,
+                    loading: false,
+                    failed: false,
+                    search_matches: {30: {match_content: "<p>old</p>", match_subject: "lunch"}},
+                },
+            },
+        });
+        const {actions} = setup(state);
+        await actions.check_narrow_matches(key, [30, 41, 42]);
+        expect(requests_of(fetch_mock)[0]).toEqual({
+            method: "GET",
+            path: "/messages/matches_narrow",
+            params: {
+                msg_ids: "[30,41,42]",
+                narrow: '[{"operator":"search","operand":"lunch"}]',
+            },
+        });
+        expect(state.narrows[key]?.message_ids).toEqual([41]);
+        expect(state.narrows[key]?.search_matches).toEqual({
+            41: {match_content: "<p>new</p>", match_subject: "lunch"},
+        });
+    });
+
+    it("ignores narrows that are not loaded, or dropped during the request", async () => {
+        const fetch_mock = stub_fetch_sequence([success({messages: {}})]);
+        const state = make_app_state({
+            narrows: {
+                [key]: {
+                    message_ids: [],
+                    found_oldest: true,
+                    found_newest: true,
+                    loading: false,
+                    failed: false,
+                },
+            },
+        });
+        const {actions} = setup(state);
+        await actions.check_narrow_matches("channel:9", [41]);
+        await actions.check_narrow_matches("bogus", [41]);
+        expect(fetch_mock).not.toHaveBeenCalled();
+        const checking = actions.check_narrow_matches(key, [41]);
+        Reflect.deleteProperty(state.narrows, key);
+        await checking;
+        expect(state.narrows[key]).toBeUndefined();
+    });
 });
