@@ -405,15 +405,15 @@ export function DataExportsSection(): JSX.Element {
                                     <td class="settings-table-cell">
                                         {user_name(realm_export.acting_user_id)}
                                     </td>
-                                    <td class="settings-table-cell data-exports-wrap">
+                                    <td class="settings-table-cell settings-table-cell-wrap">
                                         {export_type_description(
                                             normalize_export_type(realm_export.export_type),
                                         )}
                                     </td>
-                                    <td class="settings-table-cell data-exports-wrap">
+                                    <td class="settings-table-cell settings-table-cell-wrap">
                                         {relative_time(realm_export.export_time, now)}
                                     </td>
-                                    <td class="settings-table-cell data-exports-wrap">
+                                    <td class="settings-table-cell settings-table-cell-wrap">
                                         <ExportStatus realm_export={realm_export} now={now} />
                                     </td>
                                     <td class="settings-table-cell settings-actions-column">

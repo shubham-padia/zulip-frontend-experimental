@@ -54,17 +54,17 @@
     height: 16px;
 }
 
-/* Wrapped text in table cells, such as patterns and URL templates,
-   which the web app breaks anywhere. */
-.org-list-wrapped-cell.settings-table-cell {
-    white-space: normal;
-    overflow-wrap: anywhere;
-}
-
 .org-list-monospace {
     font-family: var(--font-family-mono);
     font-size: 13px;
     line-height: 21px;
+}
+
+/* Patterns and URL templates in tables are code, which the redesign
+   breaks anywhere instead of wrapping awkwardly at slashes, hyphens
+   and braces. */
+.settings-table-cell .org-list-monospace {
+    word-break: break-all;
 }
 
 .org-list-help-link {

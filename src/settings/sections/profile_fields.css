@@ -11,15 +11,17 @@
     width: 22%;
 }
 
+/* As the redesign, a type such as "External account" wraps between
+   its words when the label and hint need the room. */
+.settings-table-cell-wrap.profile-fields-type-column {
+    min-width: 0;
+    overflow-wrap: normal;
+}
+
 .profile-fields-label {
     display: inline-flex;
     gap: 4px;
     align-items: flex-start;
-}
-
-.settings-table-cell.profile-fields-label-column,
-.settings-table-cell.profile-fields-wrap {
-    white-space: normal;
 }
 
 .profile-fields-check-column {
