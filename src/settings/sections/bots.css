@@ -33,3 +33,51 @@
 .edit-bot-active {
     display: flex;
 }
+
+/* The bots tables of the personal and organization settings. */
+
+.settings-bots-top-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 36px;
+}
+
+.settings-bots-top-row .settings-button-group {
+    width: 234px;
+}
+
+.settings-list-header .settings-bots-status-select {
+    width: 160px;
+}
+
+/* The bots table fits the content column without scrolling sideways,
+   as the redesign's: inner cells have 8px side padding, and the name,
+   email and owner columns share what role, bot type and actions
+   leave, truncated with an ellipsis. */
+.settings-bots-table
+    :is(.settings-table-header-cell, .settings-table-cell):not(
+        :first-child,
+        :last-child
+    ) {
+    padding-right: 8px;
+    padding-left: 8px;
+}
+
+.settings-bots-table .settings-bots-name-column {
+    width: 34%;
+}
+
+.settings-bots-table .settings-bots-email-column {
+    width: 20%;
+}
+
+.settings-bots-table .settings-bots-owner-column {
+    width: 16%;
+}
+
+.settings-bot-row-inactive .settings-user-pill-avatar {
+    opacity: 0.5;
+}
