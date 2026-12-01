@@ -1,6 +1,10 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
+import {
+    close_edit_history,
+    edit_history_message_id,
+} from "../../src/message_edit_history/edit_history_overlay.ts";
 import {server_emoji_data} from "../fixtures/emoji_data.ts";
 import {
     clean_up_feed_environment,
@@ -103,6 +107,31 @@ describe("message actions menu", () => {
             "Mark as unread from here",
             "Copy link to message",
         ]);
+        app.dispose();
+    });
+
+    it("opens the edit history of an edited or moved message", async () => {
+        const app = await render_feed();
+        app.update((draft) => {
+            draft.messages[1]!.last_moved_timestamp = 1_764_500_100;
+        });
+        control(app, 1, "menu").click();
+        await settle();
+        expect(menu_labels()).toContain("View move history");
+        const item = [...document.querySelectorAll<HTMLElement>("[role=menuitem]")].find(
+            (element) => element.textContent.includes("View move history"),
+        )!;
+        item.click();
+        flush();
+        expect(menu()).toBeNull();
+        expect(edit_history_message_id()).toBe(1);
+        close_edit_history();
+        app.update((draft) => {
+            draft.realm.realm_message_edit_history_visibility_policy = "none";
+        });
+        control(app, 1, "menu").click();
+        await settle();
+        expect(menu_labels()).not.toContain("View move history");
         app.dispose();
     });
 

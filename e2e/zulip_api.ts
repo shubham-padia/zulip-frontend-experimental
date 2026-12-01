@@ -155,6 +155,20 @@ export async function edit_message(
     });
 }
 
+export async function move_message(
+    user: ZulipUser,
+    message_id: number,
+    topic: string,
+): Promise<void> {
+    await request({
+        auth: user,
+        method: "PATCH",
+        path: `/messages/${message_id}`,
+        params: {topic, propagate_mode: "change_one", send_notification_to_new_thread: false},
+        schema: success_schema,
+    });
+}
+
 export async function delete_message(user: ZulipUser, message_id: number): Promise<void> {
     await request({
         auth: user,

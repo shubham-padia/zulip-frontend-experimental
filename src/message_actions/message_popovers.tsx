@@ -18,6 +18,7 @@ import {use_emoji_data} from "../emoji/use_emoji_data.ts";
 import {$t} from "../i18n.ts";
 import {
     EditIcon,
+    HistoryIcon,
     LinkIcon,
     MarkAsUnreadIcon,
     MoveIcon,
@@ -26,6 +27,8 @@ import {
     SourceIcon,
     TrashIcon,
 } from "../icons.tsx";
+import {edit_history_access, view_history_label} from "../message_edit_history/edit_history.ts";
+import {open_edit_history} from "../message_edit_history/edit_history_overlay.ts";
 import {use_app} from "../state/app_context.ts";
 import {
     can_delete_message,
@@ -214,6 +217,18 @@ export function menu_items(
             run() {
                 message_actions.close_menu();
                 message_actions.start_edit(id);
+            },
+        });
+    }
+    if (edit_history_access(state, message) !== undefined) {
+        last.push({
+            key: "edit_history",
+            label: view_history_label(state, message),
+            hotkey: "Shift H",
+            icon: HistoryIcon,
+            run() {
+                message_actions.close_menu();
+                open_edit_history(id);
             },
         });
     }

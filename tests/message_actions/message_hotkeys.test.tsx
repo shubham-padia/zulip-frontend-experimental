@@ -3,6 +3,10 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {message_hotkey} from "../../src/message_actions/message_hotkeys.ts";
 import {
+    close_edit_history,
+    edit_history_message_id,
+} from "../../src/message_edit_history/edit_history_overlay.ts";
+import {
     clean_up_feed_environment,
     menu,
     narrow,
@@ -28,6 +32,7 @@ describe("message_hotkey", () => {
         expect(message_hotkey("Shift+U")).toBe("mark_unread");
         expect(message_hotkey("Shift+M")).toBe("toggle_topic_mute");
         expect(message_hotkey("L")).toBe("copy_link");
+        expect(message_hotkey("Shift+H")).toBe("edit_history");
         expect(message_hotkey("Ctrl+S")).toBe("star");
         expect(message_hotkey("Cmd+S")).toBe("star");
     });
@@ -146,6 +151,21 @@ describe("keyboard shortcuts", () => {
             "lunch",
             "unmuted",
         ]);
+    });
+
+    it("open the edit history of an edited message", async () => {
+        const app = await render_feed();
+        press("H", {shiftKey: true});
+        await settle();
+        expect(edit_history_message_id()).toBeUndefined();
+        app.update((draft) => {
+            draft.messages[2]!.last_edit_timestamp = 1_764_500_100;
+        });
+        press("H", {shiftKey: true});
+        await settle();
+        expect(edit_history_message_id()).toBe(2);
+        close_edit_history();
+        flush();
         app.dispose();
     });
 });
