@@ -1,5 +1,6 @@
 import type {JSX} from "@solidjs/web";
-import {afterEach, describe, expect, it} from "vitest";
+import {flush} from "solid-js";
+import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {
     MessageRow,
@@ -150,6 +151,28 @@ it("shows a local echo as pending until the server confirms it", () => {
     });
     expect(row.classList.contains("message-row-local-echo")).toBe(false);
     app.dispose();
+});
+
+it("shows a spinner for a message that takes long to send, until it fails", () => {
+    vi.useFakeTimers();
+    const app = render_row(make_channel_message({id: 1.01, is_local_echo: true}));
+    const row = app.container.querySelector(".message-row")!;
+    vi.advanceTimersByTime(4999);
+    flush();
+    expect(row.querySelector(".message-slow-send-spinner")).toBeNull();
+    vi.advanceTimersByTime(1);
+    flush();
+    const spinner = row.querySelector(".message-slow-send-spinner")!;
+    expect(spinner.getAttribute("aria-label")).toBe("Sending…");
+    expect(spinner.getAttribute("title")).toBe(
+        "This message will remain saved in your drafts until it is successfully sent.",
+    );
+    app.update((state) => {
+        state.messages[1.01]!.failed_request = true;
+    });
+    expect(row.querySelector(".message-slow-send-spinner")).toBeNull();
+    app.dispose();
+    vi.useRealTimers();
 });
 
 it("marks unread messages until they are read", () => {
