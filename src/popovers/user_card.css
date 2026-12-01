@@ -6,6 +6,13 @@
         hsl(222deg 47% 11% / 5%),
         hsl(222deg 40% 94% / 8%)
     );
+
+    /* As the prototype's tooltips. */
+    --color-background-user-card-copied: light-dark(
+        hsl(222deg 47% 11% / 90%),
+        hsl(230deg 28% 22% / 94%)
+    );
+    --color-text-user-card-copied: hsl(0deg 0% 100%);
 }
 
 .user-card {
@@ -142,8 +149,75 @@
     border-color: var(--color-user-circle-idle);
 }
 
+.user-card-email-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    user-select: text;
+}
+
+/* As the profile's copy buttons, sized to the card's rows. */
+.user-card-copy-button {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin: -3px -4px -3px auto;
+    padding: 0;
+    color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    border-radius: var(--border-radius-button);
+    cursor: pointer;
+    transition:
+        background-color 150ms,
+        color 150ms;
+
+    &:hover {
+        color: var(--color-text-default);
+        background: var(--color-background-hover-glass);
+    }
+}
+
+.user-card-copy-icon {
+    width: 14px;
+    height: 14px;
+}
+
+/* Zulip's "Copied!" tooltip, as the prototype's tooltips. */
+.user-card-copied {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 6px);
+    padding: 5px 8px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--color-text-user-card-copied);
+    white-space: nowrap;
+    background-color: var(--color-background-user-card-copied);
+    border-radius: 7px;
+    pointer-events: none;
+    animation: user-card-copied-in 150ms var(--easing-frosted);
+}
+
+@keyframes user-card-copied-in {
+    from {
+        opacity: 0;
+        transform: translateY(3px);
+    }
+}
+
 .user-card-profile-field {
     align-items: baseline;
+
+    /* On the link's first line, where it wraps. */
+    & .user-card-copy-button {
+        align-self: flex-start;
+        margin-top: -2px;
+    }
 }
 
 .user-card-profile-field-name {

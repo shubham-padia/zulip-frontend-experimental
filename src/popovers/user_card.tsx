@@ -43,10 +43,12 @@ import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
 import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "./popover.tsx";
 import type {PopoverPlacement} from "./popover_position.ts";
 import {replace_popover} from "./popover_state.ts";
+import {UserCardCopyButton} from "./user_card_copy_button.tsx";
 import {
     can_direct_message,
     last_seen_status,
     needs_presence_fetch,
+    profile_field_types,
     profile_long_text_fields,
     profile_summary_fields,
     user_card_role_text,
@@ -100,6 +102,48 @@ function UserCardConfirm(props: {
                     {props.confirm_label}
                 </button>
             </div>
+        </div>
+    );
+}
+
+// The user's email, as user_card_popover.init_email_clipboard: an
+// email too long for the card is cut short, and gets a copy button
+// and its full text on hover.
+function UserCardEmail(props: {email: string}): JSX.Element {
+    const [overflows, set_overflows] = createSignal(false);
+    let text_element: HTMLSpanElement | undefined;
+    function measure(): void {
+        if (text_element !== undefined) {
+            set_overflows(text_element.clientWidth < text_element.scrollWidth);
+        }
+    }
+    onSettled(() => {
+        measure();
+        if (typeof ResizeObserver === "undefined" || text_element === undefined) {
+            return undefined;
+        }
+        // The card lays out after it opens, and the email can change.
+        const observer = new ResizeObserver(measure);
+        observer.observe(text_element);
+        return () => {
+            observer.disconnect();
+        };
+    });
+    return (
+        <div class="user-card-meta-row user-card-email">
+            <MailIcon class="user-card-meta-icon" />
+            <span
+                ref={(element) => {
+                    text_element = element;
+                }}
+                class="user-card-email-text"
+                title={overflows() ? props.email : undefined}
+            >
+                {props.email}
+            </span>
+            <Show when={overflows()}>
+                <UserCardCopyButton text={props.email} label={$t({defaultMessage: "Copy email"})} />
+            </Show>
         </div>
     );
 }
@@ -401,12 +445,7 @@ export function UserCard(props: {
                                 </div>
                             </Show>
                             <Show when={shown_user().delivery_email}>
-                                {(email) => (
-                                    <div class="user-card-meta-row user-card-email">
-                                        <MailIcon class="user-card-meta-icon" />
-                                        <span class="user-card-meta-text">{email()}</span>
-                                    </div>
-                                )}
+                                {(email) => <UserCardEmail email={email()} />}
                             </Show>
                         </Show>
                         <Show when={bot_owner()}>
@@ -450,14 +489,22 @@ export function UserCard(props: {
                                         }
                                     >
                                         {(url) => (
-                                            <a
-                                                class="user-card-meta-text user-card-profile-link"
-                                                href={url()}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                            >
-                                                {field.text}
-                                            </a>
+                                            <>
+                                                <a
+                                                    class="user-card-meta-text user-card-profile-link"
+                                                    href={url()}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                >
+                                                    {field.text}
+                                                </a>
+                                                <Show when={field.type === profile_field_types.url}>
+                                                    <UserCardCopyButton
+                                                        text={url()}
+                                                        label={$t({defaultMessage: "Copy URL"})}
+                                                    />
+                                                </Show>
+                                            </>
                                         )}
                                     </Show>
                                 </div>
