@@ -1,0 +1,68 @@
+/* Parts shared by the organization's list sections, such as custom
+   emoji and linkifiers: their tables, dialogs and links. */
+
+:root {
+    --color-text-org-list-link: light-dark(
+        hsl(210deg 94% 42%),
+        hsl(210deg 100% 72%)
+    );
+}
+
+.settings-table-actions-column,
+.settings-table-header-cell.settings-table-actions-column {
+    width: 1%;
+    text-align: right;
+}
+
+.org-list-dialog-label {
+    display: block;
+    margin: 16px 0 6px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
+}
+
+.org-list-dialog-label:first-child {
+    margin-top: 0;
+}
+
+.org-list-dialog-input.settings-text-input,
+.org-list-dialog-input.settings-textarea {
+    width: 100%;
+}
+
+.org-list-dialog-text {
+    margin: 0 0 12px;
+}
+
+.org-list-dialog-text:last-child {
+    margin-bottom: 0;
+}
+
+.org-list-code {
+    padding: 1px 4px;
+    border-radius: 4px;
+    background-color: var(--color-background-settings-table-zebra);
+    font-family: var(--font-family-mono);
+    font-size: 0.9em;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+.org-list-button-icon {
+    width: 16px;
+    height: 16px;
+}
+
+/* Wrapped text in table cells, such as patterns and URL templates,
+   which the web app breaks anywhere. */
+.org-list-wrapped-cell.settings-table-cell {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.org-list-monospace {
+    font-family: var(--font-family-mono);
+    font-size: 13px;
+    line-height: 21px;
+}

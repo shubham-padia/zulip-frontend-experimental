@@ -13,11 +13,15 @@ export function success_response(data: Record<string, unknown>): Response {
     return json_response(200, {result: "success", msg: "", ...data});
 }
 
+export function request_url(input: RequestInfo | URL): string {
+    return input instanceof Request ? input.url : input.toString();
+}
+
 export function stub_fetch_routes(
     routes: Record<string, FetchRoute>,
 ): ReturnType<typeof vi.fn<typeof fetch>> {
     const fetch_mock = vi.fn<typeof fetch>(async (input, init) => {
-        const url = input instanceof Request ? input.url : input.toString();
+        const url = request_url(input);
         const path = url.split("?", 1)[0]!;
         const route = routes[path];
         if (route === undefined) {
