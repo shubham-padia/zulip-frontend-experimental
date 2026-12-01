@@ -4,7 +4,7 @@
 
 import * as z from "zod/mini";
 
-import {channel_topics_policy_schema} from "../api/register.ts";
+import {channel_topics_policy_schema, group_setting_value_schema} from "../api/register.ts";
 import type {MessageDetails, ServerEvent, UpdateMessageEvent} from "../api/server_events.ts";
 
 import {apply_peer_change} from "./channel_subscribers.ts";
@@ -427,8 +427,38 @@ function apply_realm_user(draft: AppState, event: EventOf<"realm_user">): void {
     }
 }
 
+// The realm settings that come in either kind of realm event, by
+// their name in the event, without the "realm_" prefix.
+function apply_realm_setting(draft: AppState, property: string, value: unknown): void {
+    const group_setting = group_setting_value_schema.safeParse(value);
+    const language = z.string().safeParse(value);
+    switch (property) {
+        case "default_code_block_language":
+            if (language.success) {
+                draft.realm.realm_default_code_block_language = language.data;
+            }
+            break;
+        case "can_mention_many_users_group":
+            if (group_setting.success) {
+                draft.realm.realm_can_mention_many_users_group = group_setting.data;
+            }
+            break;
+        case "direct_message_permission_group":
+            if (group_setting.success) {
+                draft.realm.realm_direct_message_permission_group = group_setting.data;
+            }
+            break;
+        case "direct_message_initiator_group":
+            if (group_setting.success) {
+                draft.realm.realm_direct_message_initiator_group = group_setting.data;
+            }
+            break;
+    }
+}
+
 function apply_realm(draft: AppState, event: EventOf<"realm">): void {
     if (event.op === "update") {
+        apply_realm_setting(draft, event.property, event.value);
         const name = z.string().safeParse(event.value);
         const topics_policy = z
             .enum(["allow_empty_topic", "disable_empty_topic"])
@@ -444,6 +474,11 @@ function apply_realm(draft: AppState, event: EventOf<"realm">): void {
             draft.realm.realm_topics_policy = topics_policy.data;
         }
         return;
+    }
+    if (event.property === "default") {
+        for (const [property, value] of Object.entries(event.data)) {
+            apply_realm_setting(draft, property, value);
+        }
     }
     const icon_url = z.string().safeParse(event.data["icon_url"]);
     if (icon_url.success) {

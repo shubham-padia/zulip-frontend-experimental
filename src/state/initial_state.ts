@@ -127,6 +127,10 @@ export function build_initial_state(response: RegisterResponse): AppState {
             server_presence_offline_threshold_seconds:
                 response.server_presence_offline_threshold_seconds,
             server_emoji_data_url: response.server_emoji_data_url,
+            realm_default_code_block_language: response.realm_default_code_block_language,
+            realm_can_mention_many_users_group: response.realm_can_mention_many_users_group,
+            realm_direct_message_permission_group: response.realm_direct_message_permission_group,
+            realm_direct_message_initiator_group: response.realm_direct_message_initiator_group,
         },
         current_user_id: response.user_id,
         users,

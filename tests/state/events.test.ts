@@ -1076,6 +1076,50 @@ describe("realm events", () => {
     });
 });
 
+describe("realm events for compose", () => {
+    it("updates the code block language and the mention and DM permissions", () => {
+        const state = make_app_state();
+        const group = {direct_members: [8], direct_subgroups: [11]};
+        apply(
+            state,
+            {type: "realm", op: "update", property: "default_code_block_language", value: "py"},
+            {
+                type: "realm",
+                op: "update_dict",
+                property: "default",
+                data: {
+                    can_mention_many_users_group: group,
+                    direct_message_permission_group: 10,
+                    direct_message_initiator_group: 12,
+                },
+            },
+        );
+        expect(state.realm).toMatchObject({
+            realm_default_code_block_language: "py",
+            realm_can_mention_many_users_group: group,
+            realm_direct_message_permission_group: 10,
+            realm_direct_message_initiator_group: 12,
+        });
+        apply(state, {
+            type: "realm",
+            op: "update_dict",
+            property: "default",
+            data: {
+                default_code_block_language: 3,
+                can_mention_many_users_group: "x",
+                direct_message_permission_group: "x",
+                direct_message_initiator_group: "x",
+            },
+        });
+        expect(state.realm).toMatchObject({
+            realm_default_code_block_language: "py",
+            realm_can_mention_many_users_group: group,
+            realm_direct_message_permission_group: 10,
+            realm_direct_message_initiator_group: 12,
+        });
+    });
+});
+
 describe("apply_events", () => {
     it("applies a mixed batch in order", () => {
         const state = make_app_state({narrows: {"topic:9:lunch": loaded([3])}});
