@@ -292,6 +292,9 @@ export type UserSettings = {
     // Unicode emoji with the system's emoji font, unless "text" asks
     // for their names, as zulip-flutter does.
     emojiset: string;
+    // Whether emoticons such as :) in the user's messages become
+    // emoji.
+    translate_emoticons: boolean;
 };
 
 export type Account = {

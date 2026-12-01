@@ -867,6 +867,7 @@ describe("user_settings events", () => {
             {...update, property: "send_private_typing_notifications", value: false},
             {...update, property: "send_stream_typing_notifications", value: false},
             {...update, property: "emojiset", value: "text"},
+            {...update, property: "translate_emoticons", value: true},
         );
         const updated = {
             enter_sends: true,
@@ -876,6 +877,7 @@ describe("user_settings events", () => {
             send_private_typing_notifications: false,
             send_stream_typing_notifications: false,
             emojiset: "text",
+            translate_emoticons: true,
         };
         expect(state.user_settings).toEqual(updated);
         apply(
