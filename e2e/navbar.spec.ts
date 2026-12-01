@@ -123,6 +123,7 @@ test.describe("on a phone", () => {
                 part.evaluate((element) => element.getBoundingClientRect().width),
             ),
         );
-        expect(widths[1]).toBeGreaterThan(2 * (widths[0] ?? 0));
+        // The back button leaves the title little room on a phone.
+        expect(widths[1]).toBeGreaterThan(1.5 * (widths[0] ?? 0));
     });
 });

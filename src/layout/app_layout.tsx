@@ -39,6 +39,7 @@ import {RecentView} from "../recent_view/recent_view_ui.tsx";
 import {reminders_supported} from "../reminders/reminders_data.ts";
 import {RemindersView} from "../reminders/reminders_view.tsx";
 import {RightSidebar} from "../right_sidebar/right_sidebar.tsx";
+import {create_history_depth} from "../routing/history_depth.ts";
 import {create_narrow_route} from "../routing/narrow_route.ts";
 import {ScheduledMessagesIndicator} from "../scheduled_messages/scheduled_messages_indicator.tsx";
 import {ScheduledMessagesView} from "../scheduled_messages/scheduled_messages_view.tsx";
@@ -70,6 +71,7 @@ export function AppLayout(): JSX.Element {
     const {state} = use_app();
     const route = create_narrow_route(state);
     const settings = create_settings_route();
+    const history_depth = create_history_depth();
     const narrow = createMemo(() => {
         const current = route();
         return current.kind === "narrow" ? current.narrow : undefined;
@@ -299,6 +301,7 @@ export function AppLayout(): JSX.Element {
             <NavbarAlerts />
             <Navbar
                 narrow={narrow()}
+                history_depth={history_depth()}
                 view_title={
                     <Show
                         when={view()}
