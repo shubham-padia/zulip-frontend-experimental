@@ -8,6 +8,7 @@ import type {
     ServerSubscription,
     ServerUser,
 } from "../api/register.ts";
+import type {ServerReminder} from "../api/reminders.ts";
 import type {ServerScheduledMessage} from "../api/scheduled_messages.ts";
 import {build_settings_data} from "../settings/settings_data.ts";
 
@@ -20,6 +21,7 @@ import type {
     ChannelInfo,
     CustomProfileField,
     GroupSettingValue,
+    Reminder,
     ScheduledMessage,
     TopicSummary,
     User,
@@ -211,6 +213,17 @@ export function convert_scheduled_message(
           };
 }
 
+export function convert_reminder(reminder: ServerReminder): Reminder {
+    return {
+        reminder_id: reminder.reminder_id,
+        content: reminder.content,
+        rendered_content: reminder.rendered_content,
+        scheduled_delivery_timestamp: reminder.scheduled_delivery_timestamp,
+        failed: reminder.failed,
+        reminder_target_message_id: reminder.reminder_target_message_id,
+    };
+}
+
 export function build_initial_state(response: RegisterResponse): AppState {
     const users: Record<number, User> = {};
     for (const user of response.realm_non_active_users) {
@@ -325,6 +338,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
             server_web_public_streams_enabled: response.server_web_public_streams_enabled,
             max_stream_name_length: response.max_stream_name_length,
             max_stream_description_length: response.max_stream_description_length,
+            max_reminder_note_length: response.max_reminder_note_length,
             realm_allow_message_editing: response.realm_allow_message_editing,
             realm_message_content_edit_limit_seconds:
                 response.realm_message_content_edit_limit_seconds,
@@ -378,6 +392,12 @@ export function build_initial_state(response: RegisterResponse): AppState {
             response.scheduled_messages.map((scheduled_message) => [
                 scheduled_message.scheduled_message_id,
                 convert_scheduled_message(scheduled_message),
+            ]),
+        ),
+        reminders: Object.fromEntries(
+            (response.reminders ?? []).map((reminder) => [
+                reminder.reminder_id,
+                convert_reminder(reminder),
             ]),
         ),
         user_settings: {

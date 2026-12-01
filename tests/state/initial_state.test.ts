@@ -44,6 +44,7 @@ describe("build_initial_state", () => {
             server_web_public_streams_enabled: true,
             max_stream_name_length: 60,
             max_stream_description_length: 1024,
+            max_reminder_note_length: 1000,
             realm_allow_message_editing: true,
             realm_message_content_edit_limit_seconds: 600,
             realm_message_content_delete_limit_seconds: null,
@@ -372,6 +373,36 @@ describe("build_initial_state", () => {
                 failed: true,
             },
         });
+    });
+
+    it("takes the reminders, and none before feature level 399", () => {
+        const reminder = {
+            reminder_id: 17,
+            type: "private",
+            to: [11],
+            content: "You requested a reminder for the following message.",
+            rendered_content: "<p>You requested a reminder for the following message.</p>",
+            scheduled_delivery_timestamp: 1_764_600_000,
+            failed: false,
+            reminder_target_message_id: 42,
+        };
+        expect(build({reminders: [reminder]}).reminders).toEqual({
+            17: {
+                reminder_id: 17,
+                content: "You requested a reminder for the following message.",
+                rendered_content: "<p>You requested a reminder for the following message.</p>",
+                scheduled_delivery_timestamp: 1_764_600_000,
+                failed: false,
+                reminder_target_message_id: 42,
+            },
+        });
+        const old = build({
+            zulip_feature_level: 398,
+            reminders: undefined,
+            max_reminder_note_length: undefined,
+        });
+        expect(old.reminders).toEqual({});
+        expect(old.realm.max_reminder_note_length).toBeUndefined();
     });
 
     it("takes the starred messages, loaded or not", () => {

@@ -23,6 +23,7 @@ import {
     server_user_topic_schema,
     user_group_schema,
 } from "./register.ts";
+import {server_reminder_schema} from "./reminders.ts";
 import {server_scheduled_message_schema} from "./scheduled_messages.ts";
 import {reaction_type_schema, server_message_schema} from "./server_message.ts";
 
@@ -466,6 +467,22 @@ const scheduled_messages_event_schema = z.discriminatedUnion("op", [
     }),
 ]);
 
+const reminders_event_schema = z.discriminatedUnion("op", [
+    z.object({
+        id: z.number(),
+        type: z.literal("reminders"),
+        op: z.literal("add"),
+        reminders: z.array(server_reminder_schema),
+    }),
+    // When the reminder is sent, or deleted.
+    z.object({
+        id: z.number(),
+        type: z.literal("reminders"),
+        op: z.literal("remove"),
+        reminder_id: z.number(),
+    }),
+]);
+
 const heartbeat_event_schema = z.object({id: z.number(), type: z.literal("heartbeat")});
 
 export const server_event_schema = z.union([
@@ -492,6 +509,7 @@ export const server_event_schema = z.union([
     custom_profile_fields_event_schema,
     typing_event_schema,
     scheduled_messages_event_schema,
+    reminders_event_schema,
     heartbeat_event_schema,
 ]);
 export type ServerEvent = z.infer<typeof server_event_schema>;

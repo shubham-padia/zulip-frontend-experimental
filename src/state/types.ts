@@ -218,6 +218,21 @@ export type ScheduledMessage = {
     failed: boolean;
 } & ({type: "stream"; stream_id: number; topic: string} | {type: "private"; user_ids: number[]});
 
+// A reminder about a message, which Notification Bot sends the
+// current user at its time. Its content links the message, and
+// quotes the user's note, if any.
+export type Reminder = {
+    reminder_id: number;
+    // The Markdown, and the server's HTML of it.
+    content: string;
+    rendered_content: string;
+    // Seconds since the epoch.
+    scheduled_delivery_timestamp: number;
+    // Whether the server could not send it at its time.
+    failed: boolean;
+    reminder_target_message_id: number;
+};
+
 // Where a message goes.
 export type MessageRecipient =
     {kind: "channel"; channel_id: number; topic: string} | {kind: "dm"; user_ids: number[]};
@@ -313,6 +328,9 @@ export type Realm = {
     // Limits in Unicode code points.
     max_stream_name_length: number;
     max_stream_description_length: number;
+    // The longest reminder note; undefined before feature level 415,
+    // which added notes.
+    max_reminder_note_length: number | undefined;
     // Who may edit, move and delete messages, and for how long after
     // sending, in seconds; null means no limit. See
     // message_permissions.ts.
@@ -441,6 +459,8 @@ export type AppState = {
     // The current user's scheduled messages that are not sent yet,
     // by id.
     scheduled_messages: Record<number, ScheduledMessage>;
+    // The current user's reminders that are not sent yet, by id.
+    reminders: Record<number, Reminder>;
     // The current user's settings that the client uses.
     user_settings: UserSettings;
     // Users' presence, by user id. Users not seen for a long time are
@@ -662,6 +682,14 @@ export type AppActions = {
         scheduled_delivery_timestamp: number,
     ) => Promise<void>;
     delete_scheduled_message: (scheduled_message_id: number) => Promise<void>;
+    // Schedules a reminder about a message, and returns its id. The
+    // server's event adds it to the state.
+    create_reminder: (
+        message_id: number,
+        scheduled_delivery_timestamp: number,
+        note: string,
+    ) => Promise<number>;
+    delete_reminder: (reminder_id: number) => Promise<void>;
     // Sends a failed message again.
     resend_message: (message_id: number) => Promise<void>;
     // Removes a failed message.

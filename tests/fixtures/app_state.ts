@@ -172,6 +172,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             server_web_public_streams_enabled: true,
             max_stream_name_length: 60,
             max_stream_description_length: 1024,
+            max_reminder_note_length: 1000,
             realm_allow_message_editing: true,
             realm_message_content_edit_limit_seconds: 600,
             realm_message_content_delete_limit_seconds: null,
@@ -208,6 +209,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
         unread_message_ids: {},
         unread_channel_messages: {},
         scheduled_messages: {},
+        reminders: {},
         user_settings: {
             enter_sends: false,
             twenty_four_hour_time: false,
@@ -322,6 +324,12 @@ export function make_fake_actions(): AppActions & {
         },
         update_scheduled_message: record("update_scheduled_message"),
         delete_scheduled_message: record("delete_scheduled_message"),
+        async create_reminder(message_id: number, timestamp: number, note: string) {
+            calls.push(["create_reminder", message_id, timestamp, note]);
+            await Promise.resolve();
+            return 17;
+        },
+        delete_reminder: record("delete_reminder"),
         resend_message: record("resend_message"),
         dismiss_failed_message(message_id: number) {
             calls.push(["dismiss_failed_message", message_id]);
