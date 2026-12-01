@@ -487,3 +487,36 @@ export async function delete_scheduled_message(
         schema: z.object({}),
     });
 }
+
+const reminders_schema = z.object({
+    reminders: z.array(
+        z.object({
+            reminder_id: z.number(),
+            content: z.string(),
+            scheduled_delivery_timestamp: z.number(),
+            reminder_target_message_id: z.number(),
+        }),
+    ),
+});
+
+// The user's reminders that are not sent yet.
+export async function get_reminders(
+    user: ZulipUser,
+): Promise<z.infer<typeof reminders_schema>["reminders"]> {
+    const {reminders} = await request({
+        auth: user,
+        method: "GET",
+        path: "/reminders",
+        schema: reminders_schema,
+    });
+    return reminders;
+}
+
+export async function delete_reminder(user: ZulipUser, reminder_id: number): Promise<void> {
+    await request({
+        auth: user,
+        method: "DELETE",
+        path: `/reminders/${reminder_id}`,
+        schema: z.object({}),
+    });
+}
