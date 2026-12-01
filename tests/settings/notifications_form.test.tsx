@@ -4,8 +4,14 @@ import {NotificationsSection} from "../../src/settings/sections/notifications.ts
 import {OrganizationLevelUserDefaultsSection} from "../../src/settings/sections/organization_level_user_defaults.tsx";
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state, make_channel, make_user} from "../fixtures/app_state.ts";
+import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
+import {
+    choose_dropdown_option,
+    dropdown_option_names,
+    open_dropdown,
+} from "../fixtures/settings_dropdown.ts";
 
 import {
     button,
@@ -25,6 +31,7 @@ let rendered: RenderedApp | undefined;
 
 beforeEach(() => {
     stub_dialogs();
+    stub_popover_api();
 });
 
 afterEach(() => {
@@ -100,8 +107,10 @@ function checked_cells(row: HTMLElement): boolean[] {
     return cells(row).map((input) => input.checked);
 }
 
-function customize_select(container: HTMLElement): HTMLSelectElement {
-    return container.querySelector<HTMLSelectElement>(".notification-table-customize-select")!;
+function customize_dropdown(container: HTMLElement): HTMLButtonElement {
+    return container.querySelector<HTMLButtonElement>(
+        ":scope .notification-table-customize-select .settings-dropdown-button",
+    )!;
 }
 
 describe("Notification triggers", () => {
@@ -128,14 +137,11 @@ describe("Notification triggers", () => {
         expect(checked_cells(denmark)).toEqual([true, false, false, false, true]);
         expect(denmark.querySelector(".notification-table-unmute")).not.toBeNull();
         expect(container.querySelector(".notification-table-channel-row")).toBe(denmark);
-        expect(customize_select(container).getAttribute("aria-label")).toBe(
-            "Customize another channel",
-        );
-        expect([...customize_select(container).options].map((option) => option.text)).toEqual([
-            "Customize another channel",
-            "Scotland",
-            "Verona",
-        ]);
+        const customize = customize_dropdown(container);
+        expect(customize.getAttribute("aria-label")).toBe("Customize another channel");
+        expect(customize.textContent).toBe("Customize another channel");
+        open_dropdown(customize);
+        expect(dropdown_option_names(customize)).toEqual(["Scotland", "Verona"]);
     });
 
     it("saves a change at once", async () => {
@@ -179,9 +185,9 @@ describe("Notification triggers", () => {
     it("customizes a channel, and resets it", async () => {
         const sent = stub_settings_routes();
         const {container, update} = render_notifications();
-        choose(customize_select(container), "13");
+        choose_dropdown_option(customize_dropdown(container), "Scotland");
         await settle();
-        const customize_row = customize_select(container).closest("tr")!;
+        const customize_row = customize_dropdown(container).closest("tr")!;
         expect(cells(customize_row).every((input) => !input.disabled)).toBe(true);
         click_checkbox(cells(customize_row)[3]!);
         await settle();
@@ -196,7 +202,7 @@ describe("Notification triggers", () => {
                 },
             },
         ]);
-        expect(customize_select(container).value).toBe("");
+        expect(customize_dropdown(container).textContent).toBe("Customize another channel");
 
         update((draft) => {
             draft.settings_data["subscriptions"] = [
