@@ -342,6 +342,15 @@ function apply_update_message_flags(
     event: EventOf<"update_message_flags">,
     effects: EventEffects,
 ): void {
+    if (event.flag === "collapsed") {
+        for (const message_id of event.messages) {
+            const message = draft.messages[message_id];
+            if (message !== undefined) {
+                message.is_collapsed = event.op === "add";
+            }
+        }
+        return;
+    }
     if (event.flag === "read") {
         if (event.op === "add") {
             if (event.all) {
