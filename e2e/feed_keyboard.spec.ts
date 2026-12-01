@@ -1,0 +1,107 @@
+import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
+import {
+    get_message_flags,
+    mark_all_as_read,
+    send_channel_message,
+    send_direct_message,
+} from "./zulip_api.ts";
+
+test.use({user_email: "desdemona@zulip.com", viewport: {width: 1280, height: 900}});
+
+test("a topic opens at its first unread message, and End reads the rest", async ({
+    page,
+    me,
+    othello,
+}) => {
+    // Sending the messages takes a while on the development server.
+    test.setTimeout(90_000);
+    const topic = unique_topic("first unread");
+    // Array.fromAsync sends them one at a time, in order.
+    const ids = await Array.fromAsync(
+        ["Read already.", "First unread.", "Second unread.", "Third unread."],
+        async (content) => send_channel_message(othello, {channel: CHANNEL, topic}, content),
+    );
+    await mark_all_as_read(me);
+    // Messages sent after that are unread.
+    const unread_ids = await Array.fromAsync(
+        Array.from({length: 25}, (_, index) => `Unread message ${index + 1}.\n\nIts second line.`),
+        async (content) => send_channel_message(othello, {channel: CHANNEL, topic}, content),
+    );
+    await open_topic(page, me, topic);
+    const feed = page.locator(".message-feed");
+    const selected = feed.locator(".message-row-selected");
+    await expect(selected).toHaveAttribute("data-message-id", String(unread_ids[0]));
+    await expect(selected).toHaveCount(1);
+    await expect(feed.locator(`[data-message-id="${ids[3]}"]`)).toBeVisible();
+
+    // j moves down, and reads the message it moved past.
+    await page.keyboard.press("j");
+    await expect(selected).toHaveAttribute("data-message-id", String(unread_ids[1]));
+    await expect.poll(async () => get_message_flags(me, unread_ids[0]!)).toContain("read");
+    // k and the arrow keys move up, into the read messages.
+    await page.keyboard.press("k");
+    await page.keyboard.press("ArrowUp");
+    await expect(selected).toHaveAttribute("data-message-id", String(ids[3]));
+    await page.keyboard.press("ArrowDown");
+    await expect(selected).toHaveAttribute("data-message-id", String(unread_ids[0]));
+
+    // Page Down scrolls by a page, keeping the selection on screen.
+    const list = feed.locator(".message-feed-list");
+    const before = await list.evaluate((element) => element.scrollTop);
+    await page.keyboard.press("PageDown");
+    await expect
+        .poll(async () => list.evaluate((element) => element.scrollTop))
+        .toBeGreaterThan(before);
+    await expect(selected).toBeInViewport();
+
+    // End selects the newest message and reads every message.
+    await page.keyboard.press("End");
+    await expect(selected).toHaveAttribute("data-message-id", String(unread_ids.at(-1)));
+    for (const id of [unread_ids[20]!, unread_ids.at(-1)!]) {
+        await expect.poll(async () => get_message_flags(me, id)).toContain("read");
+    }
+    // Home selects the oldest message.
+    await page.keyboard.press("Home");
+    await expect(selected).toHaveAttribute("data-message-id", String(ids[0]));
+    await expect(selected).toBeInViewport();
+
+    // Keys typed into the search box are text, not shortcuts.
+    await page.keyboard.press("/");
+    await page.keyboard.type("jk");
+    await expect(selected).toHaveAttribute("data-message-id", String(ids[0]));
+});
+
+test("n and p go to the next unread topic and conversation", async ({page, me, othello}) => {
+    const first = unique_topic("n first");
+    const second = unique_topic("n second");
+    await mark_all_as_read(me);
+    const first_id = await send_channel_message(
+        othello,
+        {channel: CHANNEL, topic: first},
+        "Unread in the first topic.",
+    );
+    const second_id = await send_channel_message(
+        othello,
+        {channel: CHANNEL, topic: second},
+        "Unread in the second topic.",
+    );
+    const dm_id = await send_direct_message(othello, [me.user_id], "An unread direct message.");
+
+    // The topics are newest first, so the first topic is the next
+    // unread one after the second.
+    await open_topic(page, me, second);
+    const feed = page.locator(".message-feed");
+    const selected = feed.locator(".message-row-selected");
+    await expect(selected).toHaveAttribute("data-message-id", String(second_id));
+    await expect.poll(async () => get_message_flags(me, second_id)).toContain("read");
+    await page.keyboard.press("n");
+    await expect(feed).toHaveAttribute("data-narrow-kind", "topic");
+    await expect(selected).toHaveAttribute("data-message-id", String(first_id));
+
+    await page.keyboard.press("p");
+    await expect(feed).toHaveAttribute("data-narrow-kind", "dm");
+    await expect(selected).toHaveAttribute("data-message-id", String(dm_id));
+    await expect.poll(async () => get_message_flags(me, dm_id)).toContain("read");
+    await page.keyboard.press("p");
+    await expect(page.getByText("You have no more unread direct messages.")).toBeVisible();
+});
