@@ -1,0 +1,363 @@
+// The "Subscribers" tab of a channel's settings, as zulip/zulip's
+// web/src/stream_edit_subscribers.ts with
+// web/templates/stream_settings/stream_members.hbs (Apache-2.0): an
+// input to subscribe users and groups, and the list of subscribers,
+// which those allowed may unsubscribe. The list is fetched once,
+// then kept current by peer_add and peer_remove events.
+
+import type {JSX} from "@solidjs/web";
+import {For, Match, Show, Switch, createMemo, createSignal, onSettled} from "solid-js";
+
+import {subscribe_users, unsubscribe_users} from "../api/channels.ts";
+import {$t, intl} from "../i18n.ts";
+import {CloseIcon} from "../icons.tsx";
+import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
+import {SettingsGroupPillInput} from "../settings/controls/settings_group_pill_input.tsx";
+import type {GroupPill} from "../settings/group_pills.ts";
+import {subscriber_suggestions, user_ids_of_pills} from "../settings/group_pills.ts";
+import {
+    SettingsBanner,
+    SettingsButton,
+    SettingsCheckbox,
+    SettingsFilterInput,
+    SettingsSubsection,
+    error_message,
+} from "../settings/settings_controls.tsx";
+import {SettingsTable} from "../settings/settings_table.tsx";
+import {use_app} from "../state/app_context.ts";
+import type {ChannelInfo, ChannelSubscribers, User} from "../state/types.ts";
+import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
+import {strcmp} from "../typeahead/typeahead.ts";
+
+import {
+    can_subscribe_others,
+    can_unsubscribe_others,
+    has_content_access,
+} from "./channel_permissions.ts";
+
+type AddResult =
+    | {kind: "added"; subscribed: number[]; already_subscribed: number[]}
+    | {kind: "failed"; message: string};
+
+// The email the user may see: the real one where the organization
+// shows it.
+function visible_email(user: User): string {
+    return user.delivery_email ?? user.email;
+}
+
+export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Element {
+    const {state, actions, account} = use_app();
+    const [pills, set_pills] = createSignal<GroupPill[]>([]);
+    const [send_message, set_send_message] = createSignal(true);
+    const [adding, set_adding] = createSignal(false);
+    const [result, set_result] = createSignal<AddResult>();
+    const [filter, set_filter] = createSignal("");
+    const [removing, set_removing] = createSignal<ReadonlySet<number>>(new Set());
+    const [remove_error, set_remove_error] = createSignal<string>();
+    const [confirm_leave, set_confirm_leave] = createSignal(false);
+
+    onSettled(() => {
+        void (async () => {
+            try {
+                await actions.load_channel_subscribers(props.channel.stream_id);
+            } catch {
+                // The list shows that it failed.
+            }
+        })();
+    });
+
+    const subscribers = (): ChannelSubscribers | undefined =>
+        state.channel_subscribers[props.channel.stream_id];
+    const subscriber_ids = createMemo(
+        (): ReadonlySet<number> =>
+            new Set(
+                Object.entries(subscribers()?.subscribed ?? {}).flatMap(([user_id, subscribed]) =>
+                    subscribed ? Number(user_id) : [],
+                ),
+            ),
+    );
+    // The current user first, then by name, as the web app sorts.
+    const rows = createMemo((): User[] => {
+        const query = filter().trim().toLowerCase();
+        return [...subscriber_ids()]
+            .flatMap((user_id) => {
+                const user = state.users[user_id];
+                return user === undefined ? [] : [user];
+            })
+            .filter(
+                (user) =>
+                    query === "" ||
+                    user.full_name.toLowerCase().includes(query) ||
+                    visible_email(user).toLowerCase().includes(query),
+            )
+            .toSorted((a, b) => {
+                if (a.user_id === state.current_user_id || b.user_id === state.current_user_id) {
+                    return a.user_id === state.current_user_id ? -1 : 1;
+                }
+                return strcmp(a.full_name, b.full_name);
+            });
+    });
+
+    const may_add = (): boolean =>
+        !props.channel.is_archived && can_subscribe_others(state, props.channel);
+    const may_remove = (user_id: number): boolean =>
+        user_id === state.current_user_id || can_unsubscribe_others(state, props.channel);
+
+    async function add(): Promise<void> {
+        const user_ids = user_ids_of_pills(pills(), state);
+        if (user_ids.length === 0) {
+            return;
+        }
+        set_adding(true);
+        set_result(undefined);
+        try {
+            const response = await subscribe_users(account, props.channel.name, user_ids, {
+                ...(state.realm.zulip_feature_level >= 397 && {
+                    send_new_subscription_messages: send_message(),
+                }),
+            });
+            set_result({kind: "added", ...response});
+            set_pills([]);
+        } catch (error) {
+            set_result({kind: "failed", message: error_message(error)});
+        } finally {
+            set_adding(false);
+        }
+    }
+
+    async function remove(user_id: number): Promise<void> {
+        set_remove_error(undefined);
+        set_removing((ids) => new Set([...ids, user_id]));
+        try {
+            await (user_id === state.current_user_id
+                ? actions.unsubscribe_from_channel(props.channel.stream_id)
+                : unsubscribe_users(account, props.channel.name, [user_id]));
+        } catch (error) {
+            set_remove_error(error_message(error));
+        } finally {
+            set_removing((ids) => new Set([...ids].filter((id) => id !== user_id)));
+        }
+    }
+
+    // As the web app, leaving a private channel the user could not
+    // rejoin asks first.
+    function on_remove(user_id: number): void {
+        if (
+            user_id === state.current_user_id &&
+            props.channel.invite_only &&
+            !has_content_access(state, props.channel)
+        ) {
+            set_confirm_leave(true);
+            return;
+        }
+        void remove(user_id);
+    }
+
+    const failed_result = (): Extract<AddResult, {kind: "failed"}> | undefined => {
+        const shown = result();
+        return shown?.kind === "failed" ? shown : undefined;
+    };
+    const added_result = (): Extract<AddResult, {kind: "added"}> | undefined => {
+        const shown = result();
+        return shown?.kind === "added" ? shown : undefined;
+    };
+
+    const names = (user_ids: number[]): string =>
+        intl.formatList(
+            user_ids.map(
+                (user_id) =>
+                    state.users[user_id]?.full_name ?? $t({defaultMessage: "Unknown user"}),
+            ),
+        );
+
+    return (
+        <>
+            <Show when={may_add()}>
+                <SettingsSubsection title={$t({defaultMessage: "Add subscribers"})}>
+                    <div class="channel-settings-add-subscribers">
+                        <SettingsGroupPillInput
+                            label={$t({defaultMessage: "Add subscribers"})}
+                            placeholder={$t({defaultMessage: "Add subscribers"})}
+                            pills={pills()}
+                            suggest={(query) =>
+                                subscriber_suggestions(query, state, {
+                                    pills: pills(),
+                                    subscriber_ids: subscriber_ids(),
+                                })
+                            }
+                            on_change={set_pills}
+                        />
+                        <SettingsButton
+                            variant="quiet"
+                            disabled={adding() || pills().length === 0}
+                            on_click={() => {
+                                void add();
+                            }}
+                        >
+                            {$t({defaultMessage: "Add"})}
+                        </SettingsButton>
+                    </div>
+                    <p class="channel-settings-hint">
+                        {$t({
+                            defaultMessage:
+                                "Enter a user role or user group to add multiple users at once.",
+                        })}
+                    </p>
+                    <Show when={state.realm.zulip_feature_level >= 397}>
+                        <SettingsCheckbox
+                            label={$t({
+                                defaultMessage:
+                                    "Send notification message to newly subscribed users",
+                            })}
+                            checked={send_message()}
+                            on_change={set_send_message}
+                        />
+                    </Show>
+                    <Switch>
+                        <Match when={failed_result()}>
+                            {(failed) => (
+                                <SettingsBanner variant="danger">{failed().message}</SettingsBanner>
+                            )}
+                        </Match>
+                        <Match when={added_result()}>
+                            {(added) => (
+                                <SettingsBanner variant="success">
+                                    <Show when={added().subscribed.length > 0}>
+                                        <p>
+                                            {$t(
+                                                {defaultMessage: "Subscribed: {names}."},
+                                                {names: names(added().subscribed)},
+                                            )}
+                                        </p>
+                                    </Show>
+                                    <Show when={added().already_subscribed.length > 0}>
+                                        <p>
+                                            {$t(
+                                                {
+                                                    defaultMessage: "Already subscribed: {names}.",
+                                                },
+                                                {names: names(added().already_subscribed)},
+                                            )}
+                                        </p>
+                                    </Show>
+                                </SettingsBanner>
+                            )}
+                        </Match>
+                    </Switch>
+                </SettingsSubsection>
+            </Show>
+            <SettingsSubsection
+                title={$t({defaultMessage: "Subscribers"})}
+                status={
+                    <SettingsFilterInput
+                        value={filter()}
+                        on_input={set_filter}
+                        placeholder={$t({defaultMessage: "Filter"})}
+                    />
+                }
+            >
+                <Show when={remove_error()}>
+                    {(message) => <SettingsBanner variant="danger">{message()}</SettingsBanner>}
+                </Show>
+                <Switch>
+                    <Match when={subscribers()?.status === "failed"}>
+                        <SettingsBanner variant="danger">
+                            {$t({defaultMessage: "Could not load the subscribers."})}
+                        </SettingsBanner>
+                    </Match>
+                    <Match when={subscribers()?.status !== "loaded"}>
+                        <p class="channel-settings-hint">{$t({defaultMessage: "Loading…"})}</p>
+                    </Match>
+                    <Match when={true}>
+                        <SettingsTable
+                            label={$t({defaultMessage: "Subscribers"})}
+                            columns={[
+                                {label: $t({defaultMessage: "Name"})},
+                                {label: $t({defaultMessage: "Email"})},
+                                {label: "", class: "channel-settings-subscriber-actions-header"},
+                            ]}
+                            has_rows={rows().length > 0}
+                            empty_message={
+                                filter().trim() === ""
+                                    ? $t({defaultMessage: "This channel has no subscribers."})
+                                    : $t({defaultMessage: "No matching subscribers."})
+                            }
+                        >
+                            <For each={rows()}>
+                                {(user) => (
+                                    <tr class="settings-table-row">
+                                        <td class="settings-table-cell">
+                                            <span class="channel-settings-subscriber">
+                                                <img
+                                                    class="channel-settings-subscriber-avatar"
+                                                    src={user_avatar_url(user)}
+                                                    alt=""
+                                                />
+                                                <span>{user.full_name}</span>
+                                                <Show when={user.user_id === state.current_user_id}>
+                                                    <span class="settings-table-cell-muted">
+                                                        {$t({defaultMessage: "(you)"})}
+                                                    </span>
+                                                </Show>
+                                            </span>
+                                        </td>
+                                        <td class="settings-table-cell settings-table-cell-muted">
+                                            {visible_email(user)}
+                                        </td>
+                                        <td class="settings-table-cell">
+                                            <div class="settings-table-actions">
+                                                <Show when={may_remove(user.user_id)}>
+                                                    <button
+                                                        type="button"
+                                                        class="settings-icon-button settings-icon-button-danger"
+                                                        disabled={removing().has(user.user_id)}
+                                                        aria-label={$t(
+                                                            {
+                                                                defaultMessage:
+                                                                    "Unsubscribe {name}",
+                                                            },
+                                                            {name: user.full_name},
+                                                        )}
+                                                        title={$t({defaultMessage: "Unsubscribe"})}
+                                                        onClick={() => {
+                                                            on_remove(user.user_id);
+                                                        }}
+                                                    >
+                                                        <CloseIcon class="settings-icon-button-icon" />
+                                                    </button>
+                                                </Show>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                )}
+                            </For>
+                        </SettingsTable>
+                    </Match>
+                </Switch>
+            </SettingsSubsection>
+            <Show when={confirm_leave()}>
+                <SettingsDialog
+                    title={$t(
+                        {defaultMessage: "Unsubscribe from #{channel_name}?"},
+                        {channel_name: props.channel.name},
+                    )}
+                    submit_label={$t({defaultMessage: "Unsubscribe"})}
+                    submit_variant="danger"
+                    on_submit={async () => {
+                        await actions.unsubscribe_from_channel(props.channel.stream_id);
+                    }}
+                    on_close={() => {
+                        set_confirm_leave(false);
+                    }}
+                >
+                    <p>
+                        {$t({
+                            defaultMessage:
+                                "Once you leave this channel, you will not be able to rejoin.",
+                        })}
+                    </p>
+                </SettingsDialog>
+            </Show>
+        </>
+    );
+}

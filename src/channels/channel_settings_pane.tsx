@@ -2,8 +2,8 @@
 // zulip/zulip's web/src/stream_edit.ts with
 // web/templates/stream_settings/stream_settings.hbs and
 // selected_stream_title.hbs (Apache-2.0): the channel's name with
-// buttons to subscribe, view it and archive it, and its General and
-// Personal tabs, in the look of the "Tidy" settings.
+// buttons to subscribe, view it and archive it, and its General,
+// Personal and Subscribers tabs, in the look of the "Tidy" settings.
 
 import "../settings/settings_overlay.css";
 import "../settings/settings_table.css";
@@ -32,9 +32,11 @@ import {
     can_preview_channel,
     can_toggle_subscription,
     has_content_access,
+    has_metadata_access,
 } from "./channel_permissions.ts";
 import {ChannelPersonalTab} from "./channel_personal_tab.tsx";
 import {channel_announcement_roles} from "./channel_settings_data.ts";
+import {ChannelSubscribersTab} from "./channel_subscribers_tab.tsx";
 import type {ChannelSettingsTab} from "./channels_route.ts";
 import {channel_settings_hash} from "./channels_route.ts";
 
@@ -50,13 +52,14 @@ export function remember_channel_settings_tab(tab: ChannelSettingsTab): void {
 type Dialog = "edit" | "archive" | "unarchive" | "unsubscribe" | undefined;
 
 // The tab shown, and the tabs that are disabled: "Personal" for
-// channels the user is not subscribed to or that are archived.
-// Tabs this client does not have yet show "General".
+// channels the user is not subscribed to or that are archived, and
+// "Subscribers" for those whose subscribers they may not see. Tabs
+// this client does not have yet show "General".
 function shown_tab(
     tab: ChannelSettingsTab,
     disabled: ReadonlySet<ChannelSettingsTab>,
 ): ChannelSettingsTab {
-    return disabled.has(tab) || !["general", "personal"].includes(tab) ? "general" : tab;
+    return disabled.has(tab) || tab === "permissions" ? "general" : tab;
 }
 
 export function ChannelSettingsPane(props: {
@@ -74,12 +77,16 @@ export function ChannelSettingsPane(props: {
         if (!subscribed() || props.channel.is_archived) {
             disabled.add("personal");
         }
+        if (!has_metadata_access(state, props.channel)) {
+            disabled.add("subscribers");
+        }
         return disabled;
     });
     const tab = (): ChannelSettingsTab => shown_tab(props.tab, disabled_tabs());
     const tabs = (): {tab: ChannelSettingsTab; label: string}[] => [
         {tab: "general", label: $t({defaultMessage: "General"})},
         {tab: "personal", label: $t({defaultMessage: "Personal"})},
+        {tab: "subscribers", label: $t({defaultMessage: "Subscribers"})},
     ];
 
     const narrow_url = (): string =>
@@ -259,6 +266,9 @@ export function ChannelSettingsPane(props: {
                         }
                     >
                         {(channel) => <ChannelPersonalTab channel={channel()} />}
+                    </Match>
+                    <Match when={tab() === "subscribers"}>
+                        <ChannelSubscribersTab channel={props.channel} />
                     </Match>
                 </Switch>
             </div>
