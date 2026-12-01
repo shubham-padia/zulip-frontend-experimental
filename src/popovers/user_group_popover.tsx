@@ -8,9 +8,9 @@ import "./user_group_popover.css";
 import type {JSX} from "@solidjs/web";
 import {For, Show, createEffect, createMemo} from "solid-js";
 
+import {group_edit_hash} from "../groups/groups_route.ts";
 import {$t} from "../i18n.ts";
 import {BotIcon, GearIcon, UserGroupIcon, UsersIcon} from "../icons.tsx";
-import {encode_hash_component} from "../narrow_url.ts";
 import {TaggedText, tag_marker} from "../settings/controls/settings_list.tsx";
 import {use_app} from "../state/app_context.ts";
 import {presence_status} from "../state/presence.ts";
@@ -25,19 +25,6 @@ import type {PopoverPlacement} from "./popover_position.ts";
 // As the web app, the popover lists at most this many subgroups and
 // members.
 export const MAX_ROWS_IN_POPOVER = 30;
-
-// A section of the group's page in the groups overlay, such as
-// "#groups/24/hamletcharacters/members", as the web app's
-// hash_util.group_edit_url.
-//
-// A copy of group_edit_hash in src/groups/groups_route.ts, which the
-// groups overlay adds; use that one once both are in.
-export function group_edit_hash(
-    group: {id: number; name: string},
-    settings_tab: "general" | "members" | "permissions",
-): string {
-    return `#groups/${group.id}/${encode_hash_component(group.name)}/${settings_tab}`;
-}
 
 export type GroupPopoverRows = {
     subgroups: UserGroup[];

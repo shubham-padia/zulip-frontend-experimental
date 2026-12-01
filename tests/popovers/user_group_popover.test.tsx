@@ -3,11 +3,7 @@ import {afterEach, beforeEach, describe, expect, it} from "vitest";
 
 import {PopoverLayer} from "../../src/popovers/popover_layer.tsx";
 import {close_popover, open_popover} from "../../src/popovers/popover_state.ts";
-import {
-    MAX_ROWS_IN_POPOVER,
-    group_edit_hash,
-    group_popover_rows,
-} from "../../src/popovers/user_group_popover.tsx";
+import {MAX_ROWS_IN_POPOVER, group_popover_rows} from "../../src/popovers/user_group_popover.tsx";
 import {RenderedContent} from "../../src/rendered_markdown/rendered_content.tsx";
 import {use_app} from "../../src/state/app_context.ts";
 import type {AppState} from "../../src/state/types.ts";
@@ -183,7 +179,7 @@ describe("user group popover", () => {
         const view_all = popover.querySelector<HTMLAnchorElement>(".user-group-popover-link")!;
         expect(view_all.textContent).toBe("View all members");
         expect(view_all.getAttribute("href")).toBe("#groups/5/support.20team/members");
-        const settings = popover.querySelector(".user-group-popover-actions a")!;
+        const settings = popover.querySelector(":scope .user-group-popover-actions a")!;
         expect(settings.textContent).toBe("Group settings");
         expect(settings.getAttribute("href")).toBe("#groups/5/support.20team/general");
     });
@@ -257,11 +253,5 @@ describe("user group popover", () => {
         flush();
         expect(open_popover()).toBeUndefined();
         expect(app.container.querySelector(".user-group-popover")).toBeNull();
-    });
-
-    it("builds a group's hash as the web app's group_edit_url", () => {
-        expect(group_edit_hash({id: 24, name: "role:moderators"}, "general")).toBe(
-            "#groups/24/role.3Amoderators/general",
-        );
     });
 });
