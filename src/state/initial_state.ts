@@ -132,6 +132,7 @@ export function convert_user(user: ServerUser, is_active: boolean): User {
         bot_type: user.bot_type ?? null,
         bot_owner_id: user.bot_owner_id ?? null,
         is_system_bot: user.is_system_bot === true,
+        is_imported_stub: user.is_imported_stub === true,
     };
 }
 

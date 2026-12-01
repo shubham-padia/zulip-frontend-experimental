@@ -30,6 +30,7 @@ export function make_user(fields: Partial<User> & {user_id: number}): User {
         profile_data: {},
         date_joined: "",
         is_system_bot: false,
+        is_imported_stub: false,
         ...fields,
     };
 }

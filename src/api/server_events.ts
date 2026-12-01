@@ -237,6 +237,8 @@ const realm_user_event_schema = z.discriminatedUnion("op", [
             delivery_email: z.nullish(z.string()),
             timezone: z.optional(z.string()),
             bot_owner_id: z.nullish(z.number()),
+            // Always false: the owner of an imported account claimed it.
+            is_imported_stub: z.optional(z.boolean()),
             // A changed custom profile field; a null value clears it.
             custom_profile_field: z.optional(
                 z.object({

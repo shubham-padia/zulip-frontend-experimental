@@ -676,6 +676,9 @@ function apply_realm_user(draft: AppState, event: EventOf<"realm_user">): void {
     if (person.bot_owner_id !== undefined) {
         user.bot_owner_id = person.bot_owner_id;
     }
+    if (person.is_imported_stub !== undefined) {
+        user.is_imported_stub = person.is_imported_stub;
+    }
     const field = person.custom_profile_field;
     if (field !== undefined) {
         if (field.value === null) {

@@ -38,6 +38,9 @@ export type User = {
     date_joined: string;
     // A bot of the server, such as Notification Bot.
     is_system_bot: boolean;
+    // An account created by an import, which its owner has not
+    // claimed yet. Always false before feature level 433.
+    is_imported_stub: boolean;
 };
 
 // A user's value of a custom profile field.

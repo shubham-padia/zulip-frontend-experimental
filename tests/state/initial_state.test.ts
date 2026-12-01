@@ -3,7 +3,7 @@ import * as z from "zod/mini";
 
 import {parse_register_response} from "../../src/api/register.ts";
 import {build_initial_state} from "../../src/state/initial_state.ts";
-import {register_payload, server_subscription} from "../fixtures/server_payloads.ts";
+import {register_payload, server_subscription, server_user} from "../fixtures/server_payloads.ts";
 
 function build(fields: Record<string, unknown> = {}): ReturnType<typeof build_initial_state> {
     return build_initial_state(parse_register_response(register_payload(fields)));
@@ -94,9 +94,20 @@ describe("build_initial_state", () => {
             bot_type: null,
             bot_owner_id: null,
             is_system_bot: false,
+            is_imported_stub: false,
         });
         expect(state.users[20]?.is_active).toBe(false);
         expect(state.users[1]?.is_bot).toBe(true);
+    });
+
+    it("keeps whether an imported account is unclaimed, from feature level 433", () => {
+        const state = build({
+            realm_users: [
+                {...server_user(8, "King Hamlet", "hamlet@zulip.com"), is_imported_stub: true},
+            ],
+        });
+        expect(state.users[8]?.is_imported_stub).toBe(true);
+        expect(build().users[8]?.is_imported_stub).toBe(false);
     });
 
     it("keeps bots' details and the external account sites", () => {
