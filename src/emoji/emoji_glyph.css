@@ -1,0 +1,23 @@
+.emoji-glyph {
+    display: inline-block;
+    flex: none;
+    font-family:
+        "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+    line-height: 1;
+}
+
+.emoji-glyph-image {
+    width: 1.2em;
+    height: 1.2em;
+    object-fit: contain;
+}
+
+.emoji-glyph-text {
+    overflow: hidden;
+    max-width: 100%;
+    font-family: inherit;
+    font-size: 0.75em;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--color-text-muted);
+}

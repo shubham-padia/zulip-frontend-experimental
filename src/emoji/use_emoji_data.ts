@@ -1,0 +1,60 @@
+// The emoji data for components, loaded once per server and kept
+// current with the organization's custom emoji.
+
+import type {Accessor} from "solid-js";
+import {createEffect, createMemo, createSignal} from "solid-js";
+
+import type {AppState} from "../state/types.ts";
+
+import type {EmojiData, ServerEmojiData} from "./emoji_data.ts";
+import {build_emoji_data, fetch_server_emoji_data} from "./emoji_data.ts";
+
+// The server's data changes only with a server upgrade, which changes
+// the URL, so one request per URL serves the whole session.
+const server_data_by_url = new Map<string, Promise<ServerEmojiData>>();
+
+export async function load_server_emoji_data(url: string): Promise<ServerEmojiData> {
+    let request = server_data_by_url.get(url);
+    if (request === undefined) {
+        request = fetch_server_emoji_data(url);
+        server_data_by_url.set(url, request);
+    }
+    try {
+        return await request;
+    } catch (error) {
+        // A later use tries again.
+        server_data_by_url.delete(url);
+        throw error;
+    }
+}
+
+// Undefined until the server's data arrives, or if it failed to.
+export function use_emoji_data(
+    state: Pick<AppState, "realm" | "realm_emoji">,
+): Accessor<EmojiData | undefined> {
+    const [server_data, set_server_data] = createSignal<ServerEmojiData | undefined>(undefined);
+    createEffect(
+        () => state.realm.server_emoji_data_url,
+        (url) => {
+            let current = true;
+            void (async () => {
+                try {
+                    const data = await load_server_emoji_data(url);
+                    if (current) {
+                        set_server_data(data);
+                    }
+                } catch {
+                    // Without the server's names, offer no Unicode
+                    // emoji rather than guess.
+                }
+            })();
+            return () => {
+                current = false;
+            };
+        },
+    );
+    return createMemo(() => {
+        const data = server_data();
+        return data === undefined ? undefined : build_emoji_data(data, state.realm_emoji);
+    });
+}
