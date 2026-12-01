@@ -43,14 +43,40 @@ type HeaderProps = {
     match_topic?: string | undefined;
 };
 
-function HeaderDate(props: {timestamp: number; year_changed: boolean; now: Date}): JSX.Element {
+// The date, which opens the "Scroll to" popover, as Zulip's
+// recipient_row_date.
+function HeaderDate(props: {
+    timestamp: number;
+    year_changed: boolean;
+    now: Date;
+    narrow: Narrow;
+}): JSX.Element {
     const date = createMemo(() =>
         format_recipient_date(props.timestamp, props.now, props.year_changed),
     );
+    let button: HTMLButtonElement | undefined;
     return (
-        <span class="recipient-header-date" title={date().title}>
+        <button
+            ref={(element) => {
+                button = element;
+            }}
+            type="button"
+            class="recipient-header-date"
+            title={date().title}
+            aria-haspopup="menu"
+            aria-expanded={is_popover_open_from(button) ? "true" : "false"}
+            onClick={(event) => {
+                toggle_popover({
+                    kind: "scroll_to_time",
+                    narrow: props.narrow,
+                    timestamp: props.timestamp,
+                    anchor: event.currentTarget,
+                    placement: "bottom-end",
+                });
+            }}
+        >
             {date().text}
-        </span>
+        </button>
     );
 }
 
@@ -154,6 +180,7 @@ function ChannelHeader(
                 timestamp={props.message.timestamp}
                 year_changed={props.year_changed}
                 now={props.now}
+                narrow={props.narrow}
             />
         </div>
     );
@@ -348,6 +375,7 @@ function DirectMessageHeader(
                 timestamp={props.message.timestamp}
                 year_changed={props.year_changed}
                 now={props.now}
+                narrow={props.narrow}
             />
         </div>
     );

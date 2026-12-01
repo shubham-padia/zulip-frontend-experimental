@@ -12,6 +12,7 @@ import {ChannelPopover} from "./channel_popover.tsx";
 import {PlaygroundLinksPopover} from "./playground_links_popover.tsx";
 import type {PopoverRequest} from "./popover_state.ts";
 import {close_popover, open_popover_anchor, open_popover_request} from "./popover_state.ts";
+import {ScrollToTimePopover} from "./scroll_to_time_popover.tsx";
 import {TopicLinksPopover} from "./topic_links_popover.tsx";
 import {TopicMoveDialog} from "./topic_move_dialog.tsx";
 import {TopicPopover} from "./topic_popover.tsx";
@@ -89,6 +90,17 @@ function render_popover(request: PopoverRequest): JSX.Element {
         return (
             <UserGroupPopover
                 group_id={request.group_id}
+                anchor={anchor()}
+                placement={request.placement}
+                on_close={close_popover}
+            />
+        );
+    }
+    if (request.kind === "scroll_to_time") {
+        return (
+            <ScrollToTimePopover
+                narrow={request.narrow}
+                timestamp={request.timestamp}
                 anchor={anchor()}
                 placement={request.placement}
                 on_close={close_popover}

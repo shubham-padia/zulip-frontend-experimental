@@ -892,3 +892,20 @@ export function WrenchIcon(props: IconProps): JSX.Element {
         </Icon>
     );
 }
+
+export function CalendarSearchIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-calendar-search">
+            <path d="M16 2v4M21 11.75V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7.25M22 22l-1.875-1.875M3 10h18M8 2v4" />
+            <circle cx="18" cy="18" r="3" />
+        </Icon>
+    );
+}
+
+export function ArrowUpToLineIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-arrow-up-to-line">
+            <path d="M5 3h14M18 13l-6-6-6 6M12 7v14" />
+        </Icon>
+    );
+}
