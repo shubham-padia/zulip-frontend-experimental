@@ -339,4 +339,29 @@ describe("EmojiPicker", () => {
         app.dispose();
         expect(observer!.disconnected).toBe(true);
     });
+    it("follows custom emoji changes while open", async () => {
+        const {app, filter} = await setup();
+        const custom = (): string[] =>
+            [...app.container.querySelectorAll('[data-section="8"]')].map(
+                (button) => button.getAttribute("aria-label") ?? "",
+            );
+        app.update((draft) => {
+            draft.realm_emoji["2"] = make_realm_emoji({id: "2", name: "big_smile"});
+        });
+        flush();
+        expect(custom()).toEqual(["party parrot", "big smile", "zulip"]);
+        type(filter, "big");
+        expect(
+            [...app.container.querySelectorAll(".emoji-picker-emoji")].map((button) =>
+                button.getAttribute("aria-label"),
+            ),
+        ).toEqual(["big smile"]);
+        type(filter, "");
+        app.update((draft) => {
+            draft.realm_emoji["1"]!.deactivated = true;
+        });
+        flush();
+        expect(custom()).toEqual(["big smile", "zulip"]);
+        app.dispose();
+    });
 });
