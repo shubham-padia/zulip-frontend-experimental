@@ -4,7 +4,7 @@
 import * as z from "zod/mini";
 
 import type {Account} from "./client.ts";
-import {api_request} from "./client.ts";
+import {ApiError, api_request} from "./client.ts";
 import type {FetchedMessage} from "./server_message.ts";
 import {fetched_message_schema} from "./server_message.ts";
 
@@ -252,6 +252,25 @@ export async function update_message(options: {
         schema: z.object({}),
         ...(options.signal !== undefined && {signal: options.signal}),
     });
+}
+
+const move_time_limit_schema = z.object({
+    first_message_id_allowed_to_move: z.number(),
+    total_messages_allowed_to_move: z.number(),
+    total_messages_in_topic: z.number(),
+});
+export type MoveTimeLimit = z.infer<typeof move_time_limit_schema>;
+
+// Which of a topic's messages the user may still move, from the
+// error the server sends when a move of the whole topic reaches
+// messages older than the organization's time limits; undefined
+// for any other error.
+export function move_time_limit_of(error: unknown): MoveTimeLimit | undefined {
+    if (!(error instanceof ApiError) || error.code !== "MOVE_MESSAGES_TIME_LIMIT_EXCEEDED") {
+        return undefined;
+    }
+    const parsed = move_time_limit_schema.safeParse(error.data);
+    return parsed.success ? parsed.data : undefined;
 }
 
 export async function delete_message(

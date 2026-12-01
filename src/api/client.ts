@@ -25,6 +25,8 @@ export class ApiError extends Error {
     readonly http_status: number;
     readonly queue_id: string | undefined;
     readonly retry_after: number | undefined;
+    // The error's JSON body, for the fields some error codes add.
+    readonly data: unknown;
 
     constructor(options: {
         msg: string;
@@ -32,6 +34,7 @@ export class ApiError extends Error {
         http_status: number;
         queue_id?: string;
         retry_after?: number;
+        data?: unknown;
     }) {
         super(options.msg);
         this.name = "ApiError";
@@ -39,6 +42,7 @@ export class ApiError extends Error {
         this.http_status = options.http_status;
         this.queue_id = options.queue_id;
         this.retry_after = options.retry_after;
+        this.data = options.data;
     }
 }
 
@@ -122,6 +126,7 @@ export function parse_api_response<T>(
             ...(error.data["retry-after"] !== undefined && {
                 retry_after: error.data["retry-after"],
             }),
+            data,
         });
     }
     if (data === undefined || response.status < 200 || response.status >= 300) {
