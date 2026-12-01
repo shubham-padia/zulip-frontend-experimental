@@ -30,6 +30,7 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Channel} from "../state/types.ts";
 import {build_recency} from "../typeahead/people_ranking.ts";
 import {PersonTypeaheadItem} from "../typeahead/person_typeahead_item.tsx";
+import {get_caret_coordinates} from "../typeahead/textarea_caret.ts";
 import {get_final_topic_display_name} from "../typeahead/typeahead_helper.ts";
 import {
     TypeaheadItem,
@@ -106,6 +107,42 @@ function replace_text(field: HTMLTextAreaElement, text: string): void {
     if (!document.execCommand("insertText", false, replacement)) {
         field.setRangeText(replacement, from, to_old, "end");
     }
+}
+
+// The gap between the cursor's line and the list, and the least
+// space the list keeps from the window's edges.
+const CARET_GAP = 2;
+const WINDOW_EDGE = 8;
+
+// Places the list at the cursor, as the web app's typeahead does:
+// above the cursor's line, from the cursor's left, or under the line
+// when there is more room there. It stays inside the window.
+export function place_at_caret(menu: HTMLElement, textarea: HTMLTextAreaElement): void {
+    const container = menu.offsetParent;
+    if (container === null) {
+        return;
+    }
+    const field = textarea.getBoundingClientRect();
+    const frame = container.getBoundingClientRect();
+    const caret = get_caret_coordinates(textarea, textarea.selectionStart);
+    const line_top = field.top + caret.top - textarea.scrollTop;
+    const line_bottom = line_top + caret.height;
+    const height = menu.offsetHeight;
+    const room_above = line_top - CARET_GAP - WINDOW_EDGE;
+    const room_below = window.innerHeight - line_bottom - CARET_GAP - WINDOW_EDGE;
+    const above = height <= room_above || room_above >= room_below;
+    const top = above
+        ? Math.max(WINDOW_EDGE, line_top - CARET_GAP - height)
+        : line_bottom + CARET_GAP;
+    const max_left = window.innerWidth - WINDOW_EDGE - menu.offsetWidth;
+    const left = Math.max(
+        WINDOW_EDGE,
+        Math.min(field.left + caret.left - textarea.scrollLeft, max_left),
+    );
+    menu.style.setProperty("top", `${top - frame.top}px`);
+    menu.style.setProperty("bottom", "auto");
+    menu.style.setProperty("left", `${left - frame.left}px`);
+    menu.style.setProperty("transform-origin", above ? "bottom left" : "top left");
 }
 
 export function create_compose_typeahead(options: ComposeTypeaheadOptions): ComposeTypeahead {
@@ -235,6 +272,18 @@ export function create_compose_typeahead(options: ComposeTypeaheadOptions): Comp
             select(current, item, select_options);
         }
     }
+
+    // The list follows the cursor while it is open.
+    createEffect(
+        () => (shown() ? completion() : undefined),
+        (current) => {
+            const textarea = options.get_textarea();
+            const menu = document.querySelector(`#${CSS.escape(list_id)}`)?.parentElement;
+            if (current !== undefined && textarea !== undefined && menu instanceof HTMLElement) {
+                place_at_caret(menu, textarea);
+            }
+        },
+    );
 
     // The textarea controls the list. It keeps its textbox role, as a
     // multi-line field, and names the active suggestion.

@@ -3,7 +3,10 @@ import {createSignal, flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import type {ComposeTypeahead} from "../../src/compose/create_compose_typeahead.tsx";
-import {create_compose_typeahead} from "../../src/compose/create_compose_typeahead.tsx";
+import {
+    create_compose_typeahead,
+    place_at_caret,
+} from "../../src/compose/create_compose_typeahead.tsx";
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state, make_channel, make_user} from "../fixtures/app_state.ts";
 import {server_emoji_data} from "../fixtures/emoji_data.ts";
@@ -339,5 +342,47 @@ describe("create_compose_typeahead", () => {
         flush();
         expect(options(app)).toEqual([]);
         app.dispose();
+    });
+});
+
+describe("place_at_caret", () => {
+    function rect(left: number, top: number): DOMRect {
+        return new DOMRect(left, top, 0, 0);
+    }
+
+    // jsdom does not lay out: the cursor is at the field's corner,
+    // and the sizes are given.
+    function place(field: {left: number; top: number}): CSSStyleDeclaration {
+        const container = document.createElement("div");
+        container.getBoundingClientRect = () => rect(90, 400);
+        const menu = document.createElement("div");
+        Object.defineProperties(menu, {
+            offsetParent: {value: container},
+            offsetHeight: {value: 200},
+            offsetWidth: {value: 300},
+        });
+        const textarea = document.createElement("textarea");
+        document.body.append(textarea);
+        textarea.getBoundingClientRect = () => rect(field.left, field.top);
+        vi.stubGlobal("innerWidth", 1280);
+        vi.stubGlobal("innerHeight", 800);
+        place_at_caret(menu, textarea);
+        return menu.style;
+    }
+
+    it("opens above the cursor, from its left", () => {
+        const style = place({left: 100, top: 500});
+        expect([style.top, style.bottom, style.left]).toEqual(["-102px", "auto", "10px"]);
+        expect(style.transformOrigin).toBe("left bottom");
+    });
+
+    it("opens under the cursor's line without room above", () => {
+        const style = place({left: 100, top: 100});
+        expect([style.top, style.left]).toEqual(["-298px", "10px"]);
+        expect(style.transformOrigin).toBe("left top");
+    });
+
+    it("stays inside the window", () => {
+        expect(place({left: 1200, top: 500}).left).toBe("882px");
     });
 });
