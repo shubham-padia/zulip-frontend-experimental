@@ -238,3 +238,9 @@
     padding-top: 36px;
     border-top: 1px solid var(--color-border-settings-subsection);
 }
+
+/* As the web app's language lists: wide enough for every language's
+   name on one line. */
+.settings-dropdown-popover.preferences-language-list {
+    width: 288px;
+}

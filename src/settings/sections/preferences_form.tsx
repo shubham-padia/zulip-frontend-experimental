@@ -17,13 +17,13 @@ import {InfoDensityControl} from "../controls/info_density_control.tsx";
 import {PreferenceIcon} from "../controls/preference_icons.tsx";
 import {create_settings_binding} from "../controls/settings_binding.tsx";
 import type {SettingsBinding} from "../controls/settings_binding.tsx";
+import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
 import {$t_jsx} from "../controls/t_jsx.tsx";
 import {language_options} from "../language_list.ts";
 import {
     SettingsButtonGroup,
     SettingsField,
     SettingsRadioList,
-    SettingsSelect,
     SettingsSubsection,
 } from "../settings_controls.tsx";
 import {read_setting} from "../settings_data.ts";
@@ -114,10 +114,14 @@ function GeneralSubsection(props: {source: SettingsSource}): JSX.Element {
                     for_id={language_id}
                     help_url="/help/change-your-language"
                 >
-                    <SettingsSelect
+                    <SettingsDropdown
                         id={language_id}
+                        list_class="preferences-language-list"
                         value={binding.value("default_language", z.string(), "en")}
-                        options={language_options()}
+                        options={language_options().map((option) => ({
+                            value: option.value,
+                            name: option.label,
+                        }))}
                         on_change={(code) => {
                             void (async () => {
                                 if (await binding.set("default_language", code)) {
