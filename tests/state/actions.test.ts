@@ -557,6 +557,85 @@ describe("load_newer", () => {
     });
 });
 
+describe("load_narrow_edge", () => {
+    const narrow = {kind: "topic", channel_id: 9, topic: "lunch"} as const;
+
+    function with_narrow(fields: Partial<AppState["narrows"][string]> = {}): AppState {
+        return make_app_state({
+            narrows: {
+                "topic:9:lunch": {
+                    message_ids: [30, 31],
+                    found_oldest: false,
+                    found_newest: false,
+                    loading: false,
+                    failed: false,
+                    ...fields,
+                },
+            },
+        });
+    }
+
+    it("replaces the messages with the newest ones", async () => {
+        const fetch_mock = stub_fetch_sequence([messages_reply([50, 51], {found_newest: true})]);
+        const {state, actions} = setup(with_narrow());
+        await actions.load_narrow_edge(narrow, "newest");
+        expect(requests_of(fetch_mock)[0]!.params).toMatchObject({
+            anchor: "newest",
+            num_before: "100",
+            num_after: "0",
+        });
+        expect(state.narrows["topic:9:lunch"]).toMatchObject({
+            message_ids: [50, 51],
+            found_newest: true,
+            loading: false,
+        });
+    });
+
+    it("replaces the messages with the oldest ones", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            messages_reply([1, 2], {found_oldest: true, found_newest: false}),
+        ]);
+        const {state, actions} = setup(with_narrow());
+        await actions.load_narrow_edge(narrow, "oldest");
+        expect(requests_of(fetch_mock)[0]!.params).toMatchObject({
+            anchor: "0",
+            num_before: "0",
+            num_after: "100",
+        });
+        expect(state.narrows["topic:9:lunch"]).toMatchObject({
+            message_ids: [1, 2],
+            found_oldest: true,
+            found_newest: false,
+            loading: false,
+        });
+    });
+
+    it("does nothing when the narrow has that end", async () => {
+        const fetch_mock = stub_fetch_sequence([]);
+        await setup(with_narrow({found_newest: true})).actions.load_narrow_edge(narrow, "newest");
+        await setup(with_narrow({found_oldest: true})).actions.load_narrow_edge(narrow, "oldest");
+        await setup(with_narrow({loading: true})).actions.load_narrow_edge(narrow, "newest");
+        await setup().actions.load_narrow_edge(narrow, "newest");
+        expect(fetch_mock).not.toHaveBeenCalled();
+    });
+
+    it("keeps the messages after a failure, and drops a replaced narrow's response", async () => {
+        stub_fetch_sequence([error_reply("BAD_REQUEST", 500), messages_reply([1])]);
+        const failing = setup(with_narrow());
+        await expect(failing.actions.load_narrow_edge(narrow, "oldest")).rejects.toThrow();
+        expect(failing.state.narrows["topic:9:lunch"]).toMatchObject({
+            message_ids: [30, 31],
+            loading: false,
+        });
+        const state = with_narrow();
+        const {actions} = setup(state);
+        const loading = actions.load_narrow_edge(narrow, "oldest");
+        state.narrows = {};
+        await loading;
+        expect(state.narrows).toEqual({});
+    });
+});
+
 describe("load_older", () => {
     const narrow = {kind: "topic", channel_id: 9, topic: "lunch"} as const;
 
