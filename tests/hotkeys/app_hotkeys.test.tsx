@@ -181,7 +181,7 @@ describe("AppHotkeys", () => {
 
     it("opens the keyboard shortcuts with ?", () => {
         render({kind: "combined_feed"});
-        const dialog = document.querySelector<HTMLDialogElement>(".keyboard-shortcuts")!;
+        const dialog = document.querySelector<HTMLDialogElement>(".info-overlay")!;
         expect(dialog.open).toBe(false);
         press("?", {shiftKey: true});
         expect(dialog.open).toBe(true);
@@ -190,7 +190,7 @@ describe("AppHotkeys", () => {
         press("?", {shiftKey: true}, dialog);
         expect(dialog.open).toBe(false);
         press("?", {shiftKey: true});
-        dialog.querySelector<HTMLButtonElement>(".keyboard-shortcuts-close")!.click();
+        dialog.querySelector<HTMLButtonElement>(".info-overlay-close")!.click();
         flush();
         expect(dialog.open).toBe(false);
     });

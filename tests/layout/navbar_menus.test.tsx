@@ -1,7 +1,7 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it} from "vitest";
 
-import {keyboard_shortcuts_overlay} from "../../src/help/info_overlay.tsx";
+import {info_overlay} from "../../src/help/info_overlay.tsx";
 import {GearMenu, HelpMenu} from "../../src/layout/navbar_menus.tsx";
 import {is_popover_open, stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
@@ -55,7 +55,20 @@ describe("HelpMenu", () => {
         expect(item.textContent).toBe("Keyboard shortcuts");
         item.click();
         flush();
-        expect(keyboard_shortcuts_overlay(app.state).is_open()).toBe(true);
+        expect(info_overlay(app.state).tab()).toBe("keyboard-shortcuts");
+        expect(is_popover_open(menu)).toBe(false);
+    });
+
+    it("opens the message formatting help", () => {
+        const app = render_with_app(() => <HelpMenu />);
+        rendered = app;
+        const menu = open_menu(app, "help-menu");
+        const item = [...menu.querySelectorAll<HTMLButtonElement>("button.navbar-menu-item")].find(
+            (button) => button.textContent === "Message formatting",
+        )!;
+        item.click();
+        flush();
+        expect(info_overlay(app.state).tab()).toBe("message-formatting");
         expect(is_popover_open(menu)).toBe(false);
     });
 });

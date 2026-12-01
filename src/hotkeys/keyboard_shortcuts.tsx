@@ -161,7 +161,7 @@ function key_label(key: string, is_mac: boolean): string {
     return key === "Alt" ? "⌥" : key === "Ctrl" ? "⌘" : key;
 }
 
-function ShortcutKeys(props: {keys: string[][]; is_mac: boolean}): JSX.Element {
+export function ShortcutKeys(props: {keys: string[][]; is_mac: boolean}): JSX.Element {
     return (
         <span class="keyboard-shortcuts-keys">
             <For each={props.keys}>

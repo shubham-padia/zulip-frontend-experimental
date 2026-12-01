@@ -11,7 +11,7 @@ import {Show, createSignal, onSettled} from "solid-js";
 
 import {compose_controller} from "../compose/compose_state.ts";
 import {drafts_hash} from "../drafts/drafts_data.ts";
-import {KeyboardShortcutsDialog, keyboard_shortcuts_overlay} from "../help/info_overlay.tsx";
+import {InfoOverlayDialog, info_overlay} from "../help/info_overlay.tsx";
 import {$t} from "../i18n.ts";
 import {feed_selection} from "../message_feed/message_selection.ts";
 import type {Narrow} from "../narrow_url.ts";
@@ -69,7 +69,7 @@ function go_to(narrow: Narrow, state: AppState): void {
 export function AppHotkeys(props: {narrow: Narrow | undefined}): JSX.Element {
     const {state} = use_app();
     const selection = feed_selection(state);
-    const shortcuts_overlay = keyboard_shortcuts_overlay(state);
+    const overlay = info_overlay(state);
     // The first unread message of topics the user left with n while
     // they still had unread messages, as Zulip's
     // topics_kept_unread_by_user.
@@ -155,7 +155,7 @@ export function AppHotkeys(props: {narrow: Narrow | undefined}): JSX.Element {
                     window.location.hash = drafts_hash;
                     return true;
                 default:
-                    shortcuts_overlay.set_open(true);
+                    overlay.open("keyboard-shortcuts");
                     return true;
             }
         },
@@ -187,7 +187,7 @@ export function AppHotkeys(props: {narrow: Narrow | undefined}): JSX.Element {
 
     return (
         <>
-            <KeyboardShortcutsDialog overlay={shortcuts_overlay} />
+            <InfoOverlayDialog overlay={overlay} />
             <div class="hotkey-feedback-region" role="status" aria-live="polite">
                 <Show when={feedback()}>
                     {(current) => (
