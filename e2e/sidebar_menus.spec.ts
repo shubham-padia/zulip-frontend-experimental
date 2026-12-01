@@ -1,0 +1,61 @@
+import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
+import {get_channel_id, get_message_flags, send_channel_message} from "./zulip_api.ts";
+
+test.use({user_email: "shiva@zulip.com", viewport: {width: 1440, height: 900}});
+
+test("the topic menu unstars the topic's messages", async ({page, me, othello}) => {
+    const topic = unique_topic("unstar topic");
+    const first = await send_channel_message(othello, {channel: CHANNEL, topic}, "Star one.");
+    const second = await send_channel_message(othello, {channel: CHANNEL, topic}, "Star two.");
+    await open_topic(page, me, topic);
+
+    for (const text of ["Star one.", "Star two."]) {
+        const row = page.locator(".message-row", {hasText: text});
+        await row.hover();
+        await row.getByRole("button", {name: "Star message"}).click();
+        await expect(row.getByRole("button", {name: "Unstar message"})).toBeVisible();
+    }
+
+    const sidebar = page.getByRole("navigation", {name: "Channels and topics"});
+    const topic_row = sidebar.locator(".topic-row", {hasText: topic});
+    await topic_row.click({button: "right"});
+    const topic_menu = page.getByRole("menu", {name: topic});
+    await topic_menu.getByRole("menuitem", {name: "Unstar all messages in topic"}).click();
+    const confirm = topic_menu.getByRole("group", {name: "Unstar messages in topic"});
+    await expect(confirm).toContainText(
+        `Are you sure you want to unstar all messages in #${CHANNEL} > ${topic}?`,
+    );
+    await confirm.getByRole("menuitem", {name: "Confirm"}).click();
+    await expect(topic_menu).toBeHidden();
+
+    // The server's event unstars them on screen, and the item goes.
+    await expect(page.getByRole("button", {name: "Unstar message"})).toHaveCount(0);
+    expect(await get_message_flags(me, first)).not.toContain("starred");
+    expect(await get_message_flags(me, second)).not.toContain("starred");
+    await topic_row.click({button: "right"});
+    await expect(
+        topic_menu.getByRole("menuitem", {name: "Mark all messages as unread"}),
+    ).toBeVisible();
+    await expect(
+        topic_menu.getByRole("menuitem", {name: "Unstar all messages in topic"}),
+    ).toHaveCount(0);
+});
+
+test("the channel menu goes to the channel's feed and settings", async ({page, me}) => {
+    const channel_id = await get_channel_id(me, CHANNEL);
+    await page.goto("/#inbox");
+    const sidebar = page.getByRole("navigation", {name: "Channels and topics"});
+    const channel_item = sidebar.locator(".channel-item", {hasText: CHANNEL});
+    const channel_menu = page.getByRole("menu", {name: CHANNEL});
+
+    await channel_item.locator(".channel-row").click({button: "right"});
+    await channel_menu.getByRole("menuitem", {name: "Go to channel feed"}).click();
+    await expect(channel_menu).toBeHidden();
+    await expect(page).toHaveURL(new RegExp(`#narrow/channel/${String(channel_id)}-${CHANNEL}$`));
+
+    await channel_item.locator(".channel-row").click({button: "right"});
+    await channel_menu.getByRole("menuitem", {name: "Channel settings"}).click();
+    await expect(page).toHaveURL(
+        new RegExp(`#channels/${String(channel_id)}/${CHANNEL}/(general|personal)$`),
+    );
+});
