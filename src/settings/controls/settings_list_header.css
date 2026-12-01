@@ -33,8 +33,10 @@
     width: 183px;
 }
 
+/* On a narrow screen, filters take a row of their own below the
+   title, but a lone button stays beside it. */
 @media (width < 600px) {
-    .settings-list-filters {
+    .settings-list-filters:has(.settings-select, .settings-filter-input) {
         flex: 1 1 100%;
     }
 
