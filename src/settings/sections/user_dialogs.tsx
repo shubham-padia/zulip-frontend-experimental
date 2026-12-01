@@ -13,6 +13,7 @@ import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
 import {is_user_in_setting_group} from "../../state/user_groups.ts";
 import {
+    deactivate_bot,
     deactivate_own_user,
     deactivate_user,
     get_invites,
@@ -264,6 +265,31 @@ export function DeactivateUserDialog(props: {user_id: number; on_close: () => vo
                 </div>
             </SettingsDialog>
         </Show>
+    );
+}
+
+export function DeactivateBotDialog(props: {bot_id: number; on_close: () => void}): JSX.Element {
+    const {state, account} = use_app();
+    return (
+        <SettingsDialog
+            title={$t(
+                {defaultMessage: "Deactivate {name}?"},
+                {name: state.users[props.bot_id]?.full_name ?? ""},
+            )}
+            submit_label={$t({defaultMessage: "Deactivate"})}
+            submit_variant="danger"
+            on_submit={async () => {
+                await deactivate_bot(account, props.bot_id);
+            }}
+            on_close={props.on_close}
+        >
+            <p>
+                {$t({
+                    defaultMessage:
+                        "A deactivated bot cannot send messages, access data, or take any other action.",
+                })}
+            </p>
+        </SettingsDialog>
     );
 }
 

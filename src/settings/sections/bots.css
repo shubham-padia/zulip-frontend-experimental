@@ -1,0 +1,35 @@
+.bots-section {
+    display: flex;
+    flex-direction: column;
+}
+
+.bots-section > .settings-banner {
+    margin-bottom: 12px;
+}
+
+.bots-owner-column {
+    max-width: 120px;
+}
+
+.edit-bot-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.edit-bot-form .settings-field {
+    margin: 0;
+}
+
+.edit-bot-form .settings-text-input,
+.edit-bot-form .settings-select {
+    width: 100%;
+}
+
+.edit-bot-form .settings-text-input[readonly] {
+    color: var(--color-text-settings-muted);
+}
+
+.edit-bot-active {
+    display: flex;
+}

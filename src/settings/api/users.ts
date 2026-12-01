@@ -60,6 +60,35 @@ export async function reactivate_user(account: Account, user_id: number): Promis
     });
 }
 
+export async function update_bot(
+    account: Account,
+    bot_id: number,
+    changes: {full_name?: string; role?: number; bot_owner_id?: number},
+): Promise<void> {
+    await api_request({
+        account,
+        method: "PATCH",
+        path: `/bots/${bot_id}`,
+        params: changes,
+        schema: empty_schema,
+    });
+}
+
+export async function deactivate_bot(account: Account, bot_id: number): Promise<void> {
+    await api_request({account, method: "DELETE", path: `/bots/${bot_id}`, schema: empty_schema});
+}
+
+// From feature level 463; before, realm_bots carried the API keys.
+export async function get_bot_api_key(account: Account, bot_id: number): Promise<string> {
+    const response = await api_request({
+        account,
+        method: "GET",
+        path: `/bots/${bot_id}/api_key`,
+        schema: z.object({api_key: z.string()}),
+    });
+    return response.api_key;
+}
+
 const invite_base_schema = z.object({
     id: z.number(),
     invited_by_user_id: z.number(),
