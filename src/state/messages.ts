@@ -64,7 +64,7 @@ export function convert_fetched_message(fetched: FetchedMessage): Message {
 
 // Whether a message with this id falls inside the contiguous range
 // of messages a narrow has loaded, so adding it leaves no gap.
-function in_loaded_range(narrow: NarrowMessages, message_id: number): boolean {
+export function in_loaded_range(narrow: NarrowMessages, message_id: number): boolean {
     const first = narrow.message_ids[0];
     const last = narrow.message_ids.at(-1);
     if (first === undefined || last === undefined) {
@@ -109,7 +109,51 @@ function remove_ids(message_ids: number[], removing: Set<number>): void {
 export function remove_from_narrows(draft: AppState, message_ids: Set<number>): void {
     for (const narrow_messages of Object.values(draft.narrows)) {
         remove_ids(narrow_messages.message_ids, message_ids);
+        forget_search_matches(narrow_messages, message_ids);
     }
+}
+
+// Drops the highlights of messages, such as after an edit, until
+// the server sends them again.
+export function forget_search_matches(
+    narrow_messages: NarrowMessages,
+    message_ids: Iterable<number>,
+): void {
+    const matches = narrow_messages.search_matches;
+    if (matches === undefined) {
+        return;
+    }
+    for (const id of message_ids) {
+        if (matches[id] !== undefined) {
+            Reflect.deleteProperty(matches, id);
+        }
+    }
+}
+
+// The loaded narrows that only the server can tell these new or
+// changed messages belong to, such as a search, with the messages to
+// ask it about, as the web app's maybe_add_narrowed_messages. A
+// changed message loses its highlights until the server answers.
+export function narrows_to_check_on_server(
+    draft: AppState,
+    message_ids: number[],
+): Map<string, number[]> {
+    const checks = new Map<string, number[]>();
+    for (const [key, narrow_messages] of Object.entries(draft.narrows)) {
+        const narrow = narrow_from_key(key, draft.current_user_id);
+        if (narrow === undefined || can_apply_locally(narrow)) {
+            continue;
+        }
+        const ids = message_ids.filter(
+            (id) =>
+                draft.messages[id]?.is_local_echo === false && in_loaded_range(narrow_messages, id),
+        );
+        if (ids.length > 0) {
+            forget_search_matches(narrow_messages, ids);
+            checks.set(key, ids);
+        }
+    }
+    return checks;
 }
 
 // Removes messages that no longer match a narrow, such as after a

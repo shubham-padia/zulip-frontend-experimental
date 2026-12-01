@@ -23,6 +23,7 @@ import {
     convert_message,
     is_mentioned,
     narrows_missing_messages,
+    narrows_to_check_on_server,
     note_topic_message,
     refresh_narrows,
     remove_from_narrows,
@@ -56,11 +57,24 @@ export type EventEffects = {
     // fetched, such as after those were moved into them, or their
     // channel was unmuted. They have to be fetched again.
     stale_narrow_keys: Set<string>;
+    // Loaded narrows that only the server can tell new or changed
+    // messages belong to, such as a search, with those messages.
+    narrow_match_checks: Map<string, Set<number>>;
 };
+
+function check_on_server(draft: AppState, message_ids: number[], effects: EventEffects): void {
+    for (const [key, ids] of narrows_to_check_on_server(draft, message_ids)) {
+        const pending = effects.narrow_match_checks.get(key) ?? new Set();
+        for (const id of ids) {
+            pending.add(id);
+        }
+        effects.narrow_match_checks.set(key, pending);
+    }
+}
 
 type EventOf<T extends ServerEvent["type"]> = Extract<ServerEvent, {type: T}>;
 
-function apply_message(draft: AppState, event: EventOf<"message">): void {
+function apply_message(draft: AppState, event: EventOf<"message">, effects: EventEffects): void {
     const message = convert_message(event.message, event.flags);
     if (event.local_message_id !== undefined) {
         // Our own message, sent with this local id. Replace the local
@@ -80,6 +94,7 @@ function apply_message(draft: AppState, event: EventOf<"message">): void {
         Object.assign(existing, message);
     }
     add_to_narrows(draft, message);
+    check_on_server(draft, [message.id], effects);
     if (message.type === "stream") {
         note_topic_message(draft, message.stream_id, message.topic, message.id);
     } else {
@@ -129,6 +144,7 @@ function apply_move(draft: AppState, event: UpdateMessageEvent, effects: EventEf
     }
     note_topic_message(draft, new_stream_id, new_topic, Math.max(...event.message_ids));
     refresh_narrows(draft, event.message_ids);
+    check_on_server(draft, event.message_ids, effects);
     const place = {type: "stream" as const, stream_id: new_stream_id, topic: new_topic};
     for (const key of narrows_missing_messages(draft, place, event.message_ids)) {
         effects.stale_narrow_keys.add(key);
@@ -157,11 +173,14 @@ function apply_update_message(
         }
     }
     if (message !== undefined) {
-        // An edit can add or remove a mention.
+        // An edit can add or remove a mention or a link.
         refresh_narrows(draft, [message.id]);
     }
     if (event.subject !== undefined || event.new_stream_id !== undefined) {
         apply_move(draft, event, effects);
+    } else if (event.rendered_content !== undefined) {
+        // An edit can change whether the message matches a search.
+        check_on_server(draft, [event.message_id], effects);
     }
 }
 
@@ -269,6 +288,9 @@ function apply_update_message_flags(draft: AppState, event: EventOf<"update_mess
             for (const message_id of event.messages) {
                 remove_unread(draft, message_id);
             }
+            // For "is:unread", as the web app's
+            // update_views_filtered_on_message_property.
+            refresh_narrows(draft, event.messages);
             return;
         }
         for (const message_id of event.messages) {
@@ -288,6 +310,7 @@ function apply_update_message_flags(draft: AppState, event: EventOf<"update_mess
                 note_topic_message(draft, place.stream_id, place.topic, message_id);
             }
         }
+        refresh_narrows(draft, event.messages);
     } else if (event.flag === "starred") {
         for (const message_id of event.messages) {
             set_starred(draft, message_id, event.op === "add");
@@ -876,7 +899,7 @@ function apply_presence(draft: AppState, event: EventOf<"presence">): void {
 function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects): void {
     switch (event.type) {
         case "message":
-            apply_message(draft, event);
+            apply_message(draft, event, effects);
             return;
         case "update_message":
             apply_update_message(draft, event, effects);
@@ -945,6 +968,7 @@ export function apply_events(draft: AppState, events: ServerEvent[]): EventEffec
     const effects: EventEffects = {
         stale_topic_channel_ids: new Set(),
         stale_narrow_keys: new Set(),
+        narrow_match_checks: new Map(),
     };
     for (const event of events) {
         apply_event(draft, event, effects);

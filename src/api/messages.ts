@@ -52,6 +52,33 @@ export async function get_messages(options: {
     });
 }
 
+const matches_narrow_response_schema = z.object({
+    messages: z.record(
+        z.string(),
+        z.object({match_content: z.string(), match_subject: z.string()}),
+    ),
+});
+
+// Which of these messages match a narrow, with the search highlights
+// of each that does, by message id. For narrows the client cannot
+// check itself, such as a search.
+export async function get_messages_matching_narrow(options: {
+    account: Account;
+    message_ids: number[];
+    narrow: NarrowTerm[];
+    signal?: AbortSignal;
+}): Promise<Map<number, {match_content: string; match_subject: string}>> {
+    const response = await api_request({
+        account: options.account,
+        method: "GET",
+        path: "/messages/matches_narrow",
+        params: {msg_ids: options.message_ids, narrow: options.narrow},
+        schema: matches_narrow_response_schema,
+        ...(options.signal !== undefined && {signal: options.signal}),
+    });
+    return new Map(Object.entries(response.messages).map(([id, match]) => [Number(id), match]));
+}
+
 export async function send_message(options: {
     account: Account;
     to: {type: "stream"; stream_id: number; topic: string} | {type: "private"; user_ids: number[]};
