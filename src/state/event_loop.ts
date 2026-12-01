@@ -24,13 +24,32 @@ export type EventLoopOptions = {
     on_queue_lost: (signal: AbortSignal) => Promise<EventQueue>;
     // The account's credentials stopped working.
     on_unauthorized: () => void;
+    // Called when the connection's status changes, and again with
+    // each new retry delay while it fails.
+    on_status?: (status: ConnectionStatus) => void;
     // For tests.
     random?: () => number;
 };
 
+// How the loop is doing, as the web app's server_events.js reports
+// it with its connection error banner.
+export type ConnectionStatus =
+    | {kind: "connected"}
+    // Polls keep failing. The next try is in retry_delay_seconds,
+    // rounded to whole seconds.
+    | {kind: "failing"; retry_delay_seconds: number}
+    // Registering a new event queue, and loading the state again.
+    | {kind: "reloading"};
+
 export type EventLoop = {
     // The queue to delete when the loop stops.
     queue_id: () => string;
+    // Polls now, rather than at the end of the retry delay or of the
+    // pending poll.
+    retry_now: () => void;
+    // Registers a new queue and replaces the state, as after the
+    // server dropped the queue.
+    reload: () => void;
     stop: () => void;
     // Settles when the loop has stopped.
     done: Promise<void>;
@@ -53,25 +72,51 @@ export function retry_delay_seconds(
     return backoff_seconds;
 }
 
-async function sleep(seconds: number, signal: AbortSignal): Promise<void> {
-    await new Promise<void>((resolve) => {
-        const on_abort = (): void => {
-            clearTimeout(timeout);
-            resolve();
-        };
-        const timeout = setTimeout(() => {
-            signal.removeEventListener("abort", on_abort);
-            resolve();
-        }, seconds * 1000);
-        signal.addEventListener("abort", on_abort, {once: true});
-    });
-}
+// As the web app, which shows its connection error banner only
+// after this many failures in a row, so that a short outage passes
+// unnoticed.
+export const FAILURES_BEFORE_REPORT = 8;
 
 export function start_event_loop(options: EventLoopOptions): EventLoop {
     const controller = new AbortController();
     const signal = controller.signal;
     const random = options.random ?? Math.random;
     let queue = options.queue;
+    // Why the user or the client cut short a poll or a retry delay.
+    let interruption: "retry" | "reload" | undefined;
+    let interrupt_wait: (() => void) | undefined;
+    let reported: ConnectionStatus["kind"] = "connected";
+
+    function report(status: ConnectionStatus): void {
+        if (status.kind === "connected" && reported === "connected") {
+            return;
+        }
+        reported = status.kind;
+        options.on_status?.(status);
+    }
+
+    function interrupt(reason: "retry" | "reload"): void {
+        // A reload also polls at once.
+        if (interruption !== "reload") {
+            interruption = reason;
+        }
+        interrupt_wait?.();
+    }
+
+    // Waits, until the loop stops or is interrupted.
+    async function wait(seconds: number): Promise<void> {
+        await new Promise<void>((resolve) => {
+            const finish = (): void => {
+                clearTimeout(timeout);
+                signal.removeEventListener("abort", finish);
+                interrupt_wait = undefined;
+                resolve();
+            };
+            const timeout = setTimeout(finish, seconds * 1000);
+            signal.addEventListener("abort", finish, {once: true});
+            interrupt_wait = finish;
+        });
+    }
 
     async function poll(dont_block: boolean): Promise<"timeout" | undefined> {
         const poll_controller = new AbortController();
@@ -79,6 +124,7 @@ export function start_event_loop(options: EventLoopOptions): EventLoop {
             poll_controller.abort();
         };
         signal.addEventListener("abort", stop_poll);
+        interrupt_wait = stop_poll;
         let timed_out = false;
         const timeout = setTimeout(() => {
             timed_out = true;
@@ -107,6 +153,7 @@ export function start_event_loop(options: EventLoopOptions): EventLoop {
         } finally {
             clearTimeout(timeout);
             signal.removeEventListener("abort", stop_poll);
+            interrupt_wait = undefined;
         }
     }
 
@@ -114,21 +161,34 @@ export function start_event_loop(options: EventLoopOptions): EventLoop {
         let failures = 0;
         let queue_lost = false;
         while (!signal.aborted) {
+            if (interruption === "reload") {
+                queue_lost = true;
+            }
+            interruption = undefined;
             try {
                 if (queue_lost) {
+                    report({kind: "reloading"});
                     queue = await options.on_queue_lost(signal);
                     queue_lost = false;
+                    // A reload asked for meanwhile has happened.
+                    interruption = undefined;
+                    failures = 0;
+                    report({kind: "connected"});
                 }
                 // After a failure, ask for an immediate answer, to
                 // learn quickly whether the connection is back.
                 const result = await poll(failures > 0);
                 if (result !== "timeout") {
                     failures = 0;
+                    report({kind: "connected"});
                 }
                 continue;
             } catch (error) {
                 if (signal.aborted) {
                     return;
+                }
+                if (interruption !== undefined) {
+                    continue;
                 }
                 if (error instanceof ApiError && error.http_status === 401) {
                     options.on_unauthorized();
@@ -143,13 +203,22 @@ export function start_event_loop(options: EventLoopOptions): EventLoop {
                 }
                 const delay_seconds = retry_delay_seconds(error, failures, random);
                 failures += 1;
-                await sleep(delay_seconds, signal);
+                if (failures >= FAILURES_BEFORE_REPORT) {
+                    report({kind: "failing", retry_delay_seconds: Math.round(delay_seconds)});
+                }
+                await wait(delay_seconds);
             }
         }
     }
 
     return {
         queue_id: () => queue.queue_id,
+        retry_now() {
+            interrupt("retry");
+        },
+        reload() {
+            interrupt("reload");
+        },
         stop() {
             controller.abort();
         },
