@@ -24,6 +24,7 @@ import type {RecipientBlock} from "./message_groups.ts";
 import {MessageRow} from "./message_row.tsx";
 import "./message_selection.css";
 import {feed_selection, updated_selection} from "./message_selection.ts";
+import {visible_message_ids} from "./muted_topics.ts";
 import {create_read_tracker} from "./read_tracker.ts";
 import type {ReadTracker} from "./read_tracker.ts";
 import {RecipientHeader} from "./recipient_header.tsx";
@@ -180,7 +181,10 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
     const now = create_now();
 
     const narrow_messages = createMemo(() => state.narrows[narrow_key(props.narrow)]);
-    const message_ids = createMemo(() => narrow_messages()?.message_ids ?? []);
+    const message_ids = createMemo(
+        () => visible_message_ids(props.narrow, narrow_messages()?.message_ids ?? [], state),
+        {equals: same_ids},
+    );
     const blocks = createMemo(() => group_messages(message_ids(), state.messages));
     const block_keys = createMemo(() => blocks().map((block) => block.key), {
         equals: same_ids,
