@@ -96,6 +96,8 @@ describe("NarrowTitle", () => {
         });
         const name = container.querySelector<HTMLElement>(".narrow-title-name")!;
         expect(name.textContent).toBe("Denmark");
+        // The name goes to the channel's settings.
+        expect(name.querySelector("a")?.getAttribute("href")).toBe("#channels/9/Denmark/general");
         expect(container.querySelector<HTMLElement>(".narrow-title-icon")!.style.color).not.toBe(
             "",
         );
