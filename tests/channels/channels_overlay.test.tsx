@@ -429,6 +429,7 @@ describe("ChannelsOverlay", () => {
                         is_web_public: false,
                         history_public_to_subscribers: true,
                         principals: [11, 12],
+                        announce: false,
                     },
                 ],
             ]);
@@ -473,6 +474,49 @@ describe("ChannelsOverlay", () => {
                         history_public_to_subscribers: false,
                     }),
                 ],
+            ]);
+        });
+
+        it("announces a new channel where the organization does", async () => {
+            const state = creator_state();
+            state.settings_data = {realm_new_stream_announcements_stream_id: 9};
+            const {container, actions} = await render_overlay("#channels/new", {state});
+            const announce = (): HTMLInputElement =>
+                container.querySelector<HTMLInputElement>("input[type='checkbox']")!;
+            expect(announce().closest(".settings-checkbox")?.textContent).toContain(
+                "Announce new channel in #Denmark",
+            );
+            expect(announce().checked).toBe(true);
+            const radios = [...container.querySelectorAll<HTMLInputElement>("input[type='radio']")];
+            // A private channel is never announced.
+            radios[1]!.click();
+            flush();
+            expect(announce().checked).toBe(false);
+            expect(announce().disabled).toBe(true);
+            radios[0]!.click();
+            flush();
+            expect(announce().checked).toBe(true);
+            announce().click();
+            flush();
+
+            type(inputs(container)[0]!, "Elsinore");
+            submit(container);
+            submit(container);
+            expect(actions.calls).toEqual([
+                ["create_channel", expect.objectContaining({invite_only: false, announce: false})],
+            ]);
+        });
+
+        it("announces a public channel in an announcements channel the user can't see", async () => {
+            const state = creator_state();
+            state.settings_data = {realm_new_stream_announcements_stream_id: 40};
+            const {container, actions} = await render_overlay("#channels/new", {state});
+            expect(container.querySelector("input[type='checkbox']")).toBeNull();
+            type(inputs(container)[0]!, "Elsinore");
+            submit(container);
+            submit(container);
+            expect(actions.calls).toEqual([
+                ["create_channel", expect.objectContaining({announce: true})],
             ]);
         });
 
