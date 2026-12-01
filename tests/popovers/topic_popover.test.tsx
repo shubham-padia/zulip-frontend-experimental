@@ -115,14 +115,7 @@ describe("TopicPopover actions", () => {
         expect(popover()).toBeNull();
     });
 
-    it("resolves the topic through its newest message, and follows it", async () => {
-        const replace = vi.fn();
-        vi.stubGlobal("location", {
-            ...window.location,
-            hash: "#narrow/channel/9-Denmark/topic/lunch",
-            replace,
-            assign: vi.fn(),
-        });
+    it("resolves the topic through its newest message", async () => {
         const app = open_topic();
         click(item("Mark as resolved"));
         expect(popover()).toBeNull();
@@ -131,17 +124,13 @@ describe("TopicPopover actions", () => {
             ["get_topic_message_id", 9, "lunch"],
             ["toggle_topic_resolved", 1, "lunch"],
         ]);
-        expect(replace).toHaveBeenCalledWith("#narrow/channel/9-Denmark/topic/.E2.9C.94.20lunch");
     });
 
-    it("unresolves a resolved topic, leaving other views alone", async () => {
-        const replace = vi.fn();
-        vi.stubGlobal("location", {...window.location, hash: "#inbox", replace});
+    it("unresolves a resolved topic", async () => {
         const app = open_topic({topic: "✔ lunch"});
         click(item("Mark as unresolved"));
         await settle();
         expect(app.actions.calls).toContainEqual(["toggle_topic_resolved", 1, "✔ lunch"]);
-        expect(replace).not.toHaveBeenCalled();
     });
 
     it("asks before deleting the topic", async () => {

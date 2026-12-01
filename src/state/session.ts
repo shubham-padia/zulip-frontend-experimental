@@ -16,6 +16,7 @@ import {start_event_loop} from "./event_loop.ts";
 import type {EventEffects} from "./events.ts";
 import {apply_events} from "./events.ts";
 import {build_initial_state} from "./initial_state.ts";
+import {moves_of, notify_messages_moved} from "./message_moves.ts";
 import type {Account, AppState} from "./types.ts";
 import {create_typing_expiry} from "./typing.ts";
 
@@ -150,6 +151,8 @@ export async function start_session(account: Account, options: SessionOptions): 
                 narrow_match_checks: new Map(),
                 received_message_ids: [],
             };
+            // Views that follow moved messages read where they were.
+            notify_messages_moved(moves_of(events));
             update((draft) => {
                 effects = apply_events(draft, events);
                 apply_settings_events(draft.settings_data, raw_events);

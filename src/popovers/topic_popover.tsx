@@ -185,7 +185,7 @@ export function TopicPopover(props: {
                 return;
             case "resolve":
             case "unresolve":
-                void ignore_failure(toggle_topic_resolved(state, actions, topic));
+                void ignore_failure(toggle_topic_resolved(actions, topic));
                 return;
             case "delete":
                 show_view("confirm_delete");

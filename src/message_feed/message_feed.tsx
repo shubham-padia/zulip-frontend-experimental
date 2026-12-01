@@ -25,9 +25,12 @@ import {MessagePopovers} from "../message_actions/message_popovers.tsx";
 import {MoveMessagesDialog} from "../message_actions/move_messages_dialog.tsx";
 import {ReadReceiptsDialog} from "../message_actions/read_receipts_dialog.tsx";
 import type {Narrow} from "../narrow_url.ts";
+import {narrow_to_hash} from "../narrow_url.ts";
 import {use_user_card_hotkeys} from "../popovers/user_card_hotkeys.ts";
 import {use_app} from "../state/app_context.ts";
+import {on_messages_moved} from "../state/message_moves.ts";
 import {narrow_key} from "../state/narrow_key.ts";
+import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Message, SearchMatch} from "../state/types.ts";
 import {same_ids} from "../util.ts";
 
@@ -36,6 +39,11 @@ import {empty_narrow_banner} from "./empty_narrow.ts";
 import {EmptyNarrowHelp, EmptyNarrowIcon} from "./empty_narrow_help.tsx";
 import {create_feed_navigation} from "./feed_navigation.ts";
 import {first_unread_message_id} from "./first_unread.ts";
+import {
+    select_when_opened,
+    take_pending_selection,
+    view_after_move,
+} from "./follow_moved_messages.ts";
 import {MarkReadBanner} from "./mark_read_banner.tsx";
 import {group_messages} from "./message_groups.ts";
 import type {RecipientBlock} from "./message_groups.ts";
@@ -485,6 +493,26 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
     onCleanup(() => {
         selection.give_up(selection_owner);
     });
+    // The server tells of a move before the state shows it, while the
+    // selection is still where the user left it.
+    onCleanup(
+        on_messages_moved((move) => {
+            const next = view_after_move(props.narrow, state, selection.current_id(), move);
+            if (next === undefined) {
+                return;
+            }
+            const selected_id = selection.current_id();
+            if (selected_id !== undefined && narrow_key(next.narrow) !== narrow_key(props.narrow)) {
+                select_when_opened(next.narrow, selected_id);
+            }
+            const hash = narrow_to_hash(next.narrow, make_narrow_url_context(state));
+            if (next.replace) {
+                window.location.replace(hash);
+            } else {
+                window.location.assign(hash);
+            }
+        }),
+    );
     // As in Zulip, clicking a message selects it, unless the click
     // is on a control, or selects text.
     function on_click(event: MouseEvent): void {
@@ -831,6 +859,16 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
     );
 }
 
+// A feed opens at the message a link names, or else at the one a
+// moved view had selected. The feed opens once; a new anchor opens a
+// new feed.
+function OpenedFeed(props: {narrow: Narrow; anchor_message_id: number | undefined}): JSX.Element {
+    const anchor_message_id = untrack(
+        () => props.anchor_message_id ?? take_pending_selection(props.narrow),
+    );
+    return <NarrowFeed narrow={props.narrow} anchor_message_id={anchor_message_id} />;
+}
+
 // The messages of a narrow, oldest first, in a virtualized list of
 // recipient blocks.
 export function MessageFeed(props: {
@@ -843,7 +881,7 @@ export function MessageFeed(props: {
     return (
         <Show when={`${narrow_key(props.narrow)} ${props.anchor_message_id ?? ""}`} keyed>
             {(_key) => (
-                <NarrowFeed narrow={props.narrow} anchor_message_id={props.anchor_message_id} />
+                <OpenedFeed narrow={props.narrow} anchor_message_id={props.anchor_message_id} />
             )}
         </Show>
     );

@@ -15,7 +15,6 @@ import {ChannelPicker} from "../compose/channel_picker.tsx";
 import {can_use_empty_topic, is_empty_topic_only_channel} from "../compose/compose_validate.ts";
 import {TopicInput} from "../compose/topic_input.tsx";
 import {$t} from "../i18n.ts";
-import {narrow_to_hash} from "../narrow_url.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {get_channel_info} from "../state/channel_info.ts";
@@ -27,7 +26,6 @@ import {
     is_channel_editable,
     is_topic_editable,
 } from "../state/message_permissions.ts";
-import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState, ChannelMessage, MessageMove} from "../state/types.ts";
 
 import type {MessageActions} from "./message_actions.ts";
@@ -48,34 +46,6 @@ import {
 let notify_new_thread_default = true;
 let notify_old_thread_default = false;
 
-// As the web app after a move from the message actions popover: a
-// view of the old topic follows the messages that moved to the new
-// one, replacing the view when the whole topic moved.
-export function follow_moved_topic(
-    narrow: Narrow,
-    from: TopicRef,
-    move: MessageMove,
-    state: AppState,
-): void {
-    if (
-        move.propagate_mode === "change_one" ||
-        narrow.kind !== "topic" ||
-        narrow.channel_id !== from.stream_id ||
-        narrow.topic.toLowerCase() !== from.topic.toLowerCase()
-    ) {
-        return;
-    }
-    const hash = narrow_to_hash(
-        {kind: "topic", channel_id: move.stream_id ?? from.stream_id, topic: move.topic},
-        make_narrow_url_context(state),
-    );
-    if (move.propagate_mode === "change_all") {
-        window.location.replace(hash);
-    } else {
-        window.location.assign(hash);
-    }
-}
-
 function topic_display_name(topic: string, state: AppState): string {
     return topic === "" ? state.realm.realm_empty_topic_display_name : topic;
 }
@@ -90,7 +60,9 @@ export type MoveFormProps = {
     // Whether the user may only rename the topic, as the topic
     // popover's "Rename topic".
     only_topic_edit: boolean;
-    // The narrow on screen, if this client shows one.
+    // The narrow on screen, if this client shows one, which picks
+    // which messages move by default. Its feed follows the moved
+    // messages, as it does for others' moves.
     narrow: Narrow | undefined;
     on_close: () => void;
     // Tells the user where a single message went.
@@ -333,9 +305,6 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
                     },
                 ),
             );
-        }
-        if (narrow !== undefined) {
-            follow_moved_topic(narrow, from, move, state);
         }
     }
 
