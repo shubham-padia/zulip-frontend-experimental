@@ -71,12 +71,18 @@ export function reply_options(
     };
 }
 
-export async function quote_message(options: {
+type QuoteOptions = {
     message: Message;
     state: AppState;
     compose: ComposeController;
     get_raw_content: (message_id: number) => Promise<string>;
-}): Promise<void> {
+};
+
+function quoting_placeholder(): string {
+    return $t({defaultMessage: "[Quoting…]"});
+}
+
+export async function quote_message(options: QuoteOptions): Promise<void> {
     const {message, state, compose} = options;
     const snapshot = compose.snapshot();
     if (!snapshot.open || snapshot.content === "") {
@@ -88,8 +94,13 @@ export async function quote_message(options: {
             },
         });
     }
-    const placeholder = $t({defaultMessage: "[Quoting…]"});
-    compose.request({kind: "insert_block", text: placeholder});
+    compose.request({kind: "insert_block", text: quoting_placeholder()});
+    await replace_placeholder_with_quote(options);
+}
+
+async function replace_placeholder_with_quote(options: QuoteOptions): Promise<void> {
+    const {message, state, compose} = options;
+    const placeholder = quoting_placeholder();
     let replacement: string;
     try {
         replacement = quote_content(message, await options.get_raw_content(message.id), state);
