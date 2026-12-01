@@ -13,6 +13,8 @@ import {
 } from "solid-js";
 import * as z from "zod/mini";
 
+import {LiveAnnouncer} from "../a11y/live_announcer.tsx";
+import {NewMessageAnnouncer} from "../a11y/new_message_announcer.tsx";
 import {ChannelsOverlay} from "../channels/channels_overlay.tsx";
 import {ComposeBox} from "../compose/compose_box.tsx";
 import {create_compose_emoji_picker} from "../compose/compose_emoji_picker.tsx";
@@ -441,6 +443,7 @@ export function AppLayout(): JSX.Element {
                                         narrow={current_narrow()}
                                         anchor_message_id={anchor_message_id()}
                                     />
+                                    <NewMessageAnnouncer narrow={current_narrow()} />
                                 </div>
                                 <div class="compose-area">
                                     <ScheduledMessagesIndicator narrow={current_narrow()} />
@@ -479,6 +482,7 @@ export function AppLayout(): JSX.Element {
             <GroupsOverlay />
             <InviteDialog />
             <PopoverLayer />
+            <LiveAnnouncer />
             <Show when={settings.route()}>
                 {(settings_route) => (
                     <SettingsOverlay
