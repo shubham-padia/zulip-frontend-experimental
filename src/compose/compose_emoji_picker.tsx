@@ -12,6 +12,7 @@ import {Portal} from "@solidjs/web";
 import {Show, createSignal, onCleanup} from "solid-js";
 
 import {EmojiPicker} from "../emoji/emoji_picker.tsx";
+import {end_popover, place_popover} from "../popovers/popover_sheet.ts";
 
 import type {EmojiButtonContext} from "./compose_box.tsx";
 
@@ -87,31 +88,42 @@ export function create_compose_emoji_picker(): ComposeEmojiPicker {
         },
         view: () => (
             <Show when={context()}>
-                {(current) => (
-                    <Portal>
-                        <div
-                            ref={(element) => {
-                                queueMicrotask(() => {
-                                    place(element, current().anchor);
-                                });
-                            }}
-                            class="compose-emoji-picker"
-                        >
-                            <EmojiPicker
-                                on_select={(emoji_name) => {
-                                    const {insert_emoji} = current();
-                                    close(false);
-                                    insert_emoji(emoji_name);
+                {(current) => {
+                    let picker: HTMLDivElement | undefined;
+                    onCleanup(() => {
+                        if (picker !== undefined) {
+                            end_popover(picker);
+                        }
+                    });
+                    return (
+                        <Portal>
+                            <div
+                                ref={(element) => {
+                                    picker = element;
+                                    queueMicrotask(() => {
+                                        place_popover(element, () => {
+                                            place(element, current().anchor);
+                                        });
+                                    });
                                 }}
-                                // Escape returns to the button; a press
-                                // leaves the focus where it goes.
-                                on_close={() => {
-                                    close(press === undefined);
-                                }}
-                            />
-                        </div>
-                    </Portal>
-                )}
+                                class="compose-emoji-picker"
+                            >
+                                <EmojiPicker
+                                    on_select={(emoji_name) => {
+                                        const {insert_emoji} = current();
+                                        close(false);
+                                        insert_emoji(emoji_name);
+                                    }}
+                                    // Escape returns to the button; a press
+                                    // leaves the focus where it goes.
+                                    on_close={() => {
+                                        close(press === undefined);
+                                    }}
+                                />
+                            </div>
+                        </Portal>
+                    );
+                }}
             </Show>
         ),
     };
