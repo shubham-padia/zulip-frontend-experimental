@@ -297,6 +297,8 @@ export type UserSettings = {
     // Unicode emoji with the system's emoji font, unless "text" asks
     // for their names, as zulip-flutter does.
     emojiset: string;
+    // Whether Esc, with nothing else to close, goes to the home view.
+    web_escape_navigates_to_home_view: boolean;
 };
 
 export type Account = {

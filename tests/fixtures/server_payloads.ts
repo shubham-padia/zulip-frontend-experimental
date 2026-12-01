@@ -212,6 +212,7 @@ export function register_payload(fields: Record<string, unknown> = {}): Record<s
             send_stream_typing_notifications: false,
             default_language: "en",
             emojiset: "google",
+            web_escape_navigates_to_home_view: true,
         },
         unread_msgs: {
             count: 5,
