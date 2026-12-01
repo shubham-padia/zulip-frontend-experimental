@@ -26,6 +26,7 @@ describe("build_initial_state", () => {
             realm_presence_disabled: false,
             server_presence_ping_interval_seconds: 60,
             server_presence_offline_threshold_seconds: 140,
+            server_emoji_data_url: "http://localhost:9991/static/generated/emoji/emoji_api.json",
         });
         expect(state.current_user_id).toBe(11);
         expect(state.messages).toEqual({});
@@ -110,6 +111,19 @@ describe("build_initial_state", () => {
 
     it("takes the users the current user muted", () => {
         expect(build().muted_user_ids).toEqual({12: true});
+    });
+
+    it("takes the custom emoji", () => {
+        const state = build();
+        expect(state.realm_emoji).toEqual({
+            "1": {
+                id: "1",
+                name: "green_tick",
+                source_url: "/user_avatars/2/emoji/images/1.png",
+                still_url: null,
+                deactivated: false,
+            },
+        });
     });
 
     it("takes the user settings the client uses", () => {

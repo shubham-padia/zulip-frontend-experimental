@@ -3894,5 +3894,15 @@
         }
     ],
     "realm_non_active_users": [],
-    "last_event_id": -1
+    "last_event_id": -1,
+    "realm_emoji": {
+        "1": {
+            "id": "1",
+            "name": "green_tick",
+            "source_url": "/user_avatars/2/emoji/images/83b072d2.png",
+            "deactivated": false,
+            "author_id": 11,
+            "still_url": null
+        }
+    }
 }

@@ -37,6 +37,7 @@ export const fetch_event_types = [
     "muted_users",
     "presence",
     "realm",
+    "realm_emoji",
     "realm_user",
     "subscription",
     "update_message_flags",
@@ -52,6 +53,7 @@ export const event_types = [
     "presence",
     "reaction",
     "realm",
+    "realm_emoji",
     "realm_user",
     "stream",
     "subscription",
@@ -147,6 +149,13 @@ export const server_user_status_schema = z.object({
     reaction_type: z.optional(reaction_type_schema),
 });
 export type ServerUserStatus = z.infer<typeof server_user_status_schema>;
+export const realm_emoji_schema = z.object({
+    id: z.string(),
+    name: z.string(),
+    source_url: z.string(),
+    still_url: z.nullable(z.string()),
+    deactivated: z.boolean(),
+});
 
 export const unread_msgs_schema = z.object({
     pms: z.array(z.object({other_user_id: z.number(), unread_message_ids: unread_ids_schema})),
@@ -187,6 +196,7 @@ export const register_response_schema = z.object({
     realm_presence_disabled: z.boolean(),
     server_presence_ping_interval_seconds: z.number(),
     server_presence_offline_threshold_seconds: z.number(),
+    server_emoji_data_url: z.string(),
     event_queue_longpoll_timeout_seconds: z.number(),
     // From "realm_user".
     user_id: z.number(),
@@ -221,6 +231,8 @@ export const register_response_schema = z.object({
     muted_users: muted_users_schema,
     // From "user_topic": only topics with a visibility policy.
     user_topics: z.array(server_user_topic_schema),
+    // From "realm_emoji", by id.
+    realm_emoji: z.record(z.string(), realm_emoji_schema),
 });
 export type RegisterResponse = z.infer<typeof register_response_schema>;
 

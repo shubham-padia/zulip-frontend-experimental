@@ -94,6 +94,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             realm_presence_disabled: false,
             server_presence_ping_interval_seconds: 60,
             server_presence_offline_threshold_seconds: 140,
+            server_emoji_data_url: "/static/generated/emoji/emoji_api.json",
         },
         current_user_id: 11,
         users: {
@@ -129,6 +130,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
         user_status_texts: {},
         user_status_emoji: {},
         muted_user_ids: {},
+        realm_emoji: {},
         ...fields,
     };
     const unread_direct_messages = state.unread_direct_messages ?? {};

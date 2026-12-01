@@ -163,6 +163,20 @@ export type Realm = {
     server_presence_ping_interval_seconds: number;
     // How long since a user's last report they show as offline.
     server_presence_offline_threshold_seconds: number;
+    // A JSON file with the names of the Unicode emoji the server
+    // knows; see emoji_data.ts.
+    server_emoji_data_url: string;
+};
+
+// A custom emoji of the organization.
+export type RealmEmoji = {
+    id: string;
+    name: string;
+    // Paths relative to the organization's URL. still_url is a still
+    // image of an animated emoji, and null otherwise.
+    source_url: string;
+    still_url: string | null;
+    deactivated: boolean;
 };
 
 export type AppState = {
@@ -217,6 +231,9 @@ export type AppState = {
     // The current user's visibility policy for topics that have one,
     // by channel id, then by topic in lower case.
     user_topics: Record<number, Record<string, VisibilityPolicy>>;
+    // The organization's custom emoji, by id, including deactivated
+    // ones, which old messages and reactions may still use.
+    realm_emoji: Record<string, RealmEmoji>;
 };
 
 // Whether the user muted, unmuted or followed a topic. Unmuting

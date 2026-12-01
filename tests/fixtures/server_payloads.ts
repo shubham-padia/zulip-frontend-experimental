@@ -145,6 +145,17 @@ export function register_payload(fields: Record<string, unknown> = {}): Record<s
         realm_presence_disabled: false,
         server_presence_ping_interval_seconds: 60,
         server_presence_offline_threshold_seconds: 140,
+        server_emoji_data_url: "http://localhost:9991/static/generated/emoji/emoji_api.json",
+        realm_emoji: {
+            "1": {
+                id: "1",
+                name: "green_tick",
+                source_url: "/user_avatars/2/emoji/images/1.png",
+                still_url: null,
+                deactivated: false,
+                author_id: 11,
+            },
+        },
         user_id: 11,
         email: "iago@zulip.com",
         full_name: "Iago",

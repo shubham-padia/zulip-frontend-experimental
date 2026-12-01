@@ -126,6 +126,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
             server_presence_ping_interval_seconds: response.server_presence_ping_interval_seconds,
             server_presence_offline_threshold_seconds:
                 response.server_presence_offline_threshold_seconds,
+            server_emoji_data_url: response.server_emoji_data_url,
         },
         current_user_id: response.user_id,
         users,
@@ -157,6 +158,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
         user_status_texts: {},
         user_status_emoji: {},
         muted_user_ids: Object.fromEntries(response.muted_users.map(({id}) => [id, true])),
+        realm_emoji: response.realm_emoji,
     };
     set_presences(
         state,

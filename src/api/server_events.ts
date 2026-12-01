@@ -9,6 +9,7 @@ import type {Account} from "./client.ts";
 import {api_request} from "./client.ts";
 import {
     muted_users_schema,
+    realm_emoji_schema,
     server_presence_schema,
     server_subscription_schema,
     server_user_schema,
@@ -194,6 +195,31 @@ const realm_event_schema = z.discriminatedUnion("op", [
     }),
 ]);
 
+const realm_emoji_event_schema = z.discriminatedUnion("op", [
+    // With the individual_emoji_changes capability, from feature
+    // level 491.
+    z.object({
+        id: z.number(),
+        type: z.literal("realm_emoji"),
+        op: z.literal("add"),
+        emoji: realm_emoji_schema,
+    }),
+    z.object({
+        id: z.number(),
+        type: z.literal("realm_emoji"),
+        op: z.literal("update_one"),
+        emoji_id: z.string(),
+        data: z.object({deactivated: z.optional(z.boolean())}),
+    }),
+    // Every custom emoji, from older servers.
+    z.object({
+        id: z.number(),
+        type: z.literal("realm_emoji"),
+        op: z.literal("update"),
+        realm_emoji: z.record(z.string(), realm_emoji_schema),
+    }),
+]);
+
 const user_settings_event_schema = z.object({
     id: z.number(),
     type: z.literal("user_settings"),
@@ -252,6 +278,7 @@ export const server_event_schema = z.union([
     stream_event_schema,
     realm_user_event_schema,
     realm_event_schema,
+    realm_emoji_event_schema,
     user_settings_event_schema,
     user_topic_event_schema,
     muted_users_event_schema,
