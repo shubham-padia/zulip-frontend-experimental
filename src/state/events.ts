@@ -14,6 +14,7 @@ import {
     convert_channel_folder,
     convert_custom_profile_fields,
     convert_demote_inactive_streams,
+    convert_scheduled_message,
     convert_subscription,
     convert_user,
     convert_web_home_view,
@@ -982,6 +983,37 @@ function apply_presence(draft: AppState, event: EventOf<"presence">): void {
     );
 }
 
+function apply_scheduled_messages(draft: AppState, event: EventOf<"scheduled_messages">): void {
+    switch (event.op) {
+        case "add":
+            for (const scheduled_message of event.scheduled_messages) {
+                draft.scheduled_messages[scheduled_message.scheduled_message_id] =
+                    convert_scheduled_message(scheduled_message);
+            }
+            return;
+        case "update": {
+            const id = event.scheduled_message.scheduled_message_id;
+            const existing = draft.scheduled_messages[id];
+            // As the web app, only a message the client knows of.
+            if (existing === undefined) {
+                return;
+            }
+            const updated = convert_scheduled_message(event.scheduled_message);
+            // Changing the fields in place updates only what reads
+            // them; a new recipient type needs a new object.
+            if (existing.type === updated.type) {
+                Object.assign(existing, updated);
+            } else {
+                draft.scheduled_messages[id] = updated;
+            }
+            return;
+        }
+        case "remove":
+            Reflect.deleteProperty(draft.scheduled_messages, event.scheduled_message_id);
+            return;
+    }
+}
+
 function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects): void {
     switch (event.type) {
         case "message":
@@ -1046,6 +1078,9 @@ function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects)
             return;
         case "typing":
             apply_typing(draft, event);
+            return;
+        case "scheduled_messages":
+            apply_scheduled_messages(draft, event);
             return;
         // Drafts live outside the state, in the drafts store, which
         // the session's draft sync updates.

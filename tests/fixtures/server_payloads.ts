@@ -296,6 +296,7 @@ export function register_payload(fields: Record<string, unknown> = {}): Record<s
         },
         starred_messages: [30, 33],
         drafts: [],
+        scheduled_messages: [],
         unread_msgs: {
             count: 5,
             pms: [{other_user_id: 8, sender_id: 8, unread_message_ids: [31, 35]}],

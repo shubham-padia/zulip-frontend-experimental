@@ -6,6 +6,7 @@ import * as z from "zod/mini";
 import type {Account} from "./client.ts";
 import {api_request} from "./client.ts";
 import {server_draft_schema} from "./drafts.ts";
+import {server_scheduled_message_schema} from "./scheduled_messages.ts";
 import {reaction_type_schema} from "./server_message.ts";
 
 // The oldest server this client supports, by API feature level:
@@ -47,6 +48,7 @@ export const fetch_event_types = [
     "realm_user",
     "realm_user_groups",
     "recent_private_conversations",
+    "scheduled_messages",
     "starred_messages",
     "subscription",
     "update_message_flags",
@@ -78,6 +80,7 @@ export const event_types = [
     "realm_emoji",
     "realm_linkifiers",
     "realm_user",
+    "scheduled_messages",
     "stream",
     "submessage",
     "subscription",
@@ -379,6 +382,8 @@ export const register_response_schema = z.object({
     never_subscribed: z.array(server_channel_schema),
     // From "message".
     max_message_id: z.number(),
+    // From "scheduled_messages": those not sent yet.
+    scheduled_messages: z.array(server_scheduled_message_schema),
     // From "starred_messages".
     starred_messages: z.array(z.number()),
     // From "user_settings", with the user_settings_object capability.

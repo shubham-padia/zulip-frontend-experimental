@@ -23,6 +23,7 @@ import {
     server_user_topic_schema,
     user_group_schema,
 } from "./register.ts";
+import {server_scheduled_message_schema} from "./scheduled_messages.ts";
 import {reaction_type_schema, server_message_schema} from "./server_message.ts";
 
 const message_event_schema = z.object({
@@ -443,6 +444,27 @@ const typing_event_schema = z.union([
     }),
 ]);
 export type TypingEvent = z.infer<typeof typing_event_schema>;
+const scheduled_messages_event_schema = z.discriminatedUnion("op", [
+    z.object({
+        id: z.number(),
+        type: z.literal("scheduled_messages"),
+        op: z.literal("add"),
+        scheduled_messages: z.array(server_scheduled_message_schema),
+    }),
+    z.object({
+        id: z.number(),
+        type: z.literal("scheduled_messages"),
+        op: z.literal("update"),
+        scheduled_message: server_scheduled_message_schema,
+    }),
+    // When the message is sent, or deleted.
+    z.object({
+        id: z.number(),
+        type: z.literal("scheduled_messages"),
+        op: z.literal("remove"),
+        scheduled_message_id: z.number(),
+    }),
+]);
 
 const heartbeat_event_schema = z.object({id: z.number(), type: z.literal("heartbeat")});
 
@@ -469,6 +491,7 @@ export const server_event_schema = z.union([
     user_status_event_schema,
     custom_profile_fields_event_schema,
     typing_event_schema,
+    scheduled_messages_event_schema,
     heartbeat_event_schema,
 ]);
 export type ServerEvent = z.infer<typeof server_event_schema>;

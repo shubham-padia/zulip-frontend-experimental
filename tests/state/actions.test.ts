@@ -2005,3 +2005,56 @@ describe("search narrows", () => {
         expect(state.narrows[key]).toBeUndefined();
     });
 });
+
+describe("scheduled messages", () => {
+    it("schedules a channel message and returns its id", async () => {
+        const fetch_mock = stub_fetch_sequence([success({scheduled_message_id: 70})]);
+        const {actions} = setup();
+        expect(
+            await actions.schedule_message(
+                {kind: "channel", channel_id: 9, topic: "lunch"},
+                "Later",
+                1_764_600_000,
+            ),
+        ).toBe(70);
+        expect(requests_of(fetch_mock)).toEqual([
+            {
+                method: "POST",
+                path: "/scheduled_messages",
+                params: {
+                    type: "stream",
+                    to: "9",
+                    topic: "lunch",
+                    content: "Later",
+                    scheduled_delivery_timestamp: "1764600000",
+                    read_by_sender: "true",
+                },
+            },
+        ]);
+    });
+
+    it("updates and deletes a scheduled direct message", async () => {
+        const fetch_mock = stub_fetch_sequence([success(), success()]);
+        const {actions} = setup();
+        await actions.update_scheduled_message(
+            70,
+            {kind: "dm", user_ids: [8, 12]},
+            "Changed",
+            1_764_700_000,
+        );
+        await actions.delete_scheduled_message(70);
+        expect(requests_of(fetch_mock)).toEqual([
+            {
+                method: "PATCH",
+                path: "/scheduled_messages/70",
+                params: {
+                    type: "direct",
+                    to: "[8,12]",
+                    content: "Changed",
+                    scheduled_delivery_timestamp: "1764700000",
+                },
+            },
+            {method: "DELETE", path: "/scheduled_messages/70", params: {}},
+        ]);
+    });
+});

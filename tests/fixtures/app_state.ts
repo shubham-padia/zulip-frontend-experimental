@@ -8,6 +8,7 @@ import type {
     ChannelInfo,
     ChannelMessage,
     DirectMessage,
+    ScheduledMessage,
     User,
     UserGroup,
 } from "../../src/state/types.ts";
@@ -200,6 +201,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
         held_from_id: null,
         unread_message_ids: {},
         unread_channel_messages: {},
+        scheduled_messages: {},
         user_settings: {
             enter_sends: false,
             twenty_four_hour_time: false,
@@ -301,6 +303,13 @@ export function make_fake_actions(): AppActions & {
             calls.push(["send_message", to, content]);
             await Promise.resolve();
         },
+        async schedule_message(to: unknown, content: string, timestamp: number) {
+            calls.push(["schedule_message", to, content, timestamp]);
+            await Promise.resolve();
+            return 70;
+        },
+        update_scheduled_message: record("update_scheduled_message"),
+        delete_scheduled_message: record("delete_scheduled_message"),
         resend_message: record("resend_message"),
         dismiss_failed_message(message_id: number) {
             calls.push(["dismiss_failed_message", message_id]);
@@ -374,4 +383,19 @@ export function make_user_group(fields: Partial<UserGroup> & {id: number}): User
         deactivated: false,
         ...fields,
     };
+}
+
+export function make_scheduled_message(
+    fields: Partial<ScheduledMessage> & {scheduled_message_id: number},
+): ScheduledMessage {
+    const base = {
+        content: "Hello later",
+        rendered_content: "<p>Hello later</p>",
+        scheduled_delivery_timestamp: 1_764_600_000,
+        failed: false,
+    };
+    if (fields.type === "private") {
+        return {...base, user_ids: [8], ...fields};
+    }
+    return {...base, stream_id: 9, topic: "lunch", ...fields, type: "stream"};
 }

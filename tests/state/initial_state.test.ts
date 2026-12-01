@@ -278,6 +278,59 @@ describe("build_initial_state", () => {
         });
     });
 
+    it("takes the scheduled messages, with direct message recipients sorted", () => {
+        const state = build({
+            scheduled_messages: [
+                {
+                    scheduled_message_id: 70,
+                    type: "stream",
+                    to: 9,
+                    topic: "lunch",
+                    content: "Later",
+                    rendered_content: "<p>Later</p>",
+                    scheduled_delivery_timestamp: 1_764_600_000,
+                    failed: false,
+                },
+                {
+                    scheduled_message_id: 71,
+                    type: "private",
+                    to: [12, 8],
+                    content: "Psst",
+                    rendered_content: "<p>Psst</p>",
+                    scheduled_delivery_timestamp: 1_764_700_000,
+                    failed: true,
+                },
+            ],
+        });
+        expect(state.scheduled_messages).toEqual({
+            70: {
+                scheduled_message_id: 70,
+                type: "stream",
+                stream_id: 9,
+                topic: "lunch",
+                content: "Later",
+                rendered_content: "<p>Later</p>",
+                scheduled_delivery_timestamp: 1_764_600_000,
+                failed: false,
+            },
+            71: {
+                scheduled_message_id: 71,
+                type: "private",
+                user_ids: [8, 12],
+                content: "Psst",
+                rendered_content: "<p>Psst</p>",
+                scheduled_delivery_timestamp: 1_764_700_000,
+                failed: true,
+            },
+        });
+    });
+
+    it("takes the starred messages, loaded or not", () => {
+        const state = build();
+        expect(state.starred_message_ids).toEqual({30: true, 33: true});
+        expect(state.starred_message_count).toBe(2);
+    });
+
     it("takes the topic visibility policies by lower-case topic", () => {
         const state = build({
             user_topics: [

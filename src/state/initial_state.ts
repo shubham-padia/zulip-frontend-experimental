@@ -8,6 +8,7 @@ import type {
     ServerSubscription,
     ServerUser,
 } from "../api/register.ts";
+import type {ServerScheduledMessage} from "../api/scheduled_messages.ts";
 import {build_settings_data} from "../settings/settings_data.ts";
 
 import {dm_conversation_key} from "./dm_conversations.ts";
@@ -19,6 +20,7 @@ import type {
     ChannelInfo,
     CustomProfileField,
     GroupSettingValue,
+    ScheduledMessage,
     TopicSummary,
     User,
     UserSettings,
@@ -148,6 +150,30 @@ export function convert_custom_profile_fields(
             display_in_profile_summary: field.display_in_profile_summary ?? false,
         }))
         .toSorted((a, b) => a.order - b.order);
+}
+
+export function convert_scheduled_message(
+    scheduled_message: ServerScheduledMessage,
+): ScheduledMessage {
+    const fields = {
+        scheduled_message_id: scheduled_message.scheduled_message_id,
+        content: scheduled_message.content,
+        rendered_content: scheduled_message.rendered_content,
+        scheduled_delivery_timestamp: scheduled_message.scheduled_delivery_timestamp,
+        failed: scheduled_message.failed,
+    };
+    return scheduled_message.type === "stream"
+        ? {
+              ...fields,
+              type: "stream",
+              stream_id: scheduled_message.to,
+              topic: scheduled_message.topic,
+          }
+        : {
+              ...fields,
+              type: "private",
+              user_ids: scheduled_message.to.toSorted((a, b) => a - b),
+          };
 }
 
 export function build_initial_state(response: RegisterResponse): AppState {
@@ -307,6 +333,12 @@ export function build_initial_state(response: RegisterResponse): AppState {
             response.starred_messages.map((message_id) => [message_id, true]),
         ),
         starred_message_count: new Set(response.starred_messages).size,
+        scheduled_messages: Object.fromEntries(
+            response.scheduled_messages.map((scheduled_message) => [
+                scheduled_message.scheduled_message_id,
+                convert_scheduled_message(scheduled_message),
+            ]),
+        ),
         user_settings: {
             enter_sends: response.user_settings.enter_sends,
             twenty_four_hour_time: response.user_settings.twenty_four_hour_time,
