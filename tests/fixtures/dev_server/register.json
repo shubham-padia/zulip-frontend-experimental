@@ -1,13 +1,57 @@
 {
     "result": "success",
     "msg": "",
-    "queue_id": "165644d8-1a65-4eef-9b30-5c52b7b216c7",
+    "queue_id": "ce2bcce7-198c-403c-9c2f-341f03206d87",
     "idle_queue_timeout_secs": 600,
     "zulip_version": "14.0-dev+git",
     "zulip_feature_level": 527,
     "zulip_merge_base": "",
     "max_message_id": 851,
     "muted_users": [],
+    "presences": {
+        "6": {
+            "active_timestamp": 1796053969,
+            "idle_timestamp": 1796053969
+        },
+        "7": {
+            "active_timestamp": 1796053969,
+            "idle_timestamp": 1796053969
+        },
+        "8": {
+            "active_timestamp": 1796053969,
+            "idle_timestamp": 1796053969
+        },
+        "9": {
+            "active_timestamp": 1796053969,
+            "idle_timestamp": 1796053969
+        },
+        "10": {
+            "active_timestamp": 1796053969,
+            "idle_timestamp": 1796053969
+        },
+        "11": {
+            "active_timestamp": 1796053969,
+            "idle_timestamp": 1796053969
+        },
+        "12": {
+            "active_timestamp": 1796053969,
+            "idle_timestamp": 1796053969
+        },
+        "13": {
+            "active_timestamp": 1796053969,
+            "idle_timestamp": 1796053969
+        },
+        "14": {
+            "active_timestamp": 1796053969,
+            "idle_timestamp": 1796053969
+        },
+        "15": {
+            "active_timestamp": 1796053969,
+            "idle_timestamp": 1796053969
+        }
+    },
+    "presence_last_update_id": 0,
+    "server_timestamp": 1796109753.9852085,
     "realm_allow_message_editing": true,
     "realm_avatar_changes_disabled": false,
     "realm_default_avatar_source": "J",

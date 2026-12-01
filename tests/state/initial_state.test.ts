@@ -20,6 +20,9 @@ describe("build_initial_state", () => {
             realm_topics_policy: "allow_empty_topic",
             realm_empty_topic_display_name: "general chat",
             realm_enable_guest_user_indicator: true,
+            realm_presence_disabled: false,
+            server_presence_ping_interval_seconds: 60,
+            server_presence_offline_threshold_seconds: 140,
         });
         expect(state.current_user_id).toBe(11);
         expect(state.messages).toEqual({});
@@ -77,12 +80,33 @@ describe("build_initial_state", () => {
         });
     });
 
+    it("takes users' presence, with the server's time", () => {
+        const state = build();
+        expect(state.presences).toEqual({
+            8: {
+                active_timestamp: 1_764_499_990,
+                idle_timestamp: 1_764_499_990,
+                server_timestamp: 1_764_500_000,
+            },
+            12: {
+                active_timestamp: 1_764_490_000,
+                idle_timestamp: 1_764_499_900,
+                server_timestamp: 1_764_500_000,
+            },
+        });
+        expect(state.presence_last_update_id).toBe(42);
+    });
+
     it("takes the users the current user muted", () => {
         expect(build().muted_user_ids).toEqual({12: true});
     });
 
     it("takes the user settings the client uses", () => {
-        expect(build().user_settings).toEqual({enter_sends: false, twenty_four_hour_time: true});
+        expect(build().user_settings).toEqual({
+            enter_sends: false,
+            twenty_four_hour_time: true,
+            presence_enabled: true,
+        });
     });
 
     it("takes the topic visibility policies by lower-case topic", () => {

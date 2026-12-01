@@ -17,6 +17,17 @@ export type User = {
     delivery_email: string | null;
 };
 
+// A user's presence, as the server last sent it.
+export type UserPresence = {
+    // When one of the user's clients was last active, and last idle,
+    // in seconds since the epoch.
+    active_timestamp: number | undefined;
+    idle_timestamp: number | undefined;
+    // The server's time when it sent these, from which their age is
+    // measured.
+    server_timestamp: number;
+};
+
 export type Channel = {
     stream_id: number;
     name: string;
@@ -124,6 +135,13 @@ export type Realm = {
     realm_empty_topic_display_name: string;
     // Whether to mark guests with "(guest)" after their names.
     realm_enable_guest_user_indicator: boolean;
+    // Whether the organization turned off presence, and with it the
+    // user list.
+    realm_presence_disabled: boolean;
+    // How often to report the user's presence and fetch others'.
+    server_presence_ping_interval_seconds: number;
+    // How long since a user's last report they show as offline.
+    server_presence_offline_threshold_seconds: number;
 };
 
 export type AppState = {
@@ -160,6 +178,12 @@ export type AppState = {
     unread_direct_message_counts: Record<string, number>;
     // The current user's settings that the client uses.
     user_settings: UserSettings;
+    // Users' presence, by user id. Users not seen for a long time are
+    // missing.
+    presences: Record<number, UserPresence>;
+    // What the next presence request passes as last_update_id, so
+    // that the server sends only what changed.
+    presence_last_update_id: number;
     // The users the current user muted, whom the user list hides.
     muted_user_ids: Record<number, true>;
     // The current user's visibility policy for topics that have one,
@@ -176,6 +200,9 @@ export type UserSettings = {
     enter_sends: boolean;
     // Whether times show as 14:30 rather than 2:30 PM.
     twenty_four_hour_time: boolean;
+    // Whether the user shares their presence; if not, they see
+    // themselves as offline.
+    presence_enabled: boolean;
 };
 
 export type Account = {

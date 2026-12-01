@@ -34,6 +34,7 @@ export class UnsupportedServerError extends Error {
 export const fetch_event_types = [
     "message",
     "muted_users",
+    "presence",
     "realm",
     "realm_user",
     "subscription",
@@ -46,6 +47,7 @@ export const event_types = [
     "delete_message",
     "message",
     "muted_users",
+    "presence",
     "reaction",
     "realm",
     "realm_user",
@@ -125,6 +127,14 @@ const unread_ids_schema = z.array(z.number());
 
 export const muted_users_schema = z.array(z.object({id: z.number(), timestamp: z.number()}));
 
+// A user's presence in the modern format: when one of their clients
+// was last active, and last idle, in seconds since the epoch.
+export const server_presence_schema = z.object({
+    active_timestamp: z.optional(z.number()),
+    idle_timestamp: z.optional(z.number()),
+});
+export type ServerPresence = z.infer<typeof server_presence_schema>;
+
 export const unread_msgs_schema = z.object({
     pms: z.array(z.object({other_user_id: z.number(), unread_message_ids: unread_ids_schema})),
     streams: z.array(
@@ -157,6 +167,9 @@ export const register_response_schema = z.object({
     realm_mandatory_topics: z.optional(z.boolean()),
     realm_empty_topic_display_name: z.string(),
     realm_enable_guest_user_indicator: z.boolean(),
+    realm_presence_disabled: z.boolean(),
+    server_presence_ping_interval_seconds: z.number(),
+    server_presence_offline_threshold_seconds: z.number(),
     event_queue_longpoll_timeout_seconds: z.number(),
     // From "realm_user".
     user_id: z.number(),
@@ -171,9 +184,14 @@ export const register_response_schema = z.object({
     user_settings: z.object({
         enter_sends: z.boolean(),
         twenty_four_hour_time: z.boolean(),
+        presence_enabled: z.boolean(),
     }),
     // From "message" with "update_message_flags".
     unread_msgs: unread_msgs_schema,
+    // From "presence", in the modern format, by user id.
+    presences: z.record(z.string(), server_presence_schema),
+    server_timestamp: z.number(),
+    presence_last_update_id: z.number(),
     // From "muted_users".
     muted_users: muted_users_schema,
     // From "user_topic": only topics with a visibility policy.
@@ -192,6 +210,11 @@ export async function register(account: Account, signal?: AbortSignal): Promise<
             apply_markdown: true,
             client_gravatar: false,
             include_subscribers: "false",
+            // Presence in the modern format, keyed by user id.
+            slim_presence: true,
+            // As the web app, so that users seen in the last year
+            // are in the user list.
+            presence_history_limit_days: 365,
             fetch_event_types,
             event_types,
             client_capabilities,

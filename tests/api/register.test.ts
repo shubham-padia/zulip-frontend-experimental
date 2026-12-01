@@ -19,9 +19,12 @@ describe("register", () => {
         const params = request!.params;
         expect(params["apply_markdown"]).toBe("true");
         expect(params["client_gravatar"]).toBe("false");
+        expect(params["slim_presence"]).toBe("true");
+        expect(params["presence_history_limit_days"]).toBe("365");
         expect(JSON.parse(params["fetch_event_types"]!)).toEqual([
             "message",
             "muted_users",
+            "presence",
             "realm",
             "realm_user",
             "subscription",
@@ -33,6 +36,7 @@ describe("register", () => {
             "delete_message",
             "message",
             "muted_users",
+            "presence",
             "reaction",
             "realm",
             "realm_user",

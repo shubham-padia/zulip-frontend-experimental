@@ -2,6 +2,7 @@
 
 import type {RegisterResponse, ServerSubscription, ServerUser} from "../api/register.ts";
 
+import {set_presences} from "./presence.ts";
 import type {AppState, Channel, TopicSummary, User} from "./types.ts";
 import {count_unread_topics, direct_message_key} from "./unread.ts";
 import {convert_visibility_policy} from "./user_topics.ts";
@@ -101,7 +102,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
         }
     }
 
-    return {
+    const state: AppState = {
         realm: {
             realm_name: response.realm_name,
             realm_icon_url: response.realm_icon_url,
@@ -115,6 +116,10 @@ export function build_initial_state(response: RegisterResponse): AppState {
                     : "allow_empty_topic"),
             realm_empty_topic_display_name: response.realm_empty_topic_display_name,
             realm_enable_guest_user_indicator: response.realm_enable_guest_user_indicator,
+            realm_presence_disabled: response.realm_presence_disabled,
+            server_presence_ping_interval_seconds: response.server_presence_ping_interval_seconds,
+            server_presence_offline_threshold_seconds:
+                response.server_presence_offline_threshold_seconds,
         },
         current_user_id: response.user_id,
         users,
@@ -131,8 +136,18 @@ export function build_initial_state(response: RegisterResponse): AppState {
         user_settings: {
             enter_sends: response.user_settings.enter_sends,
             twenty_four_hour_time: response.user_settings.twenty_four_hour_time,
+            presence_enabled: response.user_settings.presence_enabled,
         },
         user_topics,
+        presences: {},
+        presence_last_update_id: -1,
         muted_user_ids: Object.fromEntries(response.muted_users.map(({id}) => [id, true])),
     };
+    set_presences(
+        state,
+        response.presences,
+        response.server_timestamp,
+        response.presence_last_update_id,
+    );
+    return state;
 }

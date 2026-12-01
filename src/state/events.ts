@@ -19,6 +19,7 @@ import {
     remove_topic,
     topic_lost_newest,
 } from "./messages.ts";
+import {update_presences} from "./presence.ts";
 import type {AppState, Channel} from "./types.ts";
 import type {UnreadPlace} from "./unread.ts";
 import {
@@ -418,6 +419,8 @@ function apply_realm(draft: AppState, event: EventOf<"realm">): void {
             draft.realm.realm_name = name.data;
         } else if (event.property === "enable_guest_user_indicator" && enabled.success) {
             draft.realm.realm_enable_guest_user_indicator = enabled.data;
+        } else if (event.property === "presence_disabled" && enabled.success) {
+            draft.realm.realm_presence_disabled = enabled.data;
         } else if (event.property === "topics_policy" && topics_policy.success) {
             draft.realm.realm_topics_policy = topics_policy.data;
         }
@@ -440,6 +443,9 @@ function apply_user_settings(draft: AppState, event: EventOf<"user_settings">): 
             break;
         case "twenty_four_hour_time":
             draft.user_settings.twenty_four_hour_time = value.data;
+            break;
+        case "presence_enabled":
+            draft.user_settings.presence_enabled = value.data;
             break;
     }
 }
@@ -476,6 +482,26 @@ function apply_muted_users(draft: AppState, event: EventOf<"muted_users">): void
     for (const user_id of muted) {
         draft.muted_user_ids[user_id] = true;
     }
+}
+
+function apply_presence(draft: AppState, event: EventOf<"presence">): void {
+    if ("presences" in event) {
+        update_presences(draft, event.presences);
+        return;
+    }
+    let active_timestamp: number | undefined;
+    let idle_timestamp: number | undefined;
+    for (const {status, timestamp} of Object.values(event.presence)) {
+        if (status === "active") {
+            active_timestamp = Math.max(active_timestamp ?? 0, timestamp);
+        }
+        idle_timestamp = Math.max(idle_timestamp ?? 0, timestamp);
+    }
+    update_presences(
+        draft,
+        {[event.user_id]: {active_timestamp, idle_timestamp}},
+        event.server_timestamp,
+    );
 }
 
 function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects): void {
@@ -515,6 +541,9 @@ function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects)
             return;
         case "muted_users":
             apply_muted_users(draft, event);
+            return;
+        case "presence":
+            apply_presence(draft, event);
             return;
         case "heartbeat":
             return;

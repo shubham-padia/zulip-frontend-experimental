@@ -804,15 +804,24 @@ describe("user_settings events", () => {
             state,
             {...update, property: "enter_sends", value: true},
             {...update, property: "twenty_four_hour_time", value: true},
+            {...update, property: "presence_enabled", value: false},
         );
-        expect(state.user_settings).toEqual({enter_sends: true, twenty_four_hour_time: true});
+        expect(state.user_settings).toEqual({
+            enter_sends: true,
+            twenty_four_hour_time: true,
+            presence_enabled: false,
+        });
         apply(
             state,
             {...update, property: "enter_sends", value: "yes"},
             {...update, property: "left_side_userlist", value: false},
             {...update, property: "default_language", value: "de", language_name: "Deutsch"},
         );
-        expect(state.user_settings).toEqual({enter_sends: true, twenty_four_hour_time: true});
+        expect(state.user_settings).toEqual({
+            enter_sends: true,
+            twenty_four_hour_time: true,
+            presence_enabled: false,
+        });
     });
 });
 
@@ -908,6 +917,52 @@ describe("muted_users events", () => {
     });
 });
 
+describe("presence events", () => {
+    it("updates users' presence, keeping their server time", () => {
+        const state = make_app_state({
+            presences: {
+                8: {active_timestamp: 100, idle_timestamp: 100, server_timestamp: 200},
+            },
+        });
+        apply(state, {
+            type: "presence",
+            presences: {
+                "8": {active_timestamp: 300, idle_timestamp: 300},
+                "12": {idle_timestamp: 310},
+            },
+        });
+        expect(state.presences).toEqual({
+            8: {active_timestamp: 300, idle_timestamp: 300, server_timestamp: 200},
+            12: {active_timestamp: undefined, idle_timestamp: 310, server_timestamp: 0},
+        });
+    });
+
+    it("reads the legacy format of servers before feature level 419", () => {
+        const state = make_app_state();
+        apply(
+            state,
+            {
+                type: "presence",
+                user_id: 8,
+                email: "hamlet@zulip.com",
+                server_timestamp: 500,
+                presence: {website: {client: "website", status: "active", timestamp: 490}},
+            },
+            {
+                type: "presence",
+                user_id: 12,
+                email: "othello@zulip.com",
+                server_timestamp: 500,
+                presence: {website: {client: "website", status: "idle", timestamp: 480}},
+            },
+        );
+        expect(state.presences).toEqual({
+            8: {active_timestamp: 490, idle_timestamp: 490, server_timestamp: 500},
+            12: {active_timestamp: undefined, idle_timestamp: 480, server_timestamp: 500},
+        });
+    });
+});
+
 describe("realm events", () => {
     it("updates the realm's name, icon, topics policy and guest indicator", () => {
         const state = make_app_state();
@@ -918,6 +973,7 @@ describe("realm events", () => {
             {type: "realm", op: "update", property: "topics_policy", value: "weird"},
             {type: "realm", op: "update", property: "description", value: "Castle"},
             {type: "realm", op: "update", property: "enable_guest_user_indicator", value: false},
+            {type: "realm", op: "update", property: "presence_disabled", value: true},
             {
                 type: "realm",
                 op: "update_dict",
@@ -937,6 +993,7 @@ describe("realm events", () => {
             realm_icon_url: "/icon.png",
             realm_topics_policy: "disable_empty_topic",
             realm_enable_guest_user_indicator: false,
+            realm_presence_disabled: true,
         });
     });
 });

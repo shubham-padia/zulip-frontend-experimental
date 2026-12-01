@@ -9,6 +9,7 @@ import type {Account} from "./client.ts";
 import {api_request} from "./client.ts";
 import {
     muted_users_schema,
+    server_presence_schema,
     server_subscription_schema,
     server_user_schema,
     server_user_topic_schema,
@@ -205,6 +206,26 @@ const muted_users_event_schema = z.object({
     muted_users: muted_users_schema,
 });
 
+// A user came back online. Servers before feature level 419 send the
+// legacy format, without the simplified_presence_events capability.
+const presence_event_schema = z.union([
+    z.object({
+        id: z.number(),
+        type: z.literal("presence"),
+        presences: z.record(z.string(), server_presence_schema),
+    }),
+    z.object({
+        id: z.number(),
+        type: z.literal("presence"),
+        user_id: z.number(),
+        server_timestamp: z.number(),
+        presence: z.record(
+            z.string(),
+            z.object({status: z.enum(["active", "idle"]), timestamp: z.number()}),
+        ),
+    }),
+]);
+
 const heartbeat_event_schema = z.object({id: z.number(), type: z.literal("heartbeat")});
 
 export const server_event_schema = z.union([
@@ -220,6 +241,7 @@ export const server_event_schema = z.union([
     user_settings_event_schema,
     user_topic_event_schema,
     muted_users_event_schema,
+    presence_event_schema,
     heartbeat_event_schema,
 ]);
 export type ServerEvent = z.infer<typeof server_event_schema>;

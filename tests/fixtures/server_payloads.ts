@@ -139,6 +139,9 @@ export function register_payload(fields: Record<string, unknown> = {}): Record<s
         event_queue_longpoll_timeout_seconds: 90,
         realm_empty_topic_display_name: "general chat",
         realm_enable_guest_user_indicator: true,
+        realm_presence_disabled: false,
+        server_presence_ping_interval_seconds: 60,
+        server_presence_offline_threshold_seconds: 140,
         user_id: 11,
         email: "iago@zulip.com",
         full_name: "Iago",
@@ -165,6 +168,7 @@ export function register_payload(fields: Record<string, unknown> = {}): Record<s
         user_settings: {
             twenty_four_hour_time: true,
             enter_sends: false,
+            presence_enabled: true,
             default_language: "en",
             emojiset: "google",
         },
@@ -179,6 +183,12 @@ export function register_payload(fields: Record<string, unknown> = {}): Record<s
             mentions: [34],
             old_unreads_missing: false,
         },
+        presences: {
+            "8": {active_timestamp: 1_764_499_990, idle_timestamp: 1_764_499_990},
+            "12": {active_timestamp: 1_764_490_000, idle_timestamp: 1_764_499_900},
+        },
+        server_timestamp: 1_764_500_000,
+        presence_last_update_id: 42,
         muted_users: [{id: 12, timestamp: 1_764_000_000}],
         user_topics: [
             {stream_id: 9, topic_name: "Dinner", last_updated: 1_764_000_000, visibility_policy: 1},

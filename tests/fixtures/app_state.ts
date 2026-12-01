@@ -88,6 +88,9 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             realm_topics_policy: "allow_empty_topic",
             realm_empty_topic_display_name: "general chat",
             realm_enable_guest_user_indicator: true,
+            realm_presence_disabled: false,
+            server_presence_ping_interval_seconds: 60,
+            server_presence_offline_threshold_seconds: 140,
         },
         current_user_id: 11,
         users: {
@@ -107,8 +110,10 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
         narrows: {},
         unread_message_ids: {},
         unread_channel_messages: {},
-        user_settings: {enter_sends: false, twenty_four_hour_time: false},
+        user_settings: {enter_sends: false, twenty_four_hour_time: false, presence_enabled: true},
         user_topics: {},
+        presences: {},
+        presence_last_update_id: -1,
         muted_user_ids: {},
         ...fields,
     };
