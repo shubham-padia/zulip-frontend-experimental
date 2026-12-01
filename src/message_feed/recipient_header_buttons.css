@@ -1,0 +1,71 @@
+/* A channel header's topic buttons, as Frosted's .rb .ri: faint
+   until the block is hovered or the buttons have the focus. */
+
+.recipient-header-buttons {
+    display: flex;
+    flex: none;
+    gap: 1px;
+    margin-left: 2px;
+    opacity: 0.55;
+    transition: opacity 0.2s;
+
+    &:focus-within,
+    .recipient-block:hover & {
+        opacity: 1;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+    }
+}
+
+.recipient-header-button {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    color: var(--color-text-muted);
+    background: none;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+    transition:
+        background-color 0.15s,
+        color 0.15s;
+
+    &:hover {
+        color: var(--color-text-default);
+        background-color: var(--color-background-hover-glass);
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+    }
+
+    &:disabled {
+        cursor: default;
+        opacity: 0.5;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+    }
+}
+
+.recipient-header-button-on,
+.recipient-header-button-on:hover {
+    color: var(--color-accent-text);
+}
+
+.recipient-header-button-icon {
+    width: 14px;
+    height: 14px;
+}
+
+/* As Frosted on narrow screens, only the menu stays. */
+@media (width < 768px) {
+    .recipient-header-button:not(.recipient-header-button-keep) {
+        display: none;
+    }
+}

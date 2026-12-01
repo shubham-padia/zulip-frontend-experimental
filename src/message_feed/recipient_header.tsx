@@ -11,6 +11,7 @@ import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {ChannelMessage, DirectMessage, Message} from "../state/types.ts";
 
+import {RecipientHeaderButtons} from "./recipient_header_buttons.tsx";
 import {format_recipient_date} from "./time_format.ts";
 import "./recipient_header.css";
 
@@ -119,6 +120,7 @@ function ChannelHeader(
                     )}
                 </Show>
             </a>
+            <RecipientHeaderButtons message={props.message} />
             <HeaderDate
                 timestamp={props.message.timestamp}
                 date_unchanged={props.date_unchanged}
