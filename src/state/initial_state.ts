@@ -281,6 +281,11 @@ export function build_initial_state(response: RegisterResponse): AppState {
         user_groups: Object.fromEntries(
             response.realm_user_groups.map((group) => [group.id, group]),
         ),
+        recent_view_history: {
+            status: "not_loaded",
+            oldest_message_id: undefined,
+            found_oldest: false,
+        },
     };
     set_presences(
         state,

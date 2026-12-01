@@ -325,6 +325,18 @@ export type AppState = {
     // conversation, by dm_conversation_key(), from register and new
     // messages.
     recent_dm_conversations: Record<string, number>;
+    // The history that Recent conversations fetched, over all
+    // channels and direct messages, as the web app's
+    // recent_view_message_list_data.
+    recent_view_history: RecentViewHistory;
+};
+
+export type RecentViewHistory = {
+    status: "not_loaded" | "loading" | "loaded" | "failed";
+    // The oldest message fetched, from which "Load more" continues.
+    oldest_message_id: number | undefined;
+    // Whether the history reaches the first message.
+    found_oldest: boolean;
 };
 
 // Whether the user muted, unmuted or followed a topic. Unmuting
@@ -378,6 +390,12 @@ export type AppActions = {
     load_narrow: (narrow: Narrow) => Promise<void>;
     // Loads older messages for a narrow.
     load_older: (narrow: Narrow) => Promise<void>;
+    // Fetches the newest messages over all conversations for Recent
+    // conversations, unless they are loaded or loading.
+    load_recent_view_history: () => Promise<void>;
+    // Fetches older messages for Recent conversations, from the
+    // oldest one fetched.
+    load_more_recent_view_history: () => Promise<void>;
     // Fetches a channel's topic list from the server, once per
     // session, for topic suggestions. Failures are ignored; a later
     // call tries again.

@@ -168,6 +168,11 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
         realm_emoji: {},
         user_groups: {},
         recent_dm_conversations: {},
+        recent_view_history: {
+            status: "not_loaded",
+            oldest_message_id: undefined,
+            found_oldest: false,
+        },
         ...fields,
     };
     const unread_direct_messages = state.unread_direct_messages ?? {};
@@ -218,6 +223,8 @@ export function make_fake_actions(): AppActions & {
         typing_calls,
         load_narrow: record("load_narrow"),
         load_older: record("load_older"),
+        load_recent_view_history: record("load_recent_view_history"),
+        load_more_recent_view_history: record("load_more_recent_view_history"),
         // Records the message, not the options.
         async send_message(to: unknown, content: string) {
             calls.push(["send_message", to, content]);

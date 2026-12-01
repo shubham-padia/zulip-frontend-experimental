@@ -52,6 +52,11 @@ const read_batch_size = 1000;
 // Messages per POST /messages/flags/narrow request, as in the web
 // app's unread_ops.ts.
 const narrow_read_batch_size = 1000;
+// Messages that Recent conversations fetches first, and then for
+// each "Load more", as the web app's recent_view_ui.ts and
+// message_fetch.ts.
+const recent_view_initial_batch_size = 1000;
+const recent_view_more_batch_size = 2000;
 
 export type ActionContext = {
     account: Account;
@@ -367,6 +372,46 @@ export function create_actions(context: ActionContext): DataActions {
         }
     }
 
+    // Fetches a batch of Recent conversations' history over all
+    // conversations, before the anchor. The messages go to the store
+    // only, as no feed shows this narrow.
+    async function fetch_recent_view_history(
+        anchor: "newest" | number,
+        num_before: number,
+    ): Promise<void> {
+        update((draft) => {
+            draft.recent_view_history.status = "loading";
+        });
+        try {
+            const response = await get_messages({
+                account,
+                narrow: [],
+                anchor,
+                num_before,
+                num_after: 0,
+                signal,
+            });
+            update((draft) => {
+                store_messages(draft, response);
+                const history = draft.recent_view_history;
+                const oldest = response.messages[0]?.id;
+                if (oldest !== undefined) {
+                    history.oldest_message_id = Math.min(
+                        oldest,
+                        history.oldest_message_id ?? oldest,
+                    );
+                }
+                history.found_oldest = response.found_oldest;
+                history.status = "loaded";
+            });
+        } catch (error) {
+            update((draft) => {
+                draft.recent_view_history.status = "failed";
+            });
+            throw error;
+        }
+    }
+
     // Sends a local echo's message. As Zulip's echo.ts, a failed send
     // leaves the echo in place, marked failed, to resend or dismiss.
     async function transmit(local_id: number): Promise<void> {
@@ -415,6 +460,25 @@ export function create_actions(context: ActionContext): DataActions {
     const actions: DataActions = {
         load_narrow,
         load_older,
+        async load_recent_view_history() {
+            const {status, oldest_message_id} = state.recent_view_history;
+            if (status === "loading" || oldest_message_id !== undefined || status === "loaded") {
+                return;
+            }
+            await fetch_recent_view_history("newest", recent_view_initial_batch_size);
+        },
+        async load_more_recent_view_history() {
+            const {status, oldest_message_id, found_oldest} = state.recent_view_history;
+            if (status === "loading" || found_oldest) {
+                return;
+            }
+            await fetch_recent_view_history(
+                oldest_message_id ?? "newest",
+                oldest_message_id === undefined
+                    ? recent_view_initial_batch_size
+                    : recent_view_more_batch_size,
+            );
+        },
         load_channel_topics,
         refresh_topics,
         reload_narrows,
