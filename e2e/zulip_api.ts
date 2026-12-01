@@ -240,6 +240,20 @@ export async function set_enter_sends(user: ZulipUser, enter_sends: boolean): Pr
     });
 }
 
+// 1 is "always", 2 is "only in conversation views" and 3 is "never".
+export async function set_mark_read_on_scroll_policy(
+    user: ZulipUser,
+    policy: 1 | 2 | 3,
+): Promise<void> {
+    await request({
+        auth: user,
+        method: "PATCH",
+        path: "/settings",
+        params: {web_mark_read_on_scroll_policy: policy},
+        schema: success_schema,
+    });
+}
+
 export async function set_presence_enabled(
     user: ZulipUser,
     presence_enabled: boolean,

@@ -1,0 +1,107 @@
+import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
+import {
+    type ZulipUser,
+    dev_login,
+    get_channel_id,
+    get_message_flags,
+    send_channel_message,
+    set_mark_read_on_scroll_policy,
+} from "./zulip_api.ts";
+
+// Othello reads; Iago sends. No other file logs in as Othello, so
+// changes to his settings do not reach other tests.
+test.use({user_email: "othello@zulip.com"});
+
+let iago: ZulipUser;
+
+test.beforeAll(async () => {
+    iago = await dev_login("iago@zulip.com");
+});
+
+test.afterEach(async ({me}) => {
+    await set_mark_read_on_scroll_policy(me, 1);
+});
+
+test("with the setting at never, messages stay unread until the banner marks them", async ({
+    page,
+    me,
+}) => {
+    await set_mark_read_on_scroll_policy(me, 3);
+    const topic = unique_topic("never");
+    const message_id = await send_channel_message(iago, {channel: CHANNEL, topic}, "Unread.");
+    await open_topic(page, me, topic);
+
+    const feed = page.locator(".message-feed");
+    const row = feed.locator(`.message-row[data-message-id="${message_id}"]`);
+    await expect(row).toBeInViewport();
+    const banner = feed.locator(".mark-read-banner");
+    await expect(banner).toHaveText(/Messages will not be automatically marked as read\./);
+    const topic_row = page
+        .getByRole("navigation", {name: "Channels and topics"})
+        .locator(".topic-row", {hasText: topic});
+    await expect(topic_row.locator(".unread-count")).toHaveText("1");
+    expect(await get_message_flags(me, message_id)).not.toContain("read");
+
+    await banner.getByRole("button", {name: "Mark as read"}).click();
+    await expect(banner).toHaveCount(0);
+    await expect(topic_row.locator(".unread-count")).toHaveText("");
+    await expect.poll(async () => get_message_flags(me, message_id)).toContain("read");
+});
+
+test("changing the setting elsewhere applies to the open feed", async ({page, me}) => {
+    await set_mark_read_on_scroll_policy(me, 3);
+    const topic = unique_topic("setting");
+    const first_id = await send_channel_message(iago, {channel: CHANNEL, topic}, "First.");
+    await open_topic(page, me, topic);
+    const feed = page.locator(".message-feed");
+    await expect(feed.locator(".mark-read-banner")).toBeVisible();
+
+    await set_mark_read_on_scroll_policy(me, 1);
+    await expect(feed.locator(".mark-read-banner")).toHaveCount(0);
+    await expect.poll(async () => get_message_flags(me, first_id)).toContain("read");
+
+    const second_id = await send_channel_message(iago, {channel: CHANNEL, topic}, "Second.");
+    await expect(feed.locator(`.message-row[data-message-id="${second_id}"]`)).toBeInViewport();
+    await expect.poll(async () => get_message_flags(me, second_id)).toContain("read");
+});
+
+test("only in conversation views marks topics but not channels", async ({page, me}) => {
+    await set_mark_read_on_scroll_policy(me, 2);
+    const topic = unique_topic("conversation");
+    const message_id = await send_channel_message(iago, {channel: CHANNEL, topic}, "Hello.");
+    const channel_id = await get_channel_id(me, CHANNEL);
+    await page.goto(`/#narrow/channel/${channel_id}-${CHANNEL}`);
+
+    const feed = page.locator(".message-feed");
+    await expect(feed.locator(`.message-row[data-message-id="${message_id}"]`)).toBeVisible();
+    await expect(feed.locator(".mark-read-banner")).toHaveText(
+        /because this is not a conversation view/,
+    );
+    expect(await get_message_flags(me, message_id)).not.toContain("read");
+
+    await open_topic(page, me, topic);
+    await expect(feed.locator(`.message-row[data-message-id="${message_id}"]`)).toBeVisible();
+    await expect.poll(async () => get_message_flags(me, message_id)).toContain("read");
+    await expect(feed.locator(".mark-read-banner")).toHaveCount(0);
+});
+
+test("the Mentions view does not mark messages as read", async ({page, me}) => {
+    const topic = unique_topic("mention");
+    const message_id = await send_channel_message(
+        iago,
+        {channel: CHANNEL, topic},
+        `@**${me.full_name}** a mention.`,
+    );
+    await page.goto("/#narrow/is/mentioned");
+
+    const feed = page.locator(".message-feed");
+    await expect(feed.locator(`.message-row[data-message-id="${message_id}"]`)).toBeVisible();
+    await expect(feed.locator(".mark-read-banner")).toHaveText(
+        /To preserve your reading state, this view does not mark messages as read\./,
+    );
+    expect(await get_message_flags(me, message_id)).not.toContain("read");
+
+    // Its own conversation reads it.
+    await open_topic(page, me, topic);
+    await expect.poll(async () => get_message_flags(me, message_id)).toContain("read");
+});
