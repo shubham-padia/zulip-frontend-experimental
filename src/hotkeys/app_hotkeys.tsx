@@ -11,6 +11,7 @@ import {Show, createSignal, onSettled} from "solid-js";
 
 import {compose_controller} from "../compose/compose_state.ts";
 import {drafts_hash} from "../drafts/drafts_data.ts";
+import {KeyboardShortcutsDialog, keyboard_shortcuts_overlay} from "../help/info_overlay.tsx";
 import {$t} from "../i18n.ts";
 import {feed_selection} from "../message_feed/message_selection.ts";
 import type {Narrow} from "../narrow_url.ts";
@@ -20,7 +21,6 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState, Message} from "../state/types.ts";
 
 import {hotkey_priority, is_typing_target, use_hotkeys} from "./hotkey_dispatcher.ts";
-import {KeyboardShortcutsDialog, keyboard_shortcuts_overlay} from "./keyboard_shortcuts.tsx";
 import {next_unread_direct_message, next_unread_topic} from "./next_unread.ts";
 
 // How long a "You're done!" notice shows.

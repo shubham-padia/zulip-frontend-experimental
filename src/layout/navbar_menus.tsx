@@ -8,7 +8,7 @@ import "./navbar_menus.css";
 
 import type {JSX} from "@solidjs/web";
 
-import {keyboard_shortcuts_overlay} from "../hotkeys/keyboard_shortcuts.tsx";
+import {keyboard_shortcuts_overlay} from "../help/info_overlay.tsx";
 import {$t} from "../i18n.ts";
 import {
     FileTextIcon,
