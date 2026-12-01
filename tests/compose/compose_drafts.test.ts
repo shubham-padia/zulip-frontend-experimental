@@ -1,7 +1,7 @@
-import {flush} from "solid-js";
+import {createEffect, createRoot, flush} from "solid-js";
 import {afterEach, expect, it, vi} from "vitest";
 
-import type {Draft} from "../../src/compose/compose_drafts.ts";
+import type {Draft, DraftChange} from "../../src/compose/compose_drafts.ts";
 import {compose_drafts, drafts_storage_key} from "../../src/compose/compose_drafts.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 
@@ -137,4 +137,69 @@ it("keeps drafts in memory when storage is blocked", () => {
     expect(drafts.get(draft_id)).toEqual(lunch);
     drafts.delete([draft_id]);
     expect(drafts.get_all()).toEqual({});
+});
+
+it("keeps a draft's server id when the draft is edited", () => {
+    const drafts = compose_drafts(make_app_state());
+    const draft_id = drafts.put_synced(undefined, {...lunch, server_id: 5});
+    drafts.edit(draft_id, {...lunch, content: "Soup?"});
+    expect(drafts.get(draft_id)).toEqual({...lunch, content: "Soup?", server_id: 5});
+    // A new draft is not on the server yet.
+    expect(drafts.get(drafts.add({...lunch, server_id: 6}))).toEqual(lunch);
+    expect(stored()).toMatchObject({[draft_id]: {server_id: 5}});
+});
+
+it("tells listeners about the user's changes, but not the server's", () => {
+    const drafts = compose_drafts(make_app_state());
+    const changes: DraftChange[] = [];
+    const stop = drafts.on_change((change) => {
+        changes.push(change);
+    });
+    const draft_id = drafts.add(lunch);
+    drafts.edit(draft_id, to_hamlet);
+    drafts.delete([draft_id, "missing"]);
+    drafts.undelete({[draft_id]: {...to_hamlet, server_id: 3}});
+    const synced_id = drafts.put_synced(undefined, lunch);
+    drafts.delete_synced([synced_id]);
+    drafts.put_many_synced([
+        [draft_id, lunch],
+        [undefined, to_hamlet],
+    ]);
+    expect(Object.values(drafts.get_all())).toEqual([lunch, to_hamlet]);
+    expect(changes).toEqual([
+        {draft_id, before: undefined, after: lunch},
+        {draft_id, before: lunch, after: to_hamlet},
+        {draft_id, before: to_hamlet, after: undefined},
+        // An undeleted draft is a new draft for the server.
+        {draft_id, before: undefined, after: to_hamlet},
+    ]);
+    stop();
+    drafts.add(lunch);
+    expect(changes).toHaveLength(4);
+});
+
+it("updates watchers on changes from this tab and others", () => {
+    const drafts = compose_drafts(make_app_state());
+    const counts: number[] = [];
+    const dispose = createRoot((dispose_root) => {
+        createEffect(
+            () => Object.keys(drafts.watch_all()).length,
+            (count) => {
+                counts.push(count);
+            },
+        );
+        return dispose_root;
+    });
+    flush();
+    drafts.add(lunch);
+    flush();
+    // Another tab writes storage, which fires a storage event here.
+    localStorage.setItem(key, "{}");
+    window.dispatchEvent(new StorageEvent("storage", {key: "unrelated"}));
+    flush();
+    expect(counts).toEqual([0, 1]);
+    window.dispatchEvent(new StorageEvent("storage", {key}));
+    flush();
+    expect(counts).toEqual([0, 1, 0]);
+    dispose();
 });

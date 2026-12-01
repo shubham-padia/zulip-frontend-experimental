@@ -23,19 +23,45 @@ export type Draft = DraftRecipient & {
     // Saved as its message was sent; restored only if sending
     // fails.
     is_sending_saving: boolean;
+    // The draft's id on the server, once it is synced there.
+    server_id?: number;
+};
+
+// A change that the user made, rather than one from the server.
+export type DraftChange = {
+    draft_id: string;
+    // undefined for a new draft.
+    before: Draft | undefined;
+    // undefined for a deleted draft.
+    after: Draft | undefined;
 };
 
 export type ComposeDrafts = {
     get_all: () => Record<string, Draft>;
+    // Reactive: as get_all, and tracks changes from this tab and
+    // others.
+    watch_all: Accessor<Record<string, Draft>>;
     get: (draft_id: string) => Draft | undefined;
     add: (draft: Draft) => string;
-    // Returns whether anything but updated_at changed.
+    // Returns whether anything but updated_at changed. The draft
+    // keeps its server id.
     edit: (draft_id: string, draft: Draft) => boolean;
     delete: (draft_ids: string[]) => void;
     // The number of drafts, for the left sidebar, as Zulip's
-    // drafts.set_count. It follows this tab's changes; another tab's
-    // show on the next change here.
+    // drafts.set_count. Reactive, as watch_all.
     count: Accessor<number>;
+    // Puts back deleted drafts under their old ids, as new drafts
+    // for the server.
+    undelete: (drafts: Record<string, Draft>) => void;
+    // Calls the listener after each add, edit, delete and undelete.
+    on_change: (listener: (change: DraftChange) => void) => () => void;
+    // For the server sync, which does not call the listeners: puts
+    // a draft as the server has it, under a new id when draft_id is
+    // undefined. Returns the draft's id.
+    put_synced: (draft_id: string | undefined, draft: Draft) => string;
+    // As put_synced for many drafts, in one write.
+    put_many_synced: (drafts: [string | undefined, Draft][]) => void;
+    delete_synced: (draft_ids: string[]) => void;
 };
 
 // Namespaced like the stored account, since the Zulip web app may
@@ -50,6 +76,7 @@ const stored_draft_schema = z.intersection(
         content: z.string(),
         updated_at: z.number(),
         is_sending_saving: z.boolean(),
+        server_id: z.optional(z.number()),
     }),
     z.discriminatedUnion("kind", [
         z.object({
@@ -94,6 +121,7 @@ function read_drafts(key: string): Map<string, Draft> | undefined {
             content: draft.content,
             updated_at: draft.updated_at,
             is_sending_saving: draft.is_sending_saving,
+            ...(draft.server_id !== undefined && {server_id: draft.server_id}),
         };
         drafts.set(
             draft_id,
@@ -103,6 +131,11 @@ function read_drafts(key: string): Map<string, Draft> | undefined {
         );
     }
     return drafts;
+}
+
+function with_server_id(draft: Draft, server_id: number | undefined): Draft {
+    const {server_id: _old_server_id, ...rest} = draft;
+    return server_id === undefined ? rest : {...rest, server_id};
 }
 
 function same_draft(a: Draft, b: Draft): boolean {
@@ -143,14 +176,33 @@ function create_compose_drafts(
 ): ComposeDrafts {
     let memory = new Map<string, Draft>();
     const current = (): Map<string, Draft> => read_drafts(key) ?? memory;
-    function store(drafts: Map<string, Draft>): void {
+    // Counts writes, so that watch_all updates. Components write
+    // drafts as they render, such as when the compose box opens.
+    const [version, set_version] = createSignal(0, {ownedWrite: true});
+    const bump = (): void => {
+        set_version((value) => value + 1);
+    };
+    const listeners = new Set<(change: DraftChange) => void>();
+    function notify(change: DraftChange): void {
+        for (const listener of listeners) {
+            listener(change);
+        }
+    }
+    function save(drafts: Map<string, Draft>): void {
         memory = drafts;
         try {
             localStorage.setItem(key, JSON.stringify(Object.fromEntries(drafts)));
         } catch {
             // Blocked or full storage keeps the drafts in memory.
         }
+        bump();
     }
+    // Another tab changed the drafts.
+    window.addEventListener("storage", (event) => {
+        if (event.key === key || event.key === null) {
+            bump();
+        }
+    });
 
     // As Zulip's drafts.initialize and fix_private_draft_recipient_ids:
     // a draft saved while its message was sending becomes restorable
@@ -169,22 +221,26 @@ function create_compose_drafts(
                 : {...draft, is_sending_saving: false},
         );
     }
-    store(loaded);
-    const [count, set_count] = createSignal(loaded.size);
-    function save(drafts: Map<string, Draft>): void {
-        store(drafts);
-        set_count(drafts.size);
-    }
+    save(loaded);
 
     return {
-        count,
+        count() {
+            version();
+            return current().size;
+        },
         get_all: () => Object.fromEntries(current()),
+        watch_all() {
+            version();
+            return Object.fromEntries(current());
+        },
         get: (draft_id) => current().get(draft_id),
         add(draft) {
             const drafts = current();
             const draft_id = new_draft_id(drafts);
-            drafts.set(draft_id, draft);
+            const added = with_server_id(draft, undefined);
+            drafts.set(draft_id, added);
             save(drafts);
+            notify({draft_id, before: undefined, after: added});
             return draft_id;
         },
         edit(draft_id, draft) {
@@ -193,11 +249,61 @@ function create_compose_drafts(
             if (old_draft === undefined) {
                 return false;
             }
-            drafts.set(draft_id, draft);
+            const edited = with_server_id(draft, old_draft.server_id);
+            drafts.set(draft_id, edited);
             save(drafts);
-            return !same_draft(old_draft, draft);
+            notify({draft_id, before: old_draft, after: edited});
+            return !same_draft(old_draft, edited);
         },
         delete(draft_ids) {
+            const drafts = current();
+            const deleted: [string, Draft][] = [];
+            for (const draft_id of draft_ids) {
+                const draft = drafts.get(draft_id);
+                if (draft !== undefined) {
+                    drafts.delete(draft_id);
+                    deleted.push([draft_id, draft]);
+                }
+            }
+            save(drafts);
+            for (const [draft_id, draft] of deleted) {
+                notify({draft_id, before: draft, after: undefined});
+            }
+        },
+        undelete(undeleted) {
+            const drafts = current();
+            const changes: DraftChange[] = [];
+            for (const [draft_id, draft] of Object.entries(undeleted)) {
+                const restored = with_server_id(draft, undefined);
+                changes.push({draft_id, before: drafts.get(draft_id), after: restored});
+                drafts.set(draft_id, restored);
+            }
+            save(drafts);
+            for (const change of changes) {
+                notify(change);
+            }
+        },
+        on_change(listener) {
+            listeners.add(listener);
+            return () => {
+                listeners.delete(listener);
+            };
+        },
+        put_synced(draft_id, draft) {
+            const drafts = current();
+            const id = draft_id ?? new_draft_id(drafts);
+            drafts.set(id, draft);
+            save(drafts);
+            return id;
+        },
+        put_many_synced(entries) {
+            const drafts = current();
+            for (const [draft_id, draft] of entries) {
+                drafts.set(draft_id ?? new_draft_id(drafts), draft);
+            }
+            save(drafts);
+        },
+        delete_synced(draft_ids) {
             const drafts = current();
             for (const draft_id of draft_ids) {
                 drafts.delete(draft_id);
