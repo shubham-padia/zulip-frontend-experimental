@@ -5,6 +5,7 @@
 import type {JSX} from "@solidjs/web";
 
 import {AccountAndPrivacySection} from "./sections/account_and_privacy.tsx";
+import {AlertWordsSection} from "./sections/alert_words.tsx";
 import {AuthMethodsSection} from "./sections/auth_methods.tsx";
 import {BotsSection} from "./sections/bots.tsx";
 import {ChannelFoldersSection} from "./sections/channel_folders.tsx";
@@ -42,4 +43,5 @@ export const settings_section_views: Record<string, (() => JSX.Element) | undefi
     "organization/default-channels-list": DefaultChannelsSettings,
     "organization/linkifier-settings": LinkifierSettings,
     "organization/playground-settings": PlaygroundSettings,
+    "settings/alert-words": AlertWordsSection,
 };
