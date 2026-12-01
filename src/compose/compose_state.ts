@@ -45,7 +45,9 @@ export type ComposeTrigger =
     // Restoring a draft from the drafts view.
     | "restore_draft"
     // Taking a scheduled message back to the box.
-    | "scheduled_message";
+    | "scheduled_message"
+    // The user card's "Send direct message" and mention items.
+    | "user_card";
 
 export type ComposeStartOptions = {
     message_type: "channel" | "dm";
@@ -65,11 +67,13 @@ export type ComposeStartOptions = {
 export type ComposeFocus = "channel" | "topic" | "dm" | "content";
 
 // What code outside the compose box, such as quoting a message, asks
-// the box to do: open, as its own buttons open it, insert a block at
-// the cursor of its textarea, or replace text in it.
+// the box to do: open, as its own buttons open it, insert a block or
+// inline syntax at the cursor of its textarea, or replace text in
+// it.
 export type ComposeRequest =
     | {kind: "start"; options: ComposeStartOptions}
     | {kind: "insert_block"; text: string}
+    | {kind: "insert_inline"; text: string}
     | {kind: "replace"; text: string; replacement: string};
 
 export type ComposeController = {
@@ -111,8 +115,9 @@ export type ComposeController = {
     // restored the next time the box opens to its recipient.
     send_failed: (draft_id: string) => void;
     // Passes a request to the compose box, which handles it at once.
-    // Without a compose box on screen, nothing happens.
-    request: (request: ComposeRequest) => void;
+    // Without a compose box on screen, nothing happens. Returns
+    // whether a compose box took it.
+    request: (request: ComposeRequest) => boolean;
     // As request, but without a compose box on screen, the next one
     // to show handles it, such as after going from a view without one
     // to a narrow.
@@ -433,7 +438,11 @@ function create_compose_controller(state: AppState): ComposeController {
             }
         },
         request(request) {
-            request_handler?.(request);
+            if (request_handler === undefined) {
+                return false;
+            }
+            request_handler(request);
+            return true;
         },
         request_when_shown(request) {
             if (request_handler === undefined) {

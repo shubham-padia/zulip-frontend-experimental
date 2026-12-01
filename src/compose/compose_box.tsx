@@ -520,6 +520,16 @@ export function ComposeBox(props: {
                         );
                     }
                     return;
+                case "insert_inline":
+                    if (textarea?.isConnected === true) {
+                        hide_preview();
+                        flush();
+                        apply_selection(
+                            textarea,
+                            insert_inline(textarea_selection(textarea), request.text),
+                        );
+                    }
+                    return;
                 case "replace":
                     replace_placeholder(request.text, request.replacement);
                     return;
