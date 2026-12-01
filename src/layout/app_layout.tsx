@@ -23,6 +23,7 @@ import {MessageFeed} from "../message_feed/message_feed.tsx";
 import {PopoverLayer} from "../popovers/popover_layer.tsx";
 import {RecentView} from "../recent_view/recent_view_ui.tsx";
 import {RightSidebar} from "../right_sidebar/right_sidebar.tsx";
+import {create_history_depth} from "../routing/history_depth.ts";
 import {create_narrow_route} from "../routing/narrow_route.ts";
 import {use_app} from "../state/app_context.ts";
 import type {HiddenSidebars} from "../storage/sidebar_storage.ts";
@@ -44,6 +45,7 @@ type OpenOverlay = "left" | "right" | undefined;
 export function AppLayout(): JSX.Element {
     const {state} = use_app();
     const route = create_narrow_route(state);
+    const history_depth = create_history_depth();
     const narrow = createMemo(() => {
         const current = route();
         return current.kind === "narrow" ? current.narrow : undefined;
@@ -178,6 +180,7 @@ export function AppLayout(): JSX.Element {
         >
             <Navbar
                 narrow={narrow()}
+                history_depth={history_depth()}
                 view_title={
                     <Show when={view()}>
                         {(current_view) => <ViewTitle view={current_view()} />}
