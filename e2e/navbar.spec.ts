@@ -1,4 +1,4 @@
-import {expect, test} from "./fixtures.ts";
+import {expect, open_topic, test} from "./fixtures.ts";
 import {set_presence_enabled} from "./zulip_api.ts";
 
 test.use({user_email: "polonius@zulip.com", viewport: {width: 1440, height: 900}});
@@ -69,5 +69,36 @@ test.describe("at 800px wide", () => {
                 () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
             ),
         ).toBe(false);
+    });
+});
+
+test.describe("on a phone", () => {
+    test.use({viewport: {width: 375, height: 760}});
+
+    test("a long title ends in an ellipsis, keeping the topic over the channel", async ({
+        page,
+        me,
+    }) => {
+        await page.goto("/#recent");
+        const title = page.getByRole("banner").getByRole("heading", {level: 1});
+        await expect(title).toHaveText("Recent conversations");
+        const recent = await title.evaluate((element) => ({
+            clipped: element.scrollWidth > element.clientWidth,
+            text_overflow: getComputedStyle(element).textOverflow,
+            display: getComputedStyle(element).display,
+        }));
+        // Text in a flex container gets no ellipsis.
+        expect(recent).toEqual({clipped: true, text_overflow: "ellipsis", display: "block"});
+
+        await open_topic(page, me, "a topic name long enough to fill a phone's navbar");
+        const channel = title.locator(".narrow-title-channel-name");
+        const topic = title.locator(".narrow-title-topic");
+        await expect(topic).toBeVisible();
+        const widths = await Promise.all(
+            [channel, topic].map(async (part) =>
+                part.evaluate((element) => element.getBoundingClientRect().width),
+            ),
+        );
+        expect(widths[1]).toBeGreaterThan(2 * (widths[0] ?? 0));
     });
 });

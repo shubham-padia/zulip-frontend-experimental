@@ -131,7 +131,7 @@ function ChannelTitle(props: {channel_id: number; topic: string | undefined}): J
                             </h1>
                         }
                     >
-                        <h1 class="narrow-title-name">
+                        <h1 class="narrow-title-name narrow-title-conversation">
                             <span class="narrow-title-channel-name">{channel().name}</span>
                             <span class="narrow-title-separator">
                                 <ChevronRightIcon class="app-icon" />
