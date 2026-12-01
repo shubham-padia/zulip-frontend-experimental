@@ -1,10 +1,19 @@
 import {describe, expect, it} from "vitest";
 
 import {
+    can_administer_channel,
+    can_archive_channel,
+    can_change_permissions_requiring_content_access,
+    can_change_permissions_requiring_metadata_access,
     can_create_channels,
+    can_preview_channel,
+    can_set_realm_limited_setting,
+    can_subscribe_others,
     can_toggle_subscription,
+    can_unsubscribe_others,
     creatable_channel_privacies,
     has_content_access,
+    has_metadata_access,
 } from "../../src/channels/channel_permissions.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {
@@ -100,5 +109,166 @@ describe("creatable_channel_privacies", () => {
         state.realm.realm_can_create_public_channel_group = 15;
         expect(creatable_channel_privacies(state)).toEqual([]);
         expect(can_create_channels(state)).toBe(false);
+    });
+});
+
+// The server's configuration of the group settings that these
+// checks read, as the development server sends it.
+const permission_settings = {
+    stream: {
+        can_administer_channel_group: {allow_everyone_group: false},
+        can_add_subscribers_group: {allow_everyone_group: false},
+        can_remove_subscribers_group: {allow_everyone_group: true},
+    },
+    realm: {
+        can_add_subscribers_group: {allow_everyone_group: false},
+        can_set_topics_policy_group: {allow_everyone_group: false},
+    },
+};
+
+function settings_state(options: {role?: number} = {}): AppState {
+    const state = state_for({is_guest: options.role === 600});
+    state.users[11] = make_user({
+        user_id: 11,
+        role: options.role ?? 400,
+        is_guest: options.role === 600,
+    });
+    state.settings_data = {
+        server_supported_permission_settings: permission_settings,
+        realm_can_add_subscribers_group: 11,
+        realm_can_set_topics_policy_group: 14,
+    };
+    return state;
+}
+
+describe("channel settings permissions", () => {
+    it("lets organization administrators administer any channel", () => {
+        const channel = make_channel_info({stream_id: 20});
+        expect(can_administer_channel(settings_state(), channel)).toBe(false);
+        expect(can_administer_channel(settings_state({role: 200}), channel)).toBe(true);
+        expect(
+            can_administer_channel(settings_state(), {
+                ...channel,
+                can_administer_channel_group: 14,
+            }),
+        ).toBe(true);
+        // Guests never administer channels through a group.
+        expect(
+            can_administer_channel(settings_state({role: 600}), {
+                ...channel,
+                can_administer_channel_group: {direct_members: [11], direct_subgroups: []},
+            }),
+        ).toBe(false);
+    });
+
+    it("needs metadata access for names and content access for permissions", () => {
+        const admin = settings_state({role: 200});
+        const public_channel = make_channel_info({stream_id: 20});
+        const private_channel = make_channel_info({stream_id: 21, invite_only: true});
+        expect(has_metadata_access(admin, public_channel)).toBe(true);
+        expect(has_metadata_access(admin, private_channel)).toBe(true);
+        expect(can_change_permissions_requiring_metadata_access(admin, private_channel)).toBe(true);
+        expect(can_change_permissions_requiring_content_access(admin, private_channel)).toBe(false);
+        admin.channels[21] = make_channel({stream_id: 21, invite_only: true});
+        expect(can_change_permissions_requiring_content_access(admin, admin.channels[21])).toBe(
+            true,
+        );
+
+        const member = settings_state();
+        expect(has_metadata_access(member, private_channel)).toBe(false);
+        expect(has_metadata_access(member, {...private_channel, can_subscribe_group: 14})).toBe(
+            true,
+        );
+        expect(
+            has_metadata_access(member, {...private_channel, can_add_subscribers_group: 14}),
+        ).toBe(true);
+        expect(has_metadata_access(member, {...private_channel, is_web_public: true})).toBe(true);
+        expect(has_metadata_access(settings_state({role: 600}), public_channel)).toBe(false);
+        expect(can_change_permissions_requiring_metadata_access(member, public_channel)).toBe(
+            false,
+        );
+    });
+
+    it("archives only channels that are not archived yet", () => {
+        const admin = settings_state({role: 200});
+        const channel = make_channel_info({stream_id: 20});
+        expect(can_archive_channel(admin, channel)).toBe(true);
+        expect(can_archive_channel(admin, {...channel, is_archived: true})).toBe(false);
+        expect(can_archive_channel(settings_state(), channel)).toBe(false);
+    });
+
+    it("previews channels whose history subscribers can see", () => {
+        const member = settings_state();
+        const channel = make_channel_info({stream_id: 20});
+        expect(can_preview_channel(member, channel)).toBe(true);
+        expect(
+            can_preview_channel(member, {...channel, history_public_to_subscribers: false}),
+        ).toBe(false);
+        expect(can_preview_channel(member, {...channel, invite_only: true})).toBe(false);
+    });
+
+    it("lets users subscribe others through the realm or the channel", () => {
+        const member = settings_state();
+        const channel = make_channel_info({stream_id: 20});
+        expect(can_subscribe_others(member, channel)).toBe(false);
+        expect(can_subscribe_others(member, {...channel, can_add_subscribers_group: 14})).toBe(
+            true,
+        );
+        member.settings_data["realm_can_add_subscribers_group"] = 14;
+        expect(can_subscribe_others(member, channel)).toBe(true);
+        // Not without access to the channel's messages.
+        expect(can_subscribe_others(member, {...channel, invite_only: true})).toBe(false);
+        expect(can_subscribe_others(settings_state({role: 200}), channel)).toBe(true);
+    });
+
+    it("lets users unsubscribe others through the channel", () => {
+        const member = settings_state();
+        const channel = make_channel_info({stream_id: 20});
+        expect(can_unsubscribe_others(member, channel)).toBe(false);
+        expect(can_unsubscribe_others(member, {...channel, can_remove_subscribers_group: 14})).toBe(
+            true,
+        );
+        expect(can_unsubscribe_others(settings_state({role: 200}), channel)).toBe(true);
+        // Guests in an everyone group may, where the setting allows it,
+        // but only for channels they can see.
+        const guest = settings_state({role: 600});
+        const subscribed = make_channel({stream_id: 20, can_remove_subscribers_group: 15});
+        guest.channels[20] = subscribed;
+        expect(can_unsubscribe_others(guest, subscribed)).toBe(true);
+        expect(
+            can_unsubscribe_others(guest, {
+                ...make_channel_info({stream_id: 22}),
+                can_remove_subscribers_group: 15,
+            }),
+        ).toBe(false);
+    });
+
+    it("needs the realm's permission too for realm-limited settings", () => {
+        const member = settings_state();
+        const channel = make_channel_info({stream_id: 20, can_administer_channel_group: 14});
+        expect(
+            can_set_realm_limited_setting(member, channel, "realm_can_set_topics_policy_group"),
+        ).toBe(true);
+        expect(
+            can_set_realm_limited_setting(
+                member,
+                channel,
+                "realm_can_set_delete_message_policy_group",
+            ),
+        ).toBe(false);
+        expect(
+            can_set_realm_limited_setting(
+                member,
+                make_channel_info({stream_id: 21}),
+                "realm_can_set_topics_policy_group",
+            ),
+        ).toBe(false);
+        expect(
+            can_set_realm_limited_setting(
+                settings_state({role: 100}),
+                make_channel_info({stream_id: 21}),
+                "realm_can_set_delete_message_policy_group",
+            ),
+        ).toBe(true);
     });
 });
