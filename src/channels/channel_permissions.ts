@@ -48,6 +48,23 @@ export function can_toggle_subscription(state: PermissionState, channel: Channel
     return state.channels[channel.stream_id] !== undefined || has_content_access(state, channel);
 }
 
+// Whether the user may subscribe other users to the channel, as when
+// inviting them: a subscriber or anyone who may read it, with the
+// organization's permission, the channel's own, or as one of its
+// administrators.
+export function can_subscribe_others(state: PermissionState, channel: ChannelInfo): boolean {
+    if (state.channels[channel.stream_id] === undefined && !has_content_access(state, channel)) {
+        return false;
+    }
+    const is_admin = (state.users[state.current_user_id]?.role ?? 400) <= 200;
+    return (
+        is_admin ||
+        has_group_permission(state, state.realm.realm_can_add_subscribers_group) ||
+        has_group_permission(state, channel.can_administer_channel_group) ||
+        has_group_permission(state, channel.can_add_subscribers_group)
+    );
+}
+
 export type ChannelPrivacy = "public" | "private" | "web_public";
 
 // The kinds of channel the user may create.

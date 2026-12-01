@@ -2,6 +2,7 @@ import {describe, expect, it} from "vitest";
 
 import {
     can_create_channels,
+    can_subscribe_others,
     can_toggle_subscription,
     creatable_channel_privacies,
     has_content_access,
@@ -71,6 +72,46 @@ describe("can_toggle_subscription", () => {
         expect(
             can_toggle_subscription(state, make_channel_info({stream_id: 21, invite_only: true})),
         ).toBe(false);
+    });
+});
+
+describe("can_subscribe_others", () => {
+    it("follows the organization's setting for readable channels", () => {
+        const state = state_for();
+        const channel = make_channel_info({stream_id: 20});
+        state.realm.realm_can_add_subscribers_group = 14;
+        expect(can_subscribe_others(state, channel)).toBe(true);
+        state.realm.realm_can_add_subscribers_group = 11;
+        expect(can_subscribe_others(state, channel)).toBe(false);
+        // Guests never may, even when named.
+        const guest_state = state_for({is_guest: true});
+        guest_state.realm.realm_can_add_subscribers_group = 15;
+        guest_state.channels[20] = make_channel({stream_id: 20});
+        expect(can_subscribe_others(guest_state, guest_state.channels[20])).toBe(false);
+    });
+
+    it("lets channel and organization administrators subscribe others", () => {
+        const state = state_for();
+        state.realm.realm_can_add_subscribers_group = 11;
+        const channel = make_channel_info({stream_id: 20, can_administer_channel_group: 14});
+        expect(can_subscribe_others(state, channel)).toBe(true);
+        expect(can_subscribe_others(state, {...channel, can_administer_channel_group: 9})).toBe(
+            false,
+        );
+        expect(can_subscribe_others(state, {...channel, can_add_subscribers_group: 14})).toBe(true);
+        state.users[11]!.role = 200;
+        expect(can_subscribe_others(state, {...channel, can_administer_channel_group: 9})).toBe(
+            true,
+        );
+    });
+
+    it("needs access to a private channel's content", () => {
+        const state = state_for();
+        state.users[11]!.role = 200;
+        const channel = make_channel_info({stream_id: 20, invite_only: true});
+        expect(can_subscribe_others(state, channel)).toBe(false);
+        state.channels[20] = make_channel({stream_id: 20, invite_only: true});
+        expect(can_subscribe_others(state, state.channels[20])).toBe(true);
     });
 });
 
