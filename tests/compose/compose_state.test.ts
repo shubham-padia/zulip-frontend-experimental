@@ -264,6 +264,20 @@ describe("on_narrow", () => {
         expect(snapshot()).toMatchObject({open: true, recipient: {kind: "dm", user_ids: [8]}});
     });
 
+    it("closes for the next narrow when asked to, saving a draft", () => {
+        const {compose, drafts, snapshot} = setup();
+        compose.start({message_type: "channel", trigger: "reply_button"}, lunch);
+        compose.set_content("Half-written");
+        compose.close_on_next_narrow();
+        expect(compose.on_narrow(hamlet)).toBeUndefined();
+        expect(snapshot().open).toBe(false);
+        expect(Object.values(drafts.get_all()).map((draft) => draft.content)).toEqual([
+            "Half-written",
+        ]);
+        // Only once.
+        expect(compose.on_narrow(hamlet)).toBe("content");
+    });
+
     it("closes for a DM narrow with unknown users", () => {
         const {compose, snapshot} = setup();
         compose.start({message_type: "dm", trigger: "reply_button"}, hamlet);

@@ -5,6 +5,7 @@ import {Show, createEffect, createMemo, createSignal, createUniqueId} from "soli
 
 import {ComposeBox} from "../compose/compose_box.tsx";
 import {create_compose_emoji_picker} from "../compose/compose_emoji_picker.tsx";
+import {AppHotkeys} from "../hotkeys/app_hotkeys.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {LeftSidebar} from "../left_sidebar/left_sidebar.tsx";
@@ -176,6 +177,7 @@ export function AppLayout(): JSX.Element {
                         : undefined
                 }
             />
+            <AppHotkeys narrow={narrow()} />
             <div class="app-body">
                 <Show when={open_overlay()}>
                     {(overlay) => (

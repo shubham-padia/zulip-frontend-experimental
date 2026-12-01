@@ -1,0 +1,143 @@
+import {describe, expect, it} from "vitest";
+
+import {next_unread_direct_message, next_unread_topic} from "../../src/hotkeys/next_unread.ts";
+import type {Narrow} from "../../src/narrow_url.ts";
+import type {AppState} from "../../src/state/types.ts";
+import {add_unread} from "../../src/state/unread.ts";
+import {make_app_state, make_channel} from "../fixtures/app_state.ts";
+
+// Channels Denmark (9) and Verona (10), and pinned Zion (12), which
+// the sidebar shows first. Topics are newest first.
+function make_state(): AppState {
+    const state = make_app_state();
+    state.channels[12] = make_channel({stream_id: 12, name: "Zion", pin_to_top: true});
+    state.topics = {
+        9: [
+            {topic: "lunch", max_message_id: 30},
+            {topic: "dinner", max_message_id: 20},
+            {topic: "breakfast", max_message_id: 10},
+        ],
+        10: [{topic: "plays", max_message_id: 25}],
+        12: [{topic: "news", max_message_id: 5}],
+    };
+    return state;
+}
+
+let next_id = 100;
+function unread(state: AppState, stream_id: number, topic: string): number {
+    next_id += 1;
+    add_unread(state, next_id, {stream_id, topic});
+    return next_id;
+}
+
+function next(
+    state: AppState,
+    narrow: Narrow | undefined,
+    kept_unread = new Set<number>(),
+    only_followed_topics = false,
+): string | undefined {
+    const topic = next_unread_topic(state, narrow, kept_unread, {only_followed_topics});
+    return topic && `${topic.channel_id}:${topic.topic}`;
+}
+
+describe("next_unread_topic", () => {
+    it("goes through the sidebar's channels, and their topics newest first", () => {
+        const state = make_state();
+        expect(next(state, undefined)).toBeUndefined();
+        unread(state, 9, "dinner");
+        unread(state, 9, "breakfast");
+        unread(state, 12, "news");
+        unread(state, 10, "plays");
+        expect(next(state, {kind: "combined_feed"})).toBe("12:news");
+        expect(next(state, {kind: "channel", channel_id: 9})).toBe("9:dinner");
+        expect(next(state, {kind: "topic", channel_id: 9, topic: "dinner"})).toBe("9:breakfast");
+        // Topics compare without case.
+        expect(next(state, {kind: "topic", channel_id: 9, topic: "BREAKFAST"})).toBe("9:dinner");
+        expect(next(state, {kind: "topic", channel_id: 10, topic: "plays"})).toBe("12:news");
+    });
+
+    it("comes back to earlier topics of the current channel", () => {
+        const state = make_state();
+        unread(state, 9, "lunch");
+        expect(next(state, {kind: "topic", channel_id: 9, topic: "breakfast"})).toBe("9:lunch");
+        expect(next(state, {kind: "topic", channel_id: 9, topic: "lunch"})).toBeUndefined();
+    });
+
+    it("skips once a topic the user left unread", () => {
+        const state = make_state();
+        const first = unread(state, 9, "lunch");
+        unread(state, 9, "lunch");
+        unread(state, 10, "plays");
+        const kept_unread = new Set<number>();
+        const lunch: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
+        expect(next(state, lunch, kept_unread)).toBe("10:plays");
+        expect(kept_unread).toEqual(new Set([first]));
+        // From plays, lunch is skipped this once.
+        const plays: Narrow = {kind: "topic", channel_id: 10, topic: "plays"};
+        expect(next(state, plays, kept_unread)).toBeUndefined();
+        expect(next(state, plays, kept_unread)).toBe("9:lunch");
+    });
+
+    it("leaves out muted topics and channels, as Zulip does", () => {
+        const state = make_state();
+        unread(state, 9, "dinner");
+        unread(state, 10, "plays");
+        state.user_topics = {9: {dinner: "muted"}};
+        expect(next(state, {kind: "combined_feed"})).toBe("10:plays");
+        // In a muted topic, n goes on to its channel's other topics.
+        unread(state, 9, "breakfast");
+        expect(next(state, {kind: "topic", channel_id: 9, topic: "dinner"})).toBe("9:breakfast");
+
+        state.channels[10]!.is_muted = true;
+        state.user_topics = {};
+        expect(next(state, {kind: "topic", channel_id: 9, topic: "breakfast"})).toBe("9:dinner");
+        expect(next(state, {kind: "topic", channel_id: 9, topic: "dinner"})).toBe("9:breakfast");
+        state.user_topics = {9: {dinner: "muted", breakfast: "muted"}};
+        expect(next(state, {kind: "combined_feed"})).toBeUndefined();
+        // Inside a topic of the muted channel, n still works.
+        state.topics[10]!.push({topic: "acts", max_message_id: 1});
+        unread(state, 10, "acts");
+        expect(next(state, {kind: "topic", channel_id: 10, topic: "acts"})).toBe("10:plays");
+        // An unmuted topic of a muted channel counts.
+        state.user_topics = {10: {plays: "unmuted"}, 9: {dinner: "muted", breakfast: "muted"}};
+        expect(next(state, {kind: "combined_feed"})).toBe("10:plays");
+    });
+
+    it("goes only to followed topics for Shift+N", () => {
+        const state = make_state();
+        unread(state, 9, "dinner");
+        unread(state, 10, "plays");
+        expect(next(state, undefined, new Set(), true)).toBeUndefined();
+        state.channels[10]!.is_muted = true;
+        state.user_topics = {10: {plays: "followed"}};
+        expect(next(state, undefined, new Set(), true)).toBe("10:plays");
+    });
+});
+
+describe("next_unread_direct_message", () => {
+    function make_dm_state(): AppState {
+        const state = make_app_state();
+        // The current user is 11.
+        state.recent_dm_conversations = {"8": 50, "8,12": 40, "": 30, "12": 20};
+        return state;
+    }
+
+    it("goes to the next recent conversation with unread messages", () => {
+        const state = make_dm_state();
+        expect(next_unread_direct_message(state, undefined)).toBeUndefined();
+        add_unread(state, 1, {conversation: "12"});
+        add_unread(state, 2, {conversation: "8,12"});
+        add_unread(state, 3, {conversation: "11"});
+        expect(next_unread_direct_message(state, {kind: "combined_feed"})).toEqual([8, 12]);
+        expect(next_unread_direct_message(state, {kind: "dm", user_ids: [8, 12]})).toEqual([11]);
+        expect(next_unread_direct_message(state, {kind: "dm", user_ids: [11]})).toEqual([12]);
+        // It wraps around, leaving out the current conversation.
+        expect(next_unread_direct_message(state, {kind: "dm", user_ids: [12]})).toEqual([8, 12]);
+    });
+
+    it("leaves out the current conversation when it is the only one", () => {
+        const state = make_dm_state();
+        add_unread(state, 1, {conversation: "8"});
+        expect(next_unread_direct_message(state, {kind: "dm", user_ids: [8]})).toBeUndefined();
+    });
+});

@@ -1,0 +1,170 @@
+import {flush} from "solid-js";
+import {afterEach, describe, expect, it, vi} from "vitest";
+
+import {compose_controller} from "../../src/compose/compose_state.ts";
+import {
+    AppHotkeys,
+    message_narrow,
+    toggle_conversation_narrow,
+} from "../../src/hotkeys/app_hotkeys.tsx";
+import {feed_selection} from "../../src/message_feed/message_selection.ts";
+import type {Narrow} from "../../src/narrow_url.ts";
+import type {AppState} from "../../src/state/types.ts";
+import {add_unread} from "../../src/state/unread.ts";
+import {make_app_state, make_channel_message, make_direct_message} from "../fixtures/app_state.ts";
+import type {RenderedApp} from "../fixtures/render_with_app.tsx";
+import {render_with_app} from "../fixtures/render_with_app.tsx";
+
+let rendered: RenderedApp | undefined;
+
+afterEach(() => {
+    rendered?.dispose();
+    rendered = undefined;
+    window.location.hash = "";
+    vi.useRealTimers();
+});
+
+function render(narrow: Narrow | undefined, state: AppState = make_app_state()): RenderedApp {
+    rendered = render_with_app(() => <AppHotkeys narrow={narrow} />, {state});
+    return rendered;
+}
+
+function press(
+    key: string,
+    init: KeyboardEventInit = {},
+    target: Element = document.body,
+): KeyboardEvent {
+    const event = new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true, ...init});
+    target.dispatchEvent(event);
+    flush();
+    return event;
+}
+
+function feedback(): string | undefined {
+    return document.querySelector(".hotkey-feedback")?.textContent ?? undefined;
+}
+
+describe("message_narrow and toggle_conversation_narrow", () => {
+    const channel_message = make_channel_message({id: 1, stream_id: 10, topic: "plays"});
+    const group_message = make_direct_message({id: 2, recipient_ids: [8, 11, 12]});
+    const self_message = make_direct_message({id: 3, recipient_ids: [11]});
+
+    it("narrows to a message's conversation or channel", () => {
+        expect(message_narrow(channel_message, "conversation", 11)).toEqual({
+            kind: "topic",
+            channel_id: 10,
+            topic: "plays",
+        });
+        expect(message_narrow(channel_message, "channel", 11)).toEqual({
+            kind: "channel",
+            channel_id: 10,
+        });
+        expect(message_narrow(group_message, "channel", 11)).toEqual({
+            kind: "dm",
+            user_ids: [8, 12],
+        });
+        expect(message_narrow(self_message, "conversation", 11)).toEqual({
+            kind: "dm",
+            user_ids: [11],
+        });
+    });
+
+    it("goes from a topic to its channel, and from elsewhere to the conversation", () => {
+        const topic: Narrow = {kind: "topic", channel_id: 10, topic: "plays"};
+        expect(toggle_conversation_narrow(topic, channel_message, 11)).toEqual({
+            kind: "channel",
+            channel_id: 10,
+        });
+        expect(toggle_conversation_narrow({kind: "dm", user_ids: [8]}, group_message, 11)).toBe(
+            undefined,
+        );
+        expect(toggle_conversation_narrow({kind: "combined_feed"}, group_message, 11)).toEqual({
+            kind: "dm",
+            user_ids: [8, 12],
+        });
+        expect(toggle_conversation_narrow(undefined, channel_message, 11)).toEqual({
+            kind: "topic",
+            channel_id: 10,
+            topic: "plays",
+        });
+    });
+});
+
+describe("AppHotkeys", () => {
+    it("goes to the next unread topic with n", () => {
+        const state = make_app_state();
+        state.topics = {9: [{topic: "lunch", max_message_id: 5}]};
+        add_unread(state, 5, {stream_id: 9, topic: "lunch"});
+        render({kind: "combined_feed"}, state);
+        expect(press("n").defaultPrevented).toBe(true);
+        expect(window.location.hash).toBe("#narrow/channel/9-Denmark/topic/lunch");
+    });
+
+    it("says when there is no unread topic or direct message left", () => {
+        vi.useFakeTimers();
+        render({kind: "combined_feed"});
+        press("n");
+        expect(feedback()).toBe("You're done!You have no more unread topics.");
+        press("N", {shiftKey: true});
+        expect(feedback()).toBe("You're done!You have no unread messages in followed topics.");
+        press("p");
+        expect(feedback()).toBe("You're done!You have no more unread direct messages.");
+        vi.advanceTimersByTime(4000);
+        flush();
+        expect(feedback()).toBeUndefined();
+        expect(window.location.hash).toBe("");
+    });
+
+    it("goes to the next unread direct message with p, closing the compose box", () => {
+        const state = make_app_state();
+        state.recent_dm_conversations = {"8": 7};
+        add_unread(state, 7, {conversation: "8"});
+        const app = render({kind: "combined_feed"}, state);
+        const compose = compose_controller(app.state);
+        compose.start({message_type: "channel", trigger: "reply_button"}, {kind: "combined_feed"});
+        press("p");
+        expect(window.location.hash).toBe("#narrow/dm/8-King-Hamlet");
+        // The compose box stays closed for the new narrow.
+        expect(compose.on_narrow({kind: "dm", user_ids: [8]})).toBeUndefined();
+        expect(compose.is_open()).toBe(false);
+    });
+
+    it("narrows to the selected message's conversation with s", () => {
+        const state = make_app_state();
+        state.messages[4] = make_channel_message({id: 4, stream_id: 10, topic: "plays"});
+        const app = render({kind: "combined_feed"}, state);
+        expect(press("s").defaultPrevented).toBe(false);
+        feed_selection(app.state).set_selected_id(4);
+        press("s");
+        expect(window.location.hash).toBe("#narrow/channel/10-Verona/topic/plays");
+    });
+
+    it("goes to the combined feed with a", () => {
+        render({kind: "channel", channel_id: 9});
+        press("a");
+        expect(window.location.hash).toBe("#feed");
+    });
+
+    it("leaves a text field on Esc, and then goes home", () => {
+        render({kind: "channel", channel_id: 9});
+        const input = document.createElement("input");
+        document.body.append(input);
+        input.focus();
+        expect(press("Escape", {}, input).defaultPrevented).toBe(true);
+        expect(document.activeElement).not.toBe(input);
+        expect(window.location.hash).toBe("");
+        press("Escape");
+        expect(window.location.hash).toBe("#feed");
+        input.remove();
+    });
+
+    it("leaves Esc alone in the home view, or when the setting is off", () => {
+        expect(render({kind: "combined_feed"}) && press("Escape").defaultPrevented).toBe(false);
+        rendered?.dispose();
+        const state = make_app_state();
+        state.user_settings.web_escape_navigates_to_home_view = false;
+        render({kind: "channel", channel_id: 9}, state);
+        expect(press("Escape").defaultPrevented).toBe(false);
+        expect(window.location.hash).toBe("");
+    });
+});
