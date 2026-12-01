@@ -422,6 +422,9 @@ function apply_realm_user(draft: AppState, event: EventOf<"realm_user">): void {
     if (person.delivery_email !== undefined) {
         user.delivery_email = person.delivery_email;
     }
+    if (person.bot_owner_id !== undefined) {
+        user.bot_owner_id = person.bot_owner_id;
+    }
     // Loaded messages carry their sender's name and avatar.
     for (const message of Object.values(draft.messages)) {
         if (message.sender_id === person.user_id) {

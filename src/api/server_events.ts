@@ -170,6 +170,7 @@ const realm_user_event_schema = z.discriminatedUnion("op", [
             is_active: z.optional(z.boolean()),
             role: z.optional(z.number()),
             delivery_email: z.nullish(z.string()),
+            bot_owner_id: z.nullish(z.number()),
         }),
     }),
     z.object({

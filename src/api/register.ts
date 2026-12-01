@@ -118,6 +118,9 @@ export const server_user_schema = z.object({
     role: z.number(),
     // The real email, where the current user may see it.
     delivery_email: z.nullish(z.string()),
+    // Only for bots.
+    bot_type: z.nullish(z.number()),
+    bot_owner_id: z.nullish(z.number()),
 });
 export type ServerUser = z.infer<typeof server_user_schema>;
 

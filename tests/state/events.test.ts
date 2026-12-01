@@ -809,6 +809,8 @@ describe("realm_user events", () => {
             is_guest: false,
             role: 400,
             delivery_email: null,
+            bot_type: null,
+            bot_owner_id: null,
         });
         apply(
             state,
@@ -826,6 +828,7 @@ describe("realm_user events", () => {
                 op: "update",
                 person: {user_id: 8, delivery_email: "hamlet@example.com"},
             },
+            {type: "realm_user", op: "update", person: {user_id: 8, bot_owner_id: 11}},
             {type: "realm_user", op: "update", person: {user_id: 99, full_name: "Nobody"}},
         );
         expect(state.users[8]).toMatchObject({
@@ -836,6 +839,7 @@ describe("realm_user events", () => {
             is_guest: true,
             role: 600,
             delivery_email: "hamlet@example.com",
+            bot_owner_id: 11,
         });
         apply(
             state,

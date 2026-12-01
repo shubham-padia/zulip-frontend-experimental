@@ -20,6 +20,12 @@ export type User = {
     role: number;
     // The real email, where the current user may see it.
     delivery_email: string | null;
+    // For bots: 1 generic, 2 incoming webhook, 3 outgoing webhook or
+    // 4 embedded; null for humans.
+    bot_type: number | null;
+    // The bot's owner; null for humans and bots without one, such as
+    // system bots.
+    bot_owner_id: number | null;
 };
 
 // A user's presence, as the server last sent it.

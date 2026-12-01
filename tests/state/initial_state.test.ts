@@ -66,6 +66,8 @@ describe("build_initial_state", () => {
             is_guest: false,
             role: 400,
             delivery_email: null,
+            bot_type: null,
+            bot_owner_id: null,
         });
         expect(state.users[20]?.is_active).toBe(false);
         expect(state.users[1]?.is_bot).toBe(true);
@@ -89,6 +91,24 @@ describe("build_initial_state", () => {
             delivery_email: null,
             is_guest: true,
         });
+    });
+
+    it("keeps the bot type and owner of bots", () => {
+        const state = build({
+            realm_users: [
+                {
+                    user_id: 30,
+                    full_name: "Webhook Bot",
+                    email: "webhook-bot@zulip.com",
+                    is_bot: true,
+                    is_guest: false,
+                    role: 400,
+                    bot_type: 2,
+                    bot_owner_id: 8,
+                },
+            ],
+        });
+        expect(state.users[30]).toMatchObject({bot_type: 2, bot_owner_id: 8});
     });
 
     it("takes users' presence, with the server's time", () => {
