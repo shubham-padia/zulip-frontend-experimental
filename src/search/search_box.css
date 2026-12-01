@@ -1,0 +1,311 @@
+/* The navbar's search bar, as the Frosted look's .srch: a glass
+   field that turns into a clear one with a focus ring, its pills as
+   Frosted's chips, and its suggestions as the app's typeahead. */
+
+:root {
+    /* Search matches, as Frosted's <mark>. */
+    --color-background-search-highlight: light-dark(
+        hsl(46deg 100% 77%),
+        hsl(46deg 85% 45% / 45%)
+    );
+    --color-border-search-highlight: light-dark(
+        hsl(46deg 100% 65%),
+        hsl(46deg 85% 55% / 60%)
+    );
+    --search-box-width: min(300px, 28vw);
+    --search-box-width-focused: min(360px, 34vw);
+}
+
+.search-box {
+    display: flex;
+    flex: none;
+    align-items: center;
+}
+
+/* The navbar's icon button, shown on narrow screens. */
+.search-box .search-box-open-button {
+    display: none;
+}
+
+.search-box-field {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+    width: var(--search-box-width);
+    height: 36px;
+    margin: 0;
+    padding: 0 6px 0 11px;
+    color: var(--color-text-muted);
+    background-color: var(--color-background-field);
+    border: 1px solid var(--color-border-field);
+    border-radius: 10px;
+    cursor: text;
+    transition:
+        box-shadow 200ms,
+        background-color 200ms;
+
+    &:focus-within {
+        width: var(--search-box-width-focused);
+        background-color: var(--color-background-input);
+        box-shadow: var(--box-shadow-input-focus);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+    }
+}
+
+.search-box-icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+}
+
+/* The pills and the text, on one line that scrolls sideways. */
+.search-box-pills {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    height: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.search-box-input {
+    flex: 1 0 60px;
+    min-width: 60px;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font: inherit;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    color: var(--color-text-default);
+    background: none;
+    border: 0;
+    outline: none;
+
+    &::placeholder {
+        color: var(--color-text-muted);
+        opacity: 1;
+    }
+}
+
+.search-box-shortcut {
+    flex: none;
+    padding: 3px 5px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1;
+    color: var(--color-text-muted);
+    background-color: var(--color-background-keyboard-hint);
+    border: 1px solid var(--color-line-strong);
+    border-radius: 5px;
+}
+
+.search-box-clear {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    border-radius: 7px;
+    cursor: pointer;
+    transition:
+        background-color 150ms,
+        color 150ms;
+
+    &:hover {
+        color: var(--color-text-default);
+        background-color: var(--color-background-hover-popover-menu);
+    }
+}
+
+.search-box-clear-icon {
+    width: 14px;
+    height: 14px;
+}
+
+/* A pill is a Frosted chip, tinted with the accent rather than a
+   channel's color. */
+.search-pill {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    box-sizing: border-box;
+    max-width: 16em;
+    height: 24px;
+    padding: 0 3px 0 9px;
+    font-size: calc(var(--base-font-size-px) - 2px);
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--color-text-default);
+    background-color: color-mix(in srgb, var(--color-accent) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-accent) 20%, transparent);
+    border-radius: 99px;
+    cursor: default;
+}
+
+.search-pill-operator {
+    flex: none;
+    font-weight: 500;
+    color: var(--color-text-muted);
+}
+
+.search-pill-value {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.search-pill-empty-topic {
+    font-style: italic;
+}
+
+.search-pill-user {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+
+    & + & {
+        margin-inline-start: 2px;
+    }
+}
+
+.search-pill-avatar {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+.search-pill-remove {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+
+    &:hover {
+        color: var(--color-text-default);
+        background-color: var(--color-background-hover-popover-menu);
+    }
+}
+
+.search-pill-remove-icon {
+    width: 12px;
+    height: 12px;
+}
+
+/* The navbar's glass blurs only what is inside it, so the menu
+   needs more body to stay readable over the page. */
+.search-box-typeahead {
+    width: max(100%, 22em);
+    background-color: color-mix(
+        in srgb,
+        var(--color-background-input) 96%,
+        transparent
+    );
+    max-width: min(28em, calc(100vw - 16px));
+}
+
+.search-suggestion {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.search-suggestion-pill {
+    padding-inline-end: 9px;
+}
+
+.search-suggestion-text {
+    flex: none;
+    font-weight: 600;
+}
+
+.search-suggestion-description {
+    overflow: hidden;
+    min-width: 0;
+    text-overflow: ellipsis;
+    color: var(--color-text-muted);
+}
+
+.search-box-shake {
+    animation: search-box-shake 0.35s ease-in-out;
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+}
+
+@keyframes search-box-shake {
+    25% {
+        transform: translateX(-5px);
+    }
+
+    50% {
+        transform: translateX(5px);
+    }
+
+    75% {
+        transform: translateX(-3px);
+    }
+}
+
+/* The server's highlights of what a search matched, in a message or
+   a topic. */
+.message-feed .highlight {
+    color: inherit;
+    background-color: var(--color-background-search-highlight);
+    border-radius: 3px;
+    box-shadow: 0 0 0 1px var(--color-border-search-highlight);
+}
+
+@media (width < 1200px) {
+    :root {
+        --search-box-width: 220px;
+        --search-box-width-focused: 260px;
+    }
+}
+
+/* As the Frosted look on narrow screens: a button, which opens the
+   field over the navbar. */
+@media (width < 768px) {
+    .search-box .search-box-open-button {
+        display: grid;
+    }
+
+    .search-box-field {
+        display: none;
+    }
+
+    .search-box-expanded .search-box-field {
+        position: absolute;
+        inset: 8px 8px auto;
+        z-index: 5;
+        display: flex;
+        width: auto;
+        background-color: var(--color-background-input);
+    }
+}

@@ -1,0 +1,170 @@
+import {describe, expect, it, vi} from "vitest";
+
+import type {NarrowCanonicalTerm} from "../../src/narrow_terms.ts";
+import type {Narrow} from "../../src/narrow_url.ts";
+import {get_search_suggestions, phrase_match} from "../../src/search/search_suggestions.ts";
+import {make_narrow_url_context} from "../../src/state/narrow_url_context.ts";
+import {make_app_state, make_channel, make_user} from "../fixtures/app_state.ts";
+
+const state = make_app_state({
+    current_user_id: 11,
+    users: {
+        8: make_user({user_id: 8, full_name: "King Hamlet", email: "hamlet@zulip.com"}),
+        11: make_user({user_id: 11, full_name: "Iago", email: "iago@zulip.com"}),
+        12: make_user({
+            user_id: 12,
+            full_name: "Othello, the Moor of Venice",
+            email: "othello@zulip.com",
+        }),
+    },
+    channels: {
+        9: make_channel({stream_id: 9, name: "Denmark"}),
+        10: make_channel({stream_id: 10, name: "Verona"}),
+    },
+    topics: {
+        9: [
+            {topic: "lunch", max_message_id: 5},
+            {topic: "dinner", max_message_id: 3},
+        ],
+        10: [{topic: "plays", max_message_id: 4}],
+    },
+});
+const context = make_narrow_url_context(state);
+
+const load_channel_topics = vi.fn<(channel_id: number) => void>();
+
+function suggest(
+    text: string,
+    options: {pill_terms?: NarrowCanonicalTerm[]; narrow?: Narrow} = {},
+): string[] {
+    return get_search_suggestions({
+        pill_terms: options.pill_terms ?? [],
+        text,
+        narrow: options.narrow,
+        state,
+        context,
+        load_channel_topics,
+    });
+}
+
+const channel_9: NarrowCanonicalTerm = {operator: "channel", operand: 9, negated: false};
+
+describe("get_search_suggestions", () => {
+    it("offers operators, filters and channels for an empty query", () => {
+        expect(suggest("")).toEqual([
+            "channels:",
+            "channel:",
+            "is:dm",
+            "is:starred",
+            "is:mentioned",
+            "is:followed",
+            "is:alerted",
+            "is:unread",
+            "is:muted",
+            "is:resolved",
+            "-is:resolved",
+            "sender:11",
+            "channel:9",
+            "channel:10",
+            "has:link",
+            "has:image",
+            "has:attachment",
+            "has:reaction",
+        ]);
+    });
+
+    it("suggests the current view first", () => {
+        expect(
+            suggest("", {narrow: {kind: "topic", channel_id: 9, topic: "lunch"}}).slice(0, 3),
+        ).toEqual(["channel:9", "channel:9 topic:lunch", "channels:"]);
+        expect(
+            suggest("", {
+                narrow: {
+                    kind: "filter",
+                    terms: [{operator: "is", operand: "starred", negated: false}],
+                },
+            })[0],
+        ).toBe("is:starred");
+    });
+
+    it("completes operators and keywords", () => {
+        expect(suggest("s")).toEqual([
+            "s",
+            "channels:",
+            "channel:",
+            "sender:",
+            "is:starred",
+            "sender:11",
+        ]);
+        expect(suggest("is:st")).toEqual(["is:starred"]);
+        expect(suggest("has:im")).toEqual(["has:image"]);
+        expect(suggest("-is:").slice(0, 2)).toEqual(["-is:dm", "-is:starred"]);
+        expect(suggest("-is:")).not.toContain("--is:resolved");
+    });
+
+    it("completes people by name, as one operand", () => {
+        expect(suggest("sender:")).toEqual(["sender:11", "sender:8", "sender:12"]);
+        expect(suggest("sender:ham")).toEqual(["sender:8"]);
+        expect(suggest("sender:King Ha")).toEqual(["sender:8"]);
+        expect(suggest("dm:oth")).toEqual(["dm:12"]);
+        expect(suggest("mentions:")).toEqual(["mentions:11", "mentions:8", "mentions:12"]);
+    });
+
+    it("completes channels and their topics", () => {
+        expect(suggest("channel:Den")).toEqual(["channel:9"]);
+        expect(suggest("Denmark")).toEqual(["Denmark", "channel:9"]);
+        load_channel_topics.mockClear();
+        expect(suggest("channel:Denmark")).toEqual([
+            "channel:9",
+            "channel:9 topic:dinner",
+            "channel:9 topic:lunch",
+        ]);
+        expect(load_channel_topics).toHaveBeenCalledWith(9);
+        expect(suggest("topic:lu")).toEqual(["topic:lu", "channel:9 topic:lunch"]);
+        expect(suggest("lunch")).toEqual(["lunch", "channel:9 topic:lunch"]);
+    });
+
+    it("adds to the pills, without one channel pill too many", () => {
+        expect(suggest("lu", {pill_terms: [channel_9]})).toEqual([
+            "channel:9 lu",
+            "channel:9 topic:lunch",
+        ]);
+        expect(suggest("", {pill_terms: [channel_9]})).not.toContain("channel:9 channel:10");
+        expect(suggest("", {pill_terms: [channel_9]}).slice(0, 2)).toEqual([
+            "channel:9 is:starred",
+            "channel:9 is:mentioned",
+        ]);
+    });
+
+    it("leaves out incompatible suggestions", () => {
+        expect(
+            suggest("is:", {pill_terms: [{operator: "is", operand: "dm", negated: false}]}),
+        ).toEqual([
+            "is:dm is:starred",
+            "is:dm is:mentioned",
+            "is:dm is:alerted",
+            "is:dm is:unread",
+            "is:dm is:muted",
+        ]);
+    });
+
+    it("suggests direct messages in a conversation", () => {
+        expect(suggest("", {narrow: {kind: "dm", user_ids: [8]}}).slice(0, 3)).toEqual([
+            "is:dm",
+            "dm:8",
+            "channels:",
+        ]);
+    });
+
+    it("keeps valid terms typed before the last one", () => {
+        expect(suggest("is:starred has:li")).toEqual(["is:starred has:link"]);
+    });
+});
+
+describe("phrase_match", () => {
+    it("matches the start of the phrase or of a word", () => {
+        expect(phrase_match("lun", "Lunch plans")).toBe(true);
+        expect(phrase_match("pla", "Lunch plans")).toBe(true);
+        expect(phrase_match("unch", "Lunch plans")).toBe(false);
+    });
+});

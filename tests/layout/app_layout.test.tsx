@@ -393,12 +393,13 @@ describe("AppLayout", () => {
         expect(right_toggle.getAttribute("aria-expanded")).toBe("true");
     });
 
-    it("keeps the search box's place, hidden from screen readers", async () => {
+    it("has the search box in the navbar", async () => {
         const {container} = await render_at("");
-        const slot = container.querySelector(".navbar-search-slot")!;
-        expect(slot.getAttribute("aria-hidden")).toBe("true");
-        expect(slot.textContent).toBe("Search/");
-        expect(slot.querySelector("button, input, a, [tabindex]")).toBeNull();
+        const navbar = container.querySelector(".app-navbar")!;
+        expect(navbar.querySelector(":scope [role=search] input[role=combobox]")).not.toBeNull();
+        expect(navbar.querySelector(".search-box-open-button")!.getAttribute("aria-label")).toBe(
+            "Search",
+        );
     });
 
     it("leads from the organization to the home view", async () => {
