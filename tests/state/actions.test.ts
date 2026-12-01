@@ -1501,6 +1501,26 @@ describe("toggle_starred", () => {
         ]);
     });
 
+    it("marks an unread message as read when starring it", async () => {
+        const fetch_mock = stub_fetch_sequence([success(), success()]);
+        const {state, actions} = setup(
+            make_app_state({
+                messages: {30: make_channel_message({id: 30, is_read: false})},
+                unread_message_ids: {30: true},
+                unread_channel_messages: {30: {stream_id: 9, topic: "lunch"}},
+            }),
+        );
+        await actions.toggle_starred(30);
+        expect(state.unread_message_ids[30]).toBeUndefined();
+        await vi.waitFor(() => {
+            expect(requests_of(fetch_mock).map((request) => request.params)).toContainEqual({
+                messages: "[30]",
+                op: "add",
+                flag: "read",
+            });
+        });
+    });
+
     it("reverts the star when the request fails", async () => {
         stub_fetch_sequence([error_reply("BAD_REQUEST")]);
         const {state, actions} = setup(star_state());
