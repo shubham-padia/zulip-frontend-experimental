@@ -239,3 +239,11 @@ it("goes back to the previous narrow on Escape", () => {
     );
     expect(window.location.hash).toBe("#narrow/channel/10-Verona");
 });
+
+it("goes back on d, as it came", () => {
+    mount([], {kind: "channel", channel_id: 9});
+    document.dispatchEvent(
+        new KeyboardEvent("keydown", {key: "d", bubbles: true, cancelable: true}),
+    );
+    expect(window.location.hash).toBe("#narrow/channel/9-Denmark");
+});

@@ -7,6 +7,9 @@ import type {ComposeSnapshot} from "../compose/compose_state.ts";
 import type {Narrow} from "../narrow_url.ts";
 import type {AppState} from "../state/types.ts";
 
+// The drafts view's hash, as Zulip's.
+export const drafts_hash = "#drafts";
+
 // What Zulip's current_recipient_data names: the compose box's
 // recipient while it is open, else the narrow's. A channel without
 // a topic matches all of the channel's drafts.

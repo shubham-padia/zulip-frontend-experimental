@@ -150,6 +150,12 @@ describe("AppHotkeys", () => {
         expect(window.location.hash).toBe("#feed");
     });
 
+    it("opens the drafts with d", () => {
+        render({kind: "channel", channel_id: 9});
+        press("d");
+        expect(window.location.hash).toBe("#drafts");
+    });
+
     it("leaves a text field on Esc, and then goes home", () => {
         render({kind: "channel", channel_id: 9});
         const input = document.createElement("input");

@@ -1,8 +1,8 @@
 // The keyboard shortcuts that act on the whole app rather than on one
 // part of it, as in zulip/zulip's web/src/hotkey.ts (Apache-2.0):
 // going to the next unread conversation, narrowing to the selected
-// message's conversation, the shortcuts overlay, and Esc when nothing
-// else takes it.
+// message's conversation, the drafts, the shortcuts overlay, and Esc
+// when nothing else takes it.
 
 import "./app_hotkeys.css";
 
@@ -10,6 +10,7 @@ import type {JSX} from "@solidjs/web";
 import {Show, createSignal, onSettled} from "solid-js";
 
 import {compose_controller} from "../compose/compose_state.ts";
+import {drafts_hash} from "../drafts/drafts_data.ts";
 import {$t} from "../i18n.ts";
 import {feed_selection} from "../message_feed/message_selection.ts";
 import type {Narrow} from "../narrow_url.ts";
@@ -93,7 +94,7 @@ export function AppHotkeys(props: {narrow: Narrow | undefined}): JSX.Element {
     }
 
     use_hotkeys({
-        keys: ["N", "Shift+N", "P", "S", "A", "?"],
+        keys: ["N", "Shift+N", "P", "S", "A", "D", "?"],
         priority: hotkey_priority.app,
         run(key) {
             switch (key) {
@@ -149,6 +150,9 @@ export function AppHotkeys(props: {narrow: Narrow | undefined}): JSX.Element {
                 }
                 case "A":
                     go_to({kind: "combined_feed"}, state);
+                    return true;
+                case "D":
+                    window.location.hash = drafts_hash;
                     return true;
                 default:
                     shortcuts_overlay.set_open(true);
