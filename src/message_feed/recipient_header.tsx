@@ -1,5 +1,5 @@
 import type {JSX} from "@solidjs/web";
-import {For, Match, Show, Switch, createMemo} from "solid-js";
+import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
 
 import {vivid_channel_color} from "../channel_color.ts";
 import {$t, intl} from "../i18n.ts";
@@ -28,6 +28,7 @@ import type {ChannelMessage, DirectMessage, Message} from "../state/types.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
 import {VisibilityPolicyButton} from "../views/view_menu.tsx";
 
+import {InlineTopicEdit} from "./inline_topic_edit.tsx";
 import {format_recipient_date} from "./time_format.ts";
 import "./recipient_header.css";
 
@@ -57,6 +58,9 @@ function ChannelHeader(
     props: Omit<HeaderProps, "message"> & {message: ChannelMessage},
 ): JSX.Element {
     const {state} = use_app();
+    const message_actions = use_message_actions();
+    // Whether the topic is being renamed in place.
+    const [editing, set_editing] = createSignal(false);
     const channel = createMemo(() => state.channels[props.message.stream_id]);
     const channel_url = createMemo(() =>
         narrow_to_hash(
@@ -96,33 +100,56 @@ function ChannelHeader(
                 </a>
                 <span class="recipient-header-divider" aria-hidden="true" />
             </Show>
-            <a
-                class={[
-                    "recipient-header-topic",
-                    {"recipient-header-topic-empty": props.message.topic === ""},
-                ]}
-                href={topic_url()}
+            <Show
+                when={!editing()}
+                fallback={
+                    <InlineTopicEdit
+                        message={props.message}
+                        on_done={() => {
+                            set_editing(false);
+                        }}
+                        on_error={(text) => {
+                            message_actions?.show_notice(text);
+                        }}
+                    />
+                }
             >
-                <Show
-                    when={props.message.topic !== "" && props.match_topic}
-                    fallback={
-                        props.message.topic === ""
-                            ? state.realm.realm_empty_topic_display_name
-                            : props.message.topic
-                    }
-                >
-                    {(match_topic) => (
-                        <For each={highlighted_topic_parts(match_topic())}>
-                            {(part) => (
-                                <Show when={part.highlight} fallback={part.text}>
-                                    <span class="highlight">{part.text}</span>
-                                </Show>
+                <>
+                    <a
+                        class={[
+                            "recipient-header-topic",
+                            {"recipient-header-topic-empty": props.message.topic === ""},
+                        ]}
+                        href={topic_url()}
+                    >
+                        <Show
+                            when={props.message.topic !== "" && props.match_topic}
+                            fallback={
+                                props.message.topic === ""
+                                    ? state.realm.realm_empty_topic_display_name
+                                    : props.message.topic
+                            }
+                        >
+                            {(match_topic) => (
+                                <For each={highlighted_topic_parts(match_topic())}>
+                                    {(part) => (
+                                        <Show when={part.highlight} fallback={part.text}>
+                                            <span class="highlight">{part.text}</span>
+                                        </Show>
+                                    )}
+                                </For>
                             )}
-                        </For>
-                    )}
-                </Show>
-            </a>
-            <TopicControls message={props.message} topic_url={topic_url()} />
+                        </Show>
+                    </a>
+                    <TopicControls
+                        message={props.message}
+                        topic_url={topic_url()}
+                        on_edit={() => {
+                            set_editing(true);
+                        }}
+                    />
+                </>
+            </Show>
             <HeaderDate
                 timestamp={props.message.timestamp}
                 year_changed={props.year_changed}
@@ -135,7 +162,12 @@ function ChannelHeader(
 // The topic's actions, as the controls of Zulip's recipient bar:
 // edit the topic, resolve or unresolve it, copy a link to it, its
 // visibility policy and its menu.
-function TopicControls(props: {message: ChannelMessage; topic_url: string}): JSX.Element {
+function TopicControls(props: {
+    message: ChannelMessage;
+    topic_url: string;
+    // Starts renaming the topic in place.
+    on_edit: () => void;
+}): JSX.Element {
     const {state, actions} = use_app();
     const message_actions = use_message_actions();
     const channel = createMemo(() => state.channels[props.message.stream_id]);
@@ -195,7 +227,9 @@ function TopicControls(props: {message: ChannelMessage; topic_url: string}): JSX
                     class="recipient-header-control recipient-header-edit-topic"
                     aria-label={$t({defaultMessage: "Edit topic"})}
                     title={$t({defaultMessage: "Edit topic"})}
-                    onClick={() => message_actions?.start_move(props.message.id)}
+                    onClick={() => {
+                        props.on_edit();
+                    }}
                 >
                     <EditIcon class="recipient-header-control-icon" />
                 </button>
