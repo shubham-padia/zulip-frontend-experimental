@@ -221,6 +221,15 @@
         hsl(223deg 100% 72% / 12%)
     );
 
+    /* Toasts: a dark pill at the bottom, as Frosted's .toast. */
+    --color-background-toast: light-dark(
+        hsl(222deg 47% 11% / 86%),
+        hsl(228deg 30% 24% / 92%)
+    );
+    --color-text-toast: hsl(0deg 0% 100%);
+    --box-shadow-toast: 0 10px 30px
+        light-dark(hsl(222deg 47% 11% / 25%), hsl(0deg 0% 0% / 45%));
+
     /* Focus: one accent ring for every control. */
     --focus-ring-outline: 2px solid var(--color-accent);
     --focus-ring-outline-offset: 2px;

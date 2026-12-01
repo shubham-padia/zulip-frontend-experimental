@@ -1,0 +1,43 @@
+/* Notices from keyboard shortcuts, such as "You're done!" after the
+   last unread topic: a dark pill at the bottom, as Frosted's toast. */
+
+.hotkey-feedback-region {
+    position: fixed;
+    bottom: 22px;
+    left: 50%;
+    z-index: 300;
+    max-width: calc(100vw - 32px);
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.hotkey-feedback {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 10px 14px;
+    font-size: calc(var(--base-font-size-px) - 1px);
+    color: var(--color-text-toast);
+    background-color: var(--color-background-toast);
+    backdrop-filter: blur(12px);
+    border-radius: 12px;
+    box-shadow: var(--box-shadow-toast);
+    pointer-events: auto;
+    animation: hotkey-feedback-enter 300ms var(--easing-frosted);
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+}
+
+@keyframes hotkey-feedback-enter {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.97);
+    }
+}
+
+.hotkey-feedback-title {
+    font-weight: 600;
+    white-space: nowrap;
+}

@@ -70,6 +70,10 @@ export type ComposeController = {
     // compose_actions.on_narrow. Returns the field to focus when it
     // opened the box.
     on_narrow: (narrow: Narrow | undefined) => ComposeFocus | undefined;
+    // Makes the next narrow close the box, saving it as a draft, as
+    // Zulip's force_close for the p key, so that going through unread
+    // direct messages does not open it.
+    close_on_next_narrow: () => void;
     set_content: (content: string) => void;
     // The user edited the recipient.
     set_recipient: (recipient: ComposeRecipient) => void;
@@ -102,6 +106,7 @@ function create_compose_controller(state: AppState): ComposeController {
     let draft_id: string | undefined;
     let recipient_edited_manually = false;
     let is_content_unedited_restored_draft = false;
+    let force_close_on_narrow = false;
 
     const [snapshot, set_snapshot] = createSignal<ComposeSnapshot>({open, recipient, content});
     function publish(): void {
@@ -270,6 +275,11 @@ function create_compose_controller(state: AppState): ComposeController {
     }
 
     function on_narrow(narrow: Narrow | undefined): ComposeFocus | undefined {
+        if (force_close_on_narrow) {
+            force_close_on_narrow = false;
+            cancel();
+            return undefined;
+        }
         if (narrow?.kind === "topic") {
             if (!open) {
                 return undefined;
@@ -315,6 +325,9 @@ function create_compose_controller(state: AppState): ComposeController {
         start,
         cancel,
         on_narrow,
+        close_on_next_narrow() {
+            force_close_on_narrow = true;
+        },
         set_content(new_content) {
             content = new_content;
             is_content_unedited_restored_draft = false;
