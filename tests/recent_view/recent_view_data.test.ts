@@ -1,0 +1,208 @@
+import {describe, expect, it} from "vitest";
+
+import type {
+    RecentConversation,
+    RecentViewFilters,
+} from "../../src/recent_view/recent_view_data.ts";
+import {
+    avatars_of,
+    conversation_passes_filters,
+    conversation_unread_count,
+    get_recent_conversations,
+    relative_time_string,
+    sort_recent_conversations,
+} from "../../src/recent_view/recent_view_data.ts";
+import type {AppState} from "../../src/state/types.ts";
+import {
+    make_app_state,
+    make_channel,
+    make_channel_message,
+    make_direct_message,
+    make_user,
+} from "../fixtures/app_state.ts";
+
+// The current user is Iago (11).
+function make_state(fields: Partial<AppState> = {}): AppState {
+    return make_app_state({
+        users: {
+            8: make_user({user_id: 8, full_name: "King Hamlet"}),
+            11: make_user({user_id: 11, full_name: "Iago"}),
+            12: make_user({user_id: 12, full_name: "Othello"}),
+        },
+        channels: {
+            9: make_channel({stream_id: 9, name: "Denmark"}),
+            10: make_channel({stream_id: 10, name: "Verona", is_muted: true}),
+        },
+        messages: {
+            1: make_channel_message({id: 1, stream_id: 9, topic: "lunch", sender_id: 8}),
+            2: make_channel_message({id: 2, stream_id: 9, topic: "Lunch", sender_id: 11}),
+            3: make_channel_message({
+                id: 3,
+                stream_id: 9,
+                topic: "lunch",
+                sender_id: 8,
+                timestamp: 150,
+            }),
+            4: make_channel_message({id: 4, stream_id: 10, topic: "castle", sender_id: 12}),
+            5: make_direct_message({id: 5, recipient_ids: [11, 12], sender_id: 12}),
+            6: make_channel_message({id: 6, stream_id: 9, topic: "dinner", sender_id: 8}),
+        },
+        unread_message_ids: {3: true, 4: true, 5: true},
+        unread_channel_messages: {
+            3: {stream_id: 9, topic: "lunch"},
+            4: {stream_id: 10, topic: "castle"},
+        },
+        unread_direct_messages: {5: "12"},
+        ...fields,
+    });
+}
+
+const all_filters: RecentViewFilters = {
+    include_dms: true,
+    unread: false,
+    participated: false,
+    topics: "all_topics",
+    search: "",
+};
+
+function keys(conversations: RecentConversation[]): string[] {
+    return conversations.map((conversation) => conversation.key);
+}
+
+describe("get_recent_conversations", () => {
+    it("groups messages by conversation, newest first", () => {
+        const conversations = get_recent_conversations(make_state());
+        expect(keys(conversations)).toEqual(["9:dinner", "dm:12", "10:castle", "9:lunch"]);
+        expect(conversations[3]).toEqual({
+            key: "9:lunch",
+            kind: "topic",
+            channel_id: 9,
+            topic: "lunch",
+            last_message_id: 3,
+            last_timestamp: 150,
+            participated: true,
+            sender_ids: [8, 11],
+        });
+        expect(conversations[1]).toMatchObject({
+            kind: "dm",
+            user_ids: [12],
+            participated: false,
+            sender_ids: [12],
+        });
+    });
+
+    it("names a conversation with oneself by the current user", () => {
+        const state = make_state({
+            messages: {1: make_direct_message({id: 1, recipient_ids: [11], sender_id: 11})},
+        });
+        expect(get_recent_conversations(state)[0]).toMatchObject({key: "dm:11", user_ids: [11]});
+    });
+});
+
+describe("conversation_passes_filters", () => {
+    function shown(filters: Partial<RecentViewFilters>, state = make_state()): string[] {
+        return keys(
+            get_recent_conversations(state).filter((conversation) =>
+                conversation_passes_filters(conversation, {...all_filters, ...filters}, state),
+            ),
+        );
+    }
+
+    it("counts unread messages", () => {
+        const state = make_state();
+        const counts = get_recent_conversations(state).map((conversation) =>
+            conversation_unread_count(conversation, state),
+        );
+        expect(counts).toEqual([0, 1, 1, 1]);
+    });
+
+    it("filters by direct messages, unread and participation", () => {
+        expect(shown({})).toEqual(["9:dinner", "dm:12", "10:castle", "9:lunch"]);
+        expect(shown({include_dms: false})).toEqual(["9:dinner", "10:castle", "9:lunch"]);
+        expect(shown({unread: true})).toEqual(["dm:12", "10:castle", "9:lunch"]);
+        expect(shown({participated: true})).toEqual(["9:lunch"]);
+    });
+
+    it("filters topics by visibility", () => {
+        expect(shown({topics: "unmuted_topics"})).toEqual(["9:dinner", "dm:12", "9:lunch"]);
+        const state = make_state({user_topics: {9: {dinner: "followed"}}});
+        expect(shown({topics: "followed_topics"}, state)).toEqual(["9:dinner", "dm:12"]);
+    });
+
+    it("hides conversations only with muted users", () => {
+        expect(shown({}, make_state({muted_user_ids: {12: true}}))).not.toContain("dm:12");
+    });
+
+    it("searches topics by words in any order, and people by name", () => {
+        expect(shown({search: "lun den"})).toEqual(["9:lunch"]);
+        expect(shown({search: "oth"})).toEqual(["dm:12"]);
+        expect(shown({search: "  "})).toHaveLength(4);
+    });
+
+    it("searches the empty topic by its display name, and drops unknown channels", () => {
+        const state = make_state({
+            messages: {
+                1: make_channel_message({id: 1, stream_id: 9, topic: ""}),
+                2: make_channel_message({id: 2, stream_id: 99, topic: "gone"}),
+            },
+        });
+        expect(shown({search: "general"}, state)).toEqual(["9:"]);
+        expect(shown({}, state)).toEqual(["9:"]);
+    });
+});
+
+describe("sort_recent_conversations", () => {
+    function sorted(column: "channel" | "conversation" | "time", descending: boolean): string[] {
+        const state = make_state();
+        return keys(
+            sort_recent_conversations(get_recent_conversations(state), {column, descending}, state),
+        );
+    }
+
+    it("sorts by time", () => {
+        expect(sorted("time", true)).toEqual(["9:dinner", "dm:12", "10:castle", "9:lunch"]);
+        expect(sorted("time", false)).toEqual(["9:lunch", "10:castle", "dm:12", "9:dinner"]);
+    });
+
+    it("sorts by channel, newest first within one", () => {
+        expect(sorted("channel", false)).toEqual(["dm:12", "9:dinner", "9:lunch", "10:castle"]);
+        expect(sorted("channel", true)).toEqual(["10:castle", "9:dinner", "9:lunch", "dm:12"]);
+    });
+
+    it("sorts by conversation name", () => {
+        expect(sorted("conversation", false)).toEqual([
+            "dm:12",
+            "10:castle",
+            "9:dinner",
+            "9:lunch",
+        ]);
+    });
+});
+
+describe("relative_time_string", () => {
+    const now = new Date(2026, 5, 15, 12, 0);
+    const ago = (minutes: number): number => now.getTime() / 1000 - minutes * 60;
+
+    it("says how long ago, as the web app does", () => {
+        expect(relative_time_string(ago(1), now)).toBe("Just now");
+        expect(relative_time_string(ago(5), now)).toBe("5 min ago");
+        expect(relative_time_string(ago(61), now)).toBe("An hour ago");
+        expect(relative_time_string(ago(5 * 60), now)).toBe("5 hours ago");
+        expect(relative_time_string(ago(25 * 60), now)).toBe("Yesterday");
+        expect(relative_time_string(ago(10 * 24 * 60), now)).toBe("10 days ago");
+    });
+
+    it("gives the date of old messages", () => {
+        expect(relative_time_string(new Date(2026, 0, 2).getTime() / 1000, now)).toBe("Jan 2");
+        expect(relative_time_string(new Date(2024, 0, 2).getTime() / 1000, now)).toBe(
+            "Jan 2, 2024",
+        );
+    });
+});
+
+describe("avatars_of", () => {
+    it("shows five senders, or four and a count", () => {
+        expect(avatars_of([1, 2, 3, 4, 5])).toEqual({shown: [1, 2, 3, 4, 5], other_count: 0});
+        expect(avatars_of([1, 2, 3, 4, 5, 6])).toEqual({shown: [1, 2, 3, 4], other_count: 2});
+    });
+});
