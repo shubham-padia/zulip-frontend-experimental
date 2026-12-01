@@ -384,6 +384,26 @@ describe("UserCard", () => {
         expect(app.actions.presence_calls).toEqual([8, 8]);
     });
 
+    it("marks a guest, by name where the organization asks for it, live", () => {
+        const state = make_app_state();
+        state.users[12]!.is_guest = true;
+        state.users[12]!.role = 600;
+        const {app, card} = open_card(12, {state});
+        const avatar = (): Element => card()!.querySelector(".user-card-avatar")!;
+        expect(avatar().classList.contains("user-card-avatar-guest")).toBe(true);
+        expect(text_of(card()!, ".user-card-name")).toBe("Othello, the Moor of Venice(guest)");
+        app.update((draft) => {
+            draft.realm.realm_enable_guest_user_indicator = false;
+        });
+        expect(card()!.querySelector(".user-card-guest-indicator")).toBeNull();
+        expect(avatar().classList.contains("user-card-avatar-guest")).toBe(true);
+        app.update((draft) => {
+            draft.users[12]!.is_guest = false;
+            draft.users[12]!.role = 400;
+        });
+        expect(avatar().classList.contains("user-card-avatar-guest")).toBe(false);
+    });
+
     it("notes an imported account its owner has not activated, live", () => {
         const state = make_app_state();
         state.users[12]!.is_imported_stub = true;

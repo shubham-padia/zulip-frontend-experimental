@@ -303,7 +303,10 @@ export function UserCard(props: {
                     <div class="user-card-header">
                         <span class="user-card-avatar-container">
                             <img
-                                class="user-card-avatar"
+                                class={[
+                                    "user-card-avatar",
+                                    {"user-card-avatar-guest": shown_user().is_guest},
+                                ]}
                                 src={shown_user().avatar_url ?? `/avatar/${props.user_id}`}
                                 alt=""
                             />
@@ -311,6 +314,19 @@ export function UserCard(props: {
                         <div class="user-card-header-text">
                             <div class="user-card-name">
                                 {shown_user().full_name}
+                                {/* As the web app, the avatar always marks
+                                    a guest, and the name only where the
+                                    organization asks for it. */}
+                                <Show
+                                    when={
+                                        shown_user().is_guest &&
+                                        state.realm.realm_enable_guest_user_indicator
+                                    }
+                                >
+                                    <i class="user-card-guest-indicator">
+                                        {$t({defaultMessage: "(guest)"})}
+                                    </i>
+                                </Show>
                                 <Show when={shown_user().is_bot}>
                                     <BotIcon class="user-card-bot-icon" />
                                 </Show>
