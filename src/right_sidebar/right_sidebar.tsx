@@ -14,16 +14,18 @@ import {
     createUniqueId,
 } from "solid-js";
 
+import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {$t, intl} from "../i18n.ts";
 import {ChevronDownIcon, SearchIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {UserCardButton} from "../popovers/user_card_button.tsx";
-import {emoji_code_to_text} from "../rendered_markdown/emoji.ts";
+import {last_seen_status} from "../popovers/user_card_data.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {PresenceStatus} from "../state/presence.ts";
 import {presence_status} from "../state/presence.ts";
+import {get_status_emoji} from "../typeahead/person_typeahead_item.tsx";
 
 import type {BuddyListData} from "./buddy_data.ts";
 import {can_invite_to_organization, get_buddy_list_data} from "./buddy_data.ts";
@@ -58,23 +60,13 @@ function presence_label(status: PresenceStatus): string {
     return labels[status];
 }
 
+// As the web app's status_emoji partial: Unicode, Zulip and custom
+// emoji alike.
 function StatusEmoji(props: {user_id: number}): JSX.Element {
     const {state} = use_app();
-    // Realm emoji need the organization's emoji list for their
-    // image, which the client does not keep yet.
-    const text = createMemo(() => {
-        const emoji = state.user_status_emoji[props.user_id];
-        return emoji?.reaction_type === "unicode_emoji"
-            ? emoji_code_to_text(emoji.emoji_code)
-            : undefined;
-    });
     return (
-        <Show when={text()}>
-            {(emoji) => (
-                <span class="buddy-status-emoji" aria-hidden="true">
-                    {emoji()}
-                </span>
-            )}
+        <Show when={get_status_emoji(state, props.user_id)}>
+            {(emoji) => <EmojiGlyph emoji={emoji()} class="buddy-status-emoji" />}
         </Show>
     );
 }
@@ -83,6 +75,8 @@ function BuddyRow(props: {
     user_id: number;
     dm_user_ids: readonly number[];
     is_highlighted: boolean;
+    // A topic's participant who is not subscribed to its channel.
+    is_unsubscribed_participant: boolean;
     on_open: () => void;
 }): JSX.Element {
     const {state} = use_app();
@@ -94,12 +88,21 @@ function BuddyRow(props: {
     const is_current_user = (): boolean => props.user_id === state.current_user_id;
     const unread_count = (): number =>
         state.unread_direct_message_counts[String(props.user_id)] ?? 0;
+    // As the web app's buddy_list_tooltip_content.
     const title = (): string => {
+        if (is_deactivated()) {
+            return $t({defaultMessage: "This user has been deactivated."});
+        }
         const status_text = state.user_status_texts[props.user_id];
-        const presence = is_deactivated()
-            ? $t({defaultMessage: "This user has been deactivated."})
-            : presence_label(status());
-        return status_text === undefined ? presence : `${status_text}\n${presence}`;
+        return [
+            props.is_unsubscribed_participant
+                ? $t({defaultMessage: "Not subscribed to this channel."})
+                : undefined,
+            status_text,
+            last_seen_status(state, props.user_id, new Date()),
+        ]
+            .filter((line) => line !== undefined)
+            .join("\n");
     };
     return (
         <li class="buddy-list-item">
@@ -136,7 +139,14 @@ function BuddyRow(props: {
                     />
                 </span>
                 <span class="buddy-label">
-                    <span class="buddy-name">{user().full_name}</span>
+                    <span
+                        class={[
+                            "buddy-name",
+                            {"buddy-name-unsubscribed": props.is_unsubscribed_participant},
+                        ]}
+                    >
+                        {user().full_name}
+                    </span>
                     <Show when={is_current_user()}>
                         {" "}
                         <span class="buddy-name-note">{$t({defaultMessage: "(you)"})}</span>
@@ -168,6 +178,7 @@ function BuddySection(props: {
     empty_message: string | undefined;
     dm_user_ids: readonly number[];
     highlighted_user_id: number | undefined;
+    is_unsubscribed_participant?: (user_id: number) => boolean;
     on_open: () => void;
 }): JSX.Element {
     const list_id = createUniqueId();
@@ -207,6 +218,9 @@ function BuddySection(props: {
                                 user_id={user_id}
                                 dm_user_ids={props.dm_user_ids}
                                 is_highlighted={user_id === props.highlighted_user_id}
+                                is_unsubscribed_participant={
+                                    props.is_unsubscribed_participant?.(user_id) ?? false
+                                }
                                 on_open={props.on_open}
                             />
                         )}
@@ -427,6 +441,14 @@ export function RightSidebar(props: {
         }
     }
 
+    // As buddy_data.user_is_unsubscribed_participant: known only
+    // once all of the channel's subscribers have loaded.
+    const is_unsubscribed_participant = (user_id: number): boolean => {
+        const id = channel_id();
+        const subscribers = id === undefined ? undefined : state.channel_subscribers[id];
+        return subscribers?.status === "loaded" && subscribers.subscribed[user_id] !== true;
+    };
+
     const toggle = (key: SectionKey): void => {
         set_collapsed((previous) => ({...previous, [key]: !previous[key]}));
     };
@@ -556,6 +578,7 @@ export function RightSidebar(props: {
                                     },
                                 }}
                                 user_ids={shown().participants}
+                                is_unsubscribed_participant={is_unsubscribed_participant}
                                 empty_message={search_empty_message()}
                                 dm_user_ids={dm_user_ids()}
                                 highlighted_user_id={highlighted_user_id()}

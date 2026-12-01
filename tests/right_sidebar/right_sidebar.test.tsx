@@ -104,6 +104,7 @@ describe("RightSidebar", () => {
             container.querySelector(`.buddy-row[data-user-id="${CSS.escape(String(user_id))}"]`)!;
         expect(row(8).getAttribute("href")).toBe("#narrow/dm/8-King-Hamlet");
         expect(row(8).title).toBe("Idle");
+        expect(row(13).title).toBe("Not active in the last year");
         expect(row(8).querySelector(".user-circle")?.className).toBe(
             "user-circle user-circle-idle",
         );
@@ -136,9 +137,28 @@ describe("RightSidebar", () => {
         expect(othello.textContent).toBe("Othello📅Active now2");
         expect(othello.getAttribute("title")).toBe("In a meeting\nActive now");
         expect(othello.querySelector(".buddy-unread-count")?.textContent).toBe("2");
-        // Only Unicode status emoji are shown.
-        expect(container.querySelector('.buddy-row[data-user-id="8"]')?.textContent).toBe(
-            "King HamletIdle",
+        // Zulip's and the organization's emoji show as images.
+        const hamlet = container.querySelector('.buddy-row[data-user-id="8"]')!;
+        expect(hamlet.textContent).toBe("King HamletIdle");
+        expect(hamlet.querySelector("img.buddy-status-emoji")?.getAttribute("src")).toBe(
+            "/static/generated/emoji/images/emoji/unicode/zulip.png",
+        );
+        update((draft) => {
+            draft.realm_emoji["7"] = {
+                id: "7",
+                name: "party_parrot",
+                source_url: "/user_avatars/2/emoji/parrot.gif",
+                still_url: null,
+                deactivated: false,
+            };
+            draft.user_status_emoji[8] = {
+                emoji_name: "party_parrot",
+                emoji_code: "7",
+                reaction_type: "realm_emoji",
+            };
+        });
+        expect(hamlet.querySelector("img.buddy-status-emoji")?.getAttribute("src")).toBe(
+            "/user_avatars/2/emoji/parrot.gif",
         );
         expect(rows(container)).toContain("PoloniusOffline");
     });
@@ -190,6 +210,10 @@ describe("RightSidebar", () => {
         expect(container.querySelector(".buddy-list-empty")?.textContent).toBe(
             "No other subscribers.",
         );
+        // The participant is not subscribed, as the tooltip says.
+        const othello = container.querySelector('.buddy-row[data-user-id="12"]')!;
+        expect(othello.getAttribute("title")).toBe("Not subscribed to this channel.\nActive now");
+        expect(othello.querySelector(".buddy-name-unsubscribed")?.textContent).toBe("Othello");
         container.querySelector<HTMLButtonElement>(".buddy-list-section-toggle")!.click();
         flush();
         expect(headers(container)[0]).toBe("This conversation (1) false");
