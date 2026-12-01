@@ -2,6 +2,8 @@ import type {JSX} from "@solidjs/web";
 import "katex/dist/katex.css";
 import {createEffect, createMemo} from "solid-js";
 
+import {open_lightbox} from "../lightbox/lightbox.tsx";
+import {clicked_lightbox_media, collect_lightbox_media} from "../lightbox/lightbox_media.ts";
 import {use_app} from "../state/app_context.ts";
 import type {Message} from "../state/types.ts";
 
@@ -68,6 +70,17 @@ export function RenderedContent(props: {
         window.open(url, "_blank", "noopener,noreferrer");
     }
 
+    // The sender of the message a preview is in, by their current
+    // name.
+    function sender_full_name(element: Element): string | undefined {
+        const message_id = element.closest<HTMLElement>("[data-message-id]")?.dataset["messageId"];
+        const message = message_id === undefined ? undefined : state.messages[Number(message_id)];
+        if (message === undefined) {
+            return undefined;
+        }
+        return state.users[message.sender_id]?.full_name ?? message.sender_full_name;
+    }
+
     function on_click(event: MouseEvent): void {
         if (!(event.target instanceof Element)) {
             return;
@@ -77,6 +90,16 @@ export function RenderedContent(props: {
         }
         if (toggle_spoiler(event.target)) {
             event.preventDefault();
+            return;
+        }
+        const media = clicked_lightbox_media(event.target);
+        if (media !== undefined) {
+            event.preventDefault();
+            open_lightbox({
+                ...collect_lightbox_media(media),
+                get_upload_url: actions.get_upload_url,
+                sender_full_name,
+            });
             return;
         }
         // Uploads open through a blob URL, since a plain link carries
