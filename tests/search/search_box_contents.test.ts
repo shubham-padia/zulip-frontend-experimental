@@ -44,29 +44,62 @@ describe("contents_from_suggestions", () => {
     });
 });
 
+const text = (value: string): {kind: "text"; text: string} => ({kind: "text", text: value});
+
 describe("describe_suggestion", () => {
     it("says what a one-term suggestion searches for", () => {
-        expect(describe_suggestion("lunch plans", context)).toBe("Search for lunch plans");
-        expect(describe_suggestion("is:starred", context)).toBe("Starred messages");
-        expect(describe_suggestion("-has:link", context)).toBe("Exclude: Messages with links");
-        expect(describe_suggestion("sender:11", context)).toBe("Messages you sent");
-        expect(describe_suggestion("-sender:11", context)).toBe("Exclude messages you sent");
-        expect(describe_suggestion("sender:", context)).toBe("Sent by");
-        expect(describe_suggestion("-channel:", context)).toBe(
-            "Exclude: Messages in a specific channel",
+        expect(describe_suggestion("lunch plans", context)).toEqual(text("Search for lunch plans"));
+        expect(describe_suggestion("is:starred", context)).toEqual(text("Starred messages"));
+        expect(describe_suggestion("-is:starred", context)).toEqual(
+            text("Exclude starred messages"),
         );
-        expect(describe_suggestion("channels:public", context)).toBe("All public channels");
-        expect(describe_suggestion("channel:9", context)).toBeUndefined();
+        expect(describe_suggestion("-is:resolved", context)).toEqual(text("Unresolved topics"));
+        expect(describe_suggestion("-has:link", context)).toEqual(
+            text("Exclude messages with links"),
+        );
+        expect(describe_suggestion("sender:11", context)).toEqual(text("Messages you sent"));
+        expect(describe_suggestion("-sender:11", context)).toEqual(
+            text("Exclude messages you sent"),
+        );
+        expect(describe_suggestion("channels:public", context)).toEqual(
+            text("All public channels"),
+        );
+        expect(describe_suggestion("near:42", context)).toEqual(text("Messages around 42"));
+        expect(describe_suggestion("id:42", context)).toEqual(text("Message ID 42"));
+        expect(describe_suggestion("channel:9", context)).toEqual({
+            kind: "channel",
+            channel_id: 9,
+            negated: false,
+        });
+        expect(describe_suggestion("-topic:lunch", context)).toEqual({
+            kind: "topic",
+            topic: "lunch",
+            negated: true,
+        });
+    });
+
+    it("describes an operator to fill in", () => {
+        expect(describe_suggestion("sender:", context)).toEqual(text("Sent by"));
+        expect(describe_suggestion("-channel:", context)).toEqual(
+            text("Exclude messages in a specific channel"),
+        );
+        expect(describe_suggestion("channels:", context)).toEqual(text("Channel type"));
+        expect(describe_suggestion("topic:", context)).toEqual(text("Topic"));
+        expect(describe_suggestion("dm:", context)).toEqual(text("Direct messages with"));
+    });
+
+    it("leaves out people and suggestions of several terms", () => {
+        expect(describe_suggestion("sender:8", context)).toBeUndefined();
         expect(describe_suggestion("is:bogus", context)).toBeUndefined();
         expect(describe_suggestion("channel:9 topic:lunch", context)).toBeUndefined();
     });
 });
 
 describe("suggestion_parts", () => {
-    it("shows valid terms as pills and the rest as text", () => {
+    it("shows valid terms as pills, a search, and the rest as text", () => {
         expect(suggestion_parts("channel:9 lunch sender:", context)).toEqual([
             {kind: "pill", term: {operator: "channel", operand: 9, negated: false}},
-            {kind: "text", text: "lunch"},
+            {kind: "search", query: "lunch"},
             {kind: "text", text: "sender:"},
         ]);
     });

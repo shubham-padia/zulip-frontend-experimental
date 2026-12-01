@@ -1,13 +1,14 @@
 // The search bar's pills and the rows of its suggestions, as
 // zulip/zulip's web/src/search_pill.ts shows them (Apache-2.0): one
 // pill for each term, with the people of a user operator by name and
-// avatar; a suggestion of one term also says what it searches for.
+// avatar; a suggestion of one term also says what it searches for, as
+// web/templates/search_list_item.hbs shows it.
 
 import type {JSX} from "@solidjs/web";
 import {For, Show} from "solid-js";
 
-import {$t} from "../i18n.ts";
-import {CloseIcon} from "../icons.tsx";
+import {$t, $t_parts} from "../i18n.ts";
+import {ChannelIcon, CloseIcon} from "../icons.tsx";
 import type {NarrowCanonicalTerm, NarrowTermContext} from "../narrow_terms.ts";
 import {
     convert_suggestion_to_term,
@@ -126,115 +127,295 @@ export function SearchPill(props: {term: NarrowCanonicalTerm; on_remove: () => v
     );
 }
 
-const is_descriptions: Record<string, () => string> = {
-    dm: () => $t({defaultMessage: "Direct messages"}),
-    starred: () => $t({defaultMessage: "Starred messages"}),
-    mentioned: () => $t({defaultMessage: "Messages that mention you"}),
-    alerted: () => $t({defaultMessage: "Alerted messages"}),
-    unread: () => $t({defaultMessage: "Unread messages"}),
-    resolved: () => $t({defaultMessage: "Resolved topics"}),
-    followed: () => $t({defaultMessage: "Followed topics"}),
-    muted: () => $t({defaultMessage: "Muted messages"}),
+// A description and its negated form, such as "Starred messages"
+// and "Exclude starred messages", as the web app's
+// search_description_as_html words them.
+type Phrases = [() => string, () => string];
+
+const is_descriptions: Record<string, Phrases> = {
+    dm: [
+        () => $t({defaultMessage: "Direct messages"}),
+        () => $t({defaultMessage: "Exclude direct messages"}),
+    ],
+    starred: [
+        () => $t({defaultMessage: "Starred messages"}),
+        () => $t({defaultMessage: "Exclude starred messages"}),
+    ],
+    mentioned: [
+        () => $t({defaultMessage: "Messages that mention you"}),
+        () => $t({defaultMessage: "Exclude messages that mention you"}),
+    ],
+    alerted: [
+        () => $t({defaultMessage: "Alerted messages"}),
+        () => $t({defaultMessage: "Exclude alerted messages"}),
+    ],
+    unread: [
+        () => $t({defaultMessage: "Unread messages"}),
+        () => $t({defaultMessage: "Exclude unread messages"}),
+    ],
+    resolved: [
+        () => $t({defaultMessage: "Resolved topics"}),
+        () => $t({defaultMessage: "Unresolved topics"}),
+    ],
+    followed: [
+        () => $t({defaultMessage: "Followed topics"}),
+        () => $t({defaultMessage: "Exclude followed topics"}),
+    ],
+    muted: [
+        () => $t({defaultMessage: "Muted messages"}),
+        () => $t({defaultMessage: "Exclude muted messages"}),
+    ],
 };
 
-const has_descriptions: Record<string, () => string> = {
-    link: () => $t({defaultMessage: "Messages with links"}),
-    image: () => $t({defaultMessage: "Messages with images"}),
-    attachment: () => $t({defaultMessage: "Messages with attachments"}),
-    reaction: () => $t({defaultMessage: "Messages with reactions"}),
+const has_descriptions: Record<string, Phrases> = {
+    link: [
+        () => $t({defaultMessage: "Messages with links"}),
+        () => $t({defaultMessage: "Exclude messages with links"}),
+    ],
+    image: [
+        () => $t({defaultMessage: "Messages with images"}),
+        () => $t({defaultMessage: "Exclude messages with images"}),
+    ],
+    attachment: [
+        () => $t({defaultMessage: "Messages with attachments"}),
+        () => $t({defaultMessage: "Exclude messages with attachments"}),
+    ],
+    reaction: [
+        () => $t({defaultMessage: "Messages with reactions"}),
+        () => $t({defaultMessage: "Exclude messages with reactions"}),
+    ],
 };
 
-const operator_descriptions: Record<string, () => string> = {
-    channel: () => $t({defaultMessage: "Messages in a specific channel"}),
-    channels: () => $t({defaultMessage: "Channel type"}),
-    topic: () => $t({defaultMessage: "Topic"}),
-    dm: () => $t({defaultMessage: "Direct messages with"}),
-    "dm-including": () => $t({defaultMessage: "Direct messages including"}),
-    sender: () => $t({defaultMessage: "Sent by"}),
-    mentions: () => $t({defaultMessage: "Messages mentioning"}),
-    near: () => $t({defaultMessage: "Messages around"}),
+const channels_descriptions: Record<string, Phrases> = {
+    public: [
+        () => $t({defaultMessage: "All public channels"}),
+        () => $t({defaultMessage: "Exclude all public channels"}),
+    ],
+    "web-public": [
+        () => $t({defaultMessage: "All web-public channels"}),
+        () => $t({defaultMessage: "Exclude all web-public channels"}),
+    ],
+    archived: [
+        () => $t({defaultMessage: "Archived channels"}),
+        () => $t({defaultMessage: "Exclude archived channels"}),
+    ],
 };
+
+const operator_descriptions: Record<string, Phrases> = {
+    channel: [
+        () => $t({defaultMessage: "Messages in a specific channel"}),
+        () => $t({defaultMessage: "Exclude messages in a specific channel"}),
+    ],
+    channels: [
+        () => $t({defaultMessage: "Channel type"}),
+        () => $t({defaultMessage: "Exclude channel type"}),
+    ],
+    topic: [() => $t({defaultMessage: "Topic"}), () => $t({defaultMessage: "Exclude topic"})],
+    dm: [
+        () => $t({defaultMessage: "Direct messages with"}),
+        () => $t({defaultMessage: "Exclude direct messages with"}),
+    ],
+    "dm-including": [
+        () => $t({defaultMessage: "Direct messages including"}),
+        () => $t({defaultMessage: "Exclude direct messages including"}),
+    ],
+    sender: [() => $t({defaultMessage: "Sent by"}), () => $t({defaultMessage: "Exclude sent by"})],
+    mentions: [
+        () => $t({defaultMessage: "Messages mentioning"}),
+        () => $t({defaultMessage: "Exclude messages mentioning"}),
+    ],
+    near: [
+        () => $t({defaultMessage: "Messages around"}),
+        () => $t({defaultMessage: "Exclude messages around"}),
+    ],
+};
+
+function phrase(phrases: Phrases | undefined, negated: boolean): string | undefined {
+    return phrases?.[negated ? 1 : 0]();
+}
+
+// What a suggestion of one term says it searches for. A channel and
+// a topic are shown by name, as the rest of the app shows them.
+export type SuggestionDescription =
+    | {kind: "text"; text: string}
+    | {kind: "channel"; channel_id: number; negated: boolean}
+    | {kind: "topic"; topic: string; negated: boolean};
+
+function text_description(text: string | undefined): SuggestionDescription | undefined {
+    return text === undefined ? undefined : {kind: "text", text};
+}
 
 // What a one-term suggestion searches for, as the web app's
-// search_description_as_html, such as "Starred messages".
+// search_description_as_html, such as "Starred messages". The web
+// app leaves it out for a suggestion of several pills, and for a
+// person, who shows by name and avatar.
 export function describe_suggestion(
     search_string: string,
     context: NarrowTermContext,
-): string | undefined {
+): SuggestionDescription | undefined {
     const terms = parse_search_string(search_string);
     const [only] = terms;
     if (terms.length !== 1 || only === undefined) {
         return undefined;
     }
     if (only.operator === "search") {
-        return $t({defaultMessage: "Search for {query}"}, {query: only.operand});
+        return {
+            kind: "text",
+            text: $t({defaultMessage: "Search for {query}"}, {query: only.operand}),
+        };
     }
     // An operator to fill in, such as "sender:".
-    if (only.operand === "" && only.operator !== "topic") {
-        const description = operator_descriptions[only.operator]?.();
-        if (description === undefined) {
-            return undefined;
-        }
-        return only.negated
-            ? $t({defaultMessage: "Exclude: {description}"}, {description})
-            : description;
+    if (only.operand === "" && only.operator !== "") {
+        return text_description(phrase(operator_descriptions[only.operator], only.negated));
     }
     const term = convert_suggestion_to_term(only, context);
     if (term === undefined) {
         return undefined;
     }
-    let description: string | undefined;
-    if (term.operator === "is") {
-        description = is_descriptions[term.operand]?.();
-    } else if (term.operator === "has") {
-        description = has_descriptions[term.operand]?.();
-    } else if (term.operator === "sender" && term.operand === context.current_user_id) {
-        return term.negated
-            ? $t({defaultMessage: "Exclude messages you sent"})
-            : $t({defaultMessage: "Messages you sent"});
-    } else if (term.operator === "channels") {
-        description =
-            term.operand === "public"
-                ? $t({defaultMessage: "All public channels"})
-                : term.operand === "web-public"
-                  ? $t({defaultMessage: "All web-public channels"})
-                  : $t({defaultMessage: "Archived channels"});
+    switch (term.operator) {
+        case "channel":
+            return {kind: "channel", channel_id: term.operand, negated: term.negated};
+        case "topic":
+            return {kind: "topic", topic: term.operand, negated: term.negated};
+        case "is":
+            return text_description(phrase(is_descriptions[term.operand], term.negated));
+        case "has":
+            return text_description(phrase(has_descriptions[term.operand], term.negated));
+        case "channels":
+            return text_description(phrase(channels_descriptions[term.operand], term.negated));
+        case "sender":
+            if (term.operand !== context.current_user_id) {
+                return undefined;
+            }
+            return text_description(
+                term.negated
+                    ? $t({defaultMessage: "Exclude messages you sent"})
+                    : $t({defaultMessage: "Messages you sent"}),
+            );
+        case "near":
+            return text_description(
+                $t({defaultMessage: "Messages around {message_id}"}, {message_id: term.operand}),
+            );
+        case "id":
+            return text_description(
+                $t({defaultMessage: "Message ID {message_id}"}, {message_id: term.operand}),
+            );
     }
-    if (description === undefined) {
-        return undefined;
-    }
-    return term.negated
-        ? $t({defaultMessage: "Exclude: {description}"}, {description})
-        : description;
+    return undefined;
 }
 
-// The parts of a suggestion: a pill for each valid term, and the
-// text of the others, such as an operator still to fill in.
+function SuggestionDescriptionText(props: {description: SuggestionDescription}): JSX.Element {
+    const {state} = use_app();
+    const parts = (): (string | JSX.Element)[] => {
+        const {description} = props;
+        if (description.kind === "text") {
+            return [description.text];
+        }
+        if (description.kind === "channel") {
+            const channel = (): JSX.Element => {
+                const info =
+                    state.channels[description.channel_id] ??
+                    state.unsubscribed_channels[description.channel_id];
+                return (
+                    <span class="search-suggestion-channel">
+                        <Show when={info}>
+                            {(channel_info) => (
+                                <ChannelIcon
+                                    channel={channel_info()}
+                                    class="search-suggestion-channel-icon"
+                                />
+                            )}
+                        </Show>
+                        {info?.name ?? $t({defaultMessage: "Unknown channel"})}
+                    </span>
+                );
+            };
+            return description.negated
+                ? $t_parts<JSX.Element>(
+                      {defaultMessage: "Exclude messages in <z-channel></z-channel>"},
+                      {"z-channel": channel},
+                  )
+                : $t_parts<JSX.Element>(
+                      {defaultMessage: "Messages in <z-channel></z-channel>"},
+                      {"z-channel": channel},
+                  );
+        }
+        const topic = (): JSX.Element => (
+            <span
+                class={{
+                    "search-suggestion-empty-topic": description.topic === "",
+                }}
+            >
+                {get_final_topic_display_name(description.topic, state.realm)}
+            </span>
+        );
+        return description.negated
+            ? $t_parts<JSX.Element>(
+                  {defaultMessage: "Exclude topic <z-topic></z-topic>"},
+                  {"z-topic": topic},
+              )
+            : $t_parts<JSX.Element>(
+                  {defaultMessage: "Topic <z-topic></z-topic>"},
+                  {"z-topic": topic},
+              );
+    };
+    return <span class="search-suggestion-description">{parts()}</span>;
+}
+
+// The parts of a suggestion: a pill for each valid term, a free text
+// search, and the text of the others, such as an operator still to
+// fill in.
 export type SuggestionPart =
-    {kind: "pill"; term: NarrowCanonicalTerm} | {kind: "text"; text: string};
+    | {kind: "pill"; term: NarrowCanonicalTerm}
+    | {kind: "search"; query: string}
+    | {kind: "text"; text: string};
 
 export function suggestion_parts(
     search_string: string,
     context: NarrowTermContext,
 ): SuggestionPart[] {
     return parse_search_string(search_string).map((suggestion) => {
-        const term =
-            suggestion.operator === "search"
-                ? undefined
-                : convert_suggestion_to_term(suggestion, context);
+        if (suggestion.operator === "search") {
+            return {kind: "search", query: suggestion.operand};
+        }
+        const term = convert_suggestion_to_term(suggestion, context);
         return term === undefined
             ? {kind: "text", text: unparse_search_terms([suggestion])}
             : {kind: "pill", term};
     });
 }
 
+function SuggestionPartView(props: {part: SuggestionPart; first: boolean}): JSX.Element {
+    const {part} = props;
+    switch (part.kind) {
+        case "pill":
+            return (
+                <span class="search-pill search-suggestion-pill">
+                    <SearchPillContent term={part.term} />
+                </span>
+            );
+        // Among pills, a text search says what it searches for, as in
+        // the web app.
+        case "search":
+            return (
+                <span class="search-suggestion-description">
+                    {props.first
+                        ? $t({defaultMessage: "Search for {query}"}, {query: part.query})
+                        : $t({defaultMessage: "search for {query}"}, {query: part.query})}
+                </span>
+            );
+        case "text":
+            return <span class="search-suggestion-text">{part.text}</span>;
+    }
+}
+
 export function SearchSuggestionItem(props: {
     search_string: string;
     context: NarrowTermContext;
 }): JSX.Element {
-    const description = (): string | undefined =>
+    const description = (): SuggestionDescription | undefined =>
         describe_suggestion(props.search_string, props.context);
-    // A free text search says what it searches for, without a pill.
+    // A free text search alone is its description.
     const parts = (): SuggestionPart[] => {
         const [only, ...rest] = parse_search_string(props.search_string);
         return only?.operator === "search" && rest.length === 0
@@ -244,25 +425,10 @@ export function SearchSuggestionItem(props: {
     return (
         <span class="search-suggestion">
             <For each={parts()}>
-                {(part) => (
-                    <Show
-                        when={part.kind === "pill" ? part.term : undefined}
-                        fallback={
-                            <span class="search-suggestion-text">
-                                {part.kind === "text" ? part.text : ""}
-                            </span>
-                        }
-                    >
-                        {(term) => (
-                            <span class="search-pill search-suggestion-pill">
-                                <SearchPillContent term={term()} />
-                            </span>
-                        )}
-                    </Show>
-                )}
+                {(part, index) => <SuggestionPartView part={part} first={index() === 0} />}
             </For>
             <Show when={description()}>
-                {(text) => <span class="search-suggestion-description">{text()}</span>}
+                {(text) => <SuggestionDescriptionText description={text()} />}
             </Show>
         </span>
     );
