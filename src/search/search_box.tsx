@@ -9,7 +9,17 @@
 import "./search_box.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createEffect, createMemo, createSignal, createUniqueId, untrack} from "solid-js";
+import {Portal} from "@solidjs/web";
+import {
+    For,
+    Show,
+    createEffect,
+    createMemo,
+    createSignal,
+    createUniqueId,
+    onSettled,
+    untrack,
+} from "solid-js";
 
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
@@ -36,6 +46,60 @@ import {
 import {filter_title} from "./filter_narrow_text.ts";
 import {SearchPill, SearchSuggestionItem} from "./search_pill.tsx";
 import {get_search_suggestions} from "./search_suggestions.ts";
+
+// The navbar's glass is a backdrop root: a backdrop-filter inside it
+// blurs only the navbar, so the page under a menu there shows through
+// sharply. So the suggestions go at the end of the page, where their
+// Frosted glass blurs the page, placed under the field.
+function SuggestionsLayer(props: {
+    field: () => HTMLElement | undefined;
+    children: JSX.Element;
+}): JSX.Element {
+    let layer: HTMLDivElement | undefined;
+    function place(): void {
+        const field = props.field();
+        if (layer === undefined || field === undefined) {
+            return;
+        }
+        const rect = field.getBoundingClientRect();
+        layer.style.setProperty("top", `${rect.bottom}px`);
+        layer.style.setProperty("left", `${rect.left}px`);
+        layer.style.setProperty("width", `${rect.width}px`);
+    }
+    onSettled(() => {
+        place();
+        // The field widens as it takes the focus, opens over the
+        // navbar on narrow screens, and moves with the window's width.
+        const observer =
+            typeof ResizeObserver === "undefined"
+                ? undefined
+                : new ResizeObserver(() => {
+                      // Placing the layer in the next frame avoids the
+                      // "ResizeObserver loop" error.
+                      requestAnimationFrame(place);
+                  });
+        const field = props.field();
+        if (field !== undefined) {
+            observer?.observe(field);
+        }
+        observer?.observe(document.documentElement);
+        return () => {
+            observer?.disconnect();
+        };
+    });
+    return (
+        <Portal>
+            <div
+                ref={(element) => {
+                    layer = element;
+                }}
+                class="search-box-suggestions-layer"
+            >
+                {props.children}
+            </div>
+        </Portal>
+    );
+}
 
 type Contents = {pills: NarrowCanonicalTerm[]; text: string};
 
@@ -96,6 +160,7 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
     // leaving it keeps what they typed.
     let changed = false;
     let input: HTMLInputElement | undefined;
+    let field: HTMLFormElement | undefined;
 
     const to_term = (suggestion: SearchTermSuggestion): NarrowCanonicalTerm | undefined =>
         convert_suggestion_to_term(suggestion, context);
@@ -357,6 +422,9 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
                 <SearchIcon class="app-icon" />
             </button>
             <form
+                ref={(element) => {
+                    field = element;
+                }}
                 class={["search-box-field", {"search-box-shake": shaking()}]}
                 role="search"
                 onSubmit={(event) => {
@@ -455,19 +523,23 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
                         <CloseIcon class="search-box-clear-icon" />
                     </button>
                 </Show>
-                <TypeaheadList
-                    id={list_id}
-                    label={$t({defaultMessage: "Search suggestions"})}
-                    items={suggestions()}
-                    navigation={navigation}
-                    on_select={select}
-                    render_item={(search_string) => (
-                        <SearchSuggestionItem search_string={search_string} context={context} />
-                    )}
-                    placement="below"
-                    class="search-box-typeahead"
-                />
             </form>
+            <Show when={suggestions().length > 0}>
+                <SuggestionsLayer field={() => field}>
+                    <TypeaheadList
+                        id={list_id}
+                        label={$t({defaultMessage: "Search suggestions"})}
+                        items={suggestions()}
+                        navigation={navigation}
+                        on_select={select}
+                        render_item={(search_string) => (
+                            <SearchSuggestionItem search_string={search_string} context={context} />
+                        )}
+                        placement="below"
+                        class="search-box-typeahead"
+                    />
+                </SuggestionsLayer>
+            </Show>
         </div>
     );
 }

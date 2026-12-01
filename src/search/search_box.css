@@ -213,15 +213,16 @@
     height: 12px;
 }
 
-/* The navbar's glass blurs only what is inside it, so the menu
-   needs more body to stay readable over the page. */
+/* Under the field, as wide as it, outside the navbar's glass; the
+   menu inside is placed against it. */
+.search-box-suggestions-layer {
+    position: fixed;
+    z-index: 30;
+    height: 0;
+}
+
 .search-box-typeahead {
     width: max(100%, 22em);
-    background-color: color-mix(
-        in srgb,
-        var(--color-background-input) 96%,
-        transparent
-    );
     max-width: min(28em, calc(100vw - 16px));
 }
 
