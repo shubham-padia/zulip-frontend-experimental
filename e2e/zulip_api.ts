@@ -240,6 +240,16 @@ export async function set_enter_sends(user: ZulipUser, enter_sends: boolean): Pr
     });
 }
 
+export async function set_default_language(user: ZulipUser, language: string): Promise<void> {
+    await request({
+        auth: user,
+        method: "PATCH",
+        path: "/settings",
+        params: {default_language: language},
+        schema: success_schema,
+    });
+}
+
 export async function set_presence_enabled(
     user: ZulipUser,
     presence_enabled: boolean,
