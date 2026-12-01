@@ -10,12 +10,17 @@
 }
 
 .right-sidebar-top {
+    display: flex;
     flex: none;
+    align-items: center;
+    gap: 6px;
     padding: 12px 10px 6px;
 }
 
 .user-filter {
     display: flex;
+    flex: 1;
+    min-width: 0;
     align-items: center;
     gap: 7px;
     box-sizing: border-box;
@@ -34,6 +39,37 @@
         border-color: var(--color-border-input-focus);
         box-shadow: var(--box-shadow-input-focus);
     }
+}
+
+/* As Frosted's .tbtn. */
+.buddy-list-menu-button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    border-radius: 7px;
+    cursor: pointer;
+    transition:
+        background-color 150ms,
+        color 150ms;
+
+    &:hover,
+    &[aria-expanded="true"] {
+        color: var(--color-text-default);
+        background-color: var(
+            --color-background-recipient-header-control-hover
+        );
+    }
+}
+
+.buddy-list-menu-icon {
+    width: 16px;
+    height: 16px;
 }
 
 .user-filter-icon {

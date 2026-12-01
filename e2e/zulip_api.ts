@@ -240,6 +240,22 @@ export async function set_enter_sends(user: ZulipUser, enter_sends: boolean): Pr
     });
 }
 
+// As the web app's settings_config.user_list_style_values.
+const user_list_style_codes = {compact: 1, with_status: 2, with_avatar: 3};
+
+export async function set_user_list_style(
+    user: ZulipUser,
+    style: keyof typeof user_list_style_codes,
+): Promise<void> {
+    await request({
+        auth: user,
+        method: "PATCH",
+        path: "/settings",
+        params: {user_list_style: user_list_style_codes[style]},
+        schema: success_schema,
+    });
+}
+
 export async function set_presence_enabled(
     user: ZulipUser,
     presence_enabled: boolean,

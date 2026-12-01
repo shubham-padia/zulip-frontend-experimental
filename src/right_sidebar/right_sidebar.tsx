@@ -16,9 +16,10 @@ import {
 
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {$t, intl} from "../i18n.ts";
-import {ChevronDownIcon, SearchIcon} from "../icons.tsx";
+import {ChevronDownIcon, MoreVerticalIcon, SearchIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
+import {is_popover_open_from, toggle_popover} from "../popovers/popover_state.ts";
 import {UserCardButton} from "../popovers/user_card_button.tsx";
 import {last_seen_status} from "../popovers/user_card_data.ts";
 import {use_app} from "../state/app_context.ts";
@@ -29,7 +30,7 @@ import type {UserListStyle} from "../state/types.ts";
 import {get_status_emoji} from "../typeahead/person_typeahead_item.tsx";
 
 import type {BuddyListData} from "./buddy_data.ts";
-import {can_invite_to_organization, get_buddy_list_data} from "./buddy_data.ts";
+import {can_invite_to_organization, get_buddy_list_data, invite_hash} from "./buddy_data.ts";
 import "./right_sidebar.css";
 
 type SectionKey = keyof BuddyListData["counts"];
@@ -40,9 +41,6 @@ const section_keys: readonly SectionKey[] = ["participants", "users_matching_vie
 // buddy_list.fill_screen_with_content does, so that a list of
 // thousands of users stays fast.
 export const buddy_list_chunk_size = 100;
-
-// The web app's hash for its dialog to invite users.
-const invite_hash = "#invite";
 
 // As the web app's get_formatted_user_count.
 function format_user_count(count: number): string {
@@ -189,6 +187,34 @@ function BuddyRow(props: {
             </a>
             <UserCardButton user_id={props.user_id} />
         </li>
+    );
+}
+
+// As the web app's #buddy-list-menu-icon, beside the filter, in the
+// look of Frosted's .tbtn.
+function BuddyListMenuButton(): JSX.Element {
+    let button: HTMLButtonElement | undefined;
+    return (
+        <button
+            ref={(element) => {
+                button = element;
+            }}
+            type="button"
+            class="buddy-list-menu-button"
+            aria-label={$t({defaultMessage: "User list menu"})}
+            title={$t({defaultMessage: "User list menu"})}
+            aria-haspopup="menu"
+            aria-expanded={is_popover_open_from(button) ? "true" : "false"}
+            onClick={(event) => {
+                toggle_popover({
+                    kind: "buddy_list_menu",
+                    anchor: event.currentTarget,
+                    placement: "bottom-end",
+                });
+            }}
+        >
+            <MoreVerticalIcon class="buddy-list-menu-icon" />
+        </button>
     );
 }
 
@@ -560,6 +586,7 @@ export function RightSidebar(props: {
                         }}
                     />
                 </label>
+                <BuddyListMenuButton />
             </div>
             <div
                 ref={(element) => {

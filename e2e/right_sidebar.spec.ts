@@ -1,5 +1,5 @@
 import {expect, test} from "./fixtures.ts";
-import {dev_login, send_direct_message, set_presence} from "./zulip_api.ts";
+import {dev_login, send_direct_message, set_presence, set_user_list_style} from "./zulip_api.ts";
 
 test.use({user_email: "prospero@zulip.com", viewport: {width: 1440, height: 900}});
 
@@ -79,4 +79,43 @@ test("W filters the user list, and the keyboard opens a conversation", async ({p
     await expect(user_list.locator(".buddy-row").first()).toBeFocused();
     await page.keyboard.press("ArrowDown");
     await expect(user_list.locator(".buddy-row").nth(1)).toBeFocused();
+});
+
+test("the user list menu changes the user list style", async ({page, me, othello}) => {
+    await set_user_list_style(me, "with_avatar");
+    await page.goto("/");
+    const user_list = page.getByRole("complementary", {name: "Users"});
+    const my_row = user_list.locator(`.buddy-row[data-user-id="${String(me.user_id)}"]`);
+    await expect(my_row.locator(".buddy-avatar")).toBeVisible();
+
+    const menu_button = user_list.getByRole("button", {name: "User list menu"});
+    await menu_button.click();
+    const menu = page.getByRole("menu", {name: "User list menu"});
+    await expect(menu.getByRole("menuitemradio", {name: "Show avatar"})).toHaveAttribute(
+        "aria-checked",
+        "true",
+    );
+    await expect(
+        menu.getByRole("menuitem", {name: "Invite users to organization"}),
+    ).toHaveAttribute("href", "#invite");
+
+    await menu.getByRole("menuitemradio", {name: "Compact"}).click();
+    await expect(menu).toBeHidden();
+    await expect(my_row.locator(".buddy-avatar")).toBeHidden();
+    await expect(my_row.locator(".buddy-presence-dot")).toBeVisible();
+
+    // A change from another client shows live.
+    await set_user_list_style(me, "with_status");
+    await menu_button.click();
+    await expect(menu.getByRole("menuitemradio", {name: "Show status text"})).toHaveAttribute(
+        "aria-checked",
+        "true",
+    );
+    await page.keyboard.press("Escape");
+    await expect(
+        user_list.locator(`.buddy-row[data-user-id="${String(othello.user_id)}"]`),
+    ).toBeVisible();
+
+    await set_user_list_style(me, "with_avatar");
+    await expect(my_row.locator(".buddy-avatar")).toBeVisible();
 });

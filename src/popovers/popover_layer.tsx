@@ -5,6 +5,7 @@
 import type {JSX} from "@solidjs/web";
 import {For} from "solid-js";
 
+import {BuddyListPopover} from "./buddy_list_popover.tsx";
 import {ChannelPopover} from "./channel_popover.tsx";
 import type {PopoverRequest} from "./popover_state.ts";
 import {close_popover, open_popover} from "./popover_state.ts";
@@ -16,6 +17,15 @@ function render_popover(request: PopoverRequest): JSX.Element {
         return (
             <ChannelPopover
                 channel_id={request.channel_id}
+                anchor={request.anchor}
+                placement={request.placement}
+                on_close={close_popover}
+            />
+        );
+    }
+    if (request.kind === "buddy_list_menu") {
+        return (
+            <BuddyListPopover
                 anchor={request.anchor}
                 placement={request.placement}
                 on_close={close_popover}
