@@ -341,3 +341,68 @@ export async function set_typing_status(
         schema: success_schema,
     });
 }
+
+const drafts_schema = z.object({
+    drafts: z.array(
+        z.object({
+            id: z.number(),
+            type: z.string(),
+            to: z.array(z.number()),
+            topic: z.string(),
+            content: z.string(),
+        }),
+    ),
+});
+
+export type ServerDraft = z.infer<typeof drafts_schema>["drafts"][number];
+
+// The user's drafts on the server, which it keeps when the user's
+// enable_drafts_synchronization is on.
+export async function get_drafts(user: ZulipUser): Promise<ServerDraft[]> {
+    const {drafts} = await request({
+        auth: user,
+        method: "GET",
+        path: "/drafts",
+        schema: drafts_schema,
+    });
+    return drafts;
+}
+
+// Creates a draft as another of the user's clients would.
+export async function create_channel_draft(
+    user: ZulipUser,
+    to: {stream_id: number; topic: string},
+    content: string,
+): Promise<number> {
+    const {ids} = await request({
+        auth: user,
+        method: "POST",
+        path: "/drafts",
+        params: {
+            drafts: [
+                {
+                    type: "stream",
+                    to: [to.stream_id],
+                    topic: to.topic,
+                    content,
+                    timestamp: Math.floor(Date.now() / 1000),
+                },
+            ],
+        },
+        schema: z.object({ids: z.array(z.number())}),
+    });
+    const [id] = ids;
+    if (id === undefined) {
+        throw new Error("The server created no draft.");
+    }
+    return id;
+}
+
+export async function delete_draft(user: ZulipUser, draft_id: number): Promise<void> {
+    await request({
+        auth: user,
+        method: "DELETE",
+        path: `/drafts/${draft_id}`,
+        schema: success_schema,
+    });
+}
