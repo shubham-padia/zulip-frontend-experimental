@@ -84,21 +84,47 @@ it("puts the conversation's drafts first, each group newest first", () => {
 });
 
 it("counts the drafts to the compose box's recipient", () => {
+    const allows_empty_topic = (channel_id: number): boolean => channel_id === 10;
     const drafts = {
         a: draft({kind: "dm", user_ids: [8]}),
         b: draft({kind: "dm", user_ids: [8]}),
         c: draft({kind: "channel", channel_id: 9, topic: "lunch"}),
+        d: draft({kind: "channel", channel_id: 9, topic: ""}),
+        e: draft({kind: "channel", channel_id: 10, topic: ""}),
     };
-    expect(compose_draft_count(drafts, {open: true, recipient: {kind: "dm", user_ids: [8]}})).toBe(
-        2,
-    );
     expect(
-        compose_draft_count(drafts, {
-            open: true,
-            recipient: {kind: "channel", channel_id: 9, topic: "Lunch"},
-        }),
+        compose_draft_count(
+            drafts,
+            {open: true, recipient: {kind: "dm", user_ids: [8]}},
+            allows_empty_topic,
+        ),
+    ).toBe(2);
+    expect(
+        compose_draft_count(
+            drafts,
+            {
+                open: true,
+                recipient: {kind: "channel", channel_id: 9, topic: "Lunch"},
+            },
+            allows_empty_topic,
+        ),
     ).toBe(1);
-    expect(compose_draft_count(drafts, closed)).toBe(0);
+    // A topic is needed, unless the channel allows the empty topic.
+    expect(
+        compose_draft_count(
+            drafts,
+            {open: true, recipient: {kind: "channel", channel_id: 9, topic: ""}},
+            allows_empty_topic,
+        ),
+    ).toBe(0);
+    expect(
+        compose_draft_count(
+            drafts,
+            {open: true, recipient: {kind: "channel", channel_id: 10, topic: ""}},
+            allows_empty_topic,
+        ),
+    ).toBe(1);
+    expect(compose_draft_count(drafts, closed, allows_empty_topic)).toBe(0);
 });
 
 it("restores to the draft's conversation where it has one", () => {

@@ -91,13 +91,20 @@ export function group_drafts(
 }
 
 // The number of drafts to the compose box's recipient, as Zulip's
-// update_compose_draft_count shows beside the box's Drafts button.
+// update_compose_draft_count shows beside the box's Drafts button:
+// none until the recipient is complete.
 export function compose_draft_count(
     drafts: Record<string, Draft>,
     compose: Pick<ComposeSnapshot, "open" | "recipient">,
+    can_use_empty_topic: (channel_id: number) => boolean,
 ): number {
     const conversation = drafts_conversation(compose, undefined);
-    if (conversation === undefined) {
+    if (
+        conversation === undefined ||
+        (conversation.kind === "channel" &&
+            conversation.topic === "" &&
+            !can_use_empty_topic(conversation.channel_id))
+    ) {
         return 0;
     }
     return Object.values(drafts).filter((draft) => is_draft_in_conversation(draft, conversation))
