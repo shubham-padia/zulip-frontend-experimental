@@ -773,6 +773,48 @@ describe("get_upload_url and log_out", () => {
 });
 
 describe("compose requests", () => {
+    // Records the uploads, which use XMLHttpRequest.
+    function stub_uploads(): {aborted: () => number; requests: () => number} {
+        let requests = 0;
+        let aborted = 0;
+        vi.stubGlobal(
+            "XMLHttpRequest",
+            class extends EventTarget {
+                readonly upload = new EventTarget();
+                open(): void {
+                    requests += 1;
+                }
+                setRequestHeader(): void {
+                    // Headers are not under test here.
+                }
+                send(): void {
+                    // The upload never finishes.
+                }
+                abort(): void {
+                    aborted += 1;
+                    this.dispatchEvent(new Event("abort"));
+                }
+            },
+        );
+        return {aborted: () => aborted, requests: () => requests};
+    }
+
+    it("stops uploads with their own signal or the session's", async () => {
+        const counts = stub_uploads();
+        const {actions, controller} = setup();
+        const file = new File(["x"], "a.txt");
+        const upload_controller = new AbortController();
+        const first = actions.upload_file(file, {signal: upload_controller.signal});
+        const second = actions.upload_file(file, {});
+        expect(counts.requests()).toBe(2);
+        upload_controller.abort();
+        await expect(first).rejects.toMatchObject({name: "AbortError"});
+        expect(counts.aborted()).toBe(1);
+        controller.abort();
+        await expect(second).rejects.toMatchObject({name: "AbortError"});
+        expect(counts.aborted()).toBe(2);
+    });
+
     it("changes enter_sends at once", async () => {
         const fetch_mock = stub_fetch_sequence([success()]);
         const {state, actions} = setup();

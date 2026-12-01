@@ -77,6 +77,8 @@ export function validate_compose(options: {
     users: Record<number, User>;
     content: string;
     realm: Realm;
+    // Whether files are still uploading into the message.
+    upload_in_progress?: boolean;
 }): ComposeError | undefined {
     const {realm} = options;
     if (options.kind === "channel") {
@@ -144,6 +146,12 @@ export function validate_compose(options: {
                 },
                 {max_length: realm.max_message_length},
             ),
+        };
+    }
+    if (options.upload_in_progress === true) {
+        return {
+            field: "content",
+            message: $t({defaultMessage: "Cannot send message while files are being uploaded."}),
         };
     }
     return undefined;

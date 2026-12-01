@@ -76,6 +76,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             zulip_feature_level: 527,
             max_message_length: 10_000,
             max_topic_length: 60,
+            max_file_upload_size_mib: 25,
             realm_topics_policy: "allow_empty_topic",
             realm_empty_topic_display_name: "general chat",
         },
@@ -130,6 +131,11 @@ export function make_fake_actions(): AppActions & {calls: unknown[][]} {
         mark_as_read: record("mark_as_read"),
         toggle_reaction: record("toggle_reaction"),
         set_enter_sends: record("set_enter_sends"),
+        async upload_file(file: File) {
+            calls.push(["upload_file", file.name]);
+            await Promise.resolve();
+            return {url: `/user_uploads/2/ab/${file.name}`, filename: file.name};
+        },
         async render_message(content: string) {
             calls.push(["render_message", content]);
             await Promise.resolve();

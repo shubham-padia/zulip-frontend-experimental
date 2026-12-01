@@ -144,6 +144,7 @@ export const register_response_schema = z.object({
     realm_icon_url: z.string(),
     max_message_length: z.number(),
     max_topic_length: z.number(),
+    max_file_upload_size_mib: z.number(),
     // From feature level 392; before, the deprecated
     // realm_mandatory_topics.
     realm_topics_policy: z.optional(z.enum(["allow_empty_topic", "disable_empty_topic"])),

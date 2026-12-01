@@ -57,15 +57,24 @@ function exec_command(command: "insertText" | "delete", text: string): boolean {
 
 // Replaces the textarea's text and selection. Only the changed part
 // is replaced, through the browser's editing commands where it has
-// them, so that the browser's undo works as for typing. Either way
-// the textarea gets an input event.
-export function apply_selection(textarea: HTMLTextAreaElement, result: TextSelection): void {
+// them, so that the browser's undo works as for typing. Those need
+// focus, so an edit that must not move the focus, such as one when
+// an upload finishes, skips them. Either way the textarea gets an
+// input event.
+export function apply_selection(
+    textarea: HTMLTextAreaElement,
+    result: TextSelection,
+    options: {focus?: boolean} = {},
+): void {
+    const focus = options.focus ?? true;
     const range = changed_range(textarea.value, result.text);
     if (range.start !== range.end || range.text !== "") {
-        textarea.focus();
+        if (focus) {
+            textarea.focus();
+        }
         textarea.setSelectionRange(range.start, range.end);
         const command = range.text === "" ? "delete" : "insertText";
-        if (!exec_command(command, range.text) || textarea.value !== result.text) {
+        if (!focus || !exec_command(command, range.text) || textarea.value !== result.text) {
             textarea.value = result.text;
             textarea.dispatchEvent(new InputEvent("input", {bubbles: true}));
         }

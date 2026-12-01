@@ -51,6 +51,17 @@ describe("apply_selection", () => {
         expect(inputs).toEqual(["one two"]);
     });
 
+    it("edits without focus", () => {
+        const {field, inputs} = make_textarea("one");
+        const other = document.createElement("input");
+        document.body.append(other);
+        other.focus();
+        apply_selection(field, {text: "one two", start: 7, end: 7}, {focus: false});
+        expect(field.value).toBe("one two");
+        expect(inputs).toEqual(["one two"]);
+        expect(document.activeElement).toBe(other);
+    });
+
     it("only moves the selection when the text is the same", () => {
         const {field, inputs} = make_textarea("same");
         apply_selection(field, {text: "same", start: 1, end: 3});

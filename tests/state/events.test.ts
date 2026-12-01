@@ -881,12 +881,19 @@ describe("realm events", () => {
                 property: "default",
                 data: {allow_edit_history: true},
             },
+            {
+                type: "realm",
+                op: "update_dict",
+                property: "default",
+                data: {max_file_upload_size_mib: 10},
+            },
             {type: "heartbeat"},
         );
         expect(state.realm).toMatchObject({
             realm_name: "Elsinore",
             realm_icon_url: "/icon.png",
             realm_topics_policy: "disable_empty_topic",
+            max_file_upload_size_mib: 10,
         });
     });
 });

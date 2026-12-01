@@ -14,7 +14,7 @@ import {
     update_reaction,
 } from "../api/messages.ts";
 import {update_settings} from "../api/settings.ts";
-import {get_upload} from "../api/uploads.ts";
+import {get_upload, upload_file} from "../api/uploads.ts";
 import type {Narrow} from "../narrow_url.ts";
 
 import {apply_events} from "./events.ts";
@@ -526,6 +526,18 @@ export function create_actions(context: ActionContext): DataActions {
 
         async render_message(content) {
             return render_message(account, content, signal);
+        },
+
+        async upload_file(file, options) {
+            // Either signal stops the upload.
+            const upload_signal =
+                options.signal === undefined ? signal : AbortSignal.any([signal, options.signal]);
+            return upload_file({
+                account,
+                file,
+                signal: upload_signal,
+                ...(options.on_progress !== undefined && {on_progress: options.on_progress}),
+            });
         },
 
         // As Zulip's compose_send_menu_popover, the setting changes
