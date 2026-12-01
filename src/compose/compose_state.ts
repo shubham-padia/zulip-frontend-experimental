@@ -18,7 +18,7 @@ import {
     same_recipient,
     same_recipient_exactly,
 } from "./compose_recipient.ts";
-import {can_use_empty_topic} from "./compose_validate.ts";
+import {can_use_empty_topic, is_empty_topic_only_channel} from "./compose_validate.ts";
 
 export type ComposeSnapshot = {
     open: boolean;
@@ -35,6 +35,9 @@ export type ComposeTrigger =
     | "new_conversation"
     // The "New direct message" button.
     | "new_direct_message"
+    // A channel's "Start a new topic" button in the left sidebar,
+    // Zulip's "clear topic button".
+    | "new_topic_button"
     // The c and x keyboard shortcuts.
     | "compose_hotkey"
     // Replying to a message: the r, R and Enter keyboard shortcuts
@@ -242,11 +245,14 @@ function create_compose_controller(state: AppState): ComposeController {
             if (recipient.channel_id === undefined) {
                 return "channel";
             }
-            if (
-                recipient.topic === "" &&
-                !can_use_empty_topic(state.channels[recipient.channel_id], state.realm)
-            ) {
+            const channel = state.channels[recipient.channel_id];
+            if (recipient.topic === "" && !can_use_empty_topic(channel, state.realm)) {
                 return "topic";
+            }
+            // As Zulip, a new topic starts at its topic, unless the
+            // channel has only the empty topic.
+            if (trigger === "new_topic_button") {
+                return is_empty_topic_only_channel(channel, state.realm) ? "content" : "topic";
             }
             return trigger === "new_conversation" || trigger === "compose_hotkey"
                 ? "topic"

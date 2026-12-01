@@ -37,22 +37,23 @@
         opacity: 1;
     }
 
-    :is(.left-sidebar-row, .buddy-row):hover + & {
+    :is(.left-sidebar-row, .buddy-row):hover ~ & {
         opacity: 1;
     }
 }
 
-/* The ellipsis takes the place of the unread count. */
+/* The ellipsis takes the place of the unread count. A row's other
+   buttons, such as a channel's new topic button, may come between. */
 :is(.left-sidebar-row, .buddy-row):is(
         :hover,
         :has(
-            + .sidebar-popover-trigger:is(
+            ~ .sidebar-popover-trigger:is(
                     :hover,
                     :focus-visible,
                     [aria-expanded="true"]
                 )
         )
-    ):has(+ .sidebar-popover-trigger)
+    ):has(~ .sidebar-popover-trigger)
     > :is(.unread-count, .buddy-unread-count) {
     visibility: hidden;
 }

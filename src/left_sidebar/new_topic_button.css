@@ -1,0 +1,59 @@
+/* Beside the channel's vertical ellipsis, over the end of its name,
+   while the row is hovered or has focus, as in Zulip. */
+
+.channel-new-topic-button {
+    position: absolute;
+    top: 0;
+    right: 26px;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 24px;
+    /* The row's height: its 4px padding above and below a line. */
+    height: calc(8px + 1em * var(--base-line-height-unitless));
+    padding: 0;
+    font-size: calc(var(--base-font-size-px) - 1px);
+    color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    border-radius: var(--border-radius-popover-menu-item);
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 120ms;
+
+    &:hover,
+    &:focus-visible {
+        opacity: 1;
+        color: var(--color-text-default);
+        background-color: var(--color-background-hover-popover-menu);
+    }
+
+    .channel-item:has(> .channel-row:hover, > .channel-row:focus-visible) > &,
+    .channel-item:has(
+            > :is(.sidebar-popover-trigger, .channel-search-topics-button):is(
+                    :hover,
+                    :focus-visible
+                )
+        )
+        > & {
+        opacity: 1;
+    }
+}
+
+.channel-new-topic-icon {
+    width: 15px;
+    height: 15px;
+}
+
+/* The unread count stays hidden while the button is used. */
+.channel-item:has(> .channel-new-topic-button:is(:hover, :focus-visible))
+    > .channel-row
+    > .unread-count {
+    visibility: hidden;
+}
+
+/* The channel's ellipsis stays while the button is used. */
+.channel-item:has(> .channel-new-topic-button:is(:hover, :focus-visible))
+    > .sidebar-popover-trigger {
+    opacity: 1;
+}

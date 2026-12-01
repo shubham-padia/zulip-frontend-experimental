@@ -79,6 +79,23 @@ describe("start", () => {
         );
     });
 
+    it("starts a new topic from a channel's button in the left sidebar", () => {
+        const state = make_app_state();
+        const {compose, snapshot} = setup(state);
+        const options = {
+            message_type: "channel",
+            trigger: "new_topic_button",
+            channel_id: 9,
+            topic: "",
+            keep_composebox_empty: true,
+        } as const;
+        expect(compose.start(options, hamlet)).toBe("topic");
+        expect(snapshot().recipient).toEqual({kind: "channel", channel_id: 9, topic: ""});
+        state.channels[9]!.topics_policy = "empty_topic_only";
+        expect(compose.start(options, lunch)).toBe("content");
+        expect(snapshot().recipient).toEqual({kind: "channel", channel_id: 9, topic: ""});
+    });
+
     it("picks the only subscribed channel for a new topic", () => {
         const state = make_app_state({channels: {10: make_channel({stream_id: 10})}});
         const {compose, snapshot} = setup(state);

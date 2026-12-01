@@ -360,13 +360,19 @@
     }
 }
 
-/* The search button covers the end of a long channel name. */
+/* The search and new topic buttons cover the end of a long channel
+   name. */
 .channel-row:is(
         :hover,
-        :has(~ .channel-search-topics-button:is(:hover, :focus-visible))
+        :has(
+            ~ :is(.channel-search-topics-button, .channel-new-topic-button):is(
+                    :hover,
+                    :focus-visible
+                )
+        )
     )
     > .row-name {
-    margin-right: 24px;
+    margin-right: 48px;
 }
 
 /* The "@" of unread mentions, beside the count. */
@@ -760,7 +766,7 @@
 .channel-search-topics-button {
     position: absolute;
     top: 0;
-    right: 26px;
+    right: 50px;
     display: grid;
     place-items: center;
     box-sizing: border-box;
@@ -783,6 +789,7 @@
 
     &:focus-visible,
     .channel-row:hover ~ &,
+    .channel-new-topic-button:is(:hover, :focus-visible) ~ &,
     .sidebar-popover-trigger:is(:hover, :focus-visible, [aria-expanded="true"])
         ~ & {
         opacity: 1;

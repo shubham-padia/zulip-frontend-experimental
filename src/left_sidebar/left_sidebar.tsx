@@ -74,9 +74,10 @@ import {folder_id_of, name_matches_search_term, sort_channel_sections} from "./c
 import type {DmListItem} from "./dm_list_data.ts";
 import {get_dm_list} from "./dm_list_data.ts";
 import {DmSectionActions} from "./dm_section_actions.tsx";
-import {sidebar_narrow} from "./sidebar_narrow.ts";
 import "./left_sidebar.css";
 import {FolderMenuButton, LeftSidebarMenuButton} from "./left_sidebar_menu_buttons.tsx";
+import {NewTopicButton} from "./new_topic_button.tsx";
+import {sidebar_narrow} from "./sidebar_narrow.ts";
 import {UnreadCount} from "./sidebar_row_parts.tsx";
 import type {TopicMenuHook} from "./topic_list.tsx";
 import {TopicList, sidebar_topic_menu} from "./topic_list.tsx";
@@ -668,6 +669,14 @@ export function LeftSidebar(props: {
                     <span class="row-name">{channel().name}</span>
                     <UnreadCount count={display().count} masked={display().masked} />
                 </a>
+                <NewTopicButton
+                    channel={channel()}
+                    narrow={props.narrow}
+                    channel_hash={narrow_to_hash(
+                        {kind: "channel", channel_id: channel().stream_id},
+                        url_context,
+                    )}
+                />
                 <SidebarPopoverButton target={{kind: "channel", channel_id: channel().stream_id}} />
                 <Show when={row_props.zoomed !== true}>
                     <button
