@@ -124,4 +124,71 @@ describe("PillInput", () => {
         flush();
         expect(suggestions(container)).toEqual([]);
     });
+
+    it("makes pills of text, and marks what cannot become one", () => {
+        const container = document.createElement("div");
+        document.body.append(container);
+        const [chosen, set_chosen] = createSignal<string[]>([]);
+        const [text, set_text] = createSignal("");
+        dispose = render(
+            () => (
+                <PillInput<never>
+                    pills={chosen().map((name) => ({key: name, name}))}
+                    on_remove={(index) => {
+                        set_chosen(chosen().filter((_, i) => i !== index));
+                    }}
+                    get_suggestions={() => []}
+                    on_choose={() => undefined}
+                    render_suggestion={() => undefined}
+                    suggestions_label="Fruits"
+                    placeholder=""
+                    label="Fruits chosen"
+                    input_label="Fruits, comma-separated"
+                    text={text()}
+                    on_text_change={set_text}
+                    create_pills_from_text={(value) => {
+                        const parts = value.split(",").map((part) => part.trim());
+                        set_chosen([...chosen(), ...parts.filter((part) => fruits.includes(part))]);
+                        return parts.filter((part) => !fruits.includes(part)).join(", ");
+                    }}
+                />
+            ),
+            container,
+        );
+        flush();
+        const input = container.querySelector("input")!;
+        const field = container.querySelector(".member-pill-field")!;
+        expect(input.getAttribute("aria-label")).toBe("Fruits, comma-separated");
+        type(input, "apple, kiwi");
+        expect(text()).toBe("apple, kiwi");
+        key(input, "Enter");
+        expect(chosen()).toEqual(["apple"]);
+        expect(text()).toBe("kiwi");
+        expect(input.getAttribute("aria-invalid")).toBe("true");
+        expect(field.classList.contains("member-pill-field-invalid")).toBe(true);
+        expect(field.classList.contains("member-pill-field-shake")).toBe(true);
+        field.dispatchEvent(new Event("animationend"));
+        flush();
+        expect(field.classList.contains("member-pill-field-shake")).toBe(false);
+        // Editing the text clears the mark.
+        type(input, "");
+        expect(input.getAttribute("aria-invalid")).toBeNull();
+        // Pasting makes pills of the text the paste makes.
+        type(input, "cher");
+        input.setSelectionRange(4, 4);
+        const paste = new Event("paste", {bubbles: true, cancelable: true});
+        Object.defineProperty(paste, "clipboardData", {
+            value: {getData: () => "ry, banana"},
+        });
+        input.dispatchEvent(paste);
+        flush();
+        expect(paste.defaultPrevented).toBe(true);
+        expect(chosen()).toEqual(["apple", "cherry", "banana"]);
+        expect(input.value).toBe("");
+        expect(input.getAttribute("aria-invalid")).toBeNull();
+        // The form can clear the text.
+        set_text("kiwi");
+        flush();
+        expect(input.value).toBe("kiwi");
+    });
 });

@@ -26,6 +26,31 @@
     }
 }
 
+/* Text that could not become a pill, after the focus styles so that
+   it wins over them. */
+.member-pill-field.member-pill-field-invalid {
+    border-color: var(--color-compose-missing-field-border);
+    box-shadow: 0 0 0 3px var(--color-compose-missing-field-ring);
+}
+
+.member-pill-field-shake {
+    animation: member-pill-field-shake 0.35s ease-in-out;
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+}
+
+@keyframes member-pill-field-shake {
+    25% {
+        transform: translateX(-5px);
+    }
+
+    75% {
+        transform: translateX(5px);
+    }
+}
+
 .member-pill-field-disabled {
     background: transparent;
     cursor: default;
