@@ -212,6 +212,7 @@ export function LeftSidebar(props: {
         undefined,
     );
     let topic_filter_input: HTMLInputElement | undefined;
+    let filter_input: HTMLInputElement | undefined;
 
     const counts = createMemo((): UnreadCounts => get_unread_counts(state));
     const mentions = createMemo((): MentionCounts => get_mention_counts(state));
@@ -324,6 +325,22 @@ export function LeftSidebar(props: {
                 return false;
             }
             zoom_out();
+            return true;
+        },
+    });
+    // As Zulip's query_streams: Q filters the left sidebar, or, zoomed
+    // in, the channel's topics. A sidebar that is hidden is left
+    // alone.
+    use_hotkeys({
+        keys: ["Q"],
+        priority: hotkey_priority.app,
+        run() {
+            const input = zoomed_channel() === undefined ? filter_input : topic_filter_input;
+            if (input?.isConnected !== true || input.getClientRects().length === 0) {
+                return false;
+            }
+            input.focus();
+            input.select();
             return true;
         },
     });
@@ -818,6 +835,9 @@ export function LeftSidebar(props: {
                 <label class="left-sidebar-filter">
                     <SearchIcon class="left-sidebar-filter-icon" />
                     <input
+                        ref={(element) => {
+                            filter_input = element;
+                        }}
                         type="text"
                         class="left-sidebar-filter-input"
                         placeholder={$t({defaultMessage: "Filter left sidebar"})}
