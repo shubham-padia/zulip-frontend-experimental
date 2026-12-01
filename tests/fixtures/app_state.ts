@@ -348,6 +348,7 @@ export function make_fake_actions(): AppActions & {
         mark_as_unread_from: record("mark_as_unread_from"),
         set_enter_sends: record("set_enter_sends"),
         set_presence_enabled: record("set_presence_enabled"),
+        update_user_status: record("update_user_status"),
         set_typing_status(to: unknown, op: string) {
             typing_calls.push([to, op]);
         },
