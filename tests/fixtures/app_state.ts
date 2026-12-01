@@ -353,6 +353,7 @@ export function make_fake_actions(): AppActions & {
             await Promise.resolve();
             return undefined;
         },
+        load_narrow_updates: record("load_narrow_updates"),
         // Records the message, not the options.
         async send_message(to: unknown, content: string) {
             calls.push(["send_message", to, content]);

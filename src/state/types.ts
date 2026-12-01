@@ -749,6 +749,9 @@ export type AppActions = {
         narrow: Narrow,
         place: {anchor: "oldest"} | {anchor: "date"; date: string},
     ) => Promise<number | undefined>;
+    // Fetches a loaded narrow's messages again, as for a channel the
+    // user is not subscribed to, whose events they do not receive.
+    load_narrow_updates: (narrow: Narrow) => Promise<void>;
     // Fetches a channel's topic list from the server, once per
     // session, for topic suggestions. Failures are ignored; a later
     // call tries again.

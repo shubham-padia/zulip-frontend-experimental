@@ -1,0 +1,92 @@
+.trailing-bookend {
+    padding: 4px 16px 10px;
+
+    &:empty {
+        display: none;
+    }
+}
+
+.trailing-bookend-label {
+    margin: 6px 0;
+    font-size: calc(var(--base-font-size-px) - 1px);
+    color: var(--color-text-muted);
+    text-align: center;
+}
+
+.trailing-bookend-channel {
+    font-weight: 600;
+    color: var(--color-text-default);
+    white-space: nowrap;
+}
+
+.trailing-bookend-channel-icon {
+    width: 0.95em;
+    height: 0.95em;
+    margin-right: 0.15em;
+    vertical-align: -0.1em;
+}
+
+.trailing-bookend-banner {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    align-items: center;
+    padding: 10px 10px 10px 14px;
+    background-color: color-mix(
+        in srgb,
+        var(--color-accent) 8%,
+        var(--color-background-sheet)
+    );
+    border: 1px solid color-mix(in srgb, var(--color-accent) 22%, transparent);
+    border-radius: var(--border-radius-message);
+}
+
+.trailing-bookend-banner-label {
+    flex: 1 1 18em;
+    margin: 0;
+    font-size: calc(var(--base-font-size-px) - 1px);
+    line-height: 1.4;
+    color: var(--color-text-default);
+}
+
+.trailing-bookend-banner-buttons {
+    display: flex;
+    flex: none;
+    gap: 6px;
+}
+
+.trailing-bookend-button {
+    height: 30px;
+    padding: 0 12px;
+    font: inherit;
+    font-size: calc(var(--base-font-size-px) - 1px);
+    font-weight: 600;
+    color: var(--color-accent-text);
+    background: none;
+    border: none;
+    border-radius: var(--border-radius-button);
+    cursor: pointer;
+    transition: background-color 150ms;
+
+    &:disabled {
+        cursor: default;
+        opacity: 0.6;
+    }
+
+    &:hover:not(:disabled) {
+        background-color: color-mix(
+            in srgb,
+            var(--color-accent) 12%,
+            transparent
+        );
+    }
+}
+
+.trailing-bookend-subscribe {
+    color: var(--color-on-accent);
+    background-color: var(--color-accent);
+
+    &:hover:not(:disabled) {
+        background-color: var(--color-accent-hover);
+    }
+}

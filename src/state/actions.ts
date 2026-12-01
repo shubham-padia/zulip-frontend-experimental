@@ -910,6 +910,9 @@ export function create_actions(context: ActionContext): DataActions {
             });
             return response.messages[0]?.id;
         },
+        async load_narrow_updates(narrow) {
+            await refresh_narrow(narrow_key(narrow));
+        },
         load_channel_topics,
         fetch_channel_topics,
         refresh_topics,
