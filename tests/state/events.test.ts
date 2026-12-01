@@ -1256,6 +1256,7 @@ describe("user_settings events", () => {
             {...update, property: "web_left_sidebar_show_channel_folders", value: false},
             {...update, property: "translate_emoticons", value: true},
             {...update, property: "web_escape_navigates_to_home_view", value: false},
+            {...update, property: "default_language", value: "de", language_name: "Deutsch"},
         );
         const updated = {
             enter_sends: true,
@@ -1272,6 +1273,7 @@ describe("user_settings events", () => {
             web_left_sidebar_show_channel_folders: false,
             translate_emoticons: true,
             web_escape_navigates_to_home_view: false,
+            default_language: "de",
         };
         expect(state.user_settings).toEqual(updated);
         apply(
@@ -1281,7 +1283,7 @@ describe("user_settings events", () => {
             {...update, property: "web_home_view", value: 1},
             {...update, property: "demote_inactive_streams", value: "never"},
             {...update, property: "left_side_userlist", value: false},
-            {...update, property: "default_language", value: "de", language_name: "Deutsch"},
+            {...update, property: "default_language", value: 1},
         );
         expect(state.user_settings).toEqual(updated);
     });
