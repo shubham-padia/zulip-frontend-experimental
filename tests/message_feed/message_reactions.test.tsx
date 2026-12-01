@@ -169,10 +169,10 @@ it("shows who reacted in a tooltip after a hover, live", () => {
     const app = render_reactions([{...thumbs_up, user_id: 8}]);
     const [pill] = pills(app.container);
     pill!.dispatchEvent(new PointerEvent("pointerenter", {bubbles: true}));
-    expect(document.querySelector(".hover-tooltip")).toBeNull();
+    expect(document.querySelector(".tooltip")).toBeNull();
     vi.advanceTimersByTime(380);
     flush();
-    const tooltip = (): Element | null => document.querySelector(".hover-tooltip");
+    const tooltip = (): Element | null => document.querySelector(".tooltip");
     expect(tooltip()!.textContent).toBe("King Hamlet reacted with :+1:");
     app.update((state) => {
         state.messages[1]!.reactions.push({...thumbs_up, user_id: 11});
@@ -196,11 +196,11 @@ it("removes the tooltip with its pill", () => {
     pills(app.container)[0]!.dispatchEvent(new PointerEvent("pointerenter", {bubbles: true}));
     vi.advanceTimersByTime(380);
     flush();
-    expect(document.querySelector(".hover-tooltip")).not.toBeNull();
+    expect(document.querySelector(".tooltip")).not.toBeNull();
     app.update((state) => {
         state.messages[1]!.reactions = [];
     });
-    expect(document.querySelector(".hover-tooltip")).toBeNull();
+    expect(document.querySelector(".tooltip")).toBeNull();
     app.dispose();
     vi.useRealTimers();
 });

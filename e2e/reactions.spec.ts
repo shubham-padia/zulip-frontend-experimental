@@ -13,7 +13,7 @@ test("names who reacted, and toggles reactions from pills and hotkeys", async ({
     await open_topic(page, me, topic);
     const row = page.locator(`.message-feed .message-row[data-message-id="${message_id}"]`);
     const pills = row.getByRole("group", {name: "Reactions"}).getByRole("button");
-    const tooltip = page.locator(".hover-tooltip");
+    const tooltip = page.locator(".tooltip");
 
     // Another user's reaction comes in live, with their name.
     await add_reaction(othello, message_id, "octopus");

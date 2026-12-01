@@ -15,6 +15,9 @@ import "./tooltip.css";
 // As the web app's tippyjs.ts delays.
 export const INSTANT_HOVER_DELAY_MS = 100;
 export const LONG_HOVER_DELAY_MS = 750;
+// Frosted's delay for the message feed's controls, close to the web
+// app's 425ms for interactive elements.
+export const FEED_HOVER_DELAY_MS = 380;
 
 type Shown = {anchor: HTMLElement; at: Date};
 
