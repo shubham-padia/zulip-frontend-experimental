@@ -161,6 +161,10 @@ const sections: ShortcutSection[] = [
                 keys: [["Shift", "U"]],
             },
             {description: () => $t({defaultMessage: "Copy link to message"}), keys: [["L"]]},
+            {
+                description: () => $t({defaultMessage: "View edit history"}),
+                keys: [["Shift", "H"]],
+            },
         ],
     },
 ];

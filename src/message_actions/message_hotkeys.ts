@@ -3,9 +3,11 @@
 // actions menu, m moves, Ctrl+S (Cmd+S on a Mac) stars, + reacts
 // with a thumbs up, = toggles the first reaction, : opens the
 // reaction picker, > quotes, Shift+U marks as unread from the
-// message and l copies its link.
+// message, l copies its link and Shift+H opens its edit history.
 
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
+import {edit_history_access} from "../message_edit_history/edit_history.ts";
+import {open_edit_history} from "../message_edit_history/edit_history_overlay.ts";
 import {can_move_message} from "../state/message_permissions.ts";
 import type {AppState} from "../state/types.ts";
 
@@ -21,7 +23,8 @@ type MessageCommand =
     | "react"
     | "quote"
     | "mark_unread"
-    | "copy_link";
+    | "copy_link"
+    | "edit_history";
 
 // By the hotkeys dispatcher's names for keys. The dispatcher names
 // Ctrl+S only off a Mac, and Cmd+S only on one.
@@ -37,6 +40,7 @@ const message_commands = new Map<string, MessageCommand>([
     [">", "quote"],
     ["Shift+U", "mark_unread"],
     ["L", "copy_link"],
+    ["Shift+H", "edit_history"],
 ]);
 
 // The command a key is a shortcut for, if any.
@@ -105,6 +109,12 @@ export function use_message_hotkeys(message_actions: MessageActions, state: AppS
                     break;
                 case "copy_link":
                     message_actions.copy_link(message_id);
+                    break;
+                case "edit_history":
+                    if (edit_history_access(state, message) === undefined) {
+                        return false;
+                    }
+                    open_edit_history(message_id);
                     break;
             }
             return true;
