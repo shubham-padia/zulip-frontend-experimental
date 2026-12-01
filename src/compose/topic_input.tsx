@@ -43,6 +43,10 @@ export function TopicInput(props: {
     topics?: readonly string[] | undefined;
     disabled?: boolean;
     placeholder?: string;
+    // Where the suggestions show; above the field by default.
+    placement?: "above" | "below";
+    // The field's label, "Topic" by default.
+    label?: string;
     // The people of the current view, offered first.
     participant_ids?: readonly number[];
     // Offers people, to switch to a direct message with the one
@@ -156,6 +160,7 @@ export function TopicInput(props: {
                 id={list_id}
                 label={$t({defaultMessage: "Topics"})}
                 items={options()}
+                placement={props.placement ?? "above"}
                 navigation={navigation}
                 on_select={choose}
                 render_item={(option) =>
@@ -197,7 +202,7 @@ export function TopicInput(props: {
                         ? state.realm.realm_empty_topic_display_name
                         : (props.placeholder ?? $t({defaultMessage: "Topic"}))
                 }
-                aria-label={$t({defaultMessage: "Topic"})}
+                aria-label={props.label ?? $t({defaultMessage: "Topic"})}
                 aria-invalid={props.error_id === undefined ? undefined : "true"}
                 aria-describedby={props.error_id}
                 onAnimationEnd={() => props.on_shake_end?.()}
