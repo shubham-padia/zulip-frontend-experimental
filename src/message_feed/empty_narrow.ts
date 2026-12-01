@@ -1,86 +1,314 @@
-// What an empty narrow says, following zulip/zulip's
-// web/src/narrow_banner.ts for the narrows this client supports.
+// What an empty narrow says, as zulip/zulip's pick_empty_narrow_banner
+// in web/src/narrow_banner.ts (Apache-2.0).
 
-import {$t} from "../i18n.ts";
+import {$t, $t_parts} from "../i18n.ts";
+import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
+import {sorted_term_types} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
-import {empty_filter_banner} from "../search/filter_narrow_text.ts";
+import {narrow_to_terms} from "../narrow_url.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 import type {AppState} from "../state/types.ts";
 
+// A piece of a banner's text: plain text, or what Zulip's message
+// marks up with a tag.
+export type BannerPart =
+    | string
+    // A page of the help center.
+    | {kind: "help_link"; path: string; text: string}
+    | {kind: "star_icon"};
+
 export type EmptyNarrowBanner = {
-    title: string;
-    description?: string;
-    // The views whose empty state explains how to fill them, with a
-    // link to the help center, as narrow_banner.ts's
-    // STARRED_MESSAGES_VIEW_EMPTY_BANNER and MENTIONS_VIEW_EMPTY_BANNER.
-    help?: "starred" | "mentioned";
+    title: BannerPart[];
+    description?: BannerPart[];
+    // The icon above the text: the view's own, or a speech bubble.
+    icon?: "starred" | "mentioned";
 };
 
-export function empty_narrow_banner(narrow: Narrow, state: AppState): EmptyNarrowBanner {
-    switch (narrow.kind) {
-        case "combined_feed":
-            return {title: $t({defaultMessage: "There are no messages in your combined feed."})};
-        case "mentions":
-            return {
-                title: $t({
-                    defaultMessage: "This view will show messages where you are mentioned.",
-                }),
-                help: "mentioned",
-            };
-        case "starred":
-            return {title: $t({defaultMessage: "You have no starred messages."}), help: "starred"};
-        case "my_reactions":
-            return {title: $t({defaultMessage: "None of your messages have emoji reactions yet."})};
-        case "channel":
-        case "topic":
-            if (get_channel_info(state, narrow.channel_id) === undefined) {
-                return {
-                    title: $t({
-                        defaultMessage:
-                            "This channel doesn't exist, or you are not allowed to view it.",
-                    }),
-                };
-            }
-            return {title: $t({defaultMessage: "There are no messages here."})};
-        case "filter":
-            return empty_filter_banner(narrow.terms, state);
-    }
+type Chunks = (string | BannerPart)[];
 
-    const users = narrow.user_ids.map((user_id) => state.users[user_id]);
+function text_of(chunks: Chunks): string {
+    return chunks
+        .map((chunk) => (typeof chunk === "string" ? chunk : "text" in chunk ? chunk.text : ""))
+        .join("");
+}
+
+function help_link(path: string): (chunks: Chunks) => BannerPart {
+    return (chunks) => ({kind: "help_link", path, text: text_of(chunks)});
+}
+
+// A paragraph tag, which the feed's own paragraph replaces.
+function paragraph(chunks: Chunks): BannerPart {
+    return text_of(chunks);
+}
+
+function starred_banner(): EmptyNarrowBanner {
+    return {
+        title: [$t({defaultMessage: "You have no starred messages."})],
+        description: $t_parts<BannerPart>(
+            {
+                defaultMessage:
+                    "Starring messages is a good way to keep track of important messages, such as tasks you need to go back to, or useful references. To star a message, hover over a message and click the <star-icon></star-icon>. <z-link>Learn more</z-link>",
+            },
+            {
+                "star-icon": () => ({kind: "star_icon"}),
+                "z-link": help_link("/help/star-a-message"),
+            },
+        ),
+        icon: "starred",
+    };
+}
+
+function mentions_banner(): EmptyNarrowBanner {
+    return {
+        title: [$t({defaultMessage: "This view will show messages where you are mentioned."})],
+        description: $t_parts<BannerPart>(
+            {
+                defaultMessage:
+                    "To call attention to a message, you can mention a user, a group, topic participants, or all subscribers to a channel. Type @ in the compose box, and choose who you'd like to mention from the list of suggestions. <z-link>Learn more</z-link>",
+            },
+            {"z-link": help_link("/help/mention-a-user-or-group")},
+        ),
+        icon: "mentioned",
+    };
+}
+
+function no_search_results(): EmptyNarrowBanner {
+    return {title: [$t({defaultMessage: "No search results."})]};
+}
+
+function default_banner(): EmptyNarrowBanner {
+    return {title: [$t({defaultMessage: "There are no messages here."})]};
+}
+
+function channel_missing_banner(): EmptyNarrowBanner {
+    return {
+        title: [
+            $t({defaultMessage: "This channel doesn't exist, or you are not allowed to view it."}),
+        ],
+    };
+}
+
+function positive_terms<T extends NarrowCanonicalTerm["operator"]>(
+    terms: readonly NarrowCanonicalTerm[],
+    operator: T,
+): (NarrowCanonicalTerm & {operator: T})[] {
+    return terms.filter(
+        (term): term is NarrowCanonicalTerm & {operator: T} =>
+            !term.negated && term.operator === operator,
+    );
+}
+
+function multi_term_banner(
+    terms: readonly NarrowCanonicalTerm[],
+    state: AppState,
+): EmptyNarrowBanner {
+    const channels = positive_terms(terms, "channel");
+    if (positive_terms(terms, "topic").length > 1) {
+        return {
+            ...no_search_results(),
+            description: $t_parts<BannerPart>(
+                {
+                    defaultMessage:
+                        "<p>You are searching for messages that belong to more than one topic, which is not possible.</p>",
+                },
+                {p: paragraph},
+            ),
+        };
+    }
+    if (positive_terms(terms, "sender").length > 1) {
+        return {
+            ...no_search_results(),
+            description: $t_parts<BannerPart>(
+                {
+                    defaultMessage:
+                        "<p>You are searching for messages that are sent by more than one person, which is not possible.</p>",
+                },
+                {p: paragraph},
+            ),
+        };
+    }
+    const [channel] = channels;
+    if (channels.length === 1 && channel !== undefined) {
+        if (get_channel_info(state, channel.operand) === undefined) {
+            return channel_missing_banner();
+        }
+        if (terms.length === 2 && positive_terms(terms, "topic").length === 1) {
+            return default_banner();
+        }
+    }
+    const types = sorted_term_types(terms);
+    if (
+        types.length === 2 &&
+        types[0] === "sender" &&
+        types[1] === "has-reaction" &&
+        positive_terms(terms, "sender")[0]?.operand === state.current_user_id
+    ) {
+        return {title: [$t({defaultMessage: "None of your messages have emoji reactions yet."})]};
+    }
+    return no_search_results();
+}
+
+function dm_banner(user_ids: readonly number[], state: AppState): EmptyNarrowBanner {
+    const users = user_ids.map((user_id) => state.users[user_id]);
     if (users.length === 1 && users[0] === undefined) {
-        return {title: $t({defaultMessage: "This user does not exist!"})};
+        return {title: [$t({defaultMessage: "This user does not exist!"})]};
     }
     if (users.includes(undefined)) {
-        return {title: $t({defaultMessage: "One or more of these users do not exist!"})};
+        return {title: [$t({defaultMessage: "One or more of these users do not exist!"})]};
     }
     const [user] = users;
     if (users.length === 1 && user !== undefined) {
         if (user.user_id === state.current_user_id) {
             return {
-                title: $t({defaultMessage: "You haven't sent yourself any notes yet!"}),
-                description: $t({
-                    defaultMessage:
-                        "Use this space for personal notes, or to test out Zulip features.",
-                }),
+                title: [$t({defaultMessage: "You haven't sent yourself any notes yet!"})],
+                description: [
+                    $t({
+                        defaultMessage:
+                            "Use this space for personal notes, or to test out Zulip features.",
+                    }),
+                ],
             };
         }
         if (!user.is_active) {
             return {
-                title: $t(
-                    {defaultMessage: "You have no direct messages with {person}."},
-                    {person: user.full_name},
-                ),
+                title: [
+                    $t(
+                        {defaultMessage: "You have no direct messages with {person}."},
+                        {person: user.full_name},
+                    ),
+                ],
             };
         }
         return {
-            title: $t(
-                {defaultMessage: "You have no direct messages with {person} yet."},
-                {person: user.full_name},
-            ),
+            title: [
+                $t(
+                    {defaultMessage: "You have no direct messages with {person} yet."},
+                    {person: user.full_name},
+                ),
+            ],
         };
     }
     if (users.some((other) => other?.is_active === false)) {
-        return {title: $t({defaultMessage: "You have no direct messages with these users."})};
+        return {title: [$t({defaultMessage: "You have no direct messages with these users."})]};
     }
-    return {title: $t({defaultMessage: "You have no direct messages with these users yet."})};
+    return {title: [$t({defaultMessage: "You have no direct messages with these users yet."})]};
+}
+
+function single_term_banner(term: NarrowCanonicalTerm, state: AppState): EmptyNarrowBanner {
+    // The web app reads a negated term as the term itself; a view of
+    // what a term leaves out gets no text of its own here.
+    if (term.negated) {
+        return no_search_results();
+    }
+    switch (term.operator) {
+        case "is":
+            switch (term.operand) {
+                case "starred":
+                    return starred_banner();
+                case "mentioned":
+                    return mentions_banner();
+                case "dm":
+                    return {title: [$t({defaultMessage: "You have no direct messages yet!"})]};
+                case "unread":
+                    return {title: [$t({defaultMessage: "You have no unread messages!"})]};
+                case "resolved":
+                    return {
+                        title: [
+                            $t({
+                                defaultMessage: "No topics in your history are marked as resolved.",
+                            }),
+                        ],
+                    };
+                case "followed":
+                    return {title: [$t({defaultMessage: "You aren't following any topics."})]};
+                case "muted":
+                    return {
+                        title: [
+                            $t({
+                                defaultMessage:
+                                    "You have no messages in muted topics and channels.",
+                            }),
+                        ],
+                    };
+                case "alerted":
+                    return no_search_results();
+            }
+            break;
+        case "channel":
+            if (get_channel_info(state, term.operand) === undefined) {
+                return channel_missing_banner();
+            }
+            break;
+        case "channels":
+            return default_banner();
+        case "search":
+        case "has":
+            return no_search_results();
+        case "dm":
+            return dm_banner(term.operand, state);
+        case "sender": {
+            const sender = state.users[term.operand];
+            if (sender === undefined) {
+                return {
+                    title: [
+                        $t({
+                            defaultMessage:
+                                "This user doesn't exist, or you are not allowed to view any of their messages.",
+                        }),
+                    ],
+                };
+            }
+            return {
+                title: [
+                    $t(
+                        {defaultMessage: "You haven't received any messages sent by {person} yet."},
+                        {person: sender.full_name},
+                    ),
+                ],
+            };
+        }
+        case "dm-including": {
+            const users = term.operand.map((user_id) => state.users[user_id]);
+            if (users.length === 1 && users[0] === undefined) {
+                return {title: [$t({defaultMessage: "This user does not exist!"})]};
+            }
+            const people = users.filter((user) => user !== undefined);
+            if (people.length < users.length) {
+                return {title: [$t({defaultMessage: "One or more of these users do not exist!"})]};
+            }
+            if (people.length === 1 && people[0]?.user_id === state.current_user_id) {
+                return {
+                    title: [
+                        $t({
+                            defaultMessage: "You don't have any direct message conversations yet.",
+                        }),
+                    ],
+                };
+            }
+            return {
+                title: [
+                    $t(
+                        {defaultMessage: "You have no direct messages including {people} yet."},
+                        {people: people.map((user) => user.full_name).join(", ")},
+                    ),
+                ],
+            };
+        }
+    }
+    return default_banner();
+}
+
+export function empty_narrow_banner(narrow: Narrow, state: AppState): EmptyNarrowBanner {
+    if (narrow.kind === "combined_feed") {
+        return {title: [$t({defaultMessage: "There are no messages in your combined feed."})]};
+    }
+    const terms = narrow_to_terms(narrow, state.current_user_id);
+    const [first] = terms;
+    if (first === undefined) {
+        return default_banner();
+    }
+    if (terms.length !== 1) {
+        return multi_term_banner(terms, state);
+    }
+    return single_term_banner(first, state);
 }

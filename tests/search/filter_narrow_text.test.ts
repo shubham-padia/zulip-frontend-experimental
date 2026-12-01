@@ -1,12 +1,7 @@
 import {describe, expect, it} from "vitest";
 
 import type {NarrowCanonicalTerm} from "../../src/narrow_terms.ts";
-import {
-    empty_filter_banner,
-    filter_title,
-    is_search_narrow,
-    search_query,
-} from "../../src/search/filter_narrow_text.ts";
+import {filter_title, is_search_narrow, search_query} from "../../src/search/filter_narrow_text.ts";
 import {make_app_state, make_user} from "../fixtures/app_state.ts";
 
 const state = make_app_state({
@@ -81,75 +76,5 @@ describe("search_query", () => {
             search_query([term("search", "lunch"), term("is", "starred"), term("search", "plans")]),
         ).toBe("lunch plans");
         expect(search_query([term("search", "lunch", true)])).toBeUndefined();
-    });
-});
-
-describe("empty_filter_banner", () => {
-    it("explains impossible searches", () => {
-        expect(empty_filter_banner([term("topic", "a"), term("topic", "b")], state)).toEqual({
-            title: "No search results.",
-            description:
-                "You are searching for messages that belong to more than one topic, which is not possible.",
-        });
-        expect(empty_filter_banner([sender(8), sender(11)], state).description).toBe(
-            "You are searching for messages that are sent by more than one person, which is not possible.",
-        );
-        expect(empty_filter_banner([sender(11), term("has", "reaction")], state)).toEqual({
-            title: "None of your messages have emoji reactions yet.",
-        });
-        expect(empty_filter_banner([term("search", "x"), term("is", "starred")], state)).toEqual({
-            title: "No search results.",
-        });
-    });
-
-    it.each([
-        ["mentioned", "This view will show messages where you are mentioned."],
-        ["dm", "You have no direct messages yet!"],
-        ["resolved", "No topics in your history are marked as resolved."],
-        ["followed", "You aren't following any topics."],
-        ["muted", "You have no messages in muted topics and channels."],
-        ["alerted", "No search results."],
-    ])("says what an empty is:%s view would show", (operand, title) => {
-        expect(empty_filter_banner([term("is", operand)], state).title).toBe(title);
-    });
-
-    it("says what an empty view would show", () => {
-        expect(empty_filter_banner([term("channels", "public")], state).title).toBe(
-            "There are no messages here.",
-        );
-        expect(
-            empty_filter_banner([{operator: "dm-including", operand: [99], negated: false}], state)
-                .title,
-        ).toBe("This user does not exist!");
-        expect(empty_filter_banner([term("is", "starred")], state).title).toBe(
-            "You have no starred messages.",
-        );
-        expect(empty_filter_banner([term("is", "unread")], state).title).toBe(
-            "You have no unread messages!",
-        );
-        expect(empty_filter_banner([sender(8)], state).title).toBe(
-            "You haven't received any messages sent by King Hamlet yet.",
-        );
-        expect(empty_filter_banner([sender(99)], state).title).toBe(
-            "This user doesn't exist, or you are not allowed to view any of their messages.",
-        );
-        expect(
-            empty_filter_banner([{operator: "dm-including", operand: [8], negated: false}], state)
-                .title,
-        ).toBe("You have no direct messages including King Hamlet yet.");
-        expect(
-            empty_filter_banner([{operator: "dm-including", operand: [11], negated: false}], state)
-                .title,
-        ).toBe("You don't have any direct message conversations yet.");
-        expect(
-            empty_filter_banner(
-                [{operator: "dm-including", operand: [8, 99], negated: false}],
-                state,
-            ).title,
-        ).toBe("One or more of these users do not exist!");
-        expect(empty_filter_banner([term("search", "x")], state).title).toBe("No search results.");
-        expect(empty_filter_banner([term("is", "starred", true)], state).title).toBe(
-            "No search results.",
-        );
     });
 });

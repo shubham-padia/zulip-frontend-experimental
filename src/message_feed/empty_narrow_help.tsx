@@ -1,15 +1,16 @@
-// The help that empty Starred messages and Mentions views give, as
-// zulip/zulip's narrow_banner.ts (Apache-2.0), with a link to the
+// The text an empty narrow shows, as zulip/zulip's
+// web/templates/empty_feed_notice.hbs (Apache-2.0), with links to the
 // help center of the user's server.
 
 import type {JSX} from "@solidjs/web";
-import {For, Show} from "solid-js";
+import {For, Match, Show, Switch} from "solid-js";
 
-import {$t_parts} from "../i18n.ts";
 import {AtSignIcon, DirectMessageIcon, StarIcon} from "../icons.tsx";
+import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 
-import type {EmptyNarrowBanner} from "./empty_narrow.ts";
+import type {BannerPart, EmptyNarrowBanner} from "./empty_narrow.ts";
+import {empty_narrow_banner} from "./empty_narrow.ts";
 
 function HelpLink(props: {path: string; children: JSX.Element}): JSX.Element {
     const {state} = use_app();
@@ -25,56 +26,57 @@ function HelpLink(props: {path: string; children: JSX.Element}): JSX.Element {
     );
 }
 
-function help_parts(help: NonNullable<EmptyNarrowBanner["help"]>): (string | JSX.Element)[] {
-    if (help === "starred") {
-        return $t_parts<JSX.Element>(
-            {
-                defaultMessage:
-                    "Starring messages is a good way to keep track of important messages, such as tasks you need to go back to, or useful references. To star a message, hover over a message and click the <star-icon></star-icon>. <z-link>Learn more</z-link>",
-            },
-            {
-                "star-icon": () => <StarIcon class="message-feed-empty-inline-icon" />,
-                "z-link": (parts) => <HelpLink path="/help/star-a-message">{parts}</HelpLink>,
-            },
-        );
+// The banner is recomputed as a whole when the state changes, so a
+// part renders once.
+function render_part(part: BannerPart): JSX.Element {
+    if (typeof part === "string") {
+        return part;
     }
-    return $t_parts<JSX.Element>(
-        {
-            defaultMessage:
-                "To call attention to a message, you can mention a user, a group, topic participants, or all subscribers to a channel. Type @ in the compose box, and choose who you'd like to mention from the list of suggestions. <z-link>Learn more</z-link>",
-        },
-        {
-            "z-link": (parts) => <HelpLink path="/help/mention-a-user-or-group">{parts}</HelpLink>,
-        },
-    );
+    switch (part.kind) {
+        case "help_link":
+            return <HelpLink path={part.path}>{part.text}</HelpLink>;
+        case "star_icon":
+            return <StarIcon class="message-feed-empty-inline-icon" />;
+    }
+}
+
+function Parts(props: {parts: BannerPart[]}): JSX.Element {
+    return <For each={props.parts}>{(part) => render_part(part)}</For>;
 }
 
 // The icon above an empty view's text: the view's own, or a speech
 // bubble for a conversation.
-export function EmptyNarrowIcon(props: {help: EmptyNarrowBanner["help"]}): JSX.Element {
+function EmptyNarrowIcon(props: {icon: EmptyNarrowBanner["icon"]}): JSX.Element {
     return (
-        <Show
-            when={props.help === "starred"}
-            fallback={
-                <Show
-                    when={props.help === "mentioned"}
-                    fallback={<DirectMessageIcon class="message-feed-empty-icon" />}
-                >
-                    <AtSignIcon class="message-feed-empty-icon" />
-                </Show>
-            }
-        >
-            <StarIcon class="message-feed-empty-icon" />
-        </Show>
+        <Switch fallback={<DirectMessageIcon class="message-feed-empty-icon" />}>
+            <Match when={props.icon === "starred"}>
+                <StarIcon class="message-feed-empty-icon" />
+            </Match>
+            <Match when={props.icon === "mentioned"}>
+                <AtSignIcon class="message-feed-empty-icon" />
+            </Match>
+        </Switch>
     );
 }
 
-export function EmptyNarrowHelp(props: {
-    help: NonNullable<EmptyNarrowBanner["help"]>;
-}): JSX.Element {
+export function EmptyNarrowNotice(props: {narrow: Narrow}): JSX.Element {
+    const {state} = use_app();
+    const banner = (): EmptyNarrowBanner => empty_narrow_banner(props.narrow, state);
     return (
-        <p class="message-feed-empty-description">
-            <For each={help_parts(props.help)}>{(part) => part}</For>
-        </p>
+        <div class="message-feed-status message-feed-empty">
+            <span class="message-feed-empty-icon-tile">
+                <EmptyNarrowIcon icon={banner().icon} />
+            </span>
+            <p class="message-feed-empty-title">
+                <Parts parts={banner().title} />
+            </p>
+            <Show when={banner().description}>
+                {(description) => (
+                    <p class="message-feed-empty-description">
+                        <Parts parts={description()} />
+                    </p>
+                )}
+            </Show>
+        </div>
     );
 }
