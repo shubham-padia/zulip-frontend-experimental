@@ -23,6 +23,7 @@ import {
 } from "./messages.ts";
 import {update_presences} from "./presence.ts";
 import type {AppState, Channel} from "./types.ts";
+import {apply_typing} from "./typing.ts";
 import type {UnreadPlace} from "./unread.ts";
 import {
     add_unread,
@@ -595,6 +596,14 @@ function apply_user_settings(draft: AppState, event: EventOf<"user_settings">): 
         case "send_stream_typing_notifications":
             draft.user_settings.send_stream_typing_notifications = value.data;
             break;
+        case "receives_typing_notifications":
+            draft.user_settings.receives_typing_notifications = value.data;
+            // The server stops sending typing events, so no "stop"
+            // would come for the users shown as typing.
+            if (!value.data) {
+                draft.typing_user_ids = {};
+            }
+            break;
     }
 }
 
@@ -701,6 +710,9 @@ function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects)
             return;
         case "user_status":
             set_user_status(draft, event.user_id, event);
+            return;
+        case "typing":
+            apply_typing(draft, event);
             return;
         case "heartbeat":
             return;

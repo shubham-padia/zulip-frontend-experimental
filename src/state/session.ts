@@ -13,6 +13,7 @@ import type {EventEffects} from "./events.ts";
 import {apply_events} from "./events.ts";
 import {build_initial_state} from "./initial_state.ts";
 import type {Account, AppState} from "./types.ts";
+import {create_typing_expiry} from "./typing.ts";
 
 export type Session = {
     context: AppContextValue;
@@ -92,6 +93,7 @@ export async function start_session(account: Account, options: SessionOptions): 
         stopped = true;
         loop.stop();
         controller.abort();
+        typing_expiry.stop();
         // Free the server's queue now rather than at its timeout.
         run_in_background(async () => delete_queue(account, loop.queue_id()));
     }
@@ -111,6 +113,8 @@ export async function start_session(account: Account, options: SessionOptions): 
 
     start_activity({account, state, update, signal: controller.signal});
 
+    const typing_expiry = create_typing_expiry({state, update});
+
     const loop = start_event_loop({
         account,
         queue: queue_of(response),
@@ -124,6 +128,7 @@ export async function start_session(account: Account, options: SessionOptions): 
             });
             // Each poll is applied as one batch, readable at once.
             flush();
+            typing_expiry.note_events(events.filter((event) => event.type === "typing"));
             for (const channel_id of effects.stale_topic_channel_ids) {
                 run_in_background(async () => actions.refresh_topics(channel_id));
             }
@@ -157,12 +162,15 @@ export async function start_session(account: Account, options: SessionOptions): 
             update((draft) => {
                 reconcile(new_state, null)(draft);
             });
+            // The new state shows nobody typing.
+            typing_expiry.stop();
             run_in_background(async () => actions.reload_narrows(loaded_keys));
             return queue_of(new_response);
         },
         on_unauthorized() {
             stopped = true;
             controller.abort();
+            typing_expiry.stop();
             options.on_end("unauthorized");
         },
     });

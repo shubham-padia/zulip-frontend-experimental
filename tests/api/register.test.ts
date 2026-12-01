@@ -47,6 +47,7 @@ describe("register", () => {
             "realm_user",
             "stream",
             "subscription",
+            "typing",
             "update_message",
             "update_message_flags",
             "user_group",

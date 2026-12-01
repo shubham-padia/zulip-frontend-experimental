@@ -91,6 +91,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             max_file_upload_size_mib: 25,
             server_typing_started_wait_period_milliseconds: 10_000,
             server_typing_stopped_wait_period_milliseconds: 5000,
+            server_typing_started_expiry_period_milliseconds: 15_000,
             realm_topics_policy: "allow_empty_topic",
             realm_empty_topic_display_name: "general chat",
             realm_enable_guest_user_indicator: true,
@@ -129,6 +130,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             fluid_layout_width: false,
             send_private_typing_notifications: true,
             send_stream_typing_notifications: true,
+            receives_typing_notifications: true,
             emojiset: "google",
         },
         user_topics: {},
@@ -140,6 +142,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
         realm_emoji: {},
         user_groups: {},
         recent_dm_conversations: {},
+        typing_user_ids: {},
         ...fields,
     };
     const unread_direct_messages = state.unread_direct_messages ?? {};

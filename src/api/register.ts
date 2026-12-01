@@ -59,6 +59,7 @@ export const event_types = [
     "realm_user",
     "stream",
     "subscription",
+    "typing",
     "update_message",
     "update_message_flags",
     "user_group",
@@ -211,6 +212,7 @@ export const register_response_schema = z.object({
     // From feature level 204, below the client's minimum.
     server_typing_started_wait_period_milliseconds: z.number(),
     server_typing_stopped_wait_period_milliseconds: z.number(),
+    server_typing_started_expiry_period_milliseconds: z.number(),
     // From feature level 392; before, the deprecated
     // realm_mandatory_topics.
     realm_topics_policy: z.optional(z.enum(["allow_empty_topic", "disable_empty_topic"])),
@@ -244,6 +246,8 @@ export const register_response_schema = z.object({
         // From feature level 105, below the client's minimum.
         send_private_typing_notifications: z.boolean(),
         send_stream_typing_notifications: z.boolean(),
+        // From feature level 253, below the client's minimum.
+        receives_typing_notifications: z.boolean(),
         emojiset: z.string(),
     }),
     // From "message" with "update_message_flags".

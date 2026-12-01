@@ -118,6 +118,8 @@ export function build_initial_state(response: RegisterResponse): AppState {
                 response.server_typing_started_wait_period_milliseconds,
             server_typing_stopped_wait_period_milliseconds:
                 response.server_typing_stopped_wait_period_milliseconds,
+            server_typing_started_expiry_period_milliseconds:
+                response.server_typing_started_expiry_period_milliseconds,
             realm_topics_policy:
                 response.realm_topics_policy ??
                 (response.realm_mandatory_topics === true
@@ -157,6 +159,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
                 response.user_settings.send_private_typing_notifications,
             send_stream_typing_notifications:
                 response.user_settings.send_stream_typing_notifications,
+            receives_typing_notifications: response.user_settings.receives_typing_notifications,
             emojiset: response.user_settings.emojiset,
         },
         user_topics,
@@ -175,6 +178,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
         user_groups: Object.fromEntries(
             response.realm_user_groups.map((group) => [group.id, group]),
         ),
+        typing_user_ids: {},
     };
     set_presences(
         state,
