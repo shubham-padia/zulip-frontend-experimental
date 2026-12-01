@@ -466,19 +466,35 @@ describe("validation", () => {
         ]);
     });
 
-    it("refuses direct messages the organization does not allow", () => {
+    it("shows a recipient error at once, and disables the message", () => {
         const state = dm_state();
         state.realm.realm_direct_message_permission_group = {
             direct_members: [12],
             direct_subgroups: [],
         };
-        const {container, calls} = mount({kind: "dm", user_ids: [8]}, {state});
-        type(textarea(container), "Hello");
-        press_enter(textarea(container), {ctrlKey: true});
-        expect(calls).toEqual([]);
+        const {container, calls, app} = mount({kind: "dm", user_ids: [8]}, {state});
+        // As in Zulip, before any send.
         expect(hints(container)).toEqual([
             "This conversation does not include any users who can authorize it.",
         ]);
+        expect(textarea(container).disabled).toBe(true);
+        expect(container.querySelector<HTMLButtonElement>(".compose-emoji-button")?.disabled).toBe(
+            true,
+        );
+        expect(dm_input(container).getAttribute("aria-describedby")).not.toBeNull();
+        click(container, ".compose-send-button");
+        expect(calls).toEqual([]);
+        // Adding someone who may authorize it clears the error.
+        type(dm_input(container), "othello");
+        press_key(dm_input(container), "Enter");
+        expect(hints(container)).toEqual([]);
+        expect(textarea(container).disabled).toBe(false);
+        // A recipient's deactivation shows live, from its event.
+        app.update((draft) => {
+            draft.users[12]!.is_active = false;
+        });
+        expect(hints(container)).toEqual(["You cannot send messages to deactivated users."]);
+        expect(textarea(container).disabled).toBe(true);
     });
 
     it("shakes the topic field when the organization requires topics", () => {

@@ -48,7 +48,16 @@ async function setup(): Promise<Setup> {
         },
         {
             state: make_app_state({
-                realm: {...base.realm, server_emoji_data_url: `/emoji-${Math.random()}.json`},
+                realm: {
+                    ...base.realm,
+                    server_emoji_data_url: `/emoji-${Math.random()}.json`,
+                    // A conversation the user may send to, whose
+                    // message field is not disabled.
+                    realm_direct_message_permission_group: {
+                        direct_members: [11],
+                        direct_subgroups: [],
+                    },
+                },
             }),
         },
     );

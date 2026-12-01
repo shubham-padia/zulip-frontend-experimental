@@ -5,6 +5,7 @@ import {
     Show,
     Switch,
     createEffect,
+    createMemo,
     createSignal,
     createUniqueId,
     flush,
@@ -63,6 +64,7 @@ import {
     can_use_empty_topic,
     content_to_send,
     dm_permission_error,
+    dm_recipient_error,
     is_empty_topic_only_channel,
     topic_to_send,
     validate_compose,
@@ -189,6 +191,15 @@ export function ComposeBox(props: {
             ? current.message
             : undefined;
     };
+    // As in the web app, invalid direct message recipients show their
+    // error at once, not only on sending, and disable the message
+    // field until they change.
+    const dm_error = createMemo((): string | undefined => {
+        const current = recipient();
+        return current.kind === "dm" ? dm_recipient_error(current.user_ids, state) : undefined;
+    });
+    const recipient_error = (): string | undefined =>
+        field_error("channel", "dm", "topic") ?? dm_error();
     const [shaking, set_shaking] = createSignal(false);
     // A banner about scheduling the message.
     const [schedule_banner, set_schedule_banner] = createSignal<ScheduleBannerState | undefined>(
@@ -1159,7 +1170,7 @@ export function ComposeBox(props: {
                                         textarea?.focus();
                                     }}
                                     error_id={
-                                        field_error("dm") === undefined
+                                        recipient_error() === undefined
                                             ? undefined
                                             : recipient_hint_id
                                     }
@@ -1183,7 +1194,7 @@ export function ComposeBox(props: {
                             <CloseIcon class="compose-close-icon" />
                         </button>
                     </div>
-                    <Show when={field_error("channel", "dm", "topic")}>
+                    <Show when={recipient_error()}>
                         {(message) => (
                             <p id={recipient_hint_id} class="compose-field-hint" role="alert">
                                 {message()}
@@ -1347,6 +1358,7 @@ export function ComposeBox(props: {
                                     textarea = element;
                                 }}
                                 hidden={preview() !== undefined}
+                                disabled={dm_error() !== undefined}
                                 class="compose-textarea"
                                 rows={1}
                                 value={content()}
@@ -1421,7 +1433,9 @@ export function ComposeBox(props: {
                     </Show>
                     <div class="compose-toolbar">
                         <ComposeToolbar
-                            preview_mode={preview() !== undefined}
+                            // As in Zulip, invalid recipients also
+                            // turn off the buttons that edit the text.
+                            preview_mode={preview() !== undefined || dm_error() !== undefined}
                             is_mac={is_mac}
                             on_format={format}
                             on_emoji={on_emoji_button}
@@ -1446,7 +1460,7 @@ export function ComposeBox(props: {
                                     class="compose-toolbar-button compose-upload-files-button"
                                     aria-label={$t({defaultMessage: "Upload files"})}
                                     title={$t({defaultMessage: "Upload files"})}
-                                    disabled={preview() !== undefined}
+                                    disabled={preview() !== undefined || dm_error() !== undefined}
                                     onClick={() => {
                                         file_input?.click();
                                     }}
