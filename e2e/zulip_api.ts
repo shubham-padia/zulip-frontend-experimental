@@ -155,6 +155,22 @@ export async function edit_message(
     });
 }
 
+// Moves a message, and those after it in its topic, to another topic,
+// as another client of the user would.
+export async function move_messages(
+    user: ZulipUser,
+    message_id: number,
+    topic: string,
+): Promise<void> {
+    await request({
+        auth: user,
+        method: "PATCH",
+        path: `/messages/${message_id}`,
+        params: {topic, propagate_mode: "change_later"},
+        schema: success_schema,
+    });
+}
+
 export async function delete_message(user: ZulipUser, message_id: number): Promise<void> {
     await request({
         auth: user,
