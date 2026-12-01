@@ -12,7 +12,12 @@ import {use_app} from "../../state/app_context.ts";
 
 import {SettingsActionIcon} from "./settings_action_icons.tsx";
 
-export function SettingsUserPill(props: {user_id: number}): JSX.Element {
+export function SettingsUserPill(props: {
+    user_id: number;
+    // Whether "(you)" follows the current user's name; the web app's
+    // bot tables leave it out of the Owner column.
+    mark_current_user?: boolean;
+}): JSX.Element {
     const {state} = use_app();
     const user = (): (typeof state.users)[number] | undefined => state.users[props.user_id];
     return (
@@ -26,7 +31,9 @@ export function SettingsUserPill(props: {user_id: number}): JSX.Element {
             <span class="settings-user-pill-name">
                 {user()?.full_name ?? $t({defaultMessage: "Unknown user"})}
             </span>
-            <Show when={props.user_id === state.current_user_id}>
+            <Show
+                when={props.mark_current_user !== false && props.user_id === state.current_user_id}
+            >
                 <span class="settings-user-pill-you">{$t({defaultMessage: "(you)"})}</span>
             </Show>
             <Show when={user()?.is_active === false}>
