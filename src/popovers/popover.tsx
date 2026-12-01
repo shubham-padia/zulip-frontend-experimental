@@ -9,7 +9,7 @@
 import "./popover.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show, onSettled} from "solid-js";
+import {For, Show, onSettled} from "solid-js";
 
 import type {PopoverPlacement, Rect} from "./popover_position.ts";
 import {compute_popover_position} from "./popover_position.ts";
@@ -225,6 +225,9 @@ export function PopoverMenuItem(props: {
     // Leaves the popover open when chosen.
     keep_open?: boolean;
     class?: string;
+    // The keyboard shortcut to show, such as "Shift R", as Zulip's
+    // popover_hotkey_hints.
+    hotkey?: string | undefined;
 }): JSX.Element {
     const classes = (): (string | Record<string, boolean>)[] => [
         "popover-menu-item",
@@ -235,6 +238,13 @@ export function PopoverMenuItem(props: {
         <>
             {props.icon}
             <span class="popover-menu-item-label">{props.label}</span>
+            <Show when={props.hotkey}>
+                {(hotkey) => (
+                    <span class="popover-menu-hotkey" aria-hidden="true">
+                        <For each={hotkey().split(" ")}>{(key) => <kbd>{key}</kbd>}</For>
+                    </span>
+                )}
+            </Show>
         </>
     );
     return (

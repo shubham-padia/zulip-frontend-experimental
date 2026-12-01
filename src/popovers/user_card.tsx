@@ -8,6 +8,7 @@ import "./user_card.css";
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal, onSettled} from "solid-js";
 
+import {reply_mentioning} from "../compose/compose_reply.ts";
 import {compose_controller} from "../compose/compose_state.ts";
 import {$t} from "../i18n.ts";
 import {
@@ -31,6 +32,7 @@ import {emoji_code_to_text} from "../rendered_markdown/emoji.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {presence_status} from "../state/presence.ts";
+import type {Message} from "../state/types.ts";
 import {open_user_profile} from "../user_profile/user_profile.tsx";
 import {is_current_user_admin, reactivation_text} from "../user_profile/user_profile_data.ts";
 import {user_profile_hash} from "../user_profile/user_profile_route.ts";
@@ -101,6 +103,8 @@ function UserCardConfirm(props: {
 
 export function UserCard(props: {
     user_id: number;
+    // The message the card opened from, if any.
+    message_id?: number | undefined;
     anchor: PopoverAnchor;
     placement: PopoverPlacement;
     on_close: (reason: PopoverCloseReason) => void;
@@ -134,6 +138,11 @@ export function UserCard(props: {
             ? state.users[current.bot_owner_id]
             : undefined;
     });
+    const message = (): Message | undefined =>
+        props.message_id === undefined ? undefined : state.messages[props.message_id];
+    // As the web app, the card of a message's sender shows the
+    // shortcuts that act on the selected message.
+    const is_sender_card = (): boolean => message()?.sender_id === props.user_id;
     const is_me = (): boolean => props.user_id === state.current_user_id;
     const is_muted = (): boolean => state.muted_user_ids[props.user_id] !== undefined;
     // As the web app: administrators manage everyone but themselves
@@ -390,17 +399,51 @@ export function UserCard(props: {
                                             <SendDirectMessageIcon class="popover-menu-item-icon" />
                                         }
                                         label={$t({defaultMessage: "Send direct message"})}
+                                        hotkey={is_sender_card() ? "Shift R" : undefined}
                                         on_click={start_direct_message}
                                     />
                                 </Show>
                                 <Show when={!is_me()}>
-                                    <PopoverMenuItem
-                                        icon={<AtSignIcon class="popover-menu-item-icon" />}
-                                        label={$t({defaultMessage: "Copy mention syntax"})}
-                                        on_click={() => {
-                                            void copy_mention();
-                                        }}
-                                    />
+                                    <Show
+                                        when={message()}
+                                        fallback={
+                                            <PopoverMenuItem
+                                                icon={<AtSignIcon class="popover-menu-item-icon" />}
+                                                label={$t({defaultMessage: "Copy mention syntax"})}
+                                                on_click={() => {
+                                                    void copy_mention();
+                                                }}
+                                            />
+                                        }
+                                    >
+                                        {(shown_message) => (
+                                            <PopoverMenuItem
+                                                icon={<AtSignIcon class="popover-menu-item-icon" />}
+                                                label={
+                                                    shown_user().is_bot
+                                                        ? $t({
+                                                              defaultMessage:
+                                                                  "Reply mentioning bot",
+                                                          })
+                                                        : $t({
+                                                              defaultMessage:
+                                                                  "Reply mentioning user",
+                                                          })
+                                                }
+                                                on_click={() => {
+                                                    reply_mentioning({
+                                                        message: shown_message(),
+                                                        mention: user_mention_syntax(
+                                                            state,
+                                                            shown_user(),
+                                                        ),
+                                                        state,
+                                                        compose: compose_controller(state),
+                                                    });
+                                                }}
+                                            />
+                                        )}
+                                    </Show>
                                 </Show>
                                 <Show when={is_me()}>
                                     <PopoverMenuItem

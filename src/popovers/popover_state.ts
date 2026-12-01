@@ -7,8 +7,10 @@ import {createSignal} from "solid-js";
 import type {PopoverAnchor} from "./popover.tsx";
 import type {PopoverPlacement} from "./popover_position.ts";
 
+// A user card's message_id is the message it opened from, such as
+// from its sender's name or a mention in it.
 export type PopoverRequest = {anchor: PopoverAnchor; placement: PopoverPlacement} & (
-    | {kind: "user_card"; user_id: number}
+    | {kind: "user_card"; user_id: number; message_id?: number | undefined}
     | {kind: "user_group"; group_id: number}
     | {kind: "channel"; channel_id: number}
     | {kind: "topic"; channel_id: number; topic: string}

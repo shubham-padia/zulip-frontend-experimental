@@ -649,6 +649,55 @@ describe("user card triggers", () => {
         expect(app.container.querySelector(".user-card")).not.toBeNull();
     });
 
+    it("replies mentioning the user from a message's card, with the sender's shortcuts", () => {
+        const message = make_channel_message({id: 5, sender_id: 8});
+        const state = make_app_state({messages: {5: message}});
+        state.user_groups[15] = make_user_group({id: 15, name: "role:everyone", members: [8, 11]});
+        const app = render_with_app(
+            () => (
+                <>
+                    <MessageRow message={message} include_sender />
+                    <PopoverLayer />
+                </>
+            ),
+            {state},
+        );
+        rendered = app;
+        const requests: unknown[] = [];
+        const stop = compose_controller(app.state).handle_requests((request) => {
+            requests.push(request);
+        });
+        app.container.querySelector<HTMLElement>(".message-sender-name")!.click();
+        flush();
+        const card = app.container.querySelector<HTMLElement>(".user-card")!;
+        const items = [...card.querySelectorAll<HTMLElement>(".popover-menu-item")];
+        expect(items.map((item) => item.textContent)).toEqual([
+            "View profile",
+            "Send direct messageShiftR",
+            "Reply mentioning user",
+            "View direct messages",
+            "View messages sent",
+            "Mute this user",
+        ]);
+        items[2]!.click();
+        flush();
+        stop();
+        expect(requests).toEqual([
+            {
+                kind: "start",
+                options: {
+                    message_type: "channel",
+                    trigger: "message_reply",
+                    channel_id: message.stream_id,
+                    topic: message.topic,
+                    keep_composebox_empty: true,
+                },
+            },
+            {kind: "insert_inline", text: "@**King Hamlet**"},
+        ]);
+        expect(app.container.querySelector(".user-card")).toBeNull();
+    });
+
     it("opens from a user in the user list", () => {
         const app = render_with_app(() => (
             <>
