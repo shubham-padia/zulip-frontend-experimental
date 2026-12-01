@@ -45,3 +45,25 @@ export function trap_tab(container: HTMLElement, event: KeyboardEvent): void {
         (index === -1 || index === focusable.length - 1 ? first : focusable[index + 1]!).focus();
     }
 }
+
+// A modal <dialog> keeps the page behind it inert, but Tab can still
+// leave it, for the browser's own controls, and Zulip's modals keep
+// focus in. This keeps Tab in the open dialog that holds the focus,
+// or else in the last one opened, for every dialog the app shows.
+export function install_dialog_focus_trap(root: Document): () => void {
+    const on_keydown = (event: KeyboardEvent): void => {
+        if (event.key !== "Tab") {
+            return;
+        }
+        const focused = root.activeElement?.closest<HTMLDialogElement>("dialog[open]");
+        const dialog =
+            focused ?? [...root.querySelectorAll<HTMLDialogElement>("dialog[open]")].at(-1);
+        if (dialog !== undefined) {
+            trap_tab(dialog, event);
+        }
+    };
+    root.addEventListener("keydown", on_keydown);
+    return () => {
+        root.removeEventListener("keydown", on_keydown);
+    };
+}

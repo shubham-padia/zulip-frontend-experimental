@@ -1,6 +1,6 @@
-import {afterEach, expect, it} from "vitest";
+import {afterEach, describe, expect, it} from "vitest";
 
-import {focusable_elements, trap_tab} from "../src/focus_trap.ts";
+import {focusable_elements, install_dialog_focus_trap, trap_tab} from "../src/focus_trap.ts";
 
 afterEach(() => {
     document.body.replaceChildren();
@@ -92,4 +92,41 @@ it("leaves Tab to a dialog opened inside the container", () => {
     document.querySelector<HTMLElement>("#inner")!.focus();
     expect(press_tab(container).defaultPrevented).toBe(false);
     expect(document.activeElement?.id).toBe("inner");
+});
+
+describe("install_dialog_focus_trap", () => {
+    it("keeps Tab in the open dialog", () => {
+        document.body.innerHTML = `
+            <button id="page">Page</button>
+            <dialog open><button id="first">First</button><button id="last">Last</button></dialog>
+        `;
+        const uninstall = install_dialog_focus_trap(document);
+        document.querySelector<HTMLElement>("#last")!.focus();
+        const event = new KeyboardEvent("keydown", {key: "Tab", bubbles: true, cancelable: true});
+        document.activeElement!.dispatchEvent(event);
+        expect(event.defaultPrevented).toBe(true);
+        expect(document.activeElement?.id).toBe("first");
+
+        // With the focus outside, Tab moves into the dialog.
+        document.querySelector<HTMLElement>("#page")!.focus();
+        document.activeElement!.dispatchEvent(
+            new KeyboardEvent("keydown", {key: "Tab", bubbles: true, cancelable: true}),
+        );
+        expect(document.activeElement?.id).toBe("first");
+
+        uninstall();
+        document.querySelector<HTMLElement>("#last")!.focus();
+        const after = new KeyboardEvent("keydown", {key: "Tab", bubbles: true, cancelable: true});
+        document.activeElement!.dispatchEvent(after);
+        expect(after.defaultPrevented).toBe(false);
+    });
+
+    it("leaves Tab alone without an open dialog", () => {
+        document.body.innerHTML = `<button id="page">Page</button><dialog><button>X</button></dialog>`;
+        const uninstall = install_dialog_focus_trap(document);
+        const event = new KeyboardEvent("keydown", {key: "Tab", bubbles: true, cancelable: true});
+        document.querySelector("#page")!.dispatchEvent(event);
+        expect(event.defaultPrevented).toBe(false);
+        uninstall();
+    });
 });

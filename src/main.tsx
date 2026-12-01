@@ -6,6 +6,7 @@ import "./styles/base.css";
 import {render} from "@solidjs/web";
 
 import {App} from "./app.tsx";
+import {install_dialog_focus_trap} from "./focus_trap.ts";
 import {browser_language, set_language} from "./i18n.ts";
 
 const root = document.querySelector("#app");
@@ -15,4 +16,5 @@ if (root === null) {
 // The login page follows the browser's language, as the server's
 // logged-out pages do, until the user's own setting is known.
 await set_language(browser_language(navigator.languages));
+install_dialog_focus_trap(document);
 render(() => <App />, root);
