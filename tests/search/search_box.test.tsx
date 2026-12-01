@@ -1,0 +1,205 @@
+import {flush} from "solid-js";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
+
+import type {Narrow} from "../../src/narrow_url.ts";
+import {SearchBox} from "../../src/search/search_box.tsx";
+import type {RenderedApp} from "../fixtures/render_with_app.tsx";
+import {render_with_app} from "../fixtures/render_with_app.tsx";
+
+let rendered: RenderedApp | undefined;
+
+beforeEach(() => {
+    Element.prototype.scrollIntoView = vi.fn();
+    window.location.hash = "";
+});
+
+afterEach(() => {
+    rendered?.dispose();
+    rendered = undefined;
+});
+
+async function settle(): Promise<void> {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    flush();
+}
+
+function render_box(narrow: Narrow | undefined): {
+    input: HTMLInputElement;
+    container: HTMLElement;
+} {
+    rendered = render_with_app(() => <SearchBox narrow={narrow} />);
+    const input = rendered.container.querySelector<HTMLInputElement>(".search-box-input")!;
+    return {input, container: rendered.container};
+}
+
+function press(target: EventTarget, key: string): KeyboardEvent {
+    const event = new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true});
+    target.dispatchEvent(event);
+    flush();
+    return event;
+}
+
+function type(input: HTMLInputElement, text: string): void {
+    input.value = text;
+    input.setSelectionRange(text.length, text.length);
+    input.dispatchEvent(new Event("input", {bubbles: true}));
+    flush();
+}
+
+function options(container: HTMLElement): string[] {
+    return [...container.querySelectorAll("[role=option]")].map((option) => option.textContent);
+}
+
+function pills(container: HTMLElement): string[] {
+    return [...container.querySelectorAll(":scope .search-box-pills .search-pill")].map(
+        (pill) => pill.textContent,
+    );
+}
+
+describe("SearchBox", () => {
+    it("opens with / and narrows to a picked suggestion", async () => {
+        const {input, container} = render_box({kind: "combined_feed"});
+        expect(container.querySelector(".search-box-shortcut")?.textContent).toBe("/");
+        const event = press(window, "/");
+        expect(event.defaultPrevented).toBe(true);
+        await settle();
+        expect(document.activeElement).toBe(input);
+        expect(options(container)).toContain("is:starredStarred messages");
+        type(input, "is:st");
+        expect(options(container)).toEqual(["is:starredStarred messages"]);
+        expect(input.getAttribute("aria-activedescendant")).not.toBeNull();
+        press(input, "Enter");
+        expect(window.location.hash).toBe("#narrow/is/starred");
+        expect(pills(container)).toEqual(["is:starred"]);
+    });
+
+    it("ignores / typed into a text field", () => {
+        render_box({kind: "combined_feed"});
+        const textarea = document.createElement("textarea");
+        document.body.append(textarea);
+        expect(press(textarea, "/").defaultPrevented).toBe(false);
+        textarea.remove();
+    });
+
+    it("searches for free text with Enter", async () => {
+        const {input} = render_box({kind: "channel", channel_id: 9});
+        press(window, "/");
+        await settle();
+        type(input, "lunch plans");
+        press(input, "Escape");
+        expect(window.location.hash).toBe("");
+        press(window, "/");
+        await settle();
+        type(input, "lunch plans");
+        // The first suggestion, the search itself, is highlighted.
+        press(input, "Enter");
+        expect(window.location.hash).toBe("#narrow/channel/9-Denmark/search/lunch.20plans");
+    });
+
+    it("shows the current view as pills, and removes the last with Backspace", async () => {
+        const {input, container} = render_box({kind: "topic", channel_id: 9, topic: "lunch"});
+        expect(pills(container)).toEqual([]);
+        press(window, "/");
+        await settle();
+        expect(pills(container)).toEqual(["channel:Denmark", "topic:lunch"]);
+        press(input, "Backspace");
+        expect(pills(container)).toEqual(["channel:Denmark"]);
+        // With nothing typed or highlighted, Enter searches the pills.
+        press(input, "Enter");
+        expect(window.location.hash).toBe("#narrow/channel/9-Denmark");
+    });
+
+    it("shakes for an invalid search", async () => {
+        const {input, container} = render_box({kind: "combined_feed"});
+        press(window, "/");
+        await settle();
+        type(input, "is:bogus");
+        expect(options(container)).toEqual([]);
+        press(input, "Enter");
+        expect(window.location.hash).toBe("");
+        const field = container.querySelector(".search-box-field")!;
+        expect(field.classList.contains("search-box-shake")).toBe(true);
+        field.dispatchEvent(new Event("animationend"));
+        flush();
+        expect(field.classList.contains("search-box-shake")).toBe(false);
+    });
+
+    it("keeps a search in the bar, and leaves it with Escape", () => {
+        const {input, container} = render_box({
+            kind: "filter",
+            terms: [
+                {operator: "channel", operand: 9, negated: false},
+                {operator: "search", operand: "lunch", negated: false},
+            ],
+        });
+        expect(pills(container)).toEqual(["channel:Denmark"]);
+        expect(input.value).toBe("lunch");
+        input.focus();
+        flush();
+        press(input, "Escape");
+        expect(window.location.hash).toBe("#narrow/channel/9-Denmark");
+    });
+
+    it("goes to the combined feed when leaving a search with no view", () => {
+        const {input} = render_box({
+            kind: "filter",
+            terms: [{operator: "search", operand: "lunch", negated: false}],
+        });
+        input.focus();
+        flush();
+        press(input, "Escape");
+        expect(window.location.hash).toBe("#feed");
+    });
+
+    it("removes a pill with its button", async () => {
+        const {container} = render_box({kind: "topic", channel_id: 9, topic: "lunch"});
+        press(window, "/");
+        await settle();
+        container.querySelector<HTMLElement>(".search-pill-remove")!.click();
+        flush();
+        expect(pills(container)).toEqual(["topic:lunch"]);
+    });
+
+    it("keeps the suggestions open for an operator to fill in", async () => {
+        const {input, container} = render_box({kind: "combined_feed"});
+        press(window, "/");
+        await settle();
+        type(input, "sen");
+        const sender = [...container.querySelectorAll<HTMLElement>("[role=option]")].find(
+            (option) => option.textContent.startsWith("sender:Sent by"),
+        );
+        sender!.click();
+        flush();
+        expect(input.value).toBe("sender:");
+        expect(options(container)[0]).toMatch(/^sender:/);
+        expect(window.location.hash).toBe("");
+    });
+
+    it("moves the highlight with the arrow keys before typing", async () => {
+        const {input, container} = render_box({kind: "combined_feed"});
+        press(window, "/");
+        await settle();
+        expect(input.getAttribute("aria-activedescendant")).toBeNull();
+        press(input, "ArrowUp");
+        expect(input.getAttribute("aria-activedescendant")).not.toBeNull();
+        press(input, "Enter");
+        expect(window.location.hash).toBe("#narrow/has/reaction");
+        expect(options(container)).toEqual([]);
+    });
+
+    it("leaves with Enter on an empty search, or the clear button", async () => {
+        const {input, container} = render_box({kind: "combined_feed"});
+        container.querySelector<HTMLElement>(".search-box-open-button")!.click();
+        await settle();
+        expect(document.activeElement).toBe(input);
+        press(input, "Enter");
+        expect(document.activeElement).not.toBe(input);
+        container.querySelector<HTMLElement>(".search-box-field")!.click();
+        await settle();
+        type(input, "x");
+        container.querySelector<HTMLElement>(".search-box-clear")!.click();
+        flush();
+        expect(input.value).toBe("");
+        expect(window.location.hash).toBe("");
+    });
+});
