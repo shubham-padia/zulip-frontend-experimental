@@ -1070,6 +1070,9 @@ export function create_actions(context: ActionContext): DataActions {
                 });
             };
             apply(op);
+            // As the web app, starring a message is reading it, so
+            // that every starred message is read.
+            void actions.mark_as_read([message_id]);
             try {
                 await update_message_flags({
                     account,
