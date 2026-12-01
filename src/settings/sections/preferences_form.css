@@ -235,7 +235,7 @@
    subsections. */
 .preferences-form + .notifications-form > .settings-subsection:first-child {
     margin-top: 32px;
-    padding-top: 36px;
+    padding-top: 24px;
     border-top: 1px solid var(--color-border-settings-subsection);
 }
 
