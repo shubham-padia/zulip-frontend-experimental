@@ -1,8 +1,7 @@
 /* The linkifiers section. */
 
-.linkifier-example-cell.settings-table-cell {
+.linkifier-example-cell {
     width: 14%;
-    max-width: 0;
 }
 
 .linkifier-example-cell-content,

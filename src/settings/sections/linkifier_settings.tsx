@@ -419,7 +419,7 @@ export function LinkifierSettings(): JSX.Element {
                             {...(can_drag() ? reorder.row_props(linkifier.id) : {})}
                         >
                             <Show when={has_examples()}>
-                                <td class="settings-table-cell linkifier-example-cell">
+                                <td class="settings-table-cell settings-table-cell-truncate linkifier-example-cell">
                                     <span class="linkifier-example-cell-content">
                                         <Show when={can_drag()}>
                                             <reorder.Handle
@@ -431,7 +431,7 @@ export function LinkifierSettings(): JSX.Element {
                                     </span>
                                 </td>
                             </Show>
-                            <td class="settings-table-cell org-list-wrapped-cell">
+                            <td class="settings-table-cell settings-table-cell-wrap">
                                 <span class="linkifier-pattern-content">
                                     <Show when={can_drag() && !has_examples()}>
                                         <reorder.Handle
@@ -442,7 +442,7 @@ export function LinkifierSettings(): JSX.Element {
                                     <span class="org-list-monospace">{linkifier.pattern}</span>
                                 </span>
                             </td>
-                            <td class="settings-table-cell org-list-wrapped-cell">
+                            <td class="settings-table-cell settings-table-cell-wrap">
                                 <span class="org-list-monospace">{linkifier.url_template}</span>
                             </td>
                             <Show when={has_examples()}>

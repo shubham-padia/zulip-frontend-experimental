@@ -460,7 +460,7 @@ export function ChannelFoldersSection(): JSX.Element {
                                         {folder.name}
                                     </span>
                                 </td>
-                                <td class="settings-table-cell org-list-wrapped-cell">
+                                <td class="settings-table-cell settings-table-cell-wrap">
                                     <FolderDescription folder={folder} />
                                 </td>
                                 <td class="settings-table-cell">
