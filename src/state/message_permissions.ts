@@ -56,7 +56,13 @@ function sent_by_me(state: PermissionState, message: Message): boolean {
     return message.sender_id === state.current_user_id;
 }
 
+// As stream_data.can_administer_channel: organization
+// administrators administer every channel.
 function can_administer_channel(state: PermissionState, channel: Channel): boolean {
+    const role = state.users[state.current_user_id]?.role;
+    if (role !== undefined && role <= administrator_role) {
+        return true;
+    }
     return has_permission(state, channel.can_administer_channel_group, false);
 }
 

@@ -187,6 +187,17 @@ describe("is_channel_editable", () => {
         expect(is_channel_editable(as_user(state, 8), sent_ago(10))).toBe(true);
     });
 
+    it("lets organization administrators administer every channel", () => {
+        const state = make_state();
+        state.realm.realm_can_move_messages_between_channels_group = 9;
+        const channel = state.channels[9]!;
+        channel.can_move_messages_out_of_channel_group = 9;
+        channel.can_administer_channel_group = 9;
+        expect(is_channel_editable(as_user(state, 8), sent_ago(10))).toBe(false);
+        expect(is_channel_editable(as_user(state, 11), sent_ago(10))).toBe(true);
+        expect(can_move_topic(as_user(state, 11), channel)).toBe(true);
+    });
+
     it("does not move direct messages or messages of unknown channels", () => {
         const state = as_user(make_state(), 11);
         expect(is_channel_editable(state, make_direct_message({id: 5}))).toBe(false);
