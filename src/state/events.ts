@@ -61,6 +61,9 @@ export type EventEffects = {
     // Loaded narrows that only the server can tell new or changed
     // messages belong to, such as a search, with those messages.
     narrow_match_checks: Map<string, Set<number>>;
+    // New messages, and messages whose content was edited, in order:
+    // the ones that may notify.
+    received_message_ids: number[];
 };
 
 function check_on_server(draft: AppState, message_ids: number[], effects: EventEffects): void {
@@ -105,6 +108,7 @@ function apply_message(draft: AppState, event: EventOf<"message">, effects: Even
         add_unread(draft, message.id, unread_place_of(message, draft.current_user_id));
         set_unread_mention(draft, message.id, message.is_mentioned);
     }
+    effects.received_message_ids.push(message.id);
 }
 
 function apply_move(draft: AppState, event: UpdateMessageEvent, effects: EventEffects): void {
@@ -173,6 +177,8 @@ function apply_update_message(
             if (!event.rendering_only) {
                 message.last_edit_timestamp = event.edit_timestamp;
             }
+            // An edit can add a mention.
+            effects.received_message_ids.push(message.id);
         }
     }
     if (message !== undefined) {
@@ -1014,6 +1020,7 @@ export function apply_events(draft: AppState, events: ServerEvent[]): EventEffec
         stale_topic_channel_ids: new Set(),
         stale_narrow_keys: new Set(),
         narrow_match_checks: new Map(),
+        received_message_ids: [],
     };
     for (const event of events) {
         apply_event(draft, event, effects);

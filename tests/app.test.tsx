@@ -60,6 +60,7 @@ beforeEach(() => {
             state,
             actions: make_fake_actions(),
             account: session_account,
+            on_received_messages: () => () => undefined,
         };
         sessions.push({
             account: session_account,

@@ -32,7 +32,18 @@ export function render_with_app(
     const container = document.createElement("div");
     document.body.append(container);
     const dispose_render = render(
-        () => <AppContext value={{state, actions, account: test_account}}>{ui()}</AppContext>,
+        () => (
+            <AppContext
+                value={{
+                    state,
+                    actions,
+                    account: test_account,
+                    on_received_messages: () => () => undefined,
+                }}
+            >
+                {ui()}
+            </AppContext>
+        ),
         container,
     );
     flush();

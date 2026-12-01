@@ -113,6 +113,47 @@ describe("start_session", () => {
         expect(on_end).not.toHaveBeenCalled();
     });
 
+    it("tells listeners about received and edited messages", async () => {
+        stub_server({
+            "POST /register": [[200, register_payload()]],
+            "GET /events": [
+                events(
+                    {type: "message", message: server_stream_message({id: 41}), flags: [], id: 0},
+                    {type: "message", message: server_stream_message({id: 42}), flags: [], id: 1},
+                ),
+                events({type: "heartbeat", id: 2}),
+                events({
+                    type: "update_message",
+                    user_id: 8,
+                    edit_timestamp: 1_764_600_000,
+                    message_id: 41,
+                    message_ids: [41],
+                    flags: ["mentioned"],
+                    rendering_only: false,
+                    rendered_content: "<p>@Iago</p>",
+                    content: "@**Iago**",
+                    id: 3,
+                }),
+            ],
+        });
+        const session = await start_session(account, {on_end: vi.fn()});
+        const received: {ids: number[]; stored: boolean}[] = [];
+        const stop_listening = session.context.on_received_messages((ids) => {
+            received.push({
+                ids,
+                stored: ids.every((id) => session.context.state.messages[id] !== undefined),
+            });
+        });
+        await vi.waitFor(() => {
+            expect(received).toEqual([
+                {ids: [41, 42], stored: true},
+                {ids: [41], stored: true},
+            ]);
+        });
+        stop_listening();
+        session.stop();
+    });
+
     it("applies a poll's events in one update", async () => {
         const {promise: poll, resolve: send_events} = Promise.withResolvers<[number, unknown]>();
         stub_server({"POST /register": [[200, register_payload()]], "GET /events": [poll]});
