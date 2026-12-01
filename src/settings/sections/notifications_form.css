@@ -196,11 +196,11 @@
 }
 
 .notifications-settings-banner-button {
-    padding: 2px 10px;
+    padding: 4px 10px;
     border: 0;
-    border-radius: 4px;
+    border-radius: 6px;
     background-color: var(--color-background-settings-banner-warning-button);
-    color: var(--color-text-settings);
+    color: var(--color-text-settings-banner-warning-button);
     font: inherit;
     font-weight: 500;
     cursor: pointer;
@@ -223,7 +223,7 @@
     border: 0;
     border-radius: 4px;
     background: none;
-    color: var(--color-text-settings-muted);
+    color: var(--color-text-settings-banner-warning-close);
     cursor: pointer;
 }
 
@@ -276,12 +276,18 @@
 }
 
 :root {
+    /* The web app's solid warning button and warning icon button. */
     --color-background-settings-banner-warning-button: light-dark(
-        hsl(45deg 90% 60%),
-        hsl(45deg 80% 55% / 35%)
+        hsl(40deg 99% 62%),
+        hsl(39deg 89% 45%)
     );
     --color-background-settings-banner-warning-button-hover: light-dark(
-        hsl(45deg 90% 55%),
-        hsl(45deg 80% 55% / 45%)
+        hsl(40deg 99% 56%),
+        hsl(39deg 89% 50%)
+    );
+    --color-text-settings-banner-warning-button: hsl(0deg 0% 0% / 88%);
+    --color-text-settings-banner-warning-close: light-dark(
+        hsl(34deg 89% 25% / 70%),
+        hsl(40deg 94% 56% / 70%)
     );
 }
