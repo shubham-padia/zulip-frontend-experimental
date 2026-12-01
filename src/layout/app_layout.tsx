@@ -18,6 +18,7 @@ import {ComposeBox} from "../compose/compose_box.tsx";
 import {create_compose_emoji_picker} from "../compose/compose_emoji_picker.tsx";
 import {DraftSavedNotice} from "../drafts/draft_saved_notice.tsx";
 import {DraftsView} from "../drafts/drafts_view.tsx";
+import {GroupsOverlay} from "../groups/groups_overlay.tsx";
 import {AppHotkeys} from "../hotkeys/app_hotkeys.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
@@ -385,6 +386,7 @@ export function AppLayout(): JSX.Element {
             <DraftSavedNotice />
             <MessageEditHistory />
             <UserProfileOverlay />
+            <GroupsOverlay />
             <PopoverLayer />
             <Show when={settings.route()}>
                 {(settings_route) => (
