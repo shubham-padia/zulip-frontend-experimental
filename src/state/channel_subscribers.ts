@@ -31,7 +31,10 @@ export function update_subscriber_counts(
     is_subscribed: boolean,
 ): void {
     for (const channel_id of channel_ids) {
-        const channel = draft.channels[channel_id] ?? draft.unsubscribed_channels[channel_id];
+        const channel =
+            draft.channels[channel_id] ??
+            draft.unsubscribed_channels[channel_id] ??
+            draft.archived_channels[channel_id];
         if (channel?.subscriber_count === undefined) {
             continue;
         }

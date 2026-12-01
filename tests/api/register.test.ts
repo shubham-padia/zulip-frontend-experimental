@@ -93,7 +93,7 @@ describe("register", () => {
             bulk_message_deletion: true,
             empty_topic_name: true,
             user_avatar_url_field_optional: false,
-            archived_channels: false,
+            archived_channels: true,
         });
     });
 
@@ -118,16 +118,25 @@ describe("register", () => {
             subscriber_count: 10,
             can_subscribe_group: 9,
             can_add_subscribers_group: 9,
-            can_remove_subscribers_group: 11,
             can_administer_channel_group: 9,
             can_move_messages_out_of_channel_group: 9,
             can_move_messages_within_channel_group: 9,
             can_delete_any_message_group: 9,
             can_delete_own_message_group: 9,
+            can_resolve_topics_group: 9,
+            can_send_message_group: 15,
+            can_remove_subscribers_group: 11,
+            history_public_to_subscribers: true,
+            date_created: 1_764_000_000,
+            creator_id: null,
+            message_retention_days: null,
+            stream_weekly_traffic: null,
+            is_archived: false,
             desktop_notifications: null,
             audible_notifications: null,
+            push_notifications: null,
+            email_notifications: null,
             wildcard_mentions_notify: null,
-            can_resolve_topics_group: 9,
         });
         expect(response.unread_msgs.huddles).toEqual([
             {user_ids_string: "8,11,12", unread_message_ids: [36]},
