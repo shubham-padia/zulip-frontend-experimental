@@ -1,4 +1,5 @@
 import type {JSX} from "@solidjs/web";
+import "katex/dist/katex.css";
 import {createEffect, createMemo} from "solid-js";
 
 import {use_app} from "../state/app_context.ts";
