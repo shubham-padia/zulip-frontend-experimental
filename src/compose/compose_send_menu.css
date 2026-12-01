@@ -121,3 +121,89 @@
     font-size: calc(var(--base-font-size-px) - 2.5px);
     color: var(--color-text-muted);
 }
+
+/* The schedule items, as the popover menus' links. */
+.compose-send-menu-link {
+    align-items: center;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    color: var(--color-text-default);
+    text-decoration: none;
+}
+
+.compose-send-menu-icon {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    color: var(--color-text-muted);
+}
+
+.compose-send-menu-separator {
+    height: 1px;
+    margin: 5px 6px;
+    background-color: var(--color-line-strong);
+}
+
+.compose-send-menu-header {
+    display: block;
+    padding: 4px 9px 2px;
+    font-size: calc(var(--base-font-size-px) - 2px);
+    font-weight: 600;
+    color: var(--color-text-muted);
+}
+
+.compose-send-menu-custom-time {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 2px 4px 4px;
+
+    .compose-send-menu-header {
+        padding-inline: 0;
+    }
+
+    .compose-send-menu-minor {
+        max-width: 240px;
+        margin: 0;
+    }
+}
+
+.compose-send-menu-time-input {
+    box-sizing: border-box;
+    height: 34px;
+    padding: 0 8px;
+    font: inherit;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    color: var(--color-text-default);
+    background-color: var(--color-background-input);
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--border-radius-field);
+    outline: 0;
+
+    &:focus {
+        border-color: var(--color-border-input-focus);
+        box-shadow: var(--box-shadow-input-focus);
+    }
+}
+
+.compose-send-menu-schedule-button {
+    align-self: flex-end;
+    height: 30px;
+    padding: 0 12px;
+    font: inherit;
+    font-size: calc(var(--base-font-size-px) - 2px);
+    font-weight: 600;
+    color: var(--color-on-accent);
+    background-color: var(--color-accent);
+    border: 0;
+    border-radius: var(--border-radius-button);
+    cursor: pointer;
+
+    &:hover {
+        background-color: var(--color-accent-hover);
+    }
+
+    &:disabled {
+        opacity: 0.5;
+        cursor: default;
+    }
+}

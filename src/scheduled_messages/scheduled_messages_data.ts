@@ -3,6 +3,7 @@
 // web/src/scheduled_messages.ts, scheduled_messages_overlay_ui.ts and
 // scheduled_messages_feed_ui.ts (Apache-2.0).
 
+import type {ComposeStartOptions} from "../compose/compose_state.ts";
 import {$t, intl} from "../i18n.ts";
 import {time_format_options} from "../message_feed/time_format.ts";
 import type {Narrow} from "../narrow_url.ts";
@@ -132,4 +133,31 @@ export function scheduled_message_narrow(scheduled_message: ScheduledMessage): N
     return scheduled_message.type === "stream"
         ? {kind: "topic", channel_id: scheduled_message.stream_id, topic: scheduled_message.topic}
         : {kind: "dm", user_ids: scheduled_message.user_ids};
+}
+
+// How the compose box opens to a scheduled message, as the web app's
+// open_scheduled_message_in_compose, which leaves out the people the
+// user cannot access.
+export function scheduled_message_compose_options(
+    scheduled_message: ScheduledMessage,
+    state: Pick<AppState, "users">,
+): ComposeStartOptions {
+    if (scheduled_message.type === "stream") {
+        return {
+            message_type: "channel",
+            trigger: "scheduled_message",
+            channel_id: scheduled_message.stream_id,
+            topic: scheduled_message.topic,
+            content: scheduled_message.content,
+        };
+    }
+    return {
+        message_type: "dm",
+        trigger: "scheduled_message",
+        user_ids: scheduled_message.user_ids.filter(
+            (user_id) => state.users[user_id] !== undefined,
+        ),
+        content: scheduled_message.content,
+        keep_composebox_empty: true,
+    };
 }

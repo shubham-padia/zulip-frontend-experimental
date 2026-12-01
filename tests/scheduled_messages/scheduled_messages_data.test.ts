@@ -2,6 +2,7 @@ import {describe, expect, it} from "vitest";
 
 import {
     format_send_at_time,
+    scheduled_message_compose_options,
     scheduled_message_narrow,
     scheduled_message_recipient,
     scheduled_messages_for_narrow,
@@ -138,5 +139,32 @@ describe("scheduled messages of a conversation", () => {
             user_ids: [8, 12],
         });
         expect(scheduled_message_narrow(direct_message)).toEqual({kind: "dm", user_ids: [8, 12]});
+    });
+
+    it("opens the compose box to a scheduled message", () => {
+        const channel_message = state.scheduled_messages[70]!;
+        expect(scheduled_message_compose_options(channel_message, state)).toEqual({
+            message_type: "channel",
+            trigger: "scheduled_message",
+            channel_id: 9,
+            topic: "lunch",
+            content: channel_message.content,
+        });
+        // As the web app, without the people the user cannot access.
+        const direct_message = make_scheduled_message({
+            scheduled_message_id: 73,
+            type: "private",
+            user_ids: [8, 404],
+            content: "Psst",
+        });
+        expect(
+            scheduled_message_compose_options(direct_message, {users: {8: state.users[8]!}}),
+        ).toEqual({
+            message_type: "dm",
+            trigger: "scheduled_message",
+            user_ids: [8],
+            content: "Psst",
+            keep_composebox_empty: true,
+        });
     });
 });

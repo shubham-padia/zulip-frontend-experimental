@@ -15,6 +15,7 @@ import {
     make_channel_message,
     make_direct_message,
     make_fake_actions,
+    make_scheduled_message,
 } from "../fixtures/app_state.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
@@ -1129,7 +1130,7 @@ describe("enter_sends menu", () => {
         };
         const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"}, {actions});
         click(container, ".compose-send-hint");
-        click(container, '[role="menuitemradio"]:last-child');
+        click(container, '[role="menuitemradio"] + [role="menuitemradio"]');
         await settle();
         expect(is_open(container)).toBe(true);
     });
@@ -1488,4 +1489,158 @@ it("focuses the field that code outside the box asked for, as it shows", () => {
     flush();
     expect(textarea(app.container).value).toBe("Hi");
     expect(document.activeElement).toBe(textarea(app.container));
+});
+
+describe("scheduling", () => {
+    const topic_narrow: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
+
+    beforeEach(() => {
+        // Tuesday, Dec 1, 2026, 8:00 AM.
+        vi.useFakeTimers({toFake: ["Date"]});
+        vi.setSystemTime(new Date(2026, 11, 1, 8));
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    const tomorrow_at_nine = new Date(2026, 11, 2, 9).getTime() / 1000;
+
+    // Schedules the message for tomorrow at 9:00 AM from the menu.
+    function schedule_tomorrow(container: HTMLElement): void {
+        click(container, ".compose-send-hint");
+        click(container, '[role="menuitem"]');
+        click(container, '[data-send-later-option="tomorrow_nine_am"]');
+    }
+
+    function banner_text(container: HTMLElement): string | undefined {
+        return container.querySelector(".compose-schedule-banner-text")?.textContent;
+    }
+
+    it("schedules the message, then empties the box", async () => {
+        const {container, calls} = mount(topic_narrow);
+        type(textarea(container), "Lunch tomorrow?\n");
+        schedule_tomorrow(container);
+        expect(calls).toContainEqual([
+            "schedule_message",
+            {kind: "channel", channel_id: 9, topic: "lunch"},
+            "Lunch tomorrow?",
+            tomorrow_at_nine,
+        ]);
+        await settle();
+        expect(textarea(container).value).toBe("");
+        expect(is_open(container)).toBe(true);
+        expect(banner_text(container)).toBe(
+            "Your message has been scheduled for Dec 2, 2026 at 9:00 AM. View scheduled messages",
+        );
+        expect(container.querySelector(".compose-schedule-banner-link")?.getAttribute("href")).toBe(
+            "#scheduled",
+        );
+        expect(document.activeElement).toBe(textarea(container));
+    });
+
+    it("checks the message as sending does", () => {
+        const {container, calls} = mount(topic_narrow);
+        schedule_tomorrow(container);
+        expect(calls.filter((call) => call[0] === "schedule_message")).toEqual([]);
+        expect(container.querySelector(".compose-field-hint")?.textContent).toBe(
+            "Compose a message.",
+        );
+    });
+
+    it("shows the server's error, and keeps the message", async () => {
+        const actions = make_fake_actions();
+        actions.schedule_message = async () => {
+            await Promise.resolve();
+            throw new ApiError({
+                msg: "Scheduled delivery time must be in the future.",
+                code: "BAD_REQUEST",
+                http_status: 400,
+            });
+        };
+        const {container} = mount(topic_narrow, {actions});
+        type(textarea(container), "Too late");
+        schedule_tomorrow(container);
+        await settle();
+        expect(banner_text(container)).toBe("Scheduled delivery time must be in the future.");
+        expect(
+            container
+                .querySelector(".compose-schedule-banner")
+                ?.classList.contains("compose-schedule-banner-error"),
+        ).toBe(true);
+        expect(textarea(container).value).toBe("Too late");
+    });
+
+    it("undoes scheduling, and schedules again for the same time", async () => {
+        const {container, calls, app} = mount(topic_narrow);
+        type(textarea(container), "Lunch tomorrow?");
+        schedule_tomorrow(container);
+        await settle();
+        app.update((draft) => {
+            draft.scheduled_messages[70] = make_scheduled_message({
+                scheduled_message_id: 70,
+                stream_id: 9,
+                topic: "lunch",
+                content: "Lunch tomorrow?",
+                scheduled_delivery_timestamp: tomorrow_at_nine,
+            });
+        });
+        click(container, ".compose-schedule-banner-button");
+        await settle();
+        expect(calls).toContainEqual(["delete_scheduled_message", 70]);
+        expect(textarea(container).value).toBe("Lunch tomorrow?");
+        expect(banner_text(container)).toBe("This message is no longer scheduled to be sent.");
+        const again = container.querySelector<HTMLButtonElement>(
+            ".compose-schedule-banner-button",
+        )!;
+        expect(again.textContent).toBe("Schedule for Dec 2, 2026 at 9:00 AM");
+        // The send menu offers the same time.
+        click(container, ".compose-send-hint");
+        expect(
+            [...container.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent),
+        ).toContain("Schedule for Dec 2, 2026 at 9:00 AM");
+        click(container, ".compose-send-hint");
+        again.click();
+        flush();
+        expect(calls.filter((call) => call[0] === "schedule_message")).toHaveLength(2);
+    });
+
+    it("hides the success banner once its message is deleted, or on dismiss", async () => {
+        const {container, app} = mount(topic_narrow);
+        type(textarea(container), "Lunch tomorrow?");
+        schedule_tomorrow(container);
+        await settle();
+        app.update((draft) => {
+            draft.scheduled_messages[70] = make_scheduled_message({scheduled_message_id: 70});
+        });
+        expect(banner_text(container)).toContain("Your message has been scheduled");
+        app.update((draft) => {
+            draft.scheduled_messages = {};
+        });
+        expect(container.querySelector(".compose-schedule-banner")).toBeNull();
+
+        type(textarea(container), "Again");
+        schedule_tomorrow(container);
+        await settle();
+        click(container, ".compose-schedule-banner-dismiss");
+        expect(container.querySelector(".compose-schedule-banner")).toBeNull();
+        expect(document.activeElement).toBe(textarea(container));
+    });
+
+    it("clears its banner when the message is sent or the box closes", async () => {
+        const {container} = mount(topic_narrow);
+        type(textarea(container), "Lunch tomorrow?");
+        schedule_tomorrow(container);
+        await settle();
+        type(textarea(container), "Now");
+        click(container, ".compose-send-button");
+        expect(container.querySelector(".compose-schedule-banner")).toBeNull();
+
+        type(textarea(container), "Later");
+        schedule_tomorrow(container);
+        await settle();
+        click(container, ".compose-close-button");
+        click(container, ".compose-reply-button");
+        expect(container.querySelector(".compose-schedule-banner")).toBeNull();
+    });
 });

@@ -43,7 +43,9 @@ export type ComposeTrigger =
     // Going to a direct message narrow.
     | "narrow"
     // Restoring a draft from the drafts view.
-    | "restore_draft";
+    | "restore_draft"
+    // Taking a scheduled message back to the box.
+    | "scheduled_message";
 
 export type ComposeStartOptions = {
     message_type: "channel" | "dm";
