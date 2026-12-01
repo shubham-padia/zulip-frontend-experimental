@@ -1,0 +1,276 @@
+// The user card, as zulip/zulip's user_card_popover.hbs
+// (Apache-2.0), in the Frosted look of the prototype's .ucard. It
+// opens from a message's avatar or sender name, and from a user in
+// the user list, with the items this client supports.
+
+import "./user_card.css";
+
+import type {JSX} from "@solidjs/web";
+import {For, Show, createMemo, createSignal, onSettled} from "solid-js";
+
+import {$t} from "../i18n.ts";
+import {
+    AtSignIcon,
+    BotIcon,
+    ClockIcon,
+    EyeIcon,
+    EyeOffIcon,
+    MailIcon,
+    MessageSquareIcon,
+    SendDirectMessageIcon,
+    UserGroupIcon,
+} from "../icons.tsx";
+import {user_role_label} from "../layout/personal_menu.tsx";
+import {narrow_to_hash} from "../narrow_url.ts";
+import {emoji_code_to_text} from "../rendered_markdown/emoji.ts";
+import {use_app} from "../state/app_context.ts";
+import {make_narrow_url_context} from "../state/narrow_url_context.ts";
+import {presence_status} from "../state/presence.ts";
+
+import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
+import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "./popover.tsx";
+import type {PopoverPlacement} from "./popover_position.ts";
+import {
+    last_seen_status,
+    profile_summary_fields,
+    user_local_time,
+    user_mention_syntax,
+} from "./user_card_data.ts";
+
+// How often the card's local time and "Active ... ago" refresh while
+// it is open.
+const CLOCK_INTERVAL_MS = 30_000;
+
+export function UserCard(props: {
+    user_id: number;
+    anchor: PopoverAnchor;
+    placement: PopoverPlacement;
+    on_close: (reason: PopoverCloseReason) => void;
+}): JSX.Element {
+    const {state, actions} = use_app();
+    const url_context = make_narrow_url_context(state);
+    const [now, set_now] = createSignal(new Date());
+    onSettled(() => {
+        const timer = setInterval(() => {
+            set_now(new Date());
+        }, CLOCK_INTERVAL_MS);
+        return () => {
+            clearInterval(timer);
+        };
+    });
+
+    const user = createMemo(() => state.users[props.user_id]);
+    const is_me = (): boolean => props.user_id === state.current_user_id;
+    const is_muted = (): boolean => state.muted_user_ids[props.user_id] !== undefined;
+    const status = createMemo(() => presence_status(state, props.user_id));
+    const status_text = (): string | undefined => state.user_status_texts[props.user_id];
+    const status_emoji = (): string | undefined => {
+        const emoji = state.user_status_emoji[props.user_id];
+        return emoji?.reaction_type === "unicode_emoji"
+            ? emoji_code_to_text(emoji.emoji_code)
+            : undefined;
+    };
+    const dm_hash = (): string =>
+        narrow_to_hash({kind: "dm", user_ids: [props.user_id]}, url_context);
+    // Zulip's sender narrow, whose slug is the DM narrow's.
+    const sent_by_hash = (): string => dm_hash().replace(/^#narrow\/dm\//, "#narrow/sender/");
+
+    async function copy_mention(): Promise<void> {
+        const current = user();
+        if (current !== undefined) {
+            await navigator.clipboard.writeText(user_mention_syntax(state, current));
+        }
+    }
+
+    async function toggle_muted(): Promise<void> {
+        try {
+            await actions.set_user_muted(props.user_id, !is_muted());
+        } catch {
+            // The card shows the server's state, from its events.
+        }
+    }
+
+    return (
+        <Show when={user()}>
+            {(shown_user) => (
+                <Popover
+                    anchor={props.anchor}
+                    placement={props.placement}
+                    label={shown_user().full_name}
+                    role="dialog"
+                    class="user-card"
+                    on_close={props.on_close}
+                >
+                    <div class="user-card-header">
+                        <span class="user-card-avatar-container">
+                            <img
+                                class="user-card-avatar"
+                                src={shown_user().avatar_url ?? `/avatar/${props.user_id}`}
+                                alt=""
+                            />
+                        </span>
+                        <div class="user-card-header-text">
+                            <div class="user-card-name">
+                                {shown_user().full_name}
+                                <Show when={shown_user().is_bot}>
+                                    <BotIcon class="user-card-bot-icon" />
+                                </Show>
+                            </div>
+                            <div class="user-card-role">
+                                {shown_user().is_bot
+                                    ? $t({defaultMessage: "Bot"})
+                                    : user_role_label(shown_user().role)}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="user-card-meta">
+                        <Show when={status_text() !== undefined || status_emoji() !== undefined}>
+                            <div class="user-card-meta-row user-card-status">
+                                <Show when={status_emoji()}>
+                                    {(emoji) => (
+                                        <span class="user-card-status-emoji" aria-hidden="true">
+                                            {emoji()}
+                                        </span>
+                                    )}
+                                </Show>
+                                <span class="user-card-meta-text">{status_text()}</span>
+                            </div>
+                        </Show>
+                        <Show
+                            when={shown_user().is_active}
+                            fallback={
+                                <div class="user-card-meta-row user-card-deactivated">
+                                    {shown_user().is_bot
+                                        ? $t({defaultMessage: "This bot has been deactivated."})
+                                        : $t({defaultMessage: "This user has been deactivated."})}
+                                </div>
+                            }
+                        >
+                            <Show when={!shown_user().is_bot}>
+                                <div class="user-card-meta-row user-card-last-seen">
+                                    <span
+                                        class={[
+                                            "user-card-presence-dot",
+                                            `user-card-presence-dot-${status()}`,
+                                        ]}
+                                        aria-hidden="true"
+                                    />
+                                    <span class="user-card-meta-text">
+                                        {last_seen_status(state, props.user_id, now())}
+                                    </span>
+                                </div>
+                            </Show>
+                            <Show
+                                when={user_local_time(
+                                    shown_user(),
+                                    now(),
+                                    state.user_settings.twenty_four_hour_time,
+                                )}
+                            >
+                                {(time) => (
+                                    <div class="user-card-meta-row user-card-local-time">
+                                        <ClockIcon class="user-card-meta-icon" />
+                                        <span class="user-card-meta-text">
+                                            {$t(
+                                                {defaultMessage: "{user_time} local time"},
+                                                {user_time: time()},
+                                            )}
+                                        </span>
+                                    </div>
+                                )}
+                            </Show>
+                            <Show when={shown_user().delivery_email}>
+                                {(email) => (
+                                    <div class="user-card-meta-row user-card-email">
+                                        <MailIcon class="user-card-meta-icon" />
+                                        <span class="user-card-meta-text">{email()}</span>
+                                    </div>
+                                )}
+                            </Show>
+                        </Show>
+                        <For each={profile_summary_fields(state, shown_user())}>
+                            {(field) => (
+                                <div class="user-card-meta-row user-card-profile-field">
+                                    <span class="user-card-profile-field-name">{field.name}</span>
+                                    <Show
+                                        when={field.url}
+                                        fallback={
+                                            <span class="user-card-meta-text">{field.text}</span>
+                                        }
+                                    >
+                                        {(url) => (
+                                            <a
+                                                class="user-card-meta-text user-card-profile-link"
+                                                href={url()}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                            >
+                                                {field.text}
+                                            </a>
+                                        )}
+                                    </Show>
+                                </div>
+                            )}
+                        </For>
+                    </div>
+                    <div
+                        class="user-card-actions"
+                        role="menu"
+                        aria-label={$t({defaultMessage: "User actions"})}
+                    >
+                        <Show when={!is_me() && shown_user().is_active}>
+                            <PopoverMenuItem
+                                icon={<SendDirectMessageIcon class="popover-menu-item-icon" />}
+                                label={$t({defaultMessage: "Send direct message"})}
+                                href={dm_hash()}
+                            />
+                        </Show>
+                        <Show when={is_me()}>
+                            <PopoverMenuItem
+                                icon={<UserGroupIcon class="popover-menu-item-icon" />}
+                                label={$t({defaultMessage: "View messages with yourself"})}
+                                href={dm_hash()}
+                            />
+                        </Show>
+                        <PopoverMenuItem
+                            icon={<MessageSquareIcon class="popover-menu-item-icon" />}
+                            label={$t({defaultMessage: "View messages sent"})}
+                            href={sent_by_hash()}
+                        />
+                        <Show when={!is_me()}>
+                            <PopoverMenuItem
+                                icon={<AtSignIcon class="popover-menu-item-icon" />}
+                                label={$t({defaultMessage: "Copy mention syntax"})}
+                                on_click={() => {
+                                    void copy_mention();
+                                }}
+                            />
+                            <PopoverMenuSeparator />
+                            <PopoverMenuItem
+                                icon={
+                                    is_muted() ? (
+                                        <EyeIcon class="popover-menu-item-icon" />
+                                    ) : (
+                                        <EyeOffIcon class="popover-menu-item-icon" />
+                                    )
+                                }
+                                label={
+                                    shown_user().is_bot
+                                        ? is_muted()
+                                            ? $t({defaultMessage: "Unmute this bot"})
+                                            : $t({defaultMessage: "Mute this bot"})
+                                        : is_muted()
+                                          ? $t({defaultMessage: "Unmute this user"})
+                                          : $t({defaultMessage: "Mute this user"})
+                                }
+                                on_click={() => {
+                                    void toggle_muted();
+                                }}
+                            />
+                        </Show>
+                    </div>
+                </Popover>
+            )}
+        </Show>
+    );
+}

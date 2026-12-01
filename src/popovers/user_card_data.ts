@@ -1,0 +1,198 @@
+// What the user card shows about a user, as zulip/zulip's
+// user_card_popover.ts, buddy_data.user_last_seen_time_status,
+// people.get_user_time and user_profile.ts (Apache-2.0) work it out.
+
+import * as z from "zod/mini";
+
+import {get_mention_syntax} from "../compose/compose_typeahead.ts";
+import {$t, intl} from "../i18n.ts";
+import {presence_status} from "../state/presence.ts";
+import type {AppState, CustomProfileField, User} from "../state/types.ts";
+
+const MINUTE_SECONDS = 60;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function start_of_day(date: Date): number {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+}
+
+// As timerender.last_seen_status_from_date.
+function last_seen_from_date(last_active: Date, now: Date): string {
+    const minutes = Math.floor((now.getTime() - last_active.getTime()) / 1000 / MINUTE_SECONDS);
+    if (minutes < 60) {
+        return $t({defaultMessage: "Active {minutes} minutes ago"}, {minutes});
+    }
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) {
+        if (hours === 1) {
+            return $t({defaultMessage: "Active an hour ago"});
+        }
+        return $t({defaultMessage: "Active {hours} hours ago"}, {hours});
+    }
+    const days_old = Math.round((start_of_day(now) - start_of_day(last_active)) / DAY_MS);
+    if (days_old === 1) {
+        return $t({defaultMessage: "Active yesterday"});
+    }
+    if (days_old < 90) {
+        return $t({defaultMessage: "Active {days_old} days ago"}, {days_old});
+    }
+    const same_year = last_active.getFullYear() === now.getFullYear();
+    const last_active_date = intl.formatDate(last_active, {
+        month: "short",
+        day: "numeric",
+        ...(!same_year && {year: "numeric"}),
+    });
+    return $t({defaultMessage: "Active {last_active_date}"}, {last_active_date});
+}
+
+// As buddy_data.user_last_seen_time_status.
+export function last_seen_status(
+    state: Pick<AppState, "presences" | "realm" | "current_user_id" | "user_settings">,
+    user_id: number,
+    now: Date,
+): string {
+    const status = presence_status(state, user_id);
+    if (status === "active") {
+        return $t({defaultMessage: "Active now"});
+    }
+    if (status === "idle") {
+        return $t({defaultMessage: "Idle"});
+    }
+    const active_timestamp = state.presences[user_id]?.active_timestamp;
+    if (active_timestamp === undefined) {
+        return $t({defaultMessage: "Not active in the last year"});
+    }
+    return last_seen_from_date(new Date(active_timestamp * 1000), now);
+}
+
+// As people.get_user_time: the time in the user's time zone, or
+// undefined when it is unknown.
+export function user_local_time(
+    user: Pick<User, "timezone">,
+    now: Date,
+    twenty_four_hour_time: boolean,
+): string | undefined {
+    if (user.timezone === "") {
+        return undefined;
+    }
+    try {
+        return new Intl.DateTimeFormat(intl.locale, {
+            hour: "numeric",
+            minute: "2-digit",
+            hour12: !twenty_four_hour_time,
+            timeZone: user.timezone,
+        }).format(now);
+    } catch {
+        // An unknown time zone name.
+        return undefined;
+    }
+}
+
+// The syntax that mentions the user, with their id when another user
+// has the same name; a silent mention for a deactivated user.
+export function user_mention_syntax(state: Pick<AppState, "users">, user: User): string {
+    let same_name_count = 0;
+    for (const other of Object.values(state.users)) {
+        if (other.full_name === user.full_name) {
+            same_name_count += 1;
+        }
+    }
+    return get_mention_syntax(user.full_name, user.user_id, !user.is_active, same_name_count > 1);
+}
+
+export const profile_field_types = {
+    short_text: 1,
+    long_text: 2,
+    select: 3,
+    date: 4,
+    url: 5,
+    user: 6,
+    external_account: 7,
+    pronouns: 8,
+};
+
+export type ProfileFieldValue = {
+    field_id: number;
+    name: string;
+    text: string;
+    // For a link field, the URL to open.
+    url: string | undefined;
+};
+
+const select_options_schema = z.record(z.string(), z.object({text: z.string()}));
+const user_ids_schema = z.array(z.number());
+
+function parse_json(text: string): unknown {
+    try {
+        return JSON.parse(text);
+    } catch {
+        return undefined;
+    }
+}
+
+function field_text(
+    field: CustomProfileField,
+    value: string,
+    state: Pick<AppState, "users">,
+): string {
+    switch (field.type) {
+        case profile_field_types.select: {
+            const options = select_options_schema.safeParse(parse_json(field.field_data));
+            return options.success ? (options.data[value]?.text ?? value) : value;
+        }
+        case profile_field_types.date: {
+            const date = new Date(`${value}T00:00:00Z`);
+            return Number.isNaN(date.getTime())
+                ? value
+                : intl.formatDate(date, {
+                      year: "numeric",
+                      month: "short",
+                      day: "numeric",
+                      timeZone: "UTC",
+                  });
+        }
+        case profile_field_types.user: {
+            const user_ids = user_ids_schema.safeParse(parse_json(value));
+            if (!user_ids.success) {
+                return value;
+            }
+            return intl.formatList(
+                user_ids.data.map((user_id) => state.users[user_id]?.full_name ?? String(user_id)),
+                {type: "conjunction"},
+            );
+        }
+        default:
+            return value;
+    }
+}
+
+// The user's values of the fields that the organization shows in
+// profile summaries, in the fields' order, as the user card filters
+// them. Long text fields are left to the full profile.
+export function profile_summary_fields(
+    state: Pick<AppState, "custom_profile_fields" | "users">,
+    user: User,
+): ProfileFieldValue[] {
+    const values: ProfileFieldValue[] = [];
+    for (const field of state.custom_profile_fields) {
+        const value = user.profile_data[field.id];
+        if (
+            !field.display_in_profile_summary ||
+            field.type === profile_field_types.long_text ||
+            value === undefined ||
+            value === ""
+        ) {
+            continue;
+        }
+        values.push({
+            field_id: field.id,
+            name: field.name,
+            text: field_text(field, value, state),
+            url:
+                field.type === profile_field_types.url && /^https?:\/\//i.test(value)
+                    ? value
+                    : undefined,
+        });
+    }
+    return values;
+}

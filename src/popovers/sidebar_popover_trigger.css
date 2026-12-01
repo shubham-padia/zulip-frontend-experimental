@@ -1,0 +1,63 @@
+/* The vertical ellipsis that opens a popover from a sidebar row, as
+   in Zulip's sidebars. It covers the row's end, over its unread
+   count, while the row is hovered or has focus. */
+
+:is(.left-sidebar-item, .buddy-list-item):has(> .sidebar-popover-trigger) {
+    position: relative;
+}
+
+.sidebar-popover-trigger {
+    position: absolute;
+    top: 0;
+    right: 2px;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 24px;
+    /* The row's height: its 4px padding above and below a line. */
+    height: calc(8px + 1em * var(--base-line-height-unitless));
+    padding: 0;
+    font-size: calc(var(--base-font-size-px) - 1px);
+    color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    border-radius: var(--border-radius-popover-menu-item);
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 120ms;
+
+    &:hover {
+        opacity: 1;
+        color: var(--color-text-default);
+        background-color: var(--color-background-hover-popover-menu);
+    }
+
+    &:focus-visible,
+    &[aria-expanded="true"] {
+        opacity: 1;
+    }
+
+    :is(.left-sidebar-row, .buddy-row):hover + & {
+        opacity: 1;
+    }
+}
+
+/* The ellipsis takes the place of the unread count. */
+:is(.left-sidebar-row, .buddy-row):is(
+        :hover,
+        :has(
+            + .sidebar-popover-trigger:is(
+                    :hover,
+                    :focus-visible,
+                    [aria-expanded="true"]
+                )
+        )
+    ):has(+ .sidebar-popover-trigger)
+    > :is(.unread-count, .buddy-unread-count) {
+    visibility: hidden;
+}
+
+.sidebar-popover-trigger-icon {
+    width: 16px;
+    height: 16px;
+}
