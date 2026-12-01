@@ -1365,7 +1365,38 @@ describe("uploads", () => {
         uploads.finish("notes.txt");
         await settle();
         expect(textarea(container).value).toBe("See\n[notes.txt](/user_uploads/2/ab/notes.txt)\n");
+        // As in Zulip, the full progress bar stays a moment, and the
+        // message can go meanwhile.
+        expect(container.querySelector('[role="progressbar"]')!.getAttribute("aria-valuenow")).toBe(
+            "100",
+        );
+        expect(container.querySelector(".compose-upload-button")).toBeNull();
+        await new Promise((resolve) => {
+            setTimeout(resolve, 1150);
+        });
+        flush();
         expect(container.querySelector(".compose-uploads")).toBeNull();
+    });
+
+    it("opens the box for files dropped elsewhere in the app", () => {
+        const {container, calls} = mount(topic_narrow, {open: false});
+        expect(is_open(container)).toBe(false);
+        // A drag from within the page, such as of an image, is not
+        // an upload.
+        document.body.dispatchEvent(new Event("dragstart", {bubbles: true}));
+        const files = transfer({files: [text_file("dropped.txt")]});
+        expect(dispatch(document.body, "drop", files).defaultPrevented).toBe(false);
+        document.body.dispatchEvent(new Event("dragend", {bubbles: true}));
+        expect(is_open(container)).toBe(false);
+
+        expect(dispatch(document.body, "dragover", files).defaultPrevented).toBe(true);
+        expect(dispatch(document.body, "drop", files).defaultPrevented).toBe(true);
+        expect(is_open(container)).toBe(true);
+        expect(textarea(container).value).toBe("[Uploading dropped.txt…]()\n");
+        expect(calls).toContainEqual(["upload_file", "dropped.txt"]);
+        // A drop on the box uploads once.
+        dispatch(container.querySelector(".compose-box")!, "drop", files);
+        expect(calls.filter((call) => call[0] === "upload_file")).toHaveLength(2);
     });
 
     it("embeds images", async () => {

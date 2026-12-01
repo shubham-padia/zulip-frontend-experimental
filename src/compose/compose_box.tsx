@@ -98,7 +98,14 @@ type ComposeUpload = {
     progress: number;
     placeholder: string;
     controller: AbortController;
+    // Whether the file is in the message, while its progress bar
+    // stays full for a moment.
+    done: boolean;
 };
+
+// As Zulip's upload.ts, a finished upload's progress bar stays full
+// for a moment, so that the user sees it finish.
+const UPLOAD_DONE_DELAY_MS = 1100;
 
 // As Zulip's composebox_typeahead.should_enter_send, for an Enter
 // key press. With the enter_sends setting, Enter without a modifier
@@ -381,7 +388,7 @@ export function ComposeBox(props: {
         const controller = new AbortController();
         set_uploads((current) => [
             ...current,
-            {id, filename: file.name, progress: 0, placeholder, controller},
+            {id, filename: file.name, progress: 0, placeholder, controller, done: false},
         ]);
         try {
             const result = await actions.upload_file(file, {
@@ -400,6 +407,14 @@ export function ComposeBox(props: {
             if (!replace_placeholder(placeholder, markdown) && textarea?.isConnected === true) {
                 apply_selection(textarea, insert_inline(textarea_selection(textarea), markdown));
             }
+            set_uploads((current) =>
+                current.map((upload) =>
+                    upload.id === id ? {...upload, progress: 1, done: true} : upload,
+                ),
+            );
+            await new Promise((resolve) => {
+                window.setTimeout(resolve, UPLOAD_DONE_DELAY_MS);
+            });
         } catch (request_error) {
             if (!controller.signal.aborted) {
                 replace_placeholder(placeholder, "");
@@ -700,6 +715,70 @@ export function ComposeBox(props: {
         },
     });
 
+    // As Zulip's upload.initialize: files dropped anywhere else in
+    // the app go into the message, opening the box to reply to the
+    // selected message, or to the narrow, where it is closed. An
+    // image dragged from within the page is not a file to upload.
+    onSettled(() => {
+        let dragging_from_page = false;
+        const on_dragstart = (): void => {
+            dragging_from_page = true;
+        };
+        const on_dragend = (): void => {
+            dragging_from_page = false;
+        };
+        const on_dragover = (event: DragEvent): void => {
+            if (!dragging_from_page && event.dataTransfer?.types.includes("Files") === true) {
+                event.preventDefault();
+            }
+        };
+        const on_drop = (event: DragEvent): void => {
+            const transfer = event.dataTransfer;
+            if (
+                event.defaultPrevented ||
+                dragging_from_page ||
+                transfer === null ||
+                transfer.files.length === 0
+            ) {
+                return;
+            }
+            event.preventDefault();
+            if (!open()) {
+                const selected_id = selection.current_id();
+                const message = selected_id === undefined ? undefined : state.messages[selected_id];
+                start(
+                    message === undefined
+                        ? {
+                              message_type: props.narrow?.kind === "dm" ? "dm" : "channel",
+                              trigger: "reply_button",
+                              keep_composebox_empty: true,
+                          }
+                        : {
+                              ...reply_options(message, "conversation", state.current_user_id),
+                              keep_composebox_empty: true,
+                          },
+                );
+                flush();
+            }
+            if (contains_folder(transfer.items)) {
+                set_upload_errors([]);
+                add_upload_error(folder_upload_error());
+                return;
+            }
+            upload_files([...transfer.files]);
+        };
+        document.addEventListener("dragstart", on_dragstart);
+        document.addEventListener("dragend", on_dragend);
+        document.addEventListener("dragover", on_dragover);
+        document.addEventListener("drop", on_drop);
+        return () => {
+            document.removeEventListener("dragstart", on_dragstart);
+            document.removeEventListener("dragend", on_dragend);
+            document.removeEventListener("dragover", on_dragover);
+            document.removeEventListener("drop", on_drop);
+        };
+    });
+
     function shake(): void {
         // Restart the animation when the field is still shaking from
         // an earlier failed send.
@@ -729,7 +808,7 @@ export function ComposeBox(props: {
                 current.kind === "dm" ? dm_permission_error(current.user_ids, state) : undefined,
             content: content(),
             realm: state.realm,
-            upload_in_progress: uploads().length > 0,
+            upload_in_progress: uploads().some((upload) => !upload.done),
             mention_state: state,
             wildcard_acknowledged,
         });
@@ -1337,15 +1416,17 @@ export function ComposeBox(props: {
                                                 {filename: upload.filename},
                                             )}
                                         </span>
-                                        <button
-                                            type="button"
-                                            class="compose-upload-button"
-                                            onClick={() => {
-                                                cancel_upload(upload);
-                                            }}
-                                        >
-                                            {$t({defaultMessage: "Cancel"})}
-                                        </button>
+                                        <Show when={!upload.done}>
+                                            <button
+                                                type="button"
+                                                class="compose-upload-button"
+                                                onClick={() => {
+                                                    cancel_upload(upload);
+                                                }}
+                                            >
+                                                {$t({defaultMessage: "Cancel"})}
+                                            </button>
+                                        </Show>
                                         <span
                                             class="compose-upload-progress"
                                             role="progressbar"
