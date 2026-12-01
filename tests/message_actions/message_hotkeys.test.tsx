@@ -17,45 +17,30 @@ beforeEach(setup_feed_environment);
 afterEach(clean_up_feed_environment);
 
 describe("message_hotkey", () => {
-    const key = (
-        name: string,
-        modifiers: Partial<Record<"ctrlKey" | "metaKey" | "altKey" | "shiftKey", boolean>> = {},
-    ): ReturnType<typeof message_hotkey> =>
-        message_hotkey({
-            key: name,
-            ctrlKey: false,
-            metaKey: false,
-            altKey: false,
-            shiftKey: false,
-            ...modifiers,
-        });
-
     it("maps Zulip's shortcuts for the selected message", () => {
-        expect(key("e")).toBe("edit");
-        expect(key("i")).toBe("menu");
-        expect(key("m")).toBe("move");
-        expect(key("+", {shiftKey: true})).toBe("thumbs_up");
-        expect(key("=")).toBe("upvote");
-        expect(key(":", {shiftKey: true})).toBe("react");
-        expect(key(">", {shiftKey: true})).toBe("quote");
-        expect(key("U", {shiftKey: true})).toBe("mark_unread");
-        expect(key("l")).toBe("copy_link");
-        expect(key("s", {ctrlKey: true})).toBe("star");
-        expect(key("S", {metaKey: true})).toBe("star");
+        expect(message_hotkey("E")).toBe("edit");
+        expect(message_hotkey("I")).toBe("menu");
+        expect(message_hotkey("M")).toBe("move");
+        expect(message_hotkey("+")).toBe("thumbs_up");
+        expect(message_hotkey("=")).toBe("upvote");
+        expect(message_hotkey(":")).toBe("react");
+        expect(message_hotkey(">")).toBe("quote");
+        expect(message_hotkey("Shift+U")).toBe("mark_unread");
+        expect(message_hotkey("L")).toBe("copy_link");
+        expect(message_hotkey("Ctrl+S")).toBe("star");
+        expect(message_hotkey("Cmd+S")).toBe("star");
     });
 
     it("leaves other keys alone", () => {
-        expect(key("c")).toBeUndefined();
-        expect(key("x")).toBeUndefined();
-        expect(key("s")).toBeUndefined();
-        expect(key("e", {altKey: true})).toBeUndefined();
-        expect(key("e", {ctrlKey: true})).toBeUndefined();
-        expect(key("s", {ctrlKey: true, shiftKey: true})).toBeUndefined();
+        expect(message_hotkey("C")).toBeUndefined();
+        expect(message_hotkey("S")).toBeUndefined();
+        expect(message_hotkey("Alt+E")).toBeUndefined();
+        expect(message_hotkey("Ctrl+Shift+S")).toBeUndefined();
     });
 });
 
 describe("keyboard shortcuts", () => {
-    it("act on the newest message until the user selects one", async () => {
+    it("act on the selected message, at first the newest", async () => {
         const app = await render_feed();
         press("+");
         press("s", {ctrlKey: true});

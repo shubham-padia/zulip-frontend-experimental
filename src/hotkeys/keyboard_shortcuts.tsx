@@ -135,11 +135,42 @@ const sections: ShortcutSection[] = [
             },
         ],
     },
+    {
+        title: () => $t({defaultMessage: "Message actions"}),
+        shortcuts: [
+            {
+                description: () => $t({defaultMessage: "Edit selected message or view source"}),
+                keys: [["E"]],
+            },
+            {description: () => $t({defaultMessage: "Move messages"}), keys: [["M"]]},
+            {description: () => $t({defaultMessage: "Show message actions"}), keys: [["I"]]},
+            {
+                description: () => $t({defaultMessage: "Star selected message"}),
+                keys: [["Ctrl", "S"]],
+            },
+            {description: () => $t({defaultMessage: "React with 👍"}), keys: [["+"]]},
+            {
+                description: () => $t({defaultMessage: "Toggle first emoji reaction"}),
+                keys: [["="]],
+            },
+            {description: () => $t({defaultMessage: "Add emoji reaction"}), keys: [[":"]]},
+            {description: () => $t({defaultMessage: "Quote message"}), keys: [[">"]]},
+            {
+                description: () => $t({defaultMessage: "Mark as unread from selected message"}),
+                keys: [["Shift", "U"]],
+            },
+            {description: () => $t({defaultMessage: "Copy link to message"}), keys: [["L"]]},
+        ],
+    },
 ];
 
-// As Zulip's adjust_mac_kbd_tags, a Mac keyboard names Alt ⌥.
+// As Zulip's adjust_mac_kbd_tags, a Mac keyboard names Alt ⌥, and
+// has ⌘ in place of Ctrl.
 function key_label(key: string, is_mac: boolean): string {
-    return is_mac && key === "Alt" ? "⌥" : key;
+    if (!is_mac) {
+        return key;
+    }
+    return key === "Alt" ? "⌥" : key === "Ctrl" ? "⌘" : key;
 }
 
 function ShortcutKeys(props: {keys: string[][]; is_mac: boolean}): JSX.Element {
