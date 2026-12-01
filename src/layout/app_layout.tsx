@@ -1,19 +1,32 @@
 import "./app_layout.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show, createEffect, createMemo, createSignal, createUniqueId, onSettled} from "solid-js";
+import {
+    Match,
+    Show,
+    Switch,
+    createEffect,
+    createMemo,
+    createSignal,
+    createUniqueId,
+    onSettled,
+} from "solid-js";
 
 import {ComposeBox} from "../compose/compose_box.tsx";
 import {create_compose_emoji_picker} from "../compose/compose_emoji_picker.tsx";
 import {$t} from "../i18n.ts";
+import {InboxView} from "../inbox/inbox_ui.tsx";
 import {LeftSidebar} from "../left_sidebar/left_sidebar.tsx";
 import {MessageFeed} from "../message_feed/message_feed.tsx";
 import {PopoverLayer} from "../popovers/popover_layer.tsx";
+import {RecentView} from "../recent_view/recent_view_ui.tsx";
 import {RightSidebar} from "../right_sidebar/right_sidebar.tsx";
 import {create_narrow_route} from "../routing/narrow_route.ts";
 import {use_app} from "../state/app_context.ts";
 import type {HiddenSidebars} from "../storage/sidebar_storage.ts";
 import {load_hidden_sidebars, save_hidden_sidebars} from "../storage/sidebar_storage.ts";
+import type {ViewKind} from "../views/view_title.tsx";
+import {ViewTitle, view_document_title} from "../views/view_title.tsx";
 
 import {create_media_query} from "./media_query.ts";
 import {narrow_document_title} from "./narrow_title.tsx";
@@ -33,16 +46,29 @@ export function AppLayout(): JSX.Element {
         const current = route();
         return current.kind === "narrow" ? current.narrow : undefined;
     });
-    // The hash of a view that is not a narrow, such as #inbox.
-    const view_hash = createMemo(() => {
+    // The hash of a view that is not a narrow, such as #inbox, which
+    // the left sidebar marks as current.
+    const view_hash = createMemo((): string => {
         const current = route();
-        return current.kind === "unsupported" ? current.hash : "";
+        if (current.kind === "unsupported") {
+            return current.hash;
+        }
+        return current.kind === "narrow" ? "" : `#${current.kind}`;
+    });
+    const view = createMemo((): ViewKind | undefined => {
+        const kind = route().kind;
+        return kind === "inbox" || kind === "recent" ? kind : undefined;
     });
     const emoji_picker = create_compose_emoji_picker();
     const left_sidebar_id = createUniqueId();
     const right_sidebar_id = createUniqueId();
     createEffect(
-        () => narrow_document_title(narrow(), state),
+        () => {
+            const current_view = view();
+            return current_view === undefined
+                ? narrow_document_title(narrow(), state)
+                : view_document_title(current_view, state);
+        },
         (title) => {
             const previous_title = document.title;
             document.title = title;
@@ -147,6 +173,11 @@ export function AppLayout(): JSX.Element {
         >
             <Navbar
                 narrow={narrow()}
+                view_title={
+                    <Show when={view()}>
+                        {(current_view) => <ViewTitle view={current_view()} />}
+                    </Show>
+                }
                 left_sidebar_open={
                     left_sidebar_is_column() ? !hidden_sidebars().left : open_overlay() === "left"
                 }
@@ -209,14 +240,28 @@ export function AppLayout(): JSX.Element {
                         when={narrow()}
                         fallback={
                             <div class="message-sheet">
-                                <div class="unsupported-view">
-                                    <p class="unsupported-view-message">
-                                        {$t({defaultMessage: "This view is not available yet."})}
-                                    </p>
-                                    <a class="unsupported-view-link" href="#feed">
-                                        {$t({defaultMessage: "Go to combined feed"})}
-                                    </a>
-                                </div>
+                                <Switch
+                                    fallback={
+                                        <div class="unsupported-view">
+                                            <p class="unsupported-view-message">
+                                                {$t({
+                                                    defaultMessage:
+                                                        "This view is not available yet.",
+                                                })}
+                                            </p>
+                                            <a class="unsupported-view-link" href="#feed">
+                                                {$t({defaultMessage: "Go to combined feed"})}
+                                            </a>
+                                        </div>
+                                    }
+                                >
+                                    <Match when={view() === "inbox"}>
+                                        <InboxView />
+                                    </Match>
+                                    <Match when={view() === "recent"}>
+                                        <RecentView />
+                                    </Match>
+                                </Switch>
                             </div>
                         }
                     >

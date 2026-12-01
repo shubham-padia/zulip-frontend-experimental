@@ -87,7 +87,7 @@ test("a direct message conversation opens from its hash", async ({page, me, othe
 });
 
 test("an unsupported view says it is not available yet", async ({page}) => {
-    await page.goto("/#inbox");
+    await page.goto("/#settings");
     await expect(page.getByText("This view is not available yet.")).toBeVisible();
     await page.getByRole("link", {name: "Go to combined feed"}).click();
     await expect(page).toHaveURL(/#feed$/);

@@ -31,6 +31,12 @@ vi.mock("../../src/message_feed/message_feed.tsx", () => ({
         <div class="stub-message-feed">{JSON.stringify(props.narrow)}</div>
     ),
 }));
+vi.mock("../../src/inbox/inbox_ui.tsx", () => ({
+    InboxView: () => <div class="stub-inbox" />,
+}));
+vi.mock("../../src/recent_view/recent_view_ui.tsx", () => ({
+    RecentView: () => <div class="stub-recent-view" />,
+}));
 vi.mock("../../src/compose/compose_box.tsx", () => ({
     ComposeBox: (props: {narrow: unknown}) => (
         <div class="stub-compose-box">{JSON.stringify(props.narrow)}</div>
@@ -120,7 +126,7 @@ describe("AppLayout", () => {
         document.title = "Zulip";
         const {dispose} = await render_at("#narrow/channel/9-Denmark/topic/lunch");
         expect(document.title).toBe("#Denmark > lunch - Zulip Dev - Zulip");
-        await go_to("#inbox");
+        await go_to("#settings");
         expect(document.title).toBe("Zulip Dev - Zulip");
         dispose();
         rendered = undefined;
@@ -140,8 +146,33 @@ describe("AppLayout", () => {
         expect(document.title).toBe("#Verona - Zulip Dev - Zulip");
     });
 
+    it("shows Inbox and Recent conversations on the message sheet", async () => {
+        const {container, update} = await render_at("#inbox");
+        expect(container.querySelector(":scope .message-sheet > .stub-inbox")).not.toBeNull();
+        expect(container.querySelector(".stub-compose-box")).toBeNull();
+        expect(text(container, ".narrow-title-name")).toBe("Inbox");
+        expect(text(container, ".narrow-title-description")).toBe(
+            "Overview of your conversations with unread messages.",
+        );
+        expect(document.title).toBe("Inbox - Zulip Dev - Zulip");
+        update((draft) => {
+            add_unread(draft, 1, {stream_id: 9, topic: "lunch"});
+        });
+        expect(document.title).toBe("(1) Inbox - Zulip Dev - Zulip");
+        expect(narrow_shown(container, ".stub-left-sidebar")).toBeNull();
+
+        await go_to("#recent");
+        expect(container.querySelector(".stub-inbox")).toBeNull();
+        expect(container.querySelector(":scope .message-sheet > .stub-recent-view")).not.toBeNull();
+        expect(text(container, ".narrow-title-name")).toBe("Recent conversations");
+        expect(text(container, ".narrow-title-description")).toBe(
+            "Overview of ongoing conversations.",
+        );
+        expect(document.title).toBe("(1) Recent conversations - Zulip Dev - Zulip");
+    });
+
     it("says when a view is not available yet", async () => {
-        const {container} = await render_at("#inbox");
+        const {container} = await render_at("#settings");
         expect(text(container, ".unsupported-view-message")).toBe(
             "This view is not available yet.",
         );
