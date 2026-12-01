@@ -1,19 +1,11 @@
-import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
+import {afterEach, describe, expect, it, vi} from "vitest";
 
-import {
-    KeyboardShortcutsDialog,
-    keyboard_shortcuts_overlay,
-} from "../../src/hotkeys/keyboard_shortcuts.tsx";
+import {KeyboardShortcutsList} from "../../src/hotkeys/keyboard_shortcuts.tsx";
 import {make_app_state} from "../fixtures/app_state.ts";
-import {stub_dialog_api} from "../fixtures/dialog.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
 let rendered: RenderedApp | undefined;
-
-beforeEach(() => {
-    stub_dialog_api();
-});
 
 afterEach(() => {
     rendered?.dispose();
@@ -23,11 +15,8 @@ afterEach(() => {
 
 function render(): HTMLElement {
     const state = make_app_state();
-    rendered = render_with_app(
-        () => <KeyboardShortcutsDialog overlay={keyboard_shortcuts_overlay(state)} />,
-        {state},
-    );
-    return rendered.container.querySelector(".keyboard-shortcuts")!;
+    rendered = render_with_app(() => <KeyboardShortcutsList />, {state});
+    return rendered.container.querySelector(".keyboard-shortcuts-sections")!;
 }
 
 function row_keys(dialog: HTMLElement, section: string, description: string): string {

@@ -10,8 +10,8 @@ import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 
 import {groups_tab_hash} from "../groups/groups_route.ts";
+import {keyboard_shortcuts_overlay} from "../help/info_overlay.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
-import {keyboard_shortcuts_overlay} from "../hotkeys/keyboard_shortcuts.tsx";
 import {$t} from "../i18n.ts";
 import {
     FileTextIcon,

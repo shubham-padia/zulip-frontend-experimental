@@ -11,6 +11,7 @@ import {Show, createSignal, onSettled} from "solid-js";
 
 import {compose_controller} from "../compose/compose_state.ts";
 import {drafts_hash} from "../drafts/drafts_data.ts";
+import {KeyboardShortcutsDialog, keyboard_shortcuts_overlay} from "../help/info_overlay.tsx";
 import {$t} from "../i18n.ts";
 import {feed_selection} from "../message_feed/message_selection.ts";
 import {message_hash} from "../message_link.ts";
@@ -24,7 +25,6 @@ import type {ViewKind} from "../views/view_title.tsx";
 
 import {adjacent_channel_id, narrow_channel_id} from "./channel_cycle.ts";
 import {hotkey_priority, is_typing_target, use_hotkeys} from "./hotkey_dispatcher.ts";
-import {KeyboardShortcutsDialog, keyboard_shortcuts_overlay} from "./keyboard_shortcuts.tsx";
 import {next_unread_direct_message, next_unread_topic} from "./next_unread.ts";
 
 // The direct message feed's term, as Shift+P narrows to it.
