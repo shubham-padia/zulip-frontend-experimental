@@ -1,0 +1,39 @@
+.profile-field-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.profile-field-form .settings-field {
+    margin: 0;
+}
+
+.profile-field-choices {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    align-items: flex-start;
+}
+
+.profile-field-choice {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    width: 100%;
+}
+
+.profile-field-choice .settings-text-input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.profile-field-form .settings-field > .settings-text-input,
+.profile-field-form .settings-field > .settings-select {
+    width: 100%;
+}
+
+.profile-field-flags {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}

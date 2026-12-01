@@ -1,0 +1,294 @@
+import {flush} from "solid-js";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
+
+import {move_item} from "../../src/settings/sections/profile_field_form.tsx";
+import {ProfileFieldsSection} from "../../src/settings/sections/profile_fields.tsx";
+import type {AppState} from "../../src/state/types.ts";
+import {make_app_state, make_user} from "../fixtures/app_state.ts";
+import {request_params, stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
+import type {RenderedApp} from "../fixtures/render_with_app.tsx";
+import {render_with_app} from "../fixtures/render_with_app.tsx";
+
+let rendered: RenderedApp | undefined;
+
+beforeEach(() => {
+    HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
+        this.open = true;
+    });
+    HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
+        this.open = false;
+    });
+});
+
+afterEach(() => {
+    rendered?.dispose();
+    rendered = undefined;
+    vi.unstubAllGlobals();
+});
+
+async function settle(): Promise<void> {
+    for (let i = 0; i < 3; i += 1) {
+        await new Promise((resolve) => {
+            setTimeout(resolve, 0);
+        });
+        flush();
+    }
+}
+
+const choices = JSON.stringify({"0": {text: "Vim", order: "1"}, "1": {text: "Emacs", order: "2"}});
+
+function fields_state(fields: Partial<AppState> = {}): AppState {
+    return make_app_state({
+        current_user_id: 11,
+        users: {
+            8: make_user({user_id: 8, full_name: "King Hamlet"}),
+            11: make_user({user_id: 11, full_name: "Iago", role: 200}),
+        },
+        settings_data: {
+            custom_profile_field_types: {
+                SHORT_TEXT: {id: 1, name: "Short text"},
+                SELECT: {id: 3, name: "List of options"},
+                USER: {id: 6, name: "Users"},
+                EXTERNAL_ACCOUNT: {id: 7, name: "External account"},
+                PRONOUNS: {id: 8, name: "Pronouns"},
+            },
+            realm_default_external_accounts: {
+                github: {text: "GitHub", name: "GitHub username", hint: "", url_pattern: ""},
+            },
+            custom_profile_fields: [
+                {
+                    id: 1,
+                    type: 1,
+                    order: 1,
+                    name: "Phone",
+                    hint: "Work phone",
+                    field_data: "",
+                    display_in_profile_summary: true,
+                },
+                {id: 2, type: 3, order: 2, name: "Editor", hint: "", field_data: choices},
+                {id: 3, type: 6, order: 3, name: "Mentor", hint: "", field_data: ""},
+            ],
+            realm_users: [
+                {user_id: 8, profile_data: {"2": {value: "0"}}},
+                {user_id: 11, profile_data: {"2": {value: "1"}}},
+            ],
+        },
+        ...fields,
+    });
+}
+
+function row(container: HTMLElement, name: string): HTMLElement {
+    return [...container.querySelectorAll<HTMLElement>(":scope tbody tr")].find((element) =>
+        element.textContent.includes(name),
+    )!;
+}
+
+function params(
+    fetch_mock: ReturnType<typeof stub_fetch_routes>,
+    index = 0,
+): Record<string, string> {
+    return request_params(fetch_mock.mock.calls[index]![1]);
+}
+
+describe("move_item", () => {
+    it("moves an item", () => {
+        expect(move_item([1, 2, 3], 0, 2)).toEqual([2, 3, 1]);
+        expect(move_item([1, 2, 3], 2, 0)).toEqual([3, 1, 2]);
+        expect(move_item([1, 2, 3], 5, 0)).toEqual([1, 2, 3]);
+    });
+});
+
+describe("ProfileFieldsSection", () => {
+    it("lists the fields with their types", () => {
+        rendered = render_with_app(() => <ProfileFieldsSection />, {state: fields_state()});
+        const container = rendered.container;
+        expect(row(container, "Phone").textContent).toContain("Work phone");
+        expect(row(container, "Editor").textContent).toContain("List of options");
+        // A users field cannot be on the user card.
+        expect(row(container, "Mentor").querySelectorAll("input[type=checkbox]")).toHaveLength(1);
+    });
+
+    it("shows members the fields without controls", () => {
+        rendered = render_with_app(() => <ProfileFieldsSection />, {
+            state: fields_state({current_user_id: 8}),
+        });
+        expect(rendered.container.textContent).not.toContain("Add a new profile field");
+        expect(rendered.container.querySelector("input[type=checkbox]")).toBeNull();
+        expect(rendered.container.querySelector("[aria-label^=Move]")).toBeNull();
+    });
+
+    it("limits the user card to two fields, and saves the toggles", async () => {
+        const fetch_mock = stub_fetch_routes({
+            "/api/v1/realm/profile_fields/2": () => success_response({}),
+            "/api/v1/realm/profile_fields/1": () => success_response({}),
+        });
+        const state = fields_state();
+        rendered = render_with_app(() => <ProfileFieldsSection />, {state});
+        const card = row(rendered.container, "Editor").querySelector<HTMLInputElement>(
+            "input[aria-label='Display Editor on user card']",
+        )!;
+        expect(card.disabled).toBe(false);
+        card.click();
+        await settle();
+        expect(params(fetch_mock)).toEqual({display_in_profile_summary: "true"});
+
+        rendered.update((draft) => {
+            const fields = draft.settings_data["custom_profile_fields"];
+            if (Array.isArray(fields)) {
+                draft.settings_data["custom_profile_fields"] = fields.map((field: unknown) =>
+                    typeof field === "object" && field !== null && "id" in field && field.id === 2
+                        ? {...field, display_in_profile_summary: true}
+                        : field,
+                );
+            }
+        });
+        const mentor_required = row(rendered.container, "Mentor").querySelector<HTMLInputElement>(
+            "input[type=checkbox]",
+        )!;
+        expect(mentor_required.disabled).toBe(false);
+        const phone_required = row(rendered.container, "Phone").querySelector<HTMLInputElement>(
+            "input[aria-label='Require Phone']",
+        )!;
+        phone_required.click();
+        await settle();
+        expect(params(fetch_mock, 1)).toEqual({required: "true"});
+    });
+
+    it("reorders fields with the arrow keys", async () => {
+        const fetch_mock = stub_fetch_routes({
+            "/api/v1/realm/profile_fields": () => success_response({}),
+        });
+        rendered = render_with_app(() => <ProfileFieldsSection />, {state: fields_state()});
+        const handle = rendered.container.querySelector<HTMLButtonElement>(
+            "[aria-label='Move Phone']",
+        )!;
+        handle.dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowDown", bubbles: true}));
+        await settle();
+        expect(params(fetch_mock)).toEqual({order: "[2,1,3]"});
+        const labels = [...rendered.container.querySelectorAll(":scope tbody tr")].map(
+            (element) => element.querySelector("td")!.textContent,
+        );
+        expect(labels).toEqual(["Editor", "Phone", "Mentor"]);
+    });
+
+    it("deletes a field after a confirmation", async () => {
+        const fetch_mock = stub_fetch_routes({
+            "/api/v1/realm/profile_fields/2": () => success_response({}),
+        });
+        rendered = render_with_app(() => <ProfileFieldsSection />, {state: fields_state()});
+        row(rendered.container, "Editor")
+            .querySelector<HTMLButtonElement>("[aria-label=Delete]")!
+            .click();
+        flush();
+        const dialog = rendered.container.querySelector("dialog")!;
+        expect(dialog.textContent).toContain(
+            "This will delete the Editor profile field for 2 users.",
+        );
+        dialog.querySelector<HTMLButtonElement>("button[type=submit]")!.click();
+        await settle();
+        expect(fetch_mock).toHaveBeenCalledWith(
+            "/api/v1/realm/profile_fields/2",
+            expect.objectContaining({method: "DELETE"}),
+        );
+    });
+
+    it("adds a list of options", async () => {
+        const fetch_mock = stub_fetch_routes({
+            "/api/v1/realm/profile_fields": () => success_response({id: 9}),
+        });
+        rendered = render_with_app(() => <ProfileFieldsSection />, {state: fields_state()});
+        [...rendered.container.querySelectorAll("button")]
+            .find((button) => button.textContent === "Add a new profile field")!
+            .click();
+        flush();
+        const dialog = rendered.container.querySelector("dialog")!;
+        const type = dialog.querySelector("select")!;
+        type.value = "3";
+        type.dispatchEvent(new Event("change", {bubbles: true}));
+        flush();
+        const label = dialog.querySelector<HTMLInputElement>("input[type=text]")!;
+        label.value = "Team";
+        label.dispatchEvent(new Event("input", {bubbles: true}));
+        const choice = (): HTMLInputElement =>
+            [...dialog.querySelectorAll<HTMLInputElement>("input[aria-label=Choice]")].at(-1)!;
+        choice().value = "Zebra";
+        choice().dispatchEvent(new Event("input", {bubbles: true}));
+        flush();
+        choice().value = "Apple";
+        choice().dispatchEvent(new Event("input", {bubbles: true}));
+        flush();
+        expect(dialog.querySelectorAll("input[aria-label=Choice]")).toHaveLength(3);
+        [...dialog.querySelectorAll("button")]
+            .find((button) => button.textContent === "Alphabetize choices")!
+            .click();
+        flush();
+        dialog.querySelector<HTMLButtonElement>("button[type=submit]")!.click();
+        await settle();
+        const sent = params(fetch_mock);
+        expect(sent).toMatchObject({name: "Team", hint: "", field_type: "3", required: "false"});
+        expect(JSON.parse(sent["field_data"]!)).toEqual({
+            "1": {text: "Apple", order: "1"},
+            "0": {text: "Zebra", order: "2"},
+        });
+    });
+
+    it("fills in a default external account and pronouns", () => {
+        rendered = render_with_app(() => <ProfileFieldsSection />, {state: fields_state()});
+        [...rendered.container.querySelectorAll("button")]
+            .find((button) => button.textContent === "Add a new profile field")!
+            .click();
+        flush();
+        const dialog = rendered.container.querySelector("dialog")!;
+        const type = dialog.querySelector("select")!;
+        type.value = "8";
+        type.dispatchEvent(new Event("change", {bubbles: true}));
+        flush();
+        const label = (): HTMLInputElement =>
+            dialog.querySelector<HTMLInputElement>("input[type=text]")!;
+        expect(label().value).toBe("Pronouns");
+        type.value = "7";
+        type.dispatchEvent(new Event("change", {bubbles: true}));
+        flush();
+        expect(label().value).toBe("");
+        const subtype = dialog.querySelectorAll("select")[1]!;
+        subtype.value = "github";
+        subtype.dispatchEvent(new Event("change", {bubbles: true}));
+        flush();
+        expect(label().value).toBe("GitHub username");
+        expect(label().disabled).toBe(true);
+    });
+
+    it("asks before deleting options of an edited field", async () => {
+        const fetch_mock = stub_fetch_routes({
+            "/api/v1/realm/profile_fields/2": () => success_response({}),
+        });
+        rendered = render_with_app(() => <ProfileFieldsSection />, {state: fields_state()});
+        row(rendered.container, "Editor")
+            .querySelector<HTMLButtonElement>("[aria-label=Edit]")!
+            .click();
+        flush();
+        const dialog = rendered.container.querySelector("dialog")!;
+        const choice_inputs = dialog.querySelectorAll<HTMLInputElement>("input[aria-label=Choice]");
+        // Existing choices are locked until their edit button is pressed.
+        expect(choice_inputs[0]!.disabled).toBe(true);
+        dialog
+            .querySelector<HTMLButtonElement>(":scope .profile-field-choice [aria-label=Delete]")!
+            .click();
+        flush();
+        dialog.querySelector<HTMLButtonElement>("button[type=submit]")!.click();
+        await settle();
+        const dialogs = rendered.container.querySelectorAll("dialog");
+        expect(dialogs).toHaveLength(2);
+        const confirm = dialogs[1]!;
+        expect(confirm.textContent).toContain("Delete this option?");
+        expect(confirm.textContent).toContain("for 1 user.");
+        expect(confirm.textContent).toContain("Vim");
+        expect(fetch_mock).not.toHaveBeenCalled();
+        confirm.querySelector<HTMLButtonElement>("button[type=submit]")!.click();
+        await settle();
+        expect(JSON.parse(params(fetch_mock)["field_data"]!)).toEqual({
+            "1": {text: "Emacs", order: "1"},
+        });
+        expect(rendered.container.querySelector("dialog")).toBeNull();
+    });
+});

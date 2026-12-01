@@ -8,6 +8,7 @@ import {AccountAndPrivacySection} from "./sections/account_and_privacy.tsx";
 import {BotsSection} from "./sections/bots.tsx";
 import {EmojiSettings} from "./sections/emoji_settings.tsx";
 import {ProfileSection} from "./sections/profile.tsx";
+import {ProfileFieldsSection} from "./sections/profile_fields.tsx";
 import {UsersSection} from "./sections/users.tsx";
 
 export const settings_section_views: Record<string, (() => JSX.Element) | undefined> = {
@@ -16,4 +17,5 @@ export const settings_section_views: Record<string, (() => JSX.Element) | undefi
     "organization/emoji-settings": EmojiSettings,
     "organization/users": UsersSection,
     "organization/bot-list-admin": BotsSection,
+    "organization/profile-field-settings": ProfileFieldsSection,
 };

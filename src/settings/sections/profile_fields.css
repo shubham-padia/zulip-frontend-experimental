@@ -1,0 +1,67 @@
+.profile-fields-section {
+    display: flex;
+    flex-direction: column;
+}
+
+.profile-fields-section > .settings-banner {
+    margin-bottom: 12px;
+}
+
+.profile-fields-label-column {
+    width: 22%;
+}
+
+.profile-fields-label {
+    display: inline-flex;
+    gap: 4px;
+    align-items: flex-start;
+}
+
+.settings-table-cell.profile-fields-label-column,
+.settings-table-cell.profile-fields-wrap {
+    white-space: normal;
+}
+
+.profile-fields-check-column {
+    width: 1%;
+    text-align: center;
+}
+
+.profile-fields-checkbox {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--color-text-settings-icon-button);
+}
+
+.profile-fields-row[draggable="true"] {
+    cursor: grab;
+}
+
+.profile-field-move-handle {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--color-text-settings-muted);
+    cursor: grab;
+}
+
+.profile-field-move-handle .settings-icon-button-icon {
+    width: 14px;
+    height: 14px;
+}
+
+.profile-field-move-handle:focus-visible {
+    outline: 2px solid var(--color-text-settings-icon-button);
+}
+
+.profile-field-move-handle-hidden {
+    visibility: hidden;
+}
