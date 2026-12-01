@@ -129,17 +129,21 @@ export function create_actions(context: ActionContext): DataActions {
         try {
             await refresh_topics(channel_id);
         } catch {
-            // A later narrow of the channel tries again.
+            // A later narrow of the channel, or topic suggestion,
+            // tries again.
+        }
+    }
+
+    function load_channel_topics(channel_id: number): void {
+        if (!topics_fetched.has(channel_id)) {
+            void refresh_topics_in_background(channel_id);
         }
     }
 
     function load_topics_once(narrow: Narrow): void {
-        if (
-            (narrow.kind === "channel" || narrow.kind === "topic") &&
-            !topics_fetched.has(narrow.channel_id)
-        ) {
+        if (narrow.kind === "channel" || narrow.kind === "topic") {
             // The narrow does not wait for its sidebar topics.
-            void refresh_topics_in_background(narrow.channel_id);
+            load_channel_topics(narrow.channel_id);
         }
     }
 
@@ -345,6 +349,7 @@ export function create_actions(context: ActionContext): DataActions {
     const actions: DataActions = {
         load_narrow,
         load_older,
+        load_channel_topics,
         refresh_topics,
         reload_narrows,
         refresh_narrow,

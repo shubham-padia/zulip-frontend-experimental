@@ -235,6 +235,10 @@ export type AppActions = {
     load_narrow: (narrow: Narrow) => Promise<void>;
     // Loads older messages for a narrow.
     load_older: (narrow: Narrow) => Promise<void>;
+    // Fetches a channel's topic list from the server, once per
+    // session, for topic suggestions. Failures are ignored; a later
+    // call tries again.
+    load_channel_topics: (channel_id: number) => void;
     // Sends a message with a local echo.
     send_message: (
         to: {kind: "channel"; channel_id: number; topic: string} | {kind: "dm"; user_ids: number[]},

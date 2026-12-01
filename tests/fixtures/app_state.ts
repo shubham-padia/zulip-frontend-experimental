@@ -136,6 +136,9 @@ export function make_fake_actions(): AppActions & {calls: unknown[][]} {
         calls,
         load_narrow: record("load_narrow"),
         load_older: record("load_older"),
+        load_channel_topics(channel_id: number) {
+            calls.push(["load_channel_topics", channel_id]);
+        },
         send_message: record("send_message"),
         mark_as_read: record("mark_as_read"),
         toggle_reaction: record("toggle_reaction"),
