@@ -122,10 +122,15 @@ export function convert_user(user: ServerUser, is_active: boolean): User {
         delivery_email: user.delivery_email ?? null,
         timezone: user.timezone ?? "",
         profile_data: Object.fromEntries(
-            Object.entries(user.profile_data ?? {}).map(([id, {value}]) => [Number(id), value]),
+            Object.entries(user.profile_data ?? {}).map(([id, {value, rendered_value = null}]) => [
+                Number(id),
+                {value, rendered_value},
+            ]),
         ),
+        date_joined: user.date_joined ?? "",
         bot_type: user.bot_type ?? null,
         bot_owner_id: user.bot_owner_id ?? null,
+        is_system_bot: user.is_system_bot === true,
     };
 }
 
@@ -258,6 +263,11 @@ export function build_initial_state(response: RegisterResponse): AppState {
             realm_name: response.realm_name,
             realm_icon_url: response.realm_icon_url,
             realm_url: response.realm_url,
+            realm_default_external_accounts: Object.fromEntries(
+                Object.entries(response.realm_default_external_accounts ?? {}).map(
+                    ([subtype, {url_pattern}]) => [subtype, url_pattern],
+                ),
+            ),
             zulip_feature_level: response.zulip_feature_level,
             max_message_length: response.max_message_length,
             max_topic_length: response.max_topic_length,

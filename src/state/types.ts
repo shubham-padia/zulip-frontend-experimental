@@ -31,7 +31,19 @@ export type User = {
     // An IANA time zone name, or "" if unknown.
     timezone: string;
     // Values of custom profile fields, by field id.
-    profile_data: Record<number, string>;
+    profile_data: Record<number, ProfileData>;
+    // When the user joined, or the bot was created, as an ISO 8601
+    // time; "" if unknown.
+    date_joined: string;
+    // A bot of the server, such as Notification Bot.
+    is_system_bot: boolean;
+};
+
+// A user's value of a custom profile field.
+export type ProfileData = {
+    value: string;
+    // The server's HTML of a text field's Markdown, or null.
+    rendered_value: string | null;
 };
 
 // A custom profile field of the organization, as the API sends it.
@@ -244,6 +256,10 @@ export type Realm = {
     realm_icon_url: string;
     // The organization's URL, such as "https://chat.zulip.org".
     realm_url: string;
+    // The URL patterns of the external account sites, by subtype,
+    // such as "https://github.com/%(username)s" for "github". An
+    // empty pattern links nowhere.
+    realm_default_external_accounts: Record<string, string>;
     zulip_feature_level: number;
     // Limits in Unicode code points.
     max_message_length: number;

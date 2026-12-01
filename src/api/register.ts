@@ -137,11 +137,19 @@ export const server_user_schema = z.object({
     delivery_email: z.nullish(z.string()),
     // An IANA time zone name, or "" if unknown.
     timezone: z.optional(z.string()),
-    // Values of custom profile fields, by field id. Bots have none.
-    profile_data: z.optional(z.record(z.string(), z.object({value: z.string()}))),
-    // Only for bots.
+    // Values of custom profile fields, by field id, with the HTML
+    // the server renders for text fields. Bots have none.
+    profile_data: z.optional(
+        z.record(z.string(), z.object({value: z.string(), rendered_value: z.nullish(z.string())})),
+    ),
+    // An ISO 8601 time, such as "2026-11-30T15:52+00:00".
+    date_joined: z.optional(z.string()),
+    // For bots: 1 generic, 2 incoming webhook, 3 outgoing webhook or
+    // 4 embedded, and the user who owns the bot, if any.
     bot_type: z.nullish(z.number()),
     bot_owner_id: z.nullish(z.number()),
+    // Only on the bots of cross_realm_bots.
+    is_system_bot: z.optional(z.boolean()),
 });
 export type ServerUser = z.infer<typeof server_user_schema>;
 
@@ -319,6 +327,11 @@ export const register_response_schema = z.object({
     realm_icon_url: z.string(),
     // From feature level 257, below the client's minimum.
     realm_url: z.string(),
+    // The external account sites that custom profile fields may link
+    // to, by subtype, such as "github".
+    realm_default_external_accounts: z.optional(
+        z.record(z.string(), z.object({url_pattern: z.string()})),
+    ),
     max_message_length: z.number(),
     max_topic_length: z.number(),
     max_file_upload_size_mib: z.number(),

@@ -669,16 +669,19 @@ function apply_realm_user(draft: AppState, event: EventOf<"realm_user">): void {
     if (person.timezone !== undefined) {
         user.timezone = person.timezone;
     }
+    if (person.bot_owner_id !== undefined) {
+        user.bot_owner_id = person.bot_owner_id;
+    }
     const field = person.custom_profile_field;
     if (field !== undefined) {
         if (field.value === null) {
             Reflect.deleteProperty(user.profile_data, field.id);
         } else {
-            user.profile_data[field.id] = field.value;
+            user.profile_data[field.id] = {
+                value: field.value,
+                rendered_value: field.rendered_value ?? null,
+            };
         }
-    }
-    if (person.bot_owner_id !== undefined) {
-        user.bot_owner_id = person.bot_owner_id;
     }
     // Loaded messages carry their sender's name and avatar.
     for (const message of Object.values(draft.messages)) {
