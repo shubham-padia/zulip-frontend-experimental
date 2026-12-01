@@ -6,7 +6,7 @@ import "./user_card.css";
 import "./user_group_popover.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createMemo} from "solid-js";
+import {For, Show, createEffect, createMemo} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {BotIcon, GearIcon, UserGroupIcon, UsersIcon} from "../icons.tsx";
@@ -148,6 +148,13 @@ export function UserGroupPopover(props: {
     const {state} = use_app();
     const is_guest = (): boolean => state.users[state.current_user_id]?.is_guest === true;
     const group = createMemo(() => state.user_groups[props.group_id]);
+    // As the web app, a group the client does not know, such as one
+    // deleted, has no popover: one open closes when its group goes.
+    createEffect(group, (shown_group) => {
+        if (shown_group === undefined) {
+            props.on_close("outside");
+        }
+    });
     return (
         <Show when={group()}>
             {(shown_group) => {

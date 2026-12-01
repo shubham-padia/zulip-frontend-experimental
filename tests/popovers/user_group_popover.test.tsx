@@ -134,6 +134,23 @@ describe("user group popover", () => {
             '<p><span class="user-group-mention" data-user-group-id="404">@old</span></p>',
         );
         expect(open(app)).toBeNull();
+        expect(open_popover()).toBeUndefined();
+        // Its mention keeps the name the server gave it.
+        expect(app.container.querySelector(".user-group-mention")?.textContent).toBe("@old");
+    });
+
+    it("closes when its group is deleted", () => {
+        const app = mount(
+            '<p><span class="user-group-mention" data-user-group-id="5">@support</span></p>',
+        );
+        expect(open(app)).not.toBeNull();
+        app.update((state) => {
+            Reflect.deleteProperty(state.user_groups, 5);
+        });
+        flush();
+        expect(open_popover()).toBeUndefined();
+        expect(app.container.querySelector(".user-group-popover")).toBeNull();
+        expect(app.container.querySelector(".user-group-mention")?.textContent).toBe("@support");
     });
 
     it("lists at most 30 rows", () => {
