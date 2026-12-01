@@ -239,6 +239,8 @@ export const realm_emoji_schema = z.object({
     source_url: z.string(),
     still_url: z.nullable(z.string()),
     deactivated: z.boolean(),
+    // Null for emoji added before the server recorded authors.
+    author_id: z.nullable(z.number()),
 });
 
 // With the linkifier_url_template capability. Patterns use the

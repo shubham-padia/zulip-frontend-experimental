@@ -301,6 +301,8 @@ export type RealmEmoji = {
     source_url: string;
     still_url: string | null;
     deactivated: boolean;
+    // The user who added it; null if the server does not know.
+    author_id: number | null;
 };
 
 // A rule of the organization that links text matching a pattern,

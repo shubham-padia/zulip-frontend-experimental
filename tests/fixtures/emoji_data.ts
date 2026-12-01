@@ -32,6 +32,7 @@ export function make_realm_emoji(
         source_url: `/user_avatars/2/emoji/images/${fields.id}.png`,
         still_url: null,
         deactivated: false,
+        author_id: null,
         ...fields,
     };
 }

@@ -183,6 +183,7 @@ describe("build_initial_state", () => {
                 source_url: "/user_avatars/2/emoji/images/1.png",
                 still_url: null,
                 deactivated: false,
+                author_id: 11,
             },
         });
     });

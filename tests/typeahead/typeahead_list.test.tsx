@@ -139,6 +139,7 @@ it("shows a user's status emoji, live", () => {
                         source_url: "/user_avatars/parrot.gif",
                         still_url: null,
                         deactivated: false,
+                        author_id: null,
                     },
                 },
             }),
