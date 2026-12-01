@@ -12,10 +12,10 @@
     width: 100%;
     max-width: 28em;
     padding: 1.5em;
-    background-color: var(--color-background);
-    border: 1px solid var(--color-message-list-border);
+    background-color: var(--color-background-sheet);
+    border: 1px solid var(--color-border-sheet);
     border-radius: var(--border-radius-sheet);
-    box-shadow: var(--box-shadow-popover-menu);
+    box-shadow: var(--box-shadow-sheet);
 }
 
 .dev-login-header {
@@ -37,7 +37,7 @@
     font-size: 1.125em;
     font-weight: 600;
     line-height: 1.3;
-    color: var(--color-text-message-view-header);
+    color: var(--color-text-default);
 }
 
 .dev-login-group {
@@ -49,7 +49,7 @@
     font-size: var(--font-size-sidebar-heading);
     font-weight: var(--font-weight-sidebar-heading);
     letter-spacing: var(--letter-spacing-sidebar-heading);
-    color: var(--color-text-sidebar-heading);
+    color: var(--color-text-muted);
 }
 
 .dev-login-user-list {
@@ -66,18 +66,14 @@
     box-sizing: border-box;
     font: inherit;
     color: inherit;
-    border: 1px solid var(--color-message-list-border);
+    border: 1px solid var(--color-line-strong);
     border-radius: var(--border-radius-button);
-    background-color: var(--color-background-stream-message-content);
+    background-color: var(--color-background-input);
     cursor: pointer;
     transition: background-color 120ms ease-out;
 
     &:hover:not(:disabled) {
         background-color: var(--color-background-hover-popover-menu);
-    }
-
-    &:active:not(:disabled) {
-        background-color: var(--color-background-active-popover-menu);
     }
 
     &:disabled {
@@ -107,7 +103,7 @@
 .dev-login-status {
     margin: 0;
     text-align: center;
-    color: var(--color-text-placeholder);
+    color: var(--color-text-muted);
 
     .dev-login-retry-button {
         margin-top: 1em;
@@ -116,5 +112,5 @@
 
 .dev-login-error {
     margin: 0 0 0.75em;
-    color: var(--color-text-danger-banner);
+    color: var(--color-danger);
 }

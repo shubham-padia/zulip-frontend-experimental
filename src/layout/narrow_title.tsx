@@ -94,21 +94,13 @@ function ChannelTitle(props: {channel_id: number; topic: string | undefined}): J
                     <Show
                         when={props.topic !== undefined}
                         fallback={
-                            <h1
-                                class="narrow-title-name narrow-title-channel-name"
-                                style={{"--color-channel": channel().color}}
-                            >
+                            <h1 class="narrow-title-name narrow-title-channel-name">
                                 {channel().name}
                             </h1>
                         }
                     >
                         <h1 class="narrow-title-name">
-                            <span
-                                class="narrow-title-channel-name"
-                                style={{"--color-channel": channel().color}}
-                            >
-                                {channel().name}
-                            </span>
+                            <span class="narrow-title-channel-name">{channel().name}</span>
                             <span class="narrow-title-separator">
                                 <ChevronRightIcon class="app-icon" />
                             </span>

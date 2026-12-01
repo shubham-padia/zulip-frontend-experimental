@@ -1,6 +1,4 @@
-/* Recipient headers in the channel color; Frosted item 2. Adapted
-   from the Frosted restyle of zulip/zulip's
-   web/styles/message_header.css (Apache-2.0). */
+/* Recipient headers in the channel color, across the sheet. */
 
 .recipient-header {
     /* Headers stick to the top of the feed while their messages
@@ -10,133 +8,136 @@
     z-index: 1;
     display: flex;
     align-items: center;
+    gap: 8px;
     min-width: 0;
-    /* 15px at 14px/1em */
-    font-size: 1.0714em;
-    font-weight: 600;
-    line-height: 1.2;
+    padding: 7px 16px 7px 24px;
+    font-size: calc(var(--base-font-size-px) - 0.5px);
+    line-height: 1.3;
     white-space: nowrap;
-    padding: 8px 16px 8px 20px;
-    border-radius: 7px 7px 0 0;
-    color: var(--color-text-message-header);
+    color: var(--color-text-recipient-header);
+    /* The block's color: the channel's, or slate for direct
+       messages. */
+    --color-recipient-tint: var(--color-recipient-dm);
+
+    background-color: color-mix(
+        in srgb,
+        var(--color-recipient-tint) 15%,
+        var(--color-background-recipient-header-base)
+    );
+    backdrop-filter: blur(12px) saturate(1.5);
+    border-block: 1px solid
+        color-mix(in srgb, var(--color-recipient-tint) 22%, transparent);
 
     & a {
         color: inherit;
         text-decoration: none;
-        border-radius: 3px;
+        border-radius: 5px;
 
         &:hover {
             text-decoration: underline;
-            text-decoration-thickness: 1px;
-            text-underline-offset: 0.2em;
-        }
-
-        &:focus-visible {
-            outline: var(--focus-ring-outline);
-            outline-offset: 2px;
+            text-decoration-color: var(--color-line-strong);
+            text-underline-offset: 3px;
         }
     }
 }
 
 .recipient-header-channel {
-    --color-recipient-bar-channel: var(
+    --color-recipient-tint: var(
         --color-recipient-channel,
         var(--color-recipient-channel-fallback)
     );
-
-    /* The channel color at 14% over the sheet, so the header itself
-       names the channel. */
-    background-color: color-mix(
-        in srgb,
-        var(--color-recipient-bar-channel) 14%,
-        var(--color-background)
-    );
-    border-bottom: 1px solid
-        color-mix(in srgb, var(--color-recipient-bar-channel) 22%, transparent);
 }
 
 /* Plain colored text, never a pill. */
 .recipient-header-channel-name {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 3px;
     /* The topic gives way first; a long channel name keeps at most
        40% of the header. */
-    flex: 0 0 auto;
     max-width: 40%;
-    overflow: hidden;
-    text-overflow: ellipsis;
     font-weight: 650;
 
     /* Beats the header's own link color. */
     .recipient-header & {
         color: color-mix(
             in srgb,
-            var(--color-recipient-bar-channel) 65%,
-            var(--color-text-message-header)
+            var(--color-recipient-tint) 62%,
+            var(--color-text-recipient-header)
         );
     }
+}
+
+.recipient-header-channel-icon {
+    flex: none;
+    width: 14px;
+    height: 14px;
+}
+
+.recipient-header-channel-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .recipient-header-divider {
     flex: none;
     width: 1px;
     height: 1.05em;
-    margin: 0 8px;
+    margin: 0 2px;
     background-color: color-mix(
         in srgb,
-        var(--color-recipient-bar-channel) 45%,
+        var(--color-recipient-tint) 45%,
         transparent
     );
 }
 
-.recipient-header-topic {
+.recipient-header-topic,
+.recipient-header-dm-label {
     flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
+    font-weight: 650;
+}
+
+.recipient-header-topic {
     /* Keep spaces in topic names, as Zulip does. */
     white-space: pre;
-
-    .recipient-header & {
-        color: color-mix(
-            in oklab,
-            var(--color-recipient-bar-channel) 30%,
-            var(--color-text-message-header)
-        );
-    }
 
     &.recipient-header-topic-empty {
         font-style: italic;
     }
 }
 
-.recipient-header-dm {
-    background-color: var(--color-background-private-message-header);
-    border-bottom: 1px solid var(--color-private-message-header-border-bottom);
-}
-
-.recipient-header-dm-label {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
+.recipient-header-dm-icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--color-text-muted);
 }
 
 .recipient-header-date {
     flex: none;
     margin-left: auto;
-    padding-left: 12px;
-    font-size: calc(12em / 15);
+    padding-left: 8px;
+    font-size: calc(var(--base-font-size-px) - 3px);
     font-weight: 600;
-    color: var(--color-date);
-
-    .recipient-header-channel & {
-        color: color-mix(
-            in srgb,
-            var(--color-recipient-bar-channel) 55%,
-            var(--color-date)
-        );
-    }
+    color: color-mix(
+        in srgb,
+        var(--color-recipient-tint) 30%,
+        var(--color-date)
+    );
 
     /* The block starts on the day the previous one ends. */
     &.recipient-header-date-unchanged {
         visibility: hidden;
+    }
+}
+
+@media (width < 768px) {
+    .recipient-header {
+        padding-inline: 18px 10px;
     }
 }

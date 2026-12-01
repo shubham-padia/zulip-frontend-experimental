@@ -84,8 +84,8 @@ export function MessageRow(props: {
                     src={avatar_url(props.message, sender())}
                     alt=""
                     loading="lazy"
-                    width="35"
-                    height="35"
+                    width="34"
+                    height="34"
                 />
                 <span class="message-sender">
                     <span class="message-sender-name">

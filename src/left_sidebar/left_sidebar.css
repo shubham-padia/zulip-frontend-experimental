@@ -1,81 +1,63 @@
+/* The left sidebar on glass: plain rows, with a white chip for the
+   current view. */
+
 .left-sidebar {
     box-sizing: border-box;
     min-width: 0;
-    padding-right: var(--left-sidebar-right-margin);
-    background-color: var(--color-background-sidebar);
+    padding: 6px 8px 16px;
     color: var(--color-text-sidebar-row);
 }
 
-.left-sidebar-section {
-    margin-bottom: var(--left-sidebar-sections-vertical-gutter);
+.left-sidebar-section + .left-sidebar-section {
+    margin-top: 2px;
 }
 
-/* Section headings are muted sentence-case labels. */
 .left-sidebar-section-header {
     margin: 0;
     font-size: inherit;
 }
 
 .left-sidebar-section-chevron {
-    justify-self: center;
-    width: 1em;
-    height: 1em;
-    scale: var(--scale-sidebar-heading-icon);
-    opacity: var(--opacity-sidebar-heading-icon);
-    rotate: 90deg;
-    transition:
-        opacity 140ms linear,
-        rotate 140ms linear;
+    flex: none;
+    width: 14px;
+    height: 14px;
+    transition: rotate 260ms var(--easing-frosted);
+}
+
+/* Section headings are muted sentence-case labels. */
+.left-sidebar-section-toggle {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    padding: 10px 6px 4px;
+    border: 0;
+    border-radius: 7px;
+    background: none;
+    color: var(--color-text-muted);
+    font: inherit;
+    font-size: var(--font-size-sidebar-heading);
+    font-weight: var(--font-weight-sidebar-heading);
+    letter-spacing: var(--letter-spacing-sidebar-heading);
+    line-height: var(--base-line-height-unitless);
+    text-align: start;
+    cursor: pointer;
+
+    &:hover {
+        color: var(--color-text-default);
+    }
+
+    &[aria-expanded="false"] .left-sidebar-section-chevron {
+        rotate: -90deg;
+    }
 }
 
 .left-sidebar-title {
     overflow: hidden;
-    font-size: var(--font-size-sidebar-heading);
-    font-weight: var(--font-weight-sidebar-heading);
-    letter-spacing: var(--letter-spacing-sidebar-heading);
-    line-height: 20px;
     white-space: nowrap;
     text-overflow: ellipsis;
-    opacity: var(--opacity-sidebar-heading);
-    transition: opacity 140ms linear;
-}
-
-.left-sidebar-section-toggle {
-    display: grid;
-    grid-template-columns: var(--left-sidebar-header-icon-toggle-width) minmax(
-            0,
-            1fr
-        );
-    align-items: center;
-    box-sizing: border-box;
-    width: 100%;
-    height: var(--line-height-sidebar-row-prominent);
-    margin: 0;
-    padding: 0;
-    border: 0;
-    border-radius: 4px;
-    background: none;
-    color: var(--color-text-sidebar-heading);
-    font: inherit;
-    text-align: start;
-    cursor: pointer;
-    transition:
-        background-color 150ms ease-out,
-        box-shadow 150ms ease-out;
-
-    &[aria-expanded="false"] .left-sidebar-section-chevron {
-        rotate: 0deg;
-    }
-
-    &:hover {
-        background-color: var(--color-background-hover-narrow-filter);
-        box-shadow: inset 0 0 0 1px var(--color-shadow-sidebar-row-hover);
-
-        .left-sidebar-title,
-        .left-sidebar-section-chevron {
-            opacity: var(--opacity-sidebar-heading-hover);
-        }
-    }
 }
 
 .left-sidebar-list,
@@ -85,95 +67,81 @@
     list-style: none;
 }
 
-.left-sidebar-item {
-    border-radius: 4px;
-
-    &.is-active {
-        background-color: var(--color-background-active-narrow-filter);
-        color: var(--color-text-active-narrow-filter);
-        font-weight: 600;
-    }
-}
-
 .left-sidebar-row {
-    display: grid;
-    grid-template:
-        ". icon . name count" auto
-        / var(--left-sidebar-toggle-width-offset)
-        var(--left-sidebar-icon-column-width)
-        var(--left-sidebar-icon-content-gap) minmax(0, 1fr)
-        minmax(0, max-content);
+    position: relative;
+    display: flex;
     align-items: center;
-    min-height: var(--line-height-sidebar-row-prominent);
-    border-radius: 4px;
+    gap: 9px;
+    min-width: 0;
+    padding: 4px 8px;
+    border-radius: var(--border-radius-row);
     color: inherit;
+    font-size: calc(var(--base-font-size-px) - 1px);
+    line-height: var(--base-line-height-unitless);
     text-decoration: none;
     transition:
-        background-color 150ms ease-out,
-        box-shadow 150ms ease-out;
+        background-color 150ms,
+        color 150ms;
 
     &:hover {
-        box-shadow: inset 0 0 0 1px var(--color-shadow-sidebar-row-hover);
-    }
-}
-
-.left-sidebar-item:not(.is-active) > .left-sidebar-row:hover {
-    background-color: var(--color-background-hover-narrow-filter);
-}
-
-/* One keyboard focus ring. It sits inside the row, so that the next
-   row does not cover it. */
-.left-sidebar-row,
-.left-sidebar-section-toggle {
-    &:focus {
-        outline: none;
+        background-color: var(--color-background-hover-glass);
     }
 
+    /* The focus ring sits inside the row, so that the next row does
+       not cover it. */
     &:focus-visible {
-        outline: var(--focus-ring-outline);
-        outline-offset: calc(-1 * var(--focus-ring-width-in-views));
+        outline-offset: -2px;
     }
 }
 
-.view-row {
-    min-height: var(--line-height-sidebar-row);
+/* The current view lifts off the glass as a white chip. */
+.left-sidebar-item.is-active > .left-sidebar-row {
+    background-color: var(--color-background-selected-glass);
+    box-shadow: var(--box-shadow-selected-glass);
+    color: var(--color-text-default);
+    font-weight: 600;
 }
 
 .view-icon,
 .channel-icon {
-    grid-area: icon;
-    justify-self: center;
-    width: 1em;
-    height: 1em;
+    display: flex;
+    flex: none;
+    width: 16px;
+    height: 16px;
+}
+
+.view-icon {
+    color: var(--color-text-muted);
+
+    .is-active > .left-sidebar-row & {
+        color: var(--color-accent-text);
+    }
 }
 
 .channel-icon {
-    color: var(--color-sidebar-channel);
-}
-
-.channel-icon.zulip-icon-hashtag,
-.channel-icon.zulip-icon-lock {
-    /* 13px at 14px/1em */
-    width: 0.9286em;
-    height: 0.9286em;
-}
-
-.channel-icon.zulip-icon-globe {
-    /* 12px at 14px/1em */
-    width: 0.8571em;
-    height: 0.8571em;
+    color: color-mix(
+        in srgb,
+        var(--color-sidebar-channel),
+        var(--color-text-default) var(--channel-icon-ink-mix)
+    );
 }
 
 .row-name,
 .topic-name {
-    grid-area: name;
+    flex: 1;
+    min-width: 0;
     overflow: hidden;
-    padding-right: var(--left-sidebar-before-unread-count-padding);
 }
 
 .row-name {
     white-space: nowrap;
     text-overflow: ellipsis;
+}
+
+/* A row with unread messages reads in the darker ink. */
+.left-sidebar-row:has(> .unread-count:not(:empty)) :is(.row-name, .topic-name) {
+    color: var(--color-text-default);
+    font-weight: 600;
 }
 
 /* As in Zulip, a long topic name wraps to at most two lines. */
@@ -182,39 +150,33 @@
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow-wrap: break-word;
-    line-height: var(--line-height-sidebar-topic-inner);
-    /* To avoid clipping the tops of certain characters, we set the
-       top space with padding. But to make the line-clamp effect
-       work, we set the bottom space with margin. */
-    padding-top: var(--spacing-top-bottom-sidebar-topic-inner);
-    margin-bottom: var(--spacing-top-bottom-sidebar-topic-inner);
 }
 
 .topic-name-empty {
     font-style: italic;
 }
 
-/* Unread counts are plain numbers in a tidy column, with no fill. */
+/* Unread counts are plain numbers, with no fill. */
 .unread-count {
-    grid-area: count;
-    margin-right: var(--left-sidebar-unread-offset);
-    color: var(--color-unread-counter-sidebar-normal);
-    font-size: 12px;
-    font-weight: 600;
+    flex: none;
+    margin-left: auto;
+    min-width: 20px;
+    padding: 0 2px;
+    box-sizing: border-box;
+    color: var(--color-unread-count);
+    font-size: max(11px, calc(var(--base-font-size-px) - 3.5px));
+    font-weight: 650;
     font-variant-numeric: tabular-nums;
+    text-align: center;
 
     &:empty {
-        margin-right: 0;
+        display: none;
     }
 }
 
 /* A live change to an unread count pops the number. */
 .unread-count-pop {
-    animation: unread-count-pop 500ms ease-out;
-
-    @media (prefers-reduced-motion: reduce) {
-        animation: none;
-    }
+    animation: unread-count-pop 500ms var(--easing-frosted);
 }
 
 @keyframes unread-count-pop {
@@ -223,7 +185,7 @@
         transform: scale(1);
     }
 
-    40% {
+    35% {
         transform: scale(1.4);
     }
 }
@@ -236,7 +198,7 @@
     }
 
     .unread-count {
-        color: var(--color-unread-counter-sidebar-quiet);
+        color: var(--color-unread-count-muted);
         font-weight: 500;
     }
 
@@ -249,70 +211,55 @@
     }
 }
 
-/* A thin guide line ties a channel's topics together. It runs down
-   the toggle column, to the left of the topic rows. */
+/* A thin guide line ties a channel's topics together. */
 .topic-list {
-    position: relative;
-    padding: 1px 0;
+    animation: topic-list-enter 300ms var(--easing-frosted);
+}
+
+@keyframes topic-list-enter {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+}
+
+.topic-row {
+    padding-left: 34px;
+    color: var(--color-text-muted);
+    font-size: calc(var(--base-font-size-px) - 1.5px);
 
     &::before {
         content: "";
         position: absolute;
-        top: 0.25em;
-        bottom: 0.25em;
-        /* 9px, just left of center in the 20px toggle column. */
-        left: calc(var(--left-sidebar-toggle-width-offset) / 2 - 1px);
+        top: 0;
+        bottom: 0;
+        left: 17px;
         width: 1px;
         background-color: var(--color-topic-guide-line);
         pointer-events: none;
     }
 }
 
-.topic-item {
-    position: relative;
-    margin-left: var(--left-sidebar-toggle-width-offset);
-    font-weight: normal;
+.topic-item.is-active > .topic-row {
+    color: var(--color-text-default);
 
-    &.is-active {
-        background-color: var(--color-background-active-topic);
-        font-weight: 600;
-
-        /* The current topic is marked on the guide line by a short
-           bar in its channel's color. */
-        &::before {
-            content: "";
-            position: absolute;
-            top: 25%;
-            bottom: 25%;
-            /* This row starts after the 20px toggle column, and the
-               guide line is 9px into that column. A 3px bar centered
-               on the line starts 12px to the left of this row. */
-            left: calc(var(--left-sidebar-toggle-width-offset) / -2 - 2px);
-            width: 3px;
-            border-radius: 3px;
-            background-color: var(
-                --color-sidebar-channel,
-                var(--color-text-active-narrow-filter)
-            );
-            pointer-events: none;
-        }
+    /* The current topic is marked on the guide line by a short bar
+       in its channel's color. */
+    &::after {
+        content: "";
+        position: absolute;
+        top: 22%;
+        bottom: 22%;
+        left: 16px;
+        width: 3px;
+        border-radius: 3px;
+        background-color: var(--color-sidebar-channel, var(--color-accent));
+        pointer-events: none;
     }
 }
 
-.topic-row {
-    grid-template:
-        "check name count" auto
-        / minmax(0, max-content) minmax(0, 1fr)
-        minmax(0, max-content);
-    padding-left: 4px;
-}
-
 .topic-resolved-check {
-    grid-area: check;
-    margin-right: 3px;
+    flex: none;
+    margin-right: -5px;
     line-height: 1;
-}
-
-.channel-item.is-active .topic-item.is-active {
-    background-color: var(--color-background-active-topic);
 }

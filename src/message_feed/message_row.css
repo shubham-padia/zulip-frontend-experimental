@@ -1,23 +1,21 @@
-/* Message rows, inset in their card; Frosted items 1 and 7. Adapted
-   from the Frosted restyle of zulip/zulip's
-   web/styles/message_row.css (Apache-2.0). */
+/* Message rows, inset on the sheet, with round avatars. */
 
 .message-row {
+    position: relative;
     display: grid;
-    grid-template-columns:
-        var(--message-box-avatar-column-width) minmax(0, 1fr)
-        max-content;
-    grid-template-areas: "left body time";
-    column-gap: 4px;
-    padding: 3px 14px;
-    border-radius: 10px;
-    transition: background-color 150ms ease-out;
+    grid-template-columns: var(--avatar-size) minmax(0, 1fr);
+    grid-template-areas: "left body";
+    column-gap: 11px;
+    /* Room on the right for the time. */
+    padding: 4px calc(24px + (var(--base-font-size-px) - 3px) * 4.9) 4px 16px;
+    border-radius: var(--border-radius-message);
+    transition: background-color 180ms;
 
     &.message-row-includes-sender {
         grid-template-areas:
-            "left sender time"
-            "left body   body";
-        padding-top: 7px;
+            "left sender"
+            "left body";
+        padding-top: 9px;
     }
 
     @media (hover: hover) {
@@ -37,39 +35,26 @@
         background-color: var(--color-background-group-mention);
     }
 
-    &:is(.message-row-direct-mention, .message-row-group-mention) {
-        .rendered-markdown pre {
-            background-color: var(--color-markdown-pre-background-mentions);
-            border-color: var(--color-markdown-pre-border-mentions);
-        }
-
-        .rendered-markdown code:not(pre > code) {
-            background-color: var(--color-markdown-code-background-mentions);
-        }
-    }
-
     /* A message sent from here, not yet confirmed by the server. */
     &.message-row-local-echo {
         opacity: 0.55;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        transition: none;
     }
 }
 
 .message-avatar {
     grid-area: left;
-    width: var(--message-box-avatar-width);
-    height: var(--message-box-avatar-width);
-    border-radius: 6px;
+    align-self: start;
+    width: var(--avatar-size);
+    height: var(--avatar-size);
+    margin-top: 2px;
+    border-radius: 50%;
     object-fit: cover;
+    box-shadow: inset 0 0 0 1px hsl(0deg 0% 100% / 25%);
 }
 
 .message-left-column {
     grid-area: left;
-    align-self: start;
-    padding-top: 0.25em;
+    place-self: start end;
 }
 
 .message-sender {
@@ -81,8 +66,8 @@
 }
 
 .message-sender-name {
-    font-weight: 700;
-    color: var(--color-text-sender-name);
+    font-weight: 650;
+    color: var(--color-text-default);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -100,43 +85,52 @@
 }
 
 .message-edited-notice {
-    /* 10px at 14px/1em */
-    font-size: 0.7143em;
-    opacity: 0.5;
+    font-size: calc(var(--base-font-size-px) - 4px);
+    color: var(--color-text-muted);
     user-select: none;
     white-space: nowrap;
 }
 
+/* Only the first message of a sender run shows its time; the
+   others show it on hover or focus. */
 .message-time {
-    grid-area: time;
-    align-self: start;
-    padding-left: 8px;
-    /* 13px at 14px/1em */
-    font-size: 0.9286em;
-    line-height: 1.6;
-    color: var(--color-text-default);
-    opacity: 0.8;
-    letter-spacing: 0.02em;
+    position: absolute;
+    top: 4px;
+    right: 14px;
+    font-size: max(11px, calc(var(--base-font-size-px) - 3px));
+    line-height: var(--line-height-px);
+    color: var(--color-text-muted);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
-    transition: opacity 150ms ease-out;
+    transition: opacity 150ms;
 
-    /* Later messages in a sender run show their time only on hover
-       or focus. */
+    .message-row-includes-sender & {
+        top: 9px;
+    }
+
     .message-row:not(.message-row-includes-sender) & {
         opacity: 0;
     }
 
     .message-row:not(.message-row-includes-sender):is(:hover, :focus-within) & {
-        opacity: 0.8;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        transition: none;
+        opacity: 1;
     }
 }
 
 .message-body {
     grid-area: body;
     min-width: 0;
+    font-size: var(--base-font-size-px);
+    line-height: var(--base-line-height-unitless);
+    overflow-wrap: anywhere;
+}
+
+@media (width < 768px) {
+    .message-row {
+        padding-inline: 10px calc(14px + (var(--base-font-size-px) - 3px) * 4.9);
+    }
+
+    .message-time {
+        right: 10px;
+    }
 }

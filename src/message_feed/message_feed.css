@@ -1,4 +1,4 @@
-/* The message feed: recipient blocks as cards on the message sheet. */
+/* The message feed: recipient blocks across the message sheet. */
 
 .message-feed {
     position: relative;
@@ -6,35 +6,29 @@
     flex-direction: column;
     height: 100%;
     min-height: 0;
-    background-color: var(--color-background);
     color: var(--color-text-default);
 }
 
 .message-feed-list {
     flex: 1 1 auto;
     min-height: 0;
+    scrollbar-width: thin;
+    scrollbar-color: light-dark(
+            hsl(222deg 47% 11% / 20%),
+            hsl(222deg 40% 94% / 20%)
+        )
+        transparent;
+    overscroll-behavior: contain;
 }
 
 .recipient-block {
-    /* Zulip's spacing: room above each recipient header and 1px
-       below each block. It sits
-       inside the virtualized item, so it counts toward the item's
-       measured size. */
-    padding: var(--header-padding-bottom) var(--message-sheet-padding-inline)
-        1px;
+    /* The gap between blocks. It sits inside the virtualized item,
+       so it counts toward the item's measured size. */
+    padding-top: 10px;
 }
 
 .recipient-block-messages {
-    /* Messages inset in the card; Frosted item 1. */
     padding: 4px 8px 6px;
-    background-color: var(--color-background-stream-message-content);
-    border: 1px solid var(--color-message-list-border);
-    border-top: 0;
-    border-radius: 0 0 7px 7px;
-
-    .recipient-block-dm & {
-        background-color: var(--color-background-private-message-content);
-    }
 }
 
 .message-feed-status {
@@ -43,7 +37,7 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    padding: 48px 16px;
+    padding: 72px 24px;
     text-align: center;
     color: var(--color-text-empty-list-message);
 
@@ -53,14 +47,15 @@
 }
 
 .message-feed-empty-title {
-    font-size: 1.1em;
+    color: var(--color-text-default);
+    font-size: calc(var(--base-font-size-px) + 2px);
     font-weight: 600;
 }
 
 .message-feed-spinner {
     width: 20px;
     height: 20px;
-    border: 2px solid var(--color-message-list-border);
+    border: 2px solid var(--color-line-strong);
     border-top-color: var(--color-accent);
     border-radius: 50%;
     animation: message-feed-spin 0.8s linear infinite;
@@ -71,17 +66,19 @@
 }
 
 .message-feed-retry {
+    height: 34px;
+    padding: 0 13px;
     font: inherit;
-    padding: 4px 12px;
-    color: var(--color-accent);
-    background: none;
-    border: 1px solid currentcolor;
-    border-radius: 7px;
+    font-weight: 600;
+    color: var(--color-text-message-default);
+    background: var(--color-background-input);
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--border-radius-button);
     cursor: pointer;
+    transition: border-color 150ms;
 
-    &:focus-visible {
-        outline: var(--focus-ring-outline);
-        outline-offset: 2px;
+    &:hover {
+        border-color: var(--color-message-reaction-border-hover);
     }
 }
 
@@ -92,11 +89,14 @@
     z-index: 2;
     transform: translateX(-50%);
     padding: 3px 12px;
-    font-size: 0.8571em;
-    color: var(--color-text-empty-list-message);
-    background-color: var(--color-background);
-    border: 1px solid var(--color-message-list-border);
+    font-size: calc(var(--base-font-size-px) - 2.5px);
+    color: var(--color-text-muted);
+    background-color: var(--color-background-popover-menu);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--color-line);
     border-radius: 99px;
+    box-shadow: 0 4px 14px
+        light-dark(hsl(231deg 47% 29% / 10%), hsl(0deg 0% 0% / 30%));
     pointer-events: none;
 }
 

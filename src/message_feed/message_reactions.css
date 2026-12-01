@@ -1,11 +1,10 @@
-/* Reactions as full pills; Frosted item 10. Adapted from the Frosted
-   restyle of zulip/zulip's web/styles/reactions.css (Apache-2.0). */
+/* Reactions as full pills. */
 
 .message-reactions {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px;
-    margin-top: 4px;
+    gap: 5px;
+    margin-top: 5px;
     user-select: none;
 
     &:empty {
@@ -16,51 +15,41 @@
 .message-reaction {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 5px;
     min-width: 0;
     max-width: 100%;
-    /* 24px at 14px/1em */
-    height: 1.7143em;
+    height: max(24px, calc(var(--base-font-size-px) + 9px));
     padding: 0 9px 0 7px;
     font: inherit;
-    font-size: 0.9286em;
+    font-size: calc(var(--base-font-size-px) - 2.5px);
+    font-weight: 600;
     color: var(--color-message-reaction-text);
     background-color: var(--color-message-reaction-background);
     border: 1px solid var(--color-message-reaction-border);
     border-radius: 99px;
     cursor: pointer;
-    transition: transform 100ms linear;
+    transition:
+        background-color 150ms,
+        border-color 150ms,
+        transform 150ms;
 
     &:hover {
         background-color: var(--color-message-reaction-background-hover);
+        border-color: var(--color-message-reaction-border-hover);
     }
 
     &:active {
         transform: scale(0.96);
     }
 
-    &:focus-visible {
-        outline: var(--focus-ring-outline);
-        outline-offset: 1px;
-    }
-
     &.message-reaction-reacted {
         color: var(--color-message-reaction-text-reacted);
         background-color: var(--color-message-reaction-background-reacted);
         border-color: var(--color-message-reaction-border-reacted);
-        font-weight: var(--font-weight-message-reaction);
     }
 
     &.message-reaction-new {
-        animation: reaction-pop 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        transition: none;
-
-        &.message-reaction-new {
-            animation: none;
-        }
+        animation: reaction-pop 400ms var(--easing-frosted);
     }
 }
 
@@ -70,8 +59,8 @@
 }
 
 .message-reaction-emoji-image {
-    width: 1.2143em;
-    height: 1.2143em;
+    width: 1.15em;
+    height: 1.15em;
 }
 
 .message-reaction-emoji-name {

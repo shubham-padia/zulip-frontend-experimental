@@ -14,7 +14,7 @@ import {narrow_document_title} from "./narrow_title.tsx";
 import {Navbar} from "./navbar.tsx";
 
 // The logged-in app: the navbar on top, the left sidebar, and the
-// message sheet with the feed and the compose box.
+// message sheet with the compose box below it.
 export function AppLayout(): JSX.Element {
     const {state} = use_app();
     const route = create_narrow_route(state);
@@ -104,10 +104,10 @@ export function AppLayout(): JSX.Element {
                     <LeftSidebar narrow={narrow()} />
                 </nav>
                 <main class="app-main-column">
-                    <div class="message-sheet">
-                        <Show
-                            when={narrow()}
-                            fallback={
+                    <Show
+                        when={narrow()}
+                        fallback={
+                            <div class="message-sheet">
                                 <div class="unsupported-view">
                                     <p class="unsupported-view-message">
                                         {$t({defaultMessage: "This view is not available yet."})}
@@ -116,20 +116,20 @@ export function AppLayout(): JSX.Element {
                                         {$t({defaultMessage: "Go to combined feed"})}
                                     </a>
                                 </div>
-                            }
-                        >
-                            {(current_narrow) => (
-                                <>
-                                    <div class="message-feed-area">
-                                        <MessageFeed narrow={current_narrow()} />
-                                    </div>
-                                    <div class="compose-area">
-                                        <ComposeBox narrow={current_narrow()} />
-                                    </div>
-                                </>
-                            )}
-                        </Show>
-                    </div>
+                            </div>
+                        }
+                    >
+                        {(current_narrow) => (
+                            <>
+                                <div class="message-sheet">
+                                    <MessageFeed narrow={current_narrow()} />
+                                </div>
+                                <div class="compose-area">
+                                    <ComposeBox narrow={current_narrow()} />
+                                </div>
+                            </>
+                        )}
+                    </Show>
                 </main>
             </div>
         </div>

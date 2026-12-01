@@ -196,14 +196,12 @@
 
     /* Code; Frosted item 11. */
     & code {
-        /* 11.55px at 14px/1em */
-        font-size: 0.825em;
-        font-family: "Source Code Pro", monospace;
+        font-size: 0.86em;
+        font-family: var(--font-family-mono);
         unicode-bidi: embed;
         direction: ltr;
         white-space: pre-wrap;
-        /* 1px at 14px/1em */
-        padding: 0.0714em 0.35em;
+        padding: 0.05em 0.35em;
         color: var(--color-markdown-code-text);
         background-color: var(--color-markdown-code-background);
         border: 1px solid var(--color-markdown-code-border);
@@ -212,13 +210,13 @@
 
     & pre {
         direction: ltr;
-        font-size: 0.825em;
-        font-family: "Source Code Pro", monospace;
-        line-height: 1.4;
+        font-size: 0.84em;
+        font-family: var(--font-family-mono);
+        line-height: 1.5;
         white-space: pre;
         overflow-x: auto;
         margin: 0 0 var(--markdown-interelement-space-px);
-        padding: 8px 12px 6px;
+        padding: 8px 12px;
         border-radius: 9px;
         color: var(--color-markdown-code-text);
         background-color: var(--color-markdown-pre-background);

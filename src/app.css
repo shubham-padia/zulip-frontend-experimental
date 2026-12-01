@@ -12,11 +12,11 @@
 
 .app-status-message {
     margin: 0;
-    color: var(--color-text-placeholder);
+    color: var(--color-text-muted);
 }
 
 .app-status-error {
-    color: var(--color-text-danger-banner);
+    color: var(--color-danger);
 }
 
 .app-status-buttons {
@@ -30,8 +30,8 @@
     padding: 0.375em 1em;
     font: inherit;
     color: inherit;
-    background-color: var(--color-background);
-    border: 1px solid var(--color-message-list-border);
+    background-color: var(--color-background-input);
+    border: 1px solid var(--color-line-strong);
     border-radius: var(--border-radius-button);
     cursor: pointer;
     transition: background-color 120ms ease-out;
@@ -43,11 +43,13 @@
 
 .app-status-button-primary {
     font-weight: 600;
-    color: var(--color-unread-counter-prominent);
-    background-color: var(--color-background-unread-counter-prominent);
+    color: var(--color-on-accent);
+    background-color: var(--color-accent);
     border-color: transparent;
 
+    box-shadow: var(--box-shadow-send-button);
+
     &:hover {
-        background-color: var(--color-accent);
+        background-color: var(--color-accent-hover);
     }
 }

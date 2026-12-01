@@ -2,25 +2,36 @@
     position: relative;
     z-index: 30;
     display: flex;
-    background-color: var(--color-background-navbar-frosted);
-    box-shadow: inset 0 -1px 0 var(--color-navbar-bottom-border);
+    background-color: var(--color-background-navbar);
+    backdrop-filter: var(--backdrop-filter-glass);
+    border-bottom: 1px solid var(--color-border-navbar);
 }
 
 .app-navbar-inner {
+    display: flex;
+    flex: 1;
     align-items: center;
-    height: var(--header-height);
+    gap: 10px;
+    min-width: 0;
+    padding: 0 12px;
 }
 
+/* As wide as the left sidebar, so that the title lines up with the
+   message sheet. */
 .app-navbar-left {
     display: flex;
+    flex: none;
     align-items: center;
+    gap: 8px;
+    width: calc(var(--left-sidebar-width) - 12px);
     min-width: 0;
-    padding-left: var(--left-sidebar-padding-left);
 }
 
 .app-navbar-middle {
+    flex: 1;
     min-width: 0;
-    padding-inline: 0.5em;
+    max-width: calc(var(--main-column-max-width) - 28px);
+    padding-left: 6px;
 }
 
 .left-sidebar-toggle-button,
@@ -34,10 +45,17 @@
     border: 0;
     border-radius: var(--border-radius-button);
     cursor: pointer;
-    transition: background-color 120ms ease-out;
+    transition:
+        background-color 150ms,
+        color 150ms,
+        transform 150ms;
 
     &:hover {
-        background-color: var(--color-background-hover-popover-menu);
+        background-color: var(--color-background-hover-glass);
+    }
+
+    &:active {
+        transform: scale(0.97);
     }
 }
 
@@ -45,32 +63,38 @@
     display: none;
     flex: none;
     justify-content: center;
-    width: 2em;
-    height: 2em;
+    width: 34px;
+    height: 34px;
     padding: 0;
-    color: var(--color-navbar-icon);
+    color: var(--color-text-muted);
+
+    &:hover {
+        color: var(--color-text-default);
+    }
 
     .app-icon {
-        width: 1.125em;
-        height: 1.125em;
+        width: 18px;
+        height: 18px;
     }
 }
 
 .realm-menu-button {
-    gap: 0.5em;
-    height: 2em;
-    padding: 0 0.5em 0 0.25em;
+    gap: 8px;
+    height: 34px;
+    padding: 0 8px 0 6px;
 }
 
 .realm-icon {
     flex: none;
-    width: 1.5em;
-    height: 1.5em;
-    border-radius: 6px;
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
 }
 
 .realm-name {
-    font-weight: 600;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -84,25 +108,27 @@
     min-width: 13em;
     max-width: calc(100vw - 16px);
     box-sizing: border-box;
-    padding: 6px 0;
+    padding: 6px;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    line-height: 1.35;
     color: var(--color-text-default);
-    background-color: var(--color-background-popover-menu-frosted);
-    backdrop-filter: blur(18px) saturate(170%);
+    background-color: var(--color-background-popover-menu);
+    backdrop-filter: blur(18px) saturate(1.7);
     border: 1px solid var(--color-border-popover-menu);
     border-radius: var(--border-radius-popover-menu);
     box-shadow: var(--box-shadow-popover-menu);
 
     &:popover-open {
-        animation: popover-menu-enter 160ms var(--easing-reveal);
+        animation: popover-menu-enter 240ms var(--easing-frosted);
     }
 }
 
 .realm-menu-user {
     display: flex;
     flex-direction: column;
-    padding: 4px 14px 8px;
-    margin-bottom: 4px;
-    border-bottom: 1px solid var(--color-border-popover-menu);
+    padding: 6px 10px 8px;
+    margin-bottom: 5px;
+    border-bottom: 1px solid var(--color-line-strong);
 }
 
 .realm-menu-user-name {
@@ -110,17 +136,16 @@
 }
 
 .realm-menu-user-email {
-    font-size: 0.875em;
-    color: var(--color-text-sidebar-heading);
+    font-size: calc(var(--base-font-size-px) - 2.5px);
+    color: var(--color-text-muted);
     overflow-wrap: anywhere;
 }
 
 .realm-menu-item {
     display: block;
     box-sizing: border-box;
-    width: calc(100% - 12px);
-    margin: 0 6px;
-    padding: 5px 8px;
+    width: 100%;
+    padding: 7px 10px;
     font: inherit;
     text-align: start;
     color: inherit;
@@ -128,35 +153,38 @@
     border: 0;
     border-radius: var(--border-radius-popover-menu-item);
     cursor: pointer;
-    transition: background-color 120ms ease-out;
+    transition: background-color 120ms;
 
     &:hover {
         background-color: var(--color-background-hover-popover-menu);
-    }
-
-    &:active {
-        background-color: var(--color-background-active-popover-menu);
     }
 }
 
 @keyframes popover-menu-enter {
     from {
         opacity: 0;
-        transform: scale(0.96);
+        transform: scale(0.94);
     }
 }
 
 @media (width < 768px) {
+    .app-navbar-inner {
+        gap: 4px;
+        padding: 0 6px;
+    }
+
     .app-navbar-left {
-        gap: 0.25em;
+        gap: 4px;
+        width: auto;
+    }
+
+    .app-navbar-middle {
+        max-width: none;
+        padding-left: 2px;
     }
 
     .left-sidebar-toggle-button {
         display: flex;
-    }
-
-    .app-navbar-inner {
-        grid-template-columns: auto minmax(0, 1fr);
     }
 }
 

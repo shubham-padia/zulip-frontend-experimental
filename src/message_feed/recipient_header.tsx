@@ -2,6 +2,7 @@ import type {JSX} from "@solidjs/web";
 import {Match, Show, Switch, createMemo} from "solid-js";
 
 import {$t, intl} from "../i18n.ts";
+import {ChannelIcon, DirectMessageIcon, HashtagIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash, sorted_other_user_ids} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
@@ -72,7 +73,20 @@ function ChannelHeader(
                 feed, which mixes channels, also names it in words. */}
             <Show when={props.narrow.kind === "combined_feed"}>
                 <a class="recipient-header-channel-name" href={channel_url()}>
-                    {channel()?.name ?? $t({defaultMessage: "Unknown channel"})}
+                    <Show
+                        when={channel()}
+                        fallback={<HashtagIcon class="recipient-header-channel-icon" />}
+                    >
+                        {(channel) => (
+                            <ChannelIcon
+                                class="recipient-header-channel-icon"
+                                channel={channel()}
+                            />
+                        )}
+                    </Show>
+                    <span class="recipient-header-channel-label">
+                        {channel()?.name ?? $t({defaultMessage: "Unknown channel"})}
+                    </span>
                 </a>
                 <span class="recipient-header-divider" aria-hidden="true" />
             </Show>
@@ -123,6 +137,7 @@ function DirectMessageHeader(
     );
     return (
         <div class="recipient-header recipient-header-dm">
+            <DirectMessageIcon class="recipient-header-dm-icon" />
             <a class="recipient-header-dm-label" href={url()}>
                 {label()}
             </a>

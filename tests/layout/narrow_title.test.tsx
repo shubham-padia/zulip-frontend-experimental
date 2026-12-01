@@ -75,14 +75,13 @@ describe("NarrowTitle", () => {
         ).toBe("#c2726a");
     });
 
-    it("names a channel in its color, without its Markdown description", () => {
+    it("names a channel with an icon in its color, without its Markdown description", () => {
         const {container, update} = render_title({kind: "channel", channel_id: 9});
         update((draft) => {
             draft.channels[9]!.description = "Something is **rotten**";
         });
         const name = container.querySelector<HTMLElement>(".narrow-title-name")!;
         expect(name.textContent).toBe("Denmark");
-        expect(name.style.getPropertyValue("--color-channel")).toBe("#76ce90");
         expect(container.querySelector<HTMLElement>(".narrow-title-icon")!.style.color).not.toBe(
             "",
         );

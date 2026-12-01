@@ -71,10 +71,11 @@ describe("AppLayout", () => {
         for (const selector of [".stub-left-sidebar", ".stub-message-feed", ".stub-compose-box"]) {
             expect(narrow_shown(container, selector)).toEqual({kind: "combined_feed"});
         }
+        // The compose box sits below the message sheet, not on it.
         const compose = container.querySelector(".stub-compose-box")!;
-        expect(compose.closest(".message-sheet")).not.toBeNull();
+        expect(compose.closest(".message-sheet")).toBeNull();
         expect(compose.closest(".compose-area")?.previousElementSibling?.className).toBe(
-            "message-feed-area",
+            "message-sheet",
         );
     });
 
