@@ -329,6 +329,13 @@ function apply_update_message_flags(draft: AppState, event: EventOf<"update_mess
             }
         }
         refresh_narrows(draft, event.messages);
+    } else if (event.flag === "collapsed") {
+        for (const message_id of event.messages) {
+            const message = draft.messages[message_id];
+            if (message !== undefined) {
+                message.is_collapsed = event.op === "add";
+            }
+        }
     }
 }
 
