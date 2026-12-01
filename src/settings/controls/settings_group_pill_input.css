@@ -1,0 +1,6 @@
+/* What a read-only group setting with no pills shows. */
+.settings-group-pill-input-empty {
+    padding: 0 6px;
+    color: var(--color-text-settings-muted);
+    font-size: 15px;
+}
