@@ -163,6 +163,8 @@ function apply_update_message(
         message.is_mentioned = is_mentioned(event.flags);
         message.is_stream_wildcard_mentioned = event.flags.includes("stream_wildcard_mentioned");
         message.is_topic_wildcard_mentioned = event.flags.includes("topic_wildcard_mentioned");
+        message.is_mentioned_directly = event.flags.includes("mentioned");
+        message.has_alert_word = event.flags.includes("has_alert_word");
         if (event.rendered_content !== undefined) {
             message.content = event.rendered_content;
             message.is_me_message = event.is_me_message ?? message.is_me_message;

@@ -155,6 +155,12 @@ type MessageBase = {
     is_stream_wildcard_mentioned: boolean;
     // From the topic_wildcard_mentioned flag: @**topic**.
     is_topic_wildcard_mentioned: boolean;
+    // From the mentioned flag: mentioned personally or by a user
+    // group, which notifies even in muted conversations.
+    is_mentioned_directly: boolean;
+    // From the has_alert_word flag: the content has one of the
+    // user's alert words.
+    has_alert_word: boolean;
     // A "/me" message, whose content starts with "/me ".
     is_me_message: boolean;
     // A message sent from this client that the server has not
