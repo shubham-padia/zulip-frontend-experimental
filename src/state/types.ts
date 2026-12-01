@@ -206,6 +206,15 @@ export type RealmEmoji = {
     deactivated: boolean;
 };
 
+// A rule of the organization that links text matching a pattern,
+// such as "#123" to an issue.
+export type Linkifier = {
+    id: number;
+    // In re2 syntax, such as "#(?P<id>[0-9]+)".
+    pattern: string;
+    url_template: string;
+};
+
 export type AppState = {
     realm: Realm;
     current_user_id: number;
@@ -261,6 +270,9 @@ export type AppState = {
     // The organization's custom emoji, by id, including deactivated
     // ones, which old messages and reactions may still use.
     realm_emoji: Record<string, RealmEmoji>;
+    // The organization's linkifiers, in the order the server applies
+    // them.
+    realm_linkifiers: Linkifier[];
     // The organization's user groups, by id, including deactivated
     // ones.
     user_groups: Record<number, UserGroup>;

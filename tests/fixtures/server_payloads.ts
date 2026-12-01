@@ -160,6 +160,16 @@ export function register_payload(fields: Record<string, unknown> = {}): Record<s
                 author_id: 11,
             },
         },
+        realm_linkifiers: [
+            {
+                pattern: "#D(?P<id>[0-9]{2,8})",
+                url_template: "https://github.com/zulip/zulip-desktop/pull/{id}",
+                id: 1,
+                example_input: null,
+                reverse_template: null,
+                alternative_url_templates: [],
+            },
+        ],
         realm_user_groups: [
             {
                 id: 15,

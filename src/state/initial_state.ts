@@ -165,6 +165,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
         user_status_emoji: {},
         muted_user_ids: Object.fromEntries(response.muted_users.map(({id}) => [id, true])),
         realm_emoji: response.realm_emoji,
+        realm_linkifiers: response.realm_linkifiers,
         recent_dm_conversations: Object.fromEntries(
             response.recent_private_conversations.map(({user_ids, max_message_id}) => [
                 dm_conversation_key(user_ids, response.user_id),

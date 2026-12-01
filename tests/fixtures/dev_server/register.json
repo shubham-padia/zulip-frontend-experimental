@@ -4079,5 +4079,31 @@
             "user_ids": [9],
             "max_message_id": 1
         }
+    ],
+    "realm_linkifiers": [
+        {
+            "pattern": "#D(?P<id>[0-9]{2,8})",
+            "url_template": "https://github.com/zulip/zulip-desktop/pull/{id}",
+            "id": 1,
+            "example_input": null,
+            "reverse_template": null,
+            "alternative_url_templates": []
+        },
+        {
+            "pattern": "zulip-mobile#(?P<id>[0-9]{2,8})",
+            "url_template": "https://github.com/zulip/zulip-mobile/pull/{id}",
+            "id": 2,
+            "example_input": null,
+            "reverse_template": null,
+            "alternative_url_templates": []
+        },
+        {
+            "pattern": "zulip-(?P<repo>[a-zA-Z-_0-9]+)#(?P<id>[0-9]{2,8})",
+            "url_template": "https://github.com/zulip/{repo}/pull/{id}",
+            "id": 3,
+            "example_input": null,
+            "reverse_template": null,
+            "alternative_url_templates": []
+        }
     ]
 }

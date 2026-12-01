@@ -686,6 +686,9 @@ function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects)
         case "realm_emoji":
             apply_realm_emoji(draft, event);
             return;
+        case "realm_linkifiers":
+            draft.realm_linkifiers = event.realm_linkifiers;
+            return;
         case "user_group":
             apply_user_group(draft, event);
             return;
