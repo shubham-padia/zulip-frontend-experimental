@@ -6,6 +6,7 @@ import type {Message} from "../state/types.ts";
 
 import {postprocess_content, toggle_spoiler, upload_path} from "./postprocess_content.ts";
 import type {UploadMedia} from "./postprocess_content.ts";
+import "./code_highlight.css";
 import "./rendered_markdown.css";
 
 // A message's server-rendered content. This is the one place the
