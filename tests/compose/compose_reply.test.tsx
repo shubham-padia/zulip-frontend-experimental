@@ -6,6 +6,7 @@ import {
     get_unused_fence,
     quote_content,
     quote_message,
+    reply_mentioning,
     reply_options,
 } from "../../src/compose/compose_reply.ts";
 import {compose_controller} from "../../src/compose/compose_state.ts";
@@ -200,6 +201,60 @@ describe("quote_message", () => {
                 return "Hi";
             },
         });
+        expect(compose.snapshot().open).toBe(false);
+    });
+});
+
+describe("reply_mentioning", () => {
+    function textarea(container: HTMLElement): HTMLTextAreaElement {
+        return container.querySelector<HTMLTextAreaElement>(".compose-textarea")!;
+    }
+
+    it("opens the box as a reply with the mention, or adds it at the cursor", () => {
+        const app = render_with_app(
+            () => <ComposeBox narrow={{kind: "channel", channel_id: 10}} />,
+            {
+                state: make_app_state({messages: {30: channel_message}}),
+            },
+        );
+        const compose = compose_controller(app.state);
+        reply_mentioning({
+            message: channel_message,
+            mention: "@**King Hamlet**",
+            state: app.state,
+            compose,
+        });
+        flush();
+        expect(compose.snapshot().recipient).toEqual({
+            kind: "channel",
+            channel_id: 9,
+            topic: "lunch",
+        });
+        const field = textarea(app.container);
+        expect(field.value).toBe("@**King Hamlet** ");
+        expect(document.activeElement).toBe(field);
+
+        field.value = "Hi and";
+        field.dispatchEvent(new InputEvent("input", {bubbles: true}));
+        flush();
+        field.setSelectionRange(2, 2);
+        reply_mentioning({
+            message: make_channel_message({id: 31, stream_id: 10, topic: "other"}),
+            mention: "@**Othello**",
+            state: app.state,
+            compose,
+        });
+        flush();
+        expect(field.value).toBe("Hi @**Othello** and");
+        expect(compose.snapshot().recipient).toMatchObject({channel_id: 9, topic: "lunch"});
+        app.dispose();
+    });
+
+    it("does nothing without a compose box", () => {
+        const state = make_app_state();
+        const compose = compose_controller(state);
+        expect(compose.request({kind: "insert_inline", text: "@**King Hamlet**"})).toBe(false);
+        reply_mentioning({message: channel_message, mention: "@**King Hamlet**", state, compose});
         expect(compose.snapshot().open).toBe(false);
     });
 });

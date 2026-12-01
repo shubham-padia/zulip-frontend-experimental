@@ -101,3 +101,25 @@ export async function quote_message(options: {
     }
     compose.request({kind: "replace", text: placeholder, replacement});
 }
+
+// As the user card's "Reply mentioning user": opens the box as a
+// reply to the message, unless it is open, and puts the mention in
+// at the cursor.
+export function reply_mentioning(options: {
+    message: Message;
+    mention: string;
+    state: AppState;
+    compose: ComposeController;
+}): void {
+    const {message, mention, state, compose} = options;
+    if (!compose.snapshot().open) {
+        compose.request({
+            kind: "start",
+            options: {
+                ...reply_options(message, "conversation", state.current_user_id),
+                keep_composebox_empty: true,
+            },
+        });
+    }
+    compose.request({kind: "insert_inline", text: mention});
+}
