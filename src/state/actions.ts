@@ -636,6 +636,50 @@ export function create_actions(context: ActionContext): DataActions {
         }
     }
 
+    // Replaces a narrow's messages with its oldest or newest ones, as
+    // the web app's fast_track_current_msg_list_to_anchor. On failure,
+    // the narrow keeps what it has.
+    async function load_narrow_edge(narrow: Narrow, edge: "oldest" | "newest"): Promise<void> {
+        const key = narrow_key(narrow);
+        const current = state.narrows[key];
+        if (
+            current === undefined ||
+            current.loading ||
+            (edge === "oldest" ? current.found_oldest : current.found_newest)
+        ) {
+            return;
+        }
+        update((draft) => {
+            draft.narrows[key]!.loading = true;
+        });
+        try {
+            const response =
+                edge === "newest"
+                    ? await get_newest(narrow)
+                    : await get_messages({
+                          account,
+                          narrow: narrow_terms(narrow, state.current_user_id),
+                          anchor: 0,
+                          num_before: 0,
+                          num_after: fetch_batch_size,
+                          signal,
+                      });
+            update((draft) => {
+                if (draft.narrows[key] !== undefined) {
+                    store_newest(draft, narrow, response);
+                }
+            });
+        } catch (error) {
+            update((draft) => {
+                const narrow_messages = draft.narrows[key];
+                if (narrow_messages !== undefined) {
+                    narrow_messages.loading = false;
+                }
+            });
+            throw error;
+        }
+    }
+
     // Fetches a batch of Recent conversations' history over all
     // conversations, before the anchor. The messages go to the store
     // only, as no feed shows this narrow.
@@ -744,6 +788,7 @@ export function create_actions(context: ActionContext): DataActions {
             );
         },
         load_newer,
+        load_narrow_edge,
         load_channel_topics,
         refresh_topics,
         reload_narrows,
