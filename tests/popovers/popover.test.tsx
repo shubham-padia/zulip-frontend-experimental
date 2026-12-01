@@ -1,0 +1,264 @@
+import type {JSX} from "@solidjs/web";
+import {render} from "@solidjs/web";
+import {Show, createSignal, flush} from "solid-js";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
+
+import type {PopoverAnchor, PopoverCloseReason} from "../../src/popovers/popover.tsx";
+import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "../../src/popovers/popover.tsx";
+import type {PopoverPlacement} from "../../src/popovers/popover_position.ts";
+import {compute_popover_position} from "../../src/popovers/popover_position.ts";
+import {is_popover_open, stub_popover_api} from "../fixtures/popover.ts";
+
+const viewport = {width: 1000, height: 800};
+const size = {width: 200, height: 300};
+
+function rect(left: number, top: number, width = 20, height = 20): DOMRect {
+    return DOMRect.fromRect({x: left, y: top, width, height});
+}
+
+describe("compute_popover_position", () => {
+    const place = (
+        anchor: DOMRect,
+        placement: PopoverPlacement,
+    ): ReturnType<typeof compute_popover_position> =>
+        compute_popover_position(anchor, size, viewport, placement);
+
+    it("opens below the anchor, at its start or end", () => {
+        expect(place(rect(100, 100), "bottom-start")).toMatchObject({left: 100, top: 126});
+        expect(place(rect(100, 100), "bottom-end")).toMatchObject({left: 8, top: 126});
+        expect(place(rect(400, 100), "bottom-end")).toMatchObject({left: 220, top: 126});
+    });
+
+    it("flips above the anchor when there is no room below", () => {
+        expect(place(rect(100, 600), "bottom-start")).toMatchObject({top: 294});
+        // With no room above either, it stays below and shifts up.
+        expect(
+            compute_popover_position(
+                rect(100, 300),
+                {width: 200, height: 600},
+                viewport,
+                "bottom-start",
+            ),
+        ).toMatchObject({top: 192});
+    });
+
+    it("opens beside the anchor, flipping to the other side", () => {
+        expect(place(rect(100, 100), "right-start")).toMatchObject({left: 126, top: 100});
+        expect(place(rect(900, 100), "right-start")).toMatchObject({left: 694});
+        expect(place(rect(500, 100), "left-start")).toMatchObject({left: 294, top: 100});
+        expect(place(rect(100, 100), "left-start")).toMatchObject({left: 126});
+    });
+
+    it("shifts into the window", () => {
+        expect(place(rect(950, 100), "bottom-start")).toMatchObject({left: 792});
+        expect(place(rect(100, 700), "right-start")).toMatchObject({top: 492});
+    });
+
+    it("grows from the anchor's center", () => {
+        expect(place(rect(100, 100), "bottom-start")).toMatchObject({origin_x: 10, origin_y: 0});
+        expect(place(rect(100, 600), "bottom-start")).toMatchObject({origin_x: 10, origin_y: 300});
+    });
+});
+
+let dispose: (() => void) | undefined;
+let container: HTMLElement | undefined;
+
+beforeEach(() => {
+    stub_popover_api();
+});
+
+afterEach(() => {
+    dispose?.();
+    dispose = undefined;
+    container?.remove();
+    document.body.replaceChildren();
+});
+
+function mount(ui: () => JSX.Element): HTMLElement {
+    container = document.createElement("div");
+    document.body.append(container);
+    dispose = render(ui, container);
+    flush();
+    return container;
+}
+
+function setup(anchor_kind: "element" | "point" = "element"): {
+    anchor: HTMLButtonElement;
+    popover: () => HTMLElement | null;
+    closes: PopoverCloseReason[];
+    chosen: string[];
+    set_open: (open: boolean) => void;
+} {
+    const anchor = document.createElement("button");
+    anchor.textContent = "Open";
+    document.body.append(anchor);
+    anchor.getBoundingClientRect = () => rect(100, 100);
+    const [open, set_open] = createSignal(true);
+    const closes: PopoverCloseReason[] = [];
+    const chosen: string[] = [];
+    const popover_anchor: PopoverAnchor = anchor_kind === "element" ? anchor : {x: 40, y: 50};
+    const root = mount(() => (
+        <Show when={open()}>
+            <Popover
+                anchor={popover_anchor}
+                placement="bottom-start"
+                label="Things"
+                role="menu"
+                class="test-popover"
+                on_close={(reason) => {
+                    closes.push(reason);
+                    set_open(false);
+                }}
+            >
+                <PopoverMenuItem
+                    icon={<span />}
+                    label="First"
+                    on_click={() => {
+                        chosen.push("first");
+                    }}
+                />
+                <PopoverMenuSeparator />
+                <PopoverMenuItem icon={<span />} label="Second" href="#feed" />
+                <PopoverMenuItem
+                    icon={<span />}
+                    label="Third"
+                    keep_open
+                    danger
+                    on_click={() => {
+                        chosen.push("third");
+                    }}
+                />
+            </Popover>
+        </Show>
+    ));
+    return {
+        anchor,
+        popover: () => root.querySelector(".test-popover"),
+        closes,
+        chosen,
+        set_open(value) {
+            set_open(value);
+            flush();
+        },
+    };
+}
+
+function press(key: string, options: KeyboardEventInit = {}): KeyboardEvent {
+    const event = new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true, ...options});
+    document.activeElement!.dispatchEvent(event);
+    flush();
+    return event;
+}
+
+function items(popover: HTMLElement): HTMLElement[] {
+    return [...popover.querySelectorAll<HTMLElement>(".popover-menu-item")];
+}
+
+describe("Popover", () => {
+    it("opens in the top layer by its anchor, and focuses its first item", () => {
+        const {popover} = setup();
+        const element = popover()!;
+        expect(is_popover_open(element)).toBe(true);
+        expect(element.getAttribute("role")).toBe("menu");
+        expect(element.getAttribute("aria-label")).toBe("Things");
+        expect(element.style.top).toBe("126px");
+        expect(element.style.left).toBe("100px");
+        expect(document.activeElement).toBe(items(element)[0]);
+        expect(items(element).map((item) => item.getAttribute("role"))).toEqual([
+            "menuitem",
+            "menuitem",
+            "menuitem",
+        ]);
+        expect(items(element)[2]!.classList).toContain("popover-menu-item-danger");
+    });
+
+    it("opens at a point", () => {
+        const {popover} = setup("point");
+        expect(popover()!.style.top).toBe("56px");
+        expect(popover()!.style.left).toBe("40px");
+    });
+
+    it("moves between items with the arrow keys, wrapping around", () => {
+        const {popover} = setup();
+        const menu_items = items(popover()!);
+        expect(press("ArrowDown").defaultPrevented).toBe(true);
+        expect(document.activeElement).toBe(menu_items[1]);
+        press("ArrowDown");
+        press("ArrowDown");
+        expect(document.activeElement).toBe(menu_items[0]);
+        press("ArrowUp");
+        expect(document.activeElement).toBe(menu_items[2]);
+        press("Home");
+        expect(document.activeElement).toBe(menu_items[0]);
+        press("End");
+        expect(document.activeElement).toBe(menu_items[2]);
+        expect(press("x").defaultPrevented).toBe(false);
+    });
+
+    it("keeps Tab inside the popover", () => {
+        const {popover} = setup();
+        const menu_items = items(popover()!);
+        expect(press("Tab").defaultPrevented).toBe(true);
+        expect(document.activeElement).toBe(menu_items[1]);
+        press("Tab");
+        press("Tab");
+        expect(document.activeElement).toBe(menu_items[0]);
+        press("Tab", {shiftKey: true});
+        expect(document.activeElement).toBe(menu_items[2]);
+    });
+
+    it("closes on Esc and returns focus to the anchor", () => {
+        const {anchor, popover, closes} = setup();
+        const element = popover()!;
+        press("Escape");
+        expect(closes).toEqual(["escape"]);
+        expect(popover()).toBeNull();
+        expect(is_popover_open(element)).toBe(false);
+        expect(document.activeElement).toBe(anchor);
+    });
+
+    it("closes on a press outside, but not on one inside or on the anchor", () => {
+        const {anchor, popover, closes} = setup();
+        items(popover()!)[0]!.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true}));
+        anchor.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true}));
+        expect(closes).toEqual([]);
+        document.body.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true}));
+        flush();
+        expect(closes).toEqual(["outside"]);
+        expect(document.activeElement).not.toBe(anchor);
+    });
+
+    it("closes when an item is chosen, unless the item keeps it open", () => {
+        const {anchor, popover, closes, chosen} = setup();
+        items(popover()!)[2]!.click();
+        flush();
+        expect(chosen).toEqual(["third"]);
+        expect(closes).toEqual([]);
+        items(popover()!)[0]!.click();
+        flush();
+        expect(chosen).toEqual(["third", "first"]);
+        expect(closes).toEqual(["item"]);
+        expect(document.activeElement).toBe(anchor);
+    });
+
+    it("follows its anchor on scroll, and closes when the anchor goes", () => {
+        const {anchor, popover, closes} = setup();
+        anchor.getBoundingClientRect = () => rect(100, 50);
+        window.dispatchEvent(new Event("scroll"));
+        expect(popover()!.style.top).toBe("76px");
+        anchor.remove();
+        window.dispatchEvent(new Event("resize"));
+        flush();
+        expect(closes).toEqual(["outside"]);
+    });
+
+    it("stops listening once closed", () => {
+        const {popover, closes, set_open} = setup();
+        const remove = vi.spyOn(document, "removeEventListener");
+        set_open(false);
+        expect(popover()).toBeNull();
+        expect(remove).toHaveBeenCalledWith("pointerdown", expect.any(Function), true);
+        document.body.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true}));
+        expect(closes).toEqual([]);
+    });
+});
