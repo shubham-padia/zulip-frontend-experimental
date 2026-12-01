@@ -38,6 +38,12 @@ Copyright: 2012-2015 Dropbox, Inc., 2015-2023 Kandra Labs, Inc., and contributor
 License: Apache-2.0
 Comment: Adapted from zulip/zulip's web/styles/rendered_markdown.css.
 
+Files: tests/fixtures/markdown_test_cases.json
+Copyright: 2012-2015 Dropbox, Inc., 2015-2023 Kandra Labs, Inc., and contributors
+License: Apache-2.0
+Comment: Copied from zulip/zulip's
+ zerver/tests/fixtures/markdown_test_cases.json.
+
 Files: third/marked/*
 Copyright: 2011-2014, Christopher Jeffrey
 License: Expat
