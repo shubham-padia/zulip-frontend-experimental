@@ -147,6 +147,17 @@ export const server_channel_schema = z.object({
     // Who may subscribe themselves, and who may subscribe anyone.
     can_subscribe_group: group_setting_value_schema,
     can_add_subscribers_group: group_setting_value_schema,
+    // Who may administer the channel, and so move and delete its
+    // messages.
+    can_administer_channel_group: group_setting_value_schema,
+    // From feature level 396; before, only the realm's settings
+    // allowed moving messages.
+    can_move_messages_out_of_channel_group: z.optional(group_setting_value_schema),
+    can_move_messages_within_channel_group: z.optional(group_setting_value_schema),
+    // From feature level 407; before, only the realm's settings
+    // allowed deleting messages.
+    can_delete_any_message_group: z.optional(group_setting_value_schema),
+    can_delete_own_message_group: z.optional(group_setting_value_schema),
 });
 export type ServerChannel = z.infer<typeof server_channel_schema>;
 
@@ -297,6 +308,17 @@ export const register_response_schema = z.object({
     // Limits in Unicode code points.
     max_stream_name_length: z.number(),
     max_stream_description_length: z.number(),
+    // Who may edit, move and delete messages, and until when. A null
+    // limit means no limit.
+    realm_allow_message_editing: z.boolean(),
+    realm_message_content_edit_limit_seconds: z.nullable(z.number()),
+    realm_message_content_delete_limit_seconds: z.nullable(z.number()),
+    realm_move_messages_within_stream_limit_seconds: z.nullable(z.number()),
+    realm_move_messages_between_streams_limit_seconds: z.nullable(z.number()),
+    realm_can_delete_any_message_group: group_setting_value_schema,
+    realm_can_delete_own_message_group: group_setting_value_schema,
+    realm_can_move_messages_between_channels_group: group_setting_value_schema,
+    realm_can_move_messages_between_topics_group: group_setting_value_schema,
     event_queue_longpoll_timeout_seconds: z.number(),
     // From "custom_profile_fields".
     custom_profile_fields: z.array(custom_profile_field_schema),

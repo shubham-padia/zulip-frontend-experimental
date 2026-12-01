@@ -466,6 +466,13 @@ function apply_stream(draft: AppState, event: EventOf<"stream">): void {
             case "can_add_subscribers_group":
                 channel.can_add_subscribers_group = group_setting.data;
                 break;
+            case "can_administer_channel_group":
+            case "can_move_messages_out_of_channel_group":
+            case "can_move_messages_within_channel_group":
+            case "can_delete_any_message_group":
+            case "can_delete_own_message_group":
+                channel[event.property] = group_setting.data;
+                break;
         }
     }
     const folder_id = z.nullable(z.number()).safeParse(event.value);
@@ -578,7 +585,29 @@ function apply_realm_setting(draft: AppState, property: string, value: unknown):
     const group_setting = group_setting_value_schema.safeParse(value);
     const language = z.string().safeParse(value);
     const enabled = z.boolean().safeParse(value);
+    const limit_seconds = z.nullable(z.number()).safeParse(value);
     switch (property) {
+        case "allow_message_editing":
+            if (enabled.success) {
+                draft.realm.realm_allow_message_editing = enabled.data;
+            }
+            break;
+        case "message_content_edit_limit_seconds":
+        case "message_content_delete_limit_seconds":
+        case "move_messages_within_stream_limit_seconds":
+        case "move_messages_between_streams_limit_seconds":
+            if (limit_seconds.success) {
+                draft.realm[`realm_${property}`] = limit_seconds.data;
+            }
+            break;
+        case "can_delete_any_message_group":
+        case "can_delete_own_message_group":
+        case "can_move_messages_between_channels_group":
+        case "can_move_messages_between_topics_group":
+            if (group_setting.success) {
+                draft.realm[`realm_${property}`] = group_setting.data;
+            }
+            break;
         case "default_code_block_language":
             if (language.success) {
                 draft.realm.realm_default_code_block_language = language.data;

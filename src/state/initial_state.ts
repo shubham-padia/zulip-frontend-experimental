@@ -17,6 +17,7 @@ import type {
     ChannelFolder,
     ChannelInfo,
     CustomProfileField,
+    GroupSettingValue,
     TopicSummary,
     User,
     UserSettings,
@@ -25,6 +26,9 @@ import type {
 import {count_unread_topics, direct_message_key} from "./unread.ts";
 import {set_user_status} from "./user_status.ts";
 import {convert_visibility_policy} from "./user_topics.ts";
+
+// A group setting that no one has.
+const nobody: GroupSettingValue = {direct_members: [], direct_subgroups: []};
 
 export function convert_channel(channel: ServerChannel): ChannelInfo {
     return {
@@ -40,6 +44,13 @@ export function convert_channel(channel: ServerChannel): ChannelInfo {
         subscriber_count: channel.subscriber_count,
         can_subscribe_group: channel.can_subscribe_group,
         can_add_subscribers_group: channel.can_add_subscribers_group,
+        can_administer_channel_group: channel.can_administer_channel_group,
+        can_move_messages_out_of_channel_group:
+            channel.can_move_messages_out_of_channel_group ?? nobody,
+        can_move_messages_within_channel_group:
+            channel.can_move_messages_within_channel_group ?? nobody,
+        can_delete_any_message_group: channel.can_delete_any_message_group ?? nobody,
+        can_delete_own_message_group: channel.can_delete_own_message_group ?? nobody,
     };
 }
 
@@ -240,6 +251,21 @@ export function build_initial_state(response: RegisterResponse): AppState {
             server_web_public_streams_enabled: response.server_web_public_streams_enabled,
             max_stream_name_length: response.max_stream_name_length,
             max_stream_description_length: response.max_stream_description_length,
+            realm_allow_message_editing: response.realm_allow_message_editing,
+            realm_message_content_edit_limit_seconds:
+                response.realm_message_content_edit_limit_seconds,
+            realm_message_content_delete_limit_seconds:
+                response.realm_message_content_delete_limit_seconds,
+            realm_move_messages_within_stream_limit_seconds:
+                response.realm_move_messages_within_stream_limit_seconds,
+            realm_move_messages_between_streams_limit_seconds:
+                response.realm_move_messages_between_streams_limit_seconds,
+            realm_can_delete_any_message_group: response.realm_can_delete_any_message_group,
+            realm_can_delete_own_message_group: response.realm_can_delete_own_message_group,
+            realm_can_move_messages_between_channels_group:
+                response.realm_can_move_messages_between_channels_group,
+            realm_can_move_messages_between_topics_group:
+                response.realm_can_move_messages_between_topics_group,
         },
         current_user_id: response.user_id,
         users,

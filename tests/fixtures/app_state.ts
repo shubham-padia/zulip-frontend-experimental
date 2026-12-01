@@ -29,6 +29,12 @@ export function make_user(fields: Partial<User> & {user_id: number}): User {
     };
 }
 
+// The dev server's system groups: role:nobody is 9, role:owners 10,
+// role:administrators 11, role:moderators 12, role:fullmembers 13,
+// role:members 14 and role:everyone 15. Tests that check
+// permissions add the groups they need to user_groups.
+const nobody_group = 9;
+
 // A channel the user is not subscribed to. Its permission groups
 // are 9, role:nobody on the development server, so that only the
 // channel's privacy decides who may subscribe.
@@ -43,8 +49,13 @@ export function make_channel_info(fields: Partial<ChannelInfo> & {stream_id: num
         is_recently_active: true,
         topics_policy: "inherit",
         subscriber_count: 3,
-        can_subscribe_group: 9,
-        can_add_subscribers_group: 9,
+        can_subscribe_group: nobody_group,
+        can_add_subscribers_group: nobody_group,
+        can_administer_channel_group: nobody_group,
+        can_move_messages_out_of_channel_group: nobody_group,
+        can_move_messages_within_channel_group: nobody_group,
+        can_delete_any_message_group: nobody_group,
+        can_delete_own_message_group: nobody_group,
         ...fields,
     };
 }
@@ -145,6 +156,15 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             server_web_public_streams_enabled: true,
             max_stream_name_length: 60,
             max_stream_description_length: 1024,
+            realm_allow_message_editing: true,
+            realm_message_content_edit_limit_seconds: 600,
+            realm_message_content_delete_limit_seconds: null,
+            realm_move_messages_within_stream_limit_seconds: 604_800,
+            realm_move_messages_between_streams_limit_seconds: 604_800,
+            realm_can_delete_any_message_group: 11,
+            realm_can_delete_own_message_group: 15,
+            realm_can_move_messages_between_channels_group: 14,
+            realm_can_move_messages_between_topics_group: 15,
         },
         current_user_id: 11,
         custom_profile_fields: [],
