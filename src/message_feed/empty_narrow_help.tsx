@@ -64,6 +64,8 @@ function render_part(part: BannerPart): JSX.Element {
             );
         case "compose_link":
             return <ComposeLink message_type={part.message_type}>{part.text}</ComposeLink>;
+        case "bold":
+            return <b>{part.text}</b>;
         case "star_icon":
             return <StarIcon class="message-feed-empty-inline-icon" />;
     }

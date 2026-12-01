@@ -6,6 +6,7 @@ import type {NarrowCanonicalTerm} from "../../src/narrow_terms.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state, make_channel_info, make_user} from "../fixtures/app_state.ts";
+import {make_narrow_messages} from "../fixtures/feed_state.ts";
 
 const state = make_app_state({
     users: {
@@ -21,11 +22,13 @@ function text(parts: BannerPart[]): string {
                 ? part
                 : part.kind === "star_icon"
                   ? "<star>"
-                  : part.kind === "help_link"
-                    ? `[${part.text}](${part.path})`
-                    : part.kind === "narrow_link"
-                      ? `[${part.text}](${part.hash})`
-                      : `[${part.text}](compose:${part.message_type})`,
+                  : part.kind === "bold"
+                    ? `**${part.text}**`
+                    : part.kind === "help_link"
+                      ? `[${part.text}](${part.path})`
+                      : part.kind === "narrow_link"
+                        ? `[${part.text}](${part.hash})`
+                        : `[${part.text}](compose:${part.message_type})`,
         )
         .join("");
 }
@@ -91,6 +94,62 @@ describe("channel narrows and the combined feed", () => {
         );
         expect(banner(filter(term("channels", "public")))).toEqual({
             title: "There are no messages here.",
+        });
+    });
+});
+
+describe("channels the user is not subscribed to", () => {
+    it("offers to start the conversation in a channel the user may join", () => {
+        expect(
+            banner(
+                {kind: "channel", channel_id: 20},
+                {...state, unsubscribed_channels: {20: make_channel_info({stream_id: 20})}},
+            ),
+        ).toEqual({
+            title: "There are no messages here.",
+            description: "Why not [start the conversation](compose:channel)?",
+        });
+    });
+
+    it("explains private channels the user may not read", () => {
+        expect(
+            title(
+                {kind: "channel", channel_id: 21},
+                {
+                    ...state,
+                    unsubscribed_channels: {
+                        21: make_channel_info({stream_id: 21, invite_only: true}),
+                    },
+                },
+            ),
+        ).toBe("You are not allowed to view messages in this private channel.");
+    });
+
+    it("explains public channels a guest may not read", () => {
+        expect(
+            title(
+                {kind: "channel", channel_id: 20},
+                {
+                    ...state,
+                    users: {...state.users, 11: make_user({user_id: 11, is_guest: true})},
+                    unsubscribed_channels: {20: make_channel_info({stream_id: 20})},
+                },
+            ),
+        ).toBe("This channel doesn't exist, or you are not allowed to view it.");
+    });
+});
+
+describe("channels with only muted topics", () => {
+    it("explains why the channel looks empty", () => {
+        expect(
+            banner(
+                {kind: "channel", channel_id: 9},
+                {...state, narrows: {"channel:9": make_narrow_messages({message_ids: [1]})}},
+            ),
+        ).toEqual({
+            title: "You have muted all the topics in this channel.",
+            description:
+                "To view a muted topic, click **show all topics** in the left sidebar, and select one from the list. [Learn more](/help/mute-a-topic)",
         });
     });
 });
