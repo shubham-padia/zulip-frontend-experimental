@@ -82,3 +82,49 @@ test("follows a group direct message conversation", async ({page, me}) => {
     await page.keyboard.press("Shift+P");
     await expect(page).toHaveURL(/#narrow\/is\/dm$/);
 });
+
+test("zooms into all direct message conversations", async ({page, me}) => {
+    const emails = [
+        "ZOE@zulip.com",
+        "iago@zulip.com",
+        "prospero@zulip.com",
+        "cordelia@zulip.com",
+        "hamlet@zulip.com",
+        "AARON@zulip.com",
+        "polonius@zulip.com",
+        "shiva@zulip.com",
+        "desdemona@zulip.com",
+    ];
+    // More conversations than the sidebar shows without zooming in.
+    const users = await Promise.all(emails.map(async (email) => dev_login(email)));
+    for (const user of users) {
+        await send_direct_message(me, [user.user_id], `Zoom ${Date.now().toString(36)}`);
+    }
+    const desdemona = users.at(-1)!;
+
+    await page.goto("/#inbox");
+    await page.getByRole("button", {name: "More conversations"}).click();
+    const zoomed = page.locator(".left-sidebar-zoomed");
+    await expect(zoomed.getByRole("heading", {name: "All direct messages"})).toBeVisible();
+    await expect(page.getByRole("heading", {name: "Pinned channels"})).toBeHidden();
+    const filter = zoomed.getByRole("textbox", {name: "Filter direct messages"});
+    await expect(filter).toBeFocused();
+    await expect(zoomed.locator(".dm-row")).not.toHaveCount(8);
+
+    // The filter's arrow keys and Enter open a conversation, and the
+    // list stays zoomed.
+    await filter.pressSequentially("o");
+    await expect(zoomed.locator(".dm-item.is-highlighted")).toHaveCount(1);
+    await filter.fill("desdemona");
+    await expect(zoomed.locator(".dm-row")).toHaveText(["Desdemona"]);
+    await filter.press("ArrowDown");
+    await filter.press("Enter");
+    await expect(page).toHaveURL(new RegExp(`#narrow/dm/${desdemona.user_id}-Desdemona$`));
+    await expect(zoomed.locator(".dm-row")).toHaveAttribute("aria-current", "page");
+
+    await filter.press("Escape");
+    await expect(filter).toHaveValue("");
+    await zoomed.getByRole("button", {name: "Back"}).click();
+    await expect(zoomed).toBeHidden();
+    await expect(page.getByRole("button", {name: "More conversations"})).toBeFocused();
+});
