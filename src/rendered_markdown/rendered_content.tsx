@@ -160,6 +160,9 @@ export function RenderedContent(props: {
     const element = createMemo(() => {
         const div = document.createElement("div");
         div.className = ["rendered-markdown", props.class ?? "message-content"].join(" ");
+        // As Zulip's rtl.ts: the content reads in the direction of
+        // its own first letters, whatever the UI's language.
+        div.dir = "auto";
         div.addEventListener("click", on_click);
         div.addEventListener("keydown", on_keydown);
         div.append(processed().fragment);
