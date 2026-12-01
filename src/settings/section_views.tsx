@@ -5,7 +5,9 @@
 import type {JSX} from "@solidjs/web";
 
 import {EmojiSettings} from "./sections/emoji_settings.tsx";
+import {LinkifierSettings} from "./sections/linkifier_settings.tsx";
 
 export const settings_section_views: Record<string, (() => JSX.Element) | undefined> = {
     "organization/emoji-settings": EmojiSettings,
+    "organization/linkifier-settings": LinkifierSettings,
 };

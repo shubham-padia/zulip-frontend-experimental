@@ -1,0 +1,41 @@
+/* The linkifiers section. */
+
+.linkifier-example-cell.settings-table-cell {
+    width: 14%;
+    max-width: 0;
+}
+
+.linkifier-example-cell-content,
+.linkifier-pattern-content {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    max-width: 100%;
+}
+
+.linkifier-example {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.linkifier-example-link {
+    color: var(--color-text-org-list-link);
+}
+
+.settings-table-header-cell.linkifier-convert-column,
+.linkifier-convert-cell.settings-table-cell {
+    width: 1%;
+    text-align: center;
+}
+
+.linkifier-alternative-templates {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.linkifier-alternative-template-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
