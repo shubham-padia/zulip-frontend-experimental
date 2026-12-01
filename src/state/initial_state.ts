@@ -321,6 +321,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
             translate_emoticons: response.user_settings.translate_emoticons,
             web_escape_navigates_to_home_view:
                 response.user_settings.web_escape_navigates_to_home_view,
+            enable_drafts_synchronization: response.user_settings.enable_drafts_synchronization,
         },
         user_topics,
         presences: {},
