@@ -1907,6 +1907,47 @@ describe("filter narrows", () => {
         expect(state.narrows[unread]?.message_ids).toEqual([5]);
     });
 
+    it("fetches starred views again for messages starred elsewhere", () => {
+        const state = filter_state();
+        const starred_in_denmark = narrow_key({
+            kind: "filter",
+            terms: [
+                {operator: "channel", operand: 9, negated: false},
+                {operator: "is", operand: "starred", negated: false},
+            ],
+        });
+        state.narrows[starred_in_denmark] = loaded([5]);
+        // 7 is loaded, so it joins at once; 9 is not, and falls in
+        // the loaded range.
+        const effects = apply(state, {
+            type: "update_message_flags",
+            op: "add",
+            flag: "starred",
+            messages: [7, 9],
+            all: false,
+        });
+        expect(state.narrows[starred]?.message_ids).toEqual([5, 7]);
+        expect([...effects.stale_narrow_keys]).toEqual([starred, starred_in_denmark]);
+        // 3 is older than the oldest loaded starred message.
+        expect(
+            apply(state, {
+                type: "update_message_flags",
+                op: "add",
+                flag: "starred",
+                messages: [3],
+                all: false,
+            }).stale_narrow_keys.size,
+        ).toBe(0);
+        expect(
+            apply(state, {
+                type: "update_message_flags",
+                op: "remove",
+                flag: "starred",
+                messages: [9],
+            }).stale_narrow_keys.size,
+        ).toBe(0);
+    });
+
     it("asks the server about new and edited messages in a search", () => {
         const state = filter_state();
         const effects = apply(state, message_event(server_stream_message({id: 41})), {

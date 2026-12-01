@@ -21,6 +21,7 @@ import {
 import {
     add_to_narrows,
     convert_message,
+    in_loaded_range,
     is_mentioned,
     narrows_missing_messages,
     narrows_to_check_on_server,
@@ -30,6 +31,7 @@ import {
     remove_topic,
     topic_lost_newest,
 } from "./messages.ts";
+import {narrow_from_key} from "./narrow_filter.ts";
 import {update_presences} from "./presence.ts";
 import type {AppState, Channel} from "./types.ts";
 import {apply_typing} from "./typing.ts";
@@ -280,7 +282,35 @@ function unread_place_from_details(
     return message === undefined ? null : unread_place_of(message, draft.current_user_id);
 }
 
-function apply_update_message_flags(draft: AppState, event: EventOf<"update_message_flags">): void {
+// Messages starred elsewhere that the client never fetched belong in
+// the loaded views of starred messages, which have to be fetched
+// again, as the web app's update_views_filtered_on_message_property
+// fetches such messages.
+function find_unloaded_starred(
+    draft: AppState,
+    message_ids: number[],
+    effects: EventEffects,
+): void {
+    const unloaded = message_ids.filter((id) => draft.messages[id] === undefined);
+    for (const [key, narrow_messages] of Object.entries(draft.narrows)) {
+        const narrow = narrow_from_key(key, draft.current_user_id);
+        const shows_starred =
+            narrow?.kind === "starred" ||
+            (narrow?.kind === "filter" &&
+                narrow.terms.some(
+                    (term) => term.operator === "is" && term.operand === "starred" && !term.negated,
+                ));
+        if (shows_starred && unloaded.some((id) => in_loaded_range(narrow_messages, id))) {
+            effects.stale_narrow_keys.add(key);
+        }
+    }
+}
+
+function apply_update_message_flags(
+    draft: AppState,
+    event: EventOf<"update_message_flags">,
+    effects: EventEffects,
+): void {
     if (event.flag === "read") {
         if (event.op === "add") {
             if (event.all) {
@@ -321,6 +351,9 @@ function apply_update_message_flags(draft: AppState, event: EventOf<"update_mess
             }
         }
         refresh_narrows(draft, event.messages);
+        if (event.op === "add") {
+            find_unloaded_starred(draft, event.messages, effects);
+        }
     }
 }
 
@@ -923,7 +956,7 @@ function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects)
             apply_submessage(draft, event);
             return;
         case "update_message_flags":
-            apply_update_message_flags(draft, event);
+            apply_update_message_flags(draft, event, effects);
             return;
         case "subscription":
             apply_subscription(draft, event, effects);
