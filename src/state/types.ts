@@ -92,6 +92,12 @@ export type Channel = ChannelInfo & {
     color: string;
     is_muted: boolean;
     pin_to_top: boolean;
+    // Whether every message notifies on the desktop or plays a
+    // sound, and whether wildcard mentions notify. null follows the
+    // user setting for all channels.
+    desktop_notifications: boolean | null;
+    audible_notifications: boolean | null;
+    wildcard_mentions_notify: boolean | null;
 };
 
 // A folder of channels, which the organization's administrators
