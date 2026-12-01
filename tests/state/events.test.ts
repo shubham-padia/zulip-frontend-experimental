@@ -1616,6 +1616,7 @@ describe("realm events", () => {
             {type: "realm", op: "update", property: "description", value: "Castle"},
             {type: "realm", op: "update", property: "enable_guest_user_indicator", value: false},
             {type: "realm", op: "update", property: "presence_disabled", value: true},
+            {type: "realm", op: "update", property: "waiting_period_threshold", value: 7},
             {
                 type: "realm",
                 op: "update_dict",
@@ -1642,6 +1643,7 @@ describe("realm events", () => {
             realm_topics_policy: "disable_empty_topic",
             realm_enable_guest_user_indicator: false,
             realm_presence_disabled: true,
+            realm_waiting_period_threshold: 7,
             max_file_upload_size_mib: 10,
         });
     });

@@ -26,6 +26,7 @@ describe("build_initial_state", () => {
             realm_topics_policy: "allow_empty_topic",
             realm_empty_topic_display_name: "general chat",
             realm_enable_guest_user_indicator: true,
+            realm_waiting_period_threshold: 0,
             realm_presence_disabled: false,
             server_presence_ping_interval_seconds: 60,
             server_presence_offline_threshold_seconds: 140,

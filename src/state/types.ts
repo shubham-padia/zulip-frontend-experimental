@@ -248,6 +248,9 @@ export type Realm = {
     realm_empty_topic_display_name: string;
     // Whether to mark guests with "(guest)" after their names.
     realm_enable_guest_user_indicator: boolean;
+    // How many days after joining members become full members; with
+    // 0, the two are the same.
+    realm_waiting_period_threshold: number;
     // Whether the organization turned off presence, and with it the
     // user list.
     realm_presence_disabled: boolean;

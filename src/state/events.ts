@@ -637,7 +637,13 @@ function apply_realm_setting(draft: AppState, property: string, value: unknown):
     const language = z.string().safeParse(value);
     const enabled = z.boolean().safeParse(value);
     const limit_seconds = z.nullable(z.number()).safeParse(value);
+    const days = z.number().safeParse(value);
     switch (property) {
+        case "waiting_period_threshold":
+            if (days.success) {
+                draft.realm.realm_waiting_period_threshold = days.data;
+            }
+            break;
         case "allow_message_editing":
             if (enabled.success) {
                 draft.realm.realm_allow_message_editing = enabled.data;
