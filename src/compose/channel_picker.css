@@ -22,7 +22,12 @@
     cursor: pointer;
     transition: border-color 150ms;
 
-    &:hover,
+    &:disabled {
+        cursor: not-allowed;
+        opacity: 0.6;
+    }
+
+    &:hover:not(:disabled),
     &[aria-expanded="true"] {
         border-color: var(--color-border-input-focus);
     }
