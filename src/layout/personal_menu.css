@@ -98,3 +98,38 @@
     font-size: calc(var(--base-font-size-px) - 2px);
     color: var(--color-text-muted);
 }
+
+/* The user's status, as Zulip's: its emoji and text, and a button
+   that clears it. */
+.personal-menu-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 0 2px 10px;
+}
+
+.personal-menu-status-content {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    color: var(--color-text-default);
+}
+
+.personal-menu-status-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.personal-menu-status-placeholder {
+    color: var(--color-text-muted);
+}
+
+.navbar-menu-item.personal-menu-clear-status {
+    flex: none;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+}

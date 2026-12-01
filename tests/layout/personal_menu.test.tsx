@@ -2,6 +2,8 @@ import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it} from "vitest";
 
 import {PersonalMenu, user_role_label} from "../../src/layout/personal_menu.tsx";
+import {user_status_overlay} from "../../src/user_status/user_status_dialog.tsx";
+import {stub_dialog_api} from "../fixtures/dialog.ts";
 import {is_popover_open, stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -10,6 +12,7 @@ let rendered: RenderedApp | undefined;
 
 beforeEach(() => {
     stub_popover_api();
+    stub_dialog_api();
 });
 
 afterEach(() => {
@@ -73,6 +76,7 @@ describe("PersonalMenu", () => {
         const menu = open_menu(rendered);
         expect(button.getAttribute("aria-expanded")).toBe("true");
         expect(labels(menu)).toEqual([
+            "Set status",
             "Go invisible",
             "View messages with yourself",
             "Settings",
@@ -88,7 +92,9 @@ describe("PersonalMenu", () => {
     it("turns invisible mode on and off", () => {
         rendered = render_with_app(() => <PersonalMenu />);
         const menu = open_menu(rendered);
-        menu.querySelector<HTMLButtonElement>(".navbar-menu-item")!.click();
+        const invisible_item = (): HTMLElement =>
+            menu.querySelectorAll<HTMLElement>(".navbar-menu-item")[1]!;
+        invisible_item().click();
         expect(rendered.actions.calls).toEqual([["set_presence_enabled", false]]);
         expect(is_popover_open(menu)).toBe(false);
 
@@ -96,9 +102,58 @@ describe("PersonalMenu", () => {
             draft.user_settings.presence_enabled = false;
         });
         open_menu(rendered);
-        expect(labels(menu)[0]).toBe("Turn off invisible mode");
-        menu.querySelector<HTMLButtonElement>(".navbar-menu-item")!.click();
+        expect(labels(menu)[1]).toBe("Turn off invisible mode");
+        invisible_item().click();
         expect(rendered.actions.calls.at(-1)).toEqual(["set_presence_enabled", true]);
+    });
+
+    it("opens the Set status dialog", () => {
+        rendered = render_with_app(() => <PersonalMenu />);
+        const menu = open_menu(rendered);
+        menu.querySelector<HTMLButtonElement>(".navbar-menu-item")!.click();
+        flush();
+        expect(is_popover_open(menu)).toBe(false);
+        expect(user_status_overlay(rendered.state).is_open()).toBe(true);
+        expect(document.querySelector(".user-status-dialog")!.hasAttribute("open")).toBe(true);
+    });
+
+    it("shows the user's status, live, and clears it", () => {
+        rendered = render_with_app(() => <PersonalMenu />);
+        const menu = open_menu(rendered);
+        expect(menu.querySelector(".personal-menu-status")).toBeNull();
+
+        rendered.update((draft) => {
+            draft.user_status_emoji[11] = {
+                emoji_name: "palm_tree",
+                emoji_code: "1f334",
+                reaction_type: "unicode_emoji",
+            };
+        });
+        const status = menu.querySelector(".personal-menu-status")!;
+        expect(status.textContent).toBe("🌴No status text");
+        expect(labels(menu)[1]).toBe("Edit status");
+
+        rendered.update((draft) => {
+            draft.user_status_texts[11] = "Vacationing";
+        });
+        expect(menu.querySelector(".personal-menu-status")!.textContent).toBe("🌴Vacationing");
+
+        const clear = menu.querySelector<HTMLButtonElement>(".personal-menu-clear-status")!;
+        expect(clear.getAttribute("aria-label")).toBe("Clear status");
+        clear.click();
+        expect(rendered.actions.calls).toEqual([
+            [
+                "update_user_status",
+                {status_text: "", emoji_name: "", emoji_code: "", reaction_type: "unicode_emoji"},
+            ],
+        ]);
+
+        rendered.update((draft) => {
+            Reflect.deleteProperty(draft.user_status_texts, 11);
+            Reflect.deleteProperty(draft.user_status_emoji, 11);
+        });
+        expect(menu.querySelector(".personal-menu-status")).toBeNull();
+        expect(labels(menu)[0]).toBe("Set status");
     });
 
     it("logs out", () => {
@@ -122,13 +177,14 @@ describe("PersonalMenu", () => {
         press("ArrowDown");
         press("ArrowDown");
         press("ArrowDown");
+        press("ArrowDown");
         expect(document.activeElement).toBe(items[0]);
         press("ArrowUp");
-        expect(document.activeElement).toBe(items[3]);
+        expect(document.activeElement).toBe(items[4]);
         press("Home");
         expect(document.activeElement).toBe(items[0]);
         press("End");
-        expect(document.activeElement).toBe(items[3]);
+        expect(document.activeElement).toBe(items[4]);
         expect(press("a").defaultPrevented).toBe(false);
         press("Tab");
         expect(is_popover_open(menu)).toBe(false);

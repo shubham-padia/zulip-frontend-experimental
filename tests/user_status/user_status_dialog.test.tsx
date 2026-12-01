@@ -1,0 +1,258 @@
+import {flush} from "solid-js";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
+
+import {ApiError} from "../../src/api/client.ts";
+import type {UserStatusUpdate} from "../../src/api/users.ts";
+import {UserStatusDialog, user_status_overlay} from "../../src/user_status/user_status_dialog.tsx";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {stub_dialog_api} from "../fixtures/dialog.ts";
+import {server_emoji_data} from "../fixtures/emoji_data.ts";
+import type {RenderedApp} from "../fixtures/render_with_app.tsx";
+import {render_with_app} from "../fixtures/render_with_app.tsx";
+import {stub_fetch_sequence} from "../fixtures/server_payloads.ts";
+
+beforeEach(() => {
+    stub_dialog_api();
+});
+
+// With the emoji of Zulip's suggested statuses.
+const emoji_data = {
+    code_to_names: {
+        ...server_emoji_data.code_to_names,
+        "1f4c5": ["calendar"],
+        "1f68c": ["bus", "school_bus"],
+        "1f915": ["hurt", "head_bandage", "injured"],
+        "1f334": ["palm_tree"],
+        "1f3e0": ["house"],
+        "1f3e2": ["office"],
+    },
+};
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+    document.body.replaceChildren();
+});
+
+async function settle(): Promise<void> {
+    await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+    });
+    flush();
+}
+
+async function open_dialog(
+    options: {
+        status?: {text?: string; emoji?: {emoji_name: string; emoji_code: string}};
+        update_user_status?: (status: UserStatusUpdate) => Promise<void>;
+    } = {},
+): Promise<RenderedApp> {
+    stub_fetch_sequence([[200, emoji_data]]);
+    const base = make_app_state();
+    const state = make_app_state({
+        realm: {...base.realm, server_emoji_data_url: `/emoji-${Math.random()}.json`},
+    });
+    if (options.status?.text !== undefined) {
+        state.user_status_texts[11] = options.status.text;
+    }
+    if (options.status?.emoji !== undefined) {
+        state.user_status_emoji[11] = {...options.status.emoji, reaction_type: "unicode_emoji"};
+    }
+    const app = render_with_app(() => <UserStatusDialog />, {
+        state,
+        ...(options.update_user_status !== undefined && {
+            actions: {update_user_status: options.update_user_status},
+        }),
+    });
+    user_status_overlay(app.state).set_open(true);
+    flush();
+    await settle();
+    return app;
+}
+
+function dialog(): HTMLDialogElement {
+    return document.querySelector<HTMLDialogElement>(".user-status-dialog")!;
+}
+
+function input(): HTMLInputElement {
+    return dialog().querySelector<HTMLInputElement>(".user-status-input")!;
+}
+
+function save_button(): HTMLButtonElement {
+    return dialog().querySelector<HTMLButtonElement>(".user-status-button-primary")!;
+}
+
+function type(text: string): void {
+    input().value = text;
+    input().dispatchEvent(new InputEvent("input", {bubbles: true}));
+    flush();
+}
+
+function options(): HTMLButtonElement[] {
+    return [...dialog().querySelectorAll<HTMLButtonElement>(".user-status-option")];
+}
+
+function press(target: Element, key: string, init: KeyboardEventInit = {}): KeyboardEvent {
+    const event = new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true, ...init});
+    target.dispatchEvent(event);
+    flush();
+    return event;
+}
+
+describe("UserStatusDialog", () => {
+    it("opens with the user's status, and Save off until it changes", async () => {
+        const app = await open_dialog({
+            status: {text: "Out sick", emoji: {emoji_name: "hurt", emoji_code: "1f915"}},
+        });
+        expect(dialog().open).toBe(true);
+        expect(dialog().getAttribute("aria-labelledby")).toBe(
+            dialog().querySelector(".user-status-title")!.id,
+        );
+        expect(input().value).toBe("Out sick");
+        expect(input().maxLength).toBe(60);
+        expect(input().placeholder).toBe("Your status");
+        expect(document.activeElement).toBe(input());
+        expect(dialog().querySelector(".user-status-emoji-button")!.textContent).toBe("🤕");
+        expect(save_button().disabled).toBe(true);
+
+        // Spaces around the text change nothing.
+        type("  Out sick ");
+        expect(save_button().disabled).toBe(true);
+        type("Out sick today");
+        expect(save_button().disabled).toBe(false);
+        save_button().click();
+        await settle();
+        expect(app.actions.calls).toEqual([
+            [
+                "update_user_status",
+                {
+                    status_text: "Out sick today",
+                    emoji_name: "hurt",
+                    emoji_code: "1f915",
+                    reaction_type: "unicode_emoji",
+                },
+            ],
+        ]);
+        expect(dialog().open).toBe(false);
+    });
+
+    it("offers Zulip's suggested statuses, which fill the status", async () => {
+        const app = await open_dialog();
+        expect(options().map((option) => option.textContent)).toEqual([
+            "🛠Busy",
+            "📅In a meeting",
+            "🚌Commuting",
+            "🤕Out sick",
+            "🌴Vacationing",
+            "🏠Working remotely",
+            "🏢At the office",
+        ]);
+        options()[1]!.click();
+        flush();
+        expect(input().value).toBe("In a meeting");
+        expect(dialog().querySelector(".user-status-emoji-button")!.textContent).toBe("📅");
+
+        // The form submits on Enter in the text field.
+        input().form!.requestSubmit();
+        await settle();
+        expect(app.actions.calls).toEqual([
+            [
+                "update_user_status",
+                {
+                    status_text: "In a meeting",
+                    emoji_name: "calendar",
+                    emoji_code: "1f4c5",
+                    reaction_type: "unicode_emoji",
+                },
+            ],
+        ]);
+    });
+
+    it("moves between the text field and the suggestions with the arrow keys", async () => {
+        await open_dialog();
+        press(input(), "ArrowDown");
+        expect(document.activeElement).toBe(options()[0]);
+        press(options()[0]!, "ArrowDown");
+        expect(document.activeElement).toBe(options()[1]);
+        press(options()[1]!, "ArrowUp");
+        press(options()[0]!, "ArrowUp");
+        expect(document.activeElement).toBe(input());
+        press(input(), "ArrowUp");
+        expect(document.activeElement).toBe(options().at(-1));
+    });
+
+    it("clears the status with its clear button", async () => {
+        const app = await open_dialog({
+            status: {text: "Commuting", emoji: {emoji_name: "bus", emoji_code: "1f68c"}},
+        });
+        dialog().querySelector<HTMLButtonElement>(".user-status-clear")!.click();
+        flush();
+        expect(input().value).toBe("");
+        expect(dialog().querySelector(".user-status-clear")).toBeNull();
+        expect(dialog().querySelector(".user-status-emoji-placeholder")).not.toBeNull();
+        save_button().click();
+        await settle();
+        expect(app.actions.calls).toEqual([
+            [
+                "update_user_status",
+                {status_text: "", emoji_name: "", emoji_code: "", reaction_type: "unicode_emoji"},
+            ],
+        ]);
+    });
+
+    it("picks the emoji with the emoji picker", async () => {
+        await open_dialog();
+        const button = dialog().querySelector<HTMLButtonElement>(".user-status-emoji-button")!;
+        expect(button.getAttribute("aria-label")).toBe("Select emoji");
+        button.click();
+        await settle();
+        expect(button.getAttribute("aria-expanded")).toBe("true");
+        const picker = dialog().querySelector(":scope .user-status-emoji-picker .emoji-picker")!;
+        picker.querySelector<HTMLButtonElement>("[aria-label='octopus']")!.click();
+        flush();
+        expect(dialog().querySelector(".emoji-picker")).toBeNull();
+        expect(button.textContent).toBe("🐙");
+        expect(save_button().disabled).toBe(false);
+
+        // Esc closes the picker, not the dialog.
+        button.click();
+        flush();
+        press(dialog().querySelector(":scope .emoji-picker input")!, "Escape");
+        expect(dialog().querySelector(".emoji-picker")).toBeNull();
+        expect(dialog().open).toBe(true);
+        expect(document.activeElement).toBe(button);
+    });
+
+    it("shows why the status could not be set, and stays open", async () => {
+        await open_dialog({
+            async update_user_status() {
+                await Promise.resolve();
+                throw new ApiError({
+                    msg: "status_text is too long (limit: 60 characters)",
+                    code: "BAD_REQUEST",
+                    http_status: 400,
+                });
+            },
+        });
+        type("Away");
+        save_button().click();
+        await settle();
+        expect(dialog().querySelector("[role=alert]")!.textContent).toBe(
+            "status_text is too long (limit: 60 characters)",
+        );
+        expect(dialog().open).toBe(true);
+    });
+
+    it("closes with Cancel, without a request", async () => {
+        const app = await open_dialog();
+        type("Away");
+        dialog().querySelector<HTMLButtonElement>(".user-status-button-plain")!.click();
+        flush();
+        expect(dialog().open).toBe(false);
+        expect(app.actions.calls).toEqual([]);
+
+        // It opens again with the saved status, not the typed one.
+        user_status_overlay(app.state).set_open(true);
+        flush();
+        expect(input().value).toBe("");
+    });
+});
