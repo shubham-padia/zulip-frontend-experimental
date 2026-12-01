@@ -37,17 +37,14 @@ test("channel and topic links navigate and show their messages", async ({page, m
         feed.locator(".recipient-header-channel:not(:has(.recipient-header-channel-name))"),
     ).toHaveCount(0);
 
-    // The link's name also holds its unread count.
-    await sidebar
+    // The link's name also holds its unread count. As the user's
+    // web_channel_default_view says, a click on a channel opens its
+    // top topic, unless another test posted to a newer one meanwhile.
+    const channel_row = sidebar
         .locator(".channel-row")
-        .filter({has: page.locator(".row-name").getByText(CHANNEL, {exact: true})})
-        .click();
-    await expect(page).toHaveURL(new RegExp(`#narrow/channel/${channel_id}-${CHANNEL}$`));
-    await expect(feed).toHaveAttribute("data-narrow-kind", "channel");
-    await expect(feed.locator(".recipient-header-channel").first()).toBeVisible();
-    // A channel view's tint names the channel, so its headers show only
-    // the topic.
-    await expect(feed.locator(".recipient-header-channel-name")).toHaveCount(0);
+        .filter({has: page.locator(".row-name").getByText(CHANNEL, {exact: true})});
+    await channel_row.click();
+    await expect(page).toHaveURL(new RegExp(`#narrow/channel/${channel_id}-${CHANNEL}/topic/`));
 
     await sidebar.getByRole("link", {name: topic}).click();
     await expect(page).toHaveURL(
@@ -59,6 +56,15 @@ test("channel and topic links navigate and show their messages", async ({page, m
     const headers = feed.locator(".recipient-header-topic");
     await expect(headers).toHaveCount(1);
     await expect(headers).toHaveText(topic);
+
+    // From one of its topics, the channel leads to its feed.
+    await channel_row.click();
+    await expect(page).toHaveURL(new RegExp(`#narrow/channel/${channel_id}-${CHANNEL}$`));
+    await expect(feed).toHaveAttribute("data-narrow-kind", "channel");
+    await expect(feed.locator(".recipient-header-channel").first()).toBeVisible();
+    // A channel view's tint names the channel, so its headers show only
+    // the topic.
+    await expect(feed.locator(".recipient-header-channel-name")).toHaveCount(0);
 
     await sidebar.getByRole("link", {name: "Combined feed"}).click();
     await expect(page).toHaveURL(/#feed$/);

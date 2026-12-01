@@ -1,5 +1,5 @@
 import {createSignal, flush} from "solid-js";
-import {afterEach, expect, it} from "vitest";
+import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {compose_drafts} from "../../src/compose/compose_drafts.ts";
 import {LeftSidebar} from "../../src/left_sidebar/left_sidebar.tsx";
@@ -694,4 +694,142 @@ it("leads to the Channels overlay", () => {
     expect(container.querySelector(".browse-channels-link")?.getAttribute("href")).toBe(
         "#channels/new",
     );
+});
+
+describe("a click on a channel", () => {
+    afterEach(() => {
+        window.location.hash = "";
+    });
+
+    function click_channel(
+        container: HTMLElement,
+        name: string,
+        init: MouseEventInit = {},
+    ): boolean {
+        const row = channel_rows(container).find((channel) => row_text(channel).name === name);
+        expect(row).toBeDefined();
+        return row!.dispatchEvent(
+            new MouseEvent("click", {bubbles: true, cancelable: true, ...init}),
+        );
+    }
+
+    function with_default_view(value: number): AppState {
+        const state = make_state();
+        state.settings_data = {user_settings: {web_channel_default_view: value}};
+        return state;
+    }
+
+    it("opens the top topic, and from it the channel feed", async () => {
+        const {container, set_narrow} = render_sidebar({kind: "combined_feed"});
+        click_channel(container, "Denmark");
+        await vi.waitFor(() => {
+            expect(window.location.hash).toBe("#narrow/channel/9-Denmark/topic/lunch");
+        });
+        set_narrow({kind: "topic", channel_id: 9, topic: "lunch"});
+        click_channel(container, "Denmark");
+        await vi.waitFor(() => {
+            expect(window.location.hash).toBe("#narrow/channel/9-Denmark");
+        });
+    });
+
+    it("follows the user's setting live", async () => {
+        const {container, set_state} = render_sidebar(
+            {kind: "combined_feed"},
+            with_default_view(2),
+        );
+        click_channel(container, "Denmark");
+        await vi.waitFor(() => {
+            expect(window.location.hash).toBe("#narrow/channel/9-Denmark");
+        });
+        set_state((draft) => {
+            draft.settings_data = {user_settings: {web_channel_default_view: 1}};
+        });
+        click_channel(container, "Denmark");
+        await vi.waitFor(() => {
+            expect(window.location.hash).toBe("#narrow/channel/9-Denmark/topic/lunch");
+        });
+    });
+
+    it("keeps modified clicks for the browser", async () => {
+        const {container} = render_sidebar({kind: "combined_feed"});
+        const prevented: boolean[] = [];
+        // Records whether the sidebar took the click, and keeps the
+        // test environment from following the link.
+        container.addEventListener("click", (event) => {
+            prevented.push(event.defaultPrevented);
+            event.preventDefault();
+        });
+        click_channel(container, "Denmark", {metaKey: true});
+        click_channel(container, "Denmark", {ctrlKey: true});
+        click_channel(container, "Denmark", {shiftKey: true});
+        expect(prevented).toEqual([false, false, false]);
+        await Promise.resolve();
+        expect(window.location.hash).toBe("");
+        click_channel(container, "Denmark");
+        expect(prevented).toEqual([false, false, false, true]);
+        await vi.waitFor(() => {
+            expect(window.location.hash).toBe("#narrow/channel/9-Denmark/topic/lunch");
+        });
+    });
+
+    it("fetches the topics of a channel without known topics", async () => {
+        const state = make_state();
+        state.settings_data = {user_settings: {web_channel_default_view: 4}};
+        const app: ReturnType<typeof render_with_app> = render_with_app(
+            () => <LeftSidebar narrow={{kind: "combined_feed"}} hash="" />,
+            {
+                state,
+                actions: {
+                    async refresh_topics(channel_id) {
+                        await Promise.resolve();
+                        app.update((draft) => {
+                            draft.topics[channel_id] = [
+                                {topic: "lunch", max_message_id: 50},
+                                {topic: "secrets", max_message_id: 40},
+                            ];
+                        });
+                    },
+                },
+            },
+        );
+        dispose = app.dispose;
+        click_channel(app.container, "core team");
+        await vi.waitFor(() => {
+            expect(window.location.hash).toBe("#narrow/channel/11-core-team/topic/secrets");
+        });
+    });
+
+    it("opens a channel's feed when its topics fail to load", async () => {
+        const app = render_with_app(
+            () => <LeftSidebar narrow={{kind: "combined_feed"}} hash="" />,
+            {
+                state: make_state(),
+                actions: {
+                    async refresh_topics() {
+                        await Promise.reject(new Error("offline"));
+                    },
+                },
+            },
+        );
+        dispose = app.dispose;
+        click_channel(app.container, "core team");
+        await vi.waitFor(() => {
+            expect(window.location.hash).toBe("#narrow/channel/11-core-team");
+        });
+    });
+
+    it("clears the filter and opens a collapsed section", async () => {
+        const {container} = render_sidebar({kind: "channel", channel_id: 9});
+        section_toggle(container, "Other").click();
+        flush();
+        expect(section_toggle(container, "Other").getAttribute("aria-expanded")).toBe("false");
+        const input = filter(container, "den");
+        click_channel(container, "Denmark");
+        flush();
+        expect(input.value).toBe("");
+        expect(section_toggle(container, "Other").getAttribute("aria-expanded")).toBe("true");
+        await vi.waitFor(() => {
+            expect(window.location.hash).toBe("#narrow/channel/9-Denmark/topic/lunch");
+        });
+    });
 });
