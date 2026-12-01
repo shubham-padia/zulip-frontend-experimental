@@ -14,12 +14,22 @@
     font-size: calc(var(--base-font-size-px) - 2.5px);
     color: var(--color-text-muted);
     opacity: 0;
-    transition: opacity 250ms var(--easing-frosted);
+    /* Frosted grows the line's height; a cheap slide up gives the
+       same sense of the line arriving. */
+    transform: translateY(6px);
+    transition:
+        opacity 250ms var(--easing-frosted),
+        transform 250ms var(--easing-frosted);
 
     &.typing-notifications-shown {
         /* Frosted's 28px at the default font size. */
         height: calc(var(--line-height-px) + 7px);
         opacity: 1;
+        transform: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
     }
 }
 
