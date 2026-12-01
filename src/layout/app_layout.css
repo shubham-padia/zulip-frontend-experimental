@@ -60,6 +60,7 @@
 }
 
 .app-main-column {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--main-column-gap);

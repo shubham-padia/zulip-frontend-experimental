@@ -1,0 +1,138 @@
+// Banners that float at the top of the message area, as zulip/zulip's
+// web/src/popup_banners.ts (Apache-2.0): that the client cannot reach
+// the server and when it tries again, and that it is reloading.
+
+import "./popup_banners.css";
+
+import type {JSX} from "@solidjs/web";
+import {Match, Switch, createEffect, createMemo, createSignal} from "solid-js";
+
+import {$t} from "../i18n.ts";
+import {CloseIcon} from "../icons.tsx";
+import {use_app} from "../state/app_context.ts";
+
+import {use_server_reload} from "./server_reload.ts";
+
+// As in the web app, a retry delay shorter than this shows no
+// countdown, which would flicker.
+const MIN_COUNTDOWN_SECONDS = 5;
+
+export function connection_error_label(
+    retry_delay_seconds: number,
+    remaining_seconds: number,
+): string {
+    if (retry_delay_seconds < MIN_COUNTDOWN_SECONDS) {
+        return $t({defaultMessage: "Unable to connect to Zulip. Trying to reconnect soon…"});
+    }
+    return $t(
+        {
+            defaultMessage:
+                "Unable to connect to Zulip. {retry_delay_secs, plural, one {Trying to reconnect in {retry_delay_secs} second…} other {Trying to reconnect in {retry_delay_secs} seconds…}}",
+        },
+        {retry_delay_secs: remaining_seconds},
+    );
+}
+
+// Each failure brings a new status, which starts the countdown
+// again, even with the same delay.
+function ConnectionErrorBanner(props: {failure: {retry_delay_seconds: number}}): JSX.Element {
+    const {connection} = use_app();
+    const [remaining, set_remaining] = createSignal(props.failure.retry_delay_seconds);
+    // After "Try now", the label no longer counts down.
+    const [retrying, set_retrying] = createSignal(false);
+    createEffect(
+        () => props.failure,
+        ({retry_delay_seconds}) => {
+            let seconds = retry_delay_seconds;
+            set_remaining(seconds);
+            set_retrying(false);
+            const interval = setInterval(() => {
+                if (seconds <= 1) {
+                    clearInterval(interval);
+                    return;
+                }
+                seconds -= 1;
+                set_remaining(seconds);
+            }, 1000);
+            return () => {
+                clearInterval(interval);
+            };
+        },
+    );
+    // As in the web app, the button shows that a try is under way
+    // from a second before it.
+    const trying = (): boolean => retrying() || remaining() <= 1;
+    return (
+        <>
+            <span class="popup-banner-label" aria-hidden="true">
+                {retrying()
+                    ? connection_error_label(0, 0)
+                    : connection_error_label(props.failure.retry_delay_seconds, remaining())}
+            </span>
+            {/* Screen readers hear the message once, not each second
+                of the countdown. */}
+            <span class="popup-banner-screen-reader-label">{connection_error_label(0, 0)}</span>
+            <button
+                type="button"
+                class={["popup-banner-button", {"popup-banner-button-trying": trying()}]}
+                aria-busy={trying() ? "true" : "false"}
+                onClick={() => {
+                    set_retrying(true);
+                    connection.retry_now();
+                }}
+            >
+                <span class="popup-banner-button-label">{$t({defaultMessage: "Try now"})}</span>
+                <span class="popup-banner-spinner" aria-hidden="true" />
+            </button>
+        </>
+    );
+}
+
+export function PopupBanners(): JSX.Element {
+    const {connection} = use_app();
+    use_server_reload();
+    const failing = createMemo(() => {
+        const status = connection.status();
+        return status.kind === "failing" ? status : undefined;
+    });
+    // As in the web app, closing the banner hides it until the next
+    // failure.
+    const [closed, set_closed] = createSignal(false);
+    createEffect(
+        () => connection.status(),
+        () => {
+            set_closed(false);
+        },
+    );
+    return (
+        <div class="popup-banners">
+            <Switch>
+                <Match when={!closed() ? failing() : undefined}>
+                    {(status) => (
+                        <div
+                            class="popup-banner popup-banner-danger connection-error-banner"
+                            role="alert"
+                        >
+                            <ConnectionErrorBanner failure={status()} />
+                            <button
+                                type="button"
+                                class="popup-banner-close"
+                                aria-label={$t({defaultMessage: "Close"})}
+                                onClick={() => {
+                                    set_closed(true);
+                                }}
+                            >
+                                <CloseIcon class="popup-banner-close-icon" />
+                            </button>
+                        </div>
+                    )}
+                </Match>
+                <Match when={connection.status().kind === "reloading"}>
+                    <div class="popup-banner popup-banner-info reloading-banner" role="status">
+                        <span class="popup-banner-label">{$t({defaultMessage: "Reloading…"})}</span>
+                    </div>
+                </Match>
+            </Switch>
+        </div>
+    );
+}

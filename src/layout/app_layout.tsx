@@ -33,6 +33,7 @@ import {browser_notification_api} from "../notifications/desktop_notifications.t
 import {NotificationsBanner} from "../notifications/notifications_banner.tsx";
 import {use_message_notifications} from "../notifications/use_message_notifications.ts";
 import {PopoverLayer} from "../popovers/popover_layer.tsx";
+import {PopupBanners} from "../popup_banners/popup_banners.tsx";
 import {RecentView} from "../recent_view/recent_view_ui.tsx";
 import {RightSidebar} from "../right_sidebar/right_sidebar.tsx";
 import {create_narrow_route} from "../routing/narrow_route.ts";
@@ -362,6 +363,7 @@ export function AppLayout(): JSX.Element {
                 </nav>
                 <main class="app-main-column">
                     <NotificationsBanner api={notification_api} />
+                    <PopupBanners />
                     <Show
                         when={narrow()}
                         fallback={
