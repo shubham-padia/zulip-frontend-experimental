@@ -39,8 +39,14 @@ describe("parse_route", () => {
         });
     });
 
+    it("parses Inbox and Recent conversations", () => {
+        expect(parse_route("#inbox", context)).toEqual({kind: "inbox"});
+        expect(parse_route("#recent", context)).toEqual({kind: "recent"});
+        expect(parse_route("#recent_topics", context)).toEqual({kind: "recent"});
+    });
+
     it("marks other views as unsupported", () => {
-        expect(parse_route("#inbox", context)).toEqual({kind: "unsupported", hash: "#inbox"});
+        expect(parse_route("#settings", context)).toEqual({kind: "unsupported", hash: "#settings"});
     });
 });
 

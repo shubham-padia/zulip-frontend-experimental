@@ -10,11 +10,20 @@ import type {AppState} from "../state/types.ts";
 export type NarrowRoute =
     // The view, and the message to open it at, if the link names one.
     | {kind: "narrow"; narrow: Narrow; anchor_message_id?: number}
-    // A hash this client has no view for yet, such as #inbox or
-    // #settings.
+    | {kind: "inbox"}
+    | {kind: "recent"}
+    // A hash this client has no view for yet, such as #settings.
     | {kind: "unsupported"; hash: string};
 
 export function parse_route(hash: string, context: NarrowUrlContext): NarrowRoute {
+    // As the web app's hashchange.ts, which still takes the old name
+    // of Recent conversations.
+    if (hash === "#inbox") {
+        return {kind: "inbox"};
+    }
+    if (hash === "#recent" || hash === "#recent_topics") {
+        return {kind: "recent"};
+    }
     const location = parse_narrow_location(hash, context);
     return location === undefined ? {kind: "unsupported", hash} : {kind: "narrow", ...location};
 }
