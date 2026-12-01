@@ -51,7 +51,7 @@ function last_seen_from_date(last_active: Date, now: Date): string {
 
 // As buddy_data.user_last_seen_time_status.
 export function last_seen_status(
-    state: Pick<AppState, "presences" | "realm" | "current_user_id" | "user_settings">,
+    state: Pick<AppState, "presences" | "realm" | "current_user_id" | "user_settings" | "users">,
     user_id: number,
     now: Date,
 ): string {
@@ -61,6 +61,9 @@ export function last_seen_status(
     }
     if (status === "idle") {
         return $t({defaultMessage: "Idle"});
+    }
+    if (state.users[user_id]?.is_imported_stub === true) {
+        return $t({defaultMessage: "Imported account not activated"});
     }
     const active_timestamp = state.presences[user_id]?.active_timestamp;
     if (active_timestamp === undefined) {

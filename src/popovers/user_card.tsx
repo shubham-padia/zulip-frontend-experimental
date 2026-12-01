@@ -321,7 +321,7 @@ export function UserCard(props: {
                                 </div>
                             }
                         >
-                            <Show when={!shown_user().is_bot}>
+                            <Show when={!shown_user().is_bot && !shown_user().is_imported_stub}>
                                 <div class="user-card-meta-row user-card-last-seen">
                                     <span
                                         class={[
@@ -353,6 +353,14 @@ export function UserCard(props: {
                                         </span>
                                     </div>
                                 )}
+                            </Show>
+                            <Show when={!shown_user().is_bot && shown_user().is_imported_stub}>
+                                <div class="user-card-meta-row user-card-imported-stub">
+                                    {$t({
+                                        defaultMessage:
+                                            "This user has not activated their imported account.",
+                                    })}
+                                </div>
                             </Show>
                             <Show when={shown_user().delivery_email}>
                                 {(email) => (
