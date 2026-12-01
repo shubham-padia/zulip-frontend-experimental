@@ -181,18 +181,18 @@
     margin: 0 0 12px;
 }
 
-.notifications-banner {
+.settings-notifications-banner {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
     align-items: center;
 }
 
-.notifications-banner-text {
+.settings-notifications-banner-text {
     flex: 1 1 auto;
 }
 
-.notifications-banner-button {
+.settings-notifications-banner-button {
     padding: 2px 10px;
     border: 0;
     border-radius: 4px;
@@ -203,18 +203,18 @@
     cursor: pointer;
 }
 
-.notifications-banner-button:hover {
+.settings-notifications-banner-button:hover {
     background-color: var(
         --color-background-settings-banner-warning-button-hover
     );
 }
 
-.notifications-banner-link {
+.settings-notifications-banner-link {
     color: var(--color-accent-settings);
     font-weight: 500;
 }
 
-.notifications-banner-close {
+.settings-notifications-banner-close {
     display: inline-flex;
     padding: 2px;
     border: 0;
@@ -224,7 +224,7 @@
     cursor: pointer;
 }
 
-.notifications-banner-close-icon {
+.settings-notifications-banner-close-icon {
     width: 18px;
     height: 18px;
 }

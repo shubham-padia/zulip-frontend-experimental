@@ -668,8 +668,8 @@ function DesktopNotificationsSubsection(props: {source: SettingsSource}): JSX.El
                     }
                 >
                     <SettingsBanner variant="warning">
-                        <div class="notifications-banner">
-                            <span class="notifications-banner-text">
+                        <div class="settings-notifications-banner">
+                            <span class="settings-notifications-banner-text">
                                 {$t({
                                     defaultMessage:
                                         "Zulip needs your permission to enable desktop notifications.",
@@ -677,7 +677,7 @@ function DesktopNotificationsSubsection(props: {source: SettingsSource}): JSX.El
                             </span>
                             <button
                                 type="button"
-                                class="notifications-banner-button"
+                                class="settings-notifications-banner-button"
                                 onClick={() => {
                                     void (async () => {
                                         const result = await Notification.requestPermission();
@@ -696,13 +696,13 @@ function DesktopNotificationsSubsection(props: {source: SettingsSource}): JSX.El
                             </button>
                             <button
                                 type="button"
-                                class="notifications-banner-close"
+                                class="settings-notifications-banner-close"
                                 aria-label={$t({defaultMessage: "Close"})}
                                 onClick={() => {
                                     set_banner_closed(true);
                                 }}
                             >
-                                <CloseIcon class="notifications-banner-close-icon" />
+                                <CloseIcon class="settings-notifications-banner-close-icon" />
                             </button>
                         </div>
                     </SettingsBanner>
@@ -795,15 +795,15 @@ function MobileNotificationsSubsection(props: {source: SettingsSource}): JSX.Ele
         >
             <Show when={!push_enabled()}>
                 <SettingsBanner variant="warning">
-                    <div class="notifications-banner">
-                        <span class="notifications-banner-text">
+                    <div class="settings-notifications-banner">
+                        <span class="settings-notifications-banner-text">
                             {$t({
                                 defaultMessage:
                                     "Mobile push notifications are not enabled on this server.",
                             })}
                         </span>
                         <a
-                            class="notifications-banner-link"
+                            class="settings-notifications-banner-link"
                             href={MOBILE_HELP_URL}
                             target="_blank"
                             rel="noopener noreferrer"
