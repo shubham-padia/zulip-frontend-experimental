@@ -3,6 +3,7 @@ import {describe, expect, it} from "vitest";
 import {
     build_people_matcher,
     dm_matches_search_string,
+    get_display_full_name,
     get_recipient_names,
     is_conversation_with_self,
 } from "../src/people.ts";
@@ -29,6 +30,18 @@ it("names the current user in a conversation with themselves", () => {
 
 it("names users the client does not know", () => {
     expect(get_recipient_names([99, 8], state)).toEqual(["King Hamlet", "Unknown user"]);
+});
+
+it("names muted users as Zulip does, except where asked for their names", () => {
+    const muted: typeof state = {...state, muted_user_ids: {8: true}};
+    expect(get_display_full_name(8, muted)).toBe("Muted user");
+    expect(get_display_full_name(12, muted)).toBe("Othello, the Moor of Venice");
+    expect(get_display_full_name(99, muted)).toBe("Unknown user");
+    expect(get_recipient_names([8, 11, 12], muted)).toEqual([
+        "Muted user",
+        "Othello, the Moor of Venice",
+    ]);
+    expect(get_recipient_names([8, 11], muted, {show_muted_names: true})).toEqual(["King Hamlet"]);
 });
 
 it("matches a conversation when any participant matches", () => {

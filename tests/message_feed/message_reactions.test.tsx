@@ -93,3 +93,18 @@ it("pops only reactions added while shown", () => {
     expect(tada!.classList.contains("message-reaction-new")).toBe(true);
     app.dispose();
 });
+
+it("names muted users as Muted user, and updates when muting changes", () => {
+    const app = render_reactions([
+        {...thumbs_up, user_id: 8},
+        {...thumbs_up, user_id: 12},
+    ]);
+    const [thumbs] = pills(app.container);
+    expect(thumbs!.title).toBe("King Hamlet and Othello, the Moor of Venice reacted with :+1:");
+    app.update((draft) => {
+        draft.muted_user_ids[8] = true;
+    });
+    expect(thumbs!.title).toBe("Muted user and Othello, the Moor of Venice reacted with :+1:");
+    expect(thumbs!.textContent).toBe("👍2");
+    app.dispose();
+});

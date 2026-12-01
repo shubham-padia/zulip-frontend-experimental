@@ -2,6 +2,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Switch, createMemo} from "solid-js";
 
 import {$t} from "../i18n.ts";
+import {get_display_full_name} from "../people.ts";
 import {emoji_code_to_text} from "../rendered_markdown/emoji.ts";
 import {use_app} from "../state/app_context.ts";
 import type {Message} from "../state/types.ts";
@@ -75,10 +76,8 @@ export function MessageReactions(props: {message: Message}): JSX.Element {
                         group().user_ids.includes(state.current_user_id),
                     );
                     const title = createMemo(() =>
-                        reaction_title(
-                            group(),
-                            state.current_user_id,
-                            (user_id) => state.users[user_id]?.full_name,
+                        reaction_title(group(), state.current_user_id, (user_id) =>
+                            get_display_full_name(user_id, state),
                         ),
                     );
                     return (
