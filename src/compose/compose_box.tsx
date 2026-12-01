@@ -1462,6 +1462,7 @@ export function ComposeBox(props: {
                                 hidden={preview() !== undefined}
                                 disabled={dm_error() !== undefined}
                                 class="compose-textarea"
+                                dir="auto"
                                 rows={1}
                                 value={content()}
                                 placeholder={placeholder()}
