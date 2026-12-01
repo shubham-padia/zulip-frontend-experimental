@@ -198,6 +198,10 @@ export type AppState = {
     // The organization's user groups, by id, including deactivated
     // ones.
     user_groups: Record<number, UserGroup>;
+    // The newest message id of each recent direct message
+    // conversation, by dm_conversation_key(), from register and new
+    // messages.
+    recent_dm_conversations: Record<string, number>;
 };
 
 // Whether the user muted, unmuted or followed a topic. Unmuting
