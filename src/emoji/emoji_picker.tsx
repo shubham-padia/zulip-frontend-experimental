@@ -28,6 +28,7 @@ import {
 
 import {$t} from "../i18n.ts";
 import {EmojiCategoryIcon, SearchIcon} from "../icons.tsx";
+import {is_touch_screen} from "../layout/media_query.ts";
 import {use_app} from "../state/app_context.ts";
 
 import type {EmojiDict} from "./emoji_data.ts";
@@ -252,7 +253,11 @@ export function EmojiPicker(props: {
     }
 
     onSettled(() => {
-        filter!.focus();
+        // As in the web app, a touch screen's keyboard does not open
+        // over the picker until the user asks for the filter.
+        if (!is_touch_screen()) {
+            filter!.focus();
+        }
         if (lazy) {
             observer = new IntersectionObserver(
                 (entries) => {

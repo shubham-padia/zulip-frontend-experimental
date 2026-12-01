@@ -17,3 +17,13 @@ export function create_media_query(query: string): Accessor<boolean> {
     });
     return matches;
 }
+
+// Whether the screen is a touch screen, as a phone's or a tablet's,
+// whose pointer is a finger that cannot hover.
+export function is_touch_screen(): boolean {
+    // The unit tests' jsdom has no matchMedia.
+    return (
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(hover: none) and (pointer: coarse)").matches
+    );
+}
