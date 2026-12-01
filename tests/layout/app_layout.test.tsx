@@ -4,6 +4,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 import {AppLayout} from "../../src/layout/app_layout.tsx";
 import {add_unread, remove_unread} from "../../src/state/unread.ts";
 import {SIDEBARS_STORAGE_KEY} from "../../src/storage/sidebar_storage.ts";
+import {make_scheduled_message} from "../fixtures/app_state.ts";
 import {set_window_width, stub_media_queries} from "../fixtures/media_query.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -186,6 +187,18 @@ describe("AppLayout", () => {
         ).not.toBeNull();
         expect(container.querySelector(".narrow-title-description")).toBeNull();
         expect(document.title).toBe("Scheduled messages - Zulip Dev - Zulip");
+    });
+
+    it("notes a conversation's scheduled messages above the compose box", async () => {
+        const {container, update} = await render_at("#narrow/channel/9-Denmark/topic/lunch");
+        expect(container.querySelector(".scheduled-messages-indicator")).toBeNull();
+        update((draft) => {
+            draft.scheduled_messages[70] = make_scheduled_message({scheduled_message_id: 70});
+        });
+        expect(
+            container.querySelector(":scope .compose-area > .scheduled-messages-indicator")
+                ?.textContent,
+        ).toBe("You have 1 scheduled message for this conversation.");
     });
 
     it("says when a view is not available yet", async () => {
