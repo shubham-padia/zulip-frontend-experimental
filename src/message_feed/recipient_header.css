@@ -170,6 +170,16 @@
     }
 }
 
+.recipient-header-control-on,
+.recipient-header-control-on:hover {
+    color: var(--color-accent-text);
+}
+
+.recipient-header-control:disabled {
+    cursor: default;
+    opacity: 0.5;
+}
+
 .recipient-header-dm-icon {
     flex: none;
     width: 16px;
