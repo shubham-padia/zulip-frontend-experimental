@@ -193,6 +193,7 @@ describe("ChannelSettingsPane", () => {
             {label: "General", enabled: true},
             {label: "Personal", enabled: true},
             {label: "Subscribers", enabled: true},
+            {label: "Permissions", enabled: true},
         ]);
         expect(pane(container).querySelector(".settings-tab-selected")?.getAttribute("href")).toBe(
             "#channels/9/Denmark/general",
@@ -381,5 +382,49 @@ describe("ChannelSettingsPane", () => {
             draft.channel_subscribers[9]!.subscribed[12] = true;
         });
         expect(names()).toContain("Othello");
+    });
+
+    it("saves permission changes by subsection", async () => {
+        const fetch_mock = stub_fetch_sequence([success(), success()]);
+        const {container} = await render_pane("#channels/9/Denmark/permissions");
+        const privacy = pane(container).querySelector<HTMLSelectElement>("#id_channel_privacy")!;
+        privacy.value = "private";
+        privacy.dispatchEvent(new Event("change", {bubbles: true}));
+        flush();
+        // Private channels cannot be default channels.
+        expect(checkbox_with_label(pane(container), "Default channel").disabled).toBe(true);
+        const subscription_save = [...pane(container).querySelectorAll(".settings-subsection")]
+            .map((section) => section.querySelector(":scope .settings-save-discard button"))
+            .find((element) => element !== null);
+        subscription_save?.dispatchEvent(new MouseEvent("click", {bubbles: true}));
+        await settle();
+
+        // The posting permission's pill shows everyone; removing it
+        // leaves nobody.
+        const posting = pane(container).querySelector("#id_can_send_message_group")!;
+        const field = posting.closest(".settings-field")!;
+        expect(field.querySelector(".settings-user-pill-name")?.textContent).toBe(
+            "Everyone including guests (3)",
+        );
+        field.querySelector<HTMLButtonElement>(".settings-user-pill-remove")!.click();
+        flush();
+        button_with_text(field.closest(".settings-subsection")!, "Save changes").click();
+        await settle();
+        expect(requests_of(fetch_mock)).toEqual([
+            {
+                method: "PATCH",
+                path: "/streams/9",
+                params: {
+                    is_private: "true",
+                    is_web_public: "false",
+                    history_public_to_subscribers: "true",
+                },
+            },
+            {
+                method: "PATCH",
+                path: "/streams/9",
+                params: {can_send_message_group: JSON.stringify({new: 9, old: 15})},
+            },
+        ]);
     });
 });
