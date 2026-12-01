@@ -34,6 +34,8 @@ import {is_organization_admin, is_organization_owner} from "../settings_permissi
 import {section_tab_of_hash} from "../settings_sections.ts";
 import {SettingsTable} from "../settings_table.tsx";
 
+import {AddBotDialog} from "./bot_dialogs.tsx";
+import {allowed_bot_types} from "./bots_data.ts";
 import type {SortState} from "./people_data.ts";
 import {
     GENERIC_BOT,
@@ -207,6 +209,8 @@ export function BotsSection(): JSX.Element {
         direction: "ascending",
     });
     const [dialog, set_dialog] = createSignal<BotDialog | undefined>(undefined);
+    const [adding, set_adding] = createSignal(false);
+    const bot_types = createMemo(() => allowed_bot_types(state));
     const [failure, set_failure] = createSignal<string | undefined>(undefined);
     const is_admin = createMemo(() => is_organization_admin(state));
     const system_bot_ids = createMemo(() => read_system_bot_ids(state.settings_data));
@@ -267,11 +271,11 @@ export function BotsSection(): JSX.Element {
         },
     });
     const columns = createMemo(() => [
-        column($t({defaultMessage: "Name"}), "full_name", "people-name-column"),
-        column($t({defaultMessage: "Email"}), "email", "settings-email-column"),
+        column($t({defaultMessage: "Name"}), "full_name", "settings-bots-name-column"),
+        column($t({defaultMessage: "Email"}), "email", "settings-bots-email-column"),
         column($t({defaultMessage: "Role"}), "role"),
-        column($t({defaultMessage: "Owner"}), "bot_owner", "bots-owner-column"),
-        column($t({defaultMessage: "Bot type"}), "bot_type"),
+        column($t({defaultMessage: "Owner"}), "bot_owner", "settings-bots-owner-column"),
+        column($t({defaultMessage: "Bot type"}), "bot_type", "settings-bots-type-column"),
         {label: $t({defaultMessage: "Actions"}), class: "settings-actions-column"},
     ]);
     const can_manage = (bot: User): boolean =>
@@ -293,17 +297,29 @@ export function BotsSection(): JSX.Element {
 
     return (
         <div class="bots-section">
-            <SettingsTabSwitcher<BotsTab>
-                label={$t({defaultMessage: "Bots"})}
-                value={tab()}
-                tabs={[
-                    {key: "all-bots", label: $t({defaultMessage: "All bots"})},
-                    {key: "your-bots", label: $t({defaultMessage: "Your bots"})},
-                ]}
-                on_change={(key) => {
-                    window.location.hash = `#organization/bots/${key}`;
-                }}
-            />
+            <div class="settings-bots-top-row">
+                <SettingsTabSwitcher<BotsTab>
+                    label={$t({defaultMessage: "Bots"})}
+                    value={tab()}
+                    tabs={[
+                        {key: "all-bots", label: $t({defaultMessage: "All bots"})},
+                        {key: "your-bots", label: $t({defaultMessage: "Your bots"})},
+                    ]}
+                    on_change={(key) => {
+                        window.location.hash = `#organization/bots/${key}`;
+                    }}
+                />
+                <Show when={bot_types().length > 0}>
+                    <SettingsButton
+                        variant="quiet"
+                        on_click={() => {
+                            set_adding(true);
+                        }}
+                    >
+                        {$t({defaultMessage: "Add a new bot"})}
+                    </SettingsButton>
+                </Show>
+            </div>
             <SettingsListHeader title={title()}>
                 <SettingsSelect
                     label={$t({defaultMessage: "Filter by status"})}
@@ -321,130 +337,150 @@ export function BotsSection(): JSX.Element {
             <Show when={failure()}>
                 {(message) => <SettingsBanner variant="danger">{message()}</SettingsBanner>}
             </Show>
-            <SettingsTable
-                label={title()}
-                columns={columns()}
-                has_rows={rows().length > 0}
-                empty_message={
-                    bots().some((bot) => bot.is_active === (status() === "active"))
-                        ? $t({defaultMessage: "No bots match your current filter."})
-                        : status() === "active"
-                          ? $t({defaultMessage: "There are no active bots in this organization."})
-                          : $t({
-                                defaultMessage:
-                                    "There are no deactivated bots in this organization.",
-                            })
-                }
-            >
-                <For each={rows()}>
-                    {(bot) => {
-                        const is_system_bot = (): boolean => system_bot_ids().has(bot.user_id);
-                        return (
-                            <tr class="settings-table-row">
-                                <td class="settings-table-cell people-name-column">
-                                    <SettingsUserPill user_id={bot.user_id} />
-                                </td>
-                                <td class="settings-table-cell settings-email-column">
-                                    {bot.email}
-                                </td>
-                                <td class="settings-table-cell">{role_name(bot.role)}</td>
-                                <td class="settings-table-cell bots-owner-column">
-                                    <Show
-                                        when={
-                                            bot.bot_owner_id !== null &&
-                                            state.users[bot.bot_owner_id] !== undefined
-                                                ? bot.bot_owner_id
-                                                : undefined
-                                        }
-                                        fallback={$t({defaultMessage: "No owner"})}
-                                    >
-                                        {(owner_id) => (
-                                            <SettingsUserPill
-                                                user_id={owner_id()}
-                                                mark_current_user={false}
-                                            />
-                                        )}
-                                    </Show>
-                                </td>
-                                <td class="settings-table-cell">{bot_type_name(bot.bot_type)}</td>
-                                <td class="settings-table-cell settings-actions-column">
-                                    <span class="settings-row-actions">
+            <div class="settings-bots-table">
+                <SettingsTable
+                    label={title()}
+                    columns={columns()}
+                    has_rows={rows().length > 0}
+                    empty_message={
+                        bots().some((bot) => bot.is_active === (status() === "active"))
+                            ? $t({defaultMessage: "No bots match your current filter."})
+                            : status() === "active"
+                              ? $t({
+                                    defaultMessage:
+                                        "There are no active bots in this organization.",
+                                })
+                              : $t({
+                                    defaultMessage:
+                                        "There are no deactivated bots in this organization.",
+                                })
+                    }
+                >
+                    <For each={rows()}>
+                        {(bot) => {
+                            const is_system_bot = (): boolean => system_bot_ids().has(bot.user_id);
+                            return (
+                                <tr class="settings-table-row">
+                                    <td class="settings-table-cell settings-table-cell-truncate settings-bots-name-column">
+                                        <SettingsUserPill user_id={bot.user_id} />
+                                    </td>
+                                    <td class="settings-table-cell settings-table-cell-truncate settings-table-cell-muted settings-bots-email-column">
+                                        {bot.email}
+                                    </td>
+                                    <td class="settings-table-cell">{role_name(bot.role)}</td>
+                                    <td class="settings-table-cell settings-table-cell-truncate settings-bots-owner-column">
                                         <Show
                                             when={
-                                                bot.bot_owner_id === state.current_user_id &&
-                                                bot.bot_type === GENERIC_BOT
+                                                bot.bot_owner_id !== null &&
+                                                state.users[bot.bot_owner_id] !== undefined
+                                                    ? bot.bot_owner_id
+                                                    : undefined
                                             }
+                                            fallback={$t({defaultMessage: "No owner"})}
                                         >
-                                            <SettingsIconButton
-                                                icon="download"
-                                                label={$t({defaultMessage: "Download zuliprc"})}
-                                                on_click={() => {
-                                                    void download_zuliprc(bot);
-                                                }}
-                                            />
+                                            {(owner_id) => (
+                                                <SettingsUserPill
+                                                    user_id={owner_id()}
+                                                    mark_current_user={false}
+                                                />
+                                            )}
                                         </Show>
-                                        <Show when={can_manage(bot)}>
-                                            <SettingsIconButton
-                                                icon="user-cog"
-                                                label={$t({defaultMessage: "Manage bot"})}
-                                                title={
-                                                    is_system_bot()
-                                                        ? $t({
-                                                              defaultMessage:
-                                                                  "This bot cannot be managed.",
-                                                          })
-                                                        : undefined
-                                                }
-                                                disabled={is_system_bot()}
-                                                on_click={() => {
-                                                    set_dialog({kind: "edit", bot_id: bot.user_id});
-                                                }}
-                                            />
+                                    </td>
+                                    <td class="settings-table-cell settings-bots-type-column">
+                                        {bot_type_name(bot.bot_type)}
+                                    </td>
+                                    <td class="settings-table-cell settings-actions-column">
+                                        <span class="settings-row-actions">
                                             <Show
-                                                when={bot.is_active}
-                                                fallback={
-                                                    <SettingsIconButton
-                                                        icon="user-plus"
-                                                        intent="success"
-                                                        label={$t({defaultMessage: "Reactivate"})}
-                                                        on_click={() => {
-                                                            set_dialog({
-                                                                kind: "reactivate",
-                                                                bot_id: bot.user_id,
-                                                            });
-                                                        }}
-                                                    />
+                                                when={
+                                                    bot.bot_owner_id === state.current_user_id &&
+                                                    bot.bot_type === GENERIC_BOT
                                                 }
                                             >
                                                 <SettingsIconButton
-                                                    icon="user-x"
-                                                    intent="danger"
-                                                    label={$t({defaultMessage: "Deactivate"})}
+                                                    icon="download"
+                                                    label={$t({defaultMessage: "Download zuliprc"})}
+                                                    on_click={() => {
+                                                        void download_zuliprc(bot);
+                                                    }}
+                                                />
+                                            </Show>
+                                            <Show when={can_manage(bot)}>
+                                                <SettingsIconButton
+                                                    icon="user-cog"
+                                                    label={$t({defaultMessage: "Manage bot"})}
                                                     title={
                                                         is_system_bot()
                                                             ? $t({
                                                                   defaultMessage:
-                                                                      "This bot cannot be deactivated.",
+                                                                      "This bot cannot be managed.",
                                                               })
                                                             : undefined
                                                     }
                                                     disabled={is_system_bot()}
                                                     on_click={() => {
                                                         set_dialog({
-                                                            kind: "deactivate",
+                                                            kind: "edit",
                                                             bot_id: bot.user_id,
                                                         });
                                                     }}
                                                 />
+                                                <Show
+                                                    when={bot.is_active}
+                                                    fallback={
+                                                        <SettingsIconButton
+                                                            icon="user-plus"
+                                                            intent="success"
+                                                            label={$t({
+                                                                defaultMessage: "Reactivate",
+                                                            })}
+                                                            on_click={() => {
+                                                                set_dialog({
+                                                                    kind: "reactivate",
+                                                                    bot_id: bot.user_id,
+                                                                });
+                                                            }}
+                                                        />
+                                                    }
+                                                >
+                                                    <SettingsIconButton
+                                                        icon="user-x"
+                                                        intent="danger"
+                                                        label={$t({defaultMessage: "Deactivate"})}
+                                                        title={
+                                                            is_system_bot()
+                                                                ? $t({
+                                                                      defaultMessage:
+                                                                          "This bot cannot be deactivated.",
+                                                                  })
+                                                                : undefined
+                                                        }
+                                                        disabled={is_system_bot()}
+                                                        on_click={() => {
+                                                            set_dialog({
+                                                                kind: "deactivate",
+                                                                bot_id: bot.user_id,
+                                                            });
+                                                        }}
+                                                    />
+                                                </Show>
                                             </Show>
-                                        </Show>
-                                    </span>
-                                </td>
-                            </tr>
-                        );
+                                        </span>
+                                    </td>
+                                </tr>
+                            );
+                        }}
+                    </For>
+                </SettingsTable>
+            </div>
+            <Show when={adding()}>
+                <AddBotDialog
+                    bot_types={bot_types()}
+                    on_close={() => {
+                        set_adding(false);
                     }}
-                </For>
-            </SettingsTable>
+                />
+            </Show>
             <Show when={dialog()}>
                 {(current) => (
                     <Switch>
