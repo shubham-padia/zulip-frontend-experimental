@@ -99,6 +99,27 @@ export function dm_permission_error(
     });
 }
 
+// Why the recipients of a direct message are invalid, as the web
+// app's validate_private_message(false), which shows this as soon as
+// the recipients change and disables the message field. No
+// recipients is an error only on sending, from validate_compose.
+export function dm_recipient_error(
+    user_ids: readonly number[],
+    state: Pick<AppState, "realm" | "users" | "user_groups" | "current_user_id">,
+): string | undefined {
+    if (user_ids.length === 0) {
+        return undefined;
+    }
+    const permission_error = dm_permission_error(user_ids, state);
+    if (permission_error !== undefined) {
+        return permission_error;
+    }
+    if (user_ids.some((user_id) => state.users[user_id]?.is_active !== true)) {
+        return $t({defaultMessage: "You cannot send messages to deactivated users."});
+    }
+    return undefined;
+}
+
 export function validate_compose(options: {
     kind: "channel" | "dm";
     // The channel id a channel message goes to, if one is picked.
