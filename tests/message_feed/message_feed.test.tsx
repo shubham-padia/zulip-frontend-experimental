@@ -9,6 +9,7 @@ import {set_visibility} from "../fixtures/fake_intersection.ts";
 import {install_fake_layout, report_resize} from "../fixtures/fake_layout.ts";
 import {make_feed_state, make_narrow_messages} from "../fixtures/feed_state.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
+import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 
 beforeEach(() => {
     install_fake_layout();
@@ -431,6 +432,55 @@ it("selects the newest message, and moves the selection with the keyboard", asyn
     expect(selected_ids(app.container)).toEqual([1]);
     press("G", {shiftKey: true});
     expect(selected_ids(app.container)).toEqual([3]);
+    app.dispose();
+});
+
+it("loads the oldest or newest messages for Home and End", async () => {
+    const topic: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
+    const edges: string[] = [];
+    const app: RenderedApp = render_with_app(() => <MessageFeed narrow={topic} />, {
+        state: make_feed_state(
+            topic,
+            [5, 6].map((id) => make_channel_message({id})),
+            {fields: {found_oldest: false, found_newest: false}},
+        ),
+        actions: {
+            async load_narrow_edge(narrow, edge) {
+                expect(narrow).toEqual(topic);
+                edges.push(edge);
+                await Promise.resolve();
+                app.update((draft) => {
+                    const narrow_messages = draft.narrows["topic:9:lunch"]!;
+                    if (edge === "oldest") {
+                        draft.messages[1] = make_channel_message({id: 1});
+                        narrow_messages.message_ids.splice(0, 2, 1, 5);
+                        narrow_messages.found_oldest = true;
+                    } else {
+                        draft.messages[9] = make_channel_message({id: 9});
+                        narrow_messages.message_ids.splice(0, 2, 6, 9);
+                        narrow_messages.found_newest = true;
+                    }
+                });
+            },
+        },
+    });
+    await settle();
+    press("Home");
+    await settle();
+    await next_frame();
+    expect(edges).toEqual(["oldest"]);
+    expect(selected_ids(app.container)).toEqual([1]);
+    press("End");
+    await settle();
+    await next_frame();
+    expect(edges).toEqual(["oldest", "newest"]);
+    expect(selected_ids(app.container)).toEqual([9]);
+    // With the newest message loaded, End loads nothing.
+    press("k");
+    press("End");
+    await settle();
+    expect(edges).toEqual(["oldest", "newest"]);
+    expect(selected_ids(app.container)).toEqual([9]);
     app.dispose();
 });
 
