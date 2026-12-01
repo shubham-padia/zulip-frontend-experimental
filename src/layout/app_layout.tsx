@@ -4,6 +4,7 @@ import type {JSX} from "@solidjs/web";
 import {Show, createEffect, createMemo, createSignal, createUniqueId, onSettled} from "solid-js";
 
 import {ComposeBox} from "../compose/compose_box.tsx";
+import {create_compose_emoji_picker} from "../compose/compose_emoji_picker.tsx";
 import {$t} from "../i18n.ts";
 import {LeftSidebar} from "../left_sidebar/left_sidebar.tsx";
 import {MessageFeed} from "../message_feed/message_feed.tsx";
@@ -28,6 +29,7 @@ export function AppLayout(): JSX.Element {
         const current = route();
         return current.kind === "narrow" ? current.narrow : undefined;
     });
+    const emoji_picker = create_compose_emoji_picker();
     const left_sidebar_id = createUniqueId();
     const right_sidebar_id = createUniqueId();
     createEffect(
@@ -172,7 +174,11 @@ export function AppLayout(): JSX.Element {
                                     <MessageFeed narrow={current_narrow()} />
                                 </div>
                                 <div class="compose-area">
-                                    <ComposeBox narrow={current_narrow()} />
+                                    <ComposeBox
+                                        narrow={current_narrow()}
+                                        on_emoji_button={emoji_picker.open}
+                                    />
+                                    {emoji_picker.view()}
                                 </div>
                             </>
                         )}

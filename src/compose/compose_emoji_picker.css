@@ -1,0 +1,6 @@
+/* The compose box's emoji picker floats by the emoji button. */
+
+.compose-emoji-picker {
+    position: fixed;
+    z-index: 40;
+}
