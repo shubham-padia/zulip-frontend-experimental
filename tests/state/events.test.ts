@@ -1511,6 +1511,45 @@ describe("realm events for compose", () => {
     });
 });
 
+describe("realm events for channels", () => {
+    it("updates who may create channels", () => {
+        const state = make_app_state();
+        const group = {direct_members: [8], direct_subgroups: [11]};
+        apply(
+            state,
+            {type: "realm", op: "update", property: "enable_spectator_access", value: false},
+            {
+                type: "realm",
+                op: "update_dict",
+                property: "default",
+                data: {
+                    can_create_public_channel_group: group,
+                    can_create_private_channel_group: 10,
+                    can_create_web_public_channel_group: 12,
+                },
+            },
+            // Values of the wrong type are ignored.
+            {
+                type: "realm",
+                op: "update_dict",
+                property: "default",
+                data: {
+                    enable_spectator_access: "x",
+                    can_create_public_channel_group: "x",
+                    can_create_private_channel_group: "x",
+                    can_create_web_public_channel_group: "x",
+                },
+            },
+        );
+        expect(state.realm).toMatchObject({
+            realm_enable_spectator_access: false,
+            realm_can_create_public_channel_group: group,
+            realm_can_create_private_channel_group: 10,
+            realm_can_create_web_public_channel_group: 12,
+        });
+    });
+});
+
 describe("apply_events", () => {
     it("applies a mixed batch in order", () => {
         const state = make_app_state({narrows: {"topic:9:lunch": loaded([3])}});
