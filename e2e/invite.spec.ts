@@ -16,7 +16,32 @@ test("invites a user by email and creates an invitation link", async ({page, me}
     await expect(dialog).toBeVisible();
     const created: {id: number; is_multiuse: boolean}[] = [];
     try {
-        await dialog.getByLabel("Emails (one on each line or comma-separated)").fill(email);
+        const emails = dialog.getByRole("combobox", {
+            name: "Emails (one on each line or comma-separated)",
+        });
+        await emails.fill("not an email");
+        await emails.press("Enter");
+        await expect(emails).toHaveAttribute("aria-invalid", "true");
+        await emails.fill(email);
+        await emails.press("Enter");
+        await expect(dialog.getByRole("list", {name: "Emails to invite"})).toHaveText(email);
+        await expect(emails).toHaveValue("");
+
+        // Guests join only the channels picked, from the channel pills.
+        await dialog.getByLabel("Users join as").selectOption({label: "Guests"});
+        const channels = dialog.getByRole("combobox", {name: "Add channels"});
+        await channels.fill("Verona");
+        await channels.press("Enter");
+        await expect(
+            dialog.getByRole("list", {name: "Channels they should join"}).getByRole("listitem"),
+        ).toHaveText(["Verona"]);
+        await channels.press("Backspace");
+        await expect(
+            dialog.getByRole("list", {name: "Channels they should join"}).getByRole("listitem"),
+        ).toHaveCount(0);
+        await channels.fill("Denmark");
+        await channels.press("Enter");
+
         await dialog.getByRole("button", {name: "Invite", exact: true}).click();
         await expect(dialog.getByRole("status")).toHaveText("User invited successfully.");
         const invite = (await get_invites(me)).find((pending) => pending.email === email);
