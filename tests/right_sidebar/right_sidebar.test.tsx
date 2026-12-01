@@ -5,7 +5,12 @@ import type {Narrow} from "../../src/narrow_url.ts";
 import {RightSidebar, buddy_list_chunk_size} from "../../src/right_sidebar/right_sidebar.tsx";
 import type {AppActions, AppState, UserPresence} from "../../src/state/types.ts";
 import {add_unread} from "../../src/state/unread.ts";
-import {make_app_state, make_channel_message, make_user} from "../fixtures/app_state.ts";
+import {
+    make_app_state,
+    make_channel_message,
+    make_user,
+    make_user_group,
+} from "../fixtures/app_state.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -296,6 +301,39 @@ describe("RightSidebar", () => {
         expect(focused_user()).toBe("8");
         press("ArrowUp");
         expect(focused_user()).toBe("11");
+    });
+
+    it("links to the invitation dialog for users who may invite, live", () => {
+        // Iago (11) is a member; the fixture lets members invite by
+        // email and administrators create links.
+        const state = make_state({
+            user_groups: {
+                11: make_user_group({id: 11, name: "role:administrators", members: []}),
+                14: make_user_group({id: 14, name: "role:members", members: [11]}),
+            },
+        });
+        const {container, update} = render_sidebar(undefined, {state});
+        const link = (): HTMLAnchorElement | null =>
+            container.querySelector(".buddy-list-invite-link");
+        expect(link()?.textContent).toBe("Invite to organization");
+        expect(link()?.getAttribute("href")).toBe("#invite");
+
+        update((draft) => {
+            draft.realm.realm_can_invite_users_group = 11;
+        });
+        expect(link()).toBeNull();
+        update((draft) => {
+            draft.realm.realm_create_multiuse_invite_group = {
+                direct_members: [11],
+                direct_subgroups: [],
+            };
+        });
+        expect(link()).not.toBeNull();
+        // Guests never may, whatever the settings say.
+        update((draft) => {
+            draft.users[11]!.is_guest = true;
+        });
+        expect(link()).toBeNull();
     });
 
     it("loads a channel's subscribers before splitting the list", () => {

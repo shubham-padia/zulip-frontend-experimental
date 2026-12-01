@@ -8,7 +8,8 @@ import {build_people_matcher} from "../people.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import type {PresenceStatus} from "../state/presence.ts";
 import {presence_status} from "../state/presence.ts";
-import type {AppState, User} from "../state/types.ts";
+import type {AppState, GroupSettingValue, User} from "../state/types.ts";
+import {is_user_in_setting_group} from "../state/user_groups.ts";
 
 // Below this many active humans, every user is listed, even those the
 // server sent no presence for, as presence.update_info_for_small_realm.
@@ -227,4 +228,21 @@ export function get_buddy_list_data(
         ...sections,
         counts,
     };
+}
+
+// As the web app's sidebar_ui.update_invite_user_option: whether the
+// user may invite others, by email or with a reusable link. Neither
+// setting lets guests in, even through role:everyone.
+export function can_invite_to_organization(
+    state: Pick<AppState, "realm" | "current_user_id" | "users" | "user_groups">,
+): boolean {
+    if (state.users[state.current_user_id]?.is_guest !== false) {
+        return false;
+    }
+    const has_permission = (setting_value: GroupSettingValue): boolean =>
+        is_user_in_setting_group(setting_value, state.current_user_id, state);
+    return (
+        has_permission(state.realm.realm_can_invite_users_group) ||
+        has_permission(state.realm.realm_create_multiuse_invite_group)
+    );
 }

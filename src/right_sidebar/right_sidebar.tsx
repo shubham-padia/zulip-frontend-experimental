@@ -26,7 +26,7 @@ import type {PresenceStatus} from "../state/presence.ts";
 import {presence_status} from "../state/presence.ts";
 
 import type {BuddyListData} from "./buddy_data.ts";
-import {get_buddy_list_data} from "./buddy_data.ts";
+import {can_invite_to_organization, get_buddy_list_data} from "./buddy_data.ts";
 import "./right_sidebar.css";
 
 type SectionKey = keyof BuddyListData["counts"];
@@ -37,6 +37,9 @@ const section_keys: readonly SectionKey[] = ["participants", "users_matching_vie
 // buddy_list.fill_screen_with_content does, so that a list of
 // thousands of users stays fast.
 export const buddy_list_chunk_size = 100;
+
+// The web app's hash for its dialog to invite users.
+const invite_hash = "#invite";
 
 // As the web app's get_formatted_user_count.
 function format_user_count(count: number): string {
@@ -595,6 +598,11 @@ export function RightSidebar(props: {
                         </Show>
                     </Match>
                 </Switch>
+                <Show when={can_invite_to_organization(state)}>
+                    <a class="buddy-list-invite-link" href={invite_hash}>
+                        {$t({defaultMessage: "Invite to organization"})}
+                    </a>
+                </Show>
             </div>
         </div>
     );
