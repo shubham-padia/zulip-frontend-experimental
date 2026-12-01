@@ -189,6 +189,10 @@ export function build_initial_state(response: RegisterResponse): AppState {
         // As unread.ts, only the mentions among the unread messages
         // the register response lists count.
         ...unread_mentions(unread_msgs.mentions, unread_message_ids),
+        starred_message_ids: Object.fromEntries(
+            response.starred_messages.map((message_id) => [message_id, true]),
+        ),
+        starred_message_count: new Set(response.starred_messages).size,
         user_settings: {
             enter_sends: response.user_settings.enter_sends,
             twenty_four_hour_time: response.user_settings.twenty_four_hour_time,

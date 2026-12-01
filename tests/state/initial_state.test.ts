@@ -270,6 +270,12 @@ describe("build_initial_state", () => {
         expect(state.unread_mention_count).toBe(1);
     });
 
+    it("takes the starred messages", () => {
+        const state = build();
+        expect(state.starred_message_ids).toEqual({30: true, 33: true});
+        expect(state.starred_message_count).toBe(2);
+    });
+
     it("names the current user's conversation with themselves by their id", () => {
         const state = build({
             unread_msgs: {
