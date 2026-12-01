@@ -40,9 +40,13 @@ export const INBOX_COLLAPSED_KEY = "zulip_new_frontend.inbox_collapsed_container
 // The ids of collapsible sections, as the web app's container ids.
 const DM_SECTION_ID = "inbox-dm-header";
 function folder_section_id(folder: InboxFolder["id"]): string {
-    return folder === "pinned"
-        ? "inbox-channels-pinned-folder-header"
-        : "inbox-channels-no-folder-header";
+    if (folder === "pinned") {
+        return "inbox-channels-pinned-folder-header";
+    }
+    if (folder === "other") {
+        return "inbox-channels-no-folder-header";
+    }
+    return `inbox-channel-folder-header-${folder}`;
 }
 function channel_section_id(channel_id: number): string {
     return `inbox-stream-header-${channel_id}`;
@@ -325,9 +329,12 @@ export function InboxView(): JSX.Element {
         );
     }
 
-    function folder_title(folder: InboxFolder["id"]): string {
-        if (folder === "pinned") {
+    function folder_title(folder: InboxFolder): string {
+        if (folder.id === "pinned") {
             return $t({defaultMessage: "Pinned channels"});
+        }
+        if (folder.name !== undefined) {
+            return folder.name;
         }
         // As in the web app, the only folder is just "Channels".
         return data().folders.length > 1
@@ -353,9 +360,7 @@ export function InboxView(): JSX.Element {
                         }}
                     >
                         <ChevronDownIcon class="inbox-chevron" />
-                        <span class="inbox-folder-name">
-                            {folder_title(folder_props.folder.id)}
-                        </span>
+                        <span class="inbox-folder-name">{folder_title(folder_props.folder)}</span>
                     </button>
                     <UnreadMentionMarker show={folder_props.folder.has_unread_mention} />
                     <span class="view-unread-count view-unread-count-static">

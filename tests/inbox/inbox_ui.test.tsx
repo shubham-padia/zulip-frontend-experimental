@@ -106,6 +106,35 @@ describe("InboxView", () => {
         expect(texts(container, ".inbox-folder-name")).toEqual(["Channels"]);
     });
 
+    it("shows channel folders, folds them, and follows the setting live", () => {
+        const state = make_state();
+        state.channel_folders = {1: {id: 1, name: "Engineering", order: 1, is_archived: false}};
+        state.channels[9]!.folder_id = 1;
+        const {container, update} = render_inbox(state);
+        expect(texts(container, ".inbox-folder-name")).toEqual(["Pinned channels", "Engineering"]);
+        const toggle = [
+            ...container.querySelectorAll<HTMLButtonElement>(".inbox-folder-toggle"),
+        ].find((button) => button.textContent === "Engineering")!;
+        toggle.click();
+        flush();
+        expect(toggle.getAttribute("aria-expanded")).toBe("false");
+        expect(JSON.parse(localStorage.getItem(INBOX_COLLAPSED_KEY)!)).toEqual([
+            "inbox-channel-folder-header-1",
+        ]);
+
+        update((draft) => {
+            draft.channel_folders[1]!.name = "Eng";
+        });
+        expect(texts(container, ".inbox-folder-name")).toEqual(["Pinned channels", "Eng"]);
+        update((draft) => {
+            draft.settings_data = {user_settings: {web_inbox_show_channel_folders: false}};
+        });
+        expect(texts(container, ".inbox-folder-name")).toEqual([
+            "Pinned channels",
+            "Other channels",
+        ]);
+    });
+
     it("folds sections, and remembers them", () => {
         const {container, dispose} = render_inbox();
         const toggle = container.querySelector<HTMLButtonElement>(

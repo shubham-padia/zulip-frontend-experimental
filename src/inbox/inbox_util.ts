@@ -1,9 +1,13 @@
 // The rows of Inbox: the conversations with unread messages, as in
 // zulip/zulip's web/src/inbox_ui.ts (Apache-2.0). Direct messages
 // come first, then the channels, in folders: pinned channels first,
+// then the organization's channel folders, if the user shows them,
 // then the others.
 
+import * as z from "zod/mini";
+
 import {get_recipient_names} from "../people.ts";
+import {read_user_setting} from "../settings/settings_data.ts";
 import type {AppState, Channel, VisibilityPolicy} from "../state/types.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
 import {strcmp} from "../typeahead/typeahead.ts";
@@ -41,7 +45,10 @@ export type InboxChannel = {
 };
 
 export type InboxFolder = {
-    id: "pinned" | "other";
+    // A channel folder's id, or the pinned or other channels.
+    id: "pinned" | "other" | number;
+    // A channel folder's name.
+    name: string | undefined;
     unread_count: number;
     has_unread_mention: boolean;
     channels: InboxChannel[];
@@ -68,6 +75,8 @@ type InboxState = Pick<
     | "unread_direct_messages"
     | "unread_mention_ids"
     | "realm"
+    | "channel_folders"
+    | "settings_data"
 >;
 
 // As inbox_ui.row_in_search_results: every word of the search is
@@ -175,22 +184,55 @@ export function get_inbox_data(state: InboxState, filter: TopicsFilter, search: 
                 Number(a.channel.is_muted) - Number(b.channel.is_muted) ||
                 strcmp(a.channel.name, b.channel.name),
         );
-    const folders: InboxFolder[] = [];
-    const folder_ids: InboxFolder["id"][] = ["pinned", "other"];
-    for (const id of folder_ids) {
-        const pinned = id === "pinned";
-        const folder_channels = sorted_channels.filter(
-            (inbox_channel) => inbox_channel.channel.pin_to_top === pinned,
-        );
-        if (folder_channels.length > 0) {
-            folders.push({
-                id,
-                unread_count: folder_channels.reduce((sum, item) => sum + item.unread_count, 0),
-                has_unread_mention: folder_channels.some((item) => item.has_unread_mention),
-                channels: folder_channels,
-            });
+    // As inbox_ui.get_channel_folder_id: pinned channels, then the
+    // channel folders, unless the user hides them, by their order,
+    // then the other channels.
+    const show_folders =
+        read_user_setting(state.settings_data, "web_inbox_show_channel_folders", z.boolean()) ??
+        true;
+    const folder_of = (channel: Channel): InboxFolder["id"] => {
+        if (channel.pin_to_top) {
+            return "pinned";
         }
+        if (
+            !show_folders ||
+            channel.folder_id === null ||
+            state.channel_folders[channel.folder_id] === undefined
+        ) {
+            return "other";
+        }
+        return channel.folder_id;
+    };
+    const folder_rank = (id: InboxFolder["id"]): number => {
+        if (id === "pinned") {
+            return -Infinity;
+        }
+        if (id === "other") {
+            return Infinity;
+        }
+        return state.channel_folders[id]!.order;
+    };
+    const folder_channels = new Map<InboxFolder["id"], InboxChannel[]>();
+    for (const inbox_channel of sorted_channels) {
+        const id = folder_of(inbox_channel.channel);
+        let channels_in_folder = folder_channels.get(id);
+        if (channels_in_folder === undefined) {
+            channels_in_folder = [];
+            folder_channels.set(id, channels_in_folder);
+        }
+        channels_in_folder.push(inbox_channel);
     }
+    const folders: InboxFolder[] = folder_channels
+        .entries()
+        .map(([id, channels_in_folder]) => ({
+            id,
+            name: typeof id === "number" ? state.channel_folders[id]!.name : undefined,
+            unread_count: channels_in_folder.reduce((sum, item) => sum + item.unread_count, 0),
+            has_unread_mention: channels_in_folder.some((item) => item.has_unread_mention),
+            channels: channels_in_folder,
+        }))
+        .toArray()
+        .toSorted((a, b) => folder_rank(a.id) - folder_rank(b.id));
 
     return {
         direct_messages: {
