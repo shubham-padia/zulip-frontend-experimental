@@ -19,6 +19,7 @@ import type {User} from "../../state/types.ts";
 import {INCOMING_WEBHOOK_BOT_TYPE} from "../api/bots.ts";
 import {SettingsIconButton, SettingsListHeader} from "../controls/settings_list.tsx";
 import {SettingsUserPill} from "../controls/settings_user_pill.tsx";
+import {IntegrationUrlDialog} from "../integration_url_dialog.tsx";
 import {
     SettingsBanner,
     SettingsButton,
@@ -37,21 +38,30 @@ import {
     ManageBotDialog,
     ReactivateBotDialog,
     download_zuliprc,
+    fetch_api_key,
 } from "./bot_dialogs.tsx";
 import {
     allowed_bot_types,
     bot_type_label,
     can_download_zuliprc,
+    can_generate_integration_url,
     can_manage_bot,
     list_bots,
 } from "./bots_data.ts";
-import {DownloadIcon, UserCogIcon, UserPlusIcon, UserXIcon} from "./personal_list_icons.tsx";
+import {
+    DownloadIcon,
+    LinkIcon,
+    UserCogIcon,
+    UserPlusIcon,
+    UserXIcon,
+} from "./personal_list_icons.tsx";
 import {compare_numbers, compare_text, create_table_sort} from "./table_sort.ts";
 
 type Dialog =
     | {kind: "add"}
     | {kind: "manage"; bot: User}
     | {kind: "api_key"; bot: User}
+    | {kind: "integration_url"; api_key: string}
     | {kind: "deactivate"; bot: User}
     | {kind: "reactivate"; bot: User};
 
@@ -273,6 +283,33 @@ export function YourBotsSection(): JSX.Element {
                                                     }}
                                                 />
                                             </Show>
+                                            <Show when={can_generate_integration_url(state, bot)}>
+                                                <SettingsIconButton
+                                                    label={$t({
+                                                        defaultMessage:
+                                                            "Generate URL for integration",
+                                                    })}
+                                                    icon={LinkIcon}
+                                                    class="settings-icon-button-brand"
+                                                    on_click={() => {
+                                                        void (async () => {
+                                                            set_failure(undefined);
+                                                            try {
+                                                                set_dialog({
+                                                                    kind: "integration_url",
+                                                                    api_key: await fetch_api_key(
+                                                                        state,
+                                                                        account,
+                                                                        bot.user_id,
+                                                                    ),
+                                                                });
+                                                            } catch (error) {
+                                                                set_failure(error_message(error));
+                                                            }
+                                                        })();
+                                                    }}
+                                                />
+                                            </Show>
                                             <Show when={can_manage_bot(state, bot)}>
                                                 <SettingsIconButton
                                                     label={$t({defaultMessage: "Manage bot"})}
@@ -355,6 +392,14 @@ export function YourBotsSection(): JSX.Element {
                             {(deactivate) => (
                                 <DeactivateBotDialog
                                     bot={deactivate().bot}
+                                    on_close={close_dialog}
+                                />
+                            )}
+                        </Match>
+                        <Match when={current.kind === "integration_url" && current}>
+                            {(integration_url) => (
+                                <IntegrationUrlDialog
+                                    api_key={integration_url().api_key}
                                     on_close={close_dialog}
                                 />
                             )}

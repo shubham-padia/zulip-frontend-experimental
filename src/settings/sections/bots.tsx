@@ -21,6 +21,7 @@ import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {SettingsTabSwitcher} from "../controls/settings_tab_switcher.tsx";
 import {SettingsUserPill} from "../controls/settings_user_pill.tsx";
+import {IntegrationUrlDialog} from "../integration_url_dialog.tsx";
 import {
     SettingsBanner,
     SettingsButton,
@@ -34,8 +35,8 @@ import {is_organization_admin, is_organization_owner} from "../settings_permissi
 import {section_tab_of_hash} from "../settings_sections.ts";
 import {SettingsTable} from "../settings_table.tsx";
 
-import {AddBotDialog} from "./bot_dialogs.tsx";
-import {allowed_bot_types} from "./bots_data.ts";
+import {AddBotDialog, fetch_api_key} from "./bot_dialogs.tsx";
+import {allowed_bot_types, can_generate_integration_url} from "./bots_data.ts";
 import type {SortState} from "./people_data.ts";
 import {
     GENERIC_BOT,
@@ -212,6 +213,9 @@ export function BotsSection(): JSX.Element {
     const [adding, set_adding] = createSignal(false);
     const bot_types = createMemo(() => allowed_bot_types(state));
     const [failure, set_failure] = createSignal<string | undefined>(undefined);
+    const [integration_api_key, set_integration_api_key] = createSignal<string | undefined>(
+        undefined,
+    );
     const is_admin = createMemo(() => is_organization_admin(state));
     const system_bot_ids = createMemo(() => read_system_bot_ids(state.settings_data));
 
@@ -284,6 +288,14 @@ export function BotsSection(): JSX.Element {
         try {
             const api_key = await get_bot_api_key(account, bot.user_id);
             download_file("zuliprc", zuliprc_content(bot.email, api_key, state.realm.realm_url));
+            set_failure(undefined);
+        } catch (error) {
+            set_failure(error_message(error));
+        }
+    };
+    const open_integration_url = async (bot: User): Promise<void> => {
+        try {
+            set_integration_api_key(await fetch_api_key(state, account, bot.user_id));
             set_failure(undefined);
         } catch (error) {
             set_failure(error_message(error));
@@ -405,6 +417,18 @@ export function BotsSection(): JSX.Element {
                                                     }}
                                                 />
                                             </Show>
+                                            <Show when={can_generate_integration_url(state, bot)}>
+                                                <SettingsIconButton
+                                                    icon="link"
+                                                    label={$t({
+                                                        defaultMessage:
+                                                            "Generate URL for integration",
+                                                    })}
+                                                    on_click={() => {
+                                                        void open_integration_url(bot);
+                                                    }}
+                                                />
+                                            </Show>
                                             <Show when={can_manage(bot)}>
                                                 <SettingsIconButton
                                                     icon="user-cog"
@@ -505,6 +529,16 @@ export function BotsSection(): JSX.Element {
                             <ReactivateUserDialog user_id={current().bot_id} on_close={close} />
                         </Match>
                     </Switch>
+                )}
+            </Show>
+            <Show when={integration_api_key()}>
+                {(api_key) => (
+                    <IntegrationUrlDialog
+                        api_key={api_key()}
+                        on_close={() => {
+                            set_integration_api_key(undefined);
+                        }}
+                    />
                 )}
             </Show>
         </div>

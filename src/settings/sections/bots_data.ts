@@ -69,6 +69,12 @@ export function can_download_zuliprc(state: BotsState, bot: User): boolean {
     return bot.bot_owner_id === state.current_user_id && bot.bot_type === GENERIC_BOT_TYPE;
 }
 
+// Whoever may manage an incoming webhook bot may generate the URL
+// that integrations post to, which carries its API key.
+export function can_generate_integration_url(state: BotsState, bot: User): boolean {
+    return can_manage_bot(state, bot) && bot.bot_type === INCOMING_WEBHOOK_BOT_TYPE;
+}
+
 function has_group_permission(state: BotsState, setting: string): boolean {
     const value = read_setting(state.settings_data, setting, group_setting_value_schema);
     return value !== undefined && is_user_in_setting_group(value, state.current_user_id, state);

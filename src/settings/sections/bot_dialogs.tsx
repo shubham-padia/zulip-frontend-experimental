@@ -290,7 +290,11 @@ export function AddBotDialog(props: {
 
 // The bot's API key, from GET /bots/{bot_id}/api_key, or from
 // realm_bots on servers before feature level 463.
-async function fetch_api_key(state: AppState, account: Account, bot_id: number): Promise<string> {
+export async function fetch_api_key(
+    state: AppState,
+    account: Account,
+    bot_id: number,
+): Promise<string> {
     const feature_level = read_setting(state.settings_data, "zulip_feature_level", z.number()) ?? 0;
     const known = realm_bot(state, bot_id)?.api_key;
     if (feature_level < get_bot_api_key_feature_level && known !== undefined) {
