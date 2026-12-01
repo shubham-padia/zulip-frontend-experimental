@@ -30,6 +30,7 @@ afterEach(async () => {
     rendered?.dispose();
     rendered = undefined;
     window.location.hash = "";
+    localStorage.clear();
     await next_task();
 });
 

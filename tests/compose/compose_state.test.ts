@@ -1,5 +1,5 @@
 import {flush} from "solid-js";
-import {describe, expect, it} from "vitest";
+import {afterEach, describe, expect, it} from "vitest";
 
 import {compose_drafts} from "../../src/compose/compose_drafts.ts";
 import type {ComposeController} from "../../src/compose/compose_state.ts";
@@ -7,6 +7,10 @@ import {compose_controller} from "../../src/compose/compose_state.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state, make_channel} from "../fixtures/app_state.ts";
+
+afterEach(() => {
+    localStorage.clear();
+});
 
 const lunch: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
 const denmark: Narrow = {kind: "channel", channel_id: 9};
