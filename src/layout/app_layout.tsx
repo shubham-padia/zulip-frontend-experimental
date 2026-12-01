@@ -164,6 +164,7 @@ export function AppLayout(): JSX.Element {
     });
     // As in the web app, an organization that turned off presence
     // has no user list.
+    const has_compose_view = (): boolean => view() === "inbox" || view() === "recent";
     const show_user_list = (): boolean => !state.realm.realm_presence_disabled;
 
     return (
@@ -248,30 +249,43 @@ export function AppLayout(): JSX.Element {
                     <Show
                         when={narrow()}
                         fallback={
-                            <div class="message-sheet">
-                                <Switch
-                                    fallback={
-                                        <div class="unsupported-view">
-                                            <p class="unsupported-view-message">
-                                                {$t({
-                                                    defaultMessage:
-                                                        "This view is not available yet.",
-                                                })}
-                                            </p>
-                                            <a class="unsupported-view-link" href="#feed">
-                                                {$t({defaultMessage: "Go to combined feed"})}
-                                            </a>
-                                        </div>
-                                    }
-                                >
-                                    <Match when={view() === "inbox"}>
-                                        <InboxView />
-                                    </Match>
-                                    <Match when={view() === "recent"}>
-                                        <RecentView />
-                                    </Match>
-                                </Switch>
-                            </div>
+                            <>
+                                <div class="message-sheet">
+                                    <Switch
+                                        fallback={
+                                            <div class="unsupported-view">
+                                                <p class="unsupported-view-message">
+                                                    {$t({
+                                                        defaultMessage:
+                                                            "This view is not available yet.",
+                                                    })}
+                                                </p>
+                                                <a class="unsupported-view-link" href="#feed">
+                                                    {$t({defaultMessage: "Go to combined feed"})}
+                                                </a>
+                                            </div>
+                                        }
+                                    >
+                                        <Match when={view() === "inbox"}>
+                                            <InboxView />
+                                        </Match>
+                                        <Match when={view() === "recent"}>
+                                            <RecentView />
+                                        </Match>
+                                    </Switch>
+                                </div>
+                                {/* Phones have no other way to start a
+                                conversation from these views. */}
+                                <Show when={has_compose_view() && !left_sidebar_is_column()}>
+                                    <div class="compose-area">
+                                        <ComposeBox
+                                            narrow={undefined}
+                                            on_emoji_button={emoji_picker.open}
+                                        />
+                                        {emoji_picker.view()}
+                                    </div>
+                                </Show>
+                            </>
                         }
                     >
                         {(current_narrow) => (
