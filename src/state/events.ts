@@ -9,7 +9,12 @@ import type {MessageDetails, ServerEvent, UpdateMessageEvent} from "../api/serve
 
 import {apply_peer_change} from "./channel_subscribers.ts";
 import {note_dm_conversation} from "./dm_conversations.ts";
-import {convert_subscription, convert_user} from "./initial_state.ts";
+import {
+    convert_demote_inactive_streams,
+    convert_subscription,
+    convert_user,
+    convert_web_home_view,
+} from "./initial_state.ts";
 import {
     add_to_narrows,
     convert_message,
@@ -581,12 +586,30 @@ function apply_user_group(draft: AppState, event: EventOf<"user_group">): void {
 }
 
 function apply_user_settings(draft: AppState, event: EventOf<"user_settings">): void {
-    if (event.property === "emojiset") {
-        const emojiset = z.string().safeParse(event.value);
-        if (emojiset.success) {
-            draft.user_settings.emojiset = emojiset.data;
+    switch (event.property) {
+        case "emojiset": {
+            const emojiset = z.string().safeParse(event.value);
+            if (emojiset.success) {
+                draft.user_settings.emojiset = emojiset.data;
+            }
+            return;
         }
-        return;
+        case "web_home_view": {
+            const view = z.string().safeParse(event.value);
+            if (view.success) {
+                draft.user_settings.web_home_view = convert_web_home_view(view.data);
+            }
+            return;
+        }
+        case "demote_inactive_streams": {
+            const code = z.number().safeParse(event.value);
+            if (code.success) {
+                draft.user_settings.demote_inactive_streams = convert_demote_inactive_streams(
+                    code.data,
+                );
+            }
+            return;
+        }
     }
     const value = z.boolean().safeParse(event.value);
     if (!value.success) {
@@ -610,6 +633,12 @@ function apply_user_settings(draft: AppState, event: EventOf<"user_settings">): 
             break;
         case "send_stream_typing_notifications":
             draft.user_settings.send_stream_typing_notifications = value.data;
+            break;
+        case "starred_message_counts":
+            draft.user_settings.starred_message_counts = value.data;
+            break;
+        case "web_left_sidebar_show_channel_folders":
+            draft.user_settings.web_left_sidebar_show_channel_folders = value.data;
             break;
     }
 }

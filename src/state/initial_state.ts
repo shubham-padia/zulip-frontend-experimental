@@ -4,7 +4,7 @@ import type {RegisterResponse, ServerSubscription, ServerUser} from "../api/regi
 
 import {dm_conversation_key} from "./dm_conversations.ts";
 import {set_presences} from "./presence.ts";
-import type {AppState, Channel, TopicSummary, User} from "./types.ts";
+import type {AppState, Channel, TopicSummary, User, UserSettings, WebHomeView} from "./types.ts";
 import {count_unread_topics, direct_message_key} from "./unread.ts";
 import {set_user_status} from "./user_status.ts";
 import {convert_visibility_policy} from "./user_topics.ts";
@@ -22,6 +22,31 @@ export function convert_subscription(subscription: ServerSubscription): Channel 
         pin_to_top: subscription.pin_to_top,
         topics_policy: subscription.topics_policy ?? "inherit",
     };
+}
+
+// A value the client does not know falls back to the server's
+// default, the inbox.
+export function convert_web_home_view(value: string): WebHomeView {
+    switch (value) {
+        case "recent_topics":
+        case "all_messages":
+            return value;
+    }
+    return "inbox";
+}
+
+// The codes of the demote_inactive_streams setting. An unknown code
+// falls back to the default, automatic.
+export function convert_demote_inactive_streams(
+    code: number,
+): UserSettings["demote_inactive_streams"] {
+    switch (code) {
+        case 2:
+            return "always";
+        case 3:
+            return "never";
+    }
+    return "automatic";
 }
 
 export function convert_user(user: ServerUser, is_active: boolean): User {
@@ -174,6 +199,15 @@ export function build_initial_state(response: RegisterResponse): AppState {
             send_stream_typing_notifications:
                 response.user_settings.send_stream_typing_notifications,
             emojiset: response.user_settings.emojiset,
+            starred_message_counts: response.user_settings.starred_message_counts,
+            web_home_view: convert_web_home_view(response.user_settings.web_home_view),
+            demote_inactive_streams: convert_demote_inactive_streams(
+                response.user_settings.demote_inactive_streams,
+            ),
+            // Servers before feature level 411 have no such setting,
+            // and no folders in the web app's left sidebar.
+            web_left_sidebar_show_channel_folders:
+                response.user_settings.web_left_sidebar_show_channel_folders ?? false,
         },
         user_topics,
         presences: {},

@@ -1,4 +1,5 @@
 import {describe, expect, it} from "vitest";
+import * as z from "zod/mini";
 
 import {register_response_schema} from "../../src/api/register.ts";
 import {build_initial_state} from "../../src/state/initial_state.ts";
@@ -159,6 +160,32 @@ describe("build_initial_state", () => {
             send_private_typing_notifications: true,
             send_stream_typing_notifications: false,
             emojiset: "google",
+            starred_message_counts: true,
+            web_home_view: "inbox",
+            demote_inactive_streams: "automatic",
+            web_left_sidebar_show_channel_folders: true,
+        });
+    });
+
+    it("reads the left sidebar's settings, with defaults for unknown values", () => {
+        const settings = (fields: Record<string, unknown>): Record<string, unknown> => {
+            const payload = register_payload();
+            const user_settings = z.record(z.string(), z.unknown()).parse(payload["user_settings"]);
+            return build({user_settings: {...user_settings, ...fields}}).user_settings;
+        };
+        expect(
+            settings({web_home_view: "recent_topics", demote_inactive_streams: 2}),
+        ).toMatchObject({web_home_view: "recent_topics", demote_inactive_streams: "always"});
+        expect(settings({web_home_view: "all_messages", demote_inactive_streams: 3})).toMatchObject(
+            {web_home_view: "all_messages", demote_inactive_streams: "never"},
+        );
+        expect(settings({web_home_view: "drafts", demote_inactive_streams: 9})).toMatchObject({
+            web_home_view: "inbox",
+            demote_inactive_streams: "automatic",
+        });
+        // Before feature level 411.
+        expect(settings({web_left_sidebar_show_channel_folders: undefined})).toMatchObject({
+            web_left_sidebar_show_channel_folders: false,
         });
     });
 
