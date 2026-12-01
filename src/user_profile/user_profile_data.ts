@@ -21,8 +21,15 @@ type ProfileState = Pick<
     | "user_subscriptions"
 >;
 
-// The administrator role, as the API's role value.
-const role_administrator = 200;
+// Roles, as the API's role values.
+export const role_owner = 100;
+export const role_administrator = 200;
+export const role_moderator = 300;
+export const role_member = 400;
+export const role_guest = 600;
+
+// The roles in the order the web app's role picker lists them.
+export const user_roles = [role_owner, role_administrator, role_moderator, role_member, role_guest];
 
 function current_user(state: Pick<AppState, "users" | "current_user_id">): User | undefined {
     return state.users[state.current_user_id];
@@ -31,6 +38,10 @@ function current_user(state: Pick<AppState, "users" | "current_user_id">): User 
 export function is_current_user_admin(state: Pick<AppState, "users" | "current_user_id">): boolean {
     const role = current_user(state)?.role;
     return role !== undefined && role <= role_administrator;
+}
+
+export function is_current_user_owner(state: Pick<AppState, "users" | "current_user_id">): boolean {
+    return current_user(state)?.role === role_owner;
 }
 
 // As settings_data.user_has_permission_for_group_setting, for the
@@ -89,6 +100,26 @@ export function date_joined_text(user: User): string | undefined {
         return undefined;
     }
     return intl.formatDate(date, {year: "numeric", month: "short", day: "numeric"});
+}
+
+// Whether the profile has a tab to manage the user, as
+// user_profile.show_user_profile: administrators manage every user,
+// and bot owners their bots. System bots are not managed.
+export function can_manage_profile(state: ProfileState, user: User): boolean {
+    return (
+        (is_current_user_admin(state) || (user.is_bot && can_admin_user(state, user))) &&
+        !user.is_system_bot
+    );
+}
+
+export function manage_tab_label(state: ProfileState, user: User): string {
+    if (user.is_bot) {
+        return $t({defaultMessage: "Manage bot"});
+    }
+    if (user.user_id === state.current_user_id) {
+        return $t({defaultMessage: "Edit profile"});
+    }
+    return $t({defaultMessage: "Manage user"});
 }
 
 function compare_by_name(a: {name: string}, b: {name: string}): number {
@@ -288,4 +319,19 @@ export function groups_to_join(state: ProfileState, user: User): UserGroup[] {
                 can_add_members(state, group),
         )
         .toSorted(compare_by_name);
+}
+
+// Whether the user is the organization's only active owner, who may
+// not lose the role or be deactivated.
+export function is_only_owner(state: ProfileState, user: User): boolean {
+    if (user.role !== role_owner || user.is_bot) {
+        return false;
+    }
+    return !Object.values(state.users).some(
+        (other) =>
+            other.user_id !== user.user_id &&
+            other.role === role_owner &&
+            other.is_active &&
+            !other.is_bot,
+    );
 }
