@@ -21,6 +21,7 @@ import {InboxView} from "../inbox/inbox_ui.tsx";
 import {LeftSidebar} from "../left_sidebar/left_sidebar.tsx";
 import {MessageFeed} from "../message_feed/message_feed.tsx";
 import {browser_notification_api} from "../notifications/desktop_notifications.ts";
+import {NotificationsBanner} from "../notifications/notifications_banner.tsx";
 import {use_message_notifications} from "../notifications/use_message_notifications.ts";
 import {PopoverLayer} from "../popovers/popover_layer.tsx";
 import {RecentView} from "../recent_view/recent_view_ui.tsx";
@@ -246,6 +247,7 @@ export function AppLayout(): JSX.Element {
                     <LeftSidebar narrow={narrow()} hash={view_hash()} />
                 </nav>
                 <main class="app-main-column">
+                    <NotificationsBanner api={notification_api} />
                     <Show
                         when={narrow()}
                         fallback={
