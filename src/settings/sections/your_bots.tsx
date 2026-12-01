@@ -6,6 +6,7 @@
 // the hash, as "#settings/bots/all-bots".
 
 import "./personal_lists.css";
+import "./bots.css";
 
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
