@@ -277,6 +277,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
             realm_can_move_messages_between_topics_group:
                 response.realm_can_move_messages_between_topics_group,
             realm_can_resolve_topics_group: response.realm_can_resolve_topics_group,
+            realm_enable_read_receipts: response.realm_enable_read_receipts,
         },
         current_user_id: response.user_id,
         users,

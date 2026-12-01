@@ -295,6 +295,8 @@ export type Realm = {
     // Who may resolve topics; undefined before feature level 367,
     // where moving messages between topics allowed it.
     realm_can_resolve_topics_group: GroupSettingValue | undefined;
+    // Whether users may see who has read a message.
+    realm_enable_read_receipts: boolean;
 };
 
 // Who has a permission: the members of one group, or some users
@@ -621,6 +623,9 @@ export type AppActions = {
     toggle_starred: (message_id: number) => Promise<void>;
     // The message's Markdown, as its sender wrote it.
     get_raw_content: (message_id: number) => Promise<string>;
+    // Who has read the message, by user ID, as far as they share
+    // it.
+    get_read_receipts: (message_id: number) => Promise<number[]>;
     // Replaces a message's content. The server's update_message event
     // shows the edit.
     edit_message: (message_id: number, content: string) => Promise<void>;

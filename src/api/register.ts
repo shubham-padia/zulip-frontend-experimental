@@ -361,6 +361,7 @@ export const register_response_schema = z.object({
     // From feature level 367; before, whoever could move messages
     // between topics could resolve topics.
     realm_can_resolve_topics_group: z.optional(group_setting_value_schema),
+    realm_enable_read_receipts: z.boolean(),
     event_queue_longpoll_timeout_seconds: z.number(),
     // From "custom_profile_fields".
     custom_profile_fields: z.array(custom_profile_field_schema),

@@ -176,6 +176,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             realm_can_move_messages_between_channels_group: 14,
             realm_can_move_messages_between_topics_group: 15,
             realm_can_resolve_topics_group: 15,
+            realm_enable_read_receipts: true,
         },
         current_user_id: 11,
         custom_profile_fields: [],
@@ -325,6 +326,11 @@ export function make_fake_actions(): AppActions & {
             calls.push(["get_raw_content", message_id]);
             await Promise.resolve();
             return `Raw content of ${message_id}`;
+        },
+        async get_read_receipts(message_id: number) {
+            calls.push(["get_read_receipts", message_id]);
+            await Promise.resolve();
+            return [];
         },
         edit_message: record("edit_message"),
         move_messages: record("move_messages"),

@@ -177,6 +177,7 @@ export function register_payload(fields: Record<string, unknown> = {}): Record<s
         realm_can_move_messages_between_channels_group: 14,
         realm_can_move_messages_between_topics_group: 15,
         realm_can_resolve_topics_group: 15,
+        realm_enable_read_receipts: true,
         realm_emoji: {
             "1": {
                 id: "1",
