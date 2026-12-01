@@ -50,12 +50,20 @@ export function get_dm_recipient_suggestions(
 }
 
 // The recipients after picking item: a person, or a group's active
-// members other than the user and those already chosen.
+// members other than the user and those already chosen. As
+// compose_pm_pill.set_from_typeahead, picking someone else when only
+// the user is chosen replaces the user.
 export function add_dm_recipient(
-    user_ids: readonly number[],
+    current_user_ids: readonly number[],
     item: DmRecipientSuggestion,
     state: Pick<AppState, "users" | "user_groups" | "current_user_id">,
 ): number[] {
+    const only_self =
+        current_user_ids.length === 1 && current_user_ids[0] === state.current_user_id;
+    const user_ids =
+        only_self && (item.type !== "user" || item.user.user_id !== state.current_user_id)
+            ? []
+            : current_user_ids;
     if (item.type === "user") {
         return user_ids.includes(item.user.user_id)
             ? [...user_ids]
