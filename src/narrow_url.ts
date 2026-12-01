@@ -137,6 +137,12 @@ export function narrow_near_hash(
     return `${base}/near/${encode_hash_component(String(message_id))}`;
 }
 
+// The URL of a channel's list of topics, Zulip's Inbox view of one
+// channel, as the web app's by_channel_topic_list_url.
+export function channel_topic_list_hash(channel_id: number, context: NarrowUrlContext): string {
+    return `#topics/channel/${encode_channel(channel_id, context)}`;
+}
+
 // The terms of a narrow, as the search bar shows them. The combined
 // feed has none, as in the web app.
 export function narrow_to_terms(narrow: Narrow, current_user_id: number): NarrowCanonicalTerm[] {
@@ -352,4 +358,40 @@ export function parse_narrow_location(
     return anchor?.operator === "near" || anchor?.operator === "with"
         ? {narrow, anchor_message_id: anchor.operand}
         : {narrow};
+}
+
+// Parses a link to a channel's list of topics, "#topics/channel/42"
+// with a channel slug as in narrow links. As in the web app, a
+// channel that cannot be found gives a view that says so, so its id
+// is undefined. Returns undefined for any other hash.
+export function parse_channel_topic_list_hash(
+    hash: string,
+    context: NarrowUrlContext,
+): {channel_id: number | undefined} | undefined {
+    const path = hash.startsWith("#") ? hash.slice(1) : hash;
+    const parts = path.split("/");
+    // As in narrow links, a trailing slash is ignored.
+    if (parts.at(-1) === "") {
+        parts.pop();
+    }
+    if (parts.length !== 3 || parts[0] !== "topics") {
+        return undefined;
+    }
+    try {
+        if (canonicalize_operator(decode_hash_component(parts[1]!)) !== "channel") {
+            return undefined;
+        }
+        const channel_id = decode_channel(decode_hash_component(parts[2]!), context);
+        return {
+            channel_id:
+                channel_id !== undefined && context.channel_name(channel_id) !== undefined
+                    ? channel_id
+                    : undefined,
+        };
+    } catch (error) {
+        if (error instanceof URIError) {
+            return undefined;
+        }
+        throw error;
+    }
 }
