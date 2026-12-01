@@ -11,6 +11,7 @@ import {$t, intl} from "../i18n.ts";
 import {decode_hash_component} from "../narrow_url.ts";
 
 import {add_copy_buttons} from "./code_blocks.ts";
+import {clock_icon} from "./dom_icons.ts";
 import {process_embeds} from "./embeds.ts";
 import {emoji_code_to_text} from "./emoji.ts";
 import {animate_spoiler} from "./spoilers.ts";
@@ -345,6 +346,25 @@ export function format_markdown_time(time: Date, twenty_four_hour_time: boolean)
     });
 }
 
+// The user's time zone at a time, as Zulip's
+// timerender.get_tz_with_UTC_offset: "IST (UTC+05:30)", "(UTC+02:00)"
+// where the locale has no short name for it, or "UTC".
+export function time_zone_with_utc_offset(time: Date): string {
+    const part = (time_zone_name: "short" | "longOffset"): string =>
+        new Intl.DateTimeFormat(intl.locale, {timeZoneName: time_zone_name})
+            .formatToParts(time)
+            .find(({type}) => type === "timeZoneName")?.value ?? "";
+    const short_name = part("short");
+    const offset = part("longOffset");
+    if (short_name === "UTC" || offset === "GMT") {
+        return "UTC";
+    }
+    const utc_offset = `(${offset.replace(/^GMT/, "UTC")})`;
+    return /^(?:GMT|UTC)[+-]/.test(short_name) || short_name === ""
+        ? utc_offset
+        : `${short_name} ${utc_offset}`;
+}
+
 function process_times(content: DocumentFragment, twenty_four_hour_time: boolean): void {
     for (const time of content.querySelectorAll("time")) {
         const datetime = time.getAttribute("datetime");
@@ -357,8 +377,15 @@ function process_times(content: DocumentFragment, twenty_four_hour_time: boolean
         }
         const wrapper = document.createElement("span");
         wrapper.className = "timestamp-content-wrapper";
-        wrapper.textContent = format_markdown_time(date, twenty_four_hour_time);
+        wrapper.append(clock_icon(), format_markdown_time(date, twenty_four_hour_time));
         time.replaceChildren(wrapper);
+        time.title = [
+            $t({defaultMessage: "Everyone sees this in their own time zone."}),
+            $t(
+                {defaultMessage: "Your time zone: {time_zone}"},
+                {time_zone: time_zone_with_utc_offset(date)},
+            ),
+        ].join("\n");
     }
 }
 

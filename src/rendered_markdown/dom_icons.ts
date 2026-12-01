@@ -89,3 +89,10 @@ export function download_icon(): SVGSVGElement {
         path("M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"),
     ]);
 }
+
+export function clock_icon(): SVGSVGElement {
+    return lucide_icon("zulip-icon-clock", [
+        {tag: "circle", attributes: {cx: "12", cy: "12", r: "10"}},
+        path("M12 6v6l4 2"),
+    ]);
+}

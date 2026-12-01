@@ -19,7 +19,7 @@ Copyright: 2013-2022 Cole Bemis, 2022-2025 Lucide Contributors
 License: ISC License
 Comment: The icons are Lucide's (https://lucide.dev): copy, check, x,
  chevron-left, chevron-right, zoom-in, zoom-out, rotate-ccw,
- external-link and download.
+ external-link, download and clock.
 
 Files: src/rendered_markdown/rendered_markdown.css
 Copyright: 2012-2015 Dropbox, Inc., 2015-2023 Kandra Labs, Inc., and contributors

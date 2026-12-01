@@ -1,9 +1,10 @@
-import {describe, expect, it} from "vitest";
+import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {emoji_code_to_text} from "../../src/rendered_markdown/emoji.ts";
 import {
     format_markdown_time,
     postprocess_content,
+    time_zone_with_utc_offset,
     toggle_spoiler,
     upload_path,
 } from "../../src/rendered_markdown/postprocess_content.ts";
@@ -255,6 +256,16 @@ describe("postprocess_content", () => {
         expect(bare!.textContent).toBe("bare");
     });
 
+    it("explains timestamps' time zone in their tooltip", () => {
+        const time = new Date("2017-06-05T22:30:00Z");
+        const {root} = process(`<p><time datetime="${time.toISOString()}">x</time></p>`);
+        const element = root.querySelector("time")!;
+        expect(element.title).toBe(
+            `Everyone sees this in their own time zone.\nYour time zone: ${time_zone_with_utc_offset(time)}`,
+        );
+        expect(element.querySelector(".zulip-icon-clock")).not.toBeNull();
+    });
+
     it("shows timestamps in 24-hour time when the user prefers it", () => {
         const time = new Date(2017, 5, 5, 13, 5);
         expect(format_markdown_time(time, false)).toBe("Mon, Jun 5, 2017, 1:05 PM");
@@ -302,5 +313,29 @@ describe("postprocess_content", () => {
         expect(toggle_spoiler(content)).toBe(false);
         // A link in the header is followed, not a toggle.
         expect(toggle_spoiler(headers[0]!.querySelector("a")!)).toBe(false);
+    });
+});
+
+describe("time_zone_with_utc_offset", () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    function with_names(short: string, long_offset: string): string {
+        vi.spyOn(Intl.DateTimeFormat.prototype, "formatToParts").mockImplementation(function (
+            this: Intl.DateTimeFormat,
+        ) {
+            const value = this.resolvedOptions().timeZoneName === "short" ? short : long_offset;
+            return [{type: "timeZoneName", value}];
+        });
+        return time_zone_with_utc_offset(new Date(0));
+    }
+
+    it("names the zone and its offset from UTC", () => {
+        expect(with_names("IST", "GMT+05:30")).toBe("IST (UTC+05:30)");
+        expect(with_names("GMT+5:30", "GMT+05:30")).toBe("(UTC+05:30)");
+        expect(with_names("", "GMT-03:00")).toBe("(UTC-03:00)");
+        expect(with_names("UTC", "GMT")).toBe("UTC");
+        expect(with_names("GMT", "GMT")).toBe("UTC");
     });
 });

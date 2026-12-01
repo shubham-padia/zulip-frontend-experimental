@@ -196,8 +196,18 @@
         font-size: 0.95em;
 
         .timestamp-content-wrapper {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 3px;
             font-size: 1.0526em;
             padding: 0 0.2em;
+        }
+
+        .zulip-icon-clock {
+            align-self: center;
+            width: 0.95em;
+            height: 0.95em;
+            color: var(--color-text-muted);
         }
     }
 
