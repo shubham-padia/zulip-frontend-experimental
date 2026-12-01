@@ -430,6 +430,7 @@ describe("ChannelsOverlay", () => {
                         history_public_to_subscribers: true,
                         principals: [11, 12],
                         announce: false,
+                        group_settings: {},
                     },
                 ],
             ]);
@@ -517,6 +518,75 @@ describe("ChannelsOverlay", () => {
             submit(container);
             expect(actions.calls).toEqual([
                 ["create_channel", expect.objectContaining({announce: true})],
+            ]);
+        });
+
+        it("sets the new channel's permissions, from the server's defaults", async () => {
+            const state = creator_state();
+            state.user_groups[2] = make_user_group({
+                id: 2,
+                name: "role:everyone",
+                is_system_group: true,
+            });
+            state.user_groups[3] = make_user_group({
+                id: 3,
+                name: "role:administrators",
+                is_system_group: true,
+            });
+            const config = (default_group_name: string): Record<string, unknown> => ({
+                require_system_group: false,
+                allow_internet_group: false,
+                allow_nobody_group: true,
+                allow_everyone_group: true,
+                allowed_system_groups: [],
+                default_group_name,
+            });
+            state.settings_data = {
+                server_supported_permission_settings: {
+                    stream: {
+                        can_send_message_group: config("role:everyone"),
+                        can_administer_channel_group: config("channel_creator"),
+                        // Only administrators may set who deletes messages.
+                        can_delete_any_message_group: config("role:administrators"),
+                    },
+                },
+            };
+            const {container, actions} = await render_overlay("#channels/new", {state});
+            const toggle = container.querySelector<HTMLButtonElement>(
+                ".create-channel-advanced-toggle",
+            )!;
+            expect(toggle.getAttribute("aria-expanded")).toBe("false");
+            expect(container.querySelector(".group-setting-picker")).toBeNull();
+            toggle.click();
+            flush();
+            const labels = [...container.querySelectorAll("label[for^='id_new_']")].map(
+                (label) => label.textContent,
+            );
+            expect(labels).toEqual([
+                "Who can post to this channel",
+                "Who can administer this channel",
+            ]);
+            const posting = container.querySelector("#id_new_can_send_message_group")!;
+            const picker = posting.closest(".group-setting-picker")!;
+            picker.querySelector<HTMLButtonElement>(".group-setting-pill-remove")!.click();
+            flush();
+
+            type(inputs(container)[0]!, "Elsinore");
+            submit(container);
+            submit(container);
+            expect(actions.calls).toEqual([
+                [
+                    "create_channel",
+                    expect.objectContaining({
+                        group_settings: {
+                            can_send_message_group: {direct_members: [], direct_subgroups: []},
+                            can_administer_channel_group: {
+                                direct_members: [11],
+                                direct_subgroups: [],
+                            },
+                        },
+                    }),
+                ],
             ]);
         });
 
