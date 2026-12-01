@@ -327,6 +327,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
         },
         root: () => root,
         list: () => list,
+        stop_positioning,
         has_end: (direction) =>
             direction === 1 ? is_newest_loaded() : narrow_messages()?.found_oldest === true,
         async load_end(direction) {
@@ -431,9 +432,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
         const finish = (): void => {
             center_frame = requestAnimationFrame(() => {
                 center_frame = undefined;
-                positioning = false;
-                void load_older_near_top(can_load_older());
-                void load_newer_near_bottom(can_load_newer());
+                finish_positioning();
             });
         };
         const center = (): void => {
@@ -469,8 +468,29 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
     onCleanup(() => {
         if (center_frame !== undefined) {
             cancelAnimationFrame(center_frame);
+            center_frame = undefined;
         }
     });
+
+    // The feed then knows whether it is at the bottom, and loads what
+    // the scroll events it ignored would have loaded.
+    function finish_positioning(): void {
+        positioning = false;
+        at_bottom =
+            list.scrollOffset >= list.scrollSize - list.viewportSize - AT_BOTTOM_TOLERANCE_PX;
+        void load_older_near_top(can_load_older());
+        void load_newer_near_bottom(can_load_newer());
+    }
+
+    // The user's own moves, such as with the keyboard, end the move
+    // to the message, which would undo them.
+    function stop_positioning(): void {
+        if (center_frame !== undefined) {
+            cancelAnimationFrame(center_frame);
+            center_frame = undefined;
+            finish_positioning();
+        }
+    }
 
     // A narrow opens at its newest message, or at the message a link
     // names, and follows new messages while the feed is scrolled to

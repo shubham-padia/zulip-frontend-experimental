@@ -31,6 +31,9 @@ export type FeedNavigationOptions = {
     // The feed's element, and its list while it shows messages.
     root: () => HTMLElement | undefined;
     list: () => VListHandle | undefined;
+    // Stops the feed moving to the message it opened at, so that it
+    // does not undo the user's moves.
+    stop_positioning: () => void;
     // Whether the feed has the narrow's newest (1) or oldest (-1)
     // message, and loads it in place of what it has.
     has_end: (direction: 1 | -1) => boolean;
@@ -237,6 +240,7 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
             if ((key === " " || key === "Shift+ ") && is_activatable(document.activeElement)) {
                 return false;
             }
+            options.stop_positioning();
             switch (key) {
                 case "ArrowDown":
                 case "J":
