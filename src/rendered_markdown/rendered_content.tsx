@@ -4,8 +4,10 @@ import {createEffect, createMemo} from "solid-js";
 import {use_app} from "../state/app_context.ts";
 import type {Message} from "../state/types.ts";
 
+import {copy_code_on_click} from "./code_blocks.ts";
 import {postprocess_content, toggle_spoiler, upload_path} from "./postprocess_content.ts";
 import type {UploadMedia} from "./postprocess_content.ts";
+import "./code_blocks.css";
 import "./code_highlight.css";
 import "./rendered_markdown.css";
 
@@ -67,6 +69,9 @@ export function RenderedContent(props: {
 
     function on_click(event: MouseEvent): void {
         if (!(event.target instanceof Element)) {
+            return;
+        }
+        if (copy_code_on_click(event.target)) {
             return;
         }
         if (toggle_spoiler(event.target)) {

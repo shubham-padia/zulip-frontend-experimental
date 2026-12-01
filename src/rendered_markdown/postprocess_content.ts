@@ -9,6 +9,7 @@
 
 import {$t, intl} from "../i18n.ts";
 
+import {add_copy_buttons} from "./code_blocks.ts";
 import {emoji_code_to_text} from "./emoji.ts";
 
 export type PostprocessContext = {
@@ -340,6 +341,7 @@ export function postprocess_content(html: string, context: PostprocessContext): 
     process_times(content, context.twenty_four_hour_time);
     process_emoji(content);
     process_spoilers(content);
+    add_copy_buttons(content);
 
     return {fragment: content, upload_media};
 }
