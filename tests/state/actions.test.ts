@@ -1161,6 +1161,7 @@ describe("channel subscriptions", () => {
             is_web_public: false,
             history_public_to_subscribers: true,
             principals: [11],
+            announce: false,
         });
         expect(requests_of(fetch_mock)).toEqual([
             {
@@ -1172,6 +1173,7 @@ describe("channel subscriptions", () => {
                     is_web_public: "false",
                     history_public_to_subscribers: "true",
                     principals: "[11]",
+                    announce: "false",
                 },
             },
         ]);

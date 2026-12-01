@@ -100,8 +100,11 @@ export type NewChannel = {
     // For a private channel, whether subscribers see the messages
     // sent before they joined.
     history_public_to_subscribers: boolean;
-    // The users to subscribe, including the current user.
+    // The users to subscribe, usually including the current user.
     principals: number[];
+    // Whether the server posts about the channel in the
+    // organization's new channel announcements channel.
+    announce: boolean;
 };
 
 // Creates a channel by subscribing users to a name no channel has.
@@ -122,6 +125,7 @@ export async function create_channel(
             is_web_public: channel.is_web_public,
             history_public_to_subscribers: channel.history_public_to_subscribers,
             principals: channel.principals,
+            announce: channel.announce,
         },
         schema: z.object({}),
         ...(signal !== undefined && {signal}),

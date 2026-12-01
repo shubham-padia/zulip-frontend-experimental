@@ -5,11 +5,13 @@
 
 import type {JSX} from "@solidjs/web";
 import {For, Show, createEffect, createMemo, createSignal, createUniqueId} from "solid-js";
+import * as z from "zod/mini";
 
 import {ApiError} from "../api/client.ts";
 import {$t} from "../i18n.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {SettingsCheckbox} from "../settings/settings_controls.tsx";
+import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
@@ -32,6 +34,19 @@ function find_channel_by_name(state: AppState, name: string): ChannelInfo | unde
         [...Object.values(state.channels), ...Object.values(state.unsubscribed_channels)],
         name,
     );
+}
+
+// Where the server announces new channels, as the web app's
+// get_new_stream_announcements_stream: "none" if the organization
+// has no such channel, or "unknown" for one the user cannot see.
+function announcements_channel(state: AppState): ChannelInfo | "none" | "unknown" {
+    const channel_id =
+        read_setting(state.settings_data, "realm_new_stream_announcements_stream_id", z.number()) ??
+        -1;
+    if (channel_id === -1) {
+        return "none";
+    }
+    return state.channels[channel_id] ?? state.unsubscribed_channels[channel_id] ?? "unknown";
 }
 
 // The web app's names and descriptions for each kind of channel.
@@ -74,6 +89,23 @@ export function CreateChannelForm(): JSX.Element {
     // As in the web app, only a private channel may hide its history
     // from new subscribers.
     const [history_public, set_history_public] = createSignal(true);
+    // Checked at first, as in the web app; a private channel is
+    // never announced.
+    const [announce_chosen, set_announce_chosen] = createSignal(true);
+    const announcements = createMemo(() => announcements_channel(state));
+    const known_announcements = (): ChannelInfo | undefined => {
+        const channel = announcements();
+        return typeof channel === "string" ? undefined : channel;
+    };
+    const announce = (): boolean => {
+        const channel = announcements();
+        if (channel === "none" || privacy() === "private") {
+            return false;
+        }
+        // As the web app, a channel the user cannot see to choose
+        // is announced in anyway.
+        return channel === "unknown" || announce_chosen();
+    };
     const [step, set_step] = createSignal<Step>("settings");
     // The creator to start with, as in the web app.
     const [subscriber_ids, set_subscriber_ids] = createSignal<number[]>([state.current_user_id]);
@@ -166,6 +198,7 @@ export function CreateChannelForm(): JSX.Element {
                 is_web_public: chosen === "web_public",
                 history_public_to_subscribers: chosen !== "private" || history_public(),
                 principals: subscriber_ids(),
+                announce: announce(),
             });
         } catch (error) {
             set_creating_name(undefined);
@@ -259,6 +292,20 @@ export function CreateChannelForm(): JSX.Element {
                         )}
                     </For>
                 </fieldset>
+                <Show when={known_announcements()}>
+                    {(channel) => (
+                        <SettingsCheckbox
+                            label={$t(
+                                {defaultMessage: "Announce new channel in #{channel_name}"},
+                                {channel_name: channel().name},
+                            )}
+                            help_url="/help/configure-automated-notices#new-channel-announcements"
+                            checked={announce()}
+                            disabled={privacy() === "private"}
+                            on_change={set_announce_chosen}
+                        />
+                    )}
+                </Show>
                 <Show when={privacy() === "private"}>
                     <SettingsCheckbox
                         label={$t({
