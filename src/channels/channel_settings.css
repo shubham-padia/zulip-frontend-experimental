@@ -1,0 +1,188 @@
+/* A channel's settings, beside the list of the Channels overlay, in
+   the look of the "Tidy" settings: the channel's name with its
+   buttons, the tabs, and the tab's subsections, which scroll. */
+
+.channel-settings {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    color: var(--color-text-settings);
+}
+
+.channel-settings-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 16px 24px 12px;
+}
+
+.channel-settings-title {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    color: inherit;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 28px;
+    text-decoration: none;
+
+    &:hover {
+        text-decoration: underline;
+    }
+}
+
+.channel-settings-title-icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+}
+
+.channel-settings-title-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.channel-settings-title-buttons {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.channel-settings-view-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    padding: 0;
+}
+
+.channel-settings-button-icon {
+    width: 16px;
+    height: 16px;
+}
+
+.channel-settings-archive-button {
+    color: var(--color-text-settings-failed);
+}
+
+.channel-settings-error {
+    margin: 0 24px 8px;
+    color: var(--color-text-settings-failed);
+    font-size: 14px;
+}
+
+.channel-settings-tabs {
+    align-self: flex-start;
+    margin: 0 24px;
+}
+
+.channel-settings-tabs .settings-tab {
+    flex: 0 0 96px;
+}
+
+.channel-settings-tab-disabled,
+.channel-settings-tab-disabled:hover {
+    color: var(--color-text-settings-muted);
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+.channel-settings-content {
+    flex: 1;
+    min-height: 0;
+    padding: 20px 24px 32px;
+    overflow-y: auto;
+}
+
+.channel-settings-description-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.channel-settings-description,
+.channel-settings-no-description {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: 15px;
+    line-height: 22px;
+    overflow-wrap: anywhere;
+}
+
+.channel-settings-no-description,
+.channel-settings-creation,
+.channel-settings-hint {
+    color: var(--color-text-settings-muted);
+}
+
+.channel-settings-creation {
+    margin: 12px 0 0;
+    font-size: 14px;
+}
+
+.channel-settings-hint {
+    margin: 4px 0 12px;
+    font-size: 14px;
+}
+
+.channel-settings-field-error {
+    margin: 4px 0 0;
+    color: var(--color-text-settings-failed);
+    font-size: 14px;
+}
+
+.channel-settings-dialog-input {
+    box-sizing: border-box;
+    width: 100%;
+}
+
+.channel-settings-color-swatches {
+    display: grid;
+    grid-template-columns: repeat(12, 24px);
+    gap: 6px;
+    align-items: center;
+}
+
+.channel-settings-color-swatch {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background-color: var(--color-swatch);
+    cursor: pointer;
+
+    &[aria-checked="true"] {
+        outline: 2px solid var(--color-accent-settings);
+        outline-offset: 2px;
+    }
+}
+
+.channel-settings-custom-color {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.channel-settings-custom-color-input {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+.channel-settings-reset-row {
+    margin-bottom: 12px;
+}
