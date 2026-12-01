@@ -1,11 +1,8 @@
-// Pills of users and user groups, for the settings that take them:
-// group settings, such as "Who can post to this channel", and the
-// users to subscribe to a channel. They follow zulip/zulip's
-// web/src/group_setting_pill.ts, add_subscribers_pill.ts and
-// pill_typeahead.ts (Apache-2.0). See
-// https://zulip.com/api/group-setting-values.
+// Pills of users and user groups for the users to subscribe to a
+// channel, as zulip/zulip's web/src/add_subscribers_pill.ts and
+// pill_typeahead.ts (Apache-2.0).
 
-import type {AppState, GroupSettingValue, UserGroup} from "../state/types.ts";
+import type {AppState, UserGroup} from "../state/types.ts";
 import {get_recursive_group_members} from "../state/user_groups.ts";
 import type {GroupItem, UserItem} from "../typeahead/people_ranking.ts";
 import {MAX_ITEMS} from "../typeahead/people_ranking.ts";
@@ -17,48 +14,6 @@ export type GroupPill = {type: "user_group"; group_id: number} | {type: "user"; 
 export type GroupPillSuggestion = UserItem | GroupItem;
 
 type PillState = Pick<AppState, "users" | "user_groups">;
-
-function system_group_id(state: PillState, name: string): number | undefined {
-    return Object.values(state.user_groups).find(
-        (group) => group.is_system_group && group.name === name,
-    )?.id;
-}
-
-// The pills that show a group setting's value: its groups, then its
-// users. Nobody's group shows as no pills.
-export function pills_from_group_setting(value: GroupSettingValue, state: PillState): GroupPill[] {
-    if (typeof value === "number") {
-        return value === system_group_id(state, "role:nobody")
-            ? []
-            : [{type: "user_group", group_id: value}];
-    }
-    return [
-        ...value.direct_subgroups.map((group_id): GroupPill => ({type: "user_group", group_id})),
-        ...value.direct_members.map((user_id): GroupPill => ({type: "user", user_id})),
-    ];
-}
-
-// The group setting value of pills, as the web app sends it: a lone
-// group as its id, no pills as nobody's group, and anything else as
-// its users and groups.
-export function group_setting_from_pills(
-    pills: readonly GroupPill[],
-    state: PillState,
-): GroupSettingValue {
-    const [only] = pills;
-    if (pills.length === 1 && only?.type === "user_group") {
-        return only.group_id;
-    }
-    if (pills.length === 0) {
-        return system_group_id(state, "role:nobody") ?? {direct_members: [], direct_subgroups: []};
-    }
-    return {
-        direct_members: pills.flatMap((pill) => (pill.type === "user" ? pill.user_id : [])),
-        direct_subgroups: pills.flatMap((pill) =>
-            pill.type === "user_group" ? pill.group_id : [],
-        ),
-    };
-}
 
 // The order of system groups in suggestions, widest first, as the
 // web app's system_user_groups_list.
@@ -119,35 +74,6 @@ function suggestions(
         .toSorted((a, b) => strcmp(a.full_name, b.full_name))
         .map((user): UserItem => ({type: "user", user}));
     return [...groups, ...users].slice(0, MAX_ITEMS);
-}
-
-// The groups and users a group setting's input offers. The
-// server's configuration of the setting says whether everyone's
-// group, which includes guests, and the internet's group may hold
-// it; nobody's group is having no pills.
-export function group_setting_suggestions(
-    query: string,
-    state: PillState,
-    options: {
-        pills: readonly GroupPill[];
-        allow_everyone_group: boolean;
-        allow_internet_group: boolean;
-    },
-): GroupPillSuggestion[] {
-    return suggestions(query, state, options.pills, {
-        is_offered_group(group) {
-            switch (group.name) {
-                case "role:nobody":
-                    return !group.is_system_group;
-                case "role:everyone":
-                    return !group.is_system_group || options.allow_everyone_group;
-                case "role:internet":
-                    return !group.is_system_group || options.allow_internet_group;
-            }
-            return true;
-        },
-        exclude_user_ids: new Set(),
-    });
 }
 
 // The groups and users the "Add subscribers" input offers: users who

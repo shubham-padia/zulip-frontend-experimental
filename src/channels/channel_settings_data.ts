@@ -4,6 +4,8 @@
 
 import * as z from "zod/mini";
 
+import type {PermissionSettingConfig} from "../settings/realm_settings_data.ts";
+import {permission_setting_config_schema} from "../settings/realm_settings_data.ts";
 import {read_setting, read_user_setting} from "../settings/settings_data.ts";
 import type {AppState, Channel, ChannelInfo, ChannelNotificationSettings} from "../state/types.ts";
 
@@ -164,33 +166,30 @@ export function channel_announcement_roles(
         .map(([role]) => role);
 }
 
-const permission_settings_schema = z.record(
-    z.string(),
-    z.record(
-        z.string(),
-        z.object({
-            allow_everyone_group: z.boolean(),
-            allow_internet_group: z.optional(z.boolean()),
-        }),
-    ),
-);
+const channel_permission_settings_schema = z.object({
+    stream: z.record(z.string(), permission_setting_config_schema),
+});
 
-// Whether a channel group setting may hold everyone's group, which
-// includes guests, and the internet's group, from the server's
-// configuration of the setting.
-export function channel_group_setting_config(
+// What the server allows in a channel group setting, from its
+// server_supported_permission_settings. A server that does not say
+// allows any group but everyone's and the internet's.
+export function channel_permission_config(
     state: Pick<AppState, "settings_data">,
     setting_name: string,
-): {allow_everyone_group: boolean; allow_internet_group: boolean} {
-    const config = read_setting(
-        state.settings_data,
-        "server_supported_permission_settings",
-        permission_settings_schema,
-    )?.["stream"]?.[setting_name];
-    return {
-        allow_everyone_group: config?.allow_everyone_group ?? false,
-        allow_internet_group: config?.allow_internet_group ?? false,
-    };
+): PermissionSettingConfig {
+    return (
+        read_setting(
+            state.settings_data,
+            "server_supported_permission_settings",
+            channel_permission_settings_schema,
+        )?.stream[setting_name] ?? {
+            require_system_group: false,
+            allow_internet_group: false,
+            allow_nobody_group: true,
+            allow_everyone_group: false,
+            allowed_system_groups: [],
+        }
+    );
 }
 
 // Whether the user may change how long a channel keeps messages:

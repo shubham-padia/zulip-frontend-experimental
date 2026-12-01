@@ -1,10 +1,7 @@
 import {describe, expect, it} from "vitest";
 
 import {
-    group_setting_from_pills,
-    group_setting_suggestions,
     pill_of_suggestion,
-    pills_from_group_setting,
     subscriber_suggestions,
     user_ids_of_pills,
 } from "../../src/settings/group_pills.ts";
@@ -45,87 +42,7 @@ function make_state(): ReturnType<typeof make_app_state> {
     });
 }
 
-describe("group setting pills", () => {
-    it("shows a group setting as pills, and nobody as none", () => {
-        const state = make_state();
-        expect(pills_from_group_setting(9, state)).toEqual([]);
-        expect(pills_from_group_setting(11, state)).toEqual([{type: "user_group", group_id: 11}]);
-        expect(
-            pills_from_group_setting({direct_members: [8], direct_subgroups: [30]}, state),
-        ).toEqual([
-            {type: "user_group", group_id: 30},
-            {type: "user", user_id: 8},
-        ]);
-    });
-
-    it("makes a group setting of pills", () => {
-        const state = make_state();
-        expect(group_setting_from_pills([], state)).toBe(9);
-        expect(group_setting_from_pills([{type: "user_group", group_id: 11}], state)).toBe(11);
-        expect(
-            group_setting_from_pills(
-                [
-                    {type: "user", user_id: 8},
-                    {type: "user_group", group_id: 30},
-                ],
-                state,
-            ),
-        ).toEqual({direct_members: [8], direct_subgroups: [30]});
-        expect(group_setting_from_pills([], make_app_state())).toEqual({
-            direct_members: [],
-            direct_subgroups: [],
-        });
-    });
-
-    it("offers the groups the setting allows, then users", () => {
-        const state = make_state();
-        const names = (items: ReturnType<typeof group_setting_suggestions>): string[] =>
-            items.map((item) => (item.type === "user" ? item.user.full_name : item.group.name));
-        expect(
-            names(
-                group_setting_suggestions("", state, {
-                    pills: [{type: "user_group", group_id: 11}],
-                    allow_everyone_group: false,
-                    allow_internet_group: false,
-                }),
-            ),
-        ).toEqual(["role:members", "hamletcharacters", "Iago", "King Hamlet"]);
-        expect(
-            names(
-                group_setting_suggestions("", state, {
-                    pills: [{type: "user", user_id: 8}],
-                    allow_everyone_group: true,
-                    allow_internet_group: true,
-                }),
-            ),
-        ).toEqual([
-            "role:internet",
-            "role:everyone",
-            "role:members",
-            "role:administrators",
-            "hamletcharacters",
-            "Iago",
-        ]);
-        expect(
-            names(
-                group_setting_suggestions("admin", state, {
-                    pills: [],
-                    allow_everyone_group: false,
-                    allow_internet_group: false,
-                }),
-            ),
-        ).toEqual(["role:administrators"]);
-        expect(
-            names(
-                group_setting_suggestions(" ham", state, {
-                    pills: [],
-                    allow_everyone_group: false,
-                    allow_internet_group: false,
-                }),
-            ),
-        ).toEqual(["hamletcharacters", "King Hamlet"]);
-    });
-
+describe("subscriber pills", () => {
     it("offers users who are not subscribed, and groups", () => {
         const state = make_state();
         const items = subscriber_suggestions("", state, {

@@ -10,14 +10,10 @@ import {Show, createMemo} from "solid-js";
 import * as z from "zod/mini";
 
 import {update_channel} from "../api/channels.ts";
+import {group_setting_value_schema} from "../api/register.ts";
 import {$t} from "../i18n.ts";
-import {SettingsGroupPillInput} from "../settings/controls/settings_group_pill_input.tsx";
-import type {GroupPill} from "../settings/group_pills.ts";
-import {
-    group_setting_from_pills,
-    group_setting_suggestions,
-    pills_from_group_setting,
-} from "../settings/group_pills.ts";
+import {GroupSettingPicker} from "../settings/controls/group_setting_picker.tsx";
+import {normalize_group_setting_value} from "../settings/realm_settings_data.ts";
 import type {PendingChanges} from "../settings/settings_controls.tsx";
 import {
     HelpLink,
@@ -31,6 +27,7 @@ import {
     SettingsTextInput,
     create_pending_changes,
 } from "../settings/settings_controls.tsx";
+import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
 import {is_subscribed_channel} from "../state/initial_state.ts";
 import type {ChannelInfo, ChannelTopicsPolicy, GroupSettingValue} from "../state/types.ts";
@@ -44,7 +41,7 @@ import {
 import type {RetentionChoice} from "./channel_settings_data.ts";
 import {
     can_set_message_retention,
-    channel_group_setting_config,
+    channel_permission_config,
     channel_privacy,
     channel_privacy_options,
     is_default_channel,
@@ -82,13 +79,6 @@ const group_setting_names: readonly GroupSettingName[] = [
     "can_administer_channel_group",
 ];
 
-const pills_schema = z.array(
-    z.union([
-        z.object({type: z.literal("user_group"), group_id: z.number()}),
-        z.object({type: z.literal("user"), user_id: z.number()}),
-    ]),
-);
-
 const privacy_schema = z.enum(["public", "private", "web_public"]);
 const topics_policy_schema = z.enum([
     "inherit",
@@ -103,13 +93,12 @@ const retention_choice_schema = z.enum(["realm_default", "unlimited", "custom_pe
 function group_setting_params(
     changes: Record<string, unknown>,
     channel: ChannelInfo,
-    to_value: (pills: GroupPill[]) => GroupSettingValue,
 ): Record<string, {new: GroupSettingValue; old: GroupSettingValue}> {
     const params: Record<string, {new: GroupSettingValue; old: GroupSettingValue}> = {};
     for (const name of group_setting_names) {
-        const parsed = pills_schema.safeParse(changes[name]);
+        const parsed = group_setting_value_schema.safeParse(changes[name]);
         if (parsed.success) {
-            params[name] = {new: to_value(parsed.data), old: channel[name]};
+            params[name] = {new: parsed.data, old: channel[name]};
         }
     }
     return params;
@@ -126,9 +115,12 @@ function GroupSettingField(props: {
     disabled: boolean;
 }): JSX.Element {
     const {state} = use_app();
-    const server_pills = (): GroupPill[] =>
-        pills_from_group_setting(props.channel[props.name], state);
-    const pills = (): GroupPill[] => props.pending.value(props.name, server_pills(), pills_schema);
+    // In the form the picker gives, so that a value compares equal to
+    // the server's whenever it shows the same pills.
+    const server_value = (): GroupSettingValue =>
+        normalize_group_setting_value(props.channel[props.name], state);
+    const value = (): GroupSettingValue =>
+        props.pending.value(props.name, server_value, group_setting_value_schema);
     const id = (): string => `id_${props.name}`;
     return (
         <div class="settings-field channel-settings-group-field">
@@ -138,20 +130,26 @@ function GroupSettingField(props: {
                 </label>
                 <Show when={props.help_url}>{(url) => <HelpLink url={url()} />}</Show>
             </div>
-            <SettingsGroupPillInput
+            <GroupSettingPicker
                 id={id()}
                 label={props.text_label}
-                placeholder={$t({defaultMessage: "Add roles, groups or users"})}
-                pills={pills()}
+                value={value()}
+                config={channel_permission_config(state, props.name)}
+                waiting_period_threshold={
+                    read_setting(
+                        state.settings_data,
+                        "realm_waiting_period_threshold",
+                        z.number(),
+                    ) ?? 0
+                }
                 disabled={props.disabled}
-                suggest={(query) =>
-                    group_setting_suggestions(query, state, {
-                        pills: pills(),
-                        ...channel_group_setting_config(state, props.name),
-                    })
+                placeholder={
+                    props.disabled
+                        ? $t({defaultMessage: "Nobody"})
+                        : $t({defaultMessage: "Add roles, groups or users"})
                 }
                 on_change={(next) => {
-                    props.pending.set(props.name, next, server_pills());
+                    props.pending.set(props.name, next, server_value());
                 }}
             />
         </div>
@@ -165,8 +163,6 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
     const moderation = create_pending_changes();
     const administrative = create_pending_changes();
 
-    const to_value = (pills: GroupPill[]): GroupSettingValue =>
-        group_setting_from_pills(pills, state);
     const may_edit = (): boolean =>
         can_change_permissions_requiring_metadata_access(state, props.channel);
     const may_edit_content = (): boolean =>
@@ -219,11 +215,7 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
     }
 
     async function save_subscription(changes: Record<string, unknown>): Promise<void> {
-        const params: Record<string, unknown> = group_setting_params(
-            changes,
-            props.channel,
-            to_value,
-        );
+        const params: Record<string, unknown> = group_setting_params(changes, props.channel);
         if (
             Object.hasOwn(changes, "privacy") ||
             Object.hasOwn(changes, "history_public_to_subscribers")
@@ -303,11 +295,7 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
     };
 
     async function save_administrative(changes: Record<string, unknown>): Promise<void> {
-        const params: Record<string, unknown> = group_setting_params(
-            changes,
-            props.channel,
-            to_value,
-        );
+        const params: Record<string, unknown> = group_setting_params(changes, props.channel);
         if (
             Object.hasOwn(changes, "retention_choice") ||
             Object.hasOwn(changes, "retention_days")
@@ -454,7 +442,6 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
                             const params: Record<string, unknown> = group_setting_params(
                                 changes,
                                 props.channel,
-                                to_value,
                             );
                             if (Object.hasOwn(changes, "topics_policy")) {
                                 params["topics_policy"] = topics_policy();
@@ -517,7 +504,7 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
                             update_channel(
                                 account,
                                 props.channel.stream_id,
-                                group_setting_params(changes, props.channel, to_value),
+                                group_setting_params(changes, props.channel),
                             )
                         }
                     />
