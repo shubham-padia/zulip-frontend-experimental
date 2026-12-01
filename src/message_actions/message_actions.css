@@ -478,6 +478,23 @@
     }
 }
 
+/* At Zulip's sm breakpoint, the topic gets its own row, so that
+   there is room to read and edit it. */
+@media (width <= 576px) {
+    .message-move-destination {
+        flex-direction: column;
+        align-items: stretch;
+
+        & > .channel-picker-button {
+            max-width: none;
+        }
+
+        & .channel-picker-chevron {
+            margin-inline-start: auto;
+        }
+    }
+}
+
 .message-move-topic-fixed {
     font-weight: 600;
 }
