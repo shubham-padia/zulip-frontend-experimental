@@ -835,6 +835,128 @@ describe("toggle_reaction", () => {
     });
 });
 
+describe("toggle_starred", () => {
+    function star_state(): AppState {
+        return make_app_state({
+            messages: {
+                30: make_channel_message({id: 30}),
+                40.01: make_channel_message({id: 40.01, is_local_echo: true}),
+            },
+        });
+    }
+
+    it("stars and unstars a message at once", async () => {
+        const fetch_mock = stub_fetch_sequence([success(), success()]);
+        const {state, actions} = setup(star_state());
+        const starring = actions.toggle_starred(30);
+        expect(state.messages[30]?.is_starred).toBe(true);
+        await starring;
+        await actions.toggle_starred(30);
+        expect(state.messages[30]?.is_starred).toBe(false);
+        expect(requests_of(fetch_mock).map((request) => request.params)).toEqual([
+            {messages: "[30]", op: "add", flag: "starred"},
+            {messages: "[30]", op: "remove", flag: "starred"},
+        ]);
+    });
+
+    it("reverts the star when the request fails", async () => {
+        stub_fetch_sequence([error_reply("BAD_REQUEST")]);
+        const {state, actions} = setup(star_state());
+        await expect(actions.toggle_starred(30)).rejects.toThrow();
+        expect(state.messages[30]?.is_starred).toBe(false);
+    });
+
+    it("ignores unknown and unconfirmed messages", async () => {
+        const fetch_mock = stub_fetch_sequence([]);
+        const {actions} = setup(star_state());
+        await actions.toggle_starred(99);
+        await actions.toggle_starred(40.01);
+        expect(fetch_mock).not.toHaveBeenCalled();
+    });
+});
+
+describe("message edits, moves and deletes", () => {
+    it("fetches a message's Markdown", async () => {
+        stub_fetch_sequence([success({raw_content: "Hello *there*"})]);
+        const {actions} = setup();
+        expect(await actions.get_raw_content(30)).toBe("Hello *there*");
+    });
+
+    it("edits and deletes a message, leaving the state to the server's events", async () => {
+        const fetch_mock = stub_fetch_sequence([success(), success()]);
+        const state = make_app_state({messages: {30: make_channel_message({id: 30})}});
+        const {actions} = setup(state);
+        await actions.edit_message(30, "Edited");
+        await actions.delete_message(30);
+        expect(requests_of(fetch_mock)).toEqual([
+            {method: "PATCH", path: "/messages/30", params: {content: "Edited"}},
+            {method: "DELETE", path: "/messages/30", params: {}},
+        ]);
+        expect(state.messages[30]?.content).toBe("<p>Hello</p>");
+    });
+
+    it("moves messages, sending the channel only when it changes", async () => {
+        const fetch_mock = stub_fetch_sequence([success(), success()]);
+        const {actions} = setup(
+            make_app_state({messages: {30: make_channel_message({id: 30, stream_id: 9})}}),
+        );
+        const move = {
+            topic: "dinner",
+            propagate_mode: "change_all",
+            send_notification_to_old_thread: false,
+            send_notification_to_new_thread: true,
+        } as const;
+        await actions.move_messages(30, {...move, stream_id: 9});
+        await actions.move_messages(30, {...move, stream_id: 10});
+        const notifications = {
+            send_notification_to_old_thread: "false",
+            send_notification_to_new_thread: "true",
+        };
+        expect(requests_of(fetch_mock).map((request) => request.params)).toEqual([
+            {topic: "dinner", propagate_mode: "change_all", ...notifications},
+            {topic: "dinner", stream_id: "10", propagate_mode: "change_all", ...notifications},
+        ]);
+    });
+
+    it("marks a narrow as unread from a message, in batches", async () => {
+        const batch = (
+            last_processed_id: number | null,
+            found_newest: boolean,
+        ): [number, unknown] =>
+            success({
+                processed_count: 1000,
+                updated_count: 10,
+                first_processed_id: 30,
+                last_processed_id,
+                found_oldest: false,
+                found_newest,
+                ignored_because_not_subscribed_channels: [],
+            });
+        const fetch_mock = stub_fetch_sequence([batch(1029, false), batch(2029, true)]);
+        const {actions} = setup();
+        await actions.mark_as_unread_from({kind: "channel", channel_id: 9}, 30);
+        expect(
+            requests_of(fetch_mock).map(({params}) => [
+                params["anchor"],
+                params["include_anchor"],
+                params["num_after"],
+            ]),
+        ).toEqual([
+            ["30", "true", "999"],
+            ["1029", "false", "1000"],
+        ]);
+        expect(requests_of(fetch_mock)[0]?.params).toMatchObject({
+            narrow: '[{"operator":"channel","operand":9}]',
+            op: "remove",
+            flag: "read",
+        });
+
+        const empty_fetch = stub_fetch_sequence([batch(null, false)]);
+        await actions.mark_as_unread_from({kind: "channel", channel_id: 9}, 30);
+        expect(empty_fetch).toHaveBeenCalledTimes(1);
+    });
+});
+
 describe("get_upload_url and log_out", () => {
     function stub_object_urls(): {created: Blob[]; revoked: string[]} {
         const created: Blob[] = [];
