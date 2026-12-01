@@ -87,7 +87,7 @@
     text-overflow: ellipsis;
 }
 
-/* As the message actions menu's hotkeys. */
+/* As Frosted's .mi .k and .kbd. */
 .popover-menu-hotkey {
     display: flex;
     gap: 3px;
@@ -101,6 +101,7 @@
         font-weight: 500;
         line-height: 1;
         color: var(--color-text-muted);
+        background-color: var(--color-background-keyboard-hint);
         border: 1px solid var(--color-line-strong);
         border-radius: 5px;
     }
