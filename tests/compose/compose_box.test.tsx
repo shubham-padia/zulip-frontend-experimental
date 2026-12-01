@@ -15,6 +15,7 @@ afterEach(() => {
     cleanup?.();
     cleanup = undefined;
     document.body.replaceChildren();
+    localStorage.clear();
 });
 
 function mount(
