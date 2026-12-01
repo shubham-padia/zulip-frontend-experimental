@@ -9,6 +9,7 @@ import type {Account} from "./client.ts";
 import {api_request} from "./client.ts";
 import {
     group_setting_value_schema,
+    muted_users_schema,
     realm_emoji_schema,
     server_subscription_schema,
     server_user_schema,
@@ -268,6 +269,12 @@ const user_topic_event_schema = z.extend(server_user_topic_schema, {
     type: z.literal("user_topic"),
 });
 
+const muted_users_event_schema = z.object({
+    id: z.number(),
+    type: z.literal("muted_users"),
+    muted_users: muted_users_schema,
+});
+
 const heartbeat_event_schema = z.object({id: z.number(), type: z.literal("heartbeat")});
 
 export const server_event_schema = z.union([
@@ -284,6 +291,7 @@ export const server_event_schema = z.union([
     user_group_event_schema,
     user_settings_event_schema,
     user_topic_event_schema,
+    muted_users_event_schema,
     heartbeat_event_schema,
 ]);
 export type ServerEvent = z.infer<typeof server_event_schema>;

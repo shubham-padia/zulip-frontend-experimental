@@ -2139,5 +2139,6 @@
             "user_ids": [9],
             "max_message_id": 1
         }
-    ]
+    ],
+    "muted_users": []
 }

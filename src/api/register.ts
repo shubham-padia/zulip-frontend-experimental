@@ -33,6 +33,7 @@ export class UnsupportedServerError extends Error {
 // each type adds to the response size and the server load.
 export const fetch_event_types = [
     "message",
+    "muted_users",
     "realm",
     "realm_emoji",
     "realm_user",
@@ -47,6 +48,7 @@ export const fetch_event_types = [
 export const event_types = [
     "delete_message",
     "message",
+    "muted_users",
     "reaction",
     "realm",
     "realm_emoji",
@@ -147,6 +149,8 @@ export const user_group_schema = z.object({
     deactivated: z.boolean(),
 });
 
+export const muted_users_schema = z.array(z.object({id: z.number(), timestamp: z.number()}));
+
 export const unread_msgs_schema = z.object({
     pms: z.array(z.object({other_user_id: z.number(), unread_message_ids: unread_ids_schema})),
     streams: z.array(
@@ -210,6 +214,8 @@ export const register_response_schema = z.object({
     realm_user_groups: z.array(user_group_schema),
     // From "recent_private_conversations": the other participants of
     // each conversation.
+    // From "muted_users".
+    muted_users: muted_users_schema,
     recent_private_conversations: z.array(
         z.object({user_ids: z.array(z.number()), max_message_id: z.number()}),
     ),

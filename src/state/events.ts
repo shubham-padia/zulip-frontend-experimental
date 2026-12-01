@@ -607,6 +607,9 @@ function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects)
         case "user_topic":
             apply_user_topic(draft, event, effects);
             return;
+        case "muted_users":
+            draft.muted_user_ids = event.muted_users.map(({id}) => id);
+            return;
         case "heartbeat":
             return;
     }

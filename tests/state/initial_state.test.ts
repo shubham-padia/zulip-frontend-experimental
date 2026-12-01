@@ -99,6 +99,10 @@ describe("build_initial_state", () => {
         expect(build().recent_dm_conversations).toEqual({"8": 35, "8,12": 20, "": 5});
     });
 
+    it("takes the muted users", () => {
+        expect(build().muted_user_ids).toEqual([20]);
+    });
+
     it("takes the user settings the client uses", () => {
         expect(build().user_settings).toEqual({
             enter_sends: false,

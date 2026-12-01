@@ -167,6 +167,7 @@ export function register_payload(fields: Record<string, unknown> = {}): Record<s
                 deactivated: false,
             },
         ],
+        muted_users: [{id: 20, timestamp: 1_764_400_000}],
         recent_private_conversations: [
             {user_ids: [8], max_message_id: 35},
             {user_ids: [12, 8], max_message_id: 20},

@@ -108,6 +108,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
         realm_emoji: {},
         user_groups: {},
         recent_dm_conversations: {},
+        muted_user_ids: [],
         ...fields,
     };
     return {

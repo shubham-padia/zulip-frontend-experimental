@@ -21,6 +21,7 @@ describe("register", () => {
         expect(params["client_gravatar"]).toBe("false");
         expect(JSON.parse(params["fetch_event_types"]!)).toEqual([
             "message",
+            "muted_users",
             "realm",
             "realm_emoji",
             "realm_user",
@@ -34,6 +35,7 @@ describe("register", () => {
         expect(JSON.parse(params["event_types"]!)).toEqual([
             "delete_message",
             "message",
+            "muted_users",
             "reaction",
             "realm",
             "realm_emoji",

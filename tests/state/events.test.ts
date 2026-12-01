@@ -1091,3 +1091,11 @@ describe("user_group events", () => {
         expect(state.user_groups[99]).toBeUndefined();
     });
 });
+
+describe("muted_users events", () => {
+    it("replaces the muted users", () => {
+        const state = make_app_state({muted_user_ids: [8]});
+        apply(state, {type: "muted_users", muted_users: [{id: 12, timestamp: 1_764_000_000}]});
+        expect(state.muted_user_ids).toEqual([12]);
+    });
+});

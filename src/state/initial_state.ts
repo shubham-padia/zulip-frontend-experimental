@@ -117,6 +117,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
         },
         user_topics,
         realm_emoji: response.realm_emoji,
+        muted_user_ids: response.muted_users.map(({id}) => id),
         recent_dm_conversations: Object.fromEntries(
             response.recent_private_conversations.map(({user_ids, max_message_id}) => [
                 dm_conversation_key(user_ids, response.user_id),

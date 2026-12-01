@@ -202,6 +202,8 @@ export type AppState = {
     // conversation, by dm_conversation_key(), from register and new
     // messages.
     recent_dm_conversations: Record<string, number>;
+    // Users the current user muted. Typeaheads leave them out.
+    muted_user_ids: number[];
 };
 
 // Whether the user muted, unmuted or followed a topic. Unmuting
