@@ -193,5 +193,5 @@ export async function start_session(account: Account, options: SessionOptions): 
         },
     });
 
-    return {context: {state, actions}, stop};
+    return {context: {state, actions, account}, stop};
 }
