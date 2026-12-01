@@ -33,6 +33,36 @@
         hsl(240deg 20% 20% / 7%),
         hsl(0deg 0% 0% / 20%)
     );
+    --color-background-settings-field-hover: light-dark(
+        hsl(240deg 20% 96%),
+        hsl(0deg 0% 100% / 8%)
+    );
+
+    /* Text inputs are flat, apart from the raised selects. */
+    --color-background-settings-input: light-dark(
+        hsl(0deg 0% 100%),
+        hsl(225deg 6% 10%)
+    );
+    --color-border-settings-input: light-dark(
+        color-mix(in oklch, hsl(229deg 22% 10%) 30%, transparent),
+        color-mix(in oklch, hsl(0deg 0% 100%) 20%, transparent)
+    );
+    --color-border-settings-input-hover: light-dark(
+        color-mix(in oklch, hsl(229deg 22% 10%) 60%, transparent),
+        color-mix(in oklch, hsl(0deg 0% 100%) 40%, transparent)
+    );
+    --color-background-settings-input-disabled: light-dark(
+        hsl(240deg 10% 97.5%),
+        hsl(0deg 0% 100% / 3%)
+    );
+    --color-border-settings-input-disabled: light-dark(
+        color-mix(in oklch, hsl(229deg 22% 10%) 18%, transparent),
+        color-mix(in oklch, hsl(0deg 0% 100%) 12%, transparent)
+    );
+    --color-text-settings-input-disabled: light-dark(
+        hsl(240deg 4% 55%),
+        hsl(240deg 4% 58%)
+    );
     --color-settings-checkbox: light-dark(
         hsl(254deg 99% 68%),
         hsl(254deg 100% 76%)
@@ -241,11 +271,19 @@
     box-shadow: 0 1px 2px 0 var(--color-shadow-settings-field);
 }
 
+.settings-text-input,
+.settings-textarea,
+.settings-filter-input {
+    border-color: var(--color-border-settings-input);
+    background-color: var(--color-background-settings-input);
+    box-shadow: none;
+}
+
 .settings-select,
 .settings-text-input,
 .settings-filter-input {
     height: 34px;
-    padding: 0 11px;
+    padding: 0 6px;
 }
 
 .settings-filter-input {
@@ -254,7 +292,7 @@
 
 .settings-select {
     min-width: 0;
-    padding-right: 36px;
+    padding: 0 36px 0 11px;
     appearance: none;
     cursor: pointer;
 }
@@ -286,16 +324,21 @@
 .settings-textarea {
     display: block;
     width: min(500px, 100%);
-    padding: 6px 7px;
-    line-height: 1.5;
+    padding: 4px 6px;
+    line-height: 1.4;
     resize: vertical;
 }
 
-.settings-select:hover,
-.settings-text-input:hover,
-.settings-textarea:hover,
-.settings-filter-input:hover {
+.settings-select:hover {
     border-color: var(--color-border-settings-field-hover);
+    background-color: var(--color-background-settings-field-hover);
+}
+
+:is(.settings-text-input, .settings-textarea, .settings-filter-input):hover:not(
+        :disabled,
+        :focus
+    ) {
+    border-color: var(--color-border-settings-input-hover);
 }
 
 .settings-select:focus-visible,
@@ -310,9 +353,11 @@
 .settings-select:disabled,
 .settings-text-input:disabled,
 .settings-textarea:disabled {
-    border-color: var(--color-border-settings-field);
+    border-color: var(--color-border-settings-input-disabled);
+    background-color: var(--color-background-settings-input-disabled);
+    color: var(--color-text-settings-input-disabled);
+    box-shadow: none;
     cursor: not-allowed;
-    opacity: 0.6;
 }
 
 .settings-checkbox {
