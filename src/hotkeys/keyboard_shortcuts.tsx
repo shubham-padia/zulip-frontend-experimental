@@ -37,29 +37,66 @@ export function keyboard_shortcuts_overlay(state: AppState): KeyboardShortcutsOv
     return overlay;
 }
 
+// A key's label, or labels that differ on a Mac, where Zulip's
+// data-mac-key overrides the usual one, such as for Ctrl+[, which is
+// Ctrl there too.
+type ShortcutKey = string | {label: string; mac_label: string};
+
 // A shortcut's ways to press it, each a list of keys pressed
 // together.
-type Shortcut = {description: () => string; keys: string[][]};
+type Shortcut = {description: () => string; keys: ShortcutKey[][]};
 
 type ShortcutSection = {title: () => string; shortcuts: Shortcut[]};
 
+const ctrl_bracket: ShortcutKey[] = [{label: "Ctrl", mac_label: "Ctrl"}, "["];
+const history_alt: ShortcutKey = {label: "Alt", mac_label: "⌘"};
+
+const reply: Shortcut = {
+    description: () => $t({defaultMessage: "Reply to message"}),
+    keys: [["Enter"], ["R"]],
+};
+const new_channel_message: Shortcut = {
+    description: () => $t({defaultMessage: "New channel message"}),
+    keys: [["C"]],
+};
+const new_direct_message: Shortcut = {
+    description: () => $t({defaultMessage: "New direct message"}),
+    keys: [["X"]],
+};
+const cancel_compose: Shortcut = {
+    description: () => $t({defaultMessage: "Cancel compose and save draft"}),
+    keys: [["Esc"], ctrl_bracket],
+};
+const next_message: Shortcut = {
+    description: () => $t({defaultMessage: "Next message"}),
+    keys: [["↓"], ["J"]],
+};
+const last_message: Shortcut = {
+    description: () => $t({defaultMessage: "Last message"}),
+    keys: [["End"], ["Shift", "G"]],
+};
+const initiate_search: Shortcut = {
+    description: () => $t({defaultMessage: "Initiate a search"}),
+    keys: [["Ctrl", "K"], ["/"]],
+};
+const show_shortcuts: Shortcut = {
+    description: () => $t({defaultMessage: "Show keyboard shortcuts"}),
+    keys: [["?"]],
+};
+
+// As zulip/zulip's keyboard_shortcuts.hbs, with the shortcuts this
+// client has, in its sections and order.
 const sections: ShortcutSection[] = [
     {
         title: () => $t({defaultMessage: "The basics"}),
         shortcuts: [
-            {description: () => $t({defaultMessage: "Reply to message"}), keys: [["Enter"], ["R"]]},
-            {description: () => $t({defaultMessage: "New channel message"}), keys: [["C"]]},
-            {description: () => $t({defaultMessage: "New direct message"}), keys: [["X"]]},
-            {
-                description: () => $t({defaultMessage: "Cancel compose and save draft"}),
-                keys: [["Esc"]],
-            },
+            reply,
+            new_channel_message,
+            new_direct_message,
+            cancel_compose,
             {description: () => $t({defaultMessage: "View drafts"}), keys: [["D"]]},
-            {description: () => $t({defaultMessage: "Next message"}), keys: [["↓"], ["J"]]},
-            {
-                description: () => $t({defaultMessage: "Last message"}),
-                keys: [["End"], ["Shift", "G"]],
-            },
+            next_message,
+            last_message,
             {description: () => $t({defaultMessage: "Next unread topic"}), keys: [["N"]]},
             {
                 description: () => $t({defaultMessage: "Next unread followed topic"}),
@@ -69,18 +106,28 @@ const sections: ShortcutSection[] = [
                 description: () => $t({defaultMessage: "Next unread DM conversation"}),
                 keys: [["P"]],
             },
-            {description: () => $t({defaultMessage: "Initiate a search"}), keys: [["/"]]},
-            {description: () => $t({defaultMessage: "Filter users"}), keys: [["W"]]},
+            initiate_search,
             {description: () => $t({defaultMessage: "Set status"}), keys: [["Shift", "Y"]]},
-            {description: () => $t({defaultMessage: "Show keyboard shortcuts"}), keys: [["?"]]},
-            {description: () => $t({defaultMessage: "Go to your home view"}), keys: [["Esc"]]},
+            show_shortcuts,
+            {
+                description: () => $t({defaultMessage: "Go to your home view"}),
+                keys: [ctrl_bracket, ["Esc"]],
+            },
+        ],
+    },
+    {
+        title: () => $t({defaultMessage: "Search"}),
+        shortcuts: [
+            initiate_search,
+            {description: () => $t({defaultMessage: "Filter left sidebar"}), keys: [["Q"]]},
+            {description: () => $t({defaultMessage: "Filter users"}), keys: [["W"]]},
         ],
     },
     {
         title: () => $t({defaultMessage: "Scrolling"}),
         shortcuts: [
             {description: () => $t({defaultMessage: "Previous message"}), keys: [["↑"], ["K"]]},
-            {description: () => $t({defaultMessage: "Next message"}), keys: [["↓"], ["J"]]},
+            next_message,
             {
                 description: () => $t({defaultMessage: "Scroll up"}),
                 keys: [["PgUp"], ["Shift", "K"], ["Shift", "Space"]],
@@ -89,11 +136,16 @@ const sections: ShortcutSection[] = [
                 description: () => $t({defaultMessage: "Scroll down"}),
                 keys: [["PgDn"], ["Shift", "J"], ["Space"]],
             },
-            {
-                description: () => $t({defaultMessage: "Last message"}),
-                keys: [["End"], ["Shift", "G"]],
-            },
+            last_message,
             {description: () => $t({defaultMessage: "First message"}), keys: [["Home"]]},
+            {
+                description: () => $t({defaultMessage: "Go back through viewing history"}),
+                keys: [[history_alt, "←"]],
+            },
+            {
+                description: () => $t({defaultMessage: "Go forward through viewing history"}),
+                keys: [[history_alt, "→"]],
+            },
         ],
     },
     {
@@ -111,6 +163,10 @@ const sections: ShortcutSection[] = [
                 description: () => $t({defaultMessage: "Go to direct message feed"}),
                 keys: [["Shift", "P"]],
             },
+            {
+                description: () => $t({defaultMessage: "Zoom to message in conversation context"}),
+                keys: [["Z"]],
+            },
             {description: () => $t({defaultMessage: "Go to next unread topic"}), keys: [["N"]]},
             {
                 description: () => $t({defaultMessage: "Go to next unread followed topic"}),
@@ -120,27 +176,27 @@ const sections: ShortcutSection[] = [
                 description: () => $t({defaultMessage: "Go to next unread direct message"}),
                 keys: [["P"]],
             },
-            {description: () => $t({defaultMessage: "Go to combined feed"}), keys: [["A"]]},
-            {description: () => $t({defaultMessage: "Filter left sidebar"}), keys: [["Q"]]},
-        ],
-    },
-    {
-        title: () => $t({defaultMessage: "Drafts"}),
-        shortcuts: [
-            {description: () => $t({defaultMessage: "View drafts"}), keys: [["D"]]},
-            {description: () => $t({defaultMessage: "Edit selected draft"}), keys: [["Enter"]]},
             {
-                description: () => $t({defaultMessage: "Delete selected draft"}),
-                keys: [["Backspace"]],
+                description: () => $t({defaultMessage: "Cycle between channel views"}),
+                keys: [
+                    ["Shift", "A"],
+                    ["Shift", "D"],
+                ],
             },
+            {description: () => $t({defaultMessage: "Go to inbox"}), keys: [["Shift", "I"]]},
+            {description: () => $t({defaultMessage: "Go to recent conversations"}), keys: [["T"]]},
+            {description: () => $t({defaultMessage: "Go to combined feed"}), keys: [["A"]]},
+            {description: () => $t({defaultMessage: "Go to mentions"}), keys: [["Ctrl", "@"]]},
+            {description: () => $t({defaultMessage: "Go to starred messages"}), keys: [["*"]]},
         ],
     },
     {
         title: () => $t({defaultMessage: "Composing messages"}),
         shortcuts: [
-            {description: () => $t({defaultMessage: "New channel message"}), keys: [["C"]]},
-            {description: () => $t({defaultMessage: "New direct message"}), keys: [["X"]]},
-            {description: () => $t({defaultMessage: "Reply to message"}), keys: [["Enter"], ["R"]]},
+            new_channel_message,
+            new_direct_message,
+            reply,
+            {description: () => $t({defaultMessage: "Quote message"}), keys: [[">"]]},
             {
                 description: () => $t({defaultMessage: "Reply directly to sender"}),
                 keys: [["Shift", "R"]],
@@ -149,10 +205,7 @@ const sections: ShortcutSection[] = [
                 description: () => $t({defaultMessage: "Toggle preview mode"}),
                 keys: [["Alt", "P"]],
             },
-            {
-                description: () => $t({defaultMessage: "Cancel compose and save draft"}),
-                keys: [["Esc"]],
-            },
+            cancel_compose,
         ],
     },
     {
@@ -166,19 +219,21 @@ const sections: ShortcutSection[] = [
                 description: () => $t({defaultMessage: "View read receipts"}),
                 keys: [["Shift", "V"]],
             },
-            {description: () => $t({defaultMessage: "Move messages"}), keys: [["M"]]},
-            {description: () => $t({defaultMessage: "Show message actions"}), keys: [["I"]]},
+            {description: () => $t({defaultMessage: "Move messages or topic"}), keys: [["M"]]},
             {
                 description: () => $t({defaultMessage: "Star selected message"}),
                 keys: [["Ctrl", "S"]],
             },
-            {description: () => $t({defaultMessage: "React with 👍"}), keys: [["+"]]},
             {
-                description: () => $t({defaultMessage: "Toggle first emoji reaction"}),
+                description: () => $t({defaultMessage: "Add emoji reaction to selected message"}),
+                keys: [[":"]],
+            },
+            {
+                description: () =>
+                    $t({defaultMessage: "Toggle first emoji reaction on selected message"}),
                 keys: [["="]],
             },
-            {description: () => $t({defaultMessage: "Add emoji reaction"}), keys: [[":"]]},
-            {description: () => $t({defaultMessage: "Quote message"}), keys: [[">"]]},
+            {description: () => $t({defaultMessage: "React with 👍"}), keys: [["+"]]},
             {
                 description: () => $t({defaultMessage: "Mark as unread from selected message"}),
                 keys: [["Shift", "U"]],
@@ -197,6 +252,25 @@ const sections: ShortcutSection[] = [
                 description: () => $t({defaultMessage: "Show message sender's user card"}),
                 keys: [["U"]],
             },
+        ],
+    },
+    {
+        title: () => $t({defaultMessage: "Drafts"}),
+        shortcuts: [
+            {description: () => $t({defaultMessage: "View drafts"}), keys: [["D"]]},
+            {description: () => $t({defaultMessage: "Edit selected draft"}), keys: [["Enter"]]},
+            {
+                description: () => $t({defaultMessage: "Delete selected draft"}),
+                keys: [["Backspace"]],
+            },
+        ],
+    },
+    {
+        title: () => $t({defaultMessage: "Menus"}),
+        shortcuts: [
+            {description: () => $t({defaultMessage: "Toggle the gear menu"}), keys: [["G"]]},
+            {description: () => $t({defaultMessage: "Open message menu"}), keys: [["I"]]},
+            show_shortcuts,
         ],
     },
     {
@@ -222,15 +296,18 @@ const sections: ShortcutSection[] = [
 ];
 
 // As Zulip's adjust_mac_kbd_tags, a Mac keyboard names Alt ⌥, and
-// has ⌘ in place of Ctrl.
-function key_label(key: string, is_mac: boolean): string {
+// has ⌘ in place of Ctrl, unless the key says otherwise.
+function key_label(key: ShortcutKey, is_mac: boolean): string {
+    if (typeof key !== "string") {
+        return is_mac ? key.mac_label : key.label;
+    }
     if (!is_mac) {
         return key;
     }
     return key === "Alt" ? "⌥" : key === "Ctrl" ? "⌘" : key;
 }
 
-function ShortcutKeys(props: {keys: string[][]; is_mac: boolean}): JSX.Element {
+function ShortcutKeys(props: {keys: ShortcutKey[][]; is_mac: boolean}): JSX.Element {
     return (
         <span class="keyboard-shortcuts-keys">
             <For each={props.keys}>
