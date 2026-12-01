@@ -28,7 +28,10 @@ export type GetMessagesResponse = {
 export async function get_messages(options: {
     account: Account;
     narrow: NarrowTerm[];
-    anchor: "newest" | number;
+    // "date" is the first message at or after anchor_date, new in
+    // feature level 445.
+    anchor: "newest" | "oldest" | "date" | number;
+    anchor_date?: string | undefined;
     num_before: number;
     num_after: number;
     // Whether the response includes the anchor message itself.
@@ -42,6 +45,7 @@ export async function get_messages(options: {
         params: {
             narrow: options.narrow,
             anchor: options.anchor,
+            anchor_date: options.anchor_date,
             include_anchor: options.include_anchor ?? false,
             num_before: options.num_before,
             num_after: options.num_after,

@@ -744,6 +744,21 @@ export function create_actions(context: ActionContext): DataActions {
             );
         },
         load_newer,
+        async find_message_id(narrow, place) {
+            const response = await get_messages({
+                account,
+                narrow: narrow_terms(narrow, state.current_user_id),
+                anchor: place.anchor,
+                anchor_date: place.anchor === "date" ? place.date : undefined,
+                include_anchor: true,
+                num_before: 0,
+                // The server takes "oldest" as message id 0, which is
+                // no message, so the oldest is the one after it.
+                num_after: 1,
+                signal,
+            });
+            return response.messages[0]?.id;
+        },
         load_channel_topics,
         refresh_topics,
         reload_narrows,

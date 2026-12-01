@@ -493,6 +493,13 @@ export type AppActions = {
     load_more_recent_view_history: () => Promise<void>;
     // Loads newer messages for a narrow opened at an older message.
     load_newer: (narrow: Narrow) => Promise<void>;
+    // Asks the server for the id of a narrow's oldest message, or of
+    // its first message at or after an ISO 8601 time (from feature
+    // level 445), else its newest. Undefined for an empty narrow.
+    find_message_id: (
+        narrow: Narrow,
+        place: {anchor: "oldest"} | {anchor: "date"; date: string},
+    ) => Promise<number | undefined>;
     // Fetches a channel's topic list from the server, once per
     // session, for topic suggestions. Failures are ignored; a later
     // call tries again.

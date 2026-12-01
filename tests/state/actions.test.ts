@@ -557,6 +557,41 @@ describe("load_newer", () => {
     });
 });
 
+describe("find_message_id", () => {
+    const narrow = {kind: "channel", channel_id: 9} as const;
+
+    it("asks for the message at a date, or the oldest one", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            messages_reply([42, 43]),
+            messages_reply([7, 8]),
+            messages_reply([]),
+        ]);
+        const {state, actions} = setup();
+        const before = JSON.stringify(state);
+        expect(
+            await actions.find_message_id(narrow, {
+                anchor: "date",
+                date: "2026-11-02T00:00:00.000Z",
+            }),
+        ).toBe(42);
+        expect(await actions.find_message_id(narrow, {anchor: "oldest"})).toBe(7);
+        expect(await actions.find_message_id(narrow, {anchor: "oldest"})).toBeUndefined();
+        const [date_request, oldest_request] = requests_of(fetch_mock);
+        expect(date_request!.params).toMatchObject({
+            narrow: JSON.stringify([{operator: "channel", operand: 9}]),
+            anchor: "date",
+            anchor_date: "2026-11-02T00:00:00.000Z",
+            include_anchor: "true",
+            num_before: "0",
+            num_after: "1",
+        });
+        expect(oldest_request!.params).toMatchObject({anchor: "oldest"});
+        expect(oldest_request!.params).not.toHaveProperty("anchor_date");
+        // Only the id is wanted; the store is left alone.
+        expect(JSON.stringify(state)).toBe(before);
+    });
+});
+
 describe("load_older", () => {
     const narrow = {kind: "topic", channel_id: 9, topic: "lunch"} as const;
 
