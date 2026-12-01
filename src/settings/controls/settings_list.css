@@ -29,12 +29,22 @@
     line-height: 24px;
 }
 
+/* The controls stay beside the title on a narrow screen, the filter
+   giving up some of its width first. They wrap below the title only
+   when there is less room than an add button and the narrowest
+   filter need: 116px + 8px + 120px. */
 .settings-list-header-controls {
     display: flex;
-    flex-wrap: wrap;
+    flex: 1 1 244px;
     gap: 8px;
     align-items: center;
-    margin-left: auto;
+    justify-content: flex-end;
+    min-width: 0;
+}
+
+.settings-list-header-controls .settings-filter-input {
+    flex: 0 1 auto;
+    min-width: 120px;
 }
 
 /* The button that adds an item, below the intro. */
