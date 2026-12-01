@@ -3,7 +3,7 @@
 // recipient fields first, then the message content.
 
 import {$t} from "../i18n.ts";
-import type {Channel, Realm, User} from "../state/types.ts";
+import type {Channel, ChannelInfo, Realm, User} from "../state/types.ts";
 
 // The compose box's fields, named as compose_state's ComposeFocus.
 export type ComposeField = "channel" | "topic" | "dm" | "content";
@@ -40,7 +40,7 @@ export function is_topic_considered_empty(topic: string, realm: Realm): boolean 
 }
 
 function channel_topics_policy(
-    channel: Channel,
+    channel: ChannelInfo,
     realm: Realm,
 ): Exclude<Channel["topics_policy"], "inherit"> {
     return channel.topics_policy === "inherit" ? realm.realm_topics_policy : channel.topics_policy;
@@ -49,7 +49,7 @@ function channel_topics_policy(
 // As Zulip's stream_data.can_use_empty_topic. Zulip also checks the
 // channel's can_create_topic_group permission, which the app state
 // does not carry; everyone may create topics by default.
-export function can_use_empty_topic(channel: Channel | undefined, realm: Realm): boolean {
+export function can_use_empty_topic(channel: ChannelInfo | undefined, realm: Realm): boolean {
     if (channel === undefined) {
         return false;
     }
@@ -58,7 +58,10 @@ export function can_use_empty_topic(channel: Channel | undefined, realm: Realm):
 
 // As Zulip's stream_data.is_empty_topic_only_channel: messages in
 // the channel can only go to the empty topic.
-export function is_empty_topic_only_channel(channel: Channel | undefined, realm: Realm): boolean {
+export function is_empty_topic_only_channel(
+    channel: ChannelInfo | undefined,
+    realm: Realm,
+): boolean {
     if (channel === undefined) {
         return false;
     }

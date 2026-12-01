@@ -39,6 +39,7 @@ export function topic_popover_data(
         AppState,
         | "realm"
         | "channels"
+        | "unsubscribed_channels"
         | "users"
         | "user_groups"
         | "current_user_id"

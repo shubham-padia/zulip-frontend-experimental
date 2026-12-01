@@ -22,6 +22,18 @@ function has_group_permission(state: PermissionState, setting_value: GroupSettin
     );
 }
 
+// Whether the channel lets the user subscribe, or subscribe others,
+// as stream_data.has_content_access_via_group_permissions.
+export function has_content_access_via_group_permissions(
+    state: PermissionState,
+    channel: ChannelInfo,
+): boolean {
+    return (
+        has_group_permission(state, channel.can_subscribe_group) ||
+        has_group_permission(state, channel.can_add_subscribers_group)
+    );
+}
+
 // Whether the user may read a channel's messages without being
 // subscribed, and so subscribe to it: any web-public channel, other
 // public channels unless they are a guest, and private channels
@@ -33,10 +45,7 @@ export function has_content_access(state: PermissionState, channel: ChannelInfo)
     if (is_guest(state)) {
         return false;
     }
-    if (
-        has_group_permission(state, channel.can_subscribe_group) ||
-        has_group_permission(state, channel.can_add_subscribers_group)
-    ) {
+    if (has_content_access_via_group_permissions(state, channel)) {
         return true;
     }
     return !channel.invite_only;
