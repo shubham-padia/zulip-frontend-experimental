@@ -224,6 +224,63 @@ describe("get_search_suggestions", () => {
         ).toBe("dm-including:8,12");
     });
 
+    it("matches channel and topic names with spaces", () => {
+        const words_state = {
+            ...state,
+            channels: {
+                ...state.channels,
+                20: make_channel({stream_id: 20, name: "core"}),
+                21: make_channel({stream_id: 21, name: "core team"}),
+                22: make_channel({stream_id: 22, name: "the core team"}),
+                7: make_channel({stream_id: 7, name: "Venice"}),
+                30: make_channel({stream_id: 30, name: "release-7"}),
+                31: make_channel({stream_id: 31, name: "7th floor"}),
+            },
+            topics: {
+                9: [
+                    {topic: "old release notes", max_message_id: 9},
+                    {topic: "✔ release notes 2", max_message_id: 8},
+                    {topic: "release notes", max_message_id: 7},
+                ],
+            },
+        };
+        const suggest_words = (text: string, pill_terms: NarrowCanonicalTerm[] = []): string[] =>
+            get_search_suggestions({
+                pill_terms,
+                text,
+                narrow: undefined,
+                state: words_state,
+                context: make_narrow_url_context(words_state),
+                load_channel_topics,
+            });
+        // The names that start with the words, then the channel and a
+        // text search, then the names that only match them.
+        expect(suggest_words("channel:core te")).toEqual([
+            "channel:21",
+            "channel:20 te",
+            "channel:22",
+        ]);
+        expect(suggest_words("topic:release no", [channel_9])).toEqual([
+            "channel:9 topic:✔+release+notes+2",
+            "channel:9 topic:release+notes",
+            "channel:9 topic:release no",
+            "channel:9 topic:old+release+notes",
+        ]);
+        // A channel's id finds names that start with it.
+        const venice = suggest_words("channel:Venice");
+        expect(venice.slice(0, 2)).toEqual(["channel:7", "channel:31"]);
+        expect(venice).not.toContain("channel:30");
+        // After a channel, the words may start a new operator.
+        expect(suggest_words("channel:Denmark h").slice(0, 6)).toEqual([
+            "channel:9 has:link",
+            "channel:9 has:image",
+            "channel:9 has:attachment",
+            "channel:9 has:reaction",
+            "channel:9 h",
+            "channel:9 sender:8",
+        ]);
+    });
+
     it("keeps valid terms typed before the last one", () => {
         expect(suggest("is:starred has:li")).toEqual(["is:starred has:link"]);
     });
