@@ -221,6 +221,11 @@
         hsl(223deg 100% 72% / 12%)
     );
 
+    /* Dialogs: a soft scrim over the app, as Frosted's .scrim. */
+    --color-background-dialog-scrim: light-dark(
+        hsl(233deg 40% 20% / 18%),
+        hsl(230deg 40% 4% / 45%)
+    );
     /* Toasts: a dark pill at the bottom, as Frosted's .toast. */
     --color-background-toast: light-dark(
         hsl(222deg 47% 11% / 86%),

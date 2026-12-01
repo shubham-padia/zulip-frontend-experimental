@@ -1,6 +1,7 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it} from "vitest";
 
+import {keyboard_shortcuts_overlay} from "../../src/hotkeys/keyboard_shortcuts.tsx";
 import {GearMenu, HelpMenu} from "../../src/layout/navbar_menus.tsx";
 import {is_popover_open, stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
@@ -41,6 +42,18 @@ describe("HelpMenu", () => {
         const menu = open_menu(rendered, "help-menu");
         expect(links(menu)).toEqual([{label: "Help center", href: "http://localhost:9991/help/"}]);
         menu.querySelector<HTMLElement>(".navbar-menu-item")!.click();
+        expect(is_popover_open(menu)).toBe(false);
+    });
+
+    it("opens the keyboard shortcuts", () => {
+        const app = render_with_app(() => <HelpMenu />);
+        rendered = app;
+        const menu = open_menu(app, "help-menu");
+        const item = menu.querySelector<HTMLButtonElement>("button.navbar-menu-item")!;
+        expect(item.textContent).toBe("Keyboard shortcuts");
+        item.click();
+        flush();
+        expect(keyboard_shortcuts_overlay(app.state).is_open()).toBe(true);
         expect(is_popover_open(menu)).toBe(false);
     });
 });

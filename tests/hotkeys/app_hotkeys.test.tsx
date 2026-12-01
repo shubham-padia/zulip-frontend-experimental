@@ -1,5 +1,5 @@
 import {flush} from "solid-js";
-import {afterEach, describe, expect, it, vi} from "vitest";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {compose_controller} from "../../src/compose/compose_state.ts";
 import {
@@ -12,10 +12,15 @@ import type {Narrow} from "../../src/narrow_url.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {add_unread} from "../../src/state/unread.ts";
 import {make_app_state, make_channel_message, make_direct_message} from "../fixtures/app_state.ts";
+import {stub_dialog_api} from "../fixtures/dialog.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
 let rendered: RenderedApp | undefined;
+
+beforeEach(() => {
+    stub_dialog_api();
+});
 
 afterEach(() => {
     rendered?.dispose();
@@ -166,5 +171,21 @@ describe("AppHotkeys", () => {
         render({kind: "channel", channel_id: 9}, state);
         expect(press("Escape").defaultPrevented).toBe(false);
         expect(window.location.hash).toBe("");
+    });
+
+    it("opens the keyboard shortcuts with ?", () => {
+        render({kind: "combined_feed"});
+        const dialog = document.querySelector<HTMLDialogElement>(".keyboard-shortcuts")!;
+        expect(dialog.open).toBe(false);
+        press("?", {shiftKey: true});
+        expect(dialog.open).toBe(true);
+        expect(dialog.textContent).toContain("Next unread topic");
+        // ? in the overlay closes it.
+        press("?", {shiftKey: true}, dialog);
+        expect(dialog.open).toBe(false);
+        press("?", {shiftKey: true});
+        dialog.querySelector<HTMLButtonElement>(".keyboard-shortcuts-close")!.click();
+        flush();
+        expect(dialog.open).toBe(false);
     });
 });
