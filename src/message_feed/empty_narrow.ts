@@ -195,6 +195,18 @@ function multi_term_banner(
 ): PickedBanner {
     const {state} = ctx;
     const channels = positive_terms(terms, "channel");
+    if (channels.length > 1) {
+        return {
+            ...no_search_results(),
+            description: $t_parts<BannerPart>(
+                {
+                    defaultMessage:
+                        "<p>You are searching for messages that belong to more than one channel, which is not possible.</p>",
+                },
+                {p: paragraph},
+            ),
+        };
+    }
     if (positive_terms(terms, "topic").length > 1) {
         return {
             ...no_search_results(),
@@ -238,7 +250,13 @@ function multi_term_banner(
         types[1] === "has-reaction" &&
         positive_terms(terms, "sender")[0]?.operand === state.current_user_id
     ) {
-        return {title: [$t({defaultMessage: "None of your messages have emoji reactions yet."})]};
+        return {
+            title: [$t({defaultMessage: "None of your messages have emoji reactions yet."})],
+            description: $t_parts<BannerPart>(
+                {defaultMessage: "Learn more about emoji reactions <z-link>here</z-link>."},
+                {"z-link": help_link("/help/emoji-reactions")},
+            ),
+        };
     }
     return no_search_results_title(ctx);
 }
@@ -586,7 +604,7 @@ function may_have_incomplete_message_history(
         has_operator("dm-including") ||
         has_operator("channel") ||
         has_operator("channels") ||
-        (is_terms.length > 0 && !is_terms.some((term) => term.operand === "resolved")) ||
+        (is_terms.length > 0 && is_terms.every((term) => term.operand !== "resolved")) ||
         (types.length === 2 &&
             types[0] === "sender" &&
             types[1] === "has-reaction" &&

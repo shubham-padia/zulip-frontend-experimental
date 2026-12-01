@@ -64,12 +64,15 @@ function banner(
     return {
         ...rest,
         title: text(title),
-        ...(description === undefined ? {} : {description: text(description)}),
+        ...(description !== undefined && {description: text(description)}),
     };
 }
 
-function term(operator: "is" | "has" | "in" | "channels" | "search" | "topic", operand: string) {
-    return {operator, operand, negated: false} satisfies NarrowCanonicalTerm;
+function term(
+    operator: "is" | "has" | "in" | "channels" | "search" | "topic",
+    operand: string,
+): NarrowCanonicalTerm {
+    return {operator, operand, negated: false};
 }
 
 const sender = (operand: number): NarrowCanonicalTerm => ({
@@ -383,10 +386,23 @@ describe("searches", () => {
         );
         expect(banner(filter(sender(11), term("has", "reaction")))).toEqual({
             title: "None of your messages have emoji reactions yet.",
+            description: "Learn more about emoji reactions [here](/help/emoji-reactions).",
         });
     });
 
     it("explains impossible searches", () => {
+        expect(
+            banner(
+                filter(
+                    {operator: "channel", operand: 9, negated: false},
+                    {operator: "channel", operand: 10, negated: false},
+                ),
+            ),
+        ).toEqual({
+            title: "No search results.",
+            description:
+                "You are searching for messages that belong to more than one channel, which is not possible.",
+        });
         expect(banner(filter(term("topic", "a"), term("topic", "b")))).toEqual({
             title: "No search results.",
             description:
