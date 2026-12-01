@@ -1,0 +1,92 @@
+import type {JSX} from "@solidjs/web";
+import {flush} from "solid-js";
+import {afterEach, beforeEach, describe, expect, it} from "vitest";
+
+import {InfoOverlayDialog, info_overlay} from "../../src/help/info_overlay.tsx";
+import {use_app} from "../../src/state/app_context.ts";
+import {stub_dialog_api} from "../fixtures/dialog.ts";
+import type {RenderedApp} from "../fixtures/render_with_app.tsx";
+import {render_with_app} from "../fixtures/render_with_app.tsx";
+
+let rendered: RenderedApp | undefined;
+
+beforeEach(() => {
+    stub_dialog_api();
+});
+
+afterEach(() => {
+    rendered?.dispose();
+    rendered = undefined;
+});
+
+function Overlay(): JSX.Element {
+    const {state} = use_app();
+    return <InfoOverlayDialog overlay={info_overlay(state)} />;
+}
+
+function render_overlay(): {app: RenderedApp; dialog: HTMLDialogElement} {
+    const app = render_with_app(() => <Overlay />);
+    rendered = app;
+    return {app, dialog: app.container.querySelector<HTMLDialogElement>(".info-overlay")!};
+}
+
+function press(target: Element, key: string): KeyboardEvent {
+    const event = new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true});
+    target.dispatchEvent(event);
+    flush();
+    return event;
+}
+
+function selected_tab(dialog: HTMLElement): string | null | undefined {
+    return dialog.querySelector('[role="tab"][aria-selected="true"]')?.textContent;
+}
+
+describe("InfoOverlayDialog", () => {
+    it("opens on the tab asked for, and switches tabs", () => {
+        const {app, dialog} = render_overlay();
+        const overlay = info_overlay(app.state);
+        expect(dialog.open).toBe(false);
+
+        overlay.open("message-formatting");
+        flush();
+        expect(dialog.open).toBe(true);
+        expect(dialog.getAttribute("aria-label")).toBe("Message formatting");
+        expect(selected_tab(dialog)).toBe("Message formatting");
+        expect(dialog.querySelector(".message-formatting")).not.toBeNull();
+
+        // The arrow keys switch tabs from anywhere in the overlay.
+        press(dialog.querySelector(".info-overlay-body")!, "ArrowRight");
+        expect(overlay.tab()).toBe("keyboard-shortcuts");
+        expect(dialog.querySelector(".keyboard-shortcuts-sections")).not.toBeNull();
+        expect(dialog.querySelector(".message-formatting")).toBeNull();
+        press(dialog.querySelector(".info-overlay-body")!, "ArrowLeft");
+        expect(overlay.tab()).toBe("message-formatting");
+
+        dialog.querySelector<HTMLButtonElement>('[role="tab"]')!.click();
+        flush();
+        expect(overlay.tab()).toBe("keyboard-shortcuts");
+    });
+
+    it("closes with ?, the close button and the backdrop", () => {
+        const {app, dialog} = render_overlay();
+        const overlay = info_overlay(app.state);
+
+        overlay.open("keyboard-shortcuts");
+        flush();
+        press(dialog.querySelector(".info-overlay-body")!, "?");
+        expect(dialog.open).toBe(false);
+        expect(overlay.tab()).toBeUndefined();
+
+        overlay.open("keyboard-shortcuts");
+        flush();
+        dialog.querySelector<HTMLButtonElement>(".info-overlay-close")!.click();
+        flush();
+        expect(dialog.open).toBe(false);
+
+        overlay.open("keyboard-shortcuts");
+        flush();
+        dialog.dispatchEvent(new MouseEvent("click", {bubbles: true}));
+        flush();
+        expect(dialog.open).toBe(false);
+    });
+});

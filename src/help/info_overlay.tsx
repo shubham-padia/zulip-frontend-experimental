@@ -1,34 +1,46 @@
-// The keyboard shortcuts overlay, which ? opens, as zulip/zulip's
-// info overlay (Apache-2.0), in Frosted's dialog look.
+// The info overlay, as zulip/zulip's informational overlays in
+// web/src/info_overlay.ts (Apache-2.0), in Frosted's dialog look:
+// tabs for the keyboard shortcuts, which ? opens, and the message
+// formatting help.
 
 import "./info_overlay.css";
 
 import type {JSX} from "@solidjs/web";
 import type {Accessor} from "solid-js";
-import {createEffect, createSignal, createUniqueId} from "solid-js";
+import {Match, Switch, createEffect, createSignal} from "solid-js";
 
 import {KeyboardShortcutsList} from "../hotkeys/keyboard_shortcuts.tsx";
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
+import {SettingsTabSwitcher} from "../settings/controls/settings_tab_switcher.tsx";
 import type {AppState} from "../state/types.ts";
 
-export type KeyboardShortcutsOverlay = {
-    is_open: Accessor<boolean>;
-    set_open: (open: boolean) => void;
+import {MessageFormattingHelp} from "./message_formatting.tsx";
+
+export type InfoTab = "keyboard-shortcuts" | "message-formatting";
+
+export type InfoOverlay = {
+    // The tab shown, or undefined while the overlay is closed.
+    tab: Accessor<InfoTab | undefined>;
+    open: (tab: InfoTab) => void;
+    close: () => void;
 };
 
-const overlays_by_state = new WeakMap<AppState, KeyboardShortcutsOverlay>();
+const overlays_by_state = new WeakMap<AppState, InfoOverlay>();
 
-// Whether the overlay is open, shared by the session's components,
-// such as the help menu and the ? key.
-export function keyboard_shortcuts_overlay(state: AppState): KeyboardShortcutsOverlay {
+// Which tab of the overlay is open, shared by the session's
+// components, such as the help menu and the ? key.
+export function info_overlay(state: AppState): InfoOverlay {
     let overlay = overlays_by_state.get(state);
     if (overlay === undefined) {
-        const [is_open, set_open] = createSignal(false);
+        const [tab, set_tab] = createSignal<InfoTab | undefined>(undefined);
         overlay = {
-            is_open,
-            set_open(open) {
-                set_open(open);
+            tab,
+            open(tab) {
+                set_tab(tab);
+            },
+            close() {
+                set_tab(undefined);
             },
         };
         overlays_by_state.set(state, overlay);
@@ -36,12 +48,21 @@ export function keyboard_shortcuts_overlay(state: AppState): KeyboardShortcutsOv
     return overlay;
 }
 
-export function KeyboardShortcutsDialog(props: {overlay: KeyboardShortcutsOverlay}): JSX.Element {
-    const title_id = createUniqueId();
+function info_tabs(): {key: InfoTab; label: string}[] {
+    return [
+        {key: "keyboard-shortcuts", label: $t({defaultMessage: "Keyboard shortcuts"})},
+        {key: "message-formatting", label: $t({defaultMessage: "Message formatting"})},
+    ];
+}
+
+export function InfoOverlayDialog(props: {overlay: InfoOverlay}): JSX.Element {
     let dialog: HTMLDialogElement | undefined;
+    let body: HTMLDivElement | undefined;
+    const tabs = info_tabs();
+    const current_tab = (): InfoTab => props.overlay.tab() ?? "keyboard-shortcuts";
 
     createEffect(
-        () => props.overlay.is_open(),
+        () => props.overlay.tab() !== undefined,
         (open) => {
             if (dialog === undefined) {
                 return;
@@ -54,48 +75,94 @@ export function KeyboardShortcutsDialog(props: {overlay: KeyboardShortcutsOverla
         },
     );
 
+    // Each tab starts at its top.
+    createEffect(
+        () => props.overlay.tab(),
+        () => {
+            if (body !== undefined) {
+                body.scrollTop = 0;
+            }
+        },
+    );
+
+    // As Zulip's info overlay, the arrow keys switch tabs from
+    // anywhere in the overlay; the tabs themselves handle them too.
+    function switch_tab(step: number): void {
+        const index = tabs.findIndex((tab) => tab.key === current_tab());
+        const next = tabs[(index + step + tabs.length) % tabs.length];
+        if (next !== undefined) {
+            props.overlay.open(next.key);
+        }
+    }
+
     return (
         <dialog
             ref={(element) => {
                 dialog = element;
             }}
-            class="keyboard-shortcuts"
-            aria-labelledby={title_id}
+            class="info-overlay"
+            aria-label={tabs.find((tab) => tab.key === current_tab())?.label}
             onClose={() => {
-                props.overlay.set_open(false);
+                props.overlay.close();
             }}
             onClick={(event) => {
                 // A click on the backdrop, outside the dialog's box.
                 if (event.target === event.currentTarget) {
-                    props.overlay.set_open(false);
+                    props.overlay.close();
                 }
             }}
             onKeyDown={(event) => {
+                if (event.defaultPrevented) {
+                    return;
+                }
                 // As in Zulip, ? closes the overlay too.
                 if (event.key === "?") {
                     event.preventDefault();
-                    props.overlay.set_open(false);
+                    props.overlay.close();
+                } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+                    event.preventDefault();
+                    switch_tab(event.key === "ArrowLeft" ? -1 : 1);
                 }
             }}
         >
-            <div class="keyboard-shortcuts-box">
-                <div class="keyboard-shortcuts-header">
-                    <h2 id={title_id} class="keyboard-shortcuts-title">
-                        {$t({defaultMessage: "Keyboard shortcuts"})}
-                    </h2>
+            <div class="info-overlay-box">
+                <div class="info-overlay-header">
+                    <SettingsTabSwitcher
+                        label={$t({defaultMessage: "Help"})}
+                        value={current_tab()}
+                        tabs={tabs}
+                        on_change={(tab) => {
+                            props.overlay.open(tab);
+                        }}
+                    />
                     <button
                         type="button"
-                        class="keyboard-shortcuts-close"
+                        class="info-overlay-close"
                         aria-label={$t({defaultMessage: "Close"})}
                         title={$t({defaultMessage: "Close"})}
                         onClick={() => {
-                            props.overlay.set_open(false);
+                            props.overlay.close();
                         }}
                     >
-                        <CloseIcon class="keyboard-shortcuts-close-icon" />
+                        <CloseIcon class="info-overlay-close-icon" />
                     </button>
                 </div>
-                <KeyboardShortcutsList />
+                <div
+                    ref={(element) => {
+                        body = element;
+                    }}
+                    class="info-overlay-body"
+                    role="tabpanel"
+                >
+                    <Switch>
+                        <Match when={current_tab() === "keyboard-shortcuts"}>
+                            <KeyboardShortcutsList />
+                        </Match>
+                        <Match when={current_tab() === "message-formatting"}>
+                            <MessageFormattingHelp />
+                        </Match>
+                    </Switch>
+                </div>
             </div>
         </dialog>
     );

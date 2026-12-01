@@ -1,0 +1,175 @@
+// The examples in the Message formatting overlay, as the
+// markdown_help_rows of zulip/zulip's web/src/info_overlay.ts
+// (Apache-2.0).
+
+import {$t} from "../i18n.ts";
+import type {MarkdownHelpers} from "../markdown/markdown.ts";
+import {parse} from "../markdown/markdown.ts";
+
+// How a row's example output is drawn: rendered here with the mock
+// helpers below, rendered by the server for syntax only it has
+// (math and syntax highlighting), or drawn as a stand-in for what
+// the message feed draws outside the Markdown processor.
+export type FormattingOutput = "markdown" | "server" | "status" | "poll" | "todo";
+
+export type FormattingEffect = "channel" | "topic" | "user" | "silent_user" | "group" | "all";
+
+export type FormattingRow = {
+    markdown: string;
+    output: FormattingOutput;
+    // The compose box shortcut that inserts the syntax.
+    keys?: string[];
+    // A note on what the syntax does, after the output.
+    effect?: FormattingEffect;
+};
+
+// The names the examples use, as Zulip's mock_sub and mock_topic.
+export function mock_names(): {user: string; group: string; channel: string; topic: string} {
+    return {
+        user: $t({defaultMessage: "Joe Smith"}),
+        group: $t({defaultMessage: "support team"}),
+        channel: $t({defaultMessage: "channel name"}),
+        topic: $t({defaultMessage: "topic name"}),
+    };
+}
+
+export function formatting_rows(): FormattingRow[] {
+    const names = mock_names();
+    const milk = $t({defaultMessage: "Milk"});
+    const tea = $t({defaultMessage: "Tea"});
+    const coffee = $t({defaultMessage: "Coffee"});
+    return [
+        {markdown: `**${$t({defaultMessage: "bold"})}**`, output: "markdown", keys: ["Ctrl", "B"]},
+        {markdown: `*${$t({defaultMessage: "italic"})}*`, output: "markdown", keys: ["Ctrl", "I"]},
+        {markdown: `~~${$t({defaultMessage: "strikethrough"})}~~`, output: "markdown"},
+        {markdown: ":heart:", output: "markdown"},
+        {
+            markdown: `[${$t({defaultMessage: "Zulip website"})}](https://zulip.org)`,
+            output: "markdown",
+            keys: ["Ctrl", "Shift", "L"],
+        },
+        {markdown: `#**${names.channel}**`, output: "markdown", effect: "channel"},
+        {markdown: `#**${names.channel}>${names.topic}**`, output: "markdown", effect: "topic"},
+        {markdown: `@**${names.user}**`, output: "markdown", effect: "user"},
+        {markdown: `@_**${names.user}**`, output: "markdown", effect: "silent_user"},
+        {markdown: `@*${names.group}*`, output: "markdown", effect: "group"},
+        {markdown: "@**all**", output: "markdown", effect: "all"},
+        {
+            markdown: [
+                `* ${milk}`,
+                `* ${tea}`,
+                `  * ${$t({defaultMessage: "Green tea"})}`,
+                `  * ${$t({defaultMessage: "Black tea"})}`,
+                `* ${coffee}`,
+            ].join("\n"),
+            output: "markdown",
+        },
+        {markdown: [`1. ${milk}`, `1. ${tea}`, `1. ${coffee}`].join("\n"), output: "markdown"},
+        {markdown: `> ${$t({defaultMessage: "Quoted"})}`, output: "markdown"},
+        {
+            markdown: ["```quote", $t({defaultMessage: "Quoted block"}), "```"].join("\n"),
+            output: "markdown",
+        },
+        {
+            markdown: [
+                `\`\`\`spoiler ${$t({defaultMessage: "Always visible heading"})}`,
+                $t({defaultMessage: "This text won't be visible until the user clicks."}),
+                "```",
+            ].join("\n"),
+            output: "markdown",
+        },
+        {markdown: $t({defaultMessage: "Some inline `code`"}), output: "markdown"},
+        // As in Zulip, the code examples have no text to translate.
+        {
+            markdown: ["```", "def f():", '    print("Zulip")', "```"].join("\n"),
+            output: "markdown",
+            keys: ["Ctrl", "Shift", "C"],
+        },
+        {
+            markdown: ["```python", "def f():", '    print("Zulip")', "```"].join("\n"),
+            output: "server",
+        },
+        {
+            markdown: $t(
+                {defaultMessage: "Some inline math {math}"},
+                {math: String.raw`$$ e^{i \pi} + 1 = 0 $$`},
+            ),
+            output: "server",
+        },
+        {
+            markdown: ["```math", String.raw`\int_{0}^{1} f(x) dx`, "```"].join("\n"),
+            output: "server",
+        },
+        {markdown: `/me ${$t({defaultMessage: "is busy working"})}`, output: "status"},
+        {markdown: "<time:2023-05-28T13:30:00+05:30>", output: "markdown"},
+        {
+            markdown: [
+                `/poll ${$t({defaultMessage: "What did you drink this morning?"})}`,
+                milk,
+                tea,
+                coffee,
+            ].join("\n"),
+            output: "poll",
+        },
+        {
+            markdown: [
+                `/todo ${$t({defaultMessage: "Today's tasks"})}`,
+                `${$t({defaultMessage: "Task 1"})}: ${$t({defaultMessage: "This is the first task."})}`,
+                `${$t({defaultMessage: "Task 2"})}: ${$t({defaultMessage: "This is the second task."})}`,
+                $t({defaultMessage: "Last task"}),
+            ].join("\n"),
+            output: "todo",
+        },
+        {markdown: "---", output: "markdown"},
+    ];
+}
+
+// As info_overlay.ts's helper_config: every name is a mock user,
+// group or channel, so the examples render the same in any
+// organization.
+function mock_helpers(): MarkdownHelpers {
+    const names = mock_names();
+    return {
+        get_actual_name_from_user_id: () => names.user,
+        get_user_id_from_name: () => 0,
+        is_valid_full_name_and_user_id: () => true,
+        my_user_id: () => -1,
+        is_valid_user_id: () => true,
+        get_user_group_from_name: (name) => ({id: 0, name}),
+        is_member_of_user_group: () => false,
+        get_stream_by_name: (name) => ({stream_id: 0, name}),
+        is_empty_topic_only_channel: () => false,
+        stream_hash: () => "",
+        stream_topic_hash: () => "",
+        get_topic_display_name: (topic) => topic,
+        should_translate_emoticons: () => false,
+        // The one emoji the examples use, :heart:.
+        get_emoji_name: (codepoint) => (codepoint === "2764" ? "heart" : undefined),
+        get_emoji_codepoint: (emoji_name) => (emoji_name === "heart" ? "2764" : undefined),
+        get_realm_emoji_url: () => undefined,
+    };
+}
+
+// The HTML of a "markdown" row's example. As in Zulip, the mock
+// channel's links become plain links, since the channel does not
+// exist, and mentions lose the mock ids.
+export function render_example(markdown: string): string {
+    const result = parse(markdown, mock_helpers());
+    if (result === undefined) {
+        return "";
+    }
+    const template = document.createElement("template");
+    template.innerHTML = result.content;
+    for (const link of template.content.querySelectorAll("a[data-stream-id]")) {
+        const plain_link = document.createElement("a");
+        plain_link.append(...link.childNodes);
+        link.replaceWith(plain_link);
+    }
+    for (const mention of template.content.querySelectorAll<HTMLElement>(
+        ".user-mention[data-user-id='0'], .user-group-mention",
+    )) {
+        delete mention.dataset["userId"];
+        delete mention.dataset["userGroupId"];
+    }
+    return template.innerHTML;
+}

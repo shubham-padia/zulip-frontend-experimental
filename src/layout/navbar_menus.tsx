@@ -10,10 +10,11 @@ import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 
 import {groups_tab_hash} from "../groups/groups_route.ts";
-import {keyboard_shortcuts_overlay} from "../help/info_overlay.tsx";
+import {info_overlay} from "../help/info_overlay.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {
+    EditIcon,
     FileTextIcon,
     GearIcon,
     GitPullRequestIcon,
@@ -43,7 +44,7 @@ function use_server_page_url(): (path: string) => string {
 export function HelpMenu(): JSX.Element {
     const {state} = use_app();
     const server_page_url = use_server_page_url();
-    const shortcuts_overlay = keyboard_shortcuts_overlay(state);
+    const overlay = info_overlay(state);
     return (
         <NavbarMenu
             label={$t({defaultMessage: "Help menu"})}
@@ -61,7 +62,14 @@ export function HelpMenu(): JSX.Element {
                 icon={<KeyboardIcon class="navbar-menu-item-icon" />}
                 label={$t({defaultMessage: "Keyboard shortcuts"})}
                 on_click={() => {
-                    shortcuts_overlay.set_open(true);
+                    overlay.open("keyboard-shortcuts");
+                }}
+            />
+            <NavbarMenuButton
+                icon={<EditIcon class="navbar-menu-item-icon" />}
+                label={$t({defaultMessage: "Message formatting"})}
+                on_click={() => {
+                    overlay.open("message-formatting");
                 }}
             />
         </NavbarMenu>
