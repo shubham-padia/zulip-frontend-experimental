@@ -8,6 +8,7 @@ import {
     flush,
     onCleanup,
     onSettled,
+    untrack,
 } from "solid-js";
 import {VList} from "virtua/solid";
 import type {VListHandle} from "virtua/solid";
@@ -33,6 +34,7 @@ import {DateDivider} from "./date_divider.tsx";
 import {empty_narrow_banner} from "./empty_narrow.ts";
 import {EmptyNarrowHelp, EmptyNarrowIcon} from "./empty_narrow_help.tsx";
 import {create_feed_navigation} from "./feed_navigation.ts";
+import {first_unread_message_id} from "./first_unread.ts";
 import {MarkReadBanner} from "./mark_read_banner.tsx";
 import {group_messages} from "./message_groups.ts";
 import type {RecipientBlock} from "./message_groups.ts";
@@ -41,7 +43,7 @@ import "./message_selection.css";
 import {feed_selection, updated_selection} from "./message_selection.ts";
 import {visible_message_ids} from "./muted_topics.ts";
 import type {NotMarkingReason} from "./read_policy.ts";
-import {first_unread_message_id, is_conversation_view, not_marking_reason} from "./read_policy.ts";
+import {is_conversation_view, not_marking_reason} from "./read_policy.ts";
 import {create_read_tracker} from "./read_tracker.ts";
 import type {ReadTracker} from "./read_tracker.ts";
 import {RecipientHeader} from "./recipient_header.tsx";
@@ -230,13 +232,20 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
 
     const [loading_older, set_loading_older] = createSignal(false);
 
+    // The message the feed opens at, selected: the one a link names,
+    // or else the first unread one, as the web app's first_unread
+    // anchor. Neither, and the feed opens at its newest message.
+    const open_at_id = untrack(
+        () => props.anchor_message_id ?? first_unread_message_id(state, props.narrow),
+    );
+
     // Loads the narrow, or tries again after a failure. The state
     // records a failure, for this feed and any other of the narrow.
     async function load(): Promise<void> {
         try {
-            await (props.anchor_message_id === undefined
+            await (open_at_id === undefined
                 ? actions.load_narrow(props.narrow)
-                : actions.load_narrow(props.narrow, props.anchor_message_id));
+                : actions.load_narrow(props.narrow, open_at_id));
         } catch {
             // See above.
         }
@@ -271,11 +280,11 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
     // Below an older message, the bottom loads newer ones instead.
     const is_newest_loaded = (): boolean => narrow_messages()?.found_newest === true;
 
-    // A link to a message opens the view at it, selected, as in the
-    // web app. If the message is not in the view, the next one is
-    // selected, or the last.
+    // A link to a message, or the first unread one, opens the view at
+    // it, selected, as in the web app. If the message is not in the
+    // view, the next one is selected, or the last.
     const anchor_target = createMemo((): number | undefined => {
-        const anchor = props.anchor_message_id;
+        const anchor = open_at_id;
         const ids = message_ids();
         const narrow = narrow_messages();
         // Ids from before the narrow loaded around the anchor may not
@@ -360,7 +369,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
         },
         can_mark_messages_read(visible) {
             if (near_gate_pending()) {
-                const first_unread = first_unread_message_id(props.narrow, state);
+                const first_unread = first_unread_message_id(state, props.narrow);
                 if (first_unread === undefined || visible.has(first_unread)) {
                     set_near_gate_pending(false);
                     // The signal reads the new value after a flush.
@@ -429,6 +438,15 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                     state.unread_message_ids[message_id] === true &&
                     state.messages[message_id]?.is_local_echo === false,
             );
+            // Moving past the first unread message reads it, as
+            // seeing it does.
+            if (near_gate_pending()) {
+                const first_unread = first_unread_message_id(state, props.narrow);
+                if (first_unread === undefined || message_ids.includes(first_unread)) {
+                    set_near_gate_pending(false);
+                    flush();
+                }
+            }
             // The same policy as scrolling: the user's
             // web_mark_read_on_scroll_policy, and the view's own.
             if (current_not_marking_reason() !== undefined || unread_ids.length === 0) {
@@ -610,7 +628,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                 return;
             }
             if (!scrolled_to_start) {
-                if (props.anchor_message_id === undefined) {
+                if (open_at_id === undefined) {
                     scrolled_to_start = true;
                     at_bottom = true;
                     scroll_to_bottom(count);

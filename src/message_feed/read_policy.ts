@@ -5,8 +5,7 @@
 
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
-import type {AppState, MarkReadOnScrollPolicy} from "../state/types.ts";
-import {direct_message_key} from "../state/unread.ts";
+import type {MarkReadOnScrollPolicy} from "../state/types.ts";
 
 // As the web app's Filter.term_type: the operator, with the operand
 // for the operators whose operand names a kind of message, such as
@@ -92,36 +91,4 @@ export function not_marking_reason(options: {
         return "view";
     }
     return undefined;
-}
-
-// The oldest unread message of a conversation view, as the web app's
-// narrow_state.get_first_unread_info, from the unread state, which
-// knows messages the client has not loaded.
-export function first_unread_message_id(
-    narrow: Narrow,
-    state: Pick<AppState, "current_user_id" | "unread_channel_messages" | "unread_direct_messages">,
-): number | undefined {
-    let first: number | undefined;
-    const consider = (message_key: string): void => {
-        const message_id = Number(message_key);
-        if (first === undefined || message_id < first) {
-            first = message_id;
-        }
-    };
-    if (narrow.kind === "topic") {
-        const topic = narrow.topic.toLowerCase();
-        for (const [message_key, place] of Object.entries(state.unread_channel_messages)) {
-            if (place.stream_id === narrow.channel_id && place.topic.toLowerCase() === topic) {
-                consider(message_key);
-            }
-        }
-    } else if (narrow.kind === "dm") {
-        const key = direct_message_key(narrow.user_ids, state.current_user_id);
-        for (const [message_key, conversation] of Object.entries(state.unread_direct_messages)) {
-            if (conversation === key) {
-                consider(message_key);
-            }
-        }
-    }
-    return first;
 }

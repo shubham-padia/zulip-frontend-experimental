@@ -1,13 +1,11 @@
 import {describe, expect, it} from "vitest";
 
 import {
-    first_unread_message_id,
     narrow_can_mark_messages_read,
     not_marking_reason,
 } from "../../src/message_feed/read_policy.ts";
 import type {NarrowCanonicalTerm} from "../../src/narrow_terms.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
-import {make_app_state} from "../fixtures/app_state.ts";
 
 function filter(...terms: [string, string, boolean?][]): Narrow {
     return {
@@ -73,26 +71,5 @@ describe("not_marking_reason", () => {
         expect(reason(filter(["is", "starred"]), "always")).toBe("view");
         // The setting comes first, as in the web app's banner.
         expect(reason(filter(["is", "starred"]), "never")).toBe("setting_never");
-    });
-});
-
-describe("first_unread_message_id", () => {
-    const state = make_app_state({
-        current_user_id: 11,
-        unread_channel_messages: {
-            7: {stream_id: 9, topic: "Lunch"},
-            5: {stream_id: 9, topic: "lunch"},
-            3: {stream_id: 9, topic: "dinner"},
-            2: {stream_id: 10, topic: "lunch"},
-        },
-        unread_direct_messages: {8: "8", 6: "8", 4: "8,12"},
-    });
-
-    it("finds the oldest unread message of a conversation", () => {
-        expect(first_unread_message_id(topic, state)).toBe(5);
-        expect(first_unread_message_id(dm, state)).toBe(6);
-        expect(first_unread_message_id({kind: "dm", user_ids: [12, 8]}, state)).toBe(4);
-        expect(first_unread_message_id({kind: "dm", user_ids: [9]}, state)).toBeUndefined();
-        expect(first_unread_message_id(channel, state)).toBeUndefined();
     });
 });

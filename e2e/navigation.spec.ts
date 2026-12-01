@@ -2,6 +2,7 @@ import {CHANNEL, expect, test, unique_topic} from "./fixtures.ts";
 import {
     get_channel_id,
     get_subscriptions,
+    mark_all_as_read,
     send_channel_message,
     send_direct_message,
 } from "./zulip_api.ts";
@@ -67,6 +68,9 @@ test("channel and topic links navigate and show their messages", async ({page, m
 
 test("a direct message conversation opens from its hash", async ({page, me, othello}) => {
     const content = `Direct message ${unique_topic("dm")}`;
+    // The conversation opens at its first unread message, so older
+    // runs' unread messages would hide this one.
+    await mark_all_as_read(me);
     await send_direct_message(othello, [me.user_id], content);
 
     await page.goto(`/#narrow/dm/${othello.user_id}`);
