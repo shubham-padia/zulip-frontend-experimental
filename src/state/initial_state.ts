@@ -108,6 +108,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
         realm: {
             realm_name: response.realm_name,
             realm_icon_url: response.realm_icon_url,
+            realm_url: response.realm_url,
             zulip_feature_level: response.zulip_feature_level,
             max_message_length: response.max_message_length,
             max_topic_length: response.max_topic_length,

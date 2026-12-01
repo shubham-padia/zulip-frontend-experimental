@@ -135,6 +135,8 @@ export type NarrowMessages = {
 export type Realm = {
     realm_name: string;
     realm_icon_url: string;
+    // The organization's URL, such as "https://chat.zulip.org".
+    realm_url: string;
     zulip_feature_level: number;
     // Limits in Unicode code points.
     max_message_length: number;

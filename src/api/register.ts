@@ -200,6 +200,8 @@ export const register_response_schema = z.object({
     // From "realm".
     realm_name: z.string(),
     realm_icon_url: z.string(),
+    // From feature level 257, below the client's minimum.
+    realm_url: z.string(),
     max_message_length: z.number(),
     max_topic_length: z.number(),
     max_file_upload_size_mib: z.number(),
