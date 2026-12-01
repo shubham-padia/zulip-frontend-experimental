@@ -260,11 +260,17 @@
     margin-bottom: 20px;
 }
 
+/* The help link and any extra control follow the label's last word,
+   as inline content, also when a long label wraps. */
 .settings-field-label-row {
-    display: flex;
-    gap: 4px;
-    align-items: center;
     margin-bottom: 6px;
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.settings-field-label-row > :not(:first-child) {
+    margin-left: 4px;
+    vertical-align: middle;
 }
 
 .settings-field-label {
