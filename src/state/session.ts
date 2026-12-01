@@ -3,6 +3,8 @@ import {createStore, flush, reconcile} from "solid-js";
 import type {RegisterResponse} from "../api/register.ts";
 import {UnsupportedServerError, register} from "../api/register.ts";
 import {delete_queue} from "../api/server_events.ts";
+// Adds its handler to settings_event_handlers.
+import "../settings/realm_bot_events.ts";
 import {apply_settings_events} from "../settings/settings_data.ts";
 
 import {create_actions} from "./actions.ts";
