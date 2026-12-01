@@ -32,6 +32,15 @@ describe("build_initial_state", () => {
             realm_can_mention_many_users_group: 11,
             realm_direct_message_permission_group: 15,
             realm_direct_message_initiator_group: {direct_members: [8], direct_subgroups: [15]},
+            realm_allow_message_editing: true,
+            realm_message_content_edit_limit_seconds: 600,
+            realm_message_content_delete_limit_seconds: null,
+            realm_move_messages_within_stream_limit_seconds: 604_800,
+            realm_move_messages_between_streams_limit_seconds: 604_800,
+            realm_can_delete_any_message_group: 11,
+            realm_can_delete_own_message_group: 15,
+            realm_can_move_messages_between_channels_group: 14,
+            realm_can_move_messages_between_topics_group: 15,
         });
         expect(state.current_user_id).toBe(11);
         expect(state.messages).toEqual({});
@@ -191,6 +200,33 @@ describe("build_initial_state", () => {
             is_muted: false,
             pin_to_top: false,
             topics_policy: "inherit",
+            can_administer_channel_group: 9,
+            can_move_messages_out_of_channel_group: 9,
+            can_move_messages_within_channel_group: 9,
+            can_delete_any_message_group: 9,
+            can_delete_own_message_group: 9,
+        });
+    });
+
+    it("gives no one the channel-level message permissions servers do not send", () => {
+        const nobody = {direct_members: [], direct_subgroups: []};
+        const state = build({
+            subscriptions: [
+                {
+                    ...server_subscription(9, "Denmark", "#76ce90"),
+                    can_move_messages_out_of_channel_group: undefined,
+                    can_move_messages_within_channel_group: undefined,
+                    can_delete_any_message_group: undefined,
+                    can_delete_own_message_group: undefined,
+                },
+            ],
+        });
+        expect(state.channels[9]).toMatchObject({
+            can_administer_channel_group: 9,
+            can_move_messages_out_of_channel_group: nobody,
+            can_move_messages_within_channel_group: nobody,
+            can_delete_any_message_group: nobody,
+            can_delete_own_message_group: nobody,
         });
     });
 

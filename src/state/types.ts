@@ -47,6 +47,14 @@ export type Channel = {
     // Whether the channel allows messages in the empty topic
     // ("general chat"); "inherit" follows realm_topics_policy.
     topics_policy: ChannelTopicsPolicy;
+    // Who may administer the channel, move its messages and delete
+    // them, in addition to whom the realm's settings allow. Servers
+    // without a setting give no one this channel-level permission.
+    can_administer_channel_group: GroupSettingValue;
+    can_move_messages_out_of_channel_group: GroupSettingValue;
+    can_move_messages_within_channel_group: GroupSettingValue;
+    can_delete_any_message_group: GroupSettingValue;
+    can_delete_own_message_group: GroupSettingValue;
 };
 
 // The subscribers of a channel the client fetched them for.
@@ -179,6 +187,18 @@ export type Realm = {
     // message conversation; see dm_permission.ts.
     realm_direct_message_permission_group: GroupSettingValue;
     realm_direct_message_initiator_group: GroupSettingValue;
+    // Who may edit, move and delete messages, and for how long after
+    // sending, in seconds; null means no limit. See
+    // message_permissions.ts.
+    realm_allow_message_editing: boolean;
+    realm_message_content_edit_limit_seconds: number | null;
+    realm_message_content_delete_limit_seconds: number | null;
+    realm_move_messages_within_stream_limit_seconds: number | null;
+    realm_move_messages_between_streams_limit_seconds: number | null;
+    realm_can_delete_any_message_group: GroupSettingValue;
+    realm_can_delete_own_message_group: GroupSettingValue;
+    realm_can_move_messages_between_channels_group: GroupSettingValue;
+    realm_can_move_messages_between_topics_group: GroupSettingValue;
 };
 
 // Who has a permission: the members of one group, or some users
