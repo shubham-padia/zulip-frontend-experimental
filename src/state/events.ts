@@ -30,6 +30,7 @@ import {
     remove_all_unreads,
     remove_unread,
     set_unread_channel,
+    set_unread_mention,
     unread_place_of,
 } from "./unread.ts";
 import {set_user_status} from "./user_status.ts";
@@ -77,7 +78,12 @@ function apply_message(draft: AppState, event: EventOf<"message">): void {
         note_dm_conversation(draft, message.recipient_ids, message.id);
     }
     if (!message.is_read) {
-        add_unread(draft, message.id, unread_place_of(message, draft.current_user_id));
+        add_unread(
+            draft,
+            message.id,
+            unread_place_of(message, draft.current_user_id),
+            message.is_mentioned,
+        );
     }
 }
 
@@ -130,6 +136,9 @@ function apply_update_message(
     event: UpdateMessageEvent,
     effects: EventEffects,
 ): void {
+    if (draft.unread_message_ids[event.message_id] !== undefined) {
+        set_unread_mention(draft, event.message_id, is_mentioned(event.flags));
+    }
     const message = draft.messages[event.message_id];
     if (message !== undefined) {
         message.is_mentioned = is_mentioned(event.flags);
@@ -227,7 +236,11 @@ function apply_update_message_flags(draft: AppState, event: EventOf<"update_mess
             if (place === null) {
                 continue;
             }
-            add_unread(draft, message_id, place);
+            const mentioned =
+                event.message_details?.[String(message_id)]?.mentioned ??
+                draft.messages[message_id]?.is_mentioned ??
+                false;
+            add_unread(draft, message_id, place, mentioned);
             if ("stream_id" in place) {
                 note_topic_message(draft, place.stream_id, place.topic, message_id);
             }

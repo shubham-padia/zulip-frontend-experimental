@@ -246,6 +246,10 @@ export type AppState = {
     // direct_message_key(), such as the unread count of a user in the
     // user list.
     unread_direct_message_counts: Record<string, number>;
+    // The unread messages that mention the current user, personally,
+    // by a user group or by a wildcard, from register's unread_msgs
+    // and live events, as the web app's unread_mentions_counter.
+    unread_mention_ids: Record<number, true>;
     // The current user's settings that the client uses.
     user_settings: UserSettings;
     // Users' presence, by user id. Users not seen for a long time are

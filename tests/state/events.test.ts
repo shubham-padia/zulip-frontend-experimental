@@ -171,6 +171,7 @@ describe("message events", () => {
         expect(state.unread_channel_messages).toEqual({41: {stream_id: 9, topic: "lunch"}});
         expect(state.unread_direct_messages).toEqual({42: "8"});
         expect(state.unread_direct_message_counts).toEqual({"8": 1});
+        expect(state.unread_mention_ids).toEqual({41: true});
         expect(state.messages[41]?.is_mentioned).toBe(true);
         expect(state.messages[42]).toMatchObject({type: "private", recipient_ids: [8, 11]});
         expect(state.messages[43]).toMatchObject({is_read: true, is_starred: true});
@@ -278,6 +279,24 @@ describe("update_message events", () => {
             last_edit_timestamp: undefined,
             is_mentioned: false,
         });
+    });
+
+    it("adds and removes the unread mention of an edited unread message", () => {
+        const state = make_app_state({
+            unread_message_ids: {5: true, 6: true},
+            unread_channel_messages: {
+                5: {stream_id: 9, topic: "lunch"},
+                6: {stream_id: 9, topic: "lunch"},
+            },
+            unread_mention_ids: {6: true},
+        });
+        apply(state, {...edit, flags: ["mentioned"]});
+        expect(state.unread_mention_ids).toEqual({5: true, 6: true});
+        apply(state, {...edit, message_id: 6, message_ids: [6], flags: []});
+        expect(state.unread_mention_ids).toEqual({5: true});
+        // A read message has no unread mention.
+        apply(state, {...edit, message_id: 7, message_ids: [7], flags: ["read", "mentioned"]});
+        expect(state.unread_mention_ids).toEqual({5: true});
     });
 
     it("ignores edits of messages that are not loaded", () => {
@@ -527,6 +546,7 @@ describe("update_message_flags events", () => {
                 30: {stream_id: 9, topic: "x"},
             },
             unread_direct_messages: {6: "8"},
+            unread_mention_ids: {5: true, 30: true},
         });
     }
 
@@ -540,6 +560,7 @@ describe("update_message_flags events", () => {
             all: false,
         });
         expect(state.unread_message_ids).toEqual({30: true});
+        expect(state.unread_mention_ids).toEqual({30: true});
         expect(state.unread_channel_messages).toEqual({30: {stream_id: 9, topic: "x"}});
         expect(state.unread_direct_messages).toEqual({});
         expect(state.unread_direct_message_counts).toEqual({});
@@ -557,6 +578,7 @@ describe("update_message_flags events", () => {
             all: true,
         });
         expect(state.unread_message_ids).toEqual({});
+        expect(state.unread_mention_ids).toEqual({});
         expect(state.unread_channel_messages).toEqual({});
         expect(state.unread_direct_messages).toEqual({});
         expect(state.unread_direct_message_counts).toEqual({});
@@ -567,7 +589,7 @@ describe("update_message_flags events", () => {
     it("marks messages as unread from the event's details or the loaded message", () => {
         const state = make_app_state({
             messages: {
-                7: make_channel_message({id: 7, topic: "tea"}),
+                7: make_channel_message({id: 7, topic: "tea", is_mentioned: true}),
                 8: make_direct_message({id: 8}),
             },
         });
@@ -578,7 +600,7 @@ describe("update_message_flags events", () => {
             messages: [7, 8, 31, 32, 33, 34],
             message_details: {
                 "31": {type: "stream", stream_id: 9, topic: "dinner", unmuted_stream_msg: true},
-                "32": {type: "private", user_ids: [8]},
+                "32": {type: "private", user_ids: [8], mentioned: true},
                 // A message the current user sent to themselves.
                 "34": {type: "private", user_ids: []},
             },
@@ -591,6 +613,7 @@ describe("update_message_flags events", () => {
             32: true,
             34: true,
         });
+        expect(state.unread_mention_ids).toEqual({7: true, 32: true});
         expect(state.unread_direct_messages).toEqual({8: "8", 32: "8", 34: "11"});
         expect(state.unread_direct_message_counts).toEqual({"8": 2, "11": 1});
         expect(state.unread_channel_messages).toEqual({

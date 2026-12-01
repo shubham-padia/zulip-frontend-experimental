@@ -239,6 +239,7 @@ describe("build_initial_state", () => {
         // A group's conversation leaves out the current user.
         expect(state.unread_direct_messages).toEqual({31: "8", 35: "8", 36: "8,12"});
         expect(state.unread_direct_message_counts).toEqual({"8": 2, "8,12": 1});
+        expect(state.unread_mention_ids).toEqual({34: true});
     });
 
     it("names the current user's conversation with themselves by their id", () => {
