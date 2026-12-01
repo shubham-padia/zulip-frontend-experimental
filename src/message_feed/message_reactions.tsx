@@ -1,8 +1,9 @@
 import type {JSX} from "@solidjs/web";
-import {For, Match, Switch, createMemo} from "solid-js";
+import {For, Match, Switch, createEffect, createMemo, createSignal} from "solid-js";
 
 import {zulip_emoji} from "../emoji/emoji_data.ts";
 import {$t} from "../i18n.ts";
+import {use_message_actions} from "../message_actions/message_actions.ts";
 import {emoji_code_to_text} from "../rendered_markdown/emoji.ts";
 import {use_app} from "../state/app_context.ts";
 import type {Message} from "../state/types.ts";
@@ -75,17 +76,29 @@ export function MessageReactions(props: {message: Message}): JSX.Element {
         return new Set(previous === undefined ? [] : keys.filter((key) => !previous.has(key)));
     });
 
-    async function toggle(group: ReactionGroup): Promise<void> {
-        try {
-            await actions.toggle_reaction(props.message.id, {
-                emoji_name: group.emoji_name,
-                emoji_code: group.emoji_code,
-                reaction_type: group.reaction_type,
-            });
-        } catch {
-            // The server's reaction events are the source of truth,
-            // so a failed toggle leaves nothing to undo.
+    const message_actions = use_message_actions();
+
+    // As the web app's click handler, a click closes the emoji
+    // picker. In the feed, a failed toggle tells the user, and the
+    // reaction goes back to what the server has.
+    function toggle(group: ReactionGroup): void {
+        const reaction = {
+            emoji_name: group.emoji_name,
+            emoji_code: group.emoji_code,
+            reaction_type: group.reaction_type,
+        };
+        if (message_actions === undefined) {
+            void (async () => {
+                try {
+                    await actions.toggle_reaction(props.message.id, reaction);
+                } catch {
+                    // Nowhere to tell the user; the change was undone.
+                }
+            })();
+            return;
         }
+        message_actions.close_reaction_picker();
+        message_actions.toggle_reaction(props.message.id, reaction);
     }
 
     return (
@@ -100,6 +113,14 @@ export function MessageReactions(props: {message: Message}): JSX.Element {
                         reaction_vote_list(group(), display_reactors(), state),
                     );
                     const tooltip = create_hover_tooltip();
+                    // A pill the user toggles while it stays bumps,
+                    // as Frosted's.
+                    const [bumping, set_bumping] = createSignal(false);
+                    createEffect(reacted, (is_reacted, was_reacted) => {
+                        if (was_reacted !== undefined && is_reacted !== was_reacted) {
+                            set_bumping(true);
+                        }
+                    });
                     return (
                         <button
                             {...tooltip.anchor_props}
@@ -109,12 +130,16 @@ export function MessageReactions(props: {message: Message}): JSX.Element {
                                 {
                                     "message-reaction-reacted": reacted(),
                                     "message-reaction-new": new_keys().has(group().key),
+                                    "message-reaction-bump": bumping(),
                                 },
                             ]}
                             aria-pressed={reacted() ? "true" : "false"}
                             aria-label={title()}
                             onClick={() => {
-                                void toggle(group());
+                                toggle(group());
+                            }}
+                            onAnimationEnd={() => {
+                                set_bumping(false);
                             }}
                         >
                             <ReactionEmoji group={group()} />

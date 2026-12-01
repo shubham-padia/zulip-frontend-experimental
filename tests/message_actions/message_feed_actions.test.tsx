@@ -232,6 +232,50 @@ describe("reactions", () => {
     });
 });
 
+describe("reaction pills", () => {
+    const tada = {emoji_name: "tada", emoji_code: "1f389", reaction_type: "unicode_emoji"} as const;
+
+    it("tells the user when a toggle fails, and closes the picker", async () => {
+        stub_fetch_sequence([[200, server_emoji_data]]);
+        const app = await render_feed({
+            async toggle_reaction() {
+                await Promise.resolve();
+                throw new Error("offline");
+            },
+        });
+        app.update((draft) => {
+            draft.messages[1]!.reactions = [{...tada, user_id: 8}];
+        });
+        row(app, 1).querySelector<HTMLButtonElement>(".message-add-reaction")!.click();
+        await settle();
+        expect(document.querySelector(".message-reaction-picker")).not.toBeNull();
+        row(app, 1).querySelector<HTMLButtonElement>(".message-reaction")!.click();
+        await settle();
+        expect(document.querySelector(".message-reaction-picker")).toBeNull();
+        expect(document.querySelector(".message-notice")!.textContent).toBe(
+            "Could not update the reaction.",
+        );
+        app.dispose();
+    });
+
+    it("bumps a pill the user toggles", async () => {
+        const app = await render_feed();
+        app.update((draft) => {
+            draft.messages[1]!.reactions = [{...tada, user_id: 8}];
+        });
+        const pill = row(app, 1).querySelector<HTMLButtonElement>(".message-reaction")!;
+        expect(pill.classList.contains("message-reaction-bump")).toBe(false);
+        app.update((draft) => {
+            draft.messages[1]!.reactions.push({...tada, user_id: 11});
+        });
+        expect(pill.classList.contains("message-reaction-bump")).toBe(true);
+        pill.dispatchEvent(new Event("animationend", {bubbles: true}));
+        flush();
+        expect(pill.classList.contains("message-reaction-bump")).toBe(false);
+        app.dispose();
+    });
+});
+
 describe("editing", () => {
     it("edits the message in place", async () => {
         const app = await render_feed();
