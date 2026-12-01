@@ -24,6 +24,8 @@ import {PopoverLayer} from "../popovers/popover_layer.tsx";
 import {RecentView} from "../recent_view/recent_view_ui.tsx";
 import {RightSidebar} from "../right_sidebar/right_sidebar.tsx";
 import {create_narrow_route} from "../routing/narrow_route.ts";
+import {SettingsOverlay} from "../settings/settings_overlay.tsx";
+import {create_settings_route} from "../settings/settings_route.ts";
 import {use_app} from "../state/app_context.ts";
 import type {HiddenSidebars} from "../storage/sidebar_storage.ts";
 import {load_hidden_sidebars, save_hidden_sidebars} from "../storage/sidebar_storage.ts";
@@ -44,6 +46,7 @@ type OpenOverlay = "left" | "right" | undefined;
 export function AppLayout(): JSX.Element {
     const {state} = use_app();
     const route = create_narrow_route(state);
+    const settings = create_settings_route();
     const narrow = createMemo(() => {
         const current = route();
         return current.kind === "narrow" ? current.narrow : undefined;
@@ -310,6 +313,11 @@ export function AppLayout(): JSX.Element {
             </div>
             <ChannelsOverlay />
             <PopoverLayer />
+            <Show when={settings.route()}>
+                {(settings_route) => (
+                    <SettingsOverlay route={settings_route()} on_close={settings.close} />
+                )}
+            </Show>
         </div>
     );
 }

@@ -1,0 +1,303 @@
+/* The settings overlay, in the look of the "Tidy" settings redesign
+   (zulip/zulip branch settings-tidy, web/styles/settings.css) with
+   its Aurora sidebar: lavender fading to a soft teal. Sizes are the
+   redesign's, measured at the default 16px font size. */
+
+:root {
+    --color-background-settings-backdrop: hsl(0deg 0% 13% / 80%);
+    --color-background-settings-page: light-dark(
+        hsl(0deg 0% 100%),
+        hsl(0deg 0% 13%)
+    );
+    --color-text-settings: light-dark(hsl(0deg 0% 20%), hsl(0deg 0% 85%));
+    --color-text-settings-muted: light-dark(
+        hsl(240deg 4% 42%),
+        hsl(240deg 4% 66%)
+    );
+    --color-accent-settings: light-dark(
+        hsl(264deg 95% 34%),
+        hsl(254deg 100% 82%)
+    );
+    --color-border-settings-page: light-dark(
+        hsl(0deg 0% 0% / 10%),
+        hsl(0deg 0% 100% / 10%)
+    );
+
+    /* Aurora. */
+    --color-settings-nav-top: light-dark(
+        hsl(252deg 80% 95%),
+        hsl(252deg 28% 19%)
+    );
+    --color-settings-nav-bottom: light-dark(
+        hsl(172deg 45% 91%),
+        hsl(178deg 24% 14%)
+    );
+    --color-background-settings-header: light-dark(
+        hsl(252deg 80% 98%),
+        hsl(252deg 18% 17%)
+    );
+    --color-background-settings-tabs: light-dark(
+        hsl(0deg 0% 0% / 7%),
+        hsl(0deg 0% 100% / 7%)
+    );
+    --color-background-settings-raised: light-dark(
+        hsl(0deg 0% 100%),
+        hsl(0deg 0% 100% / 9%)
+    );
+    --color-background-settings-nav-hover: light-dark(
+        hsl(0deg 0% 100% / 55%),
+        hsl(0deg 0% 100% / 5%)
+    );
+    --color-shadow-settings-raised-ring: light-dark(
+        hsl(0deg 0% 0% / 7%),
+        hsl(0deg 0% 0% / 30%)
+    );
+    --color-shadow-settings-raised: light-dark(
+        hsl(0deg 0% 0% / 6%),
+        hsl(0deg 0% 0% / 30%)
+    );
+    --color-shadow-settings-page-near: hsl(0deg 0% 0% / 8%);
+    --color-shadow-settings-page-far: hsl(0deg 0% 0% / 22%);
+    --color-background-settings-close-hover: light-dark(
+        hsl(0deg 0% 0% / 6%),
+        hsl(0deg 0% 100% / 8%)
+    );
+}
+
+.settings-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--color-background-settings-backdrop);
+    color: var(--color-text-settings);
+    font-size: 16px;
+    line-height: 1.4286;
+}
+
+.settings-page {
+    position: relative;
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    width: min(960px, calc(100vw - 40px));
+    height: min(792px, calc(100vh - 40px));
+    overflow: hidden;
+    border-radius: 10px;
+    background-color: var(--color-background-settings-page);
+    box-shadow:
+        0 0 0 1px var(--color-border-settings-page),
+        0 2px 6px 0 var(--color-shadow-settings-page-near),
+        0 24px 64px -12px var(--color-shadow-settings-page-far);
+}
+
+.settings-nav-column {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+    padding: 8px;
+    background-image: linear-gradient(
+        170deg,
+        var(--color-settings-nav-top) 0%,
+        var(--color-settings-nav-bottom) 100%
+    );
+}
+
+.settings-tabs {
+    display: flex;
+    flex-shrink: 0;
+    gap: 2px;
+    height: 32px;
+    padding: 2px;
+    box-sizing: border-box;
+    border-radius: 6px;
+    background-color: var(--color-background-settings-tabs);
+}
+
+.settings-tab {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    padding: 0 8px;
+    border-radius: 4px;
+    color: var(--color-text-settings-muted);
+    /* 14px Inter is as wide as the redesign's 15px Source Sans. */
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+    text-decoration: none;
+}
+
+.settings-tab:hover {
+    color: var(--color-text-settings);
+}
+
+.settings-tab-selected,
+.settings-tab-selected:hover {
+    background-color: var(--color-background-settings-raised);
+    color: var(--color-accent-settings);
+    box-shadow:
+        0 0 0 1px var(--color-shadow-settings-raised-ring),
+        0 1px 3px 0 var(--color-shadow-settings-raised);
+}
+
+.settings-nav {
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.settings-nav-row {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr);
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 1px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    color: var(--color-text-settings);
+    font-size: 14px;
+    line-height: 20px;
+    text-decoration: none;
+}
+
+.settings-nav-row:hover {
+    background-color: var(--color-background-settings-nav-hover);
+}
+
+.settings-nav-row-current,
+.settings-nav-row-current:hover {
+    background-color: var(--color-background-settings-raised);
+    color: var(--color-accent-settings);
+    font-weight: 500;
+    box-shadow:
+        0 0 0 1px var(--color-shadow-settings-raised-ring),
+        0 1px 2px 0 var(--color-shadow-settings-raised);
+}
+
+.settings-nav-icon {
+    width: 16px;
+    height: 16px;
+}
+
+.settings-nav-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.settings-content-column {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+
+.settings-header {
+    display: flex;
+    flex-shrink: 0;
+    gap: 8px;
+    align-items: center;
+    height: 48px;
+    padding: 0 8px 0 32px;
+    box-sizing: border-box;
+    border-bottom: 1px solid var(--color-border-settings-page);
+    background-color: var(--color-background-settings-header);
+}
+
+.settings-header-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 20px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.settings-header-section {
+    color: var(--color-text-settings-muted);
+    font-weight: 400;
+}
+
+.settings-close-button,
+.settings-back-button {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--color-text-settings-muted);
+    font-size: 24px;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.settings-close-button:hover,
+.settings-back-button:hover {
+    background-color: var(--color-background-settings-close-hover);
+    color: var(--color-text-settings);
+}
+
+.settings-close-icon {
+    width: 16px;
+    height: 16px;
+}
+
+.settings-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 24px 32px 40px;
+    overflow-y: auto;
+    outline: none;
+}
+
+.settings-placeholder {
+    margin: 0;
+    color: var(--color-text-settings-muted);
+}
+
+/* Narrow screens: the whole screen, with the navigation or a section. */
+@media (width < 768px) {
+    .settings-page {
+        grid-template-columns: minmax(0, 1fr);
+        width: 100vw;
+        height: 100vh;
+        border-radius: 0;
+    }
+
+    .settings-content {
+        padding: 20px 16px 32px;
+    }
+
+    /* The header stays on top, for its close button. */
+    .settings-page-nav-only {
+        grid-template-rows: auto minmax(0, 1fr);
+    }
+
+    .settings-page-nav-only .settings-content-column {
+        order: -1;
+    }
+
+    .settings-page-nav-only .settings-content,
+    .settings-page-nav-only .settings-header-section,
+    .settings-page-section-only .settings-nav-column {
+        display: none;
+    }
+
+    .settings-header {
+        padding-left: 8px;
+    }
+}

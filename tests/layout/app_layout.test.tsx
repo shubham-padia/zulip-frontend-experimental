@@ -126,7 +126,7 @@ describe("AppLayout", () => {
         document.title = "Zulip";
         const {dispose} = await render_at("#narrow/channel/9-Denmark/topic/lunch");
         expect(document.title).toBe("#Denmark > lunch - Zulip Dev - Zulip");
-        await go_to("#settings");
+        await go_to("#drafts");
         expect(document.title).toBe("Zulip Dev - Zulip");
         dispose();
         rendered = undefined;
@@ -172,7 +172,7 @@ describe("AppLayout", () => {
     });
 
     it("says when a view is not available yet", async () => {
-        const {container} = await render_at("#settings");
+        const {container} = await render_at("#drafts");
         expect(text(container, ".unsupported-view-message")).toBe(
             "This view is not available yet.",
         );

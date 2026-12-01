@@ -9,7 +9,7 @@ import type {JSX} from "@solidjs/web";
 import {createMemo} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {EyeIcon, EyeOffIcon, LogOutIcon, UserGroupIcon} from "../icons.tsx";
+import {EyeIcon, EyeOffIcon, GearIcon, LogOutIcon, UserGroupIcon} from "../icons.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
@@ -105,6 +105,12 @@ export function PersonalMenu(): JSX.Element {
                 href={narrow_to_hash({kind: "dm", user_ids: [state.current_user_id]}, url_context)}
                 icon={<UserGroupIcon class="navbar-menu-item-icon" />}
                 label={$t({defaultMessage: "View messages with yourself"})}
+            />
+            <NavbarMenuSeparator />
+            <NavbarMenuLink
+                href="#settings/profile"
+                icon={<GearIcon class="navbar-menu-item-icon" />}
+                label={$t({defaultMessage: "Settings"})}
             />
             <NavbarMenuSeparator />
             <NavbarMenuButton
