@@ -144,6 +144,12 @@ describe("AppHotkeys", () => {
         expect(window.location.hash).toBe("#narrow/channel/10-Verona/topic/plays");
     });
 
+    it("goes to the direct message feed with Shift+P", () => {
+        render({kind: "channel", channel_id: 9});
+        press("P", {shiftKey: true, code: "KeyP"});
+        expect(window.location.hash).toBe("#narrow/is/dm");
+    });
+
     it("goes to the combined feed with a", () => {
         render({kind: "channel", channel_id: 9});
         press("a");
