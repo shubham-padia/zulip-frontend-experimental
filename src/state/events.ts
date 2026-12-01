@@ -39,7 +39,10 @@ import {apply_typing} from "./typing.ts";
 import type {UnreadPlace} from "./unread.ts";
 import {
     add_unread,
+    counts_as_unread_mention,
     direct_message_key,
+    mention_kinds_of_flags,
+    mention_kinds_of_message,
     remove_all_unreads,
     remove_unread,
     set_unread_channel,
@@ -113,8 +116,13 @@ function apply_message(draft: AppState, event: EventOf<"message">, effects: Even
         note_dm_conversation(draft, message.recipient_ids, message.id);
     }
     if (!message.is_read) {
-        add_unread(draft, message.id, unread_place_of(message, draft.current_user_id));
-        set_unread_mention(draft, message.id, message.is_mentioned);
+        const place = unread_place_of(message, draft.current_user_id);
+        add_unread(draft, message.id, place);
+        set_unread_mention(
+            draft,
+            message.id,
+            counts_as_unread_mention(draft, place, mention_kinds_of_flags(event.flags)),
+        );
     }
     effects.received_message_ids.push(message.id);
 }
@@ -169,7 +177,15 @@ function apply_update_message(
     event: UpdateMessageEvent,
     effects: EventEffects,
 ): void {
-    set_unread_mention(draft, event.message_id, is_mentioned(event.flags));
+    set_unread_mention(
+        draft,
+        event.message_id,
+        counts_as_unread_mention(
+            draft,
+            draft.unread_channel_messages[event.message_id],
+            mention_kinds_of_flags(event.flags),
+        ),
+    );
     const message = draft.messages[event.message_id];
     if (message !== undefined) {
         message.is_mentioned = is_mentioned(event.flags);
@@ -344,13 +360,16 @@ function apply_update_message_flags(
                 continue;
             }
             add_unread(draft, message_id, place);
-            set_unread_mention(
-                draft,
-                message_id,
-                event.message_details?.[String(message_id)]?.mentioned ??
-                    draft.messages[message_id]?.is_mentioned ??
-                    false,
-            );
+            // As the web app's process_unread_messages_event, which
+            // takes a mention of a message it has not loaded as
+            // personal, since the details do not say.
+            const message = draft.messages[message_id];
+            const mentioned = event.message_details?.[String(message_id)]?.mentioned;
+            const kinds =
+                message === undefined
+                    ? {direct: mentioned === true, wildcard: false}
+                    : mention_kinds_of_message(message);
+            set_unread_mention(draft, message_id, counts_as_unread_mention(draft, place, kinds));
             if ("stream_id" in place) {
                 note_topic_message(draft, place.stream_id, place.topic, message_id);
             }

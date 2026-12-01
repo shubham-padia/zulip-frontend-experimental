@@ -66,7 +66,14 @@ import type {
     Reaction,
 } from "./types.ts";
 import type {UnreadPlace} from "./unread.ts";
-import {add_unread, remove_unread, set_unread_mention, unread_place_of} from "./unread.ts";
+import {
+    add_unread,
+    counts_as_unread_mention,
+    mention_kinds_of_message,
+    remove_unread,
+    set_unread_mention,
+    unread_place_of,
+} from "./unread.ts";
 import {visibility_policy_number} from "./user_topics.ts";
 
 // Messages per GET /messages request, as in the web app's
@@ -254,9 +261,14 @@ export function create_actions(context: ActionContext): DataActions {
                 // As the web app's unread.process_loaded_messages:
                 // register's unread data has a limit, and misses
                 // older unread messages.
-                if (!message.is_read) {
-                    add_unread(draft, message.id, unread_place_of(message, draft.current_user_id));
-                    set_unread_mention(draft, message.id, message.is_mentioned);
+                if (!message.is_read && draft.unread_message_ids[message.id] === undefined) {
+                    const place = unread_place_of(message, draft.current_user_id);
+                    add_unread(draft, message.id, place);
+                    set_unread_mention(
+                        draft,
+                        message.id,
+                        counts_as_unread_mention(draft, place, mention_kinds_of_message(message)),
+                    );
                 }
             }
             ids.push(fetched.id);
