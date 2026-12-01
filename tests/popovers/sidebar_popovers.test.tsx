@@ -226,7 +226,7 @@ describe("TopicPopover", () => {
         const state = make_app_state();
         const app = render_layer(state);
         const element = open_topic(app);
-        expect(labels(element)).toEqual(["Copy link to topic"]);
+        expect(labels(element)).toEqual(["Mark all messages as unread", "Copy link to topic"]);
         app.update((draft) => {
             draft.unread_topic_counts[9] = {lunch: 3};
         });
