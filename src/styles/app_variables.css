@@ -156,6 +156,10 @@
         hsl(0deg 0% 100% / 75%),
         hsl(230deg 30% 8% / 45%)
     );
+    --color-background-keyboard-hint: light-dark(
+        hsl(0deg 0% 100% / 60%),
+        hsl(222deg 40% 94% / 6%)
+    );
     --color-border-field: light-dark(
         hsl(0deg 0% 100% / 90%),
         hsl(222deg 40% 94% / 9%)

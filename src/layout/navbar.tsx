@@ -4,7 +4,7 @@ import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {PanelLeftIcon, UsersIcon} from "../icons.tsx";
+import {PanelLeftIcon, SearchIcon, UsersIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 
@@ -58,6 +58,14 @@ export function Navbar(props: {
                 </div>
                 <div class="app-navbar-middle">
                     <Show when={props.narrow}>{(narrow) => <NarrowTitle narrow={narrow()} />}</Show>
+                </div>
+                {/* The search box's place, for the search that is being
+                    built. Until then it is only drawn, so it is hidden
+                    from screen readers and takes no clicks. */}
+                <div class="navbar-search-slot" aria-hidden="true">
+                    <SearchIcon class="navbar-search-icon" />
+                    <span class="navbar-search-placeholder">{$t({defaultMessage: "Search"})}</span>
+                    <kbd class="navbar-search-hint">/</kbd>
                 </div>
                 <div class="app-navbar-right">
                     <HelpMenu />

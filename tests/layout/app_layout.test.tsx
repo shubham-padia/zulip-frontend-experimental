@@ -358,6 +358,14 @@ describe("AppLayout", () => {
         expect(right_toggle.getAttribute("aria-expanded")).toBe("true");
     });
 
+    it("keeps the search box's place, hidden from screen readers", async () => {
+        const {container} = await render_at("");
+        const slot = container.querySelector(".navbar-search-slot")!;
+        expect(slot.getAttribute("aria-hidden")).toBe("true");
+        expect(slot.textContent).toBe("Search/");
+        expect(slot.querySelector("button, input, a, [tabindex]")).toBeNull();
+    });
+
     it("leads from the organization to the home view", async () => {
         const {container} = await render_at("#narrow/channel/9-Denmark");
         const brand = container.querySelector<HTMLAnchorElement>(".navbar-brand")!;

@@ -51,3 +51,19 @@ test("the navbar menus work from the keyboard", async ({page}) => {
     await page.getByRole("menuitem", {name: "Turn off invisible mode"}).click();
     await expect(personal.locator(".personal-avatar-circle-active")).toBeAttached();
 });
+
+test.describe("at 800px wide", () => {
+    test.use({viewport: {width: 800, height: 700}});
+
+    test("the navbar fits the window", async ({page}) => {
+        await page.goto("/");
+        await expect(page.locator(".message-sheet")).toBeVisible();
+        const navbar = page.getByRole("banner");
+        await expect(navbar.getByRole("button", {name: "Users"})).toBeInViewport({ratio: 1});
+        expect(
+            await page.evaluate(
+                () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+            ),
+        ).toBe(false);
+    });
+});

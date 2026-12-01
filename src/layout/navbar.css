@@ -41,6 +41,51 @@
     padding-left: 6px;
 }
 
+/* Frosted's search box, as wide as it is at rest. */
+.navbar-search-slot {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+    width: min(300px, 28vw);
+    height: 36px;
+    padding: 0 6px 0 11px;
+    color: var(--color-text-muted);
+    background-color: var(--color-background-field);
+    border: 1px solid var(--color-border-field);
+    border-radius: 10px;
+    pointer-events: none;
+    user-select: none;
+}
+
+.navbar-search-icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+}
+
+.navbar-search-placeholder {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.navbar-search-hint {
+    padding: 3px 5px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1;
+    color: var(--color-text-muted);
+    background-color: var(--color-background-keyboard-hint);
+    border: 1px solid var(--color-line-strong);
+    border-radius: 5px;
+}
+
 .app-navbar-right {
     display: flex;
     flex: none;
@@ -116,6 +161,12 @@
     text-overflow: ellipsis;
 }
 
+@media (width < 1200px) {
+    .navbar-search-slot {
+        width: 220px;
+    }
+}
+
 /* Below Zulip's md breakpoint, the left sidebar is an overlay. As in
    Zulip and Frosted, the organization gives its room to the
    title. */
@@ -131,7 +182,8 @@
         min-width: 0;
     }
 
-    .navbar-brand {
+    .navbar-brand,
+    .navbar-search-slot {
         display: none;
     }
 
