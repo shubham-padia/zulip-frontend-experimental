@@ -25,6 +25,9 @@ export class ApiError extends Error {
     readonly http_status: number;
     readonly queue_id: string | undefined;
     readonly retry_after: number | undefined;
+    // The whole error response, for errors with more fields, such as
+    // INVITATION_FAILED.
+    readonly body: unknown;
 
     constructor(options: {
         msg: string;
@@ -32,6 +35,7 @@ export class ApiError extends Error {
         http_status: number;
         queue_id?: string;
         retry_after?: number;
+        body?: unknown;
     }) {
         super(options.msg);
         this.name = "ApiError";
@@ -39,6 +43,7 @@ export class ApiError extends Error {
         this.http_status = options.http_status;
         this.queue_id = options.queue_id;
         this.retry_after = options.retry_after;
+        this.body = options.body;
     }
 }
 
@@ -122,6 +127,7 @@ export function parse_api_response<T>(
             ...(error.data["retry-after"] !== undefined && {
                 retry_after: error.data["retry-after"],
             }),
+            body: data,
         });
     }
     if (data === undefined || response.status < 200 || response.status >= 300) {
