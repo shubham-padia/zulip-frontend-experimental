@@ -4,4 +4,8 @@
 
 import type {JSX} from "@solidjs/web";
 
-export const settings_section_views: Record<string, (() => JSX.Element) | undefined> = {};
+import {OrganizationPermissions} from "./sections/organization_permissions.tsx";
+
+export const settings_section_views: Record<string, (() => JSX.Element) | undefined> = {
+    "organization/organization-permissions": OrganizationPermissions,
+};
