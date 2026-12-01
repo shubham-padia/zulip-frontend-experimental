@@ -321,6 +321,34 @@ it("shows a hidden channel while it is the current one", () => {
     expect(container.querySelector(".topic-row")?.textContent).toBe("plays1");
 });
 
+it("counts channels as Zulip does, and masks counts as the setting says", () => {
+    // In the muted channel, which shows it although it is muted.
+    const {container, set_state} = render_sidebar({kind: "channel", channel_id: 10});
+    const counts = (): Record<string, string> =>
+        Object.fromEntries(
+            channel_rows(container).map((row) => [
+                row_text(row).name,
+                `${row_text(row).count}${row.querySelector(".unread-count-masked") === null ? "" : " masked"}`,
+            ]),
+        );
+    // The muted channel's count is a dot.
+    expect(counts()).toMatchObject({"core team": "1", Denmark: "2", Verona: "1 masked"});
+    set_state((draft) => {
+        draft.user_settings.web_stream_unreads_count_display_policy = "no_channels";
+    });
+    expect(counts()).toMatchObject({
+        "core team": "1 masked",
+        Denmark: "2 masked",
+        Verona: "1 masked",
+    });
+    set_state((draft) => {
+        draft.user_settings.web_stream_unreads_count_display_policy = "all_channels";
+        // A muted topic's unread messages leave the channel's count.
+        draft.user_topics[9] = {lunch: "muted"};
+    });
+    expect(counts()).toMatchObject({"core team": "1", Denmark: "", Verona: "1"});
+});
+
 it("links channels to their narrows", () => {
     const {container} = render_sidebar({kind: "combined_feed"});
     expect(channel_rows(container).map((row) => row.getAttribute("href"))).toEqual([
