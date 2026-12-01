@@ -3,6 +3,7 @@ import {describe, expect, it} from "vitest";
 import {
     clean_query_lowercase,
     contains_diacritics,
+    query_matches_string_in_any_order,
     query_matches_string_in_order,
     query_matches_string_in_order_assume_canonicalized,
     remove_diacritics,
@@ -23,6 +24,27 @@ describe("diacritics", () => {
 describe("clean_query_lowercase", () => {
     it("lowers the case and turns no-break spaces into spaces", () => {
         expect(clean_query_lowercase("Ab\u{A0}C")).toBe("ab c");
+    });
+});
+
+describe("query_matches_string_in_any_order", () => {
+    it("matches each word to the start of a different word", () => {
+        expect(query_matches_string_in_any_order("re lun", "lunch recipes", " ")).toBe(true);
+        expect(query_matches_string_in_any_order("LUN", "lunch recipes", " ")).toBe(true);
+        expect(query_matches_string_in_any_order("unch", "lunch recipes", " ")).toBe(false);
+        expect(query_matches_string_in_any_order("lu lun", "lunch recipes", " ")).toBe(false);
+        expect(query_matches_string_in_any_order("a b c", "a b", " ")).toBe(false);
+    });
+
+    it("leaves the best words for the search words still to match", () => {
+        expect(query_matches_string_in_any_order("d de", "de dev", " ")).toBe(true);
+        expect(query_matches_string_in_any_order("de d", "dev de", " ")).toBe(true);
+    });
+
+    it("ignores diacritics, extra separators and an empty query", () => {
+        expect(query_matches_string_in_any_order("ecu", "Écureuil", " ")).toBe(true);
+        expect(query_matches_string_in_any_order(" a  ", "b a", " ")).toBe(true);
+        expect(query_matches_string_in_any_order("", "anything", " ")).toBe(true);
     });
 });
 
