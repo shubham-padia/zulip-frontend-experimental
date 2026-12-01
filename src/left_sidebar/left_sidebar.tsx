@@ -50,6 +50,7 @@ import type {ChannelSection} from "./channel_sort.ts";
 import {name_matches_search_term, sort_channel_sections} from "./channel_sort.ts";
 import type {DmListItem} from "./dm_list_data.ts";
 import {get_dm_list} from "./dm_list_data.ts";
+import {sidebar_narrow} from "./sidebar_narrow.ts";
 import "./left_sidebar.css";
 import type {TopicList} from "./topic_list_data.ts";
 import {get_topic_list, topic_matches_search_term} from "./topic_list_data.ts";
@@ -243,14 +244,11 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
     const [show_all_dms, set_show_all_dms] = createSignal(false);
 
     const counts = createMemo((): UnreadCounts => get_unread_counts(state));
-    const current_channel_id = createMemo(() =>
-        props.narrow?.kind === "channel" || props.narrow?.kind === "topic"
-            ? props.narrow.channel_id
-            : undefined,
-    );
-    const current_topic = createMemo(() =>
-        props.narrow?.kind === "topic" ? props.narrow.topic : undefined,
-    );
+    const current = createMemo(() => sidebar_narrow(props.narrow, state), {
+        equals: (a, b) => a?.channel_id === b?.channel_id && a?.topic === b?.topic,
+    });
+    const current_channel_id = createMemo(() => current()?.channel_id);
+    const current_topic = createMemo(() => current()?.topic);
     createEffect(current_channel_id, () => {
         set_show_all_topics(false);
     });
@@ -273,8 +271,9 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
         }
         return undefined;
     });
+    // As in Zulip, the channel is highlighted unless a topic is.
     const is_channel_view = (channel_id: number): boolean =>
-        props.narrow?.kind === "channel" && props.narrow.channel_id === channel_id;
+        current_channel_id() === channel_id && current_topic() === undefined;
     const active_dm_key = createMemo(() =>
         props.narrow?.kind === "dm"
             ? dm_conversation_key(props.narrow.user_ids, state.current_user_id)

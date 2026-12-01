@@ -382,6 +382,57 @@ it("highlights the current topic, not its channel", () => {
     expect(active[0]?.getAttribute("aria-current")).toBe("page");
 });
 
+it("highlights the channel or topic of a filter narrow, as Zulip", () => {
+    const active_names = (container: HTMLElement): (string | null | undefined)[] => [
+        ...[
+            ...container.querySelectorAll(":scope .channel-item.is-active .channel-row .row-name"),
+        ].map((row) => row.textContent),
+        ...[...container.querySelectorAll(":scope .topic-item.is-active .topic-row")].map(
+            (row) => row.textContent,
+        ),
+    ];
+    const {container, set_narrow} = render_sidebar({
+        kind: "filter",
+        terms: [
+            {operator: "channel", operand: 9, negated: false},
+            {operator: "date", operand: "2024-01-01", negated: false},
+        ],
+    });
+    expect(active_names(container)).toEqual(["Denmark"]);
+    expect(container.querySelectorAll(".topic-row").length).toBeGreaterThan(0);
+
+    set_narrow({
+        kind: "filter",
+        terms: [
+            {operator: "channel", operand: 9, negated: false},
+            {operator: "topic", operand: "lunch", negated: false},
+            {operator: "search", operand: "pizza", negated: false},
+        ],
+    });
+    expect(active_names(container)).toEqual(["lunch2"]);
+
+    // With two topics, the channel is highlighted. Negated or
+    // unlisted channels count for nothing.
+    set_narrow({
+        kind: "filter",
+        terms: [
+            {operator: "channel", operand: 9, negated: false},
+            {operator: "topic", operand: "lunch", negated: false},
+            {operator: "topic", operand: "dinner", negated: false},
+        ],
+    });
+    expect(active_names(container)).toEqual(["Denmark"]);
+    for (const terms of [
+        [{operator: "channel", operand: 9, negated: true} as const],
+        [{operator: "channel", operand: 99, negated: false} as const],
+        [{operator: "search", operand: "pizza", negated: false} as const],
+    ]) {
+        set_narrow({kind: "filter", terms});
+        expect(active_names(container)).toEqual([]);
+        expect(container.querySelectorAll(".topic-row")).toHaveLength(0);
+    }
+});
+
 it("shows a current topic with no messages", () => {
     const {container} = render_sidebar({kind: "topic", channel_id: 12, topic: "new topic"});
     const rows = [...container.querySelectorAll(".topic-row")];
