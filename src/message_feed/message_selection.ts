@@ -33,6 +33,25 @@ export function adjacent_message_id(
     return index === -1 ? undefined : ids[index + direction];
 }
 
+// The messages the user read by moving the selection from one
+// message to another, as Zulip's message_scroll.ts: those it moved
+// past going down, and the one it reached if that is the last.
+// Moving up reads none.
+export function passed_message_ids(
+    ids: readonly number[],
+    previous_id: number | undefined,
+    new_id: number,
+): number[] {
+    if (previous_id === undefined || new_id <= previous_id) {
+        return [];
+    }
+    const passed = ids.filter((id) => id >= previous_id && id < new_id);
+    if (new_id === ids.at(-1)) {
+        passed.push(new_id);
+    }
+    return passed;
+}
+
 // The selected message after the narrow's messages change: the same
 // one while it is there, else the closest one. A narrow that gets its
 // first messages selects its newest one, where the feed opens.

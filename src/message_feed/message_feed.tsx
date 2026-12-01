@@ -24,6 +24,7 @@ import type {RecipientBlock} from "./message_groups.ts";
 import {MessageRow} from "./message_row.tsx";
 import "./message_selection.css";
 import {feed_selection, updated_selection} from "./message_selection.ts";
+import {can_mark_messages_read} from "./read_policy.ts";
 import {create_read_tracker} from "./read_tracker.ts";
 import type {ReadTracker} from "./read_tracker.ts";
 import {RecipientHeader} from "./recipient_header.tsx";
@@ -227,11 +228,12 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
 
     // After the user marks messages as unread, the feed leaves them
     // unread until the user leaves it.
+    const is_unread = (message_id: number): boolean =>
+        !message_actions.reading_prevented() &&
+        state.unread_message_ids[message_id] === true &&
+        state.messages[message_id]?.is_local_echo === false;
     const read_tracker = create_read_tracker({
-        is_unread: (message_id) =>
-            !message_actions.reading_prevented() &&
-            state.unread_message_ids[message_id] === true &&
-            state.messages[message_id]?.is_local_echo === false,
+        is_unread,
         async mark_as_read(message_ids) {
             await actions.mark_as_read(message_ids);
         },
@@ -339,6 +341,18 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                 scroll_to_bottom(block_count);
             } else {
                 list.scrollToIndex(0, {align: "start"});
+            }
+        },
+        async mark_as_read(message_ids) {
+            const unread_ids = message_ids.filter((message_id) => is_unread(message_id));
+            if (!can_mark_messages_read(props.narrow) || unread_ids.length === 0) {
+                return;
+            }
+            try {
+                await actions.mark_as_read(unread_ids);
+            } catch {
+                // The messages are unread again, and reading them again
+                // retries.
             }
         },
     });
