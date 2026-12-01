@@ -3,13 +3,14 @@ import {describe, expect, it} from "vitest";
 import {
     can_use_empty_topic,
     content_to_send,
+    dm_permission_error,
     is_empty_topic_only_channel,
     is_topic_considered_empty,
     topic_to_send,
     validate_compose,
 } from "../../src/compose/compose_validate.ts";
 import type {Realm} from "../../src/state/types.ts";
-import {make_app_state, make_channel, make_user} from "../fixtures/app_state.ts";
+import {make_app_state, make_channel, make_user, make_user_group} from "../fixtures/app_state.ts";
 
 function realm(fields: Partial<Realm> = {}): Realm {
     return {...make_app_state().realm, ...fields};
@@ -314,5 +315,56 @@ describe("validate_compose", () => {
             field: "content",
             message: "Cannot send message while files are being uploaded.",
         });
+    });
+});
+
+describe("dm_permission_error", () => {
+    // Only the members of group 5, Othello (12), may authorize direct
+    // messages; Iago (11) is the current user.
+    function state_with_group(members: number[]): ReturnType<typeof make_app_state> {
+        const state = make_app_state();
+        state.user_groups[5] = make_user_group({id: 5, members});
+        state.realm.realm_direct_message_permission_group = 5;
+        state.users[30] = make_user({user_id: 30, full_name: "Bot", is_bot: true});
+        return state;
+    }
+
+    it("allows anyone when the user may authorize direct messages", () => {
+        const state = state_with_group([11]);
+        expect(dm_permission_error([8], state)).toBeUndefined();
+    });
+
+    it("needs another person who may authorize the conversation", () => {
+        const state = state_with_group([12]);
+        expect(dm_permission_error([8, 12], state)).toBeUndefined();
+        expect(dm_permission_error([8], state)).toBe(
+            "This conversation does not include any users who can authorize it.",
+        );
+        // Bots and the user themselves do not need it.
+        expect(dm_permission_error([30], state)).toBeUndefined();
+        expect(dm_permission_error([11], state)).toBeUndefined();
+        expect(dm_permission_error([8, 30], state)).toBeDefined();
+    });
+
+    it("says when direct messages are disabled", () => {
+        const state = state_with_group([]);
+        expect(dm_permission_error([8], state)).toBe(
+            "Direct messages are disabled in this organization.",
+        );
+    });
+
+    it("comes before deactivated recipients", () => {
+        expect(
+            validate_compose({
+                ...recipient,
+                kind: "dm",
+                channel: undefined,
+                topic: "",
+                user_ids: [99],
+                dm_permission_error: "Direct messages are disabled in this organization.",
+                content: "hi",
+                realm: realm(),
+            }),
+        ).toEqual({field: "dm", message: "Direct messages are disabled in this organization."});
     });
 });
