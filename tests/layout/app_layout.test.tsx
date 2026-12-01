@@ -358,20 +358,13 @@ describe("AppLayout", () => {
         expect(right_toggle.getAttribute("aria-expanded")).toBe("true");
     });
 
-    it("logs out from the realm menu", async () => {
-        const {container, actions} = await render_at("");
-        const button = container.querySelector<HTMLButtonElement>(".realm-menu-button")!;
-        expect(button.hasAttribute("aria-label")).toBe(false);
-        expect(button.textContent).toBe("Zulip Dev");
-        const menu = container.querySelector<HTMLElement>(".realm-menu")!;
-        expect(button.getAttribute("popovertarget")).toBe(menu.id);
-        expect(text(container, ".realm-menu-user-name")).toBe("Iago");
-        expect(text(container, ".realm-menu-user-email")).toBe("iago@zulip.com");
-
-        menu.dispatchEvent(new Event("beforetoggle"));
-        expect(menu.style.top).toBe("4px");
-
-        container.querySelector<HTMLButtonElement>(".realm-menu-item")!.click();
-        expect(actions.calls).toEqual([["log_out"]]);
+    it("leads from the organization to the home view", async () => {
+        const {container} = await render_at("#narrow/channel/9-Denmark");
+        const brand = container.querySelector<HTMLAnchorElement>(".navbar-brand")!;
+        expect(brand.getAttribute("href")).toBe("#");
+        expect(brand.textContent).toBe("Zulip Dev");
+        expect(brand.querySelector("img")!.getAttribute("src")).toBe(
+            "/static/images/logo/zulip-icon-square.svg",
+        );
     });
 });

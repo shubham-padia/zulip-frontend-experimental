@@ -1,0 +1,119 @@
+// The personal menu, under the current user's avatar at the right
+// of the navbar, as zulip/zulip's navbar_personal_menu_popover.hbs
+// (Apache-2.0), in the Frosted look. It has the items whose views
+// this client has.
+
+import "./personal_menu.css";
+
+import type {JSX} from "@solidjs/web";
+import {createMemo} from "solid-js";
+
+import {$t} from "../i18n.ts";
+import {EyeIcon, EyeOffIcon, LogOutIcon, UserGroupIcon} from "../icons.tsx";
+import {narrow_to_hash} from "../narrow_url.ts";
+import {use_app} from "../state/app_context.ts";
+import {make_narrow_url_context} from "../state/narrow_url_context.ts";
+import {presence_status} from "../state/presence.ts";
+
+import {NavbarMenu, NavbarMenuButton, NavbarMenuLink, NavbarMenuSeparator} from "./navbar_menu.tsx";
+
+// As Zulip's settings_config.user_role_values.
+export function user_role_label(role: number): string {
+    switch (role) {
+        case 100:
+            return $t({defaultMessage: "Owner"});
+        case 200:
+            return $t({defaultMessage: "Administrator"});
+        case 300:
+            return $t({defaultMessage: "Moderator"});
+        case 600:
+            return $t({defaultMessage: "Guest"});
+        default:
+            return $t({defaultMessage: "Member"});
+    }
+}
+
+// The user's avatar, with Zulip's presence circle.
+function PersonalAvatar(props: {class: string}): JSX.Element {
+    const {state} = use_app();
+    const user = (): {avatar_url: string | null} | undefined => state.users[state.current_user_id];
+    const status = createMemo(() => presence_status(state, state.current_user_id));
+    return (
+        <span class={["personal-avatar", props.class]}>
+            <img
+                class="personal-avatar-image"
+                src={user()?.avatar_url ?? `/avatar/${state.current_user_id}`}
+                alt=""
+            />
+            <span
+                class={["personal-avatar-circle", `personal-avatar-circle-${status()}`]}
+                aria-hidden="true"
+            />
+        </span>
+    );
+}
+
+export function PersonalMenu(): JSX.Element {
+    const {state, actions} = use_app();
+    const url_context = make_narrow_url_context(state);
+    const user = createMemo(() => state.users[state.current_user_id]);
+    const invisible = (): boolean => !state.user_settings.presence_enabled;
+
+    const toggle_invisible = async (): Promise<void> => {
+        try {
+            await actions.set_presence_enabled(invisible());
+        } catch {
+            // The setting goes back, and the menu shows it.
+        }
+    };
+
+    return (
+        <NavbarMenu
+            label={$t({defaultMessage: "Personal menu"})}
+            button_class="personal-menu-button"
+            menu_class="personal-menu"
+            button={<PersonalAvatar class="personal-avatar-navbar" />}
+            header={
+                <div class="personal-menu-header">
+                    <PersonalAvatar class="personal-avatar-large" />
+                    <div class="personal-menu-header-text">
+                        <div class="personal-menu-name">{user()?.full_name}</div>
+                        <div class="personal-menu-role">{user_role_label(user()?.role ?? 400)}</div>
+                    </div>
+                </div>
+            }
+        >
+            <NavbarMenuButton
+                icon={
+                    invisible() ? (
+                        <EyeIcon class="navbar-menu-item-icon" />
+                    ) : (
+                        <EyeOffIcon class="navbar-menu-item-icon" />
+                    )
+                }
+                label={
+                    invisible()
+                        ? $t({defaultMessage: "Turn off invisible mode"})
+                        : $t({defaultMessage: "Go invisible"})
+                }
+                on_click={() => {
+                    void toggle_invisible();
+                }}
+            />
+            <NavbarMenuSeparator />
+            <NavbarMenuLink
+                href={narrow_to_hash({kind: "dm", user_ids: [state.current_user_id]}, url_context)}
+                icon={<UserGroupIcon class="navbar-menu-item-icon" />}
+                label={$t({defaultMessage: "View messages with yourself"})}
+            />
+            <NavbarMenuSeparator />
+            <NavbarMenuButton
+                icon={<LogOutIcon class="navbar-menu-item-icon" />}
+                label={$t({defaultMessage: "Log out"})}
+                on_click={() => {
+                    actions.log_out();
+                }}
+            />
+        </NavbarMenu>
+    );
+}

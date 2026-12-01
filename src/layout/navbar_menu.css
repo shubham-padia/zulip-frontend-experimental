@@ -1,0 +1,83 @@
+/* The navbar's menus: frosted glass popovers, as Frosted's .pop. */
+
+.navbar-menu {
+    /* Placed under its button when opened. */
+    position: fixed;
+    inset: auto;
+    box-sizing: border-box;
+    min-width: 220px;
+    max-width: min(320px, calc(100vw - 16px));
+    max-height: calc(100dvh - var(--header-height) - 8px);
+    margin: 0;
+    padding: 6px;
+    overflow-y: auto;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    line-height: 1.35;
+    color: var(--color-text-default);
+    background-color: var(--color-background-popover-menu);
+    backdrop-filter: blur(18px) saturate(1.7);
+    border: 1px solid var(--color-border-popover-menu);
+    border-radius: var(--border-radius-popover-menu);
+    box-shadow: var(--box-shadow-popover-menu);
+    transform-origin: top right;
+
+    &:popover-open {
+        animation: navbar-menu-enter 240ms var(--easing-frosted);
+    }
+}
+
+@keyframes navbar-menu-enter {
+    from {
+        opacity: 0;
+        transform: scale(0.94);
+    }
+}
+
+.navbar-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 7px 10px;
+    font: inherit;
+    text-align: start;
+    text-decoration: none;
+    white-space: nowrap;
+    color: var(--color-text-sidebar-row);
+    background: none;
+    border: 0;
+    border-radius: var(--border-radius-popover-menu-item);
+    cursor: pointer;
+    transition: background-color 120ms;
+
+    &:hover,
+    &:focus {
+        color: var(--color-text-default);
+        background-color: var(--color-background-hover-popover-menu);
+        outline: 0;
+    }
+
+    &:focus-visible {
+        box-shadow: inset 0 0 0 2px var(--color-accent);
+    }
+}
+
+.navbar-menu-item-icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--color-text-muted);
+}
+
+.navbar-menu-item-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.navbar-menu-separator {
+    height: 1px;
+    margin: 5px 6px;
+    background-color: var(--color-line-strong);
+}

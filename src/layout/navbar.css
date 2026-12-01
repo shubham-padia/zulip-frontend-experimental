@@ -1,3 +1,7 @@
+/* The Frosted navbar: the sidebar button and the organization on
+   the left, as wide as the left sidebar, then the narrow's title,
+   then the navbar buttons. */
+
 .app-navbar {
     position: relative;
     z-index: 30;
@@ -37,14 +41,22 @@
     padding-left: 6px;
 }
 
-.left-sidebar-toggle-button,
-.right-sidebar-toggle-button,
-.realm-menu-button {
+.app-navbar-right {
     display: flex;
+    flex: none;
     align-items: center;
-    min-width: 0;
-    font: inherit;
-    color: inherit;
+    gap: 2px;
+    margin-left: 6px;
+}
+
+.navbar-icon-button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    color: var(--color-text-muted);
     background: none;
     border: 0;
     border-radius: var(--border-radius-button);
@@ -55,25 +67,18 @@
         transform 150ms;
 
     &:hover {
+        color: var(--color-text-default);
         background-color: var(--color-background-hover-glass);
     }
 
     &:active {
-        transform: scale(0.97);
+        transform: scale(0.94);
     }
-}
 
-.left-sidebar-toggle-button,
-.right-sidebar-toggle-button {
-    flex: none;
-    justify-content: center;
-    width: 34px;
-    height: 34px;
-    padding: 0;
-    color: var(--color-text-muted);
-
-    &:hover {
+    /* A button whose menu is open. */
+    &[aria-haspopup][aria-expanded="true"] {
         color: var(--color-text-default);
+        background-color: var(--color-background-selected-glass);
     }
 
     .app-icon {
@@ -82,95 +87,38 @@
     }
 }
 
-.realm-menu-button {
+.navbar-brand {
+    display: flex;
+    align-items: center;
     gap: 8px;
-    height: 34px;
-    padding: 0 8px 0 6px;
-}
-
-.realm-icon {
-    flex: none;
-    width: 26px;
-    height: 26px;
-    border-radius: 8px;
-}
-
-.realm-name {
+    min-width: 0;
+    padding: 4px 6px;
     font-size: 17px;
     font-weight: 700;
     letter-spacing: -0.02em;
+    text-decoration: none;
+    color: var(--color-text-default);
+    border-radius: 8px;
+}
+
+.navbar-brand-icon {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    object-fit: cover;
+    border-radius: 8px;
+    box-shadow: var(--box-shadow-navbar-brand-icon);
+}
+
+.navbar-brand-name {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
-.realm-menu {
-    /* Placed under the realm icon when opened. */
-    position: fixed;
-    inset: auto;
-    margin: 0;
-    min-width: 13em;
-    max-width: calc(100vw - 16px);
-    box-sizing: border-box;
-    padding: 6px;
-    font-size: calc(var(--base-font-size-px) - 1.5px);
-    line-height: 1.35;
-    color: var(--color-text-default);
-    background-color: var(--color-background-popover-menu);
-    backdrop-filter: blur(18px) saturate(1.7);
-    border: 1px solid var(--color-border-popover-menu);
-    border-radius: var(--border-radius-popover-menu);
-    box-shadow: var(--box-shadow-popover-menu);
-
-    &:popover-open {
-        animation: popover-menu-enter 240ms var(--easing-frosted);
-    }
-}
-
-.realm-menu-user {
-    display: flex;
-    flex-direction: column;
-    padding: 6px 10px 8px;
-    margin-bottom: 5px;
-    border-bottom: 1px solid var(--color-line-strong);
-}
-
-.realm-menu-user-name {
-    font-weight: 600;
-}
-
-.realm-menu-user-email {
-    font-size: calc(var(--base-font-size-px) - 2.5px);
-    color: var(--color-text-muted);
-    overflow-wrap: anywhere;
-}
-
-.realm-menu-item {
-    display: block;
-    box-sizing: border-box;
-    width: 100%;
-    padding: 7px 10px;
-    font: inherit;
-    text-align: start;
-    color: inherit;
-    background: none;
-    border: 0;
-    border-radius: var(--border-radius-popover-menu-item);
-    cursor: pointer;
-    transition: background-color 120ms;
-
-    &:hover {
-        background-color: var(--color-background-hover-popover-menu);
-    }
-}
-
-@keyframes popover-menu-enter {
-    from {
-        opacity: 0;
-        transform: scale(0.94);
-    }
-}
-
+/* Below Zulip's md breakpoint, the left sidebar is an overlay. As in
+   Zulip and Frosted, the organization gives its room to the
+   title. */
 @media (width < 768px) {
     .app-navbar-inner {
         gap: 4px;
@@ -183,20 +131,17 @@
         min-width: 0;
     }
 
+    .navbar-brand {
+        display: none;
+    }
+
     .app-navbar-middle {
         padding-left: 2px;
     }
 }
 
-/* Zulip's sm breakpoint: the realm name gives its room to the
-   title. It stays in the accessibility tree as the button's name. */
-@media (width <= 576px) {
-    .realm-name {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
+@media (width <= 420px) {
+    .app-navbar-right .navbar-icon-button {
+        width: 32px;
     }
 }

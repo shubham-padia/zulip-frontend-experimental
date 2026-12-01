@@ -11,7 +11,7 @@ Copyright: 2013-2022 Cole Bemis, 2022-2025 Lucide Contributors
 License: ISC License
 Comment: The icons are Lucide's (https://lucide.dev): hash, lock,
  globe, text, message-circle, chevron-down, chevron-right,
- panel-left and send.
+ panel-left, send, log-out, eye and eye-off.
 
 Files: src/rendered_markdown/rendered_markdown.css
 Copyright: 2012-2015 Dropbox, Inc., 2015-2023 Kandra Labs, Inc., and contributors

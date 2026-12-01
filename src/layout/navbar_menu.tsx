@@ -1,0 +1,173 @@
+// A navbar button with a menu under it, in the Frosted look, for
+// the menus Zulip opens from its navbar: the help menu, the gear
+// menu and the personal menu. The menu is a popover, so the browser
+// closes it on Esc and on a click outside, and returns focus to the
+// button. As in Zulip's popover menus, the arrow keys move between
+// the items.
+
+import "./navbar_menu.css";
+
+import type {JSX} from "@solidjs/web";
+import {createSignal, createUniqueId} from "solid-js";
+
+// How far below the button the menu opens.
+const MENU_OFFSET_PX = 6;
+
+export function NavbarMenu(props: {
+    label: string;
+    button_class: string;
+    menu_class: string;
+    button: JSX.Element;
+    // Shown above the items, such as the user's name.
+    header?: JSX.Element;
+    children: JSX.Element;
+}): JSX.Element {
+    const menu_id = createUniqueId();
+    const [open, set_open] = createSignal(false);
+    let button: HTMLButtonElement | undefined;
+
+    const items = (menu: HTMLElement): HTMLElement[] => [
+        ...menu.querySelectorAll<HTMLElement>(".navbar-menu-item"),
+    ];
+
+    // The menu's right edge lines up with the button's.
+    function place_menu(menu: HTMLElement): void {
+        if (button === undefined) {
+            return;
+        }
+        const rect = button.getBoundingClientRect();
+        menu.style.setProperty("top", `${rect.bottom + MENU_OFFSET_PX}px`);
+        menu.style.setProperty(
+            "right",
+            `${Math.max(8, document.documentElement.clientWidth - rect.right)}px`,
+        );
+    }
+
+    function on_menu_key(event: KeyboardEvent): void {
+        if (!(event.currentTarget instanceof HTMLElement)) {
+            return;
+        }
+        const menu_items = items(event.currentTarget);
+        const index = menu_items.findIndex((item) => item === document.activeElement);
+        let next: number;
+        switch (event.key) {
+            case "ArrowDown":
+                next = index + 1;
+                break;
+            case "ArrowUp":
+                next = index <= 0 ? -1 : index - 1;
+                break;
+            case "Home":
+                next = 0;
+                break;
+            case "End":
+                next = -1;
+                break;
+            case "Tab":
+                // Tab leaves the menu, as from Zulip's popover menus.
+                event.currentTarget.hidePopover();
+                return;
+            default:
+                return;
+        }
+        event.preventDefault();
+        menu_items.at(next % menu_items.length)?.focus();
+    }
+
+    return (
+        <>
+            <button
+                ref={(element) => {
+                    button = element;
+                }}
+                type="button"
+                class={props.button_class}
+                popovertarget={menu_id}
+                aria-label={props.label}
+                aria-haspopup="menu"
+                aria-expanded={open() ? "true" : "false"}
+            >
+                {props.button}
+            </button>
+            <div
+                ref={(element) => {
+                    element.addEventListener("beforetoggle", (event) => {
+                        if (event.newState === "open") {
+                            place_menu(element);
+                        }
+                    });
+                    element.addEventListener("toggle", (event) => {
+                        set_open(event.newState === "open");
+                        if (event.newState === "open") {
+                            items(element)[0]?.focus();
+                        }
+                    });
+                    // Choosing an item, such as a link, closes the
+                    // menu.
+                    element.addEventListener("click", (event) => {
+                        if (
+                            event.target instanceof Element &&
+                            event.target.closest(".navbar-menu-item") !== null
+                        ) {
+                            element.hidePopover();
+                        }
+                    });
+                }}
+                id={menu_id}
+                class={["navbar-menu", props.menu_class]}
+                popover="auto"
+                onKeyDown={on_menu_key}
+            >
+                {props.header}
+                <div class="navbar-menu-items" role="menu" aria-label={props.label}>
+                    {props.children}
+                </div>
+            </div>
+        </>
+    );
+}
+
+// A menu item that is a link, to a narrow or, in a new tab, to a
+// page of the Zulip server.
+export function NavbarMenuLink(props: {
+    href: string;
+    icon: JSX.Element;
+    label: string;
+    external?: boolean;
+}): JSX.Element {
+    return (
+        <a
+            class="navbar-menu-item"
+            role="menuitem"
+            href={props.href}
+            {...(props.external === true && {target: "_blank", rel: "noopener noreferrer"})}
+        >
+            {props.icon}
+            <span class="navbar-menu-item-label">{props.label}</span>
+        </a>
+    );
+}
+
+export function NavbarMenuButton(props: {
+    icon: JSX.Element;
+    label: string;
+    on_click: () => void;
+}): JSX.Element {
+    return (
+        <button
+            type="button"
+            class="navbar-menu-item"
+            role="menuitem"
+            onClick={() => {
+                props.on_click();
+            }}
+        >
+            {props.icon}
+            <span class="navbar-menu-item-label">{props.label}</span>
+        </button>
+    );
+}
+
+export function NavbarMenuSeparator(): JSX.Element {
+    return <div class="navbar-menu-separator" role="separator" />;
+}
