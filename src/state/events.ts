@@ -43,6 +43,11 @@ import {
     set_unread_mention,
     unread_place_of,
 } from "./unread.ts";
+import {
+    convert_desktop_icon_count_display,
+    convert_mark_read_on_scroll_policy,
+    convert_stream_unreads_count_display_policy,
+} from "./user_settings.ts";
 import {set_user_status} from "./user_status.ts";
 import {
     convert_visibility_policy,
@@ -801,6 +806,36 @@ function apply_user_settings(draft: AppState, event: EventOf<"user_settings">): 
                 draft.user_settings.demote_inactive_streams = convert_demote_inactive_streams(
                     code.data,
                 );
+            }
+            return;
+        }
+        // A value from a newer server that the client does not know
+        // leaves the setting as it was.
+        case "web_mark_read_on_scroll_policy": {
+            const code = z.number().safeParse(event.value);
+            const policy = code.success ? convert_mark_read_on_scroll_policy(code.data) : undefined;
+            if (policy !== undefined) {
+                draft.user_settings.web_mark_read_on_scroll_policy = policy;
+            }
+            return;
+        }
+        case "web_stream_unreads_count_display_policy": {
+            const code = z.number().safeParse(event.value);
+            const policy = code.success
+                ? convert_stream_unreads_count_display_policy(code.data)
+                : undefined;
+            if (policy !== undefined) {
+                draft.user_settings.web_stream_unreads_count_display_policy = policy;
+            }
+            return;
+        }
+        case "desktop_icon_count_display": {
+            const code = z.number().safeParse(event.value);
+            const display = code.success
+                ? convert_desktop_icon_count_display(code.data)
+                : undefined;
+            if (display !== undefined) {
+                draft.user_settings.desktop_icon_count_display = display;
             }
             return;
         }
