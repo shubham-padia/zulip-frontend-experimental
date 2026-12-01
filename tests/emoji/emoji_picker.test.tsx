@@ -277,4 +277,66 @@ describe("EmojiPicker", () => {
         document.body.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true}));
         expect(closes()).toBe(2);
     });
+    it("fills sections as they scroll near or the keyboard reaches them", async () => {
+        type Entry = {target: Element; isIntersecting: boolean};
+        const observers: {
+            callback: (entries: Entry[]) => void;
+            observed: Set<Element>;
+            disconnected: boolean;
+        }[] = [];
+        vi.stubGlobal(
+            "IntersectionObserver",
+            class {
+                record: (typeof observers)[number];
+                constructor(callback: (entries: Entry[]) => void) {
+                    this.record = {callback, observed: new Set(), disconnected: false};
+                    observers.push(this.record);
+                }
+                observe(element: Element): void {
+                    this.record.observed.add(element);
+                }
+                disconnect(): void {
+                    this.record.observed.clear();
+                    this.record.disconnected = true;
+                }
+            },
+        );
+        const {app, filter} = await setup();
+        const filled = (): string[] =>
+            [...app.container.querySelectorAll(".emoji-picker-section")]
+                .filter((section) => section.querySelector(".emoji-picker-emoji") !== null)
+                .map((section) => section.querySelector(".emoji-picker-heading")!.textContent);
+        expect(filled()).toEqual(["Frequently used", "Smileys & Emotion"]);
+        const objects = app.container
+            .querySelector('[data-section-index="6"]')!
+            .querySelector<HTMLElement>(".emoji-picker-grid")!;
+        expect(objects.style.minHeight).toBe("44px");
+
+        const [observer] = observers;
+        expect(observer!.observed.size).toBe(9);
+        const intersect = (target: Element, isIntersecting: boolean): void => {
+            observer!.callback([{target, isIntersecting}]);
+            flush();
+        };
+        intersect(objects.parentElement!, false);
+        expect(filled()).not.toContain("Objects");
+        intersect(objects.parentElement!, true);
+        expect(filled()).toContain("Objects");
+        expect(objects.style.minHeight).toBe("");
+
+        press(filter, "ArrowDown");
+        press(document.activeElement!, "PageDown");
+        press(document.activeElement!, "PageDown");
+        expect(focused_name()).toBe("+1");
+        expect(filled()).toContain("People & Body");
+
+        // A search shows its one section, and starts over after it.
+        type(filter, "smile");
+        expect(filled()).toEqual(["Search results"]);
+        type(filter, "");
+        expect(filled()).toEqual(["Frequently used", "Smileys & Emotion"]);
+        expect(observer!.observed.size).toBe(9);
+        app.dispose();
+        expect(observer!.disconnected).toBe(true);
+    });
 });

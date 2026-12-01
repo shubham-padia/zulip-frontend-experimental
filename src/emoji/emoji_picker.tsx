@@ -5,11 +5,26 @@
 // and Page Down move by section; typing in the grid goes to the
 // filter. Escape, or a press outside, closes the picker. The caller
 // places the picker and closes it after a pick, if it wants to.
+//
+// As in the web app, the picker opens with its first two sections,
+// and fills each other section as it scrolls near, or as the keyboard
+// moves into it: thousands of emoji at once would make it slow to
+// open.
 
 import "./emoji_picker.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createMemo, createSignal, flush, onSettled, untrack} from "solid-js";
+import {
+    For,
+    Show,
+    createEffect,
+    createMemo,
+    createSignal,
+    flush,
+    onCleanup,
+    onSettled,
+    untrack,
+} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {EmojiCategoryIcon, SearchIcon} from "../icons.tsx";
@@ -50,6 +65,13 @@ function display_name(emoji: EmojiSuggestion): string {
     return emoji.emoji_name.replaceAll("_", " ");
 }
 
+// The sections that a picker fills when it opens.
+const INITIAL_SECTIONS = 2;
+// A button's height and the grid's gap and padding, for the height
+// of a section that is not filled yet.
+const EMOJI_ROW_HEIGHT = 38 + 2;
+const GRID_PADDING = 2 * 2;
+
 // One printable character, as the web app's is_printable_ascii lets
 // through to the filter.
 function is_printable(key: string): boolean {
@@ -83,6 +105,34 @@ export function EmojiPicker(props: {
         const data = emoji_data();
         return data === undefined ? [] : get_picker_sections(data, "", frequently_used);
     });
+    // Without an IntersectionObserver, which only the unit tests lack,
+    // every section is filled.
+    const lazy = typeof IntersectionObserver !== "undefined";
+    const [filled, set_filled] = createSignal<ReadonlySet<number>>(new Set());
+    let observer: IntersectionObserver | undefined;
+    function observe_sections(): void {
+        if (observer === undefined) {
+            return;
+        }
+        observer.disconnect();
+        for (const element of map!.querySelectorAll("[data-section-index]")) {
+            observer.observe(element);
+        }
+    }
+    createEffect(sections, () => {
+        set_filled(new Set(Array.from({length: INITIAL_SECTIONS}).keys()));
+        observe_sections();
+    });
+    const is_filled = (section: number): boolean => !lazy || filled().has(section);
+    function fill(section: number): void {
+        if (!is_filled(section)) {
+            set_filled(new Set([...filled(), section]));
+            flush();
+        }
+    }
+    onCleanup(() => {
+        observer?.disconnect();
+    });
 
     function emoji_button(target: EmojiPosition): HTMLElement | null {
         return map!.querySelector<HTMLElement>(
@@ -101,6 +151,7 @@ export function EmojiPicker(props: {
     }
 
     function focus_emoji(target: EmojiPosition, prevent_scroll = false): void {
+        fill(target.section);
         set_position(target);
         emoji_button(target)?.focus({preventScroll: prevent_scroll});
     }
@@ -114,6 +165,7 @@ export function EmojiPicker(props: {
     }
 
     function scroll_to_section(section: number): void {
+        fill(section);
         const heading = map!.querySelector<HTMLElement>(
             `[data-heading="${CSS.escape(String(section))}"]`,
         );
@@ -196,6 +248,20 @@ export function EmojiPicker(props: {
 
     onSettled(() => {
         filter!.focus();
+        if (lazy) {
+            observer = new IntersectionObserver(
+                (entries) => {
+                    for (const entry of entries) {
+                        const section = Number(entry.target.getAttribute("data-section-index"));
+                        if (entry.isIntersecting) {
+                            fill(section);
+                        }
+                    }
+                },
+                {root: map!, rootMargin: `${map!.clientHeight / 2}px 0px`},
+            );
+            observe_sections();
+        }
         const on_pointerdown = (event: PointerEvent): void => {
             if (event.target instanceof Node && !root!.contains(event.target)) {
                 props.on_close();
@@ -297,7 +363,7 @@ export function EmojiPicker(props: {
             >
                 <For each={sections()}>
                     {(section, section_index) => (
-                        <section class="emoji-picker-section">
+                        <section class="emoji-picker-section" data-section-index={section_index()}>
                             <h3 class="emoji-picker-heading" data-heading={section_index()}>
                                 {section_label(section.name)}
                             </h3>
@@ -305,8 +371,15 @@ export function EmojiPicker(props: {
                                 class="emoji-picker-grid"
                                 role="group"
                                 aria-label={section_label(section.name)}
+                                style={
+                                    is_filled(section_index())
+                                        ? undefined
+                                        : {
+                                              "min-height": `${Math.ceil(section.emojis.length / EMOJI_PICKER_COLUMNS) * EMOJI_ROW_HEIGHT + GRID_PADDING}px`,
+                                          }
+                                }
                             >
-                                <For each={section.emojis}>
+                                <For each={is_filled(section_index()) ? section.emojis : []}>
                                     {(emoji, index) => (
                                         <button
                                             type="button"

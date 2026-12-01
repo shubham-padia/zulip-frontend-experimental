@@ -159,6 +159,12 @@ describe("reactions", () => {
         await settle();
         const picker = document.querySelector(".message-reaction-picker")!;
         expect(picker).not.toBeNull();
+        // The picker fills its later sections as they scroll into
+        // view, which the fake IntersectionObserver never reports.
+        const filter = picker.querySelector("input")!;
+        filter.value = "tada";
+        filter.dispatchEvent(new Event("input", {bubbles: true}));
+        flush();
         picker.querySelector<HTMLButtonElement>('[aria-label="tada"]')!.click();
         await settle();
         expect(document.querySelector(".message-reaction-picker")).toBeNull();
