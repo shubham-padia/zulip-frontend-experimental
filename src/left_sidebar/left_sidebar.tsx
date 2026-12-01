@@ -70,7 +70,8 @@ import {get_dm_list} from "./dm_list_data.ts";
 import {DmSectionActions} from "./dm_section_actions.tsx";
 import "./left_sidebar.css";
 import {UnreadCount} from "./sidebar_row_parts.tsx";
-import {TopicList} from "./topic_list.tsx";
+import type {TopicMenuHook} from "./topic_list.tsx";
+import {TopicList, sidebar_topic_menu} from "./topic_list.tsx";
 import type {TopicList as TopicListData} from "./topic_list_data.ts";
 import {get_topic_list, topic_matches_search_term} from "./topic_list_data.ts";
 
@@ -164,7 +165,13 @@ function DmIcon(props: {item: DmListItem}): JSX.Element {
 
 // Takes the current narrow, or undefined in a view that is not a
 // narrow, and the location's hash, which names such views.
-export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): JSX.Element {
+// topic_menu replaces the topic rows' menu, which is the sidebar's
+// topic popover by default.
+export function LeftSidebar(props: {
+    narrow: Narrow | undefined;
+    hash: string;
+    topic_menu?: TopicMenuHook;
+}): JSX.Element {
     const {state} = use_app();
     const url_context = make_narrow_url_context(state);
     // The drafts are loaded once per session, not per render.
@@ -487,6 +494,7 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
                             list={list()}
                             show_all={show_all_topics()}
                             on_toggle_show_all={() => set_show_all_topics((shown) => !shown)}
+                            topic_menu={props.topic_menu ?? sidebar_topic_menu}
                         />
                     )}
                 </Show>
