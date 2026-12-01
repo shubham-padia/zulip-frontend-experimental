@@ -236,6 +236,7 @@ const sections: ShortcutSection[] = [
                 description: () => $t({defaultMessage: "Show message sender's user card"}),
                 keys: [["U"]],
             },
+            {description: () => $t({defaultMessage: "Show images in thread"}), keys: [["V"]]},
         ],
     },
     {

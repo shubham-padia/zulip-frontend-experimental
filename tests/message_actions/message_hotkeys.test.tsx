@@ -37,6 +37,7 @@ describe("message_hotkey", () => {
         expect(message_hotkey("L")).toBe("copy_link");
         expect(message_hotkey("Shift+H")).toBe("edit_history");
         expect(message_hotkey("-")).toBe("toggle_collapse");
+        expect(message_hotkey("V")).toBe("show_lightbox");
         expect(message_hotkey("Ctrl+S")).toBe("star");
         expect(message_hotkey("Cmd+S")).toBe("star");
     });

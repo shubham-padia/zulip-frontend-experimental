@@ -5,10 +5,11 @@
 // reaction picker, > quotes, < forwards, Shift+U marks as unread
 // from the message, Shift+M toggles its topic's mute, Shift+L hides
 // or shows its link previews, Shift+V shows its read receipts, l
-// copies its link, Shift+H opens its edit history and - collapses or
-// expands it.
+// copies its link, Shift+H opens its edit history, - collapses or
+// expands it and v shows its images in the lightbox.
 
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
+import {show_lightbox_near_message} from "../lightbox/lightbox_hotkey.ts";
 import {edit_history_access} from "../message_edit_history/edit_history.ts";
 import {open_edit_history} from "../message_edit_history/edit_history_overlay.ts";
 import {message_condense} from "../message_feed/condense.ts";
@@ -36,7 +37,8 @@ type MessageCommand =
     | "read_receipts"
     | "copy_link"
     | "edit_history"
-    | "toggle_collapse";
+    | "toggle_collapse"
+    | "show_lightbox";
 
 // By the hotkeys dispatcher's names for keys. The dispatcher names
 // Ctrl+S only off a Mac, and Cmd+S only on one.
@@ -58,6 +60,7 @@ const message_commands = new Map<string, MessageCommand>([
     ["L", "copy_link"],
     ["Shift+H", "edit_history"],
     ["-", "toggle_collapse"],
+    ["V", "show_lightbox"],
 ]);
 
 // The command a key is a shortcut for, if any.
@@ -176,6 +179,8 @@ export function use_message_hotkeys(
                     }
                     condense.toggle_collapse(message);
                     break;
+                case "show_lightbox":
+                    return show_lightbox_near_message(message_id, state, actions);
             }
             return true;
         },
