@@ -173,6 +173,10 @@ const sections: ShortcutSection[] = [
                 description: () => $t({defaultMessage: "Mark as unread from selected message"}),
                 keys: [["Shift", "U"]],
             },
+            {
+                description: () => $t({defaultMessage: "Collapse/show selected message"}),
+                keys: [["-"]],
+            },
             {description: () => $t({defaultMessage: "Toggle topic mute"}), keys: [["Shift", "M"]]},
             {description: () => $t({defaultMessage: "Copy link to message"}), keys: [["L"]]},
         ],

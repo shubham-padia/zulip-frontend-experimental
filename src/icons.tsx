@@ -763,6 +763,14 @@ export function ExternalLinkIcon(props: IconProps): JSX.Element {
     );
 }
 
+export function CollapseIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-collapse">
+            <path d="m7 20 5-5 5 5M7 4l5 5 5-5" />
+        </Icon>
+    );
+}
+
 export function ExpandIcon(props: IconProps): JSX.Element {
     return (
         <Icon class={props.class} icon_class="zulip-icon-expand">
