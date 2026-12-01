@@ -27,6 +27,7 @@ import {feed_selection, updated_selection} from "./message_selection.ts";
 import {create_read_tracker} from "./read_tracker.ts";
 import type {ReadTracker} from "./read_tracker.ts";
 import {RecipientHeader} from "./recipient_header.tsx";
+import {TypingNotifications} from "./typing_notifications.tsx";
 import "./message_feed.css";
 
 // Older messages load once the top of the feed is this close, and
@@ -35,6 +36,11 @@ const LOAD_OLDER_THRESHOLD_PX = 600;
 // The feed counts as scrolled to the bottom within this distance,
 // to absorb subpixel rounding.
 const AT_BOTTOM_TOLERANCE_PX = 2;
+
+// The list's last item, after the blocks, whose keys are message
+// ids: the typing line, which scrolls with the messages, as in
+// Frosted and the web app.
+const TYPING_ITEM = -1;
 
 // The current time, updated at each local midnight so that "Today"
 // and "Yesterday" stay right.
@@ -180,6 +186,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
         equals: same_ids,
     });
     const block_by_key = createMemo(() => new Map(blocks().map((block) => [block.key, block])));
+    const list_items = createMemo(() => [...block_keys(), TYPING_ITEM]);
 
     // Loading older messages adds blocks before the first one, and
     // the list then keeps its position from the end, so what is on
@@ -379,9 +386,11 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
         void load_newer_near_bottom(can_load_newer());
     }
 
+    // Scrolls to the end of the typing line, after the last of the
+    // count blocks.
     function scroll_to_bottom(count: number): void {
         if (list !== undefined) {
-            list.scrollToIndex(count - 1, {align: "end"});
+            list.scrollToIndex(count, {align: "end"});
         }
     }
 
@@ -556,7 +565,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                     <VList
                         ref={list}
                         class="message-feed-list"
-                        data={block_keys()}
+                        data={list_items()}
                         shift={prepended()}
                         onScroll={on_scroll}
                         onResize={() => {
@@ -565,21 +574,28 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                             void load_newer_near_bottom(can_load_newer());
                         }}
                     >
-                        {(key) => (
-                            <Show when={block_by_key().get(key)}>
-                                {(block) => (
-                                    <BlockView
-                                        block={block()}
-                                        narrow={props.narrow}
-                                        now={now()}
-                                        selected_id={selection.selected_id()}
-                                        read_tracker={read_tracker}
-                                        search_matches={narrow_messages()?.search_matches}
-                                        observe_size={observe_block_size}
-                                    />
-                                )}
-                            </Show>
-                        )}
+                        {(key) =>
+                            key === TYPING_ITEM ? (
+                                <TypingNotifications
+                                    narrow={props.narrow}
+                                    observe_size={observe_block_size}
+                                />
+                            ) : (
+                                <Show when={block_by_key().get(key)}>
+                                    {(block) => (
+                                        <BlockView
+                                            block={block()}
+                                            narrow={props.narrow}
+                                            now={now()}
+                                            selected_id={selection.selected_id()}
+                                            read_tracker={read_tracker}
+                                            search_matches={narrow_messages()?.search_matches}
+                                            observe_size={observe_block_size}
+                                        />
+                                    )}
+                                </Show>
+                            )
+                        }
                     </VList>
                     <Show when={loading_older()}>
                         <div class="message-feed-loading-older" role="status">
@@ -621,6 +637,9 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                             )}
                         </Show>
                     </div>
+                </Show>
+                <Show when={state_view() !== "messages"}>
+                    <TypingNotifications narrow={props.narrow} />
                 </Show>
                 <MessagePopovers message_actions={message_actions} root={() => root} />
                 <MoveMessagesDialog message_actions={message_actions} />

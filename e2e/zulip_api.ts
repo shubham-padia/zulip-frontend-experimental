@@ -323,3 +323,21 @@ export async function send_widget_event(
         schema: success_schema,
     });
 }
+
+// Tells the recipients that the user started or stopped typing.
+export async function set_typing_status(
+    user: ZulipUser,
+    to: {stream_id: number; topic: string} | {user_ids: number[]},
+    op: "start" | "stop",
+): Promise<void> {
+    await request({
+        auth: user,
+        method: "POST",
+        path: "/typing",
+        params:
+            "user_ids" in to
+                ? {type: "direct", op, to: to.user_ids}
+                : {type: "stream", op, stream_id: to.stream_id, topic: to.topic},
+        schema: success_schema,
+    });
+}
