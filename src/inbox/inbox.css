@@ -20,7 +20,7 @@
 .inbox-group-header {
     background-color: color-mix(
         in srgb,
-        var(--color-inbox-tint) 9%,
+        var(--color-inbox-tint) 11%,
         transparent
     );
     border: 1px solid
@@ -31,7 +31,7 @@
     &:hover {
         background-color: color-mix(
             in srgb,
-            var(--color-inbox-tint) 15%,
+            var(--color-inbox-tint) 17%,
             transparent
         );
     }
@@ -68,11 +68,7 @@
     flex: none;
     width: 16px;
     height: 16px;
-    color: color-mix(
-        in srgb,
-        var(--color-inbox-tint) calc(100% - var(--channel-icon-ink-mix)),
-        var(--color-text-default)
-    );
+    color: var(--color-inbox-tint);
 }
 
 .inbox-group-name,
@@ -96,6 +92,13 @@
     @media (prefers-reduced-motion: reduce) {
         transition: none;
     }
+}
+
+/* A channel's topic rows end with a visibility policy button after
+   the unread count, so the header keeps the same room to line its
+   count up with theirs. */
+.inbox-channel-group .inbox-group-header {
+    padding-inline-end: calc(6px + 6px + 26px);
 }
 
 .inbox-channel-group-muted .inbox-group-header {
@@ -177,7 +180,7 @@
 
     &:hover,
     &:focus-within {
-        background-color: var(--color-background-message-hover);
+        background-color: var(--color-background-view-row-hover);
     }
 }
 
