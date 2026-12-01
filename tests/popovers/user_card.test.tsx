@@ -332,12 +332,27 @@ describe("UserCard", () => {
         expect(document.activeElement).toBe(anchor);
     });
 
-    it("mutes and unmutes the user, following the server's events", () => {
+    it("asks before muting the user, and unmutes at once, following the server's events", () => {
         const {app, card} = open_card(8);
         const mute_item = (): HTMLElement =>
             [...card()!.querySelectorAll<HTMLElement>(".popover-menu-item")].at(-1)!;
         mute_item().click();
+        flush();
+        expect(app.actions.calls).toEqual([]);
+        const confirm = card()!.querySelector(".user-card-confirm")!;
+        expect(confirm.getAttribute("aria-label")).toBe("Mute user");
+        expect(text_of(card()!, ".user-card-confirm-text")).toBe(
+            "Are you sure you want to mute King Hamlet? Messages sent by muted users will never trigger notifications, will be marked as read, and will be hidden.",
+        );
+        confirm.querySelector<HTMLElement>("button")!.click();
+        flush();
+        expect(card()!.querySelector(".user-card-confirm")).toBeNull();
+        mute_item().click();
+        flush();
+        card()!.querySelector<HTMLElement>(".user-card-confirm-button")!.click();
+        flush();
         expect(app.actions.calls).toEqual([["set_user_muted", 8, true]]);
+        expect(card()).toBeNull();
         app.update((draft) => {
             draft.muted_user_ids[8] = true;
         });
@@ -345,7 +360,9 @@ describe("UserCard", () => {
         flush();
         expect(mute_item().textContent).toBe("Unmute this user");
         mute_item().click();
+        flush();
         expect(app.actions.calls.at(-1)).toEqual(["set_user_muted", 8, false]);
+        expect(card()).toBeNull();
     });
 
     it("offers the current user their own messages, but no mute or mention", () => {

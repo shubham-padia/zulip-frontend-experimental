@@ -28,6 +28,7 @@ test("the user card opens from a message and from the user list", async ({page, 
     await row.hover();
     await row.getByRole("button", {name: "User card"}).click();
     await card.getByRole("menuitem", {name: "Mute this user"}).click();
+    await card.getByRole("menuitem", {name: "Confirm"}).click();
     await expect(card).toBeHidden();
     await expect(row).toBeHidden();
 
