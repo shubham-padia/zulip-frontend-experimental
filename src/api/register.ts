@@ -58,6 +58,9 @@ export const fetch_event_types = [
     "realm_domains",
     "realm_playgrounds",
     "realm_user_settings_defaults",
+    // Every channel the user can see, subscribed or not, for the
+    // default channels and channel folders settings.
+    "stream",
 ];
 
 export const event_types = [

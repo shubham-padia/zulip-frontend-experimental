@@ -45,6 +45,7 @@ describe("register", () => {
             "realm_domains",
             "realm_playgrounds",
             "realm_user_settings_defaults",
+            "stream",
         ]);
         expect(JSON.parse(params["event_types"]!)).toEqual([
             "channel_folder",
