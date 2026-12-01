@@ -82,19 +82,35 @@ function topic_display_name(topic: string, state: AppState): string {
     return topic === "" ? state.realm.realm_empty_topic_display_name : topic;
 }
 
-function MoveForm(props: {message: ChannelMessage; message_actions: MessageActions}): JSX.Element {
+export type MoveFormProps = {
+    // Where the messages are. The form keeps the first value, since
+    // their events change the messages once they move.
+    from: {stream_id: number; topic: string};
+    // The message to move, with the others that the propagate mode
+    // names, or a function that finds one when the user confirms.
+    message_id: number | (() => Promise<number | undefined>);
+    can_change_channel: boolean;
+    can_change_topic: boolean;
+    // Which messages move by default, or undefined to move the whole
+    // topic without asking, as the web app's "Move topic" modal.
+    default_propagate_mode: PropagateMode | undefined;
+    // The narrow on screen, which follows the moved messages.
+    narrow: Narrow;
+    on_close: () => void;
+};
+
+export function MoveForm(props: MoveFormProps): JSX.Element {
     const {state, actions} = use_app();
     const title_id = createUniqueId();
     const select_id = createUniqueId();
-    // Where the messages were, which their events change once they
-    // move.
-    const from = {stream_id: props.message.stream_id, topic: props.message.topic};
-    const can_change_channel = is_channel_editable(state, props.message);
-    const can_change_topic = is_topic_editable(state, props.message);
+    const from = {...props.from};
+    const can_change_channel = props.can_change_channel;
+    const can_change_topic = props.can_change_topic;
+    const whole_topic = props.default_propagate_mode === undefined;
     const [channel_id, set_channel_id] = createSignal(from.stream_id);
     const [topic, set_topic] = createSignal(from.topic);
-    const [propagate_mode, set_propagate_mode] = createSignal(
-        default_propagate_mode(props.message, state),
+    const [propagate_mode, set_propagate_mode] = createSignal<PropagateMode>(
+        props.default_propagate_mode ?? "change_all",
     );
     const [notify_new, set_notify_new] = createSignal(notify_new_thread_default);
     const [notify_old, set_notify_old] = createSignal(notify_old_thread_default);
@@ -112,7 +128,7 @@ function MoveForm(props: {message: ChannelMessage; message_actions: MessageActio
     });
 
     function close(): void {
-        props.message_actions.stop_move();
+        props.on_close();
         if (opener instanceof HTMLElement && opener.isConnected) {
             opener.focus();
         }
@@ -134,9 +150,15 @@ function MoveForm(props: {message: ChannelMessage; message_actions: MessageActio
         set_saving(true);
         set_error(undefined);
         try {
-            await actions.move_messages(props.message.id, move);
-            props.message_actions.stop_move();
-            follow_moved_topic(props.message_actions.narrow, from, move, state);
+            const message_id =
+                typeof props.message_id === "number" ? props.message_id : await props.message_id();
+            if (message_id === undefined) {
+                set_error($t({defaultMessage: "There are no messages in this topic."}));
+                return;
+            }
+            await actions.move_messages(message_id, move);
+            props.on_close();
+            follow_moved_topic(props.narrow, from, move, state);
         } catch (error_) {
             set_error(error_text(error_, $t({defaultMessage: "Could not move the messages."})));
         } finally {
@@ -191,7 +213,11 @@ function MoveForm(props: {message: ChannelMessage; message_actions: MessageActio
                 onKeyDown={on_keydown}
             >
                 <h2 id={title_id} class="message-move-title">
-                    {$t({defaultMessage: "Move messages"})}
+                    {whole_topic
+                        ? can_change_channel
+                            ? $t({defaultMessage: "Move topic"})
+                            : $t({defaultMessage: "Rename topic"})
+                        : $t({defaultMessage: "Move messages"})}
                 </h2>
                 <p class="message-move-from">
                     {$t(
@@ -240,37 +266,39 @@ function MoveForm(props: {message: ChannelMessage; message_actions: MessageActio
                             />
                         </Show>
                     </div>
-                    <label class="message-move-label" for={select_id}>
-                        {$t({defaultMessage: "Which messages should be moved?"})}
-                    </label>
-                    <select
-                        id={select_id}
-                        class="message-move-select"
-                        value={propagate_mode()}
-                        onChange={(event) => {
-                            const value = event.currentTarget.value;
-                            if (
-                                value === "change_one" ||
-                                value === "change_later" ||
-                                value === "change_all"
-                            ) {
-                                set_propagate_mode(value);
-                            }
-                        }}
-                    >
-                        <option value="change_one">
-                            {$t({defaultMessage: "Move only this message"})}
-                        </option>
-                        <option value="change_later">
-                            {$t({
-                                defaultMessage:
-                                    "Move this and all following messages in this topic",
-                            })}
-                        </option>
-                        <option value="change_all">
-                            {$t({defaultMessage: "Move all messages in this topic"})}
-                        </option>
-                    </select>
+                    <Show when={!whole_topic}>
+                        <label class="message-move-label" for={select_id}>
+                            {$t({defaultMessage: "Which messages should be moved?"})}
+                        </label>
+                        <select
+                            id={select_id}
+                            class="message-move-select"
+                            value={propagate_mode()}
+                            onChange={(event) => {
+                                const value = event.currentTarget.value;
+                                if (
+                                    value === "change_one" ||
+                                    value === "change_later" ||
+                                    value === "change_all"
+                                ) {
+                                    set_propagate_mode(value);
+                                }
+                            }}
+                        >
+                            <option value="change_one">
+                                {$t({defaultMessage: "Move only this message"})}
+                            </option>
+                            <option value="change_later">
+                                {$t({
+                                    defaultMessage:
+                                        "Move this and all following messages in this topic",
+                                })}
+                            </option>
+                            <option value="change_all">
+                                {$t({defaultMessage: "Move all messages in this topic"})}
+                            </option>
+                        </select>
+                    </Show>
                     <label class="message-move-checkbox">
                         <input
                             type="checkbox"
@@ -336,7 +364,15 @@ export function MoveMessagesDialog(props: {message_actions: MessageActions}): JS
                 <Show when={message()}>
                     {(current) => (
                         <Portal>
-                            <MoveForm message={current()} message_actions={props.message_actions} />
+                            <MoveForm
+                                from={{stream_id: current().stream_id, topic: current().topic}}
+                                message_id={current().id}
+                                can_change_channel={is_channel_editable(state, current())}
+                                can_change_topic={is_topic_editable(state, current())}
+                                default_propagate_mode={default_propagate_mode(current(), state)}
+                                narrow={props.message_actions.narrow}
+                                on_close={props.message_actions.stop_move}
+                            />
                         </Portal>
                     )}
                 </Show>
