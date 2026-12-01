@@ -69,8 +69,8 @@ function TopicMarker(props: {item: TopicListItem}): JSX.Element {
 export function TopicList(topic_list_props: {
     channel: Channel;
     list: TopicListData;
-    show_all: boolean;
-    on_toggle_show_all: () => void;
+    // Zooms in to all the channel's topics. Undefined while zoomed in.
+    on_show_all: (() => void) | undefined;
     topic_menu: TopicMenuHook;
 }): JSX.Element {
     const {state} = use_app();
@@ -125,22 +125,17 @@ export function TopicList(topic_list_props: {
                     </li>
                 )}
             </For>
-            <Show when={topic_list_props.list.has_more || topic_list_props.show_all}>
-                <li class="left-sidebar-item topic-item">
-                    <button
-                        type="button"
-                        class="left-sidebar-row topic-row left-sidebar-more-row"
-                        aria-expanded={topic_list_props.show_all ? "true" : "false"}
-                        onClick={() => {
-                            topic_list_props.on_toggle_show_all();
-                        }}
-                    >
-                        <span class="row-name">
-                            {topic_list_props.show_all
-                                ? $t({defaultMessage: "Show fewer topics"})
-                                : $t({defaultMessage: "Show all topics"})}
-                        </span>
-                        <Show when={!topic_list_props.show_all}>
+            <Show when={topic_list_props.list.has_more && topic_list_props.on_show_all}>
+                {(on_show_all) => (
+                    <li class="left-sidebar-item topic-item">
+                        <button
+                            type="button"
+                            class="left-sidebar-row topic-row left-sidebar-more-row"
+                            onClick={() => {
+                                on_show_all()();
+                            }}
+                        >
+                            <span class="row-name">{$t({defaultMessage: "Show all topics"})}</span>
                             <Show when={topic_list_props.list.more_has_unread_mention}>
                                 <UnreadMentionMarker />
                             </Show>
@@ -148,9 +143,9 @@ export function TopicList(topic_list_props: {
                                 count={topic_list_props.list.more_unread_count}
                                 quiet={topic_list_props.list.more_unread_count_muted}
                             />
-                        </Show>
-                    </button>
-                </li>
+                        </button>
+                    </li>
+                )}
             </Show>
         </ul>
     );

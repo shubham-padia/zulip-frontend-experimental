@@ -393,7 +393,7 @@ it("shows no topic list for a channel without topics", () => {
     expect(container.querySelectorAll(".topic-list")).toHaveLength(0);
 });
 
-it("shows all topics on request, until the channel changes", () => {
+function eight_topics(): AppState {
     const state = make_state();
     state.topics[9] = Array.from({length: 8}, (_, i) => ({
         topic: `topic ${i}`,
@@ -401,20 +401,105 @@ it("shows all topics on request, until the channel changes", () => {
     }));
     state.unread_channel_messages = {1: {stream_id: 9, topic: "topic 7"}};
     state.unread_topic_counts = count_unread_topics(state.unread_channel_messages);
-    const {container, set_narrow} = render_sidebar({kind: "channel", channel_id: 9}, state);
-    const more = (): HTMLButtonElement | null =>
-        container.querySelector(":scope .topic-list .left-sidebar-more-row");
-    // The unread topic 7 is shown with the six newest.
-    expect(container.querySelectorAll(".topic-row:not(.left-sidebar-more-row)")).toHaveLength(7);
-    expect(more()?.textContent).toBe("Show all topics");
-    more()?.click();
-    flush();
-    expect(container.querySelectorAll(".topic-row:not(.left-sidebar-more-row)")).toHaveLength(8);
-    expect(more()?.textContent).toBe("Show fewer topics");
+    return state;
+}
 
+function topic_names(container: HTMLElement): string[] {
+    return [...container.querySelectorAll(".topic-row:not(.left-sidebar-more-row)")].map(
+        (row) => row_text(row).name,
+    );
+}
+
+function show_all_topics_row(container: HTMLElement): HTMLButtonElement | null {
+    return container.querySelector(":scope .topic-list .left-sidebar-more-row");
+}
+
+it("zooms in to all topics, until the channel changes", () => {
+    const state = eight_topics();
+    state.user_topics = {9: {"topic 1": "muted"}};
+    const {container, set_narrow} = render_sidebar({kind: "channel", channel_id: 9}, state);
+    // The unread topic 7 is shown with the six newest that are not
+    // muted.
+    expect(topic_names(container)).toEqual([
+        "topic 0",
+        "topic 2",
+        "topic 3",
+        "topic 4",
+        "topic 5",
+        "topic 6",
+        "topic 7",
+    ]);
+    expect(show_all_topics_row(container)?.textContent).toBe("Show all topics");
+    show_all_topics_row(container)?.click();
+    flush();
+
+    // Zoomed in, the sidebar shows only the channel, with every topic,
+    // muted ones too.
+    expect(container.querySelector(".left-sidebar-zoomed")).not.toBeNull();
+    expect(channel_rows(container).map((row) => row_text(row).name)).toEqual(["Denmark"]);
+    expect(topic_names(container)).toHaveLength(8);
+    expect(show_all_topics_row(container)).toBeNull();
+    expect(view_rows(container)).toHaveLength(0);
+    expect(
+        container.querySelector(".left-sidebar-filter-input:not(.left-sidebar-topic-filter-input)"),
+    ).toBeNull();
+
+    // Another topic of the channel stays zoomed in; another channel
+    // zooms out.
+    set_narrow({kind: "topic", channel_id: 9, topic: "topic 3"});
+    expect(container.querySelector(".left-sidebar-zoomed")).not.toBeNull();
+    expect(container.querySelector(".topic-item.is-active")?.textContent).toBe("topic 3");
     set_narrow({kind: "channel", channel_id: 10});
+    expect(container.querySelector(".left-sidebar-zoomed")).toBeNull();
     set_narrow({kind: "channel", channel_id: 9});
-    expect(more()?.textContent).toBe("Show all topics");
+    expect(show_all_topics_row(container)?.textContent).toBe("Show all topics");
+});
+
+it("filters the zoomed-in topics, and goes back to the channels", () => {
+    const {container} = render_sidebar({kind: "channel", channel_id: 9}, eight_topics());
+    show_all_topics_row(container)?.click();
+    flush();
+    const input = container.querySelector<HTMLInputElement>(".left-sidebar-topic-filter-input")!;
+    input.value = "topic 5";
+    input.dispatchEvent(new InputEvent("input", {bubbles: true}));
+    flush();
+    expect(topic_names(container)).toEqual(["topic 5"]);
+
+    input.value = "nothing";
+    input.dispatchEvent(new InputEvent("input", {bubbles: true}));
+    flush();
+    expect(topic_names(container)).toEqual([]);
+    expect(container.querySelector(".left-sidebar-empty")?.textContent).toBe("No matching topics.");
+
+    // Esc in the filter clears it; Esc again goes back.
+    input.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true}));
+    flush();
+    expect(input.value).toBe("");
+    expect(topic_names(container)).toHaveLength(8);
+    window.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", code: "Escape"}));
+    flush();
+    expect(container.querySelector(".left-sidebar-zoomed")).toBeNull();
+    expect(topic_names(container)).toHaveLength(7);
+
+    show_all_topics_row(container)?.click();
+    flush();
+    container.querySelector<HTMLButtonElement>(".left-sidebar-zoom-back")?.click();
+    flush();
+    expect(container.querySelector(".left-sidebar-zoomed")).toBeNull();
+});
+
+it("zooms in from a channel's search button", () => {
+    const {container} = render_sidebar({kind: "channel", channel_id: 9});
+    const scotland = channel_rows(container).find((row) => row_text(row).name === "Scotland");
+    scotland?.parentElement
+        ?.querySelector<HTMLButtonElement>(".channel-search-topics-button")
+        ?.click();
+    flush();
+    // It goes to the channel, which keeps the zoom.
+    expect(window.location.hash).toBe("#narrow/channel/13-Scotland");
+    expect(channel_rows(container).map((row) => row_text(row).name)).toEqual(["Scotland"]);
+    expect(container.querySelector(".channel-search-topics-button")).toBeNull();
+    window.location.hash = "";
 });
 
 it("marks mentioned, followed and muted topics, live", () => {
