@@ -1,0 +1,103 @@
+/* The Frosted prototype's draft card (.draft), as a sheet on the
+   wash: its text above a row of small buttons. */
+.notifications-banner {
+    flex: none;
+    background-color: var(--color-background-sheet);
+    border: 1px solid var(--color-border-sheet);
+    border-radius: 12px;
+    box-shadow: var(--box-shadow-sheet);
+}
+
+.notifications-banner-message {
+    margin: 0;
+    padding: 10px 16px;
+    color: var(--color-text-default);
+}
+
+.notifications-banner-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0 16px 12px;
+}
+
+/* The prototype's small buttons (.btn.sm). */
+.notifications-banner-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    box-sizing: border-box;
+    height: 28px;
+    padding: 0 10px;
+    font: inherit;
+    font-size: calc(var(--base-font-size-px) - 2.5px);
+    font-weight: 600;
+    white-space: nowrap;
+    background-color: transparent;
+    border: 0;
+    border-radius: var(--border-radius-button);
+    cursor: pointer;
+    transition:
+        background-color 150ms,
+        color 150ms,
+        box-shadow 150ms,
+        transform 100ms;
+
+    &:active {
+        transform: scale(0.97);
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: var(--focus-ring-outline-offset);
+    }
+
+    &:disabled {
+        opacity: 0.45;
+        box-shadow: none;
+        cursor: default;
+    }
+}
+
+.notifications-banner-button-primary {
+    color: var(--color-on-accent);
+    background-color: var(--color-accent);
+    box-shadow: var(--box-shadow-send-button);
+
+    &:hover:not(:disabled) {
+        background-color: var(--color-accent-hover);
+    }
+}
+
+.notifications-banner-button-line {
+    color: var(--color-text-message-default);
+    background-color: var(--color-background-input);
+    border: 1px solid var(--color-line-strong);
+
+    &:hover {
+        border-color: var(--color-border-input-focus);
+    }
+}
+
+.notifications-banner-button-ghost {
+    color: var(--color-accent-text);
+
+    &:hover {
+        background-color: color-mix(
+            in srgb,
+            var(--color-accent) 8%,
+            transparent
+        );
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .notifications-banner-button {
+        transition: none;
+
+        &:active {
+            transform: none;
+        }
+    }
+}
