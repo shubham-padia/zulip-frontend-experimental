@@ -17,6 +17,7 @@ import {
     add_read_flag,
     delete_message,
     get_channel_topics,
+    get_message_history,
     get_messages,
     get_messages_matching_narrow,
     get_raw_message_content,
@@ -1190,6 +1191,15 @@ export function create_actions(context: ActionContext): DataActions {
                 propagate_mode: move.propagate_mode,
                 send_notification_to_old_thread: move.send_notification_to_old_thread,
                 send_notification_to_new_thread: move.send_notification_to_new_thread,
+                signal,
+            });
+        },
+
+        async get_message_history(message_id) {
+            return get_message_history({
+                account,
+                message_id,
+                allow_empty_topic_name: state.realm.zulip_feature_level >= 334,
                 signal,
             });
         },

@@ -4,6 +4,7 @@
 // name for what the API calls a stream.
 
 import type {NewChannel, SubscriptionProperty} from "../api/channels.ts";
+import type {MessageHistoryEntry} from "../api/messages.ts";
 import type {Submessage} from "../api/server_message.ts";
 import type {TypingRecipient} from "../api/typing.ts";
 import type {Narrow} from "../narrow_url.ts";
@@ -702,6 +703,9 @@ export type AppActions = {
     // Moves a message, and the messages of its topic that
     // propagate_mode names, to another topic or channel.
     move_messages: (message_id: number, move: MessageMove) => Promise<void>;
+    // The message's versions, oldest first, as far as the
+    // organization lets the user see them.
+    get_message_history: (message_id: number) => Promise<MessageHistoryEntry[]>;
     delete_message: (message_id: number) => Promise<void>;
     // The id of the newest message of a topic on the server, if it
     // has any, as the web app's message_edit.with_first_message_id.

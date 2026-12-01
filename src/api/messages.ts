@@ -223,6 +223,44 @@ export async function get_raw_message_content(
     return response.raw_content;
 }
 
+// One version of a message, as GET /messages/{id}/history sends
+// it: the message after an edit or move, or as first sent.
+const message_history_entry_schema = z.object({
+    timestamp: z.number(),
+    // Null only for edits before March 2017.
+    user_id: z.nullable(z.number()),
+    topic: z.string(),
+    prev_topic: z.optional(z.string()),
+    stream: z.optional(z.number()),
+    prev_stream: z.optional(z.number()),
+    rendered_content: z.optional(z.string()),
+    prev_content: z.optional(z.string()),
+    // An HTML diff with the previous version, with
+    // highlight_text_inserted and highlight_text_deleted spans.
+    content_html_diff: z.optional(z.string()),
+});
+export type MessageHistoryEntry = z.infer<typeof message_history_entry_schema>;
+
+// The message's versions, oldest first, as the organization's
+// message_edit_history_visibility_policy lets the user see them.
+export async function get_message_history(options: {
+    account: Account;
+    message_id: number;
+    // allow_empty_topic_name is from feature level 334.
+    allow_empty_topic_name: boolean;
+    signal?: AbortSignal | undefined;
+}): Promise<MessageHistoryEntry[]> {
+    const response = await api_request({
+        account: options.account,
+        method: "GET",
+        path: `/messages/${options.message_id}/history`,
+        params: options.allow_empty_topic_name ? {allow_empty_topic_name: true} : {},
+        schema: z.object({message_history: z.array(message_history_entry_schema)}),
+        ...(options.signal !== undefined && {signal: options.signal}),
+    });
+    return response.message_history;
+}
+
 // Edits a message's content, or moves it, with the messages around
 // it that propagate_mode names, to another topic or channel. A
 // message's content and channel cannot change in one request.

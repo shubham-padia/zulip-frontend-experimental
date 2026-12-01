@@ -345,6 +345,11 @@ export function make_fake_actions(): AppActions & {
         },
         edit_message: record("edit_message"),
         move_messages: record("move_messages"),
+        async get_message_history(message_id: number) {
+            calls.push(["get_message_history", message_id]);
+            await Promise.resolve();
+            return [];
+        },
         delete_message: record("delete_message"),
         async get_topic_message_id(channel_id: number, topic: string) {
             calls.push(["get_topic_message_id", channel_id, topic]);
