@@ -167,3 +167,8 @@ export function sort_channel_sections(
     }
     return sections;
 }
+
+// The folder of a section of a channel folder, for its menu.
+export function folder_id_of(section: ChannelSection): number | undefined {
+    return /^\d+$/.test(section.id) ? Number(section.id) : undefined;
+}

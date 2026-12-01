@@ -1,0 +1,18 @@
+/* The left sidebar menu's setting choices, checked as the user list
+   menu checks its style. */
+
+.left-sidebar-menu-choice .popover-menu-item-label {
+    flex: 1;
+}
+
+.left-sidebar-menu-check {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    color: var(--color-accent-text);
+    visibility: hidden;
+
+    .left-sidebar-menu-choice[aria-checked="true"] > & {
+        visibility: visible;
+    }
+}

@@ -1,0 +1,184 @@
+// The left sidebar's menu beside its filter, and a channel folder's
+// menu, as zulip/zulip's channel_folders_popover.ts with its
+// templates left_sidebar_menu_popover.hbs and
+// left_sidebar_folder_popover.hbs (Apache-2.0), in the Frosted look.
+
+import "./left_sidebar_menu_popover.css";
+
+import type {JSX} from "@solidjs/web";
+import {For} from "solid-js";
+
+import {channels_tab_hash, request_folder_filter} from "../channels/channels_route.ts";
+import {$t} from "../i18n.ts";
+import {CheckIcon, CollapseIcon, ExpandIcon, FolderIcon, HashtagIcon} from "../icons.tsx";
+import {use_app} from "../state/app_context.ts";
+import type {
+    ChannelDefaultView,
+    StreamUnreadsCountDisplayPolicy,
+    ViewSettingsChange,
+} from "../state/types.ts";
+
+import {ignore_failure} from "./channel_popover.tsx";
+import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
+import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "./popover.tsx";
+import type {PopoverPlacement} from "./popover_position.ts";
+
+type Choice<T> = {value: T; label: string};
+
+// As the web app's settings_config.
+function unread_count_choices(): Choice<StreamUnreadsCountDisplayPolicy>[] {
+    return [
+        {value: "all_channels", label: $t({defaultMessage: "All channels"})},
+        {value: "unmuted_channels", label: $t({defaultMessage: "Unmuted channels and topics"})},
+        {value: "no_channels", label: $t({defaultMessage: "No channels"})},
+    ];
+}
+
+function channel_view_choices(): Choice<ChannelDefaultView>[] {
+    return [
+        {value: "top_topic", label: $t({defaultMessage: "Top topic in the channel"})},
+        {
+            value: "top_unread_topic",
+            label: $t({defaultMessage: "Top unread topic in the channel"}),
+        },
+        {value: "list_of_topics", label: $t({defaultMessage: "List of topics"})},
+        {value: "channel_feed", label: $t({defaultMessage: "Channel feed"})},
+    ];
+}
+
+// A group of choices of one setting, checked as the user list menu
+// checks its style. Choosing the current one changes nothing.
+function ChoiceGroup<T extends string>(props: {
+    title: string;
+    choices: Choice<T>[];
+    current: T;
+    on_choose: (value: T) => void;
+}): JSX.Element {
+    return (
+        <>
+            <div class="popover-menu-header" aria-hidden="true">
+                {props.title}
+            </div>
+            <div class="left-sidebar-menu-choices" role="group" aria-label={props.title}>
+                <For each={props.choices}>
+                    {(choice) => (
+                        <button
+                            type="button"
+                            class="popover-menu-item left-sidebar-menu-choice"
+                            role="menuitemradio"
+                            aria-checked={choice.value === props.current ? "true" : "false"}
+                            onClick={() => {
+                                if (choice.value !== props.current) {
+                                    props.on_choose(choice.value);
+                                }
+                            }}
+                        >
+                            <span class="popover-menu-item-label">{choice.label}</span>
+                            <CheckIcon class="left-sidebar-menu-check" />
+                        </button>
+                    )}
+                </For>
+            </div>
+        </>
+    );
+}
+
+export function LeftSidebarMenuPopover(props: {
+    set_all_collapsed: (collapsed: boolean) => void;
+    anchor: PopoverAnchor;
+    placement: PopoverPlacement;
+    on_close: (reason: PopoverCloseReason) => void;
+}): JSX.Element {
+    const {state, actions} = use_app();
+    const change = (settings: ViewSettingsChange): void => {
+        void ignore_failure(actions.update_view_settings(settings));
+    };
+    return (
+        <Popover
+            anchor={props.anchor}
+            placement={props.placement}
+            label={$t({defaultMessage: "Left sidebar options"})}
+            role="menu"
+            class="left-sidebar-menu-popover"
+            on_close={props.on_close}
+        >
+            <PopoverMenuItem
+                icon={<ExpandIcon class="popover-menu-item-icon" />}
+                label={$t({defaultMessage: "Expand all sections"})}
+                on_click={() => {
+                    props.set_all_collapsed(false);
+                }}
+            />
+            <PopoverMenuItem
+                icon={<CollapseIcon class="popover-menu-item-icon" />}
+                label={$t({defaultMessage: "Collapse all sections"})}
+                on_click={() => {
+                    props.set_all_collapsed(true);
+                }}
+            />
+            <PopoverMenuItem
+                icon={<FolderIcon class="popover-menu-item-icon" />}
+                label={
+                    state.user_settings.web_left_sidebar_show_channel_folders
+                        ? $t({defaultMessage: "Don't group channels by folder"})
+                        : $t({defaultMessage: "Group channels by folder"})
+                }
+                on_click={() => {
+                    change({
+                        web_left_sidebar_show_channel_folders:
+                            !state.user_settings.web_left_sidebar_show_channel_folders,
+                    });
+                }}
+            />
+            <PopoverMenuSeparator />
+            <ChoiceGroup
+                title={$t({defaultMessage: "Show unread counts for"})}
+                choices={unread_count_choices()}
+                current={state.user_settings.web_stream_unreads_count_display_policy}
+                on_choose={(value) => {
+                    change({web_stream_unreads_count_display_policy: value});
+                }}
+            />
+            <PopoverMenuSeparator />
+            <ChoiceGroup
+                title={$t({defaultMessage: "Clicking on a channel navigates to"})}
+                choices={channel_view_choices()}
+                current={state.user_settings.web_channel_default_view}
+                on_choose={(value) => {
+                    change({web_channel_default_view: value});
+                }}
+            />
+        </Popover>
+    );
+}
+
+// A channel folder's menu. The web app's "Manage folder" opens the
+// folder's settings, which this client does not have yet.
+export function ChannelFolderPopover(props: {
+    folder_id: number;
+    anchor: PopoverAnchor;
+    placement: PopoverPlacement;
+    on_close: (reason: PopoverCloseReason) => void;
+}): JSX.Element {
+    const {state} = use_app();
+    const is_guest = (): boolean => state.users[state.current_user_id]?.is_guest === true;
+    return (
+        <Popover
+            anchor={props.anchor}
+            placement={props.placement}
+            label={$t({defaultMessage: "Folder actions"})}
+            role="menu"
+            class="channel-folder-popover"
+            on_close={props.on_close}
+        >
+            <PopoverMenuItem
+                icon={<HashtagIcon class="popover-menu-item-icon" />}
+                label={$t({defaultMessage: "View channels"})}
+                href={channels_tab_hash(is_guest() ? "subscribed" : "all")}
+                on_click={() => {
+                    request_folder_filter(props.folder_id);
+                }}
+            />
+        </Popover>
+    );
+}

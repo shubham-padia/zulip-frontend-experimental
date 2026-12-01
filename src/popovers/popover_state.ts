@@ -15,6 +15,10 @@ export type PopoverRequest = {anchor: PopoverAnchor; placement: PopoverPlacement
     | {kind: "topic_links"; channel_id: number; topic: string}
     | {kind: "buddy_list_menu"}
     | {kind: "view"; view: SidebarMenuView}
+    // The left sidebar's menu beside its filter. Its sections'
+    // collapsed state is the sidebar's own.
+    | {kind: "left_sidebar_menu"; set_all_collapsed: (collapsed: boolean) => void}
+    | {kind: "channel_folder"; folder_id: number}
 );
 
 // The left sidebar's views that have a menu, as in the web app.

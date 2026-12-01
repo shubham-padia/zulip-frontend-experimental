@@ -63,11 +63,12 @@ import {get_visibility_policy} from "../state/user_topics.ts";
 import {load_saved, save} from "../views/views_util.ts";
 
 import type {ChannelSection} from "./channel_sort.ts";
-import {name_matches_search_term, sort_channel_sections} from "./channel_sort.ts";
+import {folder_id_of, name_matches_search_term, sort_channel_sections} from "./channel_sort.ts";
 import type {DmListItem} from "./dm_list_data.ts";
 import {get_dm_list} from "./dm_list_data.ts";
 import {DmSectionActions} from "./dm_section_actions.tsx";
 import "./left_sidebar.css";
+import {FolderMenuButton, LeftSidebarMenuButton} from "./left_sidebar_menu_buttons.tsx";
 import type {TopicList} from "./topic_list_data.ts";
 import {get_topic_list, topic_matches_search_term} from "./topic_list_data.ts";
 
@@ -347,6 +348,14 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
     const sections = createMemo(() =>
         sort_channel_sections(state, search_term(), has_matching_topic),
     );
+    // As the web app's "Expand all sections" and "Collapse all
+    // sections": the views, the direct messages and every channel
+    // section.
+    const set_all_collapsed = (value: boolean): void => {
+        const ids = ["views", "dms", ...untrack(sections).map((section) => section.id)];
+        set_collapsed(new Set(value ? ids : []));
+        save(DM_SECTION_COLLAPSED_KEY, value);
+    };
     // As in Zulip, a filter that matches the heading shows the
     // conversations as without one.
     const dm_search_term = createMemo(() =>
@@ -887,6 +896,7 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
                         }}
                     />
                 </label>
+                <LeftSidebarMenuButton set_all_collapsed={set_all_collapsed} />
             </div>
             <div
                 ref={(element) => {
@@ -1011,9 +1021,16 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
                                 // As in Zulip, beside the last channels
                                 // heading.
                                 action={
-                                    index() === sections().length - 1 ? (
-                                        <BrowseChannelsButton />
-                                    ) : undefined
+                                    <>
+                                        <Show when={index() === sections().length - 1}>
+                                            <BrowseChannelsButton />
+                                        </Show>
+                                        <Show when={folder_id_of(section())}>
+                                            {(folder_id) => (
+                                                <FolderMenuButton folder_id={folder_id()} />
+                                            )}
+                                        </Show>
+                                    </>
                                 }
                             />
                         )}
