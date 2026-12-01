@@ -193,10 +193,11 @@ it("stays at the bottom when the last rows grow, unless scrolled up", async () =
         ),
     });
     await settle();
+    await next_frame();
     const scroll_to = vi.spyOn(Element.prototype, "scrollTo");
     const list = app.container.querySelector(".message-feed-list")!;
-    const content = list.firstElementChild!;
-    report_resize(content, 900);
+    const last_block = [...list.querySelectorAll(".recipient-block")].at(-1)!;
+    report_resize(last_block, 900);
     // The feed scrolls in the next frame, not in the resize callback.
     expect(scroll_to).not.toHaveBeenCalled();
     await next_frame();
@@ -207,7 +208,7 @@ it("stays at the bottom when the last rows grow, unless scrolled up", async () =
     list.dispatchEvent(new Event("scroll"));
     await settle();
     scroll_to.mockClear();
-    report_resize(content, 1000);
+    report_resize(last_block, 1000);
     await next_frame();
     expect(scroll_to).not.toHaveBeenCalled();
     app.dispose();

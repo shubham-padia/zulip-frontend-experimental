@@ -80,10 +80,17 @@ function BlockView(props: {
     narrow: Narrow;
     now: Date;
     read_tracker: ReadTracker;
+    // Watches the block's size, until the returned function runs.
+    observe_size: (element: Element) => () => void;
 }): JSX.Element {
     const {state} = use_app();
+    let section: HTMLElement | undefined;
+    onSettled(() => (section === undefined ? undefined : props.observe_size(section)));
     return (
         <section
+            ref={(element) => {
+                section = element;
+            }}
             class={[
                 "recipient-block",
                 {"recipient-block-dm": state.messages[props.block.key]?.type === "private"},
@@ -200,7 +207,6 @@ function NarrowFeed(props: {narrow: Narrow}): JSX.Element {
     // list is mounted.
     // eslint-disable-next-line no-unassigned-vars
     let list!: VListHandle;
-    let feed: HTMLDivElement | undefined;
     let block_count = 0;
     let at_bottom = true;
     let scrolled_to_start = false;
@@ -287,7 +293,19 @@ function NarrowFeed(props: {narrow: Narrow}): JSX.Element {
             }
         });
     }
+    // The blocks are watched, not the list's content element: the
+    // list resizes that element while it handles its own resize
+    // callbacks for the blocks' items, which would report the same
+    // loop error for an observer of the content.
+    const block_observer = new ResizeObserver(keep_at_bottom);
+    function observe_block_size(element: Element): () => void {
+        block_observer.observe(element);
+        return () => {
+            block_observer.unobserve(element);
+        };
+    }
     onSettled(() => () => {
+        block_observer.disconnect();
         if (bottom_frame !== undefined) {
             cancelAnimationFrame(bottom_frame);
         }
@@ -312,32 +330,8 @@ function NarrowFeed(props: {narrow: Narrow}): JSX.Element {
         return "empty";
     });
 
-    createEffect(
-        () => state_view() === "messages",
-        (showing_messages) => {
-            // The list's content element is as tall as all its items.
-            const content = showing_messages
-                ? feed?.querySelector(".message-feed-list")?.firstElementChild
-                : undefined;
-            if (content === undefined || content === null) {
-                return undefined;
-            }
-            const observer = new ResizeObserver(keep_at_bottom);
-            observer.observe(content);
-            return () => {
-                observer.disconnect();
-            };
-        },
-    );
-
     return (
-        <div
-            ref={(element) => {
-                feed = element;
-            }}
-            class="message-feed"
-            data-narrow-kind={props.narrow.kind}
-        >
+        <div class="message-feed" data-narrow-kind={props.narrow.kind}>
             <Show when={state_view() === "messages"}>
                 <VList
                     ref={list}
@@ -358,6 +352,7 @@ function NarrowFeed(props: {narrow: Narrow}): JSX.Element {
                                     narrow={props.narrow}
                                     now={now()}
                                     read_tracker={read_tracker}
+                                    observe_size={observe_block_size}
                                 />
                             )}
                         </Show>
