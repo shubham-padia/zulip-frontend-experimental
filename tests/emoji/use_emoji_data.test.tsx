@@ -1,7 +1,6 @@
 import {createRoot, createStore, flush} from "solid-js";
 import {afterEach, describe, expect, it, vi} from "vitest";
 
-import type {EmojiDict} from "../../src/emoji/emoji_data.ts";
 import {EmojiGlyph} from "../../src/emoji/emoji_glyph.tsx";
 import {
     get_loaded_server_emoji_data,
@@ -89,25 +88,6 @@ describe("use_emoji_data", () => {
 });
 
 describe("EmojiGlyph", () => {
-    const unicode: EmojiDict = {
-        is_realm_emoji: false,
-        name: "octopus",
-        aliases: ["octopus"],
-        emoji_code: "1f419",
-    };
-
-    it("shows Unicode emoji as text, or by name with the text emoji set", () => {
-        const app = render_with_app(() => <EmojiGlyph emoji={unicode} class="extra" />);
-        const glyph = app.container.querySelector(".emoji-glyph")!;
-        expect(glyph.textContent).toBe("🐙");
-        expect(glyph.classList.contains("extra")).toBe(true);
-        app.update((draft) => {
-            draft.user_settings.emojiset = "text";
-        });
-        expect(app.container.querySelector(".emoji-glyph-text")?.textContent).toBe(":octopus:");
-        app.dispose();
-    });
-
     it("shows custom emoji as images", () => {
         const app = render_with_app(() => (
             <EmojiGlyph

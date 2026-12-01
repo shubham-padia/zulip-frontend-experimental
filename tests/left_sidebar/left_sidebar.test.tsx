@@ -14,6 +14,7 @@ import {
     make_channel_info,
     make_user_group,
 } from "../fixtures/app_state.ts";
+import {text_with_emoji} from "../fixtures/emoji_text.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
 let dispose: (() => void) | undefined;
@@ -328,7 +329,7 @@ it("shows the status emoji of direct message partners, live", () => {
     // Not in the group conversation.
     expect(emoji).toHaveLength(1);
     expect(emoji[0]?.closest(".dm-row")?.getAttribute("href")).toBe("#narrow/dm/8-King-Hamlet");
-    expect(emoji[0]?.textContent).toBe("🙂");
+    expect(text_with_emoji(emoji[0]!)).toBe("🙂");
     set_state((draft) => {
         set_user_status(draft, 8, {emoji_name: ""});
     });

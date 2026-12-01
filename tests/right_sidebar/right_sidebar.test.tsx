@@ -12,6 +12,7 @@ import {
     make_user,
     make_user_group,
 } from "../fixtures/app_state.ts";
+import {text_with_emoji} from "../fixtures/emoji_text.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -152,7 +153,7 @@ describe("RightSidebar", () => {
             draft.realm.realm_enable_guest_user_indicator = false;
         });
         const othello = container.querySelector('.buddy-row[data-user-id="12"]')!;
-        expect(othello.textContent).toBe("Othello📅Active now2");
+        expect(text_with_emoji(othello)).toBe("Othello📅Active now2");
         expect(tooltip_lines(othello)).toEqual(["Othello", "In a meeting", "Active now"]);
         expect(othello.querySelector(".buddy-unread-count")?.textContent).toBe("2");
         // Zulip's and the organization's emoji show as images.
@@ -558,8 +559,8 @@ describe("RightSidebar", () => {
         othello.dispatchEvent(new PointerEvent("pointerenter", {pointerType: "mouse"}));
         flush();
         const tooltip_text = (): string[] =>
-            [...document.querySelectorAll("[role='tooltip']")].map(
-                (tooltip) => tooltip.textContent,
+            [...document.querySelectorAll("[role='tooltip']")].map((tooltip) =>
+                text_with_emoji(tooltip),
             );
         expect(tooltip_text()).toEqual(["OthelloActive now"]);
         update((draft) => {

@@ -4,6 +4,7 @@ import {afterEach, beforeEach, describe, expect, it} from "vitest";
 import {PersonalMenu, user_role_label} from "../../src/layout/personal_menu.tsx";
 import {user_status_overlay} from "../../src/user_status/user_status_dialog.tsx";
 import {stub_dialog_api} from "../fixtures/dialog.ts";
+import {text_with_emoji} from "../fixtures/emoji_text.ts";
 import {is_popover_open, stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -133,13 +134,13 @@ describe("PersonalMenu", () => {
             };
         });
         const status = menu.querySelector(".personal-menu-status")!;
-        expect(status.textContent).toBe("🌴No status text");
+        expect(text_with_emoji(status)).toBe("🌴No status text");
         expect(labels(menu)[1]).toBe("Edit status");
 
         rendered.update((draft) => {
             draft.user_status_texts[11] = "Vacationing";
         });
-        expect(menu.querySelector(".personal-menu-status")!.textContent).toBe("🌴Vacationing");
+        expect(text_with_emoji(menu.querySelector(".personal-menu-status")!)).toBe("🌴Vacationing");
 
         const clear = menu.querySelector<HTMLButtonElement>(".personal-menu-clear-status")!;
         expect(clear.getAttribute("aria-label")).toBe("Clear status");

@@ -7,6 +7,7 @@ import {UserStatusDialog, user_status_overlay} from "../../src/user_status/user_
 import {make_app_state} from "../fixtures/app_state.ts";
 import {stub_dialog_api} from "../fixtures/dialog.ts";
 import {server_emoji_data} from "../fixtures/emoji_data.ts";
+import {text_with_emoji} from "../fixtures/emoji_text.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 import {stub_fetch_sequence} from "../fixtures/server_payloads.ts";
@@ -116,7 +117,7 @@ describe("UserStatusDialog", () => {
         expect(input().maxLength).toBe(60);
         expect(input().placeholder).toBe("Your status");
         expect(document.activeElement).toBe(input());
-        expect(dialog().querySelector(".user-status-emoji-button")!.textContent).toBe("🤕");
+        expect(text_with_emoji(dialog().querySelector(".user-status-emoji-button")!)).toBe("🤕");
         expect(save_button().disabled).toBe(true);
 
         // Spaces around the text change nothing.
@@ -142,7 +143,7 @@ describe("UserStatusDialog", () => {
 
     it("offers Zulip's suggested statuses, which fill the status", async () => {
         const app = await open_dialog();
-        expect(options().map((option) => option.textContent)).toEqual([
+        expect(options().map((option) => text_with_emoji(option))).toEqual([
             "🛠Busy",
             "📅In a meeting",
             "🚌Commuting",
@@ -154,7 +155,7 @@ describe("UserStatusDialog", () => {
         options()[1]!.click();
         flush();
         expect(input().value).toBe("In a meeting");
-        expect(dialog().querySelector(".user-status-emoji-button")!.textContent).toBe("📅");
+        expect(text_with_emoji(dialog().querySelector(".user-status-emoji-button")!)).toBe("📅");
 
         // The form submits on Enter in the text field.
         input().form!.requestSubmit();
@@ -215,7 +216,7 @@ describe("UserStatusDialog", () => {
         picker.querySelector<HTMLButtonElement>("[aria-label='octopus']")!.click();
         flush();
         expect(dialog().querySelector(".emoji-picker")).toBeNull();
-        expect(button.textContent).toBe("🐙");
+        expect(text_with_emoji(button)).toBe("🐙");
         expect(save_button().disabled).toBe(false);
 
         // Esc closes the picker, not the dialog.

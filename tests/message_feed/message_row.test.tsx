@@ -10,6 +10,7 @@ import {format_message_time} from "../../src/message_feed/time_format.ts";
 import {use_app} from "../../src/state/app_context.ts";
 import type {Message} from "../../src/state/types.ts";
 import {make_app_state, make_channel_message, make_user} from "../fixtures/app_state.ts";
+import {text_with_emoji} from "../fixtures/emoji_text.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
 afterEach(() => {
@@ -88,7 +89,7 @@ it("shows the sender's status emoji after the name, live, but not on a /me messa
         };
     });
     const emoji = app.container.querySelector(":scope .message-sender .user-status-emoji")!;
-    expect(emoji.textContent).toBe("🌴");
+    expect(text_with_emoji(emoji)).toBe("🌴");
     expect(emoji.getAttribute("title")).toBe(":palm_tree:");
     app.update((draft) => {
         draft.messages[1]!.content = "<p>/me waves</p>";

@@ -147,7 +147,22 @@ it("shows a user's status emoji, live", () => {
     );
     const status = (): Element | null =>
         app.container.querySelector(".typeahead-item-status-emoji");
-    expect(status()!.textContent).toBe("🐙");
+    expect(status()!.getAttribute("src")).toBe(
+        "/static/generated/emoji/images-google-64/1f419.png",
+    );
+    // The "text" emoji set shows Google's images here, as in Zulip.
+    app.update((draft) => {
+        draft.user_settings.emojiset = "text";
+    });
+    expect(status()!.getAttribute("src")).toBe(
+        "/static/generated/emoji/images-google-64/1f419.png",
+    );
+    app.update((draft) => {
+        draft.user_settings.emojiset = "twitter";
+    });
+    expect(status()!.getAttribute("src")).toBe(
+        "/static/generated/emoji/images-twitter-64/1f419.png",
+    );
     app.update((draft) => {
         draft.user_status_emoji[5] = {
             emoji_name: "parrot",
