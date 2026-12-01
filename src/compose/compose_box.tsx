@@ -443,8 +443,15 @@ export function ComposeBox(props: {
         );
     }
 
-    onSettled(() => () => {
-        update_typing(undefined);
+    onSettled(() => {
+        // Opened from elsewhere, such as by restoring a draft.
+        const requested_focus = compose.take_requested_focus();
+        if (requested_focus !== undefined) {
+            focus_field(requested_focus);
+        }
+        return () => {
+            update_typing(undefined);
+        };
     });
 
     function start(options: ComposeStartOptions): void {
