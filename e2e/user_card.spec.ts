@@ -1,5 +1,7 @@
+import * as z from "zod/mini";
+
 import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
-import {send_channel_message} from "./zulip_api.ts";
+import {dev_login, send_channel_message, send_direct_message} from "./zulip_api.ts";
 
 test.use({user_email: "shiva@zulip.com", viewport: {width: 1440, height: 900}});
 
@@ -49,4 +51,47 @@ test("the user card's actions work from a message and from a mention", async ({
     await expect(my_card.getByRole("menuitem", {name: "Edit your profile"})).toBeVisible();
     await my_card.getByRole("menuitem", {name: "View messages sent"}).click();
     await expect(page).toHaveURL(/#narrow\/sender\//);
+});
+
+test("the user card marks a guest, and fetches presence the client lacks", async ({page, me}) => {
+    const polonius = await dev_login("polonius@zulip.com");
+    await send_direct_message(polonius, [me.user_id], "A guest's note");
+    // Register leaves out the guest's presence, as for a user last
+    // active over a year ago, and the card's request waits until the
+    // test lets it answer.
+    await page.route("**/api/v1/register", async (route) => {
+        const response = await route.fetch();
+        const body = z
+            .looseObject({presences: z.optional(z.record(z.string(), z.unknown()))})
+            .parse(await response.json());
+        if (body.presences !== undefined) {
+            Reflect.deleteProperty(body.presences, String(polonius.user_id));
+        }
+        await route.fulfill({response, json: body});
+    });
+    const {promise: answered, resolve: answer} = Promise.withResolvers<undefined>();
+    await page.route(`**/api/v1/users/${polonius.user_id}/presence`, async (route) => {
+        await answered;
+        const now = Math.floor(Date.now() / 1000);
+        await route.fulfill({
+            json: {
+                result: "success",
+                msg: "",
+                server_timestamp: now,
+                presence: {active_timestamp: now - 5 * 60, idle_timestamp: now - 5 * 60},
+            },
+        });
+    });
+    await page.goto(`/#narrow/dm/${polonius.user_id}-${encodeURIComponent(polonius.full_name)}`);
+    await expect(page.locator(".message-row", {hasText: "A guest's note"}).last()).toBeVisible();
+    // Earlier runs leave more of the guest's notes, which then show
+    // without an avatar; the last avatar is the guest's, who sent the
+    // newest message.
+    await page.locator(".message-avatar").last().click();
+    const card = page.getByRole("dialog", {name: polonius.full_name});
+    await expect(card.locator(".user-card-name")).toContainText("(guest)");
+    await expect(card.locator(".user-card-avatar-guest")).toBeVisible();
+    await expect(card.locator(".user-card-last-seen")).toHaveText("Loading…");
+    answer(undefined);
+    await expect(card.locator(".user-card-last-seen")).toHaveText("Active 5 minutes ago");
 });
