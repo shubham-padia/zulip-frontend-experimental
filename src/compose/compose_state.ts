@@ -113,6 +113,10 @@ export type ComposeController = {
     // Passes a request to the compose box, which handles it at once.
     // Without a compose box on screen, nothing happens.
     request: (request: ComposeRequest) => void;
+    // As request, but without a compose box on screen, the next one
+    // to show handles it, such as after going from a view without one
+    // to a narrow.
+    request_when_shown: (request: ComposeRequest) => void;
     // The compose box takes requests until the returned function
     // runs.
     handle_requests: (handler: (request: ComposeRequest) => void) => () => void;
@@ -143,6 +147,7 @@ function create_compose_controller(state: AppState): ComposeController {
     // Zulip saves without notice, as its autosave does.
     let has_unannounced_changes = false;
     const saved_as_draft_listeners = new Set<() => void>();
+    let pending_request: ComposeRequest | undefined;
 
     const [snapshot, set_snapshot] = createSignal<ComposeSnapshot>({open, recipient, content});
     function publish(): void {
@@ -430,8 +435,25 @@ function create_compose_controller(state: AppState): ComposeController {
         request(request) {
             request_handler?.(request);
         },
+        request_when_shown(request) {
+            if (request_handler === undefined) {
+                pending_request = request;
+            } else {
+                request_handler(request);
+            }
+        },
         handle_requests(handler) {
             request_handler = handler;
+            if (pending_request !== undefined) {
+                const request = pending_request;
+                pending_request = undefined;
+                // The box handles it once it has finished showing.
+                queueMicrotask(() => {
+                    if (request_handler === handler) {
+                        handler(request);
+                    }
+                });
+            }
             return () => {
                 if (request_handler === handler) {
                     request_handler = undefined;
