@@ -10,6 +10,7 @@ import "./scroll_to_time_popover.css";
 import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, createUniqueId, flush} from "solid-js";
 
+import {DATE_ANCHOR_FEATURE_LEVEL} from "../api/messages.ts";
 import {$t} from "../i18n.ts";
 import {ArrowUpToLineIcon, CalendarIcon, CalendarSearchIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
@@ -24,9 +25,6 @@ import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "./popover.tsx";
 import type {PopoverPlacement} from "./popover_position.ts";
 import type {TimedMessage} from "./scroll_to_time_data.ts";
 import {loaded_message_at, scroll_to_date_suggestions} from "./scroll_to_time_data.ts";
-
-// GET /messages takes the "date" anchor from this feature level on.
-export const DATE_ANCHOR_FEATURE_LEVEL = 445;
 
 const date_field_keys = new Set(["ArrowUp", "ArrowDown", "Home", "End"]);
 
