@@ -426,6 +426,16 @@
 }
 
 .message-move-dialog {
+    /* An amber note, as the web app's warning banners. */
+    --color-text-move-warning: light-dark(
+        hsl(32deg 85% 30%),
+        hsl(42deg 95% 72%)
+    );
+    --color-background-move-warning: light-dark(
+        hsl(42deg 95% 55% / 16%),
+        hsl(42deg 95% 55% / 14%)
+    );
+
     box-sizing: border-box;
     width: min(520px, 100%);
     max-height: calc(100vh - 32px);
@@ -447,16 +457,10 @@
 }
 
 .message-move-title {
-    margin: 0 0 4px;
+    margin: 0 0 14px;
+    overflow-wrap: anywhere;
     font-size: 18px;
     letter-spacing: -0.01em;
-}
-
-.message-move-from {
-    margin: 0 0 14px;
-    font-size: calc(var(--base-font-size-px) - 1.5px);
-    color: var(--color-text-muted);
-    overflow-wrap: anywhere;
 }
 
 .message-move-form {
@@ -465,21 +469,39 @@
     gap: 8px;
 }
 
-.message-move-destination {
+.message-move-field {
     display: flex;
-    align-items: center;
-    gap: 8px;
     min-width: 0;
-    margin-bottom: 6px;
+    margin-bottom: 4px;
 
-    & > :last-child {
+    & > .channel-picker-button {
+        max-width: 100%;
+    }
+
+    & > .topic-input-field {
         flex: 1 1 auto;
         min-width: 0;
     }
 }
 
-.message-move-topic-fixed {
-    font-weight: 600;
+.message-move-warning {
+    margin: 0 0 4px;
+    padding: 8px 10px;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    color: var(--color-text-move-warning);
+    background-color: var(--color-background-move-warning);
+    border-radius: 9px;
+}
+
+.message-move-count,
+.message-move-partial {
+    margin: 2px 0;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    color: var(--color-text-muted);
+}
+
+.message-move-partial {
+    color: var(--color-text-default);
 }
 
 .message-move-label {

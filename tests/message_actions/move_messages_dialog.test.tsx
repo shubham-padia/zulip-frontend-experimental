@@ -1,0 +1,430 @@
+import {flush} from "solid-js";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
+
+import {ApiError} from "../../src/api/client.ts";
+import {forget_propagate_modes} from "../../src/message_actions/message_move.ts";
+import {MoveForm} from "../../src/message_actions/move_messages_dialog.tsx";
+import type {Narrow} from "../../src/narrow_url.ts";
+import type {AppActions, AppState, ChannelMessage} from "../../src/state/types.ts";
+import {
+    make_app_state,
+    make_channel_info,
+    make_channel_message,
+    make_user_group,
+} from "../fixtures/app_state.ts";
+import {make_feed_state} from "../fixtures/feed_state.ts";
+import {stub_popover_api} from "../fixtures/popover.ts";
+import type {RenderedApp} from "../fixtures/render_with_app.tsx";
+import {render_with_app} from "../fixtures/render_with_app.tsx";
+
+const topic_narrow: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
+
+// Messages 1 to 3 of Denmark > lunch, loaded in a view of the topic,
+// sent a minute ago. Iago (11) is a member.
+function make_state(): AppState {
+    const now = Math.floor(Date.now() / 1000);
+    const base = make_app_state({
+        user_groups: {
+            14: make_user_group({id: 14, name: "role:members", members: [8, 11]}),
+            15: make_user_group({id: 15, name: "role:everyone", direct_subgroup_ids: [14]}),
+        },
+        unsubscribed_channels: {20: make_channel_info({stream_id: 20, name: "Rome"})},
+    });
+    return make_feed_state(
+        topic_narrow,
+        [1, 2, 3].map((id) => make_channel_message({id, sender_id: 8, timestamp: now - 60})),
+        {state: base},
+    );
+}
+
+type Rendered = RenderedApp & {
+    closed: () => boolean;
+    notices: string[];
+    dialog: () => HTMLElement;
+};
+
+async function settle(): Promise<void> {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    flush();
+}
+
+async function render_form(
+    options: {
+        state?: AppState;
+        message_id?: number | undefined;
+        only_topic_edit?: boolean;
+        narrow?: Narrow | undefined;
+        actions?: Partial<AppActions>;
+    } = {},
+): Promise<Rendered> {
+    const state = options.state ?? make_state();
+    let closed = false;
+    const notices: string[] = [];
+    const message_id = "message_id" in options ? options.message_id : 2;
+    const found = message_id === undefined ? undefined : state.messages[message_id];
+    const message: ChannelMessage | undefined = found?.type === "stream" ? found : undefined;
+    const app = render_with_app(
+        () => (
+            <MoveForm
+                from={{stream_id: 9, topic: "lunch"}}
+                message={message}
+                only_topic_edit={options.only_topic_edit ?? false}
+                narrow={"narrow" in options ? options.narrow : topic_narrow}
+                on_close={() => {
+                    closed = true;
+                }}
+                on_message_moved={(text) => {
+                    notices.push(text);
+                }}
+            />
+        ),
+        {state, actions: options.actions ?? {}},
+    );
+    await settle();
+    return {
+        ...app,
+        closed: () => closed,
+        notices,
+        dialog: () => app.container.querySelector<HTMLElement>(".message-move-dialog")!,
+    };
+}
+
+function text_of(app: Rendered, selector: string): string | undefined {
+    return app.dialog().querySelector(selector)?.textContent ?? undefined;
+}
+
+function select(app: Rendered): HTMLSelectElement {
+    return app.dialog().querySelector<HTMLSelectElement>(".message-move-select")!;
+}
+
+function confirm_button(app: Rendered): HTMLButtonElement {
+    return app.dialog().querySelector<HTMLButtonElement>(".message-move-confirm")!;
+}
+
+function topic_input(app: Rendered): HTMLInputElement {
+    return app.dialog().querySelector<HTMLInputElement>(".topic-input")!;
+}
+
+function type_topic(app: Rendered, value: string): void {
+    const input = topic_input(app);
+    input.value = value;
+    input.dispatchEvent(new InputEvent("input", {bubbles: true}));
+    flush();
+}
+
+function choose_mode(app: Rendered, value: string): void {
+    select(app).value = value;
+    select(app).dispatchEvent(new Event("change", {bubbles: true}));
+    flush();
+}
+
+function pick_channel(app: Rendered, name: string): void {
+    app.dialog().querySelector<HTMLButtonElement>(".channel-picker-button")!.click();
+    flush();
+    const option = [...document.querySelectorAll<HTMLElement>("[role=option]")].find((element) =>
+        element.textContent.includes(name),
+    );
+    option!.dispatchEvent(new MouseEvent("mousedown", {bubbles: true, cancelable: true}));
+    option!.click();
+    flush();
+}
+
+beforeEach(() => {
+    stub_popover_api();
+    Element.prototype.scrollIntoView = vi.fn();
+    vi.stubGlobal("location", {...window.location, replace: vi.fn(), assign: vi.fn()});
+});
+
+afterEach(() => {
+    forget_propagate_modes();
+    vi.unstubAllGlobals();
+    document.body.replaceChildren();
+});
+
+describe("which messages move", () => {
+    it("splits the topic from a message in its middle", async () => {
+        const app = await render_form();
+        expect(text_of(app, ".message-move-title")).toBe("Move messages from #Denmark › lunch");
+        expect(select(app).value).toBe("change_later");
+        expect(text_of(app, ".message-move-count")).toBe("2 messages will be moved.");
+        choose_mode(app, "change_all");
+        expect(text_of(app, ".message-move-count")).toBe("3 messages will be moved.");
+        choose_mode(app, "change_one");
+        expect(text_of(app, ".message-move-count")).toBe("1 message will be moved.");
+        app.dispose();
+    });
+
+    it("moves the whole topic from its first message, and only the last one", async () => {
+        const first = await render_form({message_id: 1});
+        expect(select(first).value).toBe("change_all");
+        first.dispose();
+        const last = await render_form({message_id: 3});
+        expect(select(last).value).toBe("change_one");
+        last.dispose();
+    });
+
+    it("asks the server where the message is outside a view of its topic", async () => {
+        const app = await render_form({
+            narrow: {kind: "starred"},
+            actions: {
+                async get_topic_placement() {
+                    await Promise.resolve();
+                    return {is_oldest: true, is_newest: false};
+                },
+            },
+        });
+        expect(select(app).value).toBe("change_all");
+        // Only a view of the topic or its channel knows them all.
+        expect(text_of(app, ".message-move-count")).toBe("At least 3 messages will be moved.");
+        app.dispose();
+    });
+
+    it("waits for the server's answer", async () => {
+        const app = await render_form({
+            narrow: {kind: "starred"},
+            actions: {
+                get_topic_placement: async () =>
+                    new Promise(() => {
+                        // Never answers.
+                    }),
+            },
+        });
+        expect(select(app).disabled).toBe(true);
+        type_topic(app, "dinner");
+        expect(confirm_button(app).disabled).toBe(true);
+        app.dispose();
+    });
+
+    it("remembers that the user moved only one message of the topic", async () => {
+        const app = await render_form({message_id: 1});
+        choose_mode(app, "change_one");
+        app.dispose();
+        const again = await render_form({message_id: 1});
+        expect(select(again).value).toBe("change_one");
+        again.dispose();
+    });
+});
+
+describe("the destination", () => {
+    it("moves the messages, and remembers the notices the user chose", async () => {
+        const app = await render_form();
+        expect(confirm_button(app).disabled).toBe(true);
+        type_topic(app, "dinner");
+        app.dialog().querySelector<HTMLInputElement>(".message-move-notify-old")!.click();
+        flush();
+        confirm_button(app).click();
+        await settle();
+        expect(app.actions.calls).toContainEqual([
+            "move_messages",
+            2,
+            {
+                topic: "dinner",
+                stream_id: undefined,
+                propagate_mode: "change_later",
+                send_notification_to_old_thread: true,
+                send_notification_to_new_thread: true,
+            },
+        ]);
+        expect(app.closed()).toBe(true);
+        app.dispose();
+        const again = await render_form();
+        expect(
+            again.dialog().querySelector<HTMLInputElement>(".message-move-notify-old")!.checked,
+        ).toBe(true);
+        again.dispose();
+    });
+
+    it("tells the user where a single message went", async () => {
+        const app = await render_form({message_id: 3});
+        type_topic(app, "dinner");
+        confirm_button(app).click();
+        await settle();
+        expect(app.notices).toEqual(["Message moved to #Denmark › dinner."]);
+        app.dispose();
+    });
+
+    it("lists the channels the user is not subscribed to", async () => {
+        const app = await render_form();
+        pick_channel(app, "Rome");
+        expect(app.actions.calls).toContainEqual(["fetch_channel_topic_names", 20]);
+        expect(confirm_button(app).disabled).toBe(false);
+        confirm_button(app).click();
+        await settle();
+        expect(app.actions.calls).toContainEqual([
+            "move_messages",
+            2,
+            expect.objectContaining({
+                topic: "lunch",
+                stream_id: 20,
+                propagate_mode: "change_later",
+            }),
+        ]);
+        app.dispose();
+    });
+
+    it("warns before merging into an existing topic", async () => {
+        const state = make_state();
+        state.topics[9] = [
+            {topic: "lunch", max_message_id: 3},
+            {topic: "Dinner", max_message_id: 1},
+        ];
+        const app = await render_form({state});
+        expect(app.dialog().querySelector(".message-move-warning")).toBeNull();
+        type_topic(app, "dinner");
+        expect(text_of(app, ".message-move-warning")).toContain("already exists");
+        choose_mode(app, "change_one");
+        expect(app.dialog().querySelector(".message-move-warning")).toBeNull();
+        app.dispose();
+    });
+
+    it("needs an existing topic where the user may not start one", async () => {
+        const state = make_state();
+        state.channels[9]!.can_create_topic_group = {direct_members: [], direct_subgroups: []};
+        const app = await render_form({state});
+        type_topic(app, "dinner");
+        expect(text_of(app, ".message-move-error")).toContain("not allowed to start new topics");
+        expect(confirm_button(app).disabled).toBe(true);
+        app.dispose();
+    });
+
+    it("needs a topic where the channel has no general chat", async () => {
+        const state = make_state();
+        state.channels[9]!.topics_policy = "disable_empty_topic";
+        const app = await render_form({state});
+        type_topic(app, "");
+        expect(topic_input(app).placeholder).toBe("Topic");
+        expect(confirm_button(app).disabled).toBe(true);
+        app.dispose();
+        const allowed = await render_form();
+        type_topic(allowed, "");
+        expect(topic_input(allowed).placeholder).toBe("general chat");
+        expect(confirm_button(allowed).disabled).toBe(false);
+        allowed.dispose();
+    });
+
+    it("moves to general chat in a channel of general chat only", async () => {
+        const state = make_state();
+        state.unsubscribed_channels[20]!.topics_policy = "empty_topic_only";
+        const app = await render_form({state});
+        pick_channel(app, "Rome");
+        expect(topic_input(app).disabled).toBe(true);
+        confirm_button(app).click();
+        await settle();
+        expect(app.actions.calls).toContainEqual([
+            "move_messages",
+            2,
+            expect.objectContaining({topic: "", stream_id: 20}),
+        ]);
+        app.dispose();
+    });
+
+    it("keeps the topic where the user may not rename it", async () => {
+        const state = make_state();
+        state.realm.realm_can_move_messages_between_topics_group = {
+            direct_members: [],
+            direct_subgroups: [],
+        };
+        const app = await render_form({state});
+        expect(topic_input(app).disabled).toBe(true);
+        expect(confirm_button(app).disabled).toBe(true);
+        app.dispose();
+    });
+
+    it("renames a topic without offering other channels", async () => {
+        const app = await render_form({message_id: undefined, only_topic_edit: true});
+        expect(text_of(app, ".message-move-title")).toBe("Rename #Denmark › lunch");
+        expect(app.dialog().querySelector(".channel-picker-button")).toBeNull();
+        expect(app.dialog().querySelector(".message-move-select")).toBeNull();
+        type_topic(app, "dinner");
+        confirm_button(app).click();
+        await settle();
+        expect(app.actions.calls).toContainEqual([
+            "move_messages",
+            1,
+            expect.objectContaining({topic: "dinner", propagate_mode: "change_all"}),
+        ]);
+        app.dispose();
+    });
+
+    it("says so when the topic has no messages left", async () => {
+        const app = await render_form({
+            message_id: undefined,
+            actions: {
+                async get_topic_message_id() {
+                    await Promise.resolve();
+                    return undefined;
+                },
+            },
+        });
+        type_topic(app, "dinner");
+        confirm_button(app).click();
+        await settle();
+        expect(text_of(app, ".message-move-error")).toBe("There are no messages to move.");
+        app.dispose();
+    });
+});
+
+describe("time limits", () => {
+    const limit_error = new ApiError({
+        msg: "You only have permission to move the 2/5 most recent messages in this topic.",
+        code: "MOVE_MESSAGES_TIME_LIMIT_EXCEEDED",
+        http_status: 400,
+        data: {
+            first_message_id_allowed_to_move: 2,
+            total_messages_allowed_to_move: 2,
+            total_messages_in_topic: 5,
+        },
+    });
+
+    it("offers to move the messages the user may still move", async () => {
+        const moves: unknown[] = [];
+        const app = await render_form({
+            message_id: 1,
+            actions: {
+                async move_messages(message_id, move) {
+                    moves.push([message_id, move.propagate_mode]);
+                    await Promise.resolve();
+                    if (moves.length === 1) {
+                        throw limit_error;
+                    }
+                },
+            },
+        });
+        type_topic(app, "dinner");
+        confirm_button(app).click();
+        await settle();
+        expect(text_of(app, ".message-move-title")).toBe("Move some messages?");
+        expect(
+            [...app.dialog().querySelectorAll(".message-move-partial")].map((p) => p.textContent),
+        ).toEqual([
+            "You do not have permission to move some of the messages in this topic. Contact a moderator to move all messages.",
+            "Do you still want to move the latest 2 messages?",
+            "3 messages will remain in the current topic.",
+        ]);
+        confirm_button(app).click();
+        await settle();
+        expect(moves).toEqual([
+            [1, "change_all"],
+            [2, "change_later"],
+        ]);
+        expect(app.closed()).toBe(true);
+        app.dispose();
+    });
+
+    it("shows other failures", async () => {
+        const app = await render_form({
+            actions: {
+                async move_messages() {
+                    await Promise.resolve();
+                    throw new ApiError({msg: "Nope", code: "BAD_REQUEST", http_status: 400});
+                },
+            },
+        });
+        type_topic(app, "dinner");
+        confirm_button(app).click();
+        await settle();
+        expect(text_of(app, ".message-move-error")).toBe("Nope");
+        expect(app.closed()).toBe(false);
+        app.dispose();
+    });
+});
