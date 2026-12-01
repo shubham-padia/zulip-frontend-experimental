@@ -147,7 +147,7 @@ describe("the settings overlay", () => {
     });
 
     it("shows a placeholder for a section without a view", async () => {
-        const {container} = await render_at("#organization/data-exports-admin");
+        const {container} = await render_at("#organization/default-channels-list");
         expect(text(container, ".settings-placeholder")).toBe("This section is not available yet.");
     });
 });
