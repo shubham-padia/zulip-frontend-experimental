@@ -1,5 +1,6 @@
-// Requests of the personal settings lists: alert words. See
-// https://zulip.com/api/add-alert-words.
+// Requests of the personal settings lists: alert words and muted
+// users. See https://zulip.com/api/add-alert-words and
+// /api/mute-user.
 
 import * as z from "zod/mini";
 
@@ -22,6 +23,15 @@ export async function remove_alert_words(account: Account, words: string[]): Pro
         method: "DELETE",
         path: "/users/me/alert_words",
         params: {alert_words: words},
+        schema: z.object({}),
+    });
+}
+
+export async function unmute_user(account: Account, user_id: number): Promise<void> {
+    await api_request({
+        account,
+        method: "DELETE",
+        path: `/users/me/muted_users/${user_id}`,
         schema: z.object({}),
     });
 }

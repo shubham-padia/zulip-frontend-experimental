@@ -13,6 +13,7 @@ import {DataExportsSection} from "./sections/data_exports.tsx";
 import {DefaultChannelsSettings} from "./sections/default_channels.tsx";
 import {EmojiSettings} from "./sections/emoji_settings.tsx";
 import {LinkifierSettings} from "./sections/linkifier_settings.tsx";
+import {MutedUsersSection} from "./sections/muted_users.tsx";
 import {NotificationsSection} from "./sections/notifications.tsx";
 import {OrganizationLevelUserDefaultsSection} from "./sections/organization_level_user_defaults.tsx";
 import {OrganizationPermissions} from "./sections/organization_permissions.tsx";
@@ -44,4 +45,5 @@ export const settings_section_views: Record<string, (() => JSX.Element) | undefi
     "organization/linkifier-settings": LinkifierSettings,
     "organization/playground-settings": PlaygroundSettings,
     "settings/alert-words": AlertWordsSection,
+    "settings/muted-users": MutedUsersSection,
 };
