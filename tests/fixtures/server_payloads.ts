@@ -169,6 +169,7 @@ export function register_payload(fields: Record<string, unknown> = {}): Record<s
         server_web_public_streams_enabled: true,
         max_stream_name_length: 60,
         max_stream_description_length: 1024,
+        max_reminder_note_length: 1000,
         realm_allow_message_editing: true,
         realm_message_content_edit_limit_seconds: 600,
         realm_message_content_delete_limit_seconds: null,
@@ -303,6 +304,7 @@ export function register_payload(fields: Record<string, unknown> = {}): Record<s
         starred_messages: [30, 33],
         drafts: [],
         scheduled_messages: [],
+        reminders: [],
         unread_msgs: {
             count: 5,
             pms: [{other_user_id: 8, sender_id: 8, unread_message_ids: [31, 35]}],

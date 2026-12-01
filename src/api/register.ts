@@ -6,6 +6,7 @@ import * as z from "zod/mini";
 import type {Account} from "./client.ts";
 import {api_request} from "./client.ts";
 import {server_draft_schema} from "./drafts.ts";
+import {server_reminder_schema} from "./reminders.ts";
 import {server_scheduled_message_schema} from "./scheduled_messages.ts";
 import {reaction_type_schema} from "./server_message.ts";
 
@@ -48,6 +49,8 @@ export const fetch_event_types = [
     "realm_user",
     "realm_user_groups",
     "recent_private_conversations",
+    // From feature level 399.
+    "reminders",
     "scheduled_messages",
     "starred_messages",
     "subscription",
@@ -85,6 +88,7 @@ export const event_types = [
     "realm_emoji",
     "realm_linkifiers",
     "realm_user",
+    "reminders",
     "scheduled_messages",
     "stream",
     "submessage",
@@ -357,6 +361,8 @@ export const register_response_schema = z.object({
     // Limits in Unicode code points.
     max_stream_name_length: z.number(),
     max_stream_description_length: z.number(),
+    // From feature level 415, with reminder notes.
+    max_reminder_note_length: z.optional(z.number()),
     // Who may edit, move and delete messages, and until when. A null
     // limit means no limit.
     realm_allow_message_editing: z.boolean(),
@@ -391,6 +397,8 @@ export const register_response_schema = z.object({
     max_message_id: z.number(),
     // From "scheduled_messages": those not sent yet.
     scheduled_messages: z.array(server_scheduled_message_schema),
+    // From "reminders", from feature level 399: those not sent yet.
+    reminders: z.optional(z.array(server_reminder_schema)),
     // From "starred_messages".
     starred_messages: z.array(z.number()),
     // From "user_settings", with the user_settings_object capability.

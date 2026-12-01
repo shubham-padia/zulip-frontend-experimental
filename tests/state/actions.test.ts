@@ -2072,3 +2072,40 @@ describe("scheduled messages", () => {
         ]);
     });
 });
+
+describe("reminders", () => {
+    it("schedules a reminder, with a note only when there is one", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            success({reminder_id: 17}),
+            success({reminder_id: 18}),
+        ]);
+        const {actions} = setup();
+        expect(await actions.create_reminder(42, 1_764_600_000, "Reply to this")).toBe(17);
+        expect(await actions.create_reminder(43, 1_764_700_000, "")).toBe(18);
+        expect(requests_of(fetch_mock)).toEqual([
+            {
+                method: "POST",
+                path: "/reminders",
+                params: {
+                    message_id: "42",
+                    scheduled_delivery_timestamp: "1764600000",
+                    note: "Reply to this",
+                },
+            },
+            {
+                method: "POST",
+                path: "/reminders",
+                params: {message_id: "43", scheduled_delivery_timestamp: "1764700000"},
+            },
+        ]);
+    });
+
+    it("deletes a reminder", async () => {
+        const fetch_mock = stub_fetch_sequence([success()]);
+        const {actions} = setup();
+        await actions.delete_reminder(17);
+        expect(requests_of(fetch_mock)).toEqual([
+            {method: "DELETE", path: "/reminders/17", params: {}},
+        ]);
+    });
+});
