@@ -421,6 +421,9 @@ export const register_response_schema = z.object({
         pm_content_in_desktop_notifications: z.boolean(),
         notification_sound: z.string(),
         enable_drafts_synchronization: z.boolean(),
+        web_mark_read_on_scroll_policy: z.number(),
+        web_stream_unreads_count_display_policy: z.number(),
+        desktop_icon_count_display: z.number(),
     }),
     // From "drafts": the newest drafts, at most 1000, or none when
     // enable_drafts_synchronization is off.

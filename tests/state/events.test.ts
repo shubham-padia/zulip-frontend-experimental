@@ -1333,6 +1333,9 @@ describe("user_settings events", () => {
             {...update, property: "pm_content_in_desktop_notifications", value: false},
             {...update, property: "notification_sound", value: "chime"},
             {...update, property: "enable_drafts_synchronization", value: false},
+            {...update, property: "web_mark_read_on_scroll_policy", value: 3},
+            {...update, property: "web_stream_unreads_count_display_policy", value: 1},
+            {...update, property: "desktop_icon_count_display", value: 2},
         );
         const updated = {
             enter_sends: true,
@@ -1360,6 +1363,9 @@ describe("user_settings events", () => {
             pm_content_in_desktop_notifications: false,
             notification_sound: "chime",
             enable_drafts_synchronization: false,
+            web_mark_read_on_scroll_policy: "never",
+            web_stream_unreads_count_display_policy: "all_channels",
+            desktop_icon_count_display: "dm_mention_followed_topic",
         };
         expect(state.user_settings).toEqual(updated);
         apply(
@@ -1369,6 +1375,10 @@ describe("user_settings events", () => {
             {...update, property: "web_home_view", value: 1},
             {...update, property: "demote_inactive_streams", value: "never"},
             {...update, property: "notification_sound", value: null},
+            {...update, property: "web_mark_read_on_scroll_policy", value: 7},
+            {...update, property: "web_stream_unreads_count_display_policy", value: "1"},
+            {...update, property: "desktop_icon_count_display", value: 0},
+            {...update, property: "enter_sends", value: 1},
             {...update, property: "left_side_userlist", value: false},
             {...update, property: "default_language", value: "de", language_name: "Deutsch"},
         );

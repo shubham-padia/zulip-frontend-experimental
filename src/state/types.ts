@@ -528,7 +528,24 @@ export type UserSettings = {
     // Whether drafts are synced to the server, and so to the user's
     // other clients.
     enable_drafts_synchronization: boolean;
+    // When scrolling marks messages as read: in every view, only in
+    // the view of one conversation, or never.
+    web_mark_read_on_scroll_policy: MarkReadOnScrollPolicy;
+    // Which channels in the left sidebar show their unread count as
+    // a number, rather than a dot.
+    web_stream_unreads_count_display_policy: StreamUnreadsCountDisplayPolicy;
+    // Which unread messages the browser tab's title counts.
+    desktop_icon_count_display: DesktopIconCountDisplay;
 };
+
+export type MarkReadOnScrollPolicy = "always" | "conversation_only" | "never";
+
+export type StreamUnreadsCountDisplayPolicy = "all_channels" | "unmuted_channels" | "no_channels";
+
+// All unread messages; direct messages, mentions and followed
+// topics; direct messages and mentions; or none.
+export type DesktopIconCountDisplay =
+    "all_messages" | "dm_mention_followed_topic" | "dm_mention" | "none";
 
 // Where to move messages, as PATCH /messages/{message_id} takes it.
 export type MessageMove = {

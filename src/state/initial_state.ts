@@ -27,6 +27,11 @@ import type {
     WebHomeView,
 } from "./types.ts";
 import {count_unread_topics, direct_message_key} from "./unread.ts";
+import {
+    convert_desktop_icon_count_display,
+    convert_mark_read_on_scroll_policy,
+    convert_stream_unreads_count_display_policy,
+} from "./user_settings.ts";
 import {set_user_status} from "./user_status.ts";
 import {convert_visibility_policy} from "./user_topics.ts";
 
@@ -379,6 +384,18 @@ export function build_initial_state(response: RegisterResponse): AppState {
                 response.user_settings.pm_content_in_desktop_notifications,
             notification_sound: response.user_settings.notification_sound,
             enable_drafts_synchronization: response.user_settings.enable_drafts_synchronization,
+            web_mark_read_on_scroll_policy:
+                convert_mark_read_on_scroll_policy(
+                    response.user_settings.web_mark_read_on_scroll_policy,
+                ) ?? "always",
+            web_stream_unreads_count_display_policy:
+                convert_stream_unreads_count_display_policy(
+                    response.user_settings.web_stream_unreads_count_display_policy,
+                ) ?? "unmuted_channels",
+            desktop_icon_count_display:
+                convert_desktop_icon_count_display(
+                    response.user_settings.desktop_icon_count_display,
+                ) ?? "all_messages",
         },
         user_topics,
         presences: {},

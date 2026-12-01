@@ -253,6 +253,9 @@ describe("build_initial_state", () => {
             pm_content_in_desktop_notifications: false,
             notification_sound: "ding",
             enable_drafts_synchronization: true,
+            web_mark_read_on_scroll_policy: "always",
+            web_stream_unreads_count_display_policy: "unmuted_channels",
+            desktop_icon_count_display: "all_messages",
         });
     });
 
@@ -329,6 +332,36 @@ describe("build_initial_state", () => {
         const state = build();
         expect(state.starred_message_ids).toEqual({30: true, 33: true});
         expect(state.starred_message_count).toBe(2);
+    });
+
+    it("takes the unread settings, with defaults for unknown values", () => {
+        const settings = (fields: Record<string, unknown>): Record<string, unknown> => {
+            const payload = register_payload();
+            const user_settings = z.record(z.string(), z.unknown()).parse(payload["user_settings"]);
+            return build({user_settings: {...user_settings, ...fields}}).user_settings;
+        };
+        expect(
+            settings({
+                web_mark_read_on_scroll_policy: 2,
+                web_stream_unreads_count_display_policy: 3,
+                desktop_icon_count_display: 3,
+            }),
+        ).toMatchObject({
+            web_mark_read_on_scroll_policy: "conversation_only",
+            web_stream_unreads_count_display_policy: "no_channels",
+            desktop_icon_count_display: "dm_mention",
+        });
+        expect(
+            settings({
+                web_mark_read_on_scroll_policy: 9,
+                web_stream_unreads_count_display_policy: 9,
+                desktop_icon_count_display: 9,
+            }),
+        ).toMatchObject({
+            web_mark_read_on_scroll_policy: "always",
+            web_stream_unreads_count_display_policy: "unmuted_channels",
+            desktop_icon_count_display: "all_messages",
+        });
     });
 
     it("takes the topic visibility policies by lower-case topic", () => {
