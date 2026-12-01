@@ -842,6 +842,10 @@ export type AppActions = {
     toggle_topic_resolved: (message_id: number, topic: string) => Promise<void>;
     // Deletes every message of a topic.
     delete_topic: (channel_id: number, topic: string) => Promise<void>;
+    // Unstars the starred messages of a topic, at most the newest
+    // 1000. The server's update_message_flags event then updates the
+    // state.
+    unstar_all_messages_in_topic: (channel_id: number, topic: string) => Promise<void>;
     // Marks a message, and the messages after it in the narrow, as
     // unread, as Zulip's unread_ops.mark_as_unread_from_here.
     mark_as_unread_from: (narrow: Narrow, message_id: number) => Promise<void>;

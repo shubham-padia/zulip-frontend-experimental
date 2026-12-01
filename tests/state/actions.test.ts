@@ -1871,6 +1871,43 @@ describe("topic actions", () => {
     });
 });
 
+describe("unstar_all_messages_in_topic", () => {
+    it("unstars the topic's newest 1000 starred messages", async () => {
+        const fetch_mock = stub_fetch_sequence([messages_reply([30, 31]), success()]);
+        const {actions} = setup();
+        await actions.unstar_all_messages_in_topic(9, "lunch");
+        const requests = requests_of(fetch_mock);
+        expect(requests[0]).toMatchObject({
+            method: "GET",
+            path: "/messages",
+            params: {
+                narrow: JSON.stringify([
+                    {operator: "channel", operand: 9},
+                    {operator: "topic", operand: "lunch"},
+                    {operator: "is", operand: "starred"},
+                ]),
+                anchor: "newest",
+                num_before: "1000",
+                num_after: "0",
+                allow_empty_topic_name: "true",
+            },
+        });
+        expect(requests[1]).toEqual({
+            method: "POST",
+            path: "/messages/flags",
+            params: {messages: "[30,31]", op: "remove", flag: "starred"},
+        });
+        expect(requests).toHaveLength(2);
+    });
+
+    it("sends no flag change when no message is starred", async () => {
+        const fetch_mock = stub_fetch_sequence([messages_reply([])]);
+        const {actions} = setup();
+        await actions.unstar_all_messages_in_topic(9, "lunch");
+        expect(requests_of(fetch_mock)).toHaveLength(1);
+    });
+});
+
 describe("get_upload_url and log_out", () => {
     function stub_object_urls(): {created: Blob[]; revoked: string[]} {
         const created: Blob[] = [];

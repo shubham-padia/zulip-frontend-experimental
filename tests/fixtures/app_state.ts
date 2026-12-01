@@ -398,6 +398,7 @@ export function make_fake_actions(): AppActions & {
         },
         toggle_topic_resolved: record("toggle_topic_resolved"),
         delete_topic: record("delete_topic"),
+        unstar_all_messages_in_topic: record("unstar_all_messages_in_topic"),
         mark_as_unread_from: record("mark_as_unread_from"),
         set_enter_sends: record("set_enter_sends"),
         set_presence_enabled: record("set_presence_enabled"),
