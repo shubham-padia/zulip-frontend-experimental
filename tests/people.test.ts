@@ -2,6 +2,7 @@ import {describe, expect, it} from "vitest";
 
 import {
     build_people_matcher,
+    dm_matches_search_string,
     get_recipient_names,
     is_conversation_with_self,
 } from "../src/people.ts";
@@ -28,6 +29,15 @@ it("names the current user in a conversation with themselves", () => {
 
 it("names users the client does not know", () => {
     expect(get_recipient_names([99, 8], state)).toEqual(["King Hamlet", "Unknown user"]);
+});
+
+it("matches a conversation when any participant matches", () => {
+    const users = [state.users[8]!, state.users[12]!];
+    expect(dm_matches_search_string(users, "ham")).toBe(true);
+    expect(dm_matches_search_string(users, " moor ")).toBe(true);
+    expect(dm_matches_search_string(users, "iago")).toBe(false);
+    expect(dm_matches_search_string(users, "")).toBe(true);
+    expect(dm_matches_search_string([], "")).toBe(false);
 });
 
 describe("build_people_matcher", () => {
