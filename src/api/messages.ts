@@ -172,6 +172,87 @@ export async function get_channel_topics(
     return response.topics;
 }
 
+// The message's Markdown, as the sender wrote it, for quoting and
+// editing.
+export async function get_raw_message_content(
+    account: Account,
+    message_id: number,
+    signal?: AbortSignal,
+): Promise<string> {
+    const response = await api_request({
+        account,
+        method: "GET",
+        path: `/messages/${message_id}`,
+        params: {apply_markdown: false, allow_empty_topic_name: true},
+        schema: z.object({raw_content: z.string()}),
+        ...(signal !== undefined && {signal}),
+    });
+    return response.raw_content;
+}
+
+// Edits a message's content, or moves it, with the messages around
+// it that propagate_mode names, to another topic or channel. A
+// message's content and channel cannot change in one request.
+export async function update_message(options: {
+    account: Account;
+    message_id: number;
+    content?: string | undefined;
+    topic?: string | undefined;
+    stream_id?: number | undefined;
+    propagate_mode?: "change_one" | "change_later" | "change_all" | undefined;
+    send_notification_to_old_thread?: boolean | undefined;
+    send_notification_to_new_thread?: boolean | undefined;
+    signal?: AbortSignal | undefined;
+}): Promise<void> {
+    await api_request({
+        account: options.account,
+        method: "PATCH",
+        path: `/messages/${options.message_id}`,
+        params: {
+            content: options.content,
+            topic: options.topic,
+            stream_id: options.stream_id,
+            propagate_mode: options.propagate_mode,
+            send_notification_to_old_thread: options.send_notification_to_old_thread,
+            send_notification_to_new_thread: options.send_notification_to_new_thread,
+        },
+        schema: z.object({}),
+        ...(options.signal !== undefined && {signal: options.signal}),
+    });
+}
+
+export async function delete_message(
+    account: Account,
+    message_id: number,
+    signal?: AbortSignal,
+): Promise<void> {
+    await api_request({
+        account,
+        method: "DELETE",
+        path: `/messages/${message_id}`,
+        params: {},
+        schema: z.object({}),
+        ...(signal !== undefined && {signal}),
+    });
+}
+
+export async function update_message_flags(options: {
+    account: Account;
+    message_ids: number[];
+    op: "add" | "remove";
+    flag: "read" | "starred";
+    signal?: AbortSignal;
+}): Promise<void> {
+    await api_request({
+        account: options.account,
+        method: "POST",
+        path: "/messages/flags",
+        params: {messages: options.message_ids, op: options.op, flag: options.flag},
+        schema: z.object({}),
+        ...(options.signal !== undefined && {signal: options.signal}),
+    });
+}
+
 const update_flags_for_narrow_response_schema = z.object({
     processed_count: z.number(),
     updated_count: z.number(),
@@ -180,17 +261,21 @@ const update_flags_for_narrow_response_schema = z.object({
     found_oldest: z.boolean(),
     found_newest: z.boolean(),
 });
+export type UpdateFlagsForNarrowResponse = z.infer<typeof update_flags_for_narrow_response_schema>;
 
-// Marks as read up to num_after messages of a narrow, after the
-// anchor. The caller goes on from last_processed_id until
-// found_newest.
-export async function add_read_flag_for_narrow(options: {
+// Adds or removes a flag for a range of the messages of a narrow,
+// from the anchor on. A response that has not found the newest
+// message asks for another request after last_processed_id.
+export async function update_message_flags_for_narrow(options: {
     account: Account;
     narrow: NarrowTerm[];
     anchor: "oldest" | number;
+    include_anchor: boolean;
     num_after: number;
+    op: "add" | "remove";
+    flag: "read";
     signal?: AbortSignal;
-}): Promise<{last_processed_id: number | null; found_newest: boolean}> {
+}): Promise<UpdateFlagsForNarrowResponse> {
     return api_request({
         account: options.account,
         method: "POST",
@@ -198,11 +283,11 @@ export async function add_read_flag_for_narrow(options: {
         params: {
             narrow: options.narrow,
             anchor: options.anchor,
-            include_anchor: false,
+            include_anchor: options.include_anchor,
             num_before: 0,
             num_after: options.num_after,
-            op: "add",
-            flag: "read",
+            op: options.op,
+            flag: options.flag,
         },
         schema: update_flags_for_narrow_response_schema,
         ...(options.signal !== undefined && {signal: options.signal}),

@@ -14,12 +14,12 @@ import {ApiError} from "../api/client.ts";
 import type {GetMessagesResponse} from "../api/messages.ts";
 import {
     add_read_flag,
-    add_read_flag_for_narrow,
     get_channel_topics,
     get_messages,
     render_message,
     send_message,
     send_submessage,
+    update_message_flags_for_narrow,
     update_reaction,
 } from "../api/messages.ts";
 import {update_settings} from "../api/settings.ts";
@@ -730,11 +730,14 @@ export function create_actions(context: ActionContext): DataActions {
             ];
             let anchor: "oldest" | number = "oldest";
             for (;;) {
-                const response = await add_read_flag_for_narrow({
+                const response = await update_message_flags_for_narrow({
                     account,
                     narrow: terms,
                     anchor,
+                    include_anchor: false,
                     num_after: narrow_read_batch_size,
+                    op: "add",
+                    flag: "read",
                     signal,
                 });
                 if (response.found_newest || response.last_processed_id === null) {

@@ -2,11 +2,16 @@ import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {
     add_read_flag,
+    delete_message,
     get_channel_topics,
     get_messages,
+    get_raw_message_content,
     render_message,
     send_message,
     send_submessage,
+    update_message,
+    update_message_flags,
+    update_message_flags_for_narrow,
     update_reaction,
 } from "../../src/api/messages.ts";
 import {
@@ -205,6 +210,116 @@ describe("render_message", () => {
         expect(await render_message(account, "**hi**")).toBe("<p><strong>hi</strong></p>");
         expect(requests_of(fetch_mock)).toEqual([
             {method: "POST", path: "/messages/render", params: {content: "**hi**"}},
+        ]);
+    });
+});
+
+describe("message actions", () => {
+    it("fetches a message's Markdown", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            success({raw_content: "**Hello**", message: server_stream_message({id: 30})}),
+        ]);
+        expect(await get_raw_message_content(account, 30)).toBe("**Hello**");
+        expect(requests_of(fetch_mock)).toEqual([
+            {
+                method: "GET",
+                path: "/messages/30",
+                params: {apply_markdown: "false", allow_empty_topic_name: "true"},
+            },
+        ]);
+    });
+
+    it("edits and moves messages, sending only the given fields", async () => {
+        const fetch_mock = stub_fetch_sequence([success({detached_uploads: []}), success({})]);
+        await update_message({account, message_id: 30, content: "Edited"});
+        await update_message({
+            account,
+            message_id: 30,
+            topic: "dinner",
+            stream_id: 10,
+            propagate_mode: "change_later",
+            send_notification_to_old_thread: false,
+            send_notification_to_new_thread: true,
+        });
+        expect(requests_of(fetch_mock)).toEqual([
+            {method: "PATCH", path: "/messages/30", params: {content: "Edited"}},
+            {
+                method: "PATCH",
+                path: "/messages/30",
+                params: {
+                    topic: "dinner",
+                    stream_id: "10",
+                    propagate_mode: "change_later",
+                    send_notification_to_old_thread: "false",
+                    send_notification_to_new_thread: "true",
+                },
+            },
+        ]);
+    });
+
+    it("deletes a message", async () => {
+        const fetch_mock = stub_fetch_sequence([success({})]);
+        await delete_message(account, 30);
+        expect(requests_of(fetch_mock)).toEqual([
+            {method: "DELETE", path: "/messages/30", params: {}},
+        ]);
+    });
+
+    it("stars and unstars messages", async () => {
+        const fetch_mock = stub_fetch_sequence([success({messages: [30]})]);
+        await update_message_flags({account, message_ids: [30], op: "remove", flag: "starred"});
+        expect(requests_of(fetch_mock)).toEqual([
+            {
+                method: "POST",
+                path: "/messages/flags",
+                params: {messages: "[30]", op: "remove", flag: "starred"},
+            },
+        ]);
+    });
+
+    it("marks a narrow's messages as unread from an anchor", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            success({
+                processed_count: 3,
+                updated_count: 2,
+                first_processed_id: 30,
+                last_processed_id: 32,
+                found_oldest: false,
+                found_newest: true,
+                ignored_because_not_subscribed_channels: [],
+            }),
+        ]);
+        const response = await update_message_flags_for_narrow({
+            account,
+            narrow: [{operator: "channel", operand: 9}],
+            anchor: 30,
+            include_anchor: true,
+            num_after: 1000,
+            op: "remove",
+            flag: "read",
+        });
+        expect(response).toEqual({
+            processed_count: 3,
+            updated_count: 2,
+            first_processed_id: 30,
+            last_processed_id: 32,
+            found_oldest: false,
+            found_newest: true,
+        });
+        expect(requests_of(fetch_mock)).toEqual([
+            {
+                method: "POST",
+                path: "/messages/flags/narrow",
+                params: {
+                    narrow: '[{"operator":"channel","operand":9}]',
+                    anchor: "30",
+                    include_anchor: "true",
+                    num_before: "0",
+                    num_after: "1000",
+                    op: "remove",
+                    flag: "read",
+                },
+            },
         ]);
     });
 });
