@@ -5,6 +5,7 @@ import type {
     AppActions,
     AppState,
     Channel,
+    ChannelInfo,
     ChannelMessage,
     DirectMessage,
     User,
@@ -28,19 +29,32 @@ export function make_user(fields: Partial<User> & {user_id: number}): User {
     };
 }
 
-export function make_channel(fields: Partial<Channel> & {stream_id: number}): Channel {
+// A channel the user is not subscribed to. Its permission groups
+// are 9, role:nobody on the development server, so that only the
+// channel's privacy decides who may subscribe.
+export function make_channel_info(fields: Partial<ChannelInfo> & {stream_id: number}): ChannelInfo {
     return {
         name: `channel ${fields.stream_id}`,
         description: "",
         rendered_description: "",
-        color: "#76ce90",
         invite_only: false,
         is_web_public: false,
-        is_muted: false,
-        pin_to_top: false,
         folder_id: null,
         is_recently_active: true,
         topics_policy: "inherit",
+        subscriber_count: 3,
+        can_subscribe_group: 9,
+        can_add_subscribers_group: 9,
+        ...fields,
+    };
+}
+
+export function make_channel(fields: Partial<Channel> & {stream_id: number}): Channel {
+    return {
+        ...make_channel_info(fields),
+        color: "#76ce90",
+        is_muted: false,
+        pin_to_top: false,
         ...fields,
     };
 }
@@ -137,6 +151,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             10: make_channel({stream_id: 10, name: "Verona", color: "#c2726a"}),
         },
         channel_folders: {},
+        unsubscribed_channels: {},
         channel_subscribers: {},
         topics: {
             9: [{topic: "lunch", max_message_id: 3}],

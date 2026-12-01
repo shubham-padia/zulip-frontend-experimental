@@ -20,6 +20,7 @@ describe("payloads from the development server", () => {
         expect(state.realm.zulip_feature_level).toBe(527);
         expect(state.users[state.current_user_id]?.full_name).toBe("Iago");
         expect(Object.keys(state.channels)).toHaveLength(10);
+        expect(Object.keys(state.unsubscribed_channels)).toHaveLength(7);
         expect(state.user_topics[3]?.["smoke test"]).toBe("followed");
     });
 

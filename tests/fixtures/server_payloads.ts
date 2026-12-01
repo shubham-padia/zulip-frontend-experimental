@@ -93,7 +93,9 @@ export function server_subscription(
         in_home_view: true,
         stream_weekly_traffic: null,
         subscriber_count: 10,
-        can_remove_subscribers_group: 2,
+        can_add_subscribers_group: 9,
+        can_remove_subscribers_group: 11,
+        can_subscribe_group: 9,
     };
 }
 

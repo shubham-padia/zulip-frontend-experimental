@@ -88,6 +88,9 @@ describe("register", () => {
             folder_id: null,
             is_recently_active: true,
             topics_policy: "inherit",
+            subscriber_count: 10,
+            can_subscribe_group: 9,
+            can_add_subscribers_group: 9,
         });
         expect(response.unread_msgs.huddles).toEqual([
             {user_ids_string: "8,11,12", unread_message_ids: [36]},

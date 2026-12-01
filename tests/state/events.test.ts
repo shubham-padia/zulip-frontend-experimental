@@ -8,6 +8,7 @@ import type {AppState} from "../../src/state/types.ts";
 import {
     make_app_state,
     make_channel,
+    make_channel_info,
     make_channel_message,
     make_direct_message,
     make_user_group,
@@ -935,6 +936,117 @@ describe("subscription and stream events", () => {
         expect(state.channels[9]).toMatchObject({folder_id: 2, is_recently_active: false});
         apply(state, {...update, property: "folder_id", value: null});
         expect(state.channels[9]?.folder_id).toBeNull();
+    });
+
+    it("keeps the channels the user left or can newly see", () => {
+        const state = make_app_state({
+            unsubscribed_channels: {11: make_channel_info({stream_id: 11, name: "Scotland"})},
+        });
+        apply(state, {
+            type: "subscription",
+            op: "remove",
+            subscriptions: [{name: "Denmark", stream_id: 9}],
+        });
+        expect(state.unsubscribed_channels[9]).toEqual(
+            make_channel_info({stream_id: 9, name: "Denmark", subscriber_count: 2}),
+        );
+        apply(state, {
+            type: "subscription",
+            op: "add",
+            subscriptions: [server_subscription(11, "Scotland", "#e79ab5")],
+        });
+        expect(state.unsubscribed_channels[11]).toBeUndefined();
+        expect(state.channels[11]).toMatchObject({name: "Scotland", subscriber_count: 10});
+
+        const {color, is_muted, pin_to_top, ...created} = server_subscription(12, "Rome", "");
+        apply(state, {type: "stream", op: "create", streams: [created]});
+        expect(state.unsubscribed_channels[12]).toMatchObject({name: "Rome", subscriber_count: 10});
+        // A channel the user is subscribed to stays so.
+        apply(state, {type: "stream", op: "create", streams: [{...created, stream_id: 10}]});
+        expect(state.unsubscribed_channels[10]).toBeUndefined();
+        expect(state.channels[10]?.name).toBe("Verona");
+
+        apply(state, {type: "stream", op: "delete", streams: [], stream_ids: [9, 12]});
+        expect(Object.keys(state.unsubscribed_channels)).toEqual([]);
+    });
+
+    it("counts subscribers from the list sent with a subscription", () => {
+        const state = make_app_state();
+        apply(state, {
+            type: "subscription",
+            op: "add",
+            subscriptions: [
+                {...server_subscription(11, "Scotland", "#e79ab5"), subscribers: [8, 11]},
+            ],
+        });
+        expect(state.channels[11]?.subscriber_count).toBe(2);
+    });
+
+    it("keeps subscriber counts current", () => {
+        const state = make_app_state({
+            channels: {
+                9: make_channel({stream_id: 9, subscriber_count: 2}),
+                10: make_channel({stream_id: 10, subscriber_count: 5}),
+            },
+            unsubscribed_channels: {
+                11: make_channel_info({stream_id: 11, subscriber_count: 0}),
+                12: make_channel_info({stream_id: 12, subscriber_count: undefined}),
+            },
+            channel_subscribers: {9: {status: "loaded", subscribed: {8: true, 11: true}}},
+        });
+        const peer = (
+            op: string,
+            stream_ids: number[],
+            user_ids: number[],
+        ): Record<string, unknown> => ({
+            type: "subscription",
+            op,
+            stream_ids,
+            user_ids,
+        });
+        apply(
+            state,
+            // User 8 is already a loaded subscriber of channel 9.
+            peer("peer_add", [9, 10, 11, 12, 99], [8, 12]),
+            peer("peer_remove", [9, 10], [12, 20]),
+        );
+        // Channel 9's loaded list knows that user 20 was not a
+        // subscriber; channel 10 has no list, so each removal counts.
+        expect(state.channels[9]?.subscriber_count).toBe(2);
+        expect(state.channels[10]?.subscriber_count).toBe(5);
+        expect(state.unsubscribed_channels[11]?.subscriber_count).toBe(2);
+        expect(state.unsubscribed_channels[12]?.subscriber_count).toBeUndefined();
+        // A count never goes below zero.
+        apply(state, peer("peer_remove", [11], [8, 12, 20]));
+        expect(state.unsubscribed_channels[11]?.subscriber_count).toBe(0);
+    });
+
+    it("updates channels the user is not subscribed to", () => {
+        const state = make_app_state({
+            unsubscribed_channels: {11: make_channel_info({stream_id: 11})},
+        });
+        const update = {type: "stream", op: "update", stream_id: 11};
+        apply(
+            state,
+            {...update, property: "name", value: "Scotland"},
+            {...update, property: "invite_only", value: true, is_web_public: false},
+            {
+                ...update,
+                property: "can_subscribe_group",
+                value: {direct_members: [11], direct_subgroups: []},
+            },
+            {...update, property: "can_add_subscribers_group", value: 14},
+            {...update, property: "can_remove_subscribers_group", value: 14},
+        );
+        expect(state.unsubscribed_channels[11]).toEqual(
+            make_channel_info({
+                stream_id: 11,
+                name: "Scotland",
+                invite_only: true,
+                can_subscribe_group: {direct_members: [11], direct_subgroups: []},
+                can_add_subscribers_group: 14,
+            }),
+        );
     });
 
     it("removes deleted channels", () => {

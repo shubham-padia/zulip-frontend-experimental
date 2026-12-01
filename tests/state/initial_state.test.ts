@@ -257,6 +257,40 @@ describe("build_initial_state", () => {
             folder_id: null,
             is_recently_active: true,
             topics_policy: "inherit",
+            subscriber_count: 10,
+            can_subscribe_group: 9,
+            can_add_subscribers_group: 9,
+        });
+    });
+
+    it("keeps the channels the user is not subscribed to", () => {
+        const {color, is_muted, pin_to_top, ...never_subscribed} = server_subscription(
+            12,
+            "Rome",
+            "",
+        );
+        const state = build({
+            unsubscribed: [server_subscription(11, "Scotland", "#e79ab5")],
+            never_subscribed: [{...never_subscribed, subscriber_count: undefined}],
+        });
+        expect(Object.keys(state.channels)).toEqual(["9", "10"]);
+        expect(Object.keys(state.unsubscribed_channels)).toEqual(["11", "12"]);
+        expect(state.unsubscribed_channels[12]).toMatchObject({name: "Rome"});
+        // Servers before feature level 394 send no count.
+        expect(state.unsubscribed_channels[12]?.subscriber_count).toBeUndefined();
+        expect(state.unsubscribed_channels[11]).toEqual({
+            stream_id: 11,
+            name: "Scotland",
+            description: "",
+            rendered_description: "",
+            invite_only: false,
+            is_web_public: false,
+            folder_id: null,
+            is_recently_active: true,
+            topics_policy: "inherit",
+            subscriber_count: 10,
+            can_subscribe_group: 9,
+            can_add_subscribers_group: 9,
         });
     });
 
