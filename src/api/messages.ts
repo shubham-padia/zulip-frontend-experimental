@@ -279,7 +279,7 @@ export type UpdateFlagsForNarrowResponse = z.infer<typeof update_flags_for_narro
 export async function update_message_flags_for_narrow(options: {
     account: Account;
     narrow: NarrowTerm[];
-    anchor: number;
+    anchor: "oldest" | number;
     include_anchor: boolean;
     num_after: number;
     op: "add" | "remove";
