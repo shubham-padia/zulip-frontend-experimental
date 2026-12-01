@@ -33,6 +33,12 @@ export function toggle_popover(request: PopoverRequest): void {
     set_open_popover(request);
 }
 
+// Opens a popover in place of the open one, even from the same
+// anchor, such as a bot owner's card from the bot's.
+export function replace_popover(request: PopoverRequest): void {
+    set_open_popover(request);
+}
+
 export function close_popover(): void {
     set_open_popover(undefined);
 }

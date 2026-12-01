@@ -23,7 +23,6 @@ import {
     UserIcon,
     UserPlusIcon,
 } from "../icons.tsx";
-import {user_role_label} from "../layout/personal_menu.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {emoji_code_to_text} from "../rendered_markdown/emoji.ts";
 import {use_app} from "../state/app_context.ts";
@@ -36,9 +35,11 @@ import {user_profile_hash} from "../user_profile/user_profile_route.ts";
 import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
 import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "./popover.tsx";
 import type {PopoverPlacement} from "./popover_position.ts";
+import {replace_popover} from "./popover_state.ts";
 import {
     last_seen_status,
     profile_summary_fields,
+    user_card_role_text,
     user_local_time,
     user_mention_syntax,
 } from "./user_card_data.ts";
@@ -121,6 +122,13 @@ export function UserCard(props: {
     }
 
     const user = createMemo(() => state.users[props.user_id]);
+    // As the web app, a system bot shows no owner.
+    const bot_owner = createMemo(() => {
+        const current = user();
+        return current?.is_bot === true && !current.is_system_bot && current.bot_owner_id !== null
+            ? state.users[current.bot_owner_id]
+            : undefined;
+    });
     const is_me = (): boolean => props.user_id === state.current_user_id;
     const is_muted = (): boolean => state.muted_user_ids[props.user_id] !== undefined;
     // As the web app: administrators manage everyone but themselves
@@ -189,11 +197,7 @@ export function UserCard(props: {
                                     <BotIcon class="user-card-bot-icon" />
                                 </Show>
                             </div>
-                            <div class="user-card-role">
-                                {shown_user().is_bot
-                                    ? $t({defaultMessage: "Bot"})
-                                    : user_role_label(shown_user().role)}
-                            </div>
+                            <div class="user-card-role">{user_card_role_text(shown_user())}</div>
                         </div>
                     </div>
                     <div class="user-card-meta">
@@ -260,6 +264,36 @@ export function UserCard(props: {
                                     </div>
                                 )}
                             </Show>
+                        </Show>
+                        <Show when={bot_owner()}>
+                            {(owner) => (
+                                <div class="user-card-meta-row user-card-bot-owner">
+                                    <span class="user-card-bot-owner-label">
+                                        {$t({defaultMessage: "Bot owner"})}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        class="user-card-user-chip"
+                                        onClick={() => {
+                                            replace_popover({
+                                                kind: "user_card",
+                                                user_id: owner().user_id,
+                                                anchor: props.anchor,
+                                                placement: props.placement,
+                                            });
+                                        }}
+                                    >
+                                        <img
+                                            class="user-card-user-chip-avatar"
+                                            src={owner().avatar_url ?? `/avatar/${owner().user_id}`}
+                                            alt=""
+                                        />
+                                        <span class="user-card-user-chip-name">
+                                            {owner().full_name}
+                                        </span>
+                                    </button>
+                                </div>
+                            )}
                         </Show>
                         <For each={profile_summary_fields(state, shown_user())}>
                             {(field) => (

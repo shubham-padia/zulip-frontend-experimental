@@ -1,5 +1,13 @@
 /* The user card, as Frosted's .ucard. */
 
+:root {
+    /* As the profile's user chips. */
+    --color-background-user-card-chip: light-dark(
+        hsl(222deg 47% 11% / 5%),
+        hsl(222deg 40% 94% / 8%)
+    );
+}
+
 .user-card {
     width: 290px;
     padding: 0;
@@ -172,4 +180,44 @@
         color: var(--color-on-accent);
         background: var(--color-accent-hover);
     }
+}
+
+.user-card-bot-owner-label {
+    flex: none;
+    color: var(--color-text-muted);
+}
+
+/* The bot owner, as the profile's user chips. */
+.user-card-user-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 2px 8px 2px 2px;
+    font: inherit;
+    color: var(--color-text-default);
+    background: var(--color-background-user-card-chip);
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 150ms;
+
+    &:hover,
+    &:focus-visible {
+        background: var(--color-background-hover-popover-menu);
+    }
+}
+
+.user-card-user-chip-avatar {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    object-fit: cover;
+    border-radius: 6px;
+}
+
+.user-card-user-chip-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
