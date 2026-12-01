@@ -3,7 +3,8 @@
 // actions menu, m moves, Ctrl+S (Cmd+S on a Mac) stars, + reacts
 // with a thumbs up, = toggles the first reaction, : opens the
 // reaction picker, > quotes, Shift+U marks as unread from the
-// message, Shift+M toggles its topic's mute and l copies its link.
+// message, Shift+M toggles its topic's mute, Shift+V shows its read
+// receipts and l copies its link.
 
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {ignore_failure} from "../popovers/channel_popover.tsx";
@@ -24,6 +25,7 @@ type MessageCommand =
     | "quote"
     | "mark_unread"
     | "toggle_topic_mute"
+    | "read_receipts"
     | "copy_link";
 
 // By the hotkeys dispatcher's names for keys. The dispatcher names
@@ -40,6 +42,7 @@ const message_commands = new Map<string, MessageCommand>([
     [">", "quote"],
     ["Shift+U", "mark_unread"],
     ["Shift+M", "toggle_topic_mute"],
+    ["Shift+V", "read_receipts"],
     ["L", "copy_link"],
 ]);
 
@@ -48,13 +51,15 @@ export function message_hotkey(key: string): MessageCommand | undefined {
     return message_commands.get(key);
 }
 
-// Whether the user edits or moves a message, or works in its menu
-// or reaction picker, which take the keys.
+// Whether the user edits or moves a message, works in its menu
+// or reaction picker, or reads its read receipts, which take the
+// keys.
 function is_busy(message_actions: MessageActions): boolean {
     return (
         message_actions.menu() !== undefined ||
         message_actions.reaction_picker() !== undefined ||
         message_actions.moving() !== undefined ||
+        message_actions.read_receipts() !== undefined ||
         message_actions.editing() !== undefined
     );
 }
@@ -127,6 +132,9 @@ export function use_message_hotkeys(
                             toggled_visibility_policy(state, message.stream_id, message.topic),
                         ),
                     );
+                    break;
+                case "read_receipts":
+                    message_actions.toggle_read_receipts(message_id);
                     break;
                 case "copy_link":
                     message_actions.copy_link(message_id);

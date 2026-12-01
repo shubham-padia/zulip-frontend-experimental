@@ -155,6 +155,10 @@ const sections: ShortcutSection[] = [
                 description: () => $t({defaultMessage: "Edit selected message or view source"}),
                 keys: [["E"]],
             },
+            {
+                description: () => $t({defaultMessage: "View read receipts"}),
+                keys: [["Shift", "V"]],
+            },
             {description: () => $t({defaultMessage: "Move messages"}), keys: [["M"]]},
             {description: () => $t({defaultMessage: "Show message actions"}), keys: [["I"]]},
             {

@@ -33,3 +33,16 @@ test("lists who has read a message, and opens their user card", async ({page, me
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
 });
+
+test("Shift+V toggles the selected message's read receipts", async ({page, me, othello}) => {
+    const topic = unique_topic("read receipts hotkey");
+    await send_channel_message(othello, {channel: CHANNEL, topic}, "Nobody yet.");
+    await open_topic(page, me, topic);
+    await expect(page.locator(".message-feed .message-row")).toHaveCount(1);
+    await page.keyboard.press("Shift+V");
+    const dialog = page.getByRole("dialog", {name: "Read receipts"});
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator(".read-receipts-info")).toBeVisible();
+    await page.keyboard.press("Shift+V");
+    await expect(dialog).toHaveCount(0);
+});
