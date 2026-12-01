@@ -3,7 +3,11 @@ import {afterEach, describe, expect, it, vi} from "vitest";
 
 import type {EmojiDict} from "../../src/emoji/emoji_data.ts";
 import {EmojiGlyph} from "../../src/emoji/emoji_glyph.tsx";
-import {load_server_emoji_data, use_emoji_data} from "../../src/emoji/use_emoji_data.ts";
+import {
+    get_loaded_server_emoji_data,
+    load_server_emoji_data,
+    use_emoji_data,
+} from "../../src/emoji/use_emoji_data.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_realm_emoji, server_emoji_data} from "../fixtures/emoji_data.ts";
@@ -26,7 +30,9 @@ describe("load_server_emoji_data", () => {
     it("fetches each URL once, and again after a failure", async () => {
         const fetch_mock = stub_fetch_sequence([new Error("offline"), [200, server_emoji_data]]);
         await expect(load_server_emoji_data("/once.json")).rejects.toThrow("offline");
+        expect(get_loaded_server_emoji_data("/once.json")).toBeUndefined();
         await expect(load_server_emoji_data("/once.json")).resolves.toEqual(server_emoji_data);
+        expect(get_loaded_server_emoji_data("/once.json")).toEqual(server_emoji_data);
         await load_server_emoji_data("/once.json");
         expect(fetch_mock).toHaveBeenCalledTimes(2);
     });

@@ -12,6 +12,13 @@ import {build_emoji_data, fetch_server_emoji_data} from "./emoji_data.ts";
 // The server's data changes only with a server upgrade, which changes
 // the URL, so one request per URL serves the whole session.
 const server_data_by_url = new Map<string, Promise<ServerEmojiData>>();
+const loaded_server_data_by_url = new Map<string, ServerEmojiData>();
+
+// The server's data, if it has loaded, for code that cannot wait,
+// such as a local echo.
+export function get_loaded_server_emoji_data(url: string): ServerEmojiData | undefined {
+    return loaded_server_data_by_url.get(url);
+}
 
 export async function load_server_emoji_data(url: string): Promise<ServerEmojiData> {
     let request = server_data_by_url.get(url);
@@ -20,7 +27,9 @@ export async function load_server_emoji_data(url: string): Promise<ServerEmojiDa
         server_data_by_url.set(url, request);
     }
     try {
-        return await request;
+        const data = await request;
+        loaded_server_data_by_url.set(url, data);
+        return data;
     } catch (error) {
         // A later use tries again.
         server_data_by_url.delete(url);
