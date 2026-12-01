@@ -30,7 +30,7 @@ import type {UserListStyle} from "../state/types.ts";
 import type {TooltipController} from "../tooltips/tooltip.tsx";
 import {LONG_HOVER_DELAY_MS, create_tooltip} from "../tooltips/tooltip.tsx";
 import {UserTooltipContent} from "../tooltips/user_tooltip.tsx";
-import {get_status_emoji} from "../typeahead/person_typeahead_item.tsx";
+import {get_status_emoji} from "../user_status/status_emoji.ts";
 
 import type {BuddyListData} from "./buddy_data.ts";
 import {can_invite_to_organization, get_buddy_list_data} from "./buddy_data.ts";

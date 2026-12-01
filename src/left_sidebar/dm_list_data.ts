@@ -8,7 +8,7 @@ import {dm_matches_search_string, get_recipient_names} from "../people.ts";
 import type {PresenceStatus} from "../state/presence.ts";
 import {presence_status} from "../state/presence.ts";
 import type {AppState, User} from "../state/types.ts";
-import {get_status_emoji} from "../typeahead/person_typeahead_item.tsx";
+import {get_status_emoji} from "../user_status/status_emoji.ts";
 
 // The most recent conversations are shown even when read.
 const MAX_CONVERSATIONS = 8;
@@ -54,7 +54,6 @@ type DmListState = Pick<
     | "unread_direct_message_counts"
     | "unread_direct_messages"
     | "unread_mention_ids"
-     
     | "presences"
     | "realm"
     | "user_settings"
