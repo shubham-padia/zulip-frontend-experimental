@@ -1,0 +1,72 @@
+import {expect, test} from "./fixtures.ts";
+import {archive_channel, create_channel, send_channel_message} from "./zulip_api.ts";
+
+// Iago is an administrator, who may archive the test's channel
+// afterwards.
+test.use({user_email: "iago@zulip.com", viewport: {width: 1440, height: 900}});
+
+test("shows more topics, zooms in to them and filters them", async ({page, me, othello}) => {
+    const channel = `e2e topics ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    const channel_id = await create_channel(me, channel, [othello]);
+    try {
+        // Eight topics, "topic 1" the oldest.
+        for (let i = 1; i <= 8; i += 1) {
+            await send_channel_message(me, {channel, topic: `topic ${i}`}, "Hello.");
+        }
+        await send_channel_message(othello, {channel, topic: "✔ topic 1"}, "Done.");
+
+        await page.goto(`/#narrow/channel/${channel_id}-${encodeURIComponent(channel)}`);
+        const sidebar = page.getByRole("navigation", {name: "Channels and topics"});
+        const topics = sidebar.locator(".topic-row:not(.left-sidebar-more-row) .topic-name");
+
+        // The six newest topics, then the way to all of them.
+        await expect(topics).toHaveText([
+            "✔ topic 1",
+            "topic 8",
+            "topic 7",
+            "topic 6",
+            "topic 5",
+            "topic 4",
+        ]);
+        await sidebar.getByRole("button", {name: "Show all topics"}).click();
+
+        // Zoomed in: only the channel, with all its topics, and the
+        // topic filter has focus.
+        await expect(sidebar.getByRole("button", {name: "Back to channels"})).toBeVisible();
+        await expect(sidebar.locator(".channel-row")).toHaveCount(1);
+        await expect(topics).toHaveCount(9);
+        const filter = sidebar.getByRole("combobox", {name: "Filter topics"});
+        await expect(filter).toBeFocused();
+
+        await filter.fill("topic 3");
+        await expect(topics).toHaveText(["topic 3"]);
+
+        // The "is:" filters, as pills.
+        await filter.fill("is:");
+        await sidebar.getByRole("option", {name: "resolved", exact: true}).click();
+        await expect(sidebar.locator(".topic-filter-pill")).toHaveText("resolved");
+        await expect(topics).toHaveText(["✔ topic 1"]);
+
+        // A new topic shows up live.
+        await page.keyboard.press("Escape");
+        await expect(topics).toHaveCount(9);
+        await send_channel_message(othello, {channel, topic: "topic 9"}, "Late.");
+        await expect(topics.first()).toHaveText("topic 9");
+        await expect(topics).toHaveCount(10);
+
+        // Another topic of the channel stays zoomed in.
+        await topics.filter({hasText: "topic 2"}).click();
+        await expect(page).toHaveURL(/\/topic\/topic\.202$/);
+        await expect(sidebar.getByRole("button", {name: "Back to channels"})).toBeVisible();
+
+        await sidebar.getByRole("button", {name: "Back to channels"}).click();
+        await expect(sidebar.getByRole("button", {name: "Back to channels"})).toBeHidden();
+        await expect(sidebar.getByRole("button", {name: "Show all topics"})).toBeVisible();
+
+        // Q focuses the left sidebar's filter.
+        await page.keyboard.press("q");
+        await expect(sidebar.getByRole("textbox", {name: "Filter left sidebar"})).toBeFocused();
+    } finally {
+        await archive_channel(me, channel_id);
+    }
+});

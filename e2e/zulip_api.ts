@@ -178,6 +178,26 @@ export async function delete_message(user: ZulipUser, message_id: number): Promi
     });
 }
 
+// Creates a public channel and subscribes the user and the given
+// other users to it. Returns its id.
+export async function create_channel(
+    user: ZulipUser,
+    name: string,
+    other_users: ZulipUser[] = [],
+): Promise<number> {
+    await request({
+        auth: user,
+        method: "POST",
+        path: "/users/me/subscriptions",
+        params: {
+            subscriptions: [{name}],
+            principals: [user.user_id, ...other_users.map((other) => other.user_id)],
+        },
+        schema: success_schema,
+    });
+    return get_channel_id(user, name);
+}
+
 // Archives a channel, which an administrator may do.
 export async function archive_channel(user: ZulipUser, channel_id: number): Promise<void> {
     await request({
