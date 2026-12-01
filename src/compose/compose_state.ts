@@ -47,7 +47,9 @@ export type ComposeTrigger =
     // Taking a scheduled message back to the box.
     | "scheduled_message"
     // The user card's "Send direct message" and mention items.
-    | "user_card";
+    | "user_card"
+    // The "start the conversation" link of an empty narrow.
+    | "empty_feed_message";
 
 export type ComposeStartOptions = {
     message_type: "channel" | "dm";

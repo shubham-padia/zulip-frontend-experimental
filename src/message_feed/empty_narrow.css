@@ -1,0 +1,12 @@
+/* The parts of an empty narrow's notice that message_feed.css does
+   not style. */
+
+.message-feed-empty-compose-link {
+    padding: 0;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
