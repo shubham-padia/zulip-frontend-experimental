@@ -1,0 +1,205 @@
+import {afterEach, describe, expect, it, vi} from "vitest";
+
+import {
+    create_hotkey_dispatcher,
+    hotkey_priority,
+    is_typing_target,
+    register_hotkeys,
+} from "../../src/hotkeys/hotkey_dispatcher.ts";
+
+let listeners = new AbortController();
+
+afterEach(() => {
+    listeners.abort();
+    listeners = new AbortController();
+    document.body.replaceChildren();
+});
+
+function press(key: string, options: KeyboardEventInit & {target?: Element} = {}): KeyboardEvent {
+    const {target = document.body, ...init} = options;
+    const code = /^[a-z]$/i.test(key) ? `Key${key.toUpperCase()}` : key;
+    const event = new KeyboardEvent("keydown", {
+        key,
+        code,
+        bubbles: true,
+        cancelable: true,
+        ...init,
+    });
+    target.dispatchEvent(event);
+    return event;
+}
+
+function make_dispatcher(): ReturnType<typeof create_hotkey_dispatcher> {
+    const dispatcher = create_hotkey_dispatcher({is_mac: () => false});
+    document.addEventListener(
+        "keydown",
+        (event) => {
+            dispatcher.handle_keydown(event);
+        },
+        {signal: listeners.signal},
+    );
+    return dispatcher;
+}
+
+describe("is_typing_target", () => {
+    it("is true for text fields, and false for buttons and the page", () => {
+        const text = document.createElement("input");
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        const editable = document.createElement("div");
+        editable.contentEditable = "true";
+        // jsdom does not compute isContentEditable.
+        Object.defineProperty(editable, "isContentEditable", {value: true});
+        expect(is_typing_target(text)).toBe(true);
+        expect(is_typing_target(document.createElement("textarea"))).toBe(true);
+        expect(is_typing_target(document.createElement("select"))).toBe(true);
+        expect(is_typing_target(editable)).toBe(true);
+        expect(is_typing_target(checkbox)).toBe(false);
+        expect(is_typing_target(document.createElement("button"))).toBe(false);
+        expect(is_typing_target(document.body)).toBe(false);
+        expect(is_typing_target(null)).toBe(false);
+    });
+});
+
+describe("create_hotkey_dispatcher", () => {
+    it("gives a key to handlers in priority order until one handles it", () => {
+        const dispatcher = create_hotkey_dispatcher({is_mac: () => false});
+        const calls: string[] = [];
+        dispatcher.register({
+            keys: ["Escape"],
+            priority: hotkey_priority.fallback,
+            run() {
+                calls.push("fallback");
+                return true;
+            },
+        });
+        dispatcher.register({
+            keys: ["Escape"],
+            priority: hotkey_priority.overlay,
+            run() {
+                calls.push("overlay");
+                return false;
+            },
+        });
+        dispatcher.register({
+            keys: ["Escape"],
+            priority: hotkey_priority.compose,
+            run() {
+                calls.push("compose");
+                return true;
+            },
+        });
+        const event = new KeyboardEvent("keydown", {key: "Escape", cancelable: true});
+        Object.defineProperty(event, "target", {value: document.body});
+        expect(dispatcher.handle_keydown(event)).toBe(true);
+        expect(calls).toEqual(["overlay", "compose"]);
+        expect(event.defaultPrevented).toBe(true);
+    });
+
+    it("passes the key name, and leaves unhandled keys to the browser", () => {
+        const dispatcher = make_dispatcher();
+        const run = vi.fn(() => false);
+        dispatcher.register({keys: ["Shift+R", "?"], priority: hotkey_priority.app, run});
+        expect(press("R", {shiftKey: true}).defaultPrevented).toBe(false);
+        expect(run).toHaveBeenCalledWith("Shift+R", expect.any(KeyboardEvent));
+        press("?", {shiftKey: true, code: "Slash"});
+        expect(run).toHaveBeenLastCalledWith("?", expect.any(KeyboardEvent));
+        press("r");
+        expect(run).toHaveBeenCalledTimes(2);
+    });
+
+    it("keeps letters for text fields, unless the handler wants them", () => {
+        const dispatcher = make_dispatcher();
+        const input = document.createElement("input");
+        document.body.append(input);
+        input.focus();
+        const letter = vi.fn(() => true);
+        const escape = vi.fn(() => true);
+        dispatcher.register({keys: ["J"], priority: hotkey_priority.feed, run: letter});
+        dispatcher.register({
+            keys: ["Escape"],
+            priority: hotkey_priority.fallback,
+            while_typing: true,
+            run: escape,
+        });
+        expect(press("j", {target: input}).defaultPrevented).toBe(false);
+        expect(letter).not.toHaveBeenCalled();
+        expect(press("Escape", {target: input}).defaultPrevented).toBe(true);
+        expect(escape).toHaveBeenCalledOnce();
+    });
+
+    it("asks again for each handler whether focus is in a text field", () => {
+        const dispatcher = make_dispatcher();
+        const textarea = document.createElement("textarea");
+        document.body.append(textarea);
+        textarea.focus();
+        const order: string[] = [];
+        dispatcher.register({
+            keys: ["ArrowDown"],
+            priority: hotkey_priority.compose,
+            while_typing: true,
+            run() {
+                order.push("compose");
+                textarea.blur();
+                return false;
+            },
+        });
+        dispatcher.register({
+            keys: ["ArrowDown"],
+            priority: hotkey_priority.feed,
+            run() {
+                order.push("feed");
+                return true;
+            },
+        });
+        press("ArrowDown", {target: textarea});
+        expect(order).toEqual(["compose", "feed"]);
+    });
+
+    it("leaves keys to menus, dialogs and the IME, and to handlers that took them", () => {
+        const dispatcher = make_dispatcher();
+        const run = vi.fn(() => true);
+        dispatcher.register({keys: ["J", "Escape"], priority: hotkey_priority.app, run});
+        const menu = document.createElement("div");
+        menu.setAttribute("role", "menu");
+        const item = document.createElement("button");
+        menu.append(item);
+        document.body.append(menu);
+        press("j", {target: item});
+        press("Escape", {target: item});
+        press("j", {isComposing: true});
+        const prevented = new KeyboardEvent("keydown", {key: "j", code: "KeyJ", cancelable: true});
+        prevented.preventDefault();
+        document.body.dispatchEvent(prevented);
+        expect(run).not.toHaveBeenCalled();
+        // Keys that are never shortcuts.
+        press("k", {metaKey: true});
+        expect(run).not.toHaveBeenCalled();
+        press("j");
+        expect(run).toHaveBeenCalledOnce();
+    });
+
+    it("stops giving keys to a removed handler", () => {
+        const dispatcher = make_dispatcher();
+        const run = vi.fn(() => true);
+        const remove = dispatcher.register({keys: ["N"], priority: hotkey_priority.app, run});
+        remove();
+        remove();
+        press("n");
+        expect(run).not.toHaveBeenCalled();
+    });
+});
+
+describe("register_hotkeys", () => {
+    it("listens on the window while handlers are registered", () => {
+        const run = vi.fn(() => true);
+        const remove = register_hotkeys({keys: ["N"], priority: hotkey_priority.app, run});
+        const event = press("n");
+        expect(run).toHaveBeenCalledOnce();
+        expect(event.defaultPrevented).toBe(true);
+        remove();
+        remove();
+        expect(press("n").defaultPrevented).toBe(false);
+        expect(run).toHaveBeenCalledOnce();
+    });
+});

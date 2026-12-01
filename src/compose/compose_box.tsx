@@ -13,6 +13,7 @@ import {
 } from "solid-js";
 
 import {ApiError} from "../api/client.ts";
+import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t, intl} from "../i18n.ts";
 import {
     AttachmentIcon,
@@ -122,19 +123,6 @@ export function reply_button_label(narrow: Narrow | undefined, state: AppState):
     return $t(
         {defaultMessage: "Message #{channel_name} > {topic_name}"},
         {channel_name, topic_name},
-    );
-}
-
-// Whether a key press goes to a text field, where letters are text
-// rather than keyboard shortcuts.
-function is_typing_target(target: EventTarget | null): boolean {
-    return (
-        target instanceof HTMLElement &&
-        (target.isContentEditable ||
-            target instanceof HTMLTextAreaElement ||
-            (target instanceof HTMLInputElement &&
-                !["button", "checkbox", "radio", "reset", "submit"].includes(target.type)) ||
-            target instanceof HTMLSelectElement)
     );
 }
 
@@ -514,62 +502,43 @@ export function ComposeBox(props: {
     );
 
     // Zulip's compose keyboard shortcuts: c starts a new topic, x a
-    // new direct message, and Esc closes the box. Listening on the
-    // window lets handlers on the document, such as the left
-    // sidebar's, take Esc first.
-    onSettled(() => {
-        const on_keydown = (event: KeyboardEvent): void => {
-            if (event.defaultPrevented || event.isComposing) {
-                return;
+    // new direct message, Esc closes the box and Alt+P toggles preview
+    // mode.
+    use_hotkeys({
+        keys: ["Escape", "Alt+P"],
+        priority: hotkey_priority.compose,
+        while_typing: true,
+        run(key) {
+            if (!open()) {
+                return false;
             }
-            if (event.key === "Escape") {
-                if (!open()) {
-                    return;
-                }
-                event.preventDefault();
-                // As in Zulip, a first Esc clears an error.
-                if (error() !== undefined) {
-                    set_error(undefined);
-                    return;
-                }
-                close();
-                return;
-            }
-            // Alt+P toggles preview mode, as in Zulip.
-            if (
-                open() &&
-                event.altKey &&
-                !event.ctrlKey &&
-                !event.metaKey &&
-                !event.shiftKey &&
-                event.code === "KeyP"
-            ) {
-                event.preventDefault();
+            if (key === "Alt+P") {
                 toggle_preview();
-                return;
+                return true;
             }
-            if (
-                open() ||
-                event.ctrlKey ||
-                event.metaKey ||
-                event.altKey ||
-                is_typing_target(event.target)
-            ) {
-                return;
+            // As in Zulip, a first Esc clears an error.
+            if (error() !== undefined) {
+                set_error(undefined);
+                return true;
             }
-            if (event.key === "c" || event.key === "x") {
-                event.preventDefault();
-                start({
-                    message_type: event.key === "c" ? "channel" : "dm",
-                    trigger: "compose_hotkey",
-                    keep_composebox_empty: true,
-                });
+            close();
+            return true;
+        },
+    });
+    use_hotkeys({
+        keys: ["C", "X"],
+        priority: hotkey_priority.compose,
+        run(key) {
+            if (open()) {
+                return false;
             }
-        };
-        window.addEventListener("keydown", on_keydown);
-        return () => {
-            window.removeEventListener("keydown", on_keydown);
-        };
+            start({
+                message_type: key === "C" ? "channel" : "dm",
+                trigger: "compose_hotkey",
+                keep_composebox_empty: true,
+            });
+            return true;
+        },
     });
 
     function shake(): void {

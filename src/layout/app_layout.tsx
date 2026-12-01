@@ -9,12 +9,12 @@ import {
     createMemo,
     createSignal,
     createUniqueId,
-    onSettled,
 } from "solid-js";
 
 import {ChannelsOverlay} from "../channels/channels_overlay.tsx";
 import {ComposeBox} from "../compose/compose_box.tsx";
 import {create_compose_emoji_picker} from "../compose/compose_emoji_picker.tsx";
+import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {InboxView} from "../inbox/inbox_ui.tsx";
 import {LeftSidebar} from "../left_sidebar/left_sidebar.tsx";
@@ -142,19 +142,18 @@ export function AppLayout(): JSX.Element {
             }
         },
     );
-    onSettled(() => {
-        const on_keydown = (event: KeyboardEvent): void => {
-            // Esc closes a sidebar overlay first, before the compose
-            // box.
-            if (event.key === "Escape" && open_overlay() !== undefined) {
-                event.preventDefault();
-                set_open_overlay(undefined);
+    // Esc closes a sidebar overlay first, before the compose box.
+    use_hotkeys({
+        keys: ["Escape"],
+        priority: hotkey_priority.overlay,
+        while_typing: true,
+        run() {
+            if (open_overlay() === undefined) {
+                return false;
             }
-        };
-        document.addEventListener("keydown", on_keydown);
-        return () => {
-            document.removeEventListener("keydown", on_keydown);
-        };
+            set_open_overlay(undefined);
+            return true;
+        },
     });
     // As in the web app, an organization that turned off presence
     // has no user list.

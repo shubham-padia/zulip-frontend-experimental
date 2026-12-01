@@ -1,0 +1,166 @@
+// The one place keyboard shortcuts are dispatched, as zulip/zulip's
+// web/src/hotkey.ts process_keydown (Apache-2.0). Features register
+// handlers for the hotkey names they handle; the dispatcher gives a
+// key press to the handlers in priority order until one handles it.
+
+import {onSettled} from "solid-js";
+
+import {has_mac_keyboard} from "../compose/compose_textarea.ts";
+
+import {hotkey_name} from "./hotkey_name.ts";
+
+export type HotkeyHandler = {
+    // Names as hotkey_name gives them, such as "R" or "Shift+R".
+    keys: readonly string[];
+    // Handlers with a higher priority get a key first; see
+    // hotkey_priority.
+    priority: number;
+    // Whether the handler also gets keys typed into a text field.
+    // Most shortcuts are letters, which are text there.
+    while_typing?: boolean;
+    // Returns whether it handled the key, which then goes to no other
+    // handler, nor to the browser.
+    run: (key: string, event: KeyboardEvent) => boolean;
+};
+
+// Where a feature's handlers come in the order. For Esc, this is
+// Zulip's order: an overlay closes before the compose box, and only
+// with nothing else open does Esc leave a text field or go home.
+export const hotkey_priority = {
+    overlay: 400,
+    compose: 300,
+    feed: 200,
+    app: 100,
+    fallback: 0,
+};
+
+export type HotkeyDispatcher = {
+    // Returns a function that removes the handler.
+    register: (handler: HotkeyHandler) => () => void;
+    // Returns whether a handler handled the key.
+    handle_keydown: (event: KeyboardEvent) => boolean;
+};
+
+// Whether a key press goes to a text field, where letters are text
+// rather than keyboard shortcuts.
+export function is_typing_target(target: EventTarget | null): boolean {
+    return (
+        target instanceof HTMLElement &&
+        (target.isContentEditable ||
+            target instanceof HTMLTextAreaElement ||
+            (target instanceof HTMLInputElement &&
+                !["button", "checkbox", "radio", "reset", "submit"].includes(target.type)) ||
+            target instanceof HTMLSelectElement)
+    );
+}
+
+// Menus, dialogs and lists handle their own keys, such as the arrow
+// keys and Esc, as Zulip's popovers and modals do.
+const key_owning_widget_selector =
+    "dialog, [popover], [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox']";
+
+function in_key_owning_widget(target: EventTarget | null): boolean {
+    return target instanceof Element && target.closest(key_owning_widget_selector) !== null;
+}
+
+// An open popover or modal dialog takes the keys, even while focus
+// is outside it; the browser closes it on Esc.
+function popover_or_modal_open(): boolean {
+    try {
+        return document.querySelector(":popover-open, dialog:modal") !== null;
+    } catch {
+        // A browser, or the unit tests' DOM, that does not know these
+        // selectors has no such popovers.
+        return false;
+    }
+}
+
+export function create_hotkey_dispatcher(options: {is_mac: () => boolean}): HotkeyDispatcher {
+    // Sorted by priority, highest first; in registration order within
+    // a priority.
+    const handlers: HotkeyHandler[] = [];
+
+    function handle_keydown(event: KeyboardEvent): boolean {
+        if (event.defaultPrevented || event.isComposing) {
+            return false;
+        }
+        if (in_key_owning_widget(event.target) || popover_or_modal_open()) {
+            return false;
+        }
+        const key = hotkey_name(event, options.is_mac());
+        if (key === undefined) {
+            return false;
+        }
+        // A copy, since a handler can register or remove handlers.
+        const current_handlers = [...handlers];
+        for (const handler of current_handlers) {
+            if (!handler.keys.includes(key)) {
+                continue;
+            }
+            // Asked for each handler, as one can move focus, such as
+            // the compose box that closes on Esc.
+            if (handler.while_typing !== true && is_typing_target(document.activeElement)) {
+                continue;
+            }
+            if (handler.run(key, event)) {
+                event.preventDefault();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    return {
+        register(handler) {
+            const index = handlers.findIndex((other) => other.priority < handler.priority);
+            handlers.splice(index === -1 ? handlers.length : index, 0, handler);
+            return () => {
+                const handler_index = handlers.indexOf(handler);
+                if (handler_index !== -1) {
+                    handlers.splice(handler_index, 1);
+                }
+            };
+        },
+        handle_keydown,
+    };
+}
+
+let app_dispatcher: HotkeyDispatcher | undefined;
+let registered_count = 0;
+
+// The app's dispatcher. It listens on the window while it has
+// handlers, so that handlers of the page's elements, which Solid
+// runs on the document, can take a key first and stop it.
+function app_hotkey_dispatcher(): HotkeyDispatcher {
+    app_dispatcher ??= create_hotkey_dispatcher({is_mac: has_mac_keyboard});
+    return app_dispatcher;
+}
+
+function on_window_keydown(event: KeyboardEvent): void {
+    app_hotkey_dispatcher().handle_keydown(event);
+}
+
+export function register_hotkeys(handler: HotkeyHandler): () => void {
+    const unregister = app_hotkey_dispatcher().register(handler);
+    if (registered_count === 0) {
+        window.addEventListener("keydown", on_window_keydown);
+    }
+    registered_count += 1;
+    let registered = true;
+    return () => {
+        if (!registered) {
+            return;
+        }
+        registered = false;
+        unregister();
+        registered_count -= 1;
+        if (registered_count === 0) {
+            window.removeEventListener("keydown", on_window_keydown);
+        }
+    };
+}
+
+// Registers a handler while the calling component is mounted.
+export function use_hotkeys(handler: HotkeyHandler): void {
+    onSettled(() => register_hotkeys(handler));
+}
