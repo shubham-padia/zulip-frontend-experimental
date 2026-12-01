@@ -141,7 +141,12 @@ describe("upload_file", () => {
             JSON.stringify({result: "error", msg: "File too big", code: "BAD_REQUEST"}),
         );
         await expect(result).rejects.toEqual(
-            new ApiError({msg: "File too big", code: "BAD_REQUEST", http_status: 400}),
+            new ApiError({
+                msg: "File too big",
+                code: "BAD_REQUEST",
+                http_status: 400,
+                body: {result: "error", msg: "File too big", code: "BAD_REQUEST"},
+            }),
         );
     });
 
