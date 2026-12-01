@@ -273,6 +273,45 @@ describe("start_session", () => {
         });
     });
 
+    it("keeps failed sends when it re-registers", async () => {
+        const {promise: first_poll, resolve: expire_queue} =
+            Promise.withResolvers<[number, unknown]>();
+        const fetched = (id: number): Reply =>
+            ok({
+                messages: [{...server_stream_message({id}), flags: ["read"]}],
+                found_oldest: true,
+                found_newest: true,
+            });
+        stub_server({
+            "POST /register": [
+                [200, register_payload()],
+                [200, register_payload({queue_id: "q2"})],
+            ],
+            "GET /users/me/9/topics": [ok({topics: []}), ok({topics: []})],
+            "GET /messages": [fetched(30), fetched(31)],
+            "POST /messages": [[500, {result: "error", msg: "", code: "BAD_REQUEST"}]],
+            "GET /events": [first_poll],
+        });
+        const session = await start_session(account, {on_end: vi.fn()});
+        const {state, actions} = session.context;
+        await actions.load_narrow({kind: "channel", channel_id: 9});
+        await expect(
+            actions.send_message({kind: "channel", channel_id: 9, topic: "test"}, "hi"),
+        ).rejects.toMatchObject({name: "ApiError"});
+        const failed_id = state.narrows["channel:9"]!.message_ids.at(-1)!;
+        expect(state.messages[failed_id]?.failed_request).toBe(true);
+
+        expire_queue([400, {result: "error", msg: "", code: "BAD_EVENT_QUEUE_ID"}]);
+        await vi.waitFor(() => {
+            expect(state.narrows["channel:9"]?.message_ids).toEqual([31, failed_id]);
+        });
+        expect(state.messages[failed_id]?.failed_request).toBe(true);
+        actions.dismiss_failed_message(failed_id);
+        flush();
+        expect(state.narrows["channel:9"]?.message_ids).toEqual([31]);
+        session.stop();
+    });
+
     it("shows a narrow whose fetch after re-registering fails as failed", async () => {
         const {promise: first_poll, resolve: expire_queue} =
             Promise.withResolvers<[number, unknown]>();

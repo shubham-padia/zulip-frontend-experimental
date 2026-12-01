@@ -138,6 +138,13 @@ export async function start_session(account: Account, options: SessionOptions): 
             // replaced, and the loaded narrows fetched again.
             const loaded_keys = Object.keys(state.narrows);
             const new_state = build_initial_state(new_response);
+            // A failed send exists only here, so it stays to be
+            // resent or dismissed.
+            for (const message of Object.values(state.messages)) {
+                if (message.failed_request === true) {
+                    new_state.messages[message.id] = message;
+                }
+            }
             for (const key of loaded_keys) {
                 new_state.narrows[key] = {
                     message_ids: [],

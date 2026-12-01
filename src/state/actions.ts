@@ -195,14 +195,15 @@ export function create_actions(context: ActionContext): DataActions {
         const ids = store_messages(draft, response);
         const newest = ids.at(-1) ?? 0;
         // Messages that arrived by event while the request was in
-        // flight are newer than the response.
+        // flight are newer than the response, as are failed sends.
+        // Other local echoes may already be in the response.
         const arrived = !response.found_newest
             ? []
             : Object.values(draft.messages)
                   .filter(
                       (message) =>
                           message.id > newest &&
-                          !message.is_local_echo &&
+                          (!message.is_local_echo || message.failed_request === true) &&
                           message_matches_narrow(message, narrow, draft),
                   )
                   .map((message) => message.id);
