@@ -129,6 +129,29 @@ export async function update_reaction(options: {
     });
 }
 
+// Sends an event of a message's widget, such as a vote in a poll, as
+// JSON. Zulip's own apps use this endpoint for widgets, though the
+// API documentation does not list it yet; see the submessage event.
+export async function send_submessage(options: {
+    account: Account;
+    message_id: number;
+    content: string;
+    signal?: AbortSignal;
+}): Promise<void> {
+    await api_request({
+        account: options.account,
+        method: "POST",
+        path: "/submessage",
+        params: {
+            message_id: options.message_id,
+            msg_type: "widget",
+            content: options.content,
+        },
+        schema: z.object({}),
+        ...(options.signal !== undefined && {signal: options.signal}),
+    });
+}
+
 const topics_response_schema = z.object({
     topics: z.array(z.object({name: z.string(), max_id: z.number()})),
 });

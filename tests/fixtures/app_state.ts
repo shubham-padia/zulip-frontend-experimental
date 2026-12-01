@@ -238,6 +238,7 @@ export function make_fake_actions(): AppActions & {
         set_user_muted: record("set_user_muted"),
         load_channel_subscribers: record("load_channel_subscribers"),
         toggle_reaction: record("toggle_reaction"),
+        send_submessage: record("send_submessage"),
         set_enter_sends: record("set_enter_sends"),
         set_presence_enabled: record("set_presence_enabled"),
         set_typing_status(to: unknown, op: string) {
