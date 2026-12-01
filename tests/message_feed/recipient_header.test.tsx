@@ -174,6 +174,7 @@ it("offers the topic's actions in a channel header", () => {
     ].map((button) => button.getAttribute("aria-label"));
     expect(labels).toEqual([
         "Edit topic",
+        "Mark as resolved",
         "Copy link to topic",
         "Notifications are based on your configuration for this channel.",
         "Topic actions",
@@ -181,6 +182,39 @@ it("offers the topic's actions in a channel header", () => {
     header.querySelector<HTMLElement>(".recipient-header-edit-topic")!.click();
     flush();
     expect(message_actions.moving()).toBe(1);
+});
+
+it("resolves the topic through the block's first message", async () => {
+    const {header, actions} = render_in_feed(
+        make_channel_message({id: 5, stream_id: 9, topic: "lunch"}),
+    );
+    const toggle = header.querySelector<HTMLButtonElement>(".recipient-header-resolve")!;
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    toggle.click();
+    flush();
+    // The toggle waits for the server.
+    expect(toggle.disabled).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    flush();
+    expect(actions.calls).toEqual([["toggle_topic_resolved", 5, "lunch"]]);
+    expect(toggle.disabled).toBe(false);
+});
+
+it("shows a resolved topic's toggle as on, and unresolves it", async () => {
+    const {header, actions} = render_in_feed(
+        make_channel_message({id: 5, stream_id: 9, topic: "✔ lunch"}),
+    );
+    const toggle = header.querySelector<HTMLButtonElement>(".recipient-header-resolve")!;
+    expect(toggle.getAttribute("aria-label")).toBe("Mark as unresolved");
+    expect(toggle.classList.contains("recipient-header-control-on")).toBe(true);
+    toggle.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(actions.calls).toEqual([["toggle_topic_resolved", 5, "✔ lunch"]]);
+});
+
+it("never offers to resolve general chat", () => {
+    const {header} = render_in_feed(make_channel_message({id: 5, stream_id: 9, topic: ""}));
+    expect(header.querySelector(".recipient-header-resolve")).toBeNull();
 });
 
 it("opens the topic menu from the header", () => {

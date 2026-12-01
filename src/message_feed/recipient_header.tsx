@@ -5,6 +5,7 @@ import {vivid_channel_color} from "../channel_color.ts";
 import {$t, intl} from "../i18n.ts";
 import {
     ChannelIcon,
+    CheckIcon,
     DirectMessageIcon,
     EditIcon,
     HashtagIcon,
@@ -17,9 +18,11 @@ import {narrow_to_hash, sorted_other_user_ids} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
 import {narrow_link} from "../popovers/channel_popover.tsx";
 import {is_popover_open_from, toggle_popover} from "../popovers/popover_state.ts";
+import {is_resolving, toggle_topic_resolved} from "../popovers/topic_actions.ts";
+import {is_resolved} from "../resolved_topic.ts";
 import {highlighted_topic_parts} from "../search/search_highlight.ts";
 import {use_app} from "../state/app_context.ts";
-import {is_topic_editable} from "../state/message_permissions.ts";
+import {can_resolve_topics, is_topic_editable} from "../state/message_permissions.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {ChannelMessage, DirectMessage, Message} from "../state/types.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
@@ -130,14 +133,47 @@ function ChannelHeader(
 }
 
 // The topic's actions, as the controls of Zulip's recipient bar:
-// edit the topic, copy a link to it, its visibility policy and its
-// menu. Zulip's resolve control needs the can_resolve_topics_group
-// permission, which this client does not track yet.
+// edit the topic, resolve or unresolve it, copy a link to it, its
+// visibility policy and its menu.
 function TopicControls(props: {message: ChannelMessage; topic_url: string}): JSX.Element {
     const {state, actions} = use_app();
     const message_actions = use_message_actions();
     const channel = createMemo(() => state.channels[props.message.stream_id]);
     let menu_button: HTMLButtonElement | undefined;
+    const topic = (): {channel_id: number; topic: string} => ({
+        channel_id: props.message.stream_id,
+        topic: props.message.topic,
+    });
+    const resolved = (): boolean => is_resolved(props.message.topic);
+    // General chat cannot be resolved.
+    const may_resolve = (): boolean => {
+        const current = channel();
+        return (
+            props.message.topic !== "" &&
+            current !== undefined &&
+            can_resolve_topics(state, current)
+        );
+    };
+    const resolve_label = (): string =>
+        resolved()
+            ? $t({defaultMessage: "Mark as unresolved"})
+            : $t({defaultMessage: "Mark as resolved"});
+
+    // As the web app's resolve button, through the block's first
+    // message; Frosted shows a resolved topic's toggle as on.
+    function toggle_resolved(): void {
+        void (async () => {
+            try {
+                await toggle_topic_resolved(state, actions, topic(), props.message.id);
+            } catch {
+                message_actions?.show_notice(
+                    resolved()
+                        ? $t({defaultMessage: "Could not mark the topic as unresolved."})
+                        : $t({defaultMessage: "Could not mark the topic as resolved."}),
+                );
+            }
+        })();
+    }
 
     function copy_link(): void {
         const url = narrow_link(state.realm.realm_url, props.topic_url);
@@ -162,6 +198,23 @@ function TopicControls(props: {message: ChannelMessage; topic_url: string}): JSX
                     onClick={() => message_actions?.start_move(props.message.id)}
                 >
                     <EditIcon class="recipient-header-control-icon" />
+                </button>
+            </Show>
+            <Show when={may_resolve()}>
+                <button
+                    type="button"
+                    class={[
+                        "recipient-header-control",
+                        "recipient-header-resolve",
+                        {"recipient-header-control-on": resolved()},
+                    ]}
+                    aria-label={resolve_label()}
+                    title={resolve_label()}
+                    aria-pressed={resolved() ? "true" : "false"}
+                    disabled={is_resolving(topic())}
+                    onClick={toggle_resolved}
+                >
+                    <CheckIcon class="recipient-header-control-icon" />
                 </button>
             </Show>
             <button
