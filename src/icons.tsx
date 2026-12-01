@@ -144,3 +144,11 @@ export function UsersIcon(props: IconProps): JSX.Element {
         </Icon>
     );
 }
+
+export function CloseIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-close">
+            <path d="M18 6 6 18M6 6l12 12" />
+        </Icon>
+    );
+}
