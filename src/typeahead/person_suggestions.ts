@@ -29,6 +29,7 @@ export type SuggestionState = Pick<
     | "muted_user_ids"
     | "realm"
     | "channel_subscribers"
+    | "channels"
 >;
 
 // The web app does not offer groups larger than this as direct
@@ -43,8 +44,7 @@ export const WILDCARD_MENTION_THRESHOLD = 15;
 // broadcast_mentions. A direct message offers @all and @everyone. A
 // channel message offers every wildcard, but in a channel of more
 // than 15 subscribers only @topic, and in a topic of more than 15
-// participants none, unless the user may mention many users. The
-// subscribers count once loaded.
+// participants none, unless the user may mention many users.
 export function broadcast_mentions(
     state: SuggestionState,
     target: {is_dm: boolean; stream_id: number | undefined; topic: string | undefined},
@@ -52,15 +52,17 @@ export function broadcast_mentions(
     let names: string[] = [];
     if (target.is_dm) {
         names = ["all", "everyone"];
-    } else if (!is_large_channel(state, target.stream_id) || can_mention_many_users(state)) {
+    } else if (stream_wildcard_mention_allowed(state, target.stream_id)) {
         names = ["all", "everyone", "stream", "channel", "topic"];
-    } else if (!is_large_topic(state, target.stream_id, target.topic ?? "")) {
+    } else if (topic_wildcard_mention_allowed(state, target.stream_id, target.topic ?? "")) {
         names = ["topic"];
     }
     return names.map((name, idx) => ({type: "broadcast", name, idx}));
 }
 
-function can_mention_many_users(state: SuggestionState): boolean {
+export function can_mention_many_users(
+    state: Pick<SuggestionState, "realm" | "current_user_id" | "user_groups">,
+): boolean {
     return is_user_in_setting_group(
         state.realm.realm_can_mention_many_users_group,
         state.current_user_id,
@@ -68,13 +70,40 @@ function can_mention_many_users(state: SuggestionState): boolean {
     );
 }
 
-function is_large_channel(state: SuggestionState, stream_id: number | undefined): boolean {
-    if (stream_id === undefined) {
-        return false;
+// As the web app's peer_data.get_subscriber_count: the count the
+// server sends, or the loaded subscribers.
+export function get_subscriber_count(
+    state: Pick<SuggestionState, "channels" | "channel_subscribers">,
+    stream_id: number,
+): number {
+    const count = state.channels[stream_id]?.subscriber_count;
+    if (count !== undefined) {
+        return count;
     }
     const subscribed = state.channel_subscribers[stream_id]?.subscribed ?? {};
-    const count = Object.values(subscribed).filter(Boolean).length;
-    return count > WILDCARD_MENTION_THRESHOLD;
+    return Object.values(subscribed).filter(Boolean).length;
+}
+
+function is_large_channel(state: SuggestionState, stream_id: number | undefined): boolean {
+    return (
+        stream_id !== undefined &&
+        get_subscriber_count(state, stream_id) > WILDCARD_MENTION_THRESHOLD
+    );
+}
+
+export function stream_wildcard_mention_allowed(
+    state: SuggestionState,
+    stream_id: number | undefined,
+): boolean {
+    return !is_large_channel(state, stream_id) || can_mention_many_users(state);
+}
+
+export function topic_wildcard_mention_allowed(
+    state: SuggestionState,
+    stream_id: number | undefined,
+    topic: string,
+): boolean {
+    return !is_large_topic(state, stream_id, topic) || can_mention_many_users(state);
 }
 
 // The topic's participants are those who sent to it or reacted to
