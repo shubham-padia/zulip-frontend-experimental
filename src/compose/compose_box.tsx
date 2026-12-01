@@ -1,5 +1,6 @@
 import type {JSX} from "@solidjs/web";
 import {
+    For,
     Match,
     Show,
     Switch,
@@ -8,11 +9,19 @@ import {
     createUniqueId,
     flush,
     onSettled,
+    untrack,
 } from "solid-js";
 
 import {ApiError} from "../api/client.ts";
 import {$t, intl} from "../i18n.ts";
-import {ChevronRightIcon, CloseIcon, PlusIcon, PreviewIcon, SendIcon} from "../icons.tsx";
+import {
+    AttachmentIcon,
+    ChevronRightIcon,
+    CloseIcon,
+    PlusIcon,
+    PreviewIcon,
+    SendIcon,
+} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
@@ -21,7 +30,7 @@ import type {AppActions, AppState, Channel} from "../state/types.ts";
 
 import "./compose_box.css";
 import type {FormatType} from "./compose_format.ts";
-import {format_shortcut, format_text, insert_inline} from "./compose_format.ts";
+import {format_shortcut, format_text, insert_block, insert_inline} from "./compose_format.ts";
 import type {ComposeRecipient} from "./compose_recipient.ts";
 import {narrow_compose_defaults} from "./compose_recipient.ts";
 import {ChannelSelect, DmRecipientInput, TopicInput} from "./compose_recipient_fields.tsx";
@@ -30,6 +39,14 @@ import type {ComposeFocus, ComposeStartOptions} from "./compose_state.ts";
 import {compose_controller} from "./compose_state.ts";
 import {apply_selection, has_mac_keyboard, textarea_selection} from "./compose_textarea.ts";
 import {ComposeToolbar} from "./compose_toolbar.tsx";
+import {
+    contains_folder,
+    folder_upload_error,
+    replace_text,
+    upload_error,
+    upload_markdown,
+    upload_placeholder,
+} from "./compose_upload.ts";
 import type {ComposeField} from "./compose_validate.ts";
 import {
     can_use_empty_topic,
@@ -44,6 +61,16 @@ type ComposePreview = {
     content: string;
     rendered: string | undefined;
     failed: boolean;
+};
+
+// A file uploading into the message.
+type ComposeUpload = {
+    id: number;
+    filename: string;
+    // From 0 to 1.
+    progress: number;
+    placeholder: string;
+    controller: AbortController;
 };
 
 type ComposeBoxError = {
@@ -277,6 +304,129 @@ export function ComposeBox(props: {
         }
     }
 
+    // Uploads, as in Zulip's upload.ts.
+    const [uploads, set_uploads] = createSignal<ComposeUpload[]>([]);
+    const [upload_errors, set_upload_errors] = createSignal<{id: number; message: string}[]>([]);
+    const [dragging_files, set_dragging_files] = createSignal(false);
+    let upload_count = 0;
+    let file_input: HTMLInputElement | undefined;
+
+    function add_upload_error(message: string): void {
+        upload_count += 1;
+        const error_id = upload_count;
+        set_upload_errors((errors) => [...errors, {id: error_id, message}]);
+    }
+
+    // Replaces an upload's placeholder in the message, wherever the
+    // user moved it, without moving the focus.
+    function replace_placeholder(placeholder: string, replacement: string): boolean {
+        if (textarea === undefined || !textarea.isConnected) {
+            return false;
+        }
+        const result = replace_text(textarea_selection(textarea), placeholder, replacement);
+        if (result === undefined) {
+            return false;
+        }
+        apply_selection(textarea, result, {focus: false});
+        return true;
+    }
+
+    async function upload_file(file: File): Promise<void> {
+        upload_count += 1;
+        const id = upload_count;
+        const placeholder = upload_placeholder(file.name);
+        if (textarea !== undefined) {
+            apply_selection(textarea, insert_block(textarea_selection(textarea), placeholder, 1));
+        }
+        const controller = new AbortController();
+        set_uploads((current) => [
+            ...current,
+            {id, filename: file.name, progress: 0, placeholder, controller},
+        ]);
+        try {
+            const result = await actions.upload_file(file, {
+                signal: controller.signal,
+                on_progress(progress) {
+                    set_uploads((current) =>
+                        current.map((upload) =>
+                            upload.id === id ? {...upload, progress} : upload,
+                        ),
+                    );
+                },
+            });
+            const markdown = upload_markdown(file.type, result, state.realm.zulip_feature_level);
+            // As Zulip, insert the link where the placeholder went
+            // missing.
+            if (!replace_placeholder(placeholder, markdown) && textarea?.isConnected === true) {
+                apply_selection(textarea, insert_inline(textarea_selection(textarea), markdown));
+            }
+        } catch (request_error) {
+            if (!controller.signal.aborted) {
+                replace_placeholder(placeholder, "");
+                add_upload_error(
+                    request_error instanceof ApiError
+                        ? request_error.message
+                        : $t({defaultMessage: "An unknown error occurred."}),
+                );
+            }
+        } finally {
+            set_uploads((current) => current.filter((upload) => upload.id !== id));
+        }
+    }
+
+    function upload_files(files: File[]): void {
+        if (files.length === 0) {
+            return;
+        }
+        // A new attempt supersedes the errors of earlier ones.
+        set_upload_errors([]);
+        if (state.realm.max_file_upload_size_mib === 0) {
+            add_upload_error(upload_error(files[0]!, state.realm) ?? "");
+            return;
+        }
+        if (preview() !== undefined) {
+            hide_preview();
+            flush();
+        }
+        for (const file of files) {
+            const error_message = upload_error(file, state.realm);
+            if (error_message === undefined) {
+                void upload_file(file);
+            } else {
+                add_upload_error(error_message);
+            }
+        }
+    }
+
+    function cancel_upload(upload: ComposeUpload): void {
+        upload.controller.abort();
+        replace_placeholder(upload.placeholder, "");
+        textarea?.focus();
+    }
+
+    // As Zulip's compose_upload_cancel, when the box closes.
+    function abort_uploads(): void {
+        for (const upload of untrack(uploads)) {
+            upload.controller.abort();
+        }
+        set_uploads([]);
+        set_upload_errors([]);
+    }
+
+    // The message without the placeholders of its uploads, so that
+    // its draft has none.
+    function remove_upload_placeholders(): void {
+        let message_content = content();
+        for (const upload of uploads()) {
+            message_content =
+                replace_text({text: message_content, start: 0, end: 0}, upload.placeholder, "")
+                    ?.text ?? message_content;
+        }
+        if (message_content !== content()) {
+            compose.set_content(message_content);
+        }
+    }
+
     function start(options: ComposeStartOptions): void {
         hide_preview();
         set_error(undefined);
@@ -288,6 +438,8 @@ export function ComposeBox(props: {
             compose_element !== undefined && compose_element.contains(document.activeElement);
         set_error(undefined);
         hide_preview();
+        remove_upload_placeholders();
+        abort_uploads();
         compose.cancel();
         if (had_focus) {
             flush();
@@ -304,8 +456,13 @@ export function ComposeBox(props: {
             const field = compose.on_narrow(narrow);
             // As compose_actions.start and cancel, which end preview
             // mode.
-            if (field !== undefined || !compose.snapshot().open) {
+            if (field !== undefined || !compose.is_open()) {
                 hide_preview();
+            }
+            // The box closes only with no new text, so uploads, which
+            // are new text, rarely run here.
+            if (!compose.is_open()) {
+                abort_uploads();
             }
             if (field !== undefined) {
                 focus_field(field);
@@ -405,6 +562,7 @@ export function ComposeBox(props: {
             users: state.users,
             content: typed,
             realm: state.realm,
+            upload_in_progress: uploads().length > 0,
         });
         if (invalid !== undefined) {
             set_error(invalid);
@@ -603,10 +761,38 @@ export function ComposeBox(props: {
             </Show>
             <Show when={open()}>
                 <form
-                    class="compose-box"
+                    class={["compose-box", {"compose-box-dragging-files": dragging_files()}]}
                     onSubmit={(event) => {
                         event.preventDefault();
                         void send();
+                    }}
+                    onDragOver={(event) => {
+                        if (event.dataTransfer?.types.includes("Files") === true) {
+                            event.preventDefault();
+                            set_dragging_files(true);
+                        }
+                    }}
+                    onDragLeave={(event) => {
+                        if (
+                            !(event.relatedTarget instanceof Node) ||
+                            !event.currentTarget.contains(event.relatedTarget)
+                        ) {
+                            set_dragging_files(false);
+                        }
+                    }}
+                    onDrop={(event) => {
+                        set_dragging_files(false);
+                        const transfer = event.dataTransfer;
+                        if (transfer === null || transfer.files.length === 0) {
+                            return;
+                        }
+                        event.preventDefault();
+                        if (contains_folder(transfer.items)) {
+                            set_upload_errors([]);
+                            add_upload_error(folder_upload_error());
+                            return;
+                        }
+                        upload_files([...transfer.files]);
                     }}
                 >
                     <div class="compose-recipient-row">
@@ -716,6 +902,69 @@ export function ComposeBox(props: {
                             </p>
                         )}
                     </Show>
+                    <Show when={uploads().length > 0 || upload_errors().length > 0}>
+                        <ul class="compose-uploads">
+                            <For each={uploads()}>
+                                {(upload) => (
+                                    <li class="compose-upload">
+                                        <span class="compose-upload-text">
+                                            {$t(
+                                                {defaultMessage: "Uploading {filename}…"},
+                                                {filename: upload.filename},
+                                            )}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            class="compose-upload-button"
+                                            onClick={() => {
+                                                cancel_upload(upload);
+                                            }}
+                                        >
+                                            {$t({defaultMessage: "Cancel"})}
+                                        </button>
+                                        <span
+                                            class="compose-upload-progress"
+                                            role="progressbar"
+                                            aria-label={upload.filename}
+                                            aria-valuemin={0}
+                                            aria-valuemax={100}
+                                            aria-valuenow={Math.round(upload.progress * 100)}
+                                            style={{
+                                                "--compose-upload-progress": String(
+                                                    upload.progress,
+                                                ),
+                                            }}
+                                        />
+                                    </li>
+                                )}
+                            </For>
+                            <For each={upload_errors()}>
+                                {(upload_failure) => (
+                                    <li class="compose-upload compose-upload-error" role="alert">
+                                        <span class="compose-upload-text">
+                                            {upload_failure.message}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            class="compose-upload-dismiss"
+                                            aria-label={$t({defaultMessage: "Dismiss"})}
+                                            title={$t({defaultMessage: "Dismiss"})}
+                                            onClick={() => {
+                                                set_upload_errors((errors) =>
+                                                    errors.filter(
+                                                        (other) => other.id !== upload_failure.id,
+                                                    ),
+                                                );
+                                                textarea?.focus();
+                                            }}
+                                        >
+                                            <CloseIcon class="compose-upload-dismiss-icon" />
+                                        </button>
+                                    </li>
+                                )}
+                            </For>
+                        </ul>
+                    </Show>
                     <div
                         class={[
                             "compose-content-field",
@@ -808,6 +1057,13 @@ export function ComposeBox(props: {
                                 compose.set_content(event.currentTarget.value);
                                 clear_error("content", "send");
                             }}
+                            onPaste={(event) => {
+                                const files = event.clipboardData?.files;
+                                if (files !== undefined && files.length > 0) {
+                                    event.preventDefault();
+                                    upload_files([...files]);
+                                }
+                            }}
                             onKeyDown={(event) => {
                                 if (event.isComposing) {
                                     return;
@@ -865,6 +1121,36 @@ export function ComposeBox(props: {
                             >
                                 <PreviewIcon class="compose-toolbar-icon" />
                             </button>
+                            <Show when={state.realm.max_file_upload_size_mib > 0}>
+                                <button
+                                    type="button"
+                                    class="compose-toolbar-button compose-upload-files-button"
+                                    aria-label={$t({defaultMessage: "Upload files"})}
+                                    title={$t({defaultMessage: "Upload files"})}
+                                    disabled={preview() !== undefined}
+                                    onClick={() => {
+                                        file_input?.click();
+                                    }}
+                                >
+                                    <AttachmentIcon class="compose-toolbar-icon" />
+                                </button>
+                                <input
+                                    ref={(element) => {
+                                        file_input = element;
+                                    }}
+                                    type="file"
+                                    multiple
+                                    hidden
+                                    class="compose-file-input"
+                                    onChange={(event) => {
+                                        const files = [...(event.currentTarget.files ?? [])];
+                                        // Choosing the same file again
+                                        // uploads it again.
+                                        event.currentTarget.value = "";
+                                        upload_files(files);
+                                    }}
+                                />
+                            </Show>
                         </ComposeToolbar>
                         <EnterSendsMenu
                             enter_sends={state.user_settings.enter_sends}

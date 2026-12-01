@@ -918,3 +918,296 @@ describe("enter_sends menu", () => {
         expect(is_open(container)).toBe(true);
     });
 });
+
+describe("uploads", () => {
+    const topic_narrow: Narrow = {kind: "topic", channel_id: 9, topic: "files"};
+
+    // Uploads that the test finishes, by file name.
+    function pending_uploads(): {
+        actions: ReturnType<typeof make_fake_actions>;
+        finish: (name: string, result?: {url: string; filename: string}) => void;
+        fail: (name: string, error: Error) => void;
+        progress: (name: string, fraction: number) => void;
+        signals: Map<string, AbortSignal>;
+    } {
+        const actions = make_fake_actions();
+        const resolvers = new Map<string, PromiseWithResolvers<{url: string; filename: string}>>();
+        const progress_callbacks = new Map<string, (fraction: number) => void>();
+        const signals = new Map<string, AbortSignal>();
+        actions.upload_file = async (file, options) => {
+            const resolver = Promise.withResolvers<{url: string; filename: string}>();
+            resolvers.set(file.name, resolver);
+            if (options.on_progress !== undefined) {
+                progress_callbacks.set(file.name, options.on_progress);
+            }
+            if (options.signal !== undefined) {
+                signals.set(file.name, options.signal);
+                options.signal.addEventListener("abort", () => {
+                    resolver.reject(new DOMException("canceled", "AbortError"));
+                });
+            }
+            return resolver.promise;
+        };
+        return {
+            actions,
+            signals,
+            finish(name, result) {
+                resolvers
+                    .get(name)
+                    ?.resolve(result ?? {url: `/user_uploads/2/ab/${name}`, filename: name});
+            },
+            fail(name, error) {
+                resolvers.get(name)?.reject(error);
+            },
+            progress(name, fraction) {
+                progress_callbacks.get(name)?.(fraction);
+                flush();
+            },
+        };
+    }
+
+    function choose_files(container: HTMLElement, files: File[]): void {
+        const input = container.querySelector<HTMLInputElement>(".compose-file-input")!;
+        Object.defineProperty(input, "files", {value: files, configurable: true});
+        input.dispatchEvent(new Event("change", {bubbles: true}));
+        flush();
+    }
+
+    function upload_texts(container: HTMLElement): string[] {
+        return [...container.querySelectorAll(".compose-upload-text")].map(
+            (text) => text.textContent,
+        );
+    }
+
+    // jsdom has no DataTransfer, so the events carry a stand-in.
+    function transfer(options: {files?: File[]; text?: string; folder?: boolean}): {
+        files: File[];
+        types: string[];
+        items: {kind: string; webkitGetAsEntry: () => {isDirectory: boolean}}[];
+    } {
+        const files = options.files ?? [];
+        return {
+            files,
+            types: [
+                ...(files.length > 0 ? ["Files"] : []),
+                ...(options.text === undefined ? [] : ["text/plain"]),
+            ],
+            items: files.map(() => ({
+                kind: "file",
+                webkitGetAsEntry: () => ({isDirectory: options.folder === true}),
+            })),
+        };
+    }
+
+    function dispatch(
+        target: EventTarget,
+        type: string,
+        data: ReturnType<typeof transfer> | null,
+    ): Event {
+        const event = new Event(type, {bubbles: true, cancelable: true});
+        Object.defineProperty(event, type === "paste" ? "clipboardData" : "dataTransfer", {
+            value: data,
+        });
+        target.dispatchEvent(event);
+        flush();
+        return event;
+    }
+
+    const text_file = (name = "notes.txt", size = 5): File =>
+        new File(["x".repeat(size)], name, {type: "text/plain"});
+
+    it("uploads a chosen file into the message", async () => {
+        const uploads = pending_uploads();
+        const {container} = mount(topic_narrow, {actions: uploads.actions});
+        type(textarea(container), "See");
+        choose_files(container, [text_file()]);
+        expect(textarea(container).value).toBe("See\n[Uploading notes.txt…]()\n");
+        expect(upload_texts(container)).toEqual(["Uploading notes.txt…"]);
+        uploads.progress("notes.txt", 0.5);
+        expect(container.querySelector('[role="progressbar"]')!.getAttribute("aria-valuenow")).toBe(
+            "50",
+        );
+        uploads.finish("notes.txt");
+        await settle();
+        expect(textarea(container).value).toBe("See\n[notes.txt](/user_uploads/2/ab/notes.txt)\n");
+        expect(container.querySelector(".compose-uploads")).toBeNull();
+    });
+
+    it("embeds images", async () => {
+        const state = make_app_state();
+        state.realm.zulip_feature_level = 500;
+        const uploads = pending_uploads();
+        const {container} = mount(topic_narrow, {state, actions: uploads.actions});
+        choose_files(container, [new File(["x"], "cat.png", {type: "image/png"})]);
+        uploads.finish("cat.png");
+        await settle();
+        expect(textarea(container).value).toBe("![cat.png](/user_uploads/2/ab/cat.png)\n");
+    });
+
+    it("inserts the link where the placeholder went missing", async () => {
+        const uploads = pending_uploads();
+        const {container} = mount(topic_narrow, {actions: uploads.actions});
+        choose_files(container, [text_file()]);
+        type(textarea(container), "gone");
+        textarea(container).setSelectionRange(4, 4);
+        uploads.finish("notes.txt");
+        await settle();
+        expect(textarea(container).value).toBe("gone [notes.txt](/user_uploads/2/ab/notes.txt) ");
+    });
+
+    it("uploads pasted files", () => {
+        const {container, calls} = mount(topic_narrow);
+        const event = dispatch(
+            textarea(container),
+            "paste",
+            transfer({files: [text_file("pasted.txt")]}),
+        );
+        expect(event.defaultPrevented).toBe(true);
+        expect(calls).toContainEqual(["upload_file", "pasted.txt"]);
+    });
+
+    it("leaves pasted text to the browser", () => {
+        const {container} = mount(topic_narrow);
+        expect(
+            dispatch(textarea(container), "paste", transfer({text: "hello"})).defaultPrevented,
+        ).toBe(false);
+        expect(dispatch(textarea(container), "paste", null).defaultPrevented).toBe(false);
+    });
+
+    it("uploads dropped files, but not folders", () => {
+        const {container, calls} = mount(topic_narrow);
+        const form = container.querySelector<HTMLElement>(".compose-box")!;
+        const files = transfer({files: [text_file("dropped.txt")]});
+        expect(dispatch(form, "dragover", files).defaultPrevented).toBe(true);
+        expect(form.classList.contains("compose-box-dragging-files")).toBe(true);
+        dispatch(form, "dragleave", files);
+        expect(form.classList.contains("compose-box-dragging-files")).toBe(false);
+        expect(dispatch(form, "dragover", transfer({text: "x"})).defaultPrevented).toBe(false);
+        expect(dispatch(form, "drop", transfer({text: "x"})).defaultPrevented).toBe(false);
+        expect(dispatch(form, "drop", null).defaultPrevented).toBe(false);
+        expect(dispatch(form, "drop", files).defaultPrevented).toBe(true);
+        expect(calls).toContainEqual(["upload_file", "dropped.txt"]);
+
+        dispatch(form, "drop", transfer({files: [text_file("folder")], folder: true}));
+        expect(upload_texts(container)).toContain(
+            "Folders can't be uploaded. Instead, please upload the files you need.",
+        );
+    });
+
+    it("refuses files over the size limit", () => {
+        const state = make_app_state();
+        state.realm.max_file_upload_size_mib = 1;
+        const {container, calls} = mount(topic_narrow, {state});
+        choose_files(container, [text_file("big.zip", 1024 * 1024 + 1), text_file("ok.txt")]);
+        expect(upload_texts(container)).toEqual([
+            "Uploading ok.txt…",
+            "big.zip exceeds the maximum file size for attachments (1 MB).",
+        ]);
+        expect(calls.filter((call) => call[0] === "upload_file")).toEqual([
+            ["upload_file", "ok.txt"],
+        ]);
+        click(container, ".compose-upload-dismiss");
+        expect(upload_texts(container)).toEqual(["Uploading ok.txt…"]);
+    });
+
+    it("has no upload button where uploads are off", () => {
+        const state = make_app_state();
+        state.realm.max_file_upload_size_mib = 0;
+        const {container, calls} = mount(topic_narrow, {state});
+        expect(container.querySelector(".compose-upload-files-button")).toBeNull();
+        dispatch(textarea(container), "paste", transfer({files: [text_file()]}));
+        expect(upload_texts(container)).toEqual([
+            "File and image uploads have been disabled for this organization.",
+        ]);
+        expect(calls.some((call) => call[0] === "upload_file")).toBe(false);
+    });
+
+    it("shows the server's error and removes the placeholder", async () => {
+        const uploads = pending_uploads();
+        const {container} = mount(topic_narrow, {actions: uploads.actions});
+        choose_files(container, [text_file("a.txt"), text_file("b.txt")]);
+        uploads.fail(
+            "a.txt",
+            new ApiError({
+                msg: "Upload would exceed your quota.",
+                code: "BAD_REQUEST",
+                http_status: 400,
+            }),
+        );
+        uploads.fail("b.txt", new TypeError("Network error"));
+        await settle();
+        // As in Zulip, the new lines around the placeholders stay.
+        expect(textarea(container).value).toBe("\n\n");
+        expect(upload_texts(container)).toEqual([
+            "Upload would exceed your quota.",
+            "An unknown error occurred.",
+        ]);
+        // A new upload clears the old errors.
+        choose_files(container, [text_file("c.txt")]);
+        expect(upload_texts(container)).toEqual(["Uploading c.txt…"]);
+    });
+
+    it("cancels an upload", async () => {
+        const uploads = pending_uploads();
+        const {container} = mount(topic_narrow, {actions: uploads.actions});
+        type(textarea(container), "Here:");
+        choose_files(container, [text_file()]);
+        click(container, ".compose-upload-button");
+        await settle();
+        expect(uploads.signals.get("notes.txt")?.aborted).toBe(true);
+        expect(textarea(container).value).toBe("Here:\n\n");
+        expect(container.querySelector(".compose-uploads")).toBeNull();
+        expect(document.activeElement).toBe(textarea(container));
+    });
+
+    it("waits for uploads before sending", () => {
+        const uploads = pending_uploads();
+        const {container, calls} = mount(topic_narrow, {actions: uploads.actions});
+        choose_files(container, [text_file()]);
+        click(container, ".compose-send-button");
+        expect(hints(container)).toEqual(["Cannot send message while files are being uploaded."]);
+        expect(calls.some((call) => call[0] === "send_message")).toBe(false);
+    });
+
+    it("cancels uploads when the box closes, keeping the draft clean", async () => {
+        const uploads = pending_uploads();
+        const {container} = mount(topic_narrow, {actions: uploads.actions});
+        type(textarea(container), "Draft text");
+        choose_files(container, [text_file()]);
+        click(container, ".compose-close-button");
+        await settle();
+        expect(uploads.signals.get("notes.txt")?.aborted).toBe(true);
+        click(container, ".compose-reply-button");
+        expect(textarea(container).value).toBe("Draft text\n\n ");
+        expect(container.querySelector(".compose-uploads")).toBeNull();
+    });
+
+    it("leaves preview mode to upload", () => {
+        const {container} = mount(topic_narrow);
+        click(container, ".compose-preview-button");
+        expect(
+            container.querySelector<HTMLButtonElement>(".compose-upload-files-button")!.disabled,
+        ).toBe(true);
+        dispatch(
+            container.querySelector(".compose-box")!,
+            "drop",
+            transfer({files: [text_file()]}),
+        );
+        expect(container.querySelector(".compose-preview")).toBeNull();
+        expect(textarea(container).value).toBe("[Uploading notes.txt…]()\n");
+    });
+
+    it("opens the file chooser from its button", () => {
+        const {container} = mount(topic_narrow);
+        const input = container.querySelector<HTMLInputElement>(".compose-file-input")!;
+        let opened = false;
+        input.addEventListener("click", (event) => {
+            opened = true;
+            event.preventDefault();
+        });
+        click(container, ".compose-upload-files-button");
+        expect(opened).toBe(true);
+        choose_files(container, []);
+        expect(container.querySelector(".compose-uploads")).toBeNull();
+    });
+});

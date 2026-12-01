@@ -17,6 +17,7 @@ describe("build_initial_state", () => {
             zulip_feature_level: 527,
             max_message_length: 10_000,
             max_topic_length: 60,
+            max_file_upload_size_mib: 25,
             realm_topics_policy: "allow_empty_topic",
             realm_empty_topic_display_name: "general chat",
             realm_enable_guest_user_indicator: true,

@@ -156,3 +156,26 @@ test("formats with a shortcut and previews the message", async ({page, me}) => {
     await expect(textarea).toBeFocused();
     await expect(textarea).toHaveValue("*bold words*");
 });
+
+test("uploads a file into the message and sends it", async ({page, me}) => {
+    const topic = unique_topic("upload");
+    await open_new_topic(page, me, topic);
+    const textarea = page.getByRole("textbox", {name: "Message"});
+    await textarea.fill("The notes:");
+    await page.locator(".compose-file-input").setInputFiles({
+        name: "notes.txt",
+        mimeType: "text/plain",
+        buffer: Buffer.from("e2e upload"),
+    });
+    await expect(textarea).toHaveValue(
+        /^The notes:\n\[notes\.txt\]\(\/user_uploads\/[^)]+\/notes\.txt\)\n$/,
+    );
+    await expect(page.locator(".compose-uploads")).toHaveCount(0);
+    await page.getByRole("button", {name: "Send", exact: true}).click();
+    await expect
+        .poll(async () => {
+            const ids = await get_topic_message_ids(me, {channel: CHANNEL, topic});
+            return ids.length < 2 ? undefined : get_raw_content(me, ids.at(-1)!);
+        })
+        .toMatch(/^The notes:\n\[notes\.txt\]\(\/user_uploads\/.+\/notes\.txt\)$/);
+});

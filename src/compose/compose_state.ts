@@ -57,6 +57,9 @@ export type ComposeFocus = "channel" | "topic" | "dm" | "content";
 export type ComposeController = {
     // Reactive.
     snapshot: Accessor<ComposeSnapshot>;
+    // Whether the box is open now, before a flush shows it in
+    // snapshot.
+    is_open: () => boolean;
     start: (options: ComposeStartOptions, narrow: Narrow | undefined) => ComposeFocus;
     // Closes the box, saving its content as a draft.
     cancel: () => void;
@@ -305,6 +308,7 @@ function create_compose_controller(state: AppState): ComposeController {
 
     return {
         snapshot,
+        is_open: () => open,
         start,
         cancel,
         on_narrow,

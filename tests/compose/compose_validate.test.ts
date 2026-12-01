@@ -298,4 +298,21 @@ describe("validate_compose", () => {
             message: "Message length shouldn't be greater than 3 characters.",
         });
     });
+
+    it("waits for uploads to finish", () => {
+        expect(
+            validate_compose({
+                ...recipient,
+                kind: "dm",
+                channel: undefined,
+                topic: "",
+                content: "[Uploading a.png…]()",
+                realm: realm(),
+                upload_in_progress: true,
+            }),
+        ).toEqual({
+            field: "content",
+            message: "Cannot send message while files are being uploaded.",
+        });
+    });
 });

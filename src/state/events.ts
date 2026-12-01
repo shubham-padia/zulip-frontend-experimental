@@ -449,6 +449,11 @@ function apply_realm(draft: AppState, event: EventOf<"realm">): void {
     if (icon_url.success) {
         draft.realm.realm_icon_url = icon_url.data;
     }
+    // From feature level 306.
+    const max_file_upload_size_mib = z.number().safeParse(event.data["max_file_upload_size_mib"]);
+    if (max_file_upload_size_mib.success) {
+        draft.realm.max_file_upload_size_mib = max_file_upload_size_mib.data;
+    }
 }
 
 function apply_user_settings(draft: AppState, event: EventOf<"user_settings">): void {

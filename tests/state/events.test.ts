@@ -1053,6 +1053,12 @@ describe("realm events", () => {
                 property: "default",
                 data: {allow_edit_history: true},
             },
+            {
+                type: "realm",
+                op: "update_dict",
+                property: "default",
+                data: {max_file_upload_size_mib: 10},
+            },
             {type: "heartbeat"},
         );
         expect(state.realm).toMatchObject({
@@ -1061,6 +1067,7 @@ describe("realm events", () => {
             realm_topics_policy: "disable_empty_topic",
             realm_enable_guest_user_indicator: false,
             realm_presence_disabled: true,
+            max_file_upload_size_mib: 10,
         });
     });
 });

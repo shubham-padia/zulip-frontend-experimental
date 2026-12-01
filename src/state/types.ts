@@ -136,6 +136,9 @@ export type Realm = {
     // Limits in Unicode code points.
     max_message_length: number;
     max_topic_length: number;
+    // The largest file the user may upload, in MiB; 0 when uploads
+    // are off.
+    max_file_upload_size_mib: number;
     // Whether channel messages may go to the empty "general chat"
     // topic. Servers before feature level 392 send the deprecated
     // realm_mandatory_topics boolean instead, where true means
@@ -252,6 +255,11 @@ export type AppActions = {
     // The HTML the server renders for a message's Markdown, for a
     // preview.
     render_message: (content: string) => Promise<string>;
+    // Uploads a file for a message, reporting progress from 0 to 1.
+    upload_file: (
+        file: File,
+        options: {on_progress?: (fraction: number) => void; signal?: AbortSignal},
+    ) => Promise<{url: string; filename: string}>;
     // Changes the enter_sends setting at once, and on the server.
     set_enter_sends: (enter_sends: boolean) => Promise<void>;
     // Toggles the current user's reaction.

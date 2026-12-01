@@ -134,6 +134,7 @@ export function register_payload(fields: Record<string, unknown> = {}): Record<s
         realm_icon_source: "G",
         max_message_length: 10_000,
         max_topic_length: 60,
+        max_file_upload_size_mib: 25,
         realm_topics_policy: "allow_empty_topic",
         realm_mandatory_topics: false,
         event_queue_longpoll_timeout_seconds: 90,

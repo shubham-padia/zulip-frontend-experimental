@@ -1,7 +1,7 @@
 import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
-import {get_upload} from "../../src/api/uploads.ts";
+import {get_upload, upload_file} from "../../src/api/uploads.ts";
 import {stub_fetch_sequence} from "../fixtures/server_payloads.ts";
 
 const account = {email: "iago@zulip.com", api_key: "abcd1234"};
@@ -37,5 +37,141 @@ describe("get_upload", () => {
             code: "BAD_RESPONSE",
             http_status: 404,
         });
+    });
+});
+
+// A stand-in for XMLHttpRequest that records the request and lets
+// the test answer it.
+class FakeXMLHttpRequest extends EventTarget {
+    static last: FakeXMLHttpRequest | undefined;
+    readonly upload = new EventTarget();
+    method = "";
+    url = "";
+    headers: Record<string, string> = {};
+    body: FormData | undefined;
+    status = 0;
+    statusText = "";
+    responseText = "";
+    aborted = false;
+
+    constructor() {
+        super();
+        FakeXMLHttpRequest.last = this;
+    }
+
+    open(method: string, url: string): void {
+        this.method = method;
+        this.url = url;
+    }
+
+    setRequestHeader(name: string, value: string): void {
+        this.headers[name] = value;
+    }
+
+    send(body: FormData): void {
+        this.body = body;
+    }
+
+    abort(): void {
+        this.aborted = true;
+        this.dispatchEvent(new Event("abort"));
+    }
+
+    respond(status: number, body: string, status_text = ""): void {
+        this.status = status;
+        this.statusText = status_text;
+        this.responseText = body;
+        this.dispatchEvent(new Event("load"));
+    }
+}
+
+function progress_event(loaded: number, total: number, length_computable = true): Event {
+    return Object.assign(new Event("progress"), {
+        loaded,
+        total,
+        lengthComputable: length_computable,
+    });
+}
+
+describe("upload_file", () => {
+    function stub_xhr(): () => FakeXMLHttpRequest {
+        FakeXMLHttpRequest.last = undefined;
+        vi.stubGlobal("XMLHttpRequest", FakeXMLHttpRequest);
+        return () => FakeXMLHttpRequest.last!;
+    }
+
+    const file = new File(["hello"], "notes.txt", {type: "text/plain"});
+
+    it("posts the file and reports progress", async () => {
+        const request = stub_xhr();
+        const progress: number[] = [];
+        const result = upload_file({
+            account,
+            file,
+            on_progress(fraction) {
+                progress.push(fraction);
+            },
+        });
+        expect(request().method).toBe("POST");
+        expect(request().url).toBe("/api/v1/user_uploads");
+        expect(request().headers["Authorization"]).toBe("Basic aWFnb0B6dWxpcC5jb206YWJjZDEyMzQ=");
+        expect(request().body?.get("file")).toBeInstanceOf(File);
+        request().upload.dispatchEvent(progress_event(2, 4));
+        request().upload.dispatchEvent(progress_event(0, 0));
+        request().upload.dispatchEvent(progress_event(1, 4, false));
+        request().respond(
+            200,
+            JSON.stringify({
+                result: "success",
+                msg: "",
+                uri: "/user_uploads/2/ab/notes.txt",
+                url: "/user_uploads/2/ab/notes.txt",
+                filename: "notes.txt",
+            }),
+        );
+        expect(await result).toEqual({url: "/user_uploads/2/ab/notes.txt", filename: "notes.txt"});
+        expect(progress).toEqual([0.5]);
+    });
+
+    it("reports the server's error", async () => {
+        const request = stub_xhr();
+        const result = upload_file({account, file});
+        request().respond(
+            400,
+            JSON.stringify({result: "error", msg: "File too big", code: "BAD_REQUEST"}),
+        );
+        await expect(result).rejects.toEqual(
+            new ApiError({msg: "File too big", code: "BAD_REQUEST", http_status: 400}),
+        );
+    });
+
+    it("reports a response that is not JSON", async () => {
+        const request = stub_xhr();
+        const result = upload_file({account, file});
+        request().respond(502, "<html>", "Bad Gateway");
+        await expect(result).rejects.toMatchObject({code: "BAD_RESPONSE", http_status: 502});
+    });
+
+    it("reports a network error", async () => {
+        const request = stub_xhr();
+        const result = upload_file({account, file});
+        request().dispatchEvent(new Event("error"));
+        await expect(result).rejects.toBeInstanceOf(TypeError);
+    });
+
+    it("stops when the signal aborts", async () => {
+        const request = stub_xhr();
+        const controller = new AbortController();
+        const result = upload_file({account, file, signal: controller.signal});
+        controller.abort();
+        await expect(result).rejects.toMatchObject({name: "AbortError"});
+        expect(request().aborted).toBe(true);
+    });
+
+    it("does not start with an aborted signal", async () => {
+        const request = stub_xhr();
+        const result = upload_file({account, file, signal: AbortSignal.abort()});
+        await expect(result).rejects.toMatchObject({name: "AbortError"});
+        expect(request().body).toBeUndefined();
     });
 });

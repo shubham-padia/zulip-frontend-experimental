@@ -264,6 +264,12 @@
         border-style: dashed;
     }
 
+    /* Files dragged over the open box, ready to drop. */
+    .compose-box-dragging-files & {
+        border-style: dashed;
+        border-color: var(--color-accent);
+    }
+
     &:has(.compose-textarea:focus),
     &:has(.compose-preview:focus-visible) {
         border-color: var(--color-border-input-focus);
@@ -468,4 +474,107 @@
 .compose-preview-message {
     margin: 0;
     color: var(--color-text-muted);
+}
+
+/* Uploads in progress and upload errors, above the message, as
+   Zulip's upload banners. */
+.compose-uploads {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0 0 6px;
+    padding: 0;
+    list-style: none;
+}
+
+.compose-upload {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 30px;
+    padding: 2px 4px 2px 10px;
+    overflow: hidden;
+    font-size: calc(var(--base-font-size-px) - 2px);
+    background-color: color-mix(in srgb, var(--color-accent) 8%, transparent);
+    border-radius: 8px;
+}
+
+.compose-upload-error {
+    color: var(--color-danger);
+    background-color: color-mix(in srgb, var(--color-danger) 10%, transparent);
+}
+
+.compose-upload-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.compose-upload-button {
+    flex: none;
+    height: 24px;
+    margin: 0;
+    padding: 0 8px;
+    font: inherit;
+    font-weight: 600;
+    color: var(--color-accent-text);
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+
+    &:hover {
+        background-color: color-mix(
+            in srgb,
+            var(--color-accent) 12%,
+            transparent
+        );
+    }
+}
+
+.compose-upload-dismiss {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    padding: 0;
+    color: inherit;
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+
+    &:hover {
+        background-color: color-mix(
+            in srgb,
+            var(--color-danger) 12%,
+            transparent
+        );
+    }
+}
+
+.compose-upload-dismiss-icon {
+    width: 14px;
+    height: 14px;
+}
+
+.compose-upload-progress {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background-color: var(--color-accent);
+    transform: scaleX(var(--compose-upload-progress, 0));
+    transform-origin: left;
+    transition: transform 200ms;
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+    }
 }
