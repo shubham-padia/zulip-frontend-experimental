@@ -274,7 +274,12 @@ describe("create_compose_typeahead", () => {
     it("suggests emoji, languages and slash commands", async () => {
         const {app, textarea} = await setup();
         type(textarea, "nice :octo");
-        expect(options(app)).toEqual(["🐙octopus"]);
+        expect(options(app)).toEqual(["octopus"]);
+        expect(
+            app.container
+                .querySelector(':scope [role="option"] .typeahead-item-emoji')!
+                .getAttribute("src"),
+        ).toBe("/static/generated/emoji/images-google-64/1f419.png");
         press(textarea, "Enter");
         expect(textarea.value).toBe("nice :octopus: ");
 
