@@ -13,6 +13,7 @@ import type {NarrowUrlContext} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import type {AppState, Channel} from "../state/types.ts";
 import type {GroupItem, PersonItem, Recency} from "../typeahead/people_ranking.ts";
+import {MAX_ITEMS} from "../typeahead/people_ranking.ts";
 import type {SuggestionState} from "../typeahead/person_suggestions.ts";
 import {get_person_suggestions} from "../typeahead/person_suggestions.ts";
 import {sorter} from "../typeahead/typeahead.ts";
@@ -370,8 +371,21 @@ function get_topic_candidates(
 
 // The suggestions for the text before and after the cursor, or
 // undefined when the cursor is not after a token to complete. A
-// completion with no items still tells the controller to close.
+// completion with no items still tells the controller to close. As
+// in the web app, it has at most MAX_ITEMS items, the best ones.
 export function get_candidates(
+    before: string,
+    after: string,
+    context: ComposeTypeaheadContext,
+): Completion | undefined {
+    const completion = get_all_candidates(before, after, context);
+    if (completion !== undefined && completion.items.length > MAX_ITEMS) {
+        completion.items = completion.items.slice(0, MAX_ITEMS);
+    }
+    return completion;
+}
+
+function get_all_candidates(
     before: string,
     after: string,
     context: ComposeTypeaheadContext,

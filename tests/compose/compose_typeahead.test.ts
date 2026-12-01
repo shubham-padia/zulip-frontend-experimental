@@ -219,6 +219,19 @@ describe("get_candidates", () => {
         );
     });
 
+    it("suggests at most 50 items, the best first", () => {
+        const channels: AppState["channels"] = {};
+        for (let id = 100; id < 160; id += 1) {
+            channels[id] = make_channel({stream_id: id, name: `room ${id}`});
+        }
+        channels[200] = make_channel({stream_id: 200, name: "a room"});
+        const state = make_state({channels});
+        const streams = labels(get_candidates("#room", "", make_context({state})))!;
+        expect(streams).toHaveLength(50);
+        expect(streams[0]).toBe("room 100");
+        expect(labels(get_candidates("#a ro", "", make_context({state})))).toEqual(["a room"]);
+    });
+
     it("suggests people, groups and wildcards for mentions", () => {
         expect(labels(get_candidates("@ham", "", make_context()))).toEqual([
             "Hamlet",
