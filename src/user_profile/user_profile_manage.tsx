@@ -18,6 +18,7 @@ import {
     is_current_user_admin,
     is_current_user_owner,
     is_only_owner,
+    reactivation_text,
     role_owner,
     user_roles,
 } from "./user_profile_data.ts";
@@ -56,11 +57,6 @@ function ActiveConfirm(props: {
     const [pending, set_pending] = createSignal(false);
     const [error, set_error] = createSignal<string>();
     const deactivating = (): boolean => props.user.is_active;
-    const owner_name = (): string | undefined => {
-        const owner_id = props.user.bot_owner_id;
-        const owner = owner_id === null ? undefined : state.users[owner_id];
-        return owner !== undefined && !owner.is_active ? owner.full_name : undefined;
-    };
     const message = (): string => {
         const name = props.user.full_name;
         if (deactivating()) {
@@ -77,25 +73,7 @@ function ActiveConfirm(props: {
                       {name},
                   );
         }
-        const owner = owner_name();
-        if (owner !== undefined) {
-            return $t(
-                {
-                    defaultMessage:
-                        "Because the original owner of this bot {owner_name} is deactivated, you will become the owner for this bot.",
-                },
-                {owner_name: owner},
-            );
-        }
-        return props.user.is_bot
-            ? $t({defaultMessage: "Are you sure you want to reactivate this bot?"})
-            : $t(
-                  {
-                      defaultMessage:
-                          "{username} will have the same role, channel subscriptions, user group memberships, and other settings and permissions as they did prior to deactivation.",
-                  },
-                  {username: name},
-              );
+        return reactivation_text(state, props.user);
     };
     return (
         <div class="user-profile-confirm" role="group" aria-label={message()}>

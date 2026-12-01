@@ -102,6 +102,30 @@ export function date_joined_text(user: User): string | undefined {
     return intl.formatDate(date, {year: "numeric", month: "short", day: "numeric"});
 }
 
+// What reactivating the user does, as the web app's
+// confirm_reactivation asks it.
+export function reactivation_text(state: Pick<AppState, "users">, user: User): string {
+    const owner = user.bot_owner_id === null ? undefined : state.users[user.bot_owner_id];
+    if (user.is_bot && owner !== undefined && !owner.is_active) {
+        return $t(
+            {
+                defaultMessage:
+                    "Because the original owner of this bot {owner_name} is deactivated, you will become the owner for this bot.",
+            },
+            {owner_name: owner.full_name},
+        );
+    }
+    return user.is_bot
+        ? $t({defaultMessage: "Are you sure you want to reactivate this bot?"})
+        : $t(
+              {
+                  defaultMessage:
+                      "{username} will have the same role, channel subscriptions, user group memberships, and other settings and permissions as they did prior to deactivation.",
+              },
+              {username: user.full_name},
+          );
+}
+
 // Whether the profile has a tab to manage the user, as
 // user_profile.show_user_profile: administrators manage every user,
 // and bot owners their bots. System bots are not managed.
