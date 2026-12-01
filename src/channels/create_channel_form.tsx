@@ -19,6 +19,10 @@ import type {AppState, ChannelInfo} from "../state/types.ts";
 import type {ChannelPrivacy} from "./channel_permissions.ts";
 import {creatable_channel_privacies} from "./channel_permissions.ts";
 import {channels_tab_hash} from "./channels_route.ts";
+import {
+    CreateChannelPermissions,
+    default_channel_group_settings,
+} from "./create_channel_permissions.tsx";
 import {CreateChannelSubscribers} from "./create_channel_subscribers.tsx";
 
 type Step = "settings" | "subscribers";
@@ -106,6 +110,9 @@ export function CreateChannelForm(): JSX.Element {
         // is announced in anyway.
         return channel === "unknown" || announce_chosen();
     };
+    const [group_settings, set_group_settings] = createSignal(
+        default_channel_group_settings(state),
+    );
     const [step, set_step] = createSignal<Step>("settings");
     // The creator to start with, as in the web app.
     const [subscriber_ids, set_subscriber_ids] = createSignal<number[]>([state.current_user_id]);
@@ -199,6 +206,7 @@ export function CreateChannelForm(): JSX.Element {
                 history_public_to_subscribers: chosen !== "private" || history_public(),
                 principals: subscriber_ids(),
                 announce: announce(),
+                group_settings: group_settings(),
             });
         } catch (error) {
             set_creating_name(undefined);
@@ -316,6 +324,10 @@ export function CreateChannelForm(): JSX.Element {
                         on_change={set_history_public}
                     />
                 </Show>
+                <CreateChannelPermissions
+                    settings={group_settings()}
+                    on_change={set_group_settings}
+                />
             </div>
             <Show when={step() === "subscribers"}>
                 <div class="create-channel-fields">

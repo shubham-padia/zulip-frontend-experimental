@@ -551,6 +551,63 @@
     }
 }
 
+.create-channel-label-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.create-channel-advanced {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.create-channel-advanced-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    align-self: flex-start;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-text-default);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.create-channel-advanced-icon {
+    width: 16px;
+    height: 16px;
+    color: var(--color-text-muted);
+    transition: transform 150ms;
+
+    [aria-expanded="true"] > & {
+        transform: rotate(90deg);
+    }
+}
+
+.create-channel-permission-section {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+
+    .group-setting-picker,
+    .settings-user-pill-input {
+        width: 100%;
+    }
+}
+
+.create-channel-permission-title {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sidebar-heading);
+    font-weight: var(--font-weight-sidebar-heading);
+    letter-spacing: var(--letter-spacing-sidebar-heading);
+    text-transform: uppercase;
+}
+
 /* As the web app's footer, going back is at the start. */
 .create-channel-back {
     margin-inline-end: auto;

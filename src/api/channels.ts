@@ -4,6 +4,7 @@ import * as z from "zod/mini";
 
 import type {Account} from "./client.ts";
 import {api_request} from "./client.ts";
+import type {group_setting_value_schema} from "./register.ts";
 
 const subscribers_response_schema = z.object({subscribers: z.array(z.number())});
 
@@ -105,6 +106,9 @@ export type NewChannel = {
     // Whether the server posts about the channel in the
     // organization's new channel announcements channel.
     announce: boolean;
+    // The channel's group settings, such as can_send_message_group;
+    // the server uses its defaults for the others.
+    group_settings: Record<string, z.infer<typeof group_setting_value_schema>>;
 };
 
 // Creates a channel by subscribing users to a name no channel has.
@@ -126,6 +130,7 @@ export async function create_channel(
             history_public_to_subscribers: channel.history_public_to_subscribers,
             principals: channel.principals,
             announce: channel.announce,
+            ...channel.group_settings,
         },
         schema: z.object({}),
         ...(signal !== undefined && {signal}),
