@@ -465,7 +465,7 @@ function get_all_candidates(
         const items = get_person_suggestions(filtered, context.state, {
             want_broadcast: !is_silent,
             is_dm: context.dm_user_ids !== undefined,
-            groups: "mention",
+            groups: is_silent ? "silent_mention" : "mention",
             stream_id: context.channel_id,
             topic: context.topic,
             recency: context.recency,

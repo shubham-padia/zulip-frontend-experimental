@@ -250,6 +250,27 @@ describe("get_candidates", () => {
         expect(labels(silent)).toEqual(["all"]);
     });
 
+    it("offers every group, system groups too, for a silent mention", () => {
+        // The user may not mention the group, which only silences it.
+        const state = make_state();
+        state.user_groups[40]!.can_mention_group = 42;
+        expect(labels(get_candidates("@ham", "", make_context({state})))).toEqual([
+            "Hamlet",
+            "Hamlet",
+            "King Hamlet",
+        ]);
+        expect(labels(get_candidates("@_ham", "", make_context({state})))).toEqual([
+            "Hamlet",
+            "Hamlet",
+            "King Hamlet",
+            "hamlets",
+        ]);
+        expect(labels(get_candidates("@everyone in", "", make_context({state})))).toEqual([]);
+        expect(labels(get_candidates("@_everyone in", "", make_context({state})))).toEqual([
+            "role:everyone",
+        ]);
+    });
+
     it("suggests slash commands at the start", () => {
         expect(labels(get_candidates("/", "", make_context()))).toEqual(["me", "poll", "todo"]);
         expect(labels(get_candidates("/po", "", make_context()))).toEqual(["poll"]);
