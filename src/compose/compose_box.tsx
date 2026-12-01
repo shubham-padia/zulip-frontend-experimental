@@ -30,6 +30,7 @@ import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import type {ScheduleBannerState} from "../scheduled_messages/schedule_banner.tsx";
 import {ScheduleBanner} from "../scheduled_messages/schedule_banner.tsx";
 import type {ScheduleChoice} from "../scheduled_messages/schedule_options.tsx";
+import {scheduled_message_editing} from "../scheduled_messages/scheduled_message_editing.ts";
 import {scheduled_message_compose_options} from "../scheduled_messages/scheduled_messages_data.ts";
 import {use_app} from "../state/app_context.ts";
 import {narrow_key} from "../state/narrow_key.ts";
@@ -191,6 +192,12 @@ export function ComposeBox(props: {
     const [schedule_banner, set_schedule_banner] = createSignal<ScheduleBannerState | undefined>(
         undefined,
     );
+    // The scheduled message that the box edits: saving it, or
+    // scheduling it at another time, changes it rather than
+    // scheduling a new one.
+    const [editing, set_editing] = createSignal<
+        {scheduled_message_id: number; timestamp: number} | undefined
+    >(undefined);
 
     // The same placeholders as the Zulip web app.
     const placeholder = (): string => {
@@ -672,6 +679,24 @@ export function ComposeBox(props: {
         if (to === undefined) {
             return;
         }
+        // Sending a scheduled message that the box edits sends it
+        // now, so it is no longer scheduled.
+        const edited = editing();
+        if (edited !== undefined) {
+            try {
+                await actions.delete_scheduled_message(edited.scheduled_message_id);
+            } catch (request_error) {
+                set_schedule_banner({
+                    kind: "error",
+                    message:
+                        request_error instanceof ApiError
+                            ? request_error.message
+                            : $t({defaultMessage: "An unknown error occurred."}),
+                });
+                return;
+            }
+            set_editing(undefined);
+        }
         set_schedule_banner(undefined);
 
         const message_content = content_to_send(typed);
@@ -712,12 +737,25 @@ export function ComposeBox(props: {
             return;
         }
         set_schedule_banner(undefined);
+        const edited = editing();
         try {
-            const scheduled_message_id = await actions.schedule_message(
-                to,
-                content_to_send(content()),
-                choice.timestamp,
-            );
+            let scheduled_message_id: number;
+            if (edited === undefined) {
+                scheduled_message_id = await actions.schedule_message(
+                    to,
+                    content_to_send(content()),
+                    choice.timestamp,
+                );
+            } else {
+                scheduled_message_id = edited.scheduled_message_id;
+                await actions.update_scheduled_message(
+                    scheduled_message_id,
+                    to,
+                    content_to_send(content()),
+                    choice.timestamp,
+                );
+                set_editing(undefined);
+            }
             const draft_id = compose.start_sending();
             if (draft_id !== undefined) {
                 compose.sent(draft_id);
@@ -768,6 +806,61 @@ export function ComposeBox(props: {
             timestamp: scheduled_message.scheduled_delivery_timestamp,
         });
     }
+
+    // Edits a scheduled message, such as one clicked in the scheduled
+    // messages view, as the web app's open_scheduled_message_in_compose.
+    const edit_requests = scheduled_message_editing(state);
+    createEffect(
+        () => edit_requests.requested_id(),
+        () => {
+            const requested_id = edit_requests.take_request();
+            if (requested_id === undefined) {
+                return;
+            }
+            const scheduled_message = state.scheduled_messages[requested_id];
+            if (scheduled_message === undefined) {
+                return;
+            }
+            start(scheduled_message_compose_options(scheduled_message, state));
+            set_editing({
+                scheduled_message_id: requested_id,
+                timestamp: scheduled_message.scheduled_delivery_timestamp,
+            });
+            set_schedule_banner({
+                kind: "editing",
+                timestamp: scheduled_message.scheduled_delivery_timestamp,
+            });
+        },
+    );
+    // A scheduled message that is sent or deleted while the box edits
+    // it is no longer scheduled, so scheduling the box's message again
+    // makes a new one.
+    createEffect(
+        () => {
+            const edited = editing();
+            return edited !== undefined &&
+                state.scheduled_messages[edited.scheduled_message_id] === undefined
+                ? edited
+                : undefined;
+        },
+        (gone) => {
+            if (gone !== undefined) {
+                set_editing(undefined);
+                set_schedule_banner({kind: "unscheduled", timestamp: gone.timestamp});
+            }
+        },
+    );
+    // Closing the box, such as for a narrow, ends editing and its
+    // banners.
+    createEffect(
+        () => open(),
+        (is_open) => {
+            if (!is_open) {
+                set_editing(undefined);
+                set_schedule_banner(undefined);
+            }
+        },
+    );
 
     const is_mac = has_mac_keyboard();
 
@@ -1367,7 +1460,8 @@ export function ComposeBox(props: {
                                 twenty_four_hour_time: state.user_settings.twenty_four_hour_time,
                                 schedule_for: (() => {
                                     const banner = schedule_banner();
-                                    return banner?.kind === "unscheduled"
+                                    return banner?.kind === "unscheduled" ||
+                                        banner?.kind === "editing"
                                         ? banner.timestamp
                                         : undefined;
                                 })(),

@@ -2,6 +2,23 @@
    a card under a header tinted with its channel's color, or slate
    for direct messages. */
 
+.scheduled-messages-hint {
+    margin: 0 0 12px;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    color: var(--color-text-muted);
+}
+
+.scheduled-messages-shortcut {
+    padding: 1px 5px;
+    font: inherit;
+    font-size: calc(var(--base-font-size-px) - 3px);
+    font-weight: 600;
+    color: var(--color-text-default);
+    background-color: var(--color-background-hover-glass);
+    border: 1px solid var(--color-line-strong);
+    border-radius: 5px;
+}
+
 .scheduled-messages-list {
     display: flex;
     flex-direction: column;
@@ -163,4 +180,10 @@
     padding: 8px 14px 10px;
     color: var(--color-text-default);
     border-radius: 0 0 9px 9px;
+    cursor: pointer;
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: -2px;
+    }
 }

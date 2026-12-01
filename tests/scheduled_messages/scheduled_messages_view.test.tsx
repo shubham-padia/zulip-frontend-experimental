@@ -1,5 +1,6 @@
 import {afterEach, beforeAll, describe, expect, it, vi} from "vitest";
 
+import {scheduled_message_editing} from "../../src/scheduled_messages/scheduled_message_editing.ts";
 import {ScheduledMessagesView} from "../../src/scheduled_messages/scheduled_messages_view.tsx";
 import type {AppState} from "../../src/state/types.ts";
 import {
@@ -159,23 +160,54 @@ describe("ScheduledMessagesView", () => {
         const delete_buttons = container.querySelectorAll<HTMLButtonElement>(
             ".scheduled-message-delete",
         );
+        const bodies = container.querySelectorAll<HTMLElement>(".scheduled-message-body");
         delete_buttons[0]!.focus();
         key(delete_buttons[0]!, "Delete");
-        expect(document.activeElement).toBe(delete_buttons[1]);
-        key(delete_buttons[1]!, "Delete");
-        expect(document.activeElement).toBe(delete_buttons[0]);
+        expect(document.activeElement).toBe(bodies[1]);
+        key(bodies[1]!, "Delete");
+        expect(document.activeElement).toBe(bodies[0]);
     });
 
     it("moves between messages with the arrow keys", () => {
         const {container} = render_view();
         key(document.body, "ArrowDown");
-        const delete_buttons = container.querySelectorAll<HTMLButtonElement>(
-            ".scheduled-message-delete",
-        );
-        expect(document.activeElement).toBe(delete_buttons[0]);
-        key(delete_buttons[0]!, "j");
-        expect(document.activeElement).toBe(delete_buttons[1]);
-        key(delete_buttons[1]!, "ArrowUp");
-        expect(document.activeElement).toBe(delete_buttons[0]);
+        const bodies = container.querySelectorAll<HTMLElement>(".scheduled-message-body");
+        expect(document.activeElement).toBe(bodies[0]);
+        key(bodies[0]!, "j");
+        expect(document.activeElement).toBe(bodies[1]);
+        key(bodies[1]!, "ArrowUp");
+        expect(document.activeElement).toBe(bodies[0]);
+    });
+
+    it("says how to edit a message", () => {
+        const {container, update} = render_view();
+        expect(texts(container, ".scheduled-messages-hint")).toEqual([
+            "To edit or reschedule a message, click on it or press Enter.",
+        ]);
+        update((draft) => {
+            draft.scheduled_messages = {};
+        });
+        expect(container.querySelector(".scheduled-messages-hint")).toBeNull();
+    });
+
+    it("edits a message in its conversation, from a click or Enter", () => {
+        const {container, state} = render_view();
+        const editing = scheduled_message_editing(state);
+        const channel_body = container.querySelector<HTMLElement>(
+            ":scope [data-scheduled-message-id='70'] .scheduled-message-body",
+        )!;
+        channel_body.click();
+        expect(editing.take_request()).toBe(70);
+        expect(window.location.hash).toBe("#narrow/channel/9-Denmark/topic/lunch");
+        const dm_body = container.querySelector<HTMLElement>(
+            ":scope [data-scheduled-message-id='71'] .scheduled-message-body",
+        )!;
+        key(dm_body, "Enter");
+        expect(editing.take_request()).toBe(71);
+        expect(window.location.hash).toBe("#narrow/dm/8,12-group");
+        // Links in the message still open.
+        channel_body.querySelector("strong")!.click();
+        expect(editing.take_request()).toBe(70);
+        window.location.hash = "";
     });
 });
