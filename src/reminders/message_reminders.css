@@ -1,0 +1,36 @@
+/* A message's reminders: a quiet line under it, in the muted text of
+   the message's other notes. */
+
+.message-reminders {
+    margin: 2px 0;
+}
+
+.message-reminder {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: calc(var(--base-font-size-px) - 2px);
+    color: var(--color-text-muted);
+}
+
+.message-reminder-icon {
+    flex: none;
+    width: 13px;
+    height: 13px;
+}
+
+.message-reminder-link {
+    color: var(--color-accent-text);
+    text-decoration: none;
+
+    &:hover {
+        text-decoration: underline;
+    }
+
+    &:focus-visible {
+        border-radius: 3px;
+        outline: var(--focus-ring-outline);
+        outline-offset: 1px;
+    }
+}
