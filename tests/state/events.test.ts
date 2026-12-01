@@ -180,7 +180,11 @@ describe("message events", () => {
             state,
             message_event(server_stream_message({id: 41}), ["mentioned"]),
             message_event(server_private_message({id: 42})),
-            message_event(server_stream_message({id: 43}), ["read", "starred"]),
+            message_event(server_stream_message({id: 43}), [
+                "read",
+                "starred",
+                "hide_link_previews",
+            ]),
             message_event(server_stream_message({id: 44, is_me_message: true}), [
                 "read",
                 "stream_wildcard_mentioned",
@@ -193,7 +197,11 @@ describe("message events", () => {
         expect(state.unread_direct_message_counts).toEqual({"8": 1});
         expect(state.messages[41]).toMatchObject({is_mentioned: true, is_mentioned_directly: true});
         expect(state.messages[42]).toMatchObject({type: "private", recipient_ids: [8, 11]});
-        expect(state.messages[43]).toMatchObject({is_read: true, is_starred: true});
+        expect(state.messages[43]).toMatchObject({
+            is_read: true,
+            is_starred: true,
+            hide_link_previews: true,
+        });
         expect(state.messages[44]).toMatchObject({
             is_mentioned: true,
             is_stream_wildcard_mentioned: true,
@@ -929,6 +937,26 @@ describe("update_message_flags events", () => {
         expect(state.messages[5]?.is_starred).toBe(true);
         apply(state, {type: "update_message_flags", op: "remove", flag: "starred", messages: [5]});
         expect(state.messages[5]?.is_starred).toBe(false);
+    });
+
+    it("hides and shows loaded messages' link previews", () => {
+        const state = unread_state();
+        apply(state, {
+            type: "update_message_flags",
+            op: "add",
+            flag: "hide_link_previews",
+            messages: [5, 99],
+            all: false,
+        });
+        expect(state.messages[5]?.hide_link_previews).toBe(true);
+        expect(state.messages[6]?.hide_link_previews).toBe(false);
+        apply(state, {
+            type: "update_message_flags",
+            op: "remove",
+            flag: "hide_link_previews",
+            messages: [5],
+        });
+        expect(state.messages[5]?.hide_link_previews).toBe(false);
     });
 
     it("counts starred messages, loaded or not, until unstarred or deleted", () => {

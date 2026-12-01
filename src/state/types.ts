@@ -158,6 +158,9 @@ type MessageBase = {
     // From the message's flags.
     is_read: boolean;
     is_starred: boolean;
+    // From feature level 510: the user hid the message's link
+    // previews.
+    hide_link_previews: boolean;
     // Mentioned in any way: personally, by a user group, or by a
     // wildcard such as @**all** or @**topic**.
     is_mentioned: boolean;

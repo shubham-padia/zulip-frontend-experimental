@@ -852,6 +852,7 @@ export function create_actions(context: ActionContext): DataActions {
                     submessages: [],
                     is_read: true,
                     is_starred: false,
+                    hide_link_previews: false,
                     // Our own message, which never notifies.
                     is_mentioned_directly: false,
                     has_alert_word: false,
