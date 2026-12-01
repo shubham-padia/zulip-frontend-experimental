@@ -104,6 +104,15 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    border-radius: 4px;
+
+    /* As Frosted's .nm, a faint underline shows that the name
+       opens the sender's card. */
+    &:hover {
+        text-decoration: underline;
+        text-decoration-color: var(--color-line-strong);
+        text-underline-offset: 3px;
+    }
 }
 
 /* A /me message's status follows the sender's name, in normal
