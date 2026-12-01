@@ -198,7 +198,11 @@ export function YourBotsSection(): JSX.Element {
                             sort: sort.column("owner"),
                             class: "settings-bots-owner-column",
                         },
-                        {label: $t({defaultMessage: "Bot type"}), sort: sort.column("bot_type")},
+                        {
+                            label: $t({defaultMessage: "Bot type"}),
+                            sort: sort.column("bot_type"),
+                            class: "settings-bots-type-column",
+                        },
                         ...(show_actions()
                             ? [
                                   {
@@ -242,7 +246,9 @@ export function YourBotsSection(): JSX.Element {
                                         )}
                                     </Show>
                                 </td>
-                                <td class="settings-table-cell">{bot_type_label(bot.bot_type)}</td>
+                                <td class="settings-table-cell settings-bots-type-column">
+                                    {bot_type_label(bot.bot_type)}
+                                </td>
                                 <Show when={show_actions()}>
                                     <td class="settings-table-cell settings-table-actions-cell">
                                         <div class="settings-table-actions">

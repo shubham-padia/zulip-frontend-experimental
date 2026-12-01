@@ -229,3 +229,33 @@ describe("BotsSection", () => {
         click.mockRestore();
     });
 });
+
+describe("BotsSection's add button", () => {
+    it("adds a bot when the user may create bots", () => {
+        const button = (container: HTMLElement): HTMLButtonElement | undefined =>
+            [...container.querySelectorAll<HTMLButtonElement>("button")].find(
+                (element) => element.textContent === "Add a new bot",
+            );
+        rendered = render_with_app(() => <BotsSection />, {state: bots_state()});
+        expect(button(rendered.container)).toBeUndefined();
+        rendered.dispose();
+
+        rendered = render_with_app(() => <BotsSection />, {
+            state: bots_state({
+                settings_data: {
+                    cross_realm_bots: [{user_id: 1}],
+                    realm_can_create_write_only_bots_group: {
+                        direct_members: [11],
+                        direct_subgroups: [],
+                    },
+                },
+            }),
+        });
+        button(rendered.container)!.click();
+        flush();
+        const dialog = document.querySelector<HTMLDialogElement>("dialog[open]")!;
+        expect(
+            Array.from(dialog.querySelector("select")!.options, (option) => option.value),
+        ).toEqual(["2"]);
+    });
+});
