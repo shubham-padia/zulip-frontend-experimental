@@ -4,6 +4,7 @@ import {afterEach, expect, it, vi} from "vitest";
 
 import {RenderedContent} from "../../src/rendered_markdown/rendered_content.tsx";
 import {use_app} from "../../src/state/app_context.ts";
+import type {AppState} from "../../src/state/types.ts";
 import {make_app_state, make_channel_message} from "../fixtures/app_state.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -92,10 +93,37 @@ it("loads the thumbnails of uploaded images through blob URLs", async () => {
     app.dispose();
 });
 
+// The server's default thumbnail formats, with the user's setting
+// for animated previews.
+function with_thumbnail_formats(web_animate_image_previews: string): AppState {
+    const state = make_app_state();
+    state.settings_data = {
+        server_thumbnail_formats: [
+            {
+                name: "840x560-anim.webp",
+                max_width: 840,
+                max_height: 560,
+                format: "webp",
+                animated: true,
+            },
+            {
+                name: "840x560.webp",
+                max_width: 840,
+                max_height: 560,
+                format: "webp",
+                animated: false,
+            },
+        ],
+        user_settings: {web_animate_image_previews},
+    };
+    return state;
+}
+
+const animated_image =
+    '<div class="message_inline_image"><a href="/user_uploads/2/ab/cat.gif"><img data-animated="true" src="/user_uploads/thumbnail/2/ab/cat.gif/840x560-anim.webp"></a></div>';
+
 it("plays animated images while hovered", async () => {
-    const app = render_message(
-        '<div class="message_inline_image"><a href="/user_uploads/2/ab/cat.gif"><img data-animated="true" src="/user_uploads/thumbnail/2/ab/cat.gif/840x560-anim.webp"></a></div>',
-    );
+    const app = render_message(animated_image, with_thumbnail_formats("on_hover"));
     const img = app.container.querySelector("img")!;
     const preview = app.container.querySelector(".message-media-preview-image")!;
     await settle();
@@ -238,5 +266,31 @@ it("ignores clicks on text", () => {
     const click = new MouseEvent("click", {bubbles: true, cancelable: true});
     text.dispatchEvent(click);
     expect(click.defaultPrevented).toBe(false);
+    app.dispose();
+});
+
+it("animates images as the user's setting says, live", async () => {
+    const app = render_message(animated_image, with_thumbnail_formats("always"));
+    await settle();
+    const img = (): HTMLImageElement => app.container.querySelector("img")!;
+    expect(img().getAttribute("src")).toBe(
+        "/temporary/user_uploads/thumbnail/2/ab/cat.gif/840x560-anim.webp",
+    );
+    expect(app.container.querySelector(".message-media-animated-still")).toBeNull();
+
+    app.update((state) => {
+        state.settings_data = with_thumbnail_formats("never").settings_data;
+    });
+    await settle();
+    expect(img().getAttribute("src")).toBe(
+        "/temporary/user_uploads/thumbnail/2/ab/cat.gif/840x560.webp",
+    );
+    expect(app.container.querySelector(".message-media-animated-still")).not.toBeNull();
+    // Only the image viewer plays it.
+    img().dispatchEvent(new MouseEvent("mouseenter"));
+    await settle();
+    expect(img().getAttribute("src")).toBe(
+        "/temporary/user_uploads/thumbnail/2/ab/cat.gif/840x560.webp",
+    );
     app.dispose();
 });

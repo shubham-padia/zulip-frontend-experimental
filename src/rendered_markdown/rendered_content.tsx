@@ -14,6 +14,7 @@ import {copy_code_on_click} from "./code_blocks.ts";
 import {open_mention_popover} from "./mention_popovers.ts";
 import {postprocess_content, toggle_spoiler, upload_path} from "./postprocess_content.ts";
 import type {UploadMedia} from "./postprocess_content.ts";
+import {image_preview_settings} from "./thumbnail.ts";
 import "./code_blocks.css";
 import "./code_highlight.css";
 import "./embeds.css";
@@ -166,6 +167,7 @@ export function RenderedContent(props: {
             channel_color: (channel_id) => vivid_channel_color(state.channels[channel_id]?.color),
             empty_topic_display_name: state.realm.realm_empty_topic_display_name,
             twenty_four_hour_time: state.user_settings.twenty_four_hour_time,
+            image_previews: image_preview_settings(state.settings_data),
             emoji_as_text: state.user_settings.emojiset === "text",
         }),
     );

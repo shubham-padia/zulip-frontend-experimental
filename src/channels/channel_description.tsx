@@ -9,6 +9,7 @@ import {
     content_show_guest_indicator,
     content_user_group,
 } from "../rendered_markdown/rendered_content.tsx";
+import {image_preview_settings} from "../rendered_markdown/thumbnail.ts";
 import {use_app} from "../state/app_context.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 
@@ -31,6 +32,7 @@ export function ChannelDescription(props: {
             channel_color: (channel_id) => vivid_channel_color(state.channels[channel_id]?.color),
             empty_topic_display_name: state.realm.realm_empty_topic_display_name,
             twenty_four_hour_time: state.user_settings.twenty_four_hour_time,
+            image_previews: image_preview_settings(state.settings_data),
             emoji_as_text: state.user_settings.emojiset === "text",
         });
         const description = document.createElement("div");
