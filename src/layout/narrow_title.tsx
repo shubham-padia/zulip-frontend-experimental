@@ -23,7 +23,7 @@ import {filter_title, search_query} from "../search/filter_narrow_text.ts";
 import {use_app} from "../state/app_context.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 import type {AppState} from "../state/types.ts";
-import {combined_feed_unread_count, get_unread_counts} from "../state/unread_counts.ts";
+import {tab_title_unread_prefix} from "../state/unread_counts.ts";
 
 // The names of a direct message conversation's other participants,
 // as in the Zulip web app's navbar.
@@ -37,12 +37,10 @@ export function direct_message_title(user_ids: number[], state: AppState): strin
 // The browser tab's title, in the Zulip web app's format, such as
 // "(3) #Verona > castle - Zulip Dev - Zulip". The web app builds it
 // by concatenation too, so translations keep its shape. As in its
-// narrow_title.redraw_title, the count is the unread messages of the
-// combined feed, which is what Zulip counts with the default
+// narrow_title.redraw_title, the count follows the user's
 // desktop_icon_count_display setting.
 export function narrow_document_title(narrow: Narrow | undefined, state: AppState): string {
-    const unread_count = combined_feed_unread_count(get_unread_counts(state), state);
-    const prefix = unread_count > 0 ? `(${unread_count}) ` : "";
+    const prefix = tab_title_unread_prefix(state);
     const suffix = `${state.realm.realm_name} - Zulip`;
     if (narrow === undefined) {
         return prefix + suffix;

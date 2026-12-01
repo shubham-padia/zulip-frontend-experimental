@@ -43,11 +43,13 @@ import {use_app} from "../state/app_context.ts";
 import {dm_conversation_key} from "../state/dm_conversations.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Channel, WebHomeView} from "../state/types.ts";
-import type {UnreadCounts} from "../state/unread_counts.ts";
+import type {ChannelCountDisplay, MentionCounts, UnreadCounts} from "../state/unread_counts.ts";
 import {
-    channel_unread_count,
+    channel_count_display,
     combined_feed_unread_count,
+    get_mention_counts,
     get_unread_counts,
+    section_unread_count,
     topic_unread_count,
 } from "../state/unread_counts.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
@@ -82,8 +84,10 @@ const home_views: Record<WebHomeView, ViewId> = {
 };
 
 // Plain-number counts; "quiet" ones, such as of starred messages and
-// drafts, are not unread messages, and read in the muted color.
-function UnreadCount(props: {count: number; quiet?: boolean}): JSX.Element {
+// drafts, are not unread messages, and read in the muted color. A
+// masked count shows as a dot, as the web app shows the counts that
+// its web_stream_unreads_count_display_policy setting hides.
+function UnreadCount(props: {count: number; quiet?: boolean; masked?: boolean}): JSX.Element {
     let element: HTMLSpanElement | undefined;
     // A live change to a count pops the number, so that the change
     // catches the eye. The first render does not pop.
@@ -110,7 +114,13 @@ function UnreadCount(props: {count: number; quiet?: boolean}): JSX.Element {
             ref={(el) => {
                 element = el;
             }}
-            class={["unread-count", {"unread-count-quiet": props.quiet === true}]}
+            class={[
+                "unread-count",
+                {
+                    "unread-count-quiet": props.quiet === true,
+                    "unread-count-masked": props.masked === true,
+                },
+            ]}
             onAnimationEnd={(event) => {
                 event.currentTarget.classList.remove("unread-count-pop");
             }}
@@ -242,6 +252,7 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
     const [show_all_dms, set_show_all_dms] = createSignal(false);
 
     const counts = createMemo((): UnreadCounts => get_unread_counts(state));
+    const mentions = createMemo((): MentionCounts => get_mention_counts(state));
     const current_channel_id = createMemo(() =>
         props.narrow?.kind === "channel" || props.narrow?.kind === "topic"
             ? props.narrow.channel_id
@@ -326,7 +337,7 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
 
     const views = createMemo(() => {
         const home_view = home_views[state.user_settings.web_home_view];
-        const home_count = combined_feed_unread_count(counts(), state);
+        const home_count = combined_feed_unread_count(counts());
         const all: {
             id: ViewId;
             href: string;
@@ -401,10 +412,13 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
             );
     });
 
-    const section_unread_count = (section: ChannelSection): number =>
-        [...section.channels, ...section.muted_channels, ...section.inactive_channels]
-            .filter((channel) => !channel.is_muted)
-            .reduce((sum, channel) => sum + channel_unread_count(counts(), channel.stream_id), 0);
+    const section_count = (section: ChannelSection): number =>
+        section_unread_count(
+            counts(),
+            [...section.channels, ...section.muted_channels, ...section.inactive_channels].map(
+                (channel) => channel.stream_id,
+            ),
+        );
 
     const has_matches = (): boolean =>
         views().length > 0 || dm_list().items.length > 0 || sections().length > 0;
@@ -489,7 +503,13 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
 
     function ChannelRow(row_props: {channel: Channel}): JSX.Element {
         const channel = (): Channel => row_props.channel;
-        const unread = (): number => channel_unread_count(counts(), channel().stream_id);
+        const display = (): ChannelCountDisplay =>
+            channel_count_display(
+                counts(),
+                mentions(),
+                channel().stream_id,
+                state.user_settings.web_stream_unreads_count_display_policy,
+            );
         return (
             <li
                 class={[
@@ -498,7 +518,7 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
                     {
                         "is-active": is_channel_view(channel().stream_id),
                         "is-muted": channel().is_muted,
-                        "has-unread": unread() > 0,
+                        "has-unread": display().count > 0,
                     },
                 ]}
                 style={{"--color-sidebar-channel": channel().color}}
@@ -519,7 +539,7 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
                 >
                     <ChannelIcon class="channel-icon" channel={channel()} />
                     <span class="row-name">{channel().name}</span>
-                    <UnreadCount count={unread()} />
+                    <UnreadCount count={display().count} masked={display().masked} />
                 </a>
                 <SidebarPopoverButton target={{kind: "channel", channel_id: channel().stream_id}} />
                 <Show when={channel().stream_id === current_channel_id() && topic_list()}>
@@ -568,7 +588,7 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
             <SidebarSection
                 title={section().title}
                 class="left-sidebar-channel-section"
-                unread_count={section_unread_count(section())}
+                unread_count={section_count(section())}
                 collapsed={is_collapsed(section().id)}
                 on_toggle={() => {
                     toggle_section(section().id);

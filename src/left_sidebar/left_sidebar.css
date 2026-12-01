@@ -325,6 +325,21 @@
     font-weight: 500;
 }
 
+/* A masked count is a dot, and its number on hover. */
+.left-sidebar-row:not(:hover, :focus-visible) > .unread-count-masked {
+    font-size: 0;
+
+    &::before {
+        content: "";
+        display: inline-block;
+        width: 0.4em;
+        height: 0.4em;
+        border-radius: 50%;
+        background-color: currentcolor;
+        font-size: max(11px, calc(var(--base-font-size-px) - 3.5px));
+    }
+}
+
 /* A live change to an unread count pops the number. */
 .unread-count-pop {
     animation: unread-count-pop 500ms var(--easing-frosted);
