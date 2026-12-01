@@ -139,6 +139,7 @@ describe("parse_narrow_hash", () => {
 
     it("parses the mentions, starred and reactions views", () => {
         expect(parse_narrow_hash("#narrow/is/mentioned", context)).toEqual({kind: "mentions"});
+        expect(parse_narrow_hash("#narrow/mentions/me", context)).toEqual({kind: "mentions"});
         expect(parse_narrow_hash("#narrow/is/starred", context)).toEqual({kind: "starred"});
         for (const hash of [
             "#narrow/has/reaction/sender/me",
@@ -148,31 +149,106 @@ describe("parse_narrow_hash", () => {
         }
     });
 
-    it("rejects narrows this client does not support yet", () => {
+    it("rejects hashes that are not narrows or are malformed", () => {
         for (const hash of [
             "#inbox",
             "#settings/profile",
-            "#narrow/is/dm",
-            "#narrow/is/starred/is/mentioned",
-            "#narrow/is/starred/topic/starred",
-            "#narrow/has/reaction",
-            "#narrow/has/reaction/has/link",
-            "#narrow/has/link/sender/me",
-            "#narrow/sender/me",
-            "#narrow/has/reaction/sender/8",
-            "#narrow/has/reaction/sender/8,12",
-            "#narrow/has/reaction/sender/me/sender/me",
-            "#narrow/has/reaction/sender/abc",
-            "#narrow/has/reaction/sender/me/channel/9",
-            "#narrow/channel/9/channel/10",
-            "#narrow/topic/x/topic/y",
-            "#narrow/dm/8/dm/12",
-            "#narrow/topic/lunch",
-            "#narrow/channel/9-Denmark/dm/8",
             "#narrow/channel",
             "#narrow/channel/.E0",
+            "#narrow/channel/Nowhere",
+            "#narrow/bogus/x",
+            "#narrow/is/bogus",
+            "#narrow/sender/",
+            "#narrow/sender/8,12",
+            "#narrow/dm/8x",
+            "#narrow/",
         ]) {
             expect(parse_narrow_hash(hash, context)).toBeUndefined();
+        }
+    });
+
+    it("parses other combinations of terms as filters", () => {
+        expect(parse_narrow_hash("#narrow/is/unread", context)).toEqual({
+            kind: "filter",
+            terms: [{operator: "is", operand: "unread", negated: false}],
+        });
+        expect(parse_narrow_hash("#narrow/is/starred/is/mentioned", context)).toEqual({
+            kind: "filter",
+            terms: [
+                {operator: "is", operand: "starred", negated: false},
+                {operator: "is", operand: "mentioned", negated: false},
+            ],
+        });
+        expect(parse_narrow_hash("#narrow/has/reaction/sender/8", context)).toEqual({
+            kind: "filter",
+            terms: [
+                {operator: "has", operand: "reaction", negated: false},
+                {operator: "sender", operand: 8, negated: false},
+            ],
+        });
+        expect(parse_narrow_hash("#narrow/channel/9/channel/10", context)).toEqual({
+            kind: "filter",
+            terms: [
+                {operator: "channel", operand: 9, negated: false},
+                {operator: "channel", operand: 10, negated: false},
+            ],
+        });
+        expect(parse_narrow_hash("#narrow/topic/lunch", context)).toEqual({
+            kind: "filter",
+            terms: [{operator: "topic", operand: "lunch", negated: false}],
+        });
+        expect(parse_narrow_hash("#narrow/channel/9-Denmark/dm/8", context)).toEqual({
+            kind: "filter",
+            terms: [
+                {operator: "channel", operand: 9, negated: false},
+                {operator: "dm", operand: [8], negated: false},
+            ],
+        });
+        expect(
+            parse_narrow_hash("#narrow/stream/Denmark/-topic/x/search/two.20words", context),
+        ).toEqual({
+            kind: "filter",
+            terms: [
+                {operator: "channel", operand: 9, negated: false},
+                {operator: "topic", operand: "x", negated: true},
+                {operator: "search", operand: "two words", negated: false},
+            ],
+        });
+        expect(parse_narrow_hash("#narrow/sender/me/mentions/me/has/images", context)).toEqual({
+            kind: "filter",
+            terms: [
+                {operator: "sender", operand: 11, negated: false},
+                {operator: "is", operand: "mentioned", negated: false},
+                {operator: "has", operand: "image", negated: false},
+            ],
+        });
+    });
+
+    it("drops near and with, which open the whole view", () => {
+        expect(parse_narrow_hash("#narrow/channel/9-Denmark/topic/lunch/near/42", context)).toEqual(
+            {kind: "topic", channel_id: 9, topic: "lunch"},
+        );
+        expect(parse_narrow_hash("#narrow/near/42", context)).toEqual({kind: "combined_feed"});
+        expect(parse_narrow_hash("#narrow/in/home", context)).toEqual({kind: "combined_feed"});
+        expect(parse_narrow_hash("#narrow/in/all", context)).toEqual({
+            kind: "filter",
+            terms: [{operator: "in", operand: "all", negated: false}],
+        });
+    });
+
+    it("round-trips filter narrows", () => {
+        for (const hash of [
+            "#narrow/is/unread",
+            "#narrow/channel/9-Denmark/search/lunch.20plans",
+            "#narrow/-channel/9-Denmark/topic/lunch",
+            "#narrow/sender/8-King-Hamlet/has/link",
+            "#narrow/dm-including/8,12-group/is/unread",
+            "#narrow/id/42",
+            "#narrow/channels/public/search/x",
+        ]) {
+            const narrow = parse_narrow_hash(hash, context);
+            expect(narrow?.kind).toBe("filter");
+            expect(narrow && narrow_to_hash(narrow, context)).toBe(hash);
         }
     });
 

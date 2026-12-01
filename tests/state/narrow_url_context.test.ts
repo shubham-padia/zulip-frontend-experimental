@@ -49,3 +49,15 @@ it("reads the state when called, so it sees later changes", () => {
     expect(context.channel_name(9)).toBe("Elsinore");
     expect(context.current_user_id).toBe(8);
 });
+
+it("finds users by email, or by a full name only one user has", () => {
+    const state = make_app_state();
+    const context = make_narrow_url_context(state);
+    expect(context.user_id_by_email_or_name("HAMLET@zulip.com")).toBe(8);
+    expect(context.user_id_by_email_or_name("king hamlet")).toBe(8);
+    expect(context.user_id_by_email_or_name("nobody")).toBeUndefined();
+    state.users[8]!.delivery_email = "hamlet@example.com";
+    expect(context.user_id_by_email_or_name("hamlet@example.com")).toBe(8);
+    state.users[13] = {...state.users[8]!, user_id: 13, email: "other@zulip.com"};
+    expect(context.user_id_by_email_or_name("King Hamlet")).toBeUndefined();
+});

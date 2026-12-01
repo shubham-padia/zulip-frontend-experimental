@@ -291,7 +291,7 @@ export function create_actions(context: ActionContext): DataActions {
     }
 
     async function refresh_narrow(key: string): Promise<void> {
-        const narrow = narrow_from_key(key);
+        const narrow = narrow_from_key(key, state.current_user_id);
         if (narrow === undefined || state.narrows[key] === undefined) {
             return;
         }
@@ -382,7 +382,7 @@ export function create_actions(context: ActionContext): DataActions {
 
     async function reload_narrows(keys: string[]): Promise<void> {
         const narrows = keys
-            .map((key) => narrow_from_key(key))
+            .map((key) => narrow_from_key(key, state.current_user_id))
             .filter((narrow) => narrow !== undefined);
         update((draft) => {
             for (const narrow of narrows) {

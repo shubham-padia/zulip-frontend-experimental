@@ -178,6 +178,29 @@ describe("NarrowTitle", () => {
     });
 });
 
+describe("NarrowTitle for searches", () => {
+    it("names common views", () => {
+        const {container} = render_title({
+            kind: "filter",
+            terms: [{operator: "is", operand: "starred", negated: false}],
+        });
+        expect(text(container, ".narrow-title-name")).toBe("Starred messages");
+        expect(container.querySelector(".narrow-title-description")).toBeNull();
+    });
+
+    it("shows what a search looks for", () => {
+        const {container} = render_title({
+            kind: "filter",
+            terms: [
+                {operator: "channel", operand: 9, negated: false},
+                {operator: "search", operand: "lunch", negated: false},
+            ],
+        });
+        expect(text(container, ".narrow-title-name")).toBe("Search results");
+        expect(text(container, ".narrow-title-description")).toBe("for “lunch”");
+    });
+});
+
 describe("narrow_document_title", () => {
     const state = make_app_state();
 
@@ -197,6 +220,14 @@ describe("narrow_document_title", () => {
         ],
         [{kind: "dm", user_ids: [11]}, "Iago - Zulip Dev - Zulip"],
         [{kind: "dm", user_ids: [99]}, "Unknown user - Zulip Dev - Zulip"],
+        [
+            {kind: "filter", terms: [{operator: "is", operand: "starred", negated: false}]},
+            "Starred messages - Zulip Dev - Zulip",
+        ],
+        [
+            {kind: "filter", terms: [{operator: "search", operand: "x", negated: false}]},
+            "Search results - Zulip Dev - Zulip",
+        ],
         [undefined, "Zulip Dev - Zulip"],
     ])("titles %j as in the web app", (narrow, title) => {
         expect(narrow_document_title(narrow, state)).toBe(title);

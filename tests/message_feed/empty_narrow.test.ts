@@ -57,3 +57,18 @@ it("describes empty direct message narrows", () => {
     expect(title([8, 12])).toBe("You have no direct messages with these users yet.");
     expect(title([8, 13])).toBe("You have no direct messages with these users.");
 });
+
+it("describes empty searches", () => {
+    expect(
+        empty_narrow_banner(
+            {kind: "filter", terms: [{operator: "search", operand: "x", negated: false}]},
+            state,
+        ),
+    ).toEqual({title: "No search results."});
+    expect(
+        empty_narrow_banner(
+            {kind: "filter", terms: [{operator: "is", operand: "starred", negated: false}]},
+            state,
+        ).title,
+    ).toBe("You have no starred messages.");
+});

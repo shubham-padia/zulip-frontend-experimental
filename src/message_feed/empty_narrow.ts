@@ -3,6 +3,7 @@
 
 import {$t} from "../i18n.ts";
 import type {Narrow} from "../narrow_url.ts";
+import {empty_filter_banner} from "../search/filter_narrow_text.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 import type {AppState} from "../state/types.ts";
 
@@ -36,6 +37,8 @@ export function empty_narrow_banner(narrow: Narrow, state: AppState): EmptyNarro
                 };
             }
             return {title: $t({defaultMessage: "There are no messages here."})};
+        case "filter":
+            return empty_filter_banner(narrow.terms, state);
     }
 
     const users = narrow.user_ids.map((user_id) => state.users[user_id]);

@@ -3,6 +3,9 @@
 // encoding helpers are adapted from zulip/zulip's
 // web/src/internal_url.ts and web/src/hash_util.ts (Apache-2.0).
 
+import type {NarrowCanonicalTerm} from "./narrow_terms.ts";
+import {canonicalize_operator, convert_suggestion_to_term} from "./narrow_terms.ts";
+
 export type Narrow =
     | {kind: "combined_feed"}
     // is:mentioned, is:starred, and has:reaction sender:me, the
@@ -15,7 +18,10 @@ export type Narrow =
     | {kind: "topic"; channel_id: number; topic: string}
     // The other participants, sorted; just the current user for a
     // conversation with themselves.
-    | {kind: "dm"; user_ids: number[]};
+    | {kind: "dm"; user_ids: number[]}
+    // Any other combination of search terms, such as "is:starred"
+    // or a free text search. Never one of the narrows above.
+    | {kind: "filter"; terms: NarrowCanonicalTerm[]};
 
 export type NarrowUrlContext = {
     channel_name: (channel_id: number) => string | undefined;
@@ -82,6 +88,20 @@ function encode_user_ids(user_ids: number[], context: NarrowUrlContext): string 
     return `${ids}-${slug}`;
 }
 
+function encode_operand(term: NarrowCanonicalTerm, context: NarrowUrlContext): string {
+    switch (term.operator) {
+        case "channel":
+            return encode_channel(term.operand, context);
+        case "dm":
+        case "dm-including":
+            return encode_user_ids(term.operand, context);
+        case "sender":
+        case "mentions":
+            return encode_user_ids([term.operand], context);
+    }
+    return encode_hash_component(String(term.operand));
+}
+
 export function narrow_to_hash(narrow: Narrow, context: NarrowUrlContext): string {
     switch (narrow.kind) {
         case "combined_feed":
@@ -96,8 +116,98 @@ export function narrow_to_hash(narrow: Narrow, context: NarrowUrlContext): strin
             return `#narrow/channel/${encode_channel(narrow.channel_id, context)}`;
         case "topic":
             return `#narrow/channel/${encode_channel(narrow.channel_id, context)}/topic/${encode_hash_component(narrow.topic)}`;
+        case "dm":
+            return `#narrow/dm/${encode_user_ids(narrow.user_ids, context)}`;
     }
-    return `#narrow/dm/${encode_user_ids(narrow.user_ids, context)}`;
+    const parts = narrow.terms.map(
+        (term) =>
+            `${encode_hash_component(`${term.negated ? "-" : ""}${term.operator}`)}/${encode_operand(term, context)}`,
+    );
+    return `#narrow/${parts.join("/")}`;
+}
+
+// The terms of a narrow, as the search bar shows them. The combined
+// feed has none, as in the web app.
+export function narrow_to_terms(narrow: Narrow, current_user_id: number): NarrowCanonicalTerm[] {
+    switch (narrow.kind) {
+        case "combined_feed":
+            return [];
+        case "mentions":
+            return [{operator: "is", operand: "mentioned", negated: false}];
+        case "starred":
+            return [{operator: "is", operand: "starred", negated: false}];
+        case "my_reactions":
+            return [
+                {operator: "has", operand: "reaction", negated: false},
+                {operator: "sender", operand: current_user_id, negated: false},
+            ];
+        case "channel":
+            return [{operator: "channel", operand: narrow.channel_id, negated: false}];
+        case "topic":
+            return [
+                {operator: "channel", operand: narrow.channel_id, negated: false},
+                {operator: "topic", operand: narrow.topic, negated: false},
+            ];
+        case "dm":
+            return [{operator: "dm", operand: narrow.user_ids, negated: false}];
+    }
+    return narrow.terms;
+}
+
+// The narrow for search terms: one of the narrows above where the
+// terms are just those of one, else a filter. Links to a message in
+// a view open the whole view for now, so "near" and "with" are
+// dropped.
+export function narrow_from_terms(
+    all_terms: readonly NarrowCanonicalTerm[],
+    current_user_id: number,
+): Narrow {
+    const terms = all_terms.filter((term) => term.operator !== "near" && term.operator !== "with");
+    if (terms.some((term) => term.negated)) {
+        return {kind: "filter", terms};
+    }
+    const [first, second] = terms;
+    if (first === undefined) {
+        return {kind: "combined_feed"};
+    }
+    if (second === undefined) {
+        switch (first.operator) {
+            case "in":
+                if (first.operand === "home") {
+                    return {kind: "combined_feed"};
+                }
+                break;
+            case "is":
+                if (first.operand === "mentioned") {
+                    return {kind: "mentions"};
+                }
+                if (first.operand === "starred") {
+                    return {kind: "starred"};
+                }
+                break;
+            case "channel":
+                return {kind: "channel", channel_id: first.operand};
+            case "dm":
+                return {kind: "dm", user_ids: first.operand};
+        }
+    } else if (terms.length === 2) {
+        const channel = terms.find((term) => term.operator === "channel");
+        const topic = terms.find((term) => term.operator === "topic");
+        if (channel?.operator === "channel" && topic?.operator === "topic") {
+            return {kind: "topic", channel_id: channel.operand, topic: topic.operand};
+        }
+        const has = terms.find((term) => term.operator === "has");
+        const sender = terms.find((term) => term.operator === "sender");
+        if (
+            has?.operator === "has" &&
+            has.operand === "reaction" &&
+            sender?.operator === "sender" &&
+            sender.operand === current_user_id
+        ) {
+            return {kind: "my_reactions"};
+        }
+    }
+    return {kind: "filter", terms};
 }
 
 function decode_channel(slug: string, context: NarrowUrlContext): number | undefined {
@@ -133,6 +243,48 @@ function decode_user_ids(slug: string, context: NarrowUrlContext): number[] | un
     return sorted_other_user_ids(user_ids, context.current_user_id);
 }
 
+function decode_term(
+    raw_operator: string,
+    raw_operand: string,
+    context: NarrowUrlContext,
+): NarrowCanonicalTerm | undefined {
+    const negated = raw_operator.startsWith("-");
+    const operator = canonicalize_operator(negated ? raw_operator.slice(1) : raw_operator);
+    // Only a topic may be empty.
+    if (operator === undefined || (operator !== "topic" && raw_operand === "")) {
+        return undefined;
+    }
+    switch (operator) {
+        case "channel": {
+            const channel_id = decode_channel(decode_hash_component(raw_operand), context);
+            return channel_id === undefined ? undefined : {operator, operand: channel_id, negated};
+        }
+        case "dm":
+        case "dm-including": {
+            const user_ids = decode_user_ids(raw_operand, context);
+            return user_ids === undefined ? undefined : {operator, operand: user_ids, negated};
+        }
+        case "sender":
+        case "mentions": {
+            // mentions:me is is:mentioned.
+            if (operator === "mentions" && raw_operand === "me") {
+                return {operator: "is", operand: "mentioned", negated};
+            }
+            const user_ids = decode_user_ids(raw_operand, context);
+            return user_ids?.length === 1 ? {operator, operand: user_ids[0]!, negated} : undefined;
+        }
+        case "topic":
+        case "search":
+            return {operator, operand: decode_hash_component(raw_operand), negated};
+    }
+    // Message ids and the is:, has:, in: and channels: keywords are
+    // checked as in the search bar.
+    return convert_suggestion_to_term(
+        {operator, operand: decode_hash_component(raw_operand), negated},
+        {...context, user_id_by_email_or_name: () => undefined},
+    );
+}
+
 // Returns undefined for a hash that is not a narrow this client
 // supports yet.
 export function parse_narrow_hash(hash: string, context: NarrowUrlContext): Narrow | undefined {
@@ -146,12 +298,7 @@ export function parse_narrow_hash(hash: string, context: NarrowUrlContext): Narr
         return undefined;
     }
 
-    let channel_id: number | undefined;
-    let topic: string | undefined;
-    let user_ids: number[] | undefined;
-    let is_operand: string | undefined;
-    let has_operand: string | undefined;
-    let sender_ids: number[] | undefined;
+    const terms: NarrowCanonicalTerm[] = [];
     try {
         for (let i = 1; i < parts.length; i += 2) {
             const operator = decode_hash_component(parts[i]!);
@@ -164,63 +311,11 @@ export function parse_narrow_hash(hash: string, context: NarrowUrlContext): Narr
             if (operand === undefined) {
                 return undefined;
             }
-            switch (operator) {
-                case "channel":
-                case "stream":
-                    if (channel_id !== undefined) {
-                        return undefined;
-                    }
-                    channel_id = decode_channel(decode_hash_component(operand), context);
-                    if (channel_id === undefined) {
-                        return undefined;
-                    }
-                    break;
-                case "topic":
-                case "subject":
-                    if (topic !== undefined) {
-                        return undefined;
-                    }
-                    topic = decode_hash_component(operand);
-                    break;
-                case "dm":
-                case "pm-with":
-                    if (user_ids !== undefined) {
-                        return undefined;
-                    }
-                    user_ids = decode_user_ids(operand, context);
-                    if (user_ids === undefined) {
-                        return undefined;
-                    }
-                    break;
-                case "is":
-                    if (is_operand !== undefined) {
-                        return undefined;
-                    }
-                    is_operand = decode_hash_component(operand);
-                    break;
-                case "has":
-                    if (has_operand !== undefined) {
-                        return undefined;
-                    }
-                    has_operand = decode_hash_component(operand);
-                    break;
-                case "sender":
-                    if (sender_ids !== undefined) {
-                        return undefined;
-                    }
-                    sender_ids = decode_user_ids(operand, context);
-                    if (sender_ids === undefined) {
-                        return undefined;
-                    }
-                    break;
-                // Links to a message in a conversation open the whole
-                // conversation for now.
-                case "near":
-                case "with":
-                    break;
-                default:
-                    return undefined;
+            const term = decode_term(operator, operand, context);
+            if (term === undefined) {
+                return undefined;
             }
+            terms.push(term);
         }
     } catch (error) {
         if (error instanceof URIError) {
@@ -228,41 +323,8 @@ export function parse_narrow_hash(hash: string, context: NarrowUrlContext): Narr
         }
         throw error;
     }
-
-    const operands = {channel_id, topic, user_ids, is_operand, has_operand, sender_ids};
-    // Whether the narrow has no operators but these.
-    const has_only = (...names: (keyof typeof operands)[]): boolean =>
-        Object.entries(operands).every(
-            ([name, operand]) => operand === undefined || names.some((allowed) => allowed === name),
-        );
-    if (is_operand !== undefined) {
-        if (!has_only("is_operand")) {
-            return undefined;
-        }
-        switch (is_operand) {
-            case "mentioned":
-                return {kind: "mentions"};
-            case "starred":
-                return {kind: "starred"};
-        }
+    if (terms.length === 0) {
         return undefined;
     }
-    if (has_operand !== undefined || sender_ids !== undefined) {
-        return has_only("has_operand", "sender_ids") &&
-            has_operand === "reaction" &&
-            sender_ids?.length === 1 &&
-            sender_ids[0] === context.current_user_id
-            ? {kind: "my_reactions"}
-            : undefined;
-    }
-    if (user_ids !== undefined) {
-        return channel_id === undefined && topic === undefined ? {kind: "dm", user_ids} : undefined;
-    }
-    if (channel_id === undefined) {
-        return undefined;
-    }
-    if (topic !== undefined) {
-        return {kind: "topic", channel_id, topic};
-    }
-    return {kind: "channel", channel_id};
+    return narrow_from_terms(terms, context.current_user_id);
 }

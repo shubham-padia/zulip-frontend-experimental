@@ -5,7 +5,12 @@
 import type {FetchedMessage, ServerMessage} from "../api/server_message.ts";
 
 import type {MessagePlace} from "./narrow_filter.ts";
-import {message_matches_narrow, narrow_from_key} from "./narrow_filter.ts";
+import {
+    can_apply_locally,
+    message_matches_narrow,
+    narrow_from_key,
+    place_matches_narrow,
+} from "./narrow_filter.ts";
 import type {AppState, Message, NarrowMessages, TopicSummary} from "./types.ts";
 
 export function is_mentioned(flags: string[]): boolean {
@@ -80,7 +85,7 @@ export function insert_sorted(message_ids: number[], message_id: number): void {
 // Adds a stored message to every loaded narrow it belongs to.
 export function add_to_narrows(draft: AppState, message: Message): void {
     for (const [key, narrow_messages] of Object.entries(draft.narrows)) {
-        const narrow = narrow_from_key(key);
+        const narrow = narrow_from_key(key, draft.current_user_id);
         if (
             narrow !== undefined &&
             message_matches_narrow(message, narrow, draft) &&
@@ -114,8 +119,9 @@ export function refresh_narrows(draft: AppState, message_ids: number[]): void {
         .map((id) => draft.messages[id])
         .filter((message) => message !== undefined);
     for (const [key, narrow_messages] of Object.entries(draft.narrows)) {
-        const narrow = narrow_from_key(key);
-        if (narrow === undefined) {
+        const narrow = narrow_from_key(key, draft.current_user_id);
+        // The server tells which messages belong to the others.
+        if (narrow === undefined || !can_apply_locally(narrow)) {
             continue;
         }
         const leaving = new Set(
@@ -143,10 +149,10 @@ export function narrows_missing_messages(
     const unloaded = message_ids.filter((id) => draft.messages[id] === undefined);
     return Object.entries(draft.narrows)
         .filter(([key, narrow_messages]) => {
-            const narrow = narrow_from_key(key);
+            const narrow = narrow_from_key(key, draft.current_user_id);
             return (
                 narrow !== undefined &&
-                message_matches_narrow(place, narrow, draft) &&
+                place_matches_narrow(place, narrow, draft) &&
                 unloaded.some((id) => in_loaded_range(narrow_messages, id))
             );
         })

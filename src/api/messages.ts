@@ -8,7 +8,11 @@ import {api_request} from "./client.ts";
 import type {FetchedMessage} from "./server_message.ts";
 import {fetched_message_schema} from "./server_message.ts";
 
-export type NarrowTerm = {operator: string; operand: string | number | number[]};
+export type NarrowTerm = {
+    operator: string;
+    operand: string | number | number[];
+    negated?: boolean;
+};
 
 const get_messages_response_schema = z.object({
     messages: z.array(fetched_message_schema),
