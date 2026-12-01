@@ -222,7 +222,23 @@ describe("build_initial_state", () => {
             web_left_sidebar_show_channel_folders: true,
             translate_emoticons: false,
             web_escape_navigates_to_home_view: true,
+            user_list_style: "with_avatar",
         });
+    });
+
+    it("reads the user list style, with avatars for an unknown code", () => {
+        const style = (code: number): unknown => {
+            const payload = register_payload();
+            const user_settings = z.record(z.string(), z.unknown()).parse(payload["user_settings"]);
+            return build({user_settings: {...user_settings, user_list_style: code}}).user_settings
+                .user_list_style;
+        };
+        expect([1, 2, 3, 9].map(style)).toEqual([
+            "compact",
+            "with_status",
+            "with_avatar",
+            "with_avatar",
+        ]);
     });
 
     it("reads the left sidebar's settings, with defaults for unknown values", () => {

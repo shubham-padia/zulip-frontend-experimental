@@ -207,6 +207,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             web_left_sidebar_show_channel_folders: true,
             translate_emoticons: false,
             web_escape_navigates_to_home_view: true,
+            user_list_style: "with_avatar",
         },
         user_topics: {},
         presences: {},
@@ -312,6 +313,7 @@ export function make_fake_actions(): AppActions & {
         mark_as_unread_from: record("mark_as_unread_from"),
         set_enter_sends: record("set_enter_sends"),
         set_presence_enabled: record("set_presence_enabled"),
+        set_user_list_style: record("set_user_list_style"),
         set_typing_status(to: unknown, op: string) {
             typing_calls.push([to, op]);
         },
