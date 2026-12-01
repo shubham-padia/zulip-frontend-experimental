@@ -6,16 +6,29 @@
     grid-template-columns: var(--avatar-size) minmax(0, 1fr);
     grid-template-areas: "left body";
     column-gap: 11px;
+    /* The time lines up with the first line of the row. */
+    --message-row-padding-top: 4px;
     /* Room on the right for the time. */
-    padding: 4px calc(24px + (var(--base-font-size-px) - 3px) * 4.9) 4px 16px;
+    padding: var(--message-row-padding-top)
+        calc(24px + (var(--base-font-size-px) - 3px) * 4.9) 4px 16px;
     border-radius: var(--border-radius-message);
     transition: background-color 180ms;
 
     &.message-row-includes-sender {
+        --message-row-padding-top: 9px;
+
         grid-template-areas:
             "left sender"
             "left body";
-        padding-top: 9px;
+    }
+
+    /* The first sender under a header or a date divider sits a
+       little lower. */
+    &.message-row-includes-sender:is(
+            .recipient-block-messages > :first-child,
+            .date-divider + *
+        ) {
+        --message-row-padding-top: 10px;
     }
 
     @media (hover: hover) {
@@ -95,7 +108,7 @@
    others show it on hover or focus. */
 .message-time {
     position: absolute;
-    top: 4px;
+    top: var(--message-row-padding-top);
     right: 14px;
     font-size: max(11px, calc(var(--base-font-size-px) - 3px));
     line-height: var(--line-height-px);
@@ -103,10 +116,6 @@
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     transition: opacity 150ms;
-
-    .message-row-includes-sender & {
-        top: 9px;
-    }
 
     .message-row:not(.message-row-includes-sender) & {
         opacity: 0;
@@ -122,6 +131,7 @@
     min-width: 0;
     font-size: var(--base-font-size-px);
     line-height: var(--base-line-height-unitless);
+    color: var(--color-text-message-default);
     overflow-wrap: anywhere;
 }
 
