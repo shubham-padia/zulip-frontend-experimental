@@ -26,6 +26,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    vi.useRealTimers();
     rendered?.dispose();
     rendered = undefined;
 });
@@ -487,5 +488,25 @@ describe("RightSidebar", () => {
         }
         const {container} = render_sidebar({kind: "channel", channel_id: 9}, {state});
         expect(headers(container)[0]).toBe("This channel (1.5K) true");
+    });
+
+    it("counts the last seen time from when the tooltip shows", () => {
+        vi.useFakeTimers({toFake: ["Date"]});
+        vi.setSystemTime(new Date((100 + 5 * 60) * 1000));
+        const state = make_state();
+        state.presences[13] = {active_timestamp: 100, idle_timestamp: 100, server_timestamp: 1000};
+        const {container} = render_sidebar(undefined, {state});
+        const polonius = container.querySelector<HTMLElement>('.buddy-row[data-user-id="13"]')!;
+        expect(polonius.title).toBe("Active 5 minutes ago");
+
+        vi.setSystemTime(new Date((100 + 15 * 60) * 1000));
+        polonius.dispatchEvent(new PointerEvent("pointerenter"));
+        flush();
+        expect(polonius.title).toBe("Active 15 minutes ago");
+
+        vi.setSystemTime(new Date((100 + 25 * 60) * 1000));
+        polonius.dispatchEvent(new FocusEvent("focus"));
+        flush();
+        expect(polonius.title).toBe("Active 25 minutes ago");
     });
 });
