@@ -31,6 +31,7 @@ import {
     update_message_flags_for_narrow,
     update_reaction,
 } from "../api/messages.ts";
+import {create_reminder, delete_reminder} from "../api/reminders.ts";
 import type {ScheduledMessageFields} from "../api/scheduled_messages.ts";
 import {
     create_scheduled_message,
@@ -1032,6 +1033,18 @@ export function create_actions(context: ActionContext): DataActions {
 
         async delete_scheduled_message(id) {
             await delete_scheduled_message(account, id, signal);
+        },
+
+        async create_reminder(message_id, scheduled_delivery_timestamp, note) {
+            return create_reminder(
+                account,
+                {message_id, scheduled_delivery_timestamp, note},
+                signal,
+            );
+        },
+
+        async delete_reminder(id) {
+            await delete_reminder(account, id, signal);
         },
 
         async resend_message(message_id) {

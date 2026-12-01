@@ -16,6 +16,7 @@ import {
     convert_custom_profile_fields,
     convert_demote_inactive_streams,
     convert_one_time_notices,
+    convert_reminder,
     convert_scheduled_message,
     convert_subscription,
     convert_user,
@@ -1279,6 +1280,19 @@ function apply_scheduled_messages(draft: AppState, event: EventOf<"scheduled_mes
     }
 }
 
+function apply_reminders(draft: AppState, event: EventOf<"reminders">): void {
+    switch (event.op) {
+        case "add":
+            for (const reminder of event.reminders) {
+                draft.reminders[reminder.reminder_id] = convert_reminder(reminder);
+            }
+            return;
+        case "remove":
+            Reflect.deleteProperty(draft.reminders, event.reminder_id);
+            return;
+    }
+}
+
 function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects): void {
     switch (event.type) {
         case "message":
@@ -1358,6 +1372,9 @@ function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects)
                 draft.realm.zulip_feature_level = event.zulip_feature_level;
                 effects.feature_level_changed = true;
             }
+            return;
+        case "reminders":
+            apply_reminders(draft, event);
             return;
         // Drafts live outside the state, in the drafts store, which
         // the session's draft sync updates.
