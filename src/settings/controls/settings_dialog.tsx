@@ -9,13 +9,26 @@ import type {JSX} from "@solidjs/web";
 import {Show, createSignal, createUniqueId, onSettled} from "solid-js";
 
 import {$t} from "../../i18n.ts";
-import {SettingsButton, error_message} from "../settings_controls.tsx";
+import {HelpLink, SettingsButton, error_message} from "../settings_controls.tsx";
+
+// An error that on_submit throws for input the dialog rejects before
+// any request, such as a duplicate; the dialog shows its message.
+export class DialogError extends Error {
+    override name = "DialogError";
+}
 
 export function SettingsDialog(props: {
     title: string;
+    // The help center article, as a (?) beside the title.
+    help_url?: string;
     submit_label: string;
     // "danger" for a destructive action.
     submit_variant?: "brand" | "danger";
+    // Such as while a required field is empty.
+    submit_disabled?: boolean;
+    // Only the submit button, without Cancel, as for a dialog that
+    // only shows something.
+    single_button?: boolean;
     // Rejects with the error to show in the dialog; resolves to close.
     on_submit: () => Promise<unknown>;
     on_close: () => void;
@@ -40,7 +53,7 @@ export function SettingsDialog(props: {
             await props.on_submit();
             props.on_close();
         } catch (error) {
-            set_failure(error_message(error));
+            set_failure(error instanceof DialogError ? error.message : error_message(error));
         } finally {
             set_submitting(false);
         }
@@ -77,9 +90,12 @@ export function SettingsDialog(props: {
                     void submit();
                 }}
             >
-                <h2 id={title_id} class="settings-dialog-title">
-                    {props.title}
-                </h2>
+                <div class="settings-dialog-header">
+                    <h2 id={title_id} class="settings-dialog-title">
+                        {props.title}
+                    </h2>
+                    <Show when={props.help_url}>{(url) => <HelpLink url={url()} />}</Show>
+                </div>
                 <div class="settings-dialog-content">{props.children}</div>
                 <Show when={failure()}>
                     {(message) => (
@@ -89,18 +105,20 @@ export function SettingsDialog(props: {
                     )}
                 </Show>
                 <div class="settings-dialog-footer">
-                    <SettingsButton
-                        variant="neutral"
-                        on_click={() => {
-                            props.on_close();
-                        }}
-                    >
-                        {$t({defaultMessage: "Cancel"})}
-                    </SettingsButton>
+                    <Show when={props.single_button !== true}>
+                        <SettingsButton
+                            variant="neutral"
+                            on_click={() => {
+                                props.on_close();
+                            }}
+                        >
+                            {$t({defaultMessage: "Cancel"})}
+                        </SettingsButton>
+                    </Show>
                     <SettingsButton
                         variant={props.submit_variant ?? "brand"}
                         type="submit"
-                        disabled={submitting()}
+                        disabled={submitting() || props.submit_disabled === true}
                     >
                         {props.submit_label}
                     </SettingsButton>
