@@ -4,12 +4,14 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 import {ProfileSection} from "../../src/settings/sections/profile.tsx";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
+import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
 let rendered: RenderedApp | undefined;
 
 beforeEach(() => {
+    stub_popover_api();
     HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
         this.open = true;
     });
@@ -163,38 +165,44 @@ describe("ProfileSection", () => {
     it("picks a time zone from the searchable list", async () => {
         const fetch_mock = stub_fetch_routes({"/api/v1/settings": () => success_response({})});
         const {container} = render_profile();
-        field_control(container, "Time zone").click();
+        const time_zone = field_control(container, "Time zone");
+        const search = (): HTMLInputElement =>
+            container.querySelector<HTMLInputElement>(".settings-dropdown-search")!;
+        const type = (text: string): void => {
+            search().value = text;
+            search().dispatchEvent(new Event("input", {bubbles: true}));
+            flush();
+        };
+        const key = (name: string): void => {
+            search().dispatchEvent(
+                new KeyboardEvent("keydown", {key: name, bubbles: true, cancelable: true}),
+            );
+            flush();
+        };
+        time_zone.click();
         flush();
-        const search = container.querySelector<HTMLInputElement>(
-            ".settings-search-dropdown-search",
-        )!;
-        search.value = "paris";
-        search.dispatchEvent(new Event("input", {bubbles: true}));
-        flush();
-        const options = container.querySelectorAll(".settings-search-dropdown-option");
-        expect([...options].map((option) => option.textContent)).toEqual([
-            expect.stringMatching(/^Europe\/Paris \(UTC/),
-        ]);
-        search.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
+        expect(search().placeholder).toBe("Your time zone");
+        type("paris");
+        const names = (): string[] =>
+            [...container.querySelectorAll(".settings-dropdown-option")].map(
+                (option) => option.textContent,
+            );
+        expect(names()).toEqual([expect.stringMatching(/^Europe\/Paris \(UTC/)]);
+        key("Enter");
         await settle();
         expect(form_body(fetch_mock.mock.calls[0]![1])).toEqual({timezone: "Europe/Paris"});
-        expect(container.querySelector(".settings-search-dropdown-menu")).toBeNull();
+        expect(time_zone.getAttribute("aria-expanded")).toBe("false");
 
-        field_control(container, "Time zone").click();
+        time_zone.click();
         flush();
-        search.value = "";
-        const open_search = container.querySelector<HTMLInputElement>(
-            ".settings-search-dropdown-search",
-        )!;
-        open_search.value = "nowhere at all";
-        open_search.dispatchEvent(new Event("input", {bubbles: true}));
-        flush();
-        expect(container.querySelector(".settings-search-dropdown-empty")?.textContent).toBe(
+        type("new york");
+        expect(names()).toEqual([expect.stringMatching(/^America\/New_York \(UTC/)]);
+        type("nowhere at all");
+        expect(container.querySelector(".settings-dropdown-empty")?.textContent).toBe(
             "No matching results",
         );
-        open_search.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true}));
-        flush();
-        expect(container.querySelector(".settings-search-dropdown-menu")).toBeNull();
+        key("Escape");
+        expect(time_zone.getAttribute("aria-expanded")).toBe("false");
     });
 
     it("sets and clears custom profile fields", async () => {
