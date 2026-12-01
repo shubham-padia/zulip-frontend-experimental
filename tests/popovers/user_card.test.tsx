@@ -398,6 +398,65 @@ describe("UserCard", () => {
         expect(labels(card()!).at(-1)).toBe("Mute this bot");
     });
 
+    it("lets administrators manage and reactivate users, but not themselves or system bots", () => {
+        const state = make_app_state();
+        state.users[11] = {...state.users[11]!, role: 200};
+        state.users[12] = {...state.users[12]!, is_active: false};
+        state.users[30] = make_user({
+            user_id: 30,
+            full_name: "Welcome Bot",
+            is_bot: true,
+            is_system_bot: true,
+        });
+        state.users[31] = make_user({user_id: 31, full_name: "Old Bot", is_bot: true});
+        const {app, card} = open_card(8, {state});
+        expect(labels(card()!).at(-1)).toBe("Manage this user");
+        window.location.hash = "";
+        [...card()!.querySelectorAll<HTMLElement>(".popover-menu-item")].at(-1)!.click();
+        flush();
+        expect(card()).toBeNull();
+        expect(window.location.hash).toBe("#user/8");
+        window.location.hash = "";
+
+        const open = (user_id: number): HTMLElement => {
+            const other_anchor = document.createElement("button");
+            document.body.append(other_anchor);
+            toggle_popover({
+                kind: "user_card",
+                user_id,
+                anchor: other_anchor,
+                placement: "bottom-start",
+            });
+            flush();
+            return card()!;
+        };
+        expect(labels(open(11))).not.toContain("Manage this user");
+        expect(labels(open(30))).not.toContain("Manage this bot");
+        expect(labels(open(31)).at(-1)).toBe("Manage this bot");
+
+        expect(labels(open(12)).slice(-2)).toEqual(["Manage this user", "Reactivate this user"]);
+        [...card()!.querySelectorAll<HTMLElement>(".popover-menu-item")].at(-1)!.click();
+        flush();
+        expect(card()!.querySelector(".user-card-confirm")!.getAttribute("aria-label")).toBe(
+            "Reactivate Othello, the Moor of Venice",
+        );
+        expect(text_of(card()!, ".user-card-confirm-text")).toBe(
+            "Othello, the Moor of Venice will have the same role, channel subscriptions, user group memberships, and other settings and permissions as they did prior to deactivation.",
+        );
+        card()!.querySelector<HTMLElement>(".user-card-confirm-button")!.click();
+        flush();
+        expect(app.actions.calls).toEqual([["reactivate_user", 12]]);
+        expect(card()).toBeNull();
+    });
+
+    it("has no manage items for other users", () => {
+        const state = make_app_state();
+        state.users[12] = {...state.users[12]!, is_active: false};
+        const {card} = open_card(12, {state});
+        expect(labels(card()!)).not.toContain("Manage this user");
+        expect(labels(card()!)).not.toContain("Reactivate this user");
+    });
+
     it("closes when opened again from the same anchor, or when the user goes", () => {
         const {app, card} = open_card(8);
         toggle_popover({kind: "user_card", user_id: 8, anchor: anchor!, placement: "bottom-start"});
