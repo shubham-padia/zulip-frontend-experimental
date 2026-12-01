@@ -59,6 +59,7 @@ import type {ChannelSection} from "./channel_sort.ts";
 import {name_matches_search_term, sort_channel_sections} from "./channel_sort.ts";
 import type {DmListItem} from "./dm_list_data.ts";
 import {get_dm_list} from "./dm_list_data.ts";
+import {DmSectionActions} from "./dm_section_actions.tsx";
 import "./left_sidebar.css";
 import type {TopicList} from "./topic_list_data.ts";
 import {get_topic_list, topic_matches_search_term} from "./topic_list_data.ts";
@@ -328,13 +329,24 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
     const sections = createMemo(() =>
         sort_channel_sections(state, search_term(), has_matching_topic),
     );
+    // As in Zulip, a filter that matches the heading shows the
+    // conversations as without one.
+    const dm_search_term = createMemo(() =>
+        name_matches_search_term($t({defaultMessage: "Direct messages"}), search_term())
+            ? ""
+            : search_term(),
+    );
     const dm_list = createMemo(() =>
         get_dm_list(state, {
             active_key: active_dm_key(),
             show_all: show_all_dms(),
-            search_term: search_term(),
+            search_term: dm_search_term(),
         }),
     );
+    // As in Zulip, the heading shows without conversations, for its
+    // button to start one, but not when the filter hides them all.
+    const show_dm_section = (): boolean =>
+        dm_list().items.length > 0 || dm_list().has_more || search_term() === "";
 
     const views = createMemo(() => {
         const home_view = home_views[state.user_settings.web_home_view];
@@ -838,9 +850,10 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
                             </ul>
                         </SidebarSection>
                     </Show>
-                    <Show when={dm_list().items.length > 0}>
+                    <Show when={show_dm_section()}>
                         <SidebarSection
                             title={$t({defaultMessage: "Direct messages"})}
+                            action={<DmSectionActions narrow={props.narrow} />}
                             unread_count={counts().direct_messages}
                             collapsed={is_collapsed("dms")}
                             on_toggle={() => {
@@ -862,7 +875,7 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
                                 </For>
                                 <Show
                                     when={
-                                        search_term() === "" &&
+                                        dm_search_term() === "" &&
                                         (dm_list().has_more || show_all_dms())
                                     }
                                 >

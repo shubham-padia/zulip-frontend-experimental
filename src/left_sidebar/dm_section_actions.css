@@ -1,0 +1,40 @@
+/* Quiet buttons on the glass beside the "Direct messages" heading,
+   in the look of the button beside the channels heading. */
+
+.dm-section-actions {
+    display: flex;
+    flex: none;
+    gap: 2px;
+    margin: 6px 2px 0 0;
+}
+
+.dm-section-action {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    background: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    transition:
+        background-color 150ms,
+        color 150ms;
+
+    &:hover,
+    &[aria-current="page"] {
+        background: var(--color-background-hover-glass);
+        color: var(--color-text-default);
+    }
+
+    &:focus-visible {
+        outline-offset: -2px;
+    }
+}
+
+.dm-section-action-icon {
+    width: 15px;
+    height: 15px;
+}
