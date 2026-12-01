@@ -113,7 +113,7 @@ describe("send_message", () => {
             queue_id: "q1",
             local_id: "40.01",
         });
-        expect(response).toEqual({id: 42});
+        expect(response).toEqual({id: 42, automatic_new_visibility_policy: 2});
         expect(requests_of(fetch_mock)).toEqual([
             {
                 method: "POST",

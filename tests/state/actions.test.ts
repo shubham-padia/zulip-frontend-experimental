@@ -5,7 +5,7 @@ import type {DataActions} from "../../src/state/actions.ts";
 import {create_actions} from "../../src/state/actions.ts";
 import {apply_events} from "../../src/state/events.ts";
 import {narrow_key} from "../../src/state/narrow_key.ts";
-import type {AppState} from "../../src/state/types.ts";
+import type {AppState, SentMessage} from "../../src/state/types.ts";
 import {make_app_state, make_channel_info, make_channel_message} from "../fixtures/app_state.ts";
 import {
     requests_of,
@@ -1002,6 +1002,36 @@ describe("send_message", () => {
         // Only failed messages resend.
         await actions.resend_message(42);
         expect(requests_of(fetch_mock)).toHaveLength(2);
+    });
+
+    it("tells the sender the server's answer", async () => {
+        stub_fetch_sequence([
+            success({id: 42, automatic_new_visibility_policy: 3}),
+            success({id: 43}),
+            error_reply("BAD_REQUEST"),
+            success({id: 44, automatic_new_visibility_policy: 2}),
+        ]);
+        const {actions} = setup();
+        const sent: SentMessage[] = [];
+        const on_sent = (message: SentMessage): void => {
+            sent.push(message);
+        };
+        await actions.send_message({kind: "channel", channel_id: 9, topic: "lunch"}, "hi", {
+            on_sent,
+        });
+        await actions.send_message({kind: "dm", user_ids: [8]}, "hi", {on_sent});
+        await expect(
+            actions.send_message({kind: "channel", channel_id: 9, topic: "plans"}, "hi", {
+                on_sent,
+            }),
+        ).rejects.toThrow();
+        expect(sent).toHaveLength(2);
+        await actions.resend_message(43.01);
+        expect(sent).toEqual([
+            {message_id: 42, automatic_new_visibility_policy: "followed"},
+            {message_id: 43, automatic_new_visibility_policy: undefined},
+            {message_id: 44, automatic_new_visibility_policy: "unmuted"},
+        ]);
     });
 
     it("keeps a message failed when its resend fails", async () => {

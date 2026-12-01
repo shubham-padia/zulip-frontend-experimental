@@ -591,6 +591,15 @@ export type MessageMove = {
     send_notification_to_new_thread: boolean;
 };
 
+// The server's answer to a sent message.
+export type SentMessage = {
+    message_id: number;
+    // The topic's new visibility policy for the sender, if sending
+    // the message changed it, as the user's settings to follow or
+    // unmute topics they send to can.
+    automatic_new_visibility_policy: VisibilityPolicy | undefined;
+};
+
 export type WebHomeView = "inbox" | "recent_topics" | "all_messages";
 
 export type Account = {
@@ -622,11 +631,12 @@ export type AppActions = {
     load_channel_topics: (channel_id: number) => void;
     // Sends a message with a local echo. When the send fails, the
     // echo stays, marked failed_request; on_resent runs if a resend
-    // of it succeeds.
+    // of it succeeds. on_sent runs with the server's answer once the
+    // message, or a resend of it, is sent.
     send_message: (
         to: {kind: "channel"; channel_id: number; topic: string} | {kind: "dm"; user_ids: number[]},
         content: string,
-        options?: {on_resent?: () => void},
+        options?: {on_resent?: () => void; on_sent?: (sent: SentMessage) => void},
     ) => Promise<void>;
     // Schedules a message, and returns its id. The server's event
     // adds it to the state.
