@@ -234,6 +234,11 @@ describe("reactions", () => {
 
 describe("reaction pills", () => {
     const tada = {emoji_name: "tada", emoji_code: "1f389", reaction_type: "unicode_emoji"} as const;
+    const thumbs_up = {
+        emoji_name: "+1",
+        emoji_code: "1f44d",
+        reaction_type: "unicode_emoji",
+    } as const;
 
     it("tells the user when a toggle fails, and closes the picker", async () => {
         stub_fetch_sequence([[200, server_emoji_data]]);
@@ -255,6 +260,35 @@ describe("reaction pills", () => {
         expect(document.querySelector(".message-notice")!.textContent).toBe(
             "Could not update the reaction.",
         );
+        app.dispose();
+    });
+
+    it("marks the emoji the user reacted with in the picker, which Shift keeps open", async () => {
+        stub_fetch_sequence([[200, server_emoji_data]]);
+        const app = await render_feed();
+        app.update((draft) => {
+            draft.messages[1]!.reactions = [
+                {...tada, user_id: 11},
+                {...thumbs_up, user_id: 8},
+            ];
+        });
+        row(app, 1).querySelector<HTMLButtonElement>(".message-add-reaction")!.click();
+        await settle();
+        const emoji = (name: string): HTMLButtonElement =>
+            document.querySelector<HTMLButtonElement>(
+                `.message-reaction-picker .emoji-picker-emoji[aria-label="${CSS.escape(name)}"]`,
+            )!;
+        expect(emoji("tada").getAttribute("aria-pressed")).toBe("true");
+        expect(emoji("tada").classList.contains("emoji-picker-emoji-selected")).toBe(true);
+        expect(emoji("+1").getAttribute("aria-pressed")).toBe("false");
+        emoji("+1").dispatchEvent(new MouseEvent("click", {bubbles: true, shiftKey: true}));
+        await settle();
+        expect(app.actions.calls).toContainEqual(["toggle_reaction", 1, thumbs_up]);
+        expect(document.querySelector(".message-reaction-picker")).not.toBeNull();
+        emoji("tada").click();
+        await settle();
+        expect(app.actions.calls).toContainEqual(["toggle_reaction", 1, tada]);
+        expect(document.querySelector(".message-reaction-picker")).toBeNull();
         app.dispose();
     });
 

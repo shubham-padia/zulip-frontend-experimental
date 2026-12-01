@@ -530,6 +530,20 @@ function ReactionPicker(props: {
 }): JSX.Element {
     const {state} = use_app();
     const emoji_data = use_emoji_data(state);
+    // As the web app's reaction picker, the emoji the user already
+    // reacted with are marked, and update as the user picks.
+    const reacted_keys = createMemo(
+        () =>
+            new Set(
+                (state.messages[props.message_id]?.reactions ?? [])
+                    .filter((reaction) => reaction.user_id === state.current_user_id)
+                    .map((reaction) => `${reaction.reaction_type},${reaction.emoji_code}`),
+            ),
+    );
+    const has_reacted = (emoji: EmojiDict): boolean => {
+        const {reaction_type, emoji_code} = emoji_reaction_details(emoji);
+        return reacted_keys().has(`${reaction_type},${emoji_code}`);
+    };
     let popover: HTMLDivElement | undefined;
     const close = (focus_anchor: boolean): void => {
         props.message_actions.close_reaction_picker();
@@ -567,9 +581,11 @@ function ReactionPicker(props: {
                 class="message-reaction-picker"
             >
                 <EmojiPicker
-                    on_select={(emoji_name) => {
+                    on_select={(emoji_name, keep_open) => {
                         const emoji = find_emoji(emoji_data(), emoji_name);
-                        close(true);
+                        if (!keep_open) {
+                            close(true);
+                        }
                         if (emoji !== undefined) {
                             props.message_actions.toggle_reaction(
                                 props.message_id,
@@ -577,6 +593,7 @@ function ReactionPicker(props: {
                             );
                         }
                     }}
+                    is_selected={has_reacted}
                     // Escape returns to the control; a press leaves
                     // the focus where it goes.
                     on_close={() => {
