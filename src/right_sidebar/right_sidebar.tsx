@@ -17,6 +17,7 @@ import {
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {$t, intl} from "../i18n.ts";
 import {ChevronDownIcon, MoreVerticalIcon, SearchIcon} from "../icons.tsx";
+import {invite_hash} from "../invite/invite_state.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {is_popover_open_from, open_popover, toggle_popover} from "../popovers/popover_state.ts";
@@ -30,7 +31,7 @@ import type {UserListStyle} from "../state/types.ts";
 import {get_status_emoji} from "../typeahead/person_typeahead_item.tsx";
 
 import type {BuddyListData} from "./buddy_data.ts";
-import {can_invite_to_organization, get_buddy_list_data, invite_hash} from "./buddy_data.ts";
+import {can_invite_to_organization, get_buddy_list_data} from "./buddy_data.ts";
 import "./right_sidebar.css";
 
 type SectionKey = keyof BuddyListData["counts"];

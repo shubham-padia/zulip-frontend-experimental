@@ -1,0 +1,309 @@
+import {flush} from "solid-js";
+import {afterEach, describe, expect, it} from "vitest";
+
+import {ApiError} from "../../src/api/client.ts";
+import {InviteDialog} from "../../src/invite/invite_dialog.tsx";
+import {
+    close_invite_dialog,
+    is_invite_dialog_open,
+    open_invite_dialog,
+} from "../../src/invite/invite_state.ts";
+import type {AppActions, AppState} from "../../src/state/types.ts";
+import {make_app_state, make_channel, make_user, make_user_group} from "../fixtures/app_state.ts";
+import type {RenderedApp} from "../fixtures/render_with_app.tsx";
+import {render_with_app} from "../fixtures/render_with_app.tsx";
+
+let rendered: RenderedApp | undefined;
+
+afterEach(async () => {
+    close_invite_dialog();
+    rendered?.dispose();
+    rendered = undefined;
+    window.location.hash = "";
+    await next_task();
+});
+
+async function next_task(): Promise<void> {
+    await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+    });
+}
+
+async function go_to(hash: string): Promise<void> {
+    window.location.hash = hash;
+    await next_task();
+    flush();
+}
+
+// Iago (11) is an administrator, who may invite by email and create
+// invitation links; channels 20 and 21 are the default channels.
+function invite_state(role = 200): AppState {
+    const state = make_app_state({
+        users: {11: make_user({user_id: 11, full_name: "Iago", role})},
+        user_groups: {
+            11: make_user_group({
+                id: 11,
+                name: "role:administrators",
+                members: role <= 200 ? [11] : [],
+                is_system_group: true,
+            }),
+            14: make_user_group({
+                id: 14,
+                name: "role:members",
+                members: [11],
+                direct_subgroup_ids: [11],
+                is_system_group: true,
+            }),
+            24: make_user_group({id: 24, name: "hamletcharacters", can_add_members_group: 14}),
+        },
+    });
+    state.channels = {
+        20: make_channel({stream_id: 20, name: "Verona"}),
+        21: make_channel({stream_id: 21, name: "Denmark"}),
+    };
+    state.unsubscribed_channels = {};
+    state.realm.realm_can_invite_users_group = 11;
+    state.realm.realm_create_multiuse_invite_group = 11;
+    state.realm.realm_can_add_subscribers_group = 14;
+    state.realm.realm_default_streams = [20, 21];
+    state.realm.realm_welcome_message_custom_text = "";
+    return state;
+}
+
+async function render_dialog(
+    options: {state?: AppState; actions?: Partial<AppActions>; hash?: string} = {},
+): Promise<RenderedApp> {
+    window.location.hash = "#inbox";
+    await next_task();
+    rendered = render_with_app(() => <InviteDialog />, {
+        state: options.state ?? invite_state(),
+        ...(options.actions !== undefined && {actions: options.actions}),
+    });
+    if (options.hash === undefined) {
+        open_invite_dialog();
+        flush();
+    } else {
+        await go_to(options.hash);
+    }
+    return rendered;
+}
+
+function type(input: HTMLInputElement | HTMLTextAreaElement, text: string): void {
+    input.value = text;
+    input.dispatchEvent(new InputEvent("input", {bubbles: true}));
+    flush();
+}
+
+function choose(select: HTMLSelectElement, value: string): void {
+    select.value = value;
+    select.dispatchEvent(new Event("change", {bubbles: true}));
+    flush();
+}
+
+async function submit(container: HTMLElement): Promise<void> {
+    container
+        .querySelector<HTMLFormElement>(".invite-form")!
+        .dispatchEvent(new SubmitEvent("submit", {bubbles: true, cancelable: true}));
+    await next_task();
+    flush();
+}
+
+function tab(container: HTMLElement, label: string): HTMLButtonElement {
+    return [...container.querySelectorAll<HTMLButtonElement>(".invite-tab")].find(
+        (button) => button.textContent === label,
+    )!;
+}
+
+describe("InviteDialog", () => {
+    it("opens at #invite and goes back to the view behind it", async () => {
+        const {container} = await render_dialog({hash: "#invite"});
+        expect(container.querySelector(".invite-dialog")).not.toBeNull();
+        expect(container.querySelector("h2")?.textContent).toBe("Invite users to organization");
+        container.querySelector<HTMLButtonElement>(".invite-cancel")!.click();
+        await next_task();
+        flush();
+        expect(window.location.hash).toBe("#inbox");
+        expect(container.querySelector(".invite-dialog")).toBeNull();
+    });
+
+    it("opens from open_invite_dialog and closes", async () => {
+        const {container} = await render_dialog();
+        expect(container.querySelector(".invite-dialog")).not.toBeNull();
+        container.querySelector<HTMLButtonElement>(".channels-overlay-close")!.click();
+        flush();
+        expect(is_invite_dialog_open()).toBe(false);
+        expect(container.querySelector(".invite-dialog")).toBeNull();
+        expect(window.location.hash).toBe("#inbox");
+    });
+
+    it("sends email invitations", async () => {
+        const {container, actions} = await render_dialog();
+        const submit_button = container.querySelector<HTMLButtonElement>(".invite-submit")!;
+        expect(submit_button.disabled).toBe(true);
+        type(
+            container.querySelector<HTMLTextAreaElement>(".invite-emails")!,
+            "hamlet-new@zulip.com,\nothello-new@zulip.com",
+        );
+        expect(submit_button.disabled).toBe(false);
+        choose(container.querySelector<HTMLSelectElement>(".invite-expiry")!, "1440");
+        await submit(container);
+        expect(actions.calls).toEqual([
+            [
+                "send_invites",
+                {
+                    invite_as: 400,
+                    expires_in_minutes: 1440,
+                    include_realm_default_subscriptions: true,
+                    stream_ids: [],
+                    group_ids: [],
+                    emails: ["hamlet-new@zulip.com", "othello-new@zulip.com"],
+                    notify_referrer_on_join: true,
+                },
+            ],
+        ]);
+        expect(container.querySelector("[role='status']")?.textContent).toBe(
+            "Users invited successfully.",
+        );
+        expect(container.querySelector<HTMLTextAreaElement>(".invite-emails")!.value).toBe("");
+    });
+
+    it("invites guests to the channels and groups chosen", async () => {
+        const {container, actions} = await render_dialog();
+        type(container.querySelector<HTMLTextAreaElement>(".invite-emails")!, "guest@zulip.com");
+        const role = container.querySelector<HTMLSelectElement>(".invite-role")!;
+        expect([...role.options].map((option) => option.textContent)).toEqual([
+            "Guests",
+            "Members",
+            "Moderators",
+            "Administrators",
+        ]);
+        choose(role, "600");
+        // Guests do not get the default channels.
+        expect(container.querySelector<HTMLInputElement>(".invite-default-channels")!.checked).toBe(
+            false,
+        );
+        const channel_boxes = container.querySelectorAll<HTMLInputElement>(
+            ":scope .invite-channel-list input",
+        );
+        expect(
+            [...container.querySelectorAll(":scope .invite-channel-list label")].map(
+                (label) => label.textContent,
+            ),
+        ).toEqual(["Denmark", "Verona"]);
+        channel_boxes[1]!.click();
+        flush();
+        container.querySelector<HTMLInputElement>(":scope .invite-group-list input")!.click();
+        flush();
+        container.querySelector<HTMLInputElement>(".invite-custom-welcome")!.click();
+        flush();
+        type(
+            container.querySelector<HTMLTextAreaElement>(".invite-welcome-text")!,
+            "Welcome to Verona!",
+        );
+        await submit(container);
+        expect(actions.calls).toEqual([
+            [
+                "send_invites",
+                {
+                    invite_as: 600,
+                    expires_in_minutes: 14_400,
+                    include_realm_default_subscriptions: false,
+                    stream_ids: [20],
+                    group_ids: [24],
+                    welcome_message_custom_text: "Welcome to Verona!",
+                    emails: ["guest@zulip.com"],
+                    notify_referrer_on_join: true,
+                },
+            ],
+        ]);
+    });
+
+    it("creates a reusable invitation link", async () => {
+        const {container, actions} = await render_dialog();
+        tab(container, "Invitation link").click();
+        flush();
+        expect(container.querySelector(".invite-emails")).toBeNull();
+        choose(container.querySelector<HTMLSelectElement>(".invite-expiry")!, "custom");
+        const custom = container.querySelector<HTMLInputElement>(".invite-custom-value")!;
+        type(custom, "0");
+        expect(container.querySelector<HTMLButtonElement>(".invite-submit")!.disabled).toBe(true);
+        type(custom, "2");
+        choose(container.querySelector<HTMLSelectElement>(".invite-custom-unit")!, "hours");
+        expect(container.querySelector(".invite-expiry-description")?.textContent).toMatch(
+            /^Expires on /,
+        );
+        await submit(container);
+        expect(actions.calls).toEqual([
+            [
+                "create_invite_link",
+                {
+                    invite_as: 400,
+                    expires_in_minutes: 120,
+                    include_realm_default_subscriptions: true,
+                    stream_ids: [],
+                    group_ids: [],
+                },
+            ],
+        ]);
+        expect(container.querySelector(".invite-link")?.textContent).toBe(
+            "http://localhost:9991/join/abcdefghijklmnopqrstuvwx/",
+        );
+    });
+
+    it("shows which emails failed, and keeps them to fix", async () => {
+        const {container} = await render_dialog({
+            actions: {
+                async send_invites() {
+                    await Promise.resolve();
+                    throw new ApiError({
+                        msg: "Some of those addresses are already using Zulip, so we didn't send them an invitation. We did send invitations to everyone else!",
+                        code: "INVITATION_FAILED",
+                        http_status: 400,
+                        body: {
+                            code: "INVITATION_FAILED",
+                            errors: [["hamlet@zulip.com", "Already has an account.", false]],
+                            sent_invitations: true,
+                            license_limit_reached: false,
+                            daily_limit_reached: false,
+                        },
+                    });
+                },
+            },
+        });
+        type(
+            container.querySelector<HTMLTextAreaElement>(".invite-emails")!,
+            "hamlet@zulip.com, new-user@zulip.com",
+        );
+        await submit(container);
+        expect(container.querySelector(":scope [role='alert'] li")?.textContent).toBe(
+            "hamlet@zulip.com: Already has an account.",
+        );
+        expect(container.querySelector<HTMLTextAreaElement>(".invite-emails")!.value).toBe(
+            "hamlet@zulip.com",
+        );
+    });
+
+    it("offers only what the user may do, live", async () => {
+        const state = invite_state(400);
+        state.realm.realm_create_multiuse_invite_group = 14;
+        const {container, update} = await render_dialog({state});
+        expect(tab(container, "Email invitation").disabled).toBe(true);
+        expect(tab(container, "Invitation link").getAttribute("aria-selected")).toBe("true");
+        // Only administrators write the Welcome Bot's message.
+        expect(container.querySelector(".invite-custom-welcome")).toBeNull();
+        update((draft) => {
+            draft.realm.realm_create_multiuse_invite_group = 11;
+        });
+        expect(container.querySelector(".invite-dialog")).toBeNull();
+        expect(is_invite_dialog_open()).toBe(false);
+    });
+
+    it("does not open at #invite for users who may not invite", async () => {
+        const state = invite_state(400);
+        const {container} = await render_dialog({state, hash: "#invite"});
+        await next_task();
+        flush();
+        expect(container.querySelector(".invite-dialog")).toBeNull();
+        expect(window.location.hash).toBe("#inbox");
+    });
+});

@@ -6,7 +6,8 @@ import {For, Show} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {CheckIcon, UserPlusIcon} from "../icons.tsx";
-import {can_invite_to_organization, invite_hash} from "../right_sidebar/buddy_data.ts";
+import {invite_hash} from "../invite/invite_state.ts";
+import {can_invite_to_organization} from "../right_sidebar/buddy_data.ts";
 import {use_app} from "../state/app_context.ts";
 import type {UserListStyle} from "../state/types.ts";
 

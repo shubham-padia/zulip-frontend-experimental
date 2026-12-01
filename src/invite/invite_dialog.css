@@ -1,0 +1,174 @@
+/* The invite dialog: the Channels overlay's frosted dialog, narrower,
+   with the create channel form's fields. */
+
+:root {
+    --color-background-invite-success: light-dark(
+        hsl(145deg 63% 42% / 10%),
+        hsl(145deg 60% 55% / 14%)
+    );
+    --color-border-invite-success: light-dark(
+        hsl(145deg 63% 36% / 35%),
+        hsl(145deg 60% 60% / 35%)
+    );
+    --color-background-invite-error: light-dark(
+        hsl(357deg 80% 52% / 8%),
+        hsl(357deg 90% 70% / 12%)
+    );
+}
+
+.invite-dialog {
+    width: min(560px, calc(100vw - 32px));
+    height: fit-content;
+    max-height: calc(100vh - 64px);
+}
+
+.invite-form {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 66px);
+}
+
+.invite-fields {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 16px;
+    min-height: 0;
+    padding: 8px 20px 18px;
+    overflow-y: auto;
+}
+
+.invite-tabs {
+    align-self: flex-start;
+}
+
+.invite-tab {
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    cursor: pointer;
+
+    &:disabled {
+        cursor: not-allowed;
+    }
+}
+
+.invite-emails,
+.invite-welcome-text {
+    height: auto;
+    min-height: 72px;
+    padding: 8px 10px;
+    resize: vertical;
+}
+
+.invite-select {
+    padding-right: 6px;
+}
+
+.invite-custom-time {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.invite-custom-value {
+    width: 72px;
+}
+
+.invite-hint {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+
+    &:empty {
+        display: none;
+    }
+}
+
+.invite-checkbox {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: calc(var(--base-font-size-px) - 1px);
+    cursor: pointer;
+
+    & input {
+        flex: none;
+        margin: 3px 0 0;
+        accent-color: var(--color-accent);
+    }
+}
+
+.invite-choice-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 16px;
+    max-height: 168px;
+    margin: 0;
+    padding: 10px 12px;
+    overflow-y: auto;
+    border: 1px solid var(--color-line);
+    border-radius: var(--border-radius-row);
+    list-style: none;
+
+    & .invite-checkbox {
+        overflow-wrap: anywhere;
+    }
+}
+
+.invite-banner {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 12px;
+    border: 1px solid transparent;
+    border-radius: var(--border-radius-row);
+    font-size: calc(var(--base-font-size-px) - 1px);
+}
+
+.invite-banner-success {
+    border-color: var(--color-border-invite-success);
+    background: var(--color-background-invite-success);
+}
+
+.invite-banner-error {
+    border-color: var(--color-danger);
+    background: var(--color-background-invite-error);
+}
+
+.invite-banner-text {
+    margin: 0;
+}
+
+.invite-error-list {
+    margin: 0;
+    padding-left: 20px;
+}
+
+.invite-link-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.invite-link {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--color-text-link);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.invite-submit:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+@media (width < 520px) {
+    .invite-choice-list {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
