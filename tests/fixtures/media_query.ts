@@ -1,0 +1,53 @@
+// jsdom has no matchMedia. This stands in for it, for queries of the
+// form "(width >= 768px)", against a window width the test sets.
+
+import {vi} from "vitest";
+
+// The app reads only the matches of a MediaQueryListEvent.
+type Listener = (event: {matches: boolean}) => void;
+
+let window_width = 1024;
+const lists: {query: string; listeners: Set<Listener>}[] = [];
+
+function matches(query: string): boolean {
+    const match = /^\(width >= (\d+)px\)$/.exec(query);
+    if (match === null) {
+        throw new Error(`Unsupported media query: ${query}`);
+    }
+    return window_width >= Number(match[1]);
+}
+
+export function stub_media_queries(width: number): void {
+    window_width = width;
+    lists.length = 0;
+    vi.stubGlobal("matchMedia", (query: string) => {
+        const list = {query, listeners: new Set<Listener>()};
+        lists.push(list);
+        return {
+            get matches() {
+                return matches(query);
+            },
+            media: query,
+            addEventListener(_type: "change", listener: Listener) {
+                list.listeners.add(listener);
+            },
+            removeEventListener(_type: "change", listener: Listener) {
+                list.listeners.delete(listener);
+            },
+        };
+    });
+}
+
+// Resizes the window, telling the queries whose result changed.
+export function set_window_width(width: number): void {
+    const before = new Map(lists.map((list) => [list, matches(list.query)]));
+    window_width = width;
+    for (const list of lists) {
+        const now = matches(list.query);
+        if (now !== before.get(list)) {
+            for (const listener of list.listeners) {
+                listener({matches: now});
+            }
+        }
+    }
+}

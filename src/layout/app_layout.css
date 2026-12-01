@@ -116,6 +116,30 @@
     display: none;
 }
 
+/* A sidebar the user hid gives its width to the main column, which
+   keeps its maximum width. */
+@media (width >= 768px) {
+    .app-layout-left-sidebar-hidden {
+        --left-sidebar-width: 0px;
+
+        .app-left-column {
+            visibility: hidden;
+            border-right: 0;
+        }
+    }
+}
+
+@media (width >= 1200px) {
+    .app-layout-right-sidebar-hidden {
+        --right-sidebar-width: 0px;
+
+        .app-right-column {
+            visibility: hidden;
+            border-left: 0;
+        }
+    }
+}
+
 /* Zulip hides the user list below its xl breakpoint. A navbar
    button then opens it as an overlay. */
 @media (width < 1200px) {

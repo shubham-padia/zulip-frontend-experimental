@@ -28,7 +28,7 @@
     align-items: center;
     gap: 8px;
     width: calc(var(--left-sidebar-width) - 12px);
-    min-width: 0;
+    min-width: max-content;
 }
 
 .app-navbar-middle {
@@ -65,7 +65,6 @@
 
 .left-sidebar-toggle-button,
 .right-sidebar-toggle-button {
-    display: none;
     flex: none;
     justify-content: center;
     width: 34px;
@@ -172,12 +171,6 @@
     }
 }
 
-@media (width < 1200px) {
-    .right-sidebar-toggle-button {
-        display: flex;
-    }
-}
-
 @media (width < 768px) {
     .app-navbar-inner {
         gap: 4px;
@@ -187,14 +180,11 @@
     .app-navbar-left {
         gap: 4px;
         width: auto;
+        min-width: 0;
     }
 
     .app-navbar-middle {
         padding-left: 2px;
-    }
-
-    .left-sidebar-toggle-button {
-        display: flex;
     }
 }
 

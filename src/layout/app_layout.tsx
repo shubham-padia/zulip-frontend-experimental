@@ -11,7 +11,10 @@ import {MessageFeed} from "../message_feed/message_feed.tsx";
 import {RightSidebar} from "../right_sidebar/right_sidebar.tsx";
 import {create_narrow_route} from "../routing/narrow_route.ts";
 import {use_app} from "../state/app_context.ts";
+import type {HiddenSidebars} from "../storage/sidebar_storage.ts";
+import {load_hidden_sidebars, save_hidden_sidebars} from "../storage/sidebar_storage.ts";
 
+import {create_media_query} from "./media_query.ts";
 import {narrow_document_title} from "./narrow_title.tsx";
 import {Navbar} from "./navbar.tsx";
 
@@ -43,6 +46,20 @@ export function AppLayout(): JSX.Element {
         },
     );
 
+    // As in the web app, a sidebar shows as a column from Zulip's md
+    // (left) or xl (user list) breakpoint up, where its navbar button
+    // hides it and shows it again, remembering the choice. Below,
+    // the button opens it as an overlay.
+    const left_sidebar_is_column = create_media_query("(width >= 768px)");
+    const right_sidebar_is_column = create_media_query("(width >= 1200px)");
+    const [hidden_sidebars, set_hidden_sidebars] =
+        createSignal<HiddenSidebars>(load_hidden_sidebars());
+    const toggle_hidden_sidebar = (sidebar: keyof HiddenSidebars): void => {
+        const hidden = {...hidden_sidebars(), [sidebar]: !hidden_sidebars()[sidebar]};
+        set_hidden_sidebars(hidden);
+        save_hidden_sidebars(hidden);
+    };
+
     // On narrow screens the sidebars are overlays, closed until a
     // navbar button opens one.
     const [open_overlay, set_open_overlay] = createSignal<OpenOverlay>(undefined);
@@ -53,6 +70,21 @@ export function AppLayout(): JSX.Element {
     const toggle_overlay = (overlay: OpenOverlay): void => {
         set_open_overlay((open) => (open === overlay ? undefined : overlay));
     };
+    // A sidebar that becomes a column, as the window widens, is no
+    // longer an overlay.
+    createEffect(
+        () => [left_sidebar_is_column(), right_sidebar_is_column()] as const,
+        ([left_is_column, right_is_column]) => {
+            const overlay = open_overlay();
+            if (
+                (overlay === "left" && left_is_column) ||
+                (overlay === "right" && right_is_column)
+            ) {
+                set_open_overlay(undefined);
+            }
+        },
+        {defer: true},
+    );
     createEffect(
         () => route(),
         () => {
@@ -102,29 +134,43 @@ export function AppLayout(): JSX.Element {
                 {
                     "app-layout-fluid": state.user_settings.fluid_layout_width,
                     "app-layout-without-user-list": !show_user_list(),
+                    "app-layout-left-sidebar-hidden": hidden_sidebars().left,
+                    "app-layout-right-sidebar-hidden": hidden_sidebars().right,
                 },
             ]}
         >
             <Navbar
                 narrow={narrow()}
-                left_sidebar_open={open_overlay() === "left"}
+                left_sidebar_open={
+                    left_sidebar_is_column() ? !hidden_sidebars().left : open_overlay() === "left"
+                }
                 left_sidebar_id={left_sidebar_id}
                 left_toggle_button_ref={(element) => {
                     left_toggle_button = element;
                 }}
                 on_toggle_left_sidebar={() => {
-                    toggle_overlay("left");
+                    if (left_sidebar_is_column()) {
+                        toggle_hidden_sidebar("left");
+                    } else {
+                        toggle_overlay("left");
+                    }
                 }}
                 right_sidebar={
                     show_user_list()
                         ? {
-                              open: open_overlay() === "right",
+                              open: right_sidebar_is_column()
+                                  ? !hidden_sidebars().right
+                                  : open_overlay() === "right",
                               id: right_sidebar_id,
                               toggle_button_ref(element) {
                                   right_toggle_button = element;
                               },
                               on_toggle() {
-                                  toggle_overlay("right");
+                                  if (right_sidebar_is_column()) {
+                                      toggle_hidden_sidebar("right");
+                                  } else {
+                                      toggle_overlay("right");
+                                  }
                               },
                           }
                         : undefined

@@ -1,8 +1,10 @@
 import {flush} from "solid-js";
-import {afterEach, describe, expect, it, vi} from "vitest";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {AppLayout} from "../../src/layout/app_layout.tsx";
 import {add_unread, remove_unread} from "../../src/state/unread.ts";
+import {SIDEBARS_STORAGE_KEY} from "../../src/storage/sidebar_storage.ts";
+import {set_window_width, stub_media_queries} from "../fixtures/media_query.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -37,7 +39,14 @@ vi.mock("../../src/compose/compose_box.tsx", () => ({
 
 let rendered: RenderedApp | undefined;
 
+// A phone's width, where both sidebars are overlays, unless a test
+// widens the window.
+beforeEach(() => {
+    stub_media_queries(480);
+});
+
 afterEach(async () => {
+    vi.unstubAllGlobals();
     rendered?.dispose();
     rendered = undefined;
     window.location.hash = "";
@@ -270,6 +279,83 @@ describe("AppLayout", () => {
         expect(
             container.querySelector(".app-left-column")!.classList.contains("app-left-column-open"),
         ).toBe(true);
+    });
+
+    it("hides and shows the sidebars at a wide width, remembering it", async () => {
+        stub_media_queries(1440);
+        const {container} = await render_at("");
+        const layout = container.querySelector(".app-layout")!;
+        const left_toggle = container.querySelector<HTMLButtonElement>(
+            ".left-sidebar-toggle-button",
+        )!;
+        const right_toggle = container.querySelector<HTMLButtonElement>(
+            ".right-sidebar-toggle-button",
+        )!;
+        const hidden = (): string[] => {
+            flush();
+            return [...layout.classList].filter((name) => name.endsWith("-hidden"));
+        };
+        expect(hidden()).toEqual([]);
+        expect(left_toggle.getAttribute("aria-expanded")).toBe("true");
+        expect(right_toggle.getAttribute("aria-expanded")).toBe("true");
+
+        left_toggle.click();
+        expect(hidden()).toEqual(["app-layout-left-sidebar-hidden"]);
+        expect(left_toggle.getAttribute("aria-expanded")).toBe("false");
+        right_toggle.click();
+        expect(hidden()).toEqual([
+            "app-layout-left-sidebar-hidden",
+            "app-layout-right-sidebar-hidden",
+        ]);
+        expect(right_toggle.getAttribute("aria-expanded")).toBe("false");
+        // No overlay opens.
+        expect(container.querySelector(".sidebar-backdrop")).toBeNull();
+        expect(JSON.parse(localStorage.getItem(SIDEBARS_STORAGE_KEY)!)).toEqual({
+            left: true,
+            right: true,
+        });
+
+        rendered!.dispose();
+        const again = await render_at("");
+        expect(
+            again.container
+                .querySelector(".app-layout")!
+                .classList.contains("app-layout-left-sidebar-hidden"),
+        ).toBe(true);
+        again.container.querySelector<HTMLButtonElement>(".left-sidebar-toggle-button")!.click();
+        flush();
+        expect(JSON.parse(localStorage.getItem(SIDEBARS_STORAGE_KEY)!)).toEqual({
+            left: false,
+            right: true,
+        });
+    });
+
+    it("opens the user list as an overlay below the xl breakpoint", async () => {
+        stub_media_queries(1100);
+        const {container} = await render_at("");
+        const right_toggle = container.querySelector<HTMLButtonElement>(
+            ".right-sidebar-toggle-button",
+        )!;
+        expect(right_toggle.getAttribute("aria-expanded")).toBe("false");
+        right_toggle.click();
+        flush();
+        expect(container.querySelector(".app-right-column-open")).not.toBeNull();
+        expect(right_toggle.getAttribute("aria-expanded")).toBe("true");
+        // The left sidebar is still a column.
+        container.querySelector<HTMLButtonElement>(".left-sidebar-toggle-button")!.click();
+        flush();
+        expect(container.querySelector(".app-left-column-open")).toBeNull();
+        expect(
+            container
+                .querySelector(".app-layout")!
+                .classList.contains("app-layout-left-sidebar-hidden"),
+        ).toBe(true);
+
+        // Widening the window makes the user list a column again.
+        set_window_width(1300);
+        flush();
+        expect(container.querySelector(".app-right-column-open")).toBeNull();
+        expect(right_toggle.getAttribute("aria-expanded")).toBe("true");
     });
 
     it("logs out from the realm menu", async () => {

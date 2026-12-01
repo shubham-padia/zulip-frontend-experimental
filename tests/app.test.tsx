@@ -16,6 +16,7 @@ import {
     stub_fetch_routes,
     success_response,
 } from "./fixtures/fetch.ts";
+import {stub_media_queries} from "./fixtures/media_query.ts";
 
 vi.mock("../src/state/session.ts", () => ({start_session: vi.fn()}));
 
@@ -49,6 +50,7 @@ let dispose: (() => void) | undefined;
 
 beforeEach(() => {
     localStorage.clear();
+    stub_media_queries(1440);
     sessions = [];
     start_session_mock.mockImplementation(async (session_account, options) => {
         const pending = Promise.withResolvers<Session>();
