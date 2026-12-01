@@ -406,6 +406,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
             server_web_public_streams_enabled: response.server_web_public_streams_enabled,
             max_stream_name_length: response.max_stream_name_length,
             max_stream_description_length: response.max_stream_description_length,
+            stop_words: response.stop_words ?? [],
             realm_allow_message_editing: response.realm_allow_message_editing,
             realm_message_content_edit_limit_seconds:
                 response.realm_message_content_edit_limit_seconds,

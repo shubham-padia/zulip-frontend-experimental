@@ -57,6 +57,9 @@ export const fetch_event_types = [
     "user_settings",
     "user_status",
     "user_topic",
+    // The words the server's full-text search leaves out, which
+    // the empty search results name.
+    "stop_words",
     // For the settings overlay, kept raw in AppState.settings_data.
     "alert_words",
     // Whether the server has a GIF service, for the GIF picker
@@ -414,6 +417,7 @@ export const register_response_schema = z.object({
     // Limits in Unicode code points.
     max_stream_name_length: z.number(),
     max_stream_description_length: z.number(),
+    stop_words: z.optional(z.array(z.string())),
     // Who may edit, move and delete messages, and until when. A null
     // limit means no limit.
     realm_allow_message_editing: z.boolean(),

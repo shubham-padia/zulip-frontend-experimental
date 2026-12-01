@@ -43,6 +43,7 @@ describe("register", () => {
             "user_settings",
             "user_status",
             "user_topic",
+            "stop_words",
             "alert_words",
             "giphy",
             "klipy",
