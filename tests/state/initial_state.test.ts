@@ -276,6 +276,7 @@ describe("build_initial_state", () => {
             web_left_sidebar_show_channel_folders: true,
             web_left_sidebar_unreads_count_summary: true,
             translate_emoticons: false,
+            display_emoji_reaction_users: true,
             web_escape_navigates_to_home_view: true,
             enable_desktop_notifications: true,
             enable_sounds: true,
