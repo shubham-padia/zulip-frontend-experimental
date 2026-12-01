@@ -26,6 +26,7 @@ export function convert_message(server_message: ServerMessage, flags: string[]):
         timestamp: server_message.timestamp,
         content: server_message.content,
         reactions: server_message.reactions,
+        submessages: server_message.submessages.toSorted((a, b) => a.id - b.id),
         is_read: flags.includes("read"),
         is_starred: flags.includes("starred"),
         is_mentioned: is_mentioned(flags),

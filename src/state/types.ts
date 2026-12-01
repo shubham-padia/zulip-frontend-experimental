@@ -4,6 +4,7 @@
 // name for what the API calls a stream.
 
 import type {SubscriptionProperty} from "../api/channels.ts";
+import type {Submessage} from "../api/server_message.ts";
 import type {TypingRecipient} from "../api/typing.ts";
 import type {Narrow} from "../narrow_url.ts";
 
@@ -115,6 +116,8 @@ type MessageBase = {
     // Server-rendered HTML; the only HTML the client inserts raw.
     content: string;
     reactions: Reaction[];
+    // The data of a widget, such as a poll, oldest first.
+    submessages: Submessage[];
     // From the message's flags.
     is_read: boolean;
     is_starred: boolean;

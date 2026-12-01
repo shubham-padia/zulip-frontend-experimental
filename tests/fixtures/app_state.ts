@@ -68,6 +68,7 @@ export function make_channel_message(
     return {
         ...message_defaults,
         reactions: [],
+        submessages: [],
         type: "stream",
         stream_id: 9,
         topic: "lunch",
@@ -76,7 +77,14 @@ export function make_channel_message(
 }
 
 export function make_direct_message(fields: Partial<DirectMessage> & {id: number}): DirectMessage {
-    return {...message_defaults, reactions: [], type: "private", recipient_ids: [8, 11], ...fields};
+    return {
+        ...message_defaults,
+        reactions: [],
+        submessages: [],
+        type: "private",
+        recipient_ids: [8, 11],
+        ...fields,
+    };
 }
 
 // The unread counts follow fields.unread_message_ids,

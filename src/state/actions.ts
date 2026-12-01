@@ -434,6 +434,7 @@ export function create_actions(context: ActionContext): DataActions {
                     timestamp: Math.floor(Date.now() / 1000),
                     content: local_echo_content(content),
                     reactions: [],
+                    submessages: [],
                     is_read: true,
                     is_starred: false,
                     is_mentioned: false,
