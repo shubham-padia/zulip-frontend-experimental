@@ -1,0 +1,6 @@
+/* The reminders view's cards share the scheduled messages view's
+   style. A reminder cannot be edited, so its body is not a button. */
+
+.reminder-body {
+    cursor: auto;
+}
