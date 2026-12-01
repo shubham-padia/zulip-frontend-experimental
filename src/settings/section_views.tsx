@@ -10,6 +10,7 @@ import {BotsSection} from "./sections/bots.tsx";
 import {DataExportsSection} from "./sections/data_exports.tsx";
 import {EmojiSettings} from "./sections/emoji_settings.tsx";
 import {NotificationsSection} from "./sections/notifications.tsx";
+import {OrganizationLevelUserDefaultsSection} from "./sections/organization_level_user_defaults.tsx";
 import {PreferencesSection} from "./sections/preferences.tsx";
 import {ProfileSection} from "./sections/profile.tsx";
 import {ProfileFieldsSection} from "./sections/profile_fields.tsx";
@@ -26,4 +27,5 @@ export const settings_section_views: Record<string, (() => JSX.Element) | undefi
     "organization/data-exports-admin": DataExportsSection,
     "settings/preferences": PreferencesSection,
     "settings/notifications": NotificationsSection,
+    "organization/organization-level-user-defaults": OrganizationLevelUserDefaultsSection,
 };
