@@ -36,6 +36,13 @@ export function TopicInput(props: {
     value: string;
     on_input: (value: string) => void;
     on_enter: () => void;
+    // Runs instead of on_enter when the user picks a suggested topic.
+    on_pick?: () => void;
+    // The topics to suggest, instead of the channel's in the state,
+    // newest first.
+    topics?: readonly string[] | undefined;
+    disabled?: boolean;
+    placeholder?: string;
     // The people of the current view, offered first.
     participant_ids?: readonly number[];
     // Offers people, to switch to a direct message with the one
@@ -60,6 +67,9 @@ export function TopicInput(props: {
     const topics = (): string[] => {
         if (props.channel_id === undefined || empty_topic_only()) {
             return [];
+        }
+        if (props.topics !== undefined) {
+            return [...props.topics];
         }
         return (state.topics[props.channel_id] ?? []).map((summary) => summary.topic);
     };
@@ -100,7 +110,7 @@ export function TopicInput(props: {
             return;
         }
         props.on_input(option.topic);
-        props.on_enter();
+        (props.on_pick ?? props.on_enter)();
     }
 
     // As the web app's topic_typeahead_hint template, where topics
@@ -181,11 +191,11 @@ export function TopicInput(props: {
                 ]}
                 type="text"
                 value={empty_topic_only() ? "" : props.value}
-                disabled={empty_topic_only()}
+                disabled={empty_topic_only() || props.disabled === true}
                 placeholder={
                     empty_topic_only()
                         ? state.realm.realm_empty_topic_display_name
-                        : $t({defaultMessage: "Topic"})
+                        : (props.placeholder ?? $t({defaultMessage: "Topic"}))
                 }
                 aria-label={$t({defaultMessage: "Topic"})}
                 aria-invalid={props.error_id === undefined ? undefined : "true"}
