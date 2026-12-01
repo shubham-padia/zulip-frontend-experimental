@@ -575,6 +575,7 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                             }}
                             groups={groups()}
                             allow_users={false}
+                            placement="above"
                             placeholder={$t({defaultMessage: "Add user groups"})}
                             label={$t({defaultMessage: "User groups they should join"})}
                         />

@@ -85,6 +85,9 @@ export function InviteChannelPillInput(props: {
             placeholder={$t({defaultMessage: "Add channels"})}
             label={$t({defaultMessage: "Channels they should join"})}
             id={props.id}
+            // Above, as the web app's pill typeaheads open, so that the
+            // dialog's scrolling fields do not cut the list off.
+            placement="above"
         />
     );
 }

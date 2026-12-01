@@ -42,6 +42,8 @@ export function PillInput<T>(props: {
     on_choose: (item: T) => void;
     render_suggestion: (item: T) => JSX.Element;
     suggestions_label: string;
+    // Where the suggestions open: under the input unless asked.
+    placement?: "above" | "below" | undefined;
     placeholder: string;
     // The pills' list's name, and the input's, if not its placeholder.
     label: string;
@@ -192,7 +194,7 @@ export function PillInput<T>(props: {
                 items={suggestions()}
                 navigation={navigation}
                 on_select={choose}
-                placement="below"
+                placement={props.placement ?? "below"}
                 render_item={props.render_suggestion}
             />
             <Show when={props.disabled !== true}>

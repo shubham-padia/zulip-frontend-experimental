@@ -34,6 +34,7 @@ export function MemberPillInput(props: {
     label: string;
     disabled?: boolean;
     id?: string;
+    placement?: "above" | "below";
 }): JSX.Element {
     const {state} = use_app();
 
@@ -147,6 +148,7 @@ export function MemberPillInput(props: {
             label={props.label}
             disabled={props.disabled}
             id={props.id}
+            placement={props.placement}
         />
     );
 }
