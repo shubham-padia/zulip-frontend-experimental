@@ -13,6 +13,7 @@ import {close_popover, open_popover} from "./popover_state.ts";
 import {TopicMoveDialog} from "./topic_move_dialog.tsx";
 import {TopicPopover} from "./topic_popover.tsx";
 import {UserCard} from "./user_card.tsx";
+import {UserGroupPopover} from "./user_group_popover.tsx";
 
 function render_popover(request: PopoverRequest): JSX.Element {
     if (request.kind === "channel") {
@@ -39,6 +40,16 @@ function render_popover(request: PopoverRequest): JSX.Element {
             <TopicPopover
                 channel_id={request.channel_id}
                 topic={request.topic}
+                anchor={request.anchor}
+                placement={request.placement}
+                on_close={close_popover}
+            />
+        );
+    }
+    if (request.kind === "user_group") {
+        return (
+            <UserGroupPopover
+                group_id={request.group_id}
                 anchor={request.anchor}
                 placement={request.placement}
                 on_close={close_popover}
