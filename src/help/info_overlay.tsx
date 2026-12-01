@@ -155,6 +155,8 @@ export function InfoOverlayDialog(props: {overlay: InfoOverlay}): JSX.Element {
                     }}
                     class="info-overlay-body"
                     role="tabpanel"
+                    // Focusable, so that the keyboard scrolls the tab.
+                    tabindex="0"
                 >
                     <Switch>
                         <Match when={current_tab() === "keyboard-shortcuts"}>
