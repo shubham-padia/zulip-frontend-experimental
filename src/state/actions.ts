@@ -665,6 +665,23 @@ export function create_actions(context: ActionContext): DataActions {
             }
         },
 
+        // As Zulip's personal menu turns invisible mode on and off.
+        // Like enter_sends, the setting changes at once.
+        async set_presence_enabled(presence_enabled) {
+            const previous = state.user_settings.presence_enabled;
+            update((draft) => {
+                draft.user_settings.presence_enabled = presence_enabled;
+            });
+            try {
+                await update_settings(account, {presence_enabled}, signal);
+            } catch (error) {
+                update((draft) => {
+                    draft.user_settings.presence_enabled = previous;
+                });
+                throw error;
+            }
+        },
+
         async get_upload_url(path) {
             const upload_path = `/user_uploads/${path.replace(/^\/?(user_uploads\/)?/, "")}`;
             let url = upload_urls.get(upload_path);

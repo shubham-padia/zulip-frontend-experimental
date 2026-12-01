@@ -985,6 +985,21 @@ describe("compose requests", () => {
         expect(state.user_settings.enter_sends).toBe(false);
     });
 
+    it("goes invisible at once, and back when the request fails", async () => {
+        const fetch_mock = stub_fetch_sequence([success(), error_reply("BAD_REQUEST")]);
+        const {state, actions} = setup();
+        state.user_settings.presence_enabled = true;
+        const request = actions.set_presence_enabled(false);
+        expect(state.user_settings.presence_enabled).toBe(false);
+        await request;
+        expect(requests_of(fetch_mock)).toEqual([
+            {method: "PATCH", path: "/settings", params: {presence_enabled: "false"}},
+        ]);
+
+        await expect(actions.set_presence_enabled(true)).rejects.toThrow();
+        expect(state.user_settings.presence_enabled).toBe(false);
+    });
+
     it("renders a preview", async () => {
         const fetch_mock = stub_fetch_sequence([success({rendered: "<p>hi</p>"})]);
         const {actions} = setup();

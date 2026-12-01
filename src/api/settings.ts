@@ -8,7 +8,7 @@ import {api_request} from "./client.ts";
 
 export async function update_settings(
     account: Account,
-    settings: {enter_sends?: boolean},
+    settings: {enter_sends?: boolean; presence_enabled?: boolean},
     signal?: AbortSignal,
 ): Promise<void> {
     await api_request({

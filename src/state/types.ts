@@ -346,6 +346,10 @@ export type AppActions = {
     set_typing_status: (to: TypingRecipient, op: "start" | "stop") => void;
     // Changes the enter_sends setting at once, and on the server.
     set_enter_sends: (enter_sends: boolean) => Promise<void>;
+    // Changes the presence_enabled setting at once, and on the
+    // server. Without it, the user is invisible: others see them
+    // as offline.
+    set_presence_enabled: (presence_enabled: boolean) => Promise<void>;
     // Toggles the current user's reaction.
     toggle_reaction: (message_id: number, reaction: Omit<Reaction, "user_id">) => Promise<void>;
     // An object URL (blob:) with the contents of a file under

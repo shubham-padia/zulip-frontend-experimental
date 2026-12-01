@@ -199,6 +199,7 @@ export function make_fake_actions(): AppActions & {
         load_channel_subscribers: record("load_channel_subscribers"),
         toggle_reaction: record("toggle_reaction"),
         set_enter_sends: record("set_enter_sends"),
+        set_presence_enabled: record("set_presence_enabled"),
         set_typing_status(to: unknown, op: string) {
             typing_calls.push([to, op]);
         },
