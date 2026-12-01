@@ -120,3 +120,25 @@ export async function create_channel(
         ...(signal !== undefined && {signal}),
     });
 }
+
+const delete_topic_response_schema = z.object({complete: z.boolean()});
+
+// Deletes a batch of a topic's messages, newest first. complete is
+// false if the request timed out before the server deleted them
+// all, and should then be repeated. See
+// https://zulip.com/api/delete-topic.
+export async function delete_topic(
+    account: Account,
+    channel_id: number,
+    topic_name: string,
+    signal?: AbortSignal,
+): Promise<{complete: boolean}> {
+    return api_request({
+        account,
+        method: "POST",
+        path: `/streams/${channel_id}/delete_topic`,
+        params: {topic_name},
+        schema: delete_topic_response_schema,
+        ...(signal !== undefined && {signal}),
+    });
+}

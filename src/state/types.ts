@@ -521,6 +521,10 @@ export type AppActions = {
     // the client does not know of. The server's events then update
     // the state.
     mark_narrow_as_read: (narrow: Narrow) => Promise<void>;
+    // Marks every message of a channel, topic or direct message
+    // conversation as unread on the server. The server's events
+    // then update the state.
+    mark_narrow_as_unread: (narrow: Narrow) => Promise<void>;
     // Sets the current user's visibility policy for a topic on the
     // server; undefined removes it. The server's event then updates
     // the state.
@@ -578,6 +582,16 @@ export type AppActions = {
     // propagate_mode names, to another topic or channel.
     move_messages: (message_id: number, move: MessageMove) => Promise<void>;
     delete_message: (message_id: number) => Promise<void>;
+    // The id of the newest message of a topic on the server, if it
+    // has any, as the web app's message_edit.with_first_message_id.
+    // Moving or resolving a topic takes one of its messages.
+    get_topic_message_id: (channel_id: number, topic: string) => Promise<number | undefined>;
+    // Resolves the topic of the message, or unresolves it, by moving
+    // all of the topic's messages to the toggled name. The server
+    // sends its notice to the topic, and update_message events.
+    toggle_topic_resolved: (message_id: number, topic: string) => Promise<void>;
+    // Deletes every message of a topic.
+    delete_topic: (channel_id: number, topic: string) => Promise<void>;
     // Marks a message, and the messages after it in the narrow, as
     // unread, as Zulip's unread_ops.mark_as_unread_from_here.
     mark_as_unread_from: (narrow: Narrow, message_id: number) => Promise<void>;
