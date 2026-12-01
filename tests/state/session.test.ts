@@ -2,6 +2,7 @@ import {createEffect, createRoot, flush, onSettled} from "solid-js";
 import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {UnsupportedServerError, min_zulip_feature_level} from "../../src/api/register.ts";
+import {$t, set_language} from "../../src/i18n.ts";
 import {start_session} from "../../src/state/session.ts";
 import {register_payload, server_stream_message} from "../fixtures/server_payloads.ts";
 
@@ -44,6 +45,14 @@ function stub_server(routes: Record<string, Reply[]>): {
         params: (route) =>
             log.filter((entry) => entry.route === route).map((entry) => entry.params),
     };
+}
+
+function user_settings_of(payload: Record<string, unknown>): Record<string, unknown> {
+    const {user_settings} = payload;
+    if (typeof user_settings !== "object" || user_settings === null) {
+        throw new Error("The payload has no user_settings");
+    }
+    return {...user_settings};
 }
 
 function events(...list: Record<string, unknown>[]): [number, unknown] {
@@ -287,6 +296,25 @@ describe("start_session", () => {
         });
         expect(server.params("GET /messages")).toHaveLength(2);
         session.stop();
+    });
+
+    it("shows the app in the user's language", async () => {
+        const payload = register_payload();
+        stub_server({
+            "POST /register": [
+                [
+                    200,
+                    {
+                        ...payload,
+                        user_settings: {...user_settings_of(payload), default_language: "de"},
+                    },
+                ],
+            ],
+        });
+        const session = await start_session(account, {on_end: vi.fn()});
+        expect($t({defaultMessage: "Log out"})).toBe("Abmelden");
+        session.stop();
+        await set_language("en");
     });
 
     it("aborts the requests of actions when stopped", async () => {

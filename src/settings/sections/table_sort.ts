@@ -51,9 +51,15 @@ export function create_table_sort<K extends string>(
     };
 }
 
-const collator = new Intl.Collator(intl.locale, {sensitivity: "base", numeric: true});
+// Made again when the language changes.
+let collator_locale = intl.locale;
+let collator = new Intl.Collator(collator_locale, {sensitivity: "base", numeric: true});
 
 export function compare_text(a: string, b: string): number {
+    if (collator_locale !== intl.locale) {
+        collator_locale = intl.locale;
+        collator = new Intl.Collator(collator_locale, {sensitivity: "base", numeric: true});
+    }
     return collator.compare(a, b);
 }
 

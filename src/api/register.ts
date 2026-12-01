@@ -405,6 +405,7 @@ export const register_response_schema = z.object({
         // From feature level 253, below the client's minimum.
         receives_typing_notifications: z.boolean(),
         emojiset: z.string(),
+        default_language: z.string(),
         starred_message_counts: z.boolean(),
         // "recent_topics", "inbox" or "all_messages"; see
         // convert_web_home_view.

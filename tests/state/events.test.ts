@@ -1406,6 +1406,7 @@ describe("user_settings events", () => {
             {...update, property: "send_private_typing_notifications", value: false},
             {...update, property: "send_stream_typing_notifications", value: false},
             {...update, property: "emojiset", value: "text"},
+            {...update, property: "default_language", value: "de", language_name: "Deutsch"},
             {...update, property: "starred_message_counts", value: false},
             {...update, property: "web_home_view", value: "recent_topics"},
             {...update, property: "demote_inactive_streams", value: 3},
@@ -1441,6 +1442,7 @@ describe("user_settings events", () => {
             send_stream_typing_notifications: false,
             receives_typing_notifications: true,
             emojiset: "text",
+            default_language: "de",
             starred_message_counts: false,
             web_home_view: "recent_topics",
             demote_inactive_streams: "never",
@@ -1477,7 +1479,7 @@ describe("user_settings events", () => {
             {...update, property: "enter_sends", value: 1},
             {...update, property: "user_list_style", value: "compact"},
             {...update, property: "left_side_userlist", value: false},
-            {...update, property: "default_language", value: "de", language_name: "Deutsch"},
+            {...update, property: "default_language", value: 1},
         );
         expect(state.user_settings).toEqual(updated);
     });

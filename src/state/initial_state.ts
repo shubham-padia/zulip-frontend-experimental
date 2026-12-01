@@ -377,6 +377,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
                 response.user_settings.send_stream_typing_notifications,
             receives_typing_notifications: response.user_settings.receives_typing_notifications,
             emojiset: response.user_settings.emojiset,
+            default_language: response.user_settings.default_language,
             starred_message_counts: response.user_settings.starred_message_counts,
             web_home_view: convert_web_home_view(response.user_settings.web_home_view),
             demote_inactive_streams: convert_demote_inactive_streams(

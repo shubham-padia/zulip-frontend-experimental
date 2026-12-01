@@ -6,6 +6,7 @@ import {UnsupportedServerError, register} from "../api/register.ts";
 import {delete_queue} from "../api/server_events.ts";
 import {compose_drafts, drafts_storage_key} from "../compose/compose_drafts.ts";
 import {start_draft_sync} from "../drafts/draft_sync.ts";
+import {set_language} from "../i18n.ts";
 import {apply_settings_events} from "../settings/settings_data.ts";
 
 import {create_actions} from "./actions.ts";
@@ -71,6 +72,9 @@ export async function start_session(account: Account, options: SessionOptions): 
         }
         throw error;
     }
+    // The app is drawn in the user's language, as the server draws
+    // the web app's page.
+    await set_language(response.user_settings.default_language);
     let max_message_id = response.max_message_id;
 
     const [state, set_state] = createStore<AppState>(build_initial_state(response));

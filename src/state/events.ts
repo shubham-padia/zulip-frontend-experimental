@@ -872,6 +872,7 @@ function apply_user_group(draft: AppState, event: EventOf<"user_group">): void {
 function apply_user_settings(draft: AppState, event: EventOf<"user_settings">): void {
     switch (event.property) {
         case "emojiset":
+        case "default_language":
         case "notification_sound": {
             const string_value = z.string().safeParse(event.value);
             if (string_value.success) {

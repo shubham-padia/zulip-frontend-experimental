@@ -3,25 +3,104 @@
 // https://zulip.readthedocs.io/en/latest/translating/internationalization.html
 
 import {DEFAULT_INTL_CONFIG, IntlErrorCode, createIntl, createIntlCache} from "@formatjs/intl";
+import type {IntlShape} from "@formatjs/intl";
 import {IntlMessageFormat} from "intl-messageformat";
 import type {FormatXMLElementFn, PrimitiveType} from "intl-messageformat";
+import * as z from "zod/mini";
+
+// Zulip's catalogs, copied by tools/sync-translations. Each is its
+// own chunk, so the app fetches only the one it shows.
+const catalog_loaders = import.meta.glob<unknown>("../locale/*/translations.json", {
+    import: "default",
+});
+
+const catalog_schema = z.record(z.string(), z.string());
+
+// A language code, such as "zh-hans", as the name of its directory in
+// locale/, such as "zh_Hans", as Django's to_locale.
+function to_locale(language: string): string {
+    const [base = "", country, ...rest] = language.toLowerCase().split("-");
+    if (country === undefined) {
+        return base;
+    }
+    const region =
+        country.length > 2 ? country[0]?.toUpperCase() + country.slice(1) : country.toUpperCase();
+    return [`${base}_${region}`, ...rest].join("-");
+}
+
+function catalog_loader(language: string): (() => Promise<unknown>) | undefined {
+    return catalog_loaders[`../locale/${to_locale(language)}/translations.json`];
+}
 
 const cache = createIntlCache();
-export const intl = createIntl(
-    {
-        locale: navigator.language,
-        defaultLocale: "en",
-        // Translations are not bundled yet, so every locale falls
-        // back to the English default messages.
-        messages: {},
-        onError(error) {
-            if (error.code !== IntlErrorCode.MISSING_TRANSLATION) {
-                DEFAULT_INTL_CONFIG.onError(error);
-            }
+
+function create_language_intl(language: string, messages: Record<string, string>): IntlShape {
+    return createIntl(
+        {
+            locale: language,
+            defaultLocale: "en",
+            messages,
+            onError(error) {
+                // Ignore complaints about strings that Zulip has not
+                // translated, or that only this client has.
+                if (error.code !== IntlErrorCode.MISSING_TRANSLATION) {
+                    DEFAULT_INTL_CONFIG.onError(error);
+                }
+            },
         },
-    },
-    cache,
-);
+        cache,
+    );
+}
+
+// Replaced by set_language; importers see the current one.
+export let intl = create_language_intl("en", {});
+
+// The language to show before the user's own setting is known, as
+// the server picks one for a logged-out visitor: the browser's first
+// language that Zulip is translated to, or English.
+export function browser_language(languages: readonly string[] = navigator.languages): string {
+    for (const tag of languages) {
+        const code = tag.toLowerCase();
+        const base = code.split("-", 1)[0] ?? code;
+        for (const candidate of [code, base]) {
+            if (candidate === "en" || catalog_loader(candidate) !== undefined) {
+                return candidate;
+            }
+        }
+    }
+    return "en";
+}
+
+let requested_language = "en";
+
+// Shows the language with the code, such as the user's
+// default_language setting, once its catalog has loaded. A language
+// without a catalog shows the English messages. If the catalog fails
+// to load, the current language stays.
+export async function set_language(language: string): Promise<void> {
+    if (language === requested_language) {
+        return;
+    }
+    requested_language = language;
+    const loader = catalog_loader(language);
+    let messages: Record<string, string> = {};
+    if (loader !== undefined) {
+        try {
+            messages = catalog_schema.parse(await loader());
+        } catch {
+            if (requested_language === language) {
+                requested_language = intl.locale;
+            }
+            return;
+        }
+    }
+    // A later call has asked for another language.
+    if (requested_language !== language) {
+        return;
+    }
+    intl = create_language_intl(language, messages);
+    document.documentElement.lang = language;
+}
 
 // Zulip's translation catalogs are keyed by the English message
 // itself; its build sets each message's id to its default message

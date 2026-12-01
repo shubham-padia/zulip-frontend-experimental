@@ -494,6 +494,8 @@ export type UserSettings = {
     // Unicode emoji with the system's emoji font, unless "text" asks
     // for their names, as zulip-flutter does.
     emojiset: string;
+    // The language code of the interface, such as "de".
+    default_language: string;
     // Whether the left sidebar shows the number of starred messages.
     starred_message_counts: boolean;
     // The view that the logo and an empty hash open, which the left

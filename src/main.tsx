@@ -6,9 +6,13 @@ import "./styles/base.css";
 import {render} from "@solidjs/web";
 
 import {App} from "./app.tsx";
+import {browser_language, set_language} from "./i18n.ts";
 
 const root = document.querySelector("#app");
 if (root === null) {
     throw new Error("index.html has no #app element");
 }
+// The login and loading screens are drawn in this language, until the
+// user's own setting is known.
+await set_language(browser_language());
 render(() => <App />, root);

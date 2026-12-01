@@ -213,6 +213,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             send_stream_typing_notifications: true,
             receives_typing_notifications: true,
             emojiset: "google",
+            default_language: "en",
             starred_message_counts: true,
             web_home_view: "inbox",
             demote_inactive_streams: "automatic",
