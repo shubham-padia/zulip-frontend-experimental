@@ -32,6 +32,7 @@ import {InviteChannelPillInput} from "./invite_channel_pill_input.tsx";
 import {InviteEmailPillInput} from "./invite_email_pill_input.tsx";
 import type {CustomTimeUnit, EmailPill, ExpiryChoice} from "./invite_form.ts";
 import {
+    add_email_pills,
     can_create_multiuse_invite,
     can_invite_users_by_email,
     custom_unit_options,
@@ -41,7 +42,6 @@ import {
     guests_can_access_all_users,
     invite_group_options,
     is_current_user_admin,
-    add_email_pills,
     parse_email,
     role_codes,
     role_options,
@@ -146,7 +146,7 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
         const current = parse_email(email_text());
         if (
             current !== undefined &&
-            !email_pills().some((pill) => pill.address === current.address)
+            email_pills().every((pill) => pill.address !== current.address)
         ) {
             list.push(current.email);
         }
@@ -173,7 +173,8 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
         return ids_to_join === undefined ? undefined : guest_visible_user_count(state, ids_to_join);
     };
     createEffect(guest_note_channel_ids, (ids_to_join) => {
-        for (const channel_id of ids_to_join ?? []) {
+        const channel_ids = ids_to_join ?? [];
+        for (const channel_id of channel_ids) {
             void (async () => {
                 try {
                     await actions.load_channel_subscribers(channel_id);
@@ -577,6 +578,7 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                             }}
                             groups={groups()}
                             allow_users={false}
+                            placement="above"
                             placeholder={$t({defaultMessage: "Add user groups"})}
                             label={$t({defaultMessage: "User groups they should join"})}
                         />

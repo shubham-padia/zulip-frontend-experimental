@@ -37,22 +37,20 @@ export function InviteChannelPillInput(props: {
             const found = channel(channel_id);
             return found === undefined
                 ? []
-                : [
-                      {
-                          key: String(channel_id),
-                          name: found.name,
-                          class: "invite-channel-pill",
-                          data: {"data-stream-id": String(channel_id)},
-                          image: () => (
-                              <span
-                                  class="invite-channel-pill-icon"
-                                  style={{"--invite-channel-color": color(channel_id)}}
-                              >
-                                  <ChannelIcon channel={found} class="member-pill-icon" />
-                              </span>
-                          ),
-                      },
-                  ];
+                : {
+                      key: String(channel_id),
+                      name: found.name,
+                      class: "invite-channel-pill",
+                      data: {"data-stream-id": String(channel_id)},
+                      image: () => (
+                          <span
+                              class="invite-channel-pill-icon"
+                              style={{"--invite-channel-color": color(channel_id)}}
+                          >
+                              <ChannelIcon channel={found} class="member-pill-icon" />
+                          </span>
+                      ),
+                  };
         }),
     );
 
@@ -85,6 +83,9 @@ export function InviteChannelPillInput(props: {
             placeholder={$t({defaultMessage: "Add channels"})}
             label={$t({defaultMessage: "Channels they should join"})}
             id={props.id}
+            // Above, as the web app's pill typeaheads open, so that the
+            // dialog's scrolling fields do not cut the list off.
+            placement="above"
         />
     );
 }
