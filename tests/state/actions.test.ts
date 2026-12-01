@@ -858,6 +858,7 @@ describe("send_message", () => {
             submessages: [],
             is_read: true,
             is_starred: false,
+            hide_link_previews: false,
             is_mentioned: false,
             is_stream_wildcard_mentioned: false,
             is_topic_wildcard_mentioned: false,
