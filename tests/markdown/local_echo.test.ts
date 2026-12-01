@@ -143,6 +143,10 @@ describe("render_local_echo", () => {
         });
         expect(content_of("@*nonexistent*")).toBe("<p>@*nonexistent*</p>");
         expect(render("@*admins*")).toBeUndefined();
+        // A silent mention needs no permission.
+        expect(content_of("@_*admins*")).toBe(
+            '<p><span class="user-group-mention silent" data-user-group-id="22">admins</span></p>',
+        );
         expect(render("@*old team*")).toBeUndefined();
     });
 

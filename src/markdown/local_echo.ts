@@ -2,14 +2,14 @@
 // web/src/echo.ts and web/src/markdown_config.ts (Apache-2.0) do.
 // The server's rendering replaces it when the message arrives.
 
-import {is_empty_topic_only_channel} from "../compose/compose_validate.ts";
+import {get_user_group_mentions, is_empty_topic_only_channel} from "../compose/compose_validate.ts";
 import type {ServerEmojiData} from "../emoji/emoji_data.ts";
 import {zulip_emoji} from "../emoji/emoji_data.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {is_mentioned} from "../state/messages.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState, Linkifier, Message} from "../state/types.ts";
-import {is_user_in_setting_group} from "../state/user_groups.ts";
+import {is_user_group_mention_disallowed, is_user_in_setting_group} from "../state/user_groups.ts";
 import {escape_html} from "../util.ts";
 
 import type {MarkdownHelpers} from "./markdown.ts";
@@ -132,14 +132,9 @@ function make_helpers(
             if (group === undefined) {
                 return undefined;
             }
-            // As echo.contains_disallowed_user_group_mention: the
-            // server rejects a message with a mention the user may
-            // not make. A mention of a deactivated group is the
-            // server's to decide.
-            if (
-                group.deactivated ||
-                !is_user_in_setting_group(group.can_mention_group, state.current_user_id, state)
-            ) {
+            // A mention of a deactivated group is the server's to
+            // decide.
+            if (group.deactivated) {
                 throw new BackendOnlySyntaxError();
             }
             return {id: group.id, name: group.name};
@@ -181,6 +176,15 @@ function make_helpers(
     };
 }
 
+// As the web app's echo.contains_disallowed_user_group_mention: the
+// server rejects such a message, so it gets no rendered echo. A
+// silent mention needs no permission.
+function contains_disallowed_user_group_mention(content: string, state: AppState): boolean {
+    return get_user_group_mentions(content).some((name) =>
+        is_user_group_mention_disallowed(name, state),
+    );
+}
+
 // The local echo of a message the user sent with this Markdown
 // content, rendered as the server would, or undefined if only the
 // server can render it. server_emoji_data is the data at the realm's
@@ -194,6 +198,7 @@ export function render_local_echo(
     if (
         contains_backend_only_syntax(raw_content) ||
         is_slash_command(raw_content) ||
+        contains_disallowed_user_group_mention(raw_content, state) ||
         may_match_linkifier(raw_content, state.realm_linkifiers)
     ) {
         return undefined;
