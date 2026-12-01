@@ -173,6 +173,9 @@
 
 .notification-table .notification-table-customize-select {
     width: 225px;
+}
+
+.notification-table-customize-select .settings-dropdown-button {
     height: 32px;
     font-size: 14px;
 }
