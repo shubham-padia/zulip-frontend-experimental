@@ -13,9 +13,12 @@ import {
 import type {AppState, VisibilityPolicy} from "../state/types.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
 
+import {topic_links_from, topic_links_to} from "./topic_links_data.ts";
+
 export type TopicPopoverItem =
     | "mark_as_read"
     | "mark_as_unread"
+    | "view_links"
     | "copy_link"
     | "move"
     | "rename"
@@ -35,16 +38,7 @@ export type TopicPopoverData = {
 // The menu of a topic of a subscribed channel, or undefined for a
 // channel the user is not subscribed to.
 export function topic_popover_data(
-    state: Pick<
-        AppState,
-        | "realm"
-        | "channels"
-        | "users"
-        | "user_groups"
-        | "current_user_id"
-        | "user_topics"
-        | "unread_topic_counts"
-    >,
+    state: AppState,
     channel_id: number,
     topic: string,
 ): TopicPopoverData | undefined {
@@ -74,8 +68,17 @@ export function topic_popover_data(
     if (can_delete_topic(state)) {
         change.push("delete");
     }
+    // As in the web app, "View links" shows while the loaded
+    // messages link to or from the topic.
+    const has_links =
+        topic_links_from(state, channel_id, topic).length > 0 ||
+        topic_links_to(state, channel_id, topic).length > 0;
     const groups: TopicPopoverItem[][] = [
-        [has_unread ? "mark_as_read" : "mark_as_unread", "copy_link"],
+        [
+            has_unread ? "mark_as_read" : "mark_as_unread",
+            ...(has_links ? (["view_links"] satisfies TopicPopoverItem[]) : []),
+            "copy_link",
+        ],
     ];
     if (change.length > 0) {
         groups.push(change);

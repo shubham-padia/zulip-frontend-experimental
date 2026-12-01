@@ -788,3 +788,27 @@ export function HouseIcon(props: IconProps): JSX.Element {
         </Icon>
     );
 }
+
+export function Link2Icon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-link-2">
+            <path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 1 1 0 10h-2M8 12h8" />
+        </Icon>
+    );
+}
+
+export function ArrowUpRightIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-arrow-up-right">
+            <path d="M7 7h10v10M7 17 17 7" />
+        </Icon>
+    );
+}
+
+export function ArrowDownLeftIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-arrow-down-left">
+            <path d="M17 7 7 17M17 17H7V7" />
+        </Icon>
+    );
+}
