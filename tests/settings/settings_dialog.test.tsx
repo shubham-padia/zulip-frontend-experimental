@@ -85,6 +85,29 @@ describe("SettingsDialog", () => {
         expect(on_close).not.toHaveBeenCalled();
     });
 
+    it("says what failed when the error has no message", async () => {
+        rendered = render_with_app(() => (
+            <SettingsDialog
+                title="Add"
+                submit_label="Add"
+                on_submit={async () => {
+                    await Promise.resolve();
+                    // As a proxy's error page over HTTP/2.
+                    throw new ApiError({msg: "", code: "BAD_RESPONSE", http_status: 502});
+                }}
+                on_close={vi.fn()}
+            >
+                <p />
+            </SettingsDialog>
+        ));
+        const dialog = rendered.container.querySelector("dialog")!;
+        dialog.querySelector<HTMLButtonElement>("button[type=submit]")!.click();
+        await settle();
+        expect(dialog.querySelector("[role=alert]")!.textContent).toBe(
+            "Could not save the change.",
+        );
+    });
+
     it("closes on Cancel, Esc and a click outside, without closing the overlay", () => {
         const on_close = vi.fn();
         rendered = render_with_app(() => (
