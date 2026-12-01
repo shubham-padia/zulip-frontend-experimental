@@ -230,6 +230,19 @@ export async function set_enter_sends(user: ZulipUser, enter_sends: boolean): Pr
     });
 }
 
+export async function set_presence_enabled(
+    user: ZulipUser,
+    presence_enabled: boolean,
+): Promise<void> {
+    await request({
+        auth: user,
+        method: "PATCH",
+        path: "/settings",
+        params: {presence_enabled},
+        schema: success_schema,
+    });
+}
+
 // Oldest first: the messages of a topic, as the server has them.
 export async function get_topic_message_ids(
     user: ZulipUser,

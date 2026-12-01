@@ -1,4 +1,5 @@
 import {expect, test} from "./fixtures.ts";
+import {set_presence_enabled} from "./zulip_api.ts";
 
 test.use({user_email: "polonius@zulip.com", viewport: {width: 1440, height: 900}});
 
@@ -27,7 +28,10 @@ test("the sidebar buttons hide and show the sidebars, across a reload", async ({
     await expect(user_list).toBeVisible();
 });
 
-test("the navbar menus work from the keyboard", async ({page}) => {
+test("the navbar menus work from the keyboard", async ({page, me}) => {
+    // The setting lives on the server, so a run that stopped while
+    // invisible would leave the next run starting invisible.
+    await set_presence_enabled(me, true);
     await page.goto("/");
     const navbar = page.getByRole("banner");
     const gear = navbar.getByRole("button", {name: "Main menu"});
