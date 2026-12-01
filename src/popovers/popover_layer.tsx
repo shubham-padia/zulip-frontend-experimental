@@ -10,7 +10,7 @@ import {For} from "solid-js";
 import {BuddyListPopover} from "./buddy_list_popover.tsx";
 import {ChannelPopover} from "./channel_popover.tsx";
 import type {PopoverRequest} from "./popover_state.ts";
-import {close_popover, open_popover} from "./popover_state.ts";
+import {close_popover, open_popover_anchor, open_popover_request} from "./popover_state.ts";
 import {TopicLinksPopover} from "./topic_links_popover.tsx";
 import {TopicMoveDialog} from "./topic_move_dialog.tsx";
 import {TopicPopover} from "./topic_popover.tsx";
@@ -20,11 +20,14 @@ import {ViewConfirmDialog} from "./view_confirm_dialog.tsx";
 import {ViewPopover} from "./view_popover.tsx";
 
 function render_popover(request: PopoverRequest): JSX.Element {
+    // Where the popover is now, as its anchor may have been drawn
+    // again.
+    const anchor = (): PopoverRequest["anchor"] => open_popover_anchor() ?? request.anchor;
     if (request.kind === "channel") {
         return (
             <ChannelPopover
                 channel_id={request.channel_id}
-                anchor={request.anchor}
+                anchor={anchor()}
                 placement={request.placement}
                 on_close={close_popover}
             />
@@ -33,7 +36,7 @@ function render_popover(request: PopoverRequest): JSX.Element {
     if (request.kind === "buddy_list_menu") {
         return (
             <BuddyListPopover
-                anchor={request.anchor}
+                anchor={anchor()}
                 placement={request.placement}
                 on_close={close_popover}
             />
@@ -43,7 +46,7 @@ function render_popover(request: PopoverRequest): JSX.Element {
         return (
             <ViewPopover
                 view={request.view}
-                anchor={request.anchor}
+                anchor={anchor()}
                 placement={request.placement}
                 on_close={close_popover}
             />
@@ -54,7 +57,7 @@ function render_popover(request: PopoverRequest): JSX.Element {
             <TopicLinksPopover
                 channel_id={request.channel_id}
                 topic={request.topic}
-                anchor={request.anchor}
+                anchor={anchor()}
                 placement={request.placement}
                 on_close={close_popover}
             />
@@ -65,7 +68,7 @@ function render_popover(request: PopoverRequest): JSX.Element {
             <TopicPopover
                 channel_id={request.channel_id}
                 topic={request.topic}
-                anchor={request.anchor}
+                anchor={anchor()}
                 placement={request.placement}
                 on_close={close_popover}
             />
@@ -75,7 +78,7 @@ function render_popover(request: PopoverRequest): JSX.Element {
         return (
             <UserGroupPopover
                 group_id={request.group_id}
-                anchor={request.anchor}
+                anchor={anchor()}
                 placement={request.placement}
                 on_close={close_popover}
             />
@@ -85,7 +88,7 @@ function render_popover(request: PopoverRequest): JSX.Element {
         <UserCard
             user_id={request.user_id}
             message_id={request.message_id}
-            anchor={request.anchor}
+            anchor={anchor()}
             placement={request.placement}
             on_close={close_popover}
         />
@@ -95,7 +98,7 @@ function render_popover(request: PopoverRequest): JSX.Element {
 export function PopoverLayer(): JSX.Element {
     // A new request draws a new popover, even of the same kind.
     const requests = (): PopoverRequest[] => {
-        const request = open_popover();
+        const request = open_popover_request();
         return request === undefined ? [] : [request];
     };
     return (

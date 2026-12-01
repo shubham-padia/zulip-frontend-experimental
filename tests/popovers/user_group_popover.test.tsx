@@ -2,7 +2,7 @@ import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it} from "vitest";
 
 import {PopoverLayer} from "../../src/popovers/popover_layer.tsx";
-import {close_popover} from "../../src/popovers/popover_state.ts";
+import {close_popover, open_popover} from "../../src/popovers/popover_state.ts";
 import {
     MAX_ROWS_IN_POPOVER,
     group_edit_hash,
@@ -218,6 +218,28 @@ describe("user group popover", () => {
             state,
         );
         expect(open(app)!.querySelector(".user-group-popover-actions")).toBeNull();
+    });
+
+    it("stays open from a mention drawn again, and closes on a click on it", () => {
+        const app = mount(
+            '<p><span class="user-group-mention" data-user-group-id="5">@support</span></p>',
+        );
+        const popover = open(app)!;
+        app.update((state) => {
+            state.user_groups[5]!.name = "helpers";
+        });
+        const mention = app.container.querySelector<HTMLElement>(".user-group-mention")!;
+        expect(mention.textContent).toBe("@helpers");
+        expect(popover.isConnected).toBe(true);
+        expect(open_popover()?.anchor).toBe(mention);
+
+        // A press on the new mention is the mention's, not one
+        // outside the popover, and its click closes the popover.
+        mention.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true}));
+        mention.click();
+        flush();
+        expect(open_popover()).toBeUndefined();
+        expect(app.container.querySelector(".user-group-popover")).toBeNull();
     });
 
     it("builds a group's hash as the web app's group_edit_url", () => {
