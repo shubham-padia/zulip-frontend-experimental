@@ -169,6 +169,7 @@ export function register_payload(fields: Record<string, unknown> = {}): Record<s
             twenty_four_hour_time: true,
             enter_sends: false,
             presence_enabled: true,
+            fluid_layout_width: true,
             default_language: "en",
             emojiset: "google",
         },

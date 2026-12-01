@@ -837,11 +837,13 @@ describe("user_settings events", () => {
             {...update, property: "enter_sends", value: true},
             {...update, property: "twenty_four_hour_time", value: true},
             {...update, property: "presence_enabled", value: false},
+            {...update, property: "fluid_layout_width", value: true},
         );
         expect(state.user_settings).toEqual({
             enter_sends: true,
             twenty_four_hour_time: true,
             presence_enabled: false,
+            fluid_layout_width: true,
         });
         apply(
             state,
@@ -853,6 +855,7 @@ describe("user_settings events", () => {
             enter_sends: true,
             twenty_four_hour_time: true,
             presence_enabled: false,
+            fluid_layout_width: true,
         });
     });
 });

@@ -466,6 +466,9 @@ function apply_user_settings(draft: AppState, event: EventOf<"user_settings">): 
         case "presence_enabled":
             draft.user_settings.presence_enabled = value.data;
             break;
+        case "fluid_layout_width":
+            draft.user_settings.fluid_layout_width = value.data;
+            break;
     }
 }
 

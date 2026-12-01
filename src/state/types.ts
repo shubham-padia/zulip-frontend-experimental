@@ -221,6 +221,9 @@ export type UserSettings = {
     // Whether the user shares their presence; if not, they see
     // themselves as offline.
     presence_enabled: boolean;
+    // Whether the app fills a wide window, rather than keeping to a
+    // centered width.
+    fluid_layout_width: boolean;
 };
 
 export type Account = {

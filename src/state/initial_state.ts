@@ -139,6 +139,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
             enter_sends: response.user_settings.enter_sends,
             twenty_four_hour_time: response.user_settings.twenty_four_hour_time,
             presence_enabled: response.user_settings.presence_enabled,
+            fluid_layout_width: response.user_settings.fluid_layout_width,
         },
         user_topics,
         presences: {},

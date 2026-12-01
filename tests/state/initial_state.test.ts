@@ -114,6 +114,7 @@ describe("build_initial_state", () => {
             enter_sends: false,
             twenty_four_hour_time: true,
             presence_enabled: true,
+            fluid_layout_width: true,
         });
     });
 
