@@ -10,6 +10,7 @@ import type {MessageDetails, ServerEvent, UpdateMessageEvent} from "../api/serve
 import {apply_peer_change, update_subscriber_counts} from "./channel_subscribers.ts";
 import {note_dm_conversation} from "./dm_conversations.ts";
 import {
+    channel_info_of,
     convert_channel,
     convert_channel_folder,
     convert_custom_profile_fields,
@@ -18,6 +19,7 @@ import {
     convert_subscription,
     convert_user,
     convert_web_home_view,
+    is_subscribed_channel,
 } from "./initial_state.ts";
 import {
     add_to_narrows,
@@ -446,6 +448,10 @@ function apply_subscription(
                     channel.subscriber_count = subscription.subscribers.length;
                 }
                 Reflect.deleteProperty(draft.unsubscribed_channels, subscription.stream_id);
+                if (channel.is_archived) {
+                    draft.archived_channels[subscription.stream_id] = channel;
+                    continue;
+                }
                 draft.channels[subscription.stream_id] = channel;
                 draft.topics[subscription.stream_id] ??= [];
             }
@@ -461,16 +467,11 @@ function apply_subscription(
             for (const stream_id of stream_ids) {
                 const channel = draft.channels[stream_id];
                 if (channel !== undefined) {
-                    const {
-                        color,
-                        is_muted,
-                        pin_to_top,
-                        desktop_notifications,
-                        audible_notifications,
-                        wildcard_mentions_notify,
-                        ...info
-                    } = channel;
-                    draft.unsubscribed_channels[stream_id] = info;
+                    draft.unsubscribed_channels[stream_id] = channel_info_of(channel);
+                }
+                const archived = draft.archived_channels[stream_id];
+                if (archived !== undefined && is_subscribed_channel(archived)) {
+                    draft.archived_channels[stream_id] = channel_info_of(archived);
                 }
                 Reflect.deleteProperty(draft.channels, stream_id);
                 Reflect.deleteProperty(draft.topics, stream_id);
@@ -490,7 +491,10 @@ function apply_subscription(
             apply_peer_change(draft, event.stream_ids, event.user_ids, event.op === "peer_add");
             return;
     }
-    const channel = draft.channels[event.stream_id];
+    const archived = draft.archived_channels[event.stream_id];
+    const channel =
+        draft.channels[event.stream_id] ??
+        (archived !== undefined && is_subscribed_channel(archived) ? archived : undefined);
     if (channel === undefined) {
         return;
     }
@@ -499,14 +503,18 @@ function apply_subscription(
     const notification_value = z.nullable(z.boolean()).safeParse(event.value);
     if (event.property === "color" && string_value.success) {
         channel.color = string_value.data;
-    } else if (
-        (event.property === "desktop_notifications" ||
-            event.property === "audible_notifications" ||
-            event.property === "wildcard_mentions_notify") &&
-        notification_value.success
-    ) {
-        channel[event.property] = notification_value.data;
-    } else if (boolean_value.success) {
+    } else if (notification_value.success) {
+        switch (event.property) {
+            case "desktop_notifications":
+            case "audible_notifications":
+            case "push_notifications":
+            case "email_notifications":
+            case "wildcard_mentions_notify":
+                channel[event.property] = notification_value.data;
+                return;
+        }
+    }
+    if (boolean_value.success) {
         switch (event.property) {
             case "is_muted":
                 set_channel_muted(draft, channel, boolean_value.data, effects);
@@ -518,10 +526,44 @@ function apply_subscription(
     }
 }
 
+// Archives or unarchives a channel, which the rest of the client
+// then no longer sees, or sees again.
+function set_channel_archived(draft: AppState, stream_id: number, is_archived: boolean): void {
+    if (is_archived) {
+        const channel = draft.channels[stream_id] ?? draft.unsubscribed_channels[stream_id];
+        if (channel === undefined) {
+            return;
+        }
+        channel.is_archived = true;
+        draft.archived_channels[stream_id] = channel;
+        Reflect.deleteProperty(draft.channels, stream_id);
+        Reflect.deleteProperty(draft.unsubscribed_channels, stream_id);
+        Reflect.deleteProperty(draft.topics, stream_id);
+        return;
+    }
+    const channel = draft.archived_channels[stream_id];
+    if (channel === undefined) {
+        return;
+    }
+    channel.is_archived = false;
+    Reflect.deleteProperty(draft.archived_channels, stream_id);
+    if (is_subscribed_channel(channel)) {
+        draft.channels[stream_id] = channel;
+        draft.topics[stream_id] ??= [];
+    } else {
+        draft.unsubscribed_channels[stream_id] = channel;
+    }
+}
+
 function apply_stream(draft: AppState, event: EventOf<"stream">): void {
     if (event.op === "create") {
         for (const stream of event.streams) {
-            if (draft.channels[stream.stream_id] === undefined) {
+            if (draft.channels[stream.stream_id] !== undefined) {
+                continue;
+            }
+            if (stream.is_archived) {
+                draft.archived_channels[stream.stream_id] ??= convert_channel(stream);
+            } else {
                 draft.unsubscribed_channels[stream.stream_id] = convert_channel(stream);
             }
         }
@@ -531,18 +573,27 @@ function apply_stream(draft: AppState, event: EventOf<"stream">): void {
         for (const stream_id of event.stream_ids) {
             Reflect.deleteProperty(draft.channels, stream_id);
             Reflect.deleteProperty(draft.unsubscribed_channels, stream_id);
+            Reflect.deleteProperty(draft.archived_channels, stream_id);
             Reflect.deleteProperty(draft.topics, stream_id);
             Reflect.deleteProperty(draft.channel_subscribers, stream_id);
         }
         return;
     }
-    const channel = draft.channels[event.stream_id] ?? draft.unsubscribed_channels[event.stream_id];
+    const string_value = z.string().safeParse(event.value);
+    const boolean_value = z.boolean().safeParse(event.value);
+    if (event.property === "is_archived" && boolean_value.success) {
+        set_channel_archived(draft, event.stream_id, boolean_value.data);
+        return;
+    }
+    const channel =
+        draft.channels[event.stream_id] ??
+        draft.unsubscribed_channels[event.stream_id] ??
+        draft.archived_channels[event.stream_id];
     if (channel === undefined) {
         return;
     }
-    const string_value = z.string().safeParse(event.value);
-    const boolean_value = z.boolean().safeParse(event.value);
     const group_setting = group_setting_value_schema.safeParse(event.value);
+    const nullable_number = z.nullable(z.number()).safeParse(event.value);
     if (string_value.success) {
         switch (event.property) {
             case "name":
@@ -563,31 +614,45 @@ function apply_stream(draft: AppState, event: EventOf<"stream">): void {
             case "is_recently_active":
                 channel.is_recently_active = boolean_value.data;
                 break;
+            case "history_public_to_subscribers":
+                channel.history_public_to_subscribers = boolean_value.data;
+                break;
+            case "default_push_notifications":
+                channel.default_push_notifications = boolean_value.data;
+                break;
         }
     } else if (group_setting.success) {
         switch (event.property) {
             case "can_subscribe_group":
-                channel.can_subscribe_group = group_setting.data;
-                break;
             case "can_add_subscribers_group":
-                channel.can_add_subscribers_group = group_setting.data;
-                break;
             case "can_administer_channel_group":
             case "can_move_messages_out_of_channel_group":
             case "can_move_messages_within_channel_group":
             case "can_delete_any_message_group":
             case "can_delete_own_message_group":
+            case "can_send_message_group":
+            case "can_remove_subscribers_group":
             case "can_resolve_topics_group":
+            case "can_create_topic_group":
                 channel[event.property] = group_setting.data;
                 break;
         }
     }
-    const folder_id = z.nullable(z.number()).safeParse(event.value);
-    if (event.property === "folder_id" && folder_id.success) {
-        channel.folder_id = folder_id.data;
+    if (nullable_number.success) {
+        switch (event.property) {
+            case "folder_id":
+                channel.folder_id = nullable_number.data;
+                break;
+            case "message_retention_days":
+                channel.message_retention_days = nullable_number.data;
+                break;
+        }
     }
     if (event.is_web_public !== undefined) {
         channel.is_web_public = event.is_web_public;
+    }
+    if (event.history_public_to_subscribers !== undefined) {
+        channel.history_public_to_subscribers = event.history_public_to_subscribers;
     }
     if (event.rendered_description !== undefined) {
         channel.rendered_description = event.rendered_description;

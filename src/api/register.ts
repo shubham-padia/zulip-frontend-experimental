@@ -120,9 +120,10 @@ export const client_capabilities = {
     linkifier_url_template: true,
     user_list_incomplete: true,
     include_deactivated_groups: true,
-    // Without it, the server sends a channel delete event when a
-    // channel is archived, which the client handles.
-    archived_channels: false,
+    // Archived channels come with the others, marked is_archived, and
+    // archiving or unarchiving one is an update event from feature
+    // level 378; before, the server sends a delete event.
+    archived_channels: true,
     empty_topic_name: true,
     simplified_presence_events: true,
     individual_emoji_changes: true,
@@ -197,6 +198,21 @@ export const server_channel_schema = z.object({
     // From feature level 402; before, only the realm's setting
     // allowed resolving topics.
     can_resolve_topics_group: z.optional(group_setting_value_schema),
+    can_send_message_group: group_setting_value_schema,
+    can_remove_subscribers_group: group_setting_value_schema,
+    // From feature level 441.
+    can_create_topic_group: z.optional(group_setting_value_schema),
+    history_public_to_subscribers: z.boolean(),
+    // In seconds since the epoch.
+    date_created: z.number(),
+    creator_id: z.nullable(z.number()),
+    // Null follows the organization's setting; -1 is forever.
+    message_retention_days: z.nullable(z.number()),
+    // Null for a channel too new to say.
+    stream_weekly_traffic: z.nullable(z.number()),
+    // From feature level 507.
+    default_push_notifications: z.optional(z.boolean()),
+    is_archived: z.boolean(),
 });
 export type ServerChannel = z.infer<typeof server_channel_schema>;
 
@@ -210,6 +226,8 @@ export const server_subscription_schema = z.extend(server_channel_schema, {
     // notification_settings_null capability.
     desktop_notifications: z.nullable(z.boolean()),
     audible_notifications: z.nullable(z.boolean()),
+    push_notifications: z.nullable(z.boolean()),
+    email_notifications: z.nullable(z.boolean()),
     wildcard_mentions_notify: z.nullable(z.boolean()),
 });
 export type ServerSubscription = z.infer<typeof server_subscription_schema>;

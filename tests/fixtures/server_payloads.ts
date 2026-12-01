@@ -91,6 +91,8 @@ export function server_subscription(
         can_delete_any_message_group: 9,
         can_delete_own_message_group: 9,
         can_resolve_topics_group: 9,
+        can_send_message_group: 15,
+        date_created: 1_764_000_000,
         audible_notifications: null,
         desktop_notifications: null,
         email_notifications: null,
