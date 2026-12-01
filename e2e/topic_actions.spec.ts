@@ -105,3 +105,32 @@ test("deletes a topic after asking", async ({page, me, othello}) => {
     await expect(page.locator(".message-feed .message-row")).toHaveCount(0);
     await expect.poll(async () => get_topic_message_ids(me, {channel: CHANNEL, topic})).toEqual([]);
 });
+
+test.describe("on a phone", () => {
+    test.use({viewport: {width: 375, height: 760}});
+
+    test("the move dialog gives the topic its own row", async ({page, me, othello}) => {
+        const topic = unique_topic("move phone");
+        await send_channel_message(othello, {channel: CHANNEL, topic}, "Where does this go?");
+        await open_topic(page, me, topic);
+        const header = page.locator(".message-feed .recipient-header").first();
+        await header.getByRole("button", {name: "Topic actions"}).click();
+        await page
+            .getByRole("menu", {name: topic})
+            .getByRole("menuitem", {name: "Move topic"})
+            .click();
+        const dialog = page.locator(".message-move-dialog");
+        const channel = dialog.locator(".channel-picker-button");
+        const topic_field = dialog.getByRole("combobox", {name: "Topic"});
+        await expect(topic_field).toHaveValue(topic);
+        const [channel_box, topic_box] = await Promise.all([
+            channel.boundingBox(),
+            topic_field.boundingBox(),
+        ]);
+        expect(topic_box!.y).toBeGreaterThanOrEqual(channel_box!.y + channel_box!.height);
+        // The topic field takes the dialog's width, less its padding.
+        expect(topic_box!.width).toBeGreaterThan(375 - 100);
+        await dialog.getByRole("button", {name: "Cancel"}).click();
+        await expect(dialog).toBeHidden();
+    });
+});
