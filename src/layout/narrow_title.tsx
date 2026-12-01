@@ -139,7 +139,9 @@ function ChannelDescription(props: {rendered_description: string}): JSX.Element 
             is_topic_wildcard_mentioned: false,
             user_full_name: (user_id) => state.users[user_id]?.full_name,
             user_group: (group_id) => content_user_group(group_id, state),
+            channel_name: (channel_id) => state.channels[channel_id]?.name,
             channel_color: (channel_id) => state.channels[channel_id]?.color,
+            empty_topic_display_name: state.realm.realm_empty_topic_display_name,
             twenty_four_hour_time: state.user_settings.twenty_four_hour_time,
         });
         const description = document.createElement("p");

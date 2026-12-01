@@ -62,6 +62,18 @@ it("updates when the content or a mentioned user's name changes", () => {
     app.dispose();
 });
 
+it("updates channel links when a channel is renamed", () => {
+    const app = render_message(
+        '<p><a class="stream-topic" data-stream-id="9" href="/#narrow/channel/9-Denmark/topic/lunch">#Denmark &gt; lunch</a></p>',
+    );
+    expect(app.container.textContent).toBe("#Denmark > lunch");
+    app.update((state) => {
+        state.channels[9]!.name = "Danmark";
+    });
+    expect(app.container.textContent).toBe("#Danmark > lunch");
+    app.dispose();
+});
+
 it("loads the thumbnails of uploaded images through blob URLs", async () => {
     const app = render_message(
         '<div class="message_inline_image"><a href="/user_uploads/2/ab/photo.png"><img src="/user_uploads/thumbnail/2/ab/photo.png/840x560.webp"></a></div>',

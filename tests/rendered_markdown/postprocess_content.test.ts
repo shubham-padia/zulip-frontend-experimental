@@ -19,7 +19,9 @@ const context: PostprocessContext = {
             [3, {name: "support", has_current_user: true}],
             [4, {name: "Everyone except guests", has_current_user: false}],
         ]).get(group_id),
+    channel_name: (channel_id) => (channel_id === 9 ? "Denmark" : undefined),
     channel_color: (channel_id) => (channel_id === 9 ? "#76ce90" : undefined),
+    empty_topic_display_name: "general chat",
     twenty_four_hour_time: false,
 };
 
@@ -220,6 +222,24 @@ describe("postprocess_content", () => {
         const [known, unknown] = root.querySelectorAll<HTMLElement>("a.stream");
         expect(known!.style.getPropertyValue("--color-channel-link")).toBe("#76ce90");
         expect(unknown!.style.getPropertyValue("--color-channel-link")).toBe("");
+    });
+
+    it("shows channel, topic and message links with the channel's current name", () => {
+        const {root} = process(
+            '<p><a class="stream" data-stream-id="9" href="/#narrow/channel/9-old">#old</a> <a class="stream-topic" data-stream-id="9" href="/#narrow/channel/9-old/topic/a.2Fb.2Ec.25">#old &gt; a/b.c%</a> <a class="stream-topic" data-stream-id="9" href="/#narrow/channel/9-old/topic/">#old &gt; <em>general chat</em></a> <a class="message-link" href="/#narrow/channel/9-old/topic/lunch/near/12">#old &gt; lunch @ 💬</a> <a class="message-link" href="/#narrow/channel/9-old/topic/bad.Z/near/12">#old &gt; bad @ 💬</a> <a class="stream-topic" data-stream-id="9" href="/#narrow/channel/9-old">#old</a> <a class="stream-topic" data-stream-id="99" href="/#narrow/channel/99-gone/topic/x">#gone &gt; x</a></p>',
+        );
+        const links = [...root.querySelectorAll<HTMLElement>("a")];
+        expect(links.map((link) => link.textContent)).toEqual([
+            "#Denmark",
+            "#Denmark > a/b.c%",
+            "#Denmark > general chat",
+            "#Denmark > lunch @ 💬",
+            "#old > bad @ 💬",
+            "#old",
+            "#gone > x",
+        ]);
+        expect(links[2]!.querySelector(".empty-topic-display")!.textContent).toBe("general chat");
+        expect(links[3]!.style.getPropertyValue("--color-channel-link")).toBe("#76ce90");
     });
 
     it("shows timestamps in local time", () => {
