@@ -13,6 +13,7 @@ import {toggle_popover} from "../popovers/popover_state.ts";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {Message, User} from "../state/types.ts";
+import {UserStatusEmoji} from "../user_status/user_status_emoji.tsx";
 import {MessageContent} from "../widgets/message_content.tsx";
 
 import {mention_class} from "./mention_class.ts";
@@ -210,6 +211,9 @@ export function MessageRow(props: {
                             ? $t({defaultMessage: "Muted user"})
                             : (sender()?.full_name ?? props.message.sender_full_name)}
                     </span>
+                    <Show when={status_message() === undefined}>
+                        <UserStatusEmoji user_id={props.message.sender_id} />
+                    </Show>
                     <Show when={status_message()}>
                         {(content) => (
                             <RenderedContent
