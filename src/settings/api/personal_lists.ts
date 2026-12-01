@@ -1,6 +1,7 @@
-// Requests of the personal settings lists: alert words and muted
-// users. See https://zulip.com/api/add-alert-words and
-// /api/mute-user.
+// Requests of the personal settings lists: alert words, muted users
+// and topics' visibility policies. See
+// https://zulip.com/api/add-alert-words, /api/mute-user and
+// /api/update-user-topic.
 
 import * as z from "zod/mini";
 
@@ -32,6 +33,20 @@ export async function unmute_user(account: Account, user_id: number): Promise<vo
         account,
         method: "DELETE",
         path: `/users/me/muted_users/${user_id}`,
+        schema: z.object({}),
+    });
+}
+
+// visibility_policy: 0 none, 1 muted, 2 unmuted or 3 followed.
+export async function update_user_topic(
+    account: Account,
+    topic: {stream_id: number; topic: string; visibility_policy: number},
+): Promise<void> {
+    await api_request({
+        account,
+        method: "POST",
+        path: "/user_topics",
+        params: topic,
         schema: z.object({}),
     });
 }

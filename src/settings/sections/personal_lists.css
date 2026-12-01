@@ -60,3 +60,20 @@
 .settings-icon-button-success {
     color: var(--color-text-settings-icon-success);
 }
+
+.settings-empty-topic {
+    font-style: italic;
+}
+
+/* As the redesign, long names wrap, but not below a readable width. */
+.settings-user-topic-channel {
+    min-width: 6em;
+}
+
+.settings-user-topic-name {
+    min-width: 10em;
+}
+
+.settings-table .settings-user-topic-select {
+    width: 167px;
+}
