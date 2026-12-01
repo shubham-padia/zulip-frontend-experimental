@@ -8,6 +8,7 @@
 // processed, and insert the result into the page.
 
 import {$t, intl} from "../i18n.ts";
+import {decode_hash_component} from "../narrow_url.ts";
 
 import {add_copy_buttons} from "./code_blocks.ts";
 import {process_embeds} from "./embeds.ts";
@@ -24,7 +25,10 @@ export type PostprocessContext = {
     // A user group's display name, and whether the current user is
     // in it, directly or through a subgroup.
     user_group: (group_id: number) => {name: string; has_current_user: boolean} | undefined;
+    channel_name: (channel_id: number) => string | undefined;
     channel_color: (channel_id: number) => string | undefined;
+    // The realm_empty_topic_display_name, such as "general chat".
+    empty_topic_display_name: string;
     // The user's twenty_four_hour_time setting.
     twenty_four_hour_time: boolean;
 };
@@ -268,11 +272,60 @@ function process_mentions(content: DocumentFragment, context: PostprocessContext
     }
 }
 
+// A link to a topic or a message, such as
+// "/#narrow/channel/9-Denmark/topic/lunch/near/12": its channel id
+// and encoded topic.
+const TOPIC_LINK_HASH = /#narrow\/(?:channel|stream)\/(\d+)(?:-[^/]*)?\/(?:topic|subject)\/([^/]*)/;
+
+function topic_of_link(href: string): string | undefined {
+    const encoded = TOPIC_LINK_HASH.exec(href)?.[2];
+    if (encoded === undefined) {
+        return undefined;
+    }
+    try {
+        return decode_hash_component(encoded);
+    } catch {
+        return undefined;
+    }
+}
+
+// Channel, topic and message links take their channel's color and
+// show the channel's current name, as Zulip's rendered_markdown.ts
+// does.
 function process_channel_links(content: DocumentFragment, context: PostprocessContext): void {
-    for (const link of content.querySelectorAll<HTMLElement>("a.stream")) {
-        const color = context.channel_color(Number(link.dataset["streamId"]));
+    for (const link of content.querySelectorAll<HTMLElement>(
+        "a.stream, a.stream-topic, a.message-link",
+    )) {
+        const href = link.getAttribute("href") ?? "";
+        const channel_id = Number(link.dataset["streamId"] ?? TOPIC_LINK_HASH.exec(href)?.[1]);
+        const color = context.channel_color(channel_id);
         if (color !== undefined) {
             link.style.setProperty("--color-channel-link", color);
+        }
+        const name = context.channel_name(channel_id);
+        if (name === undefined) {
+            continue;
+        }
+        if (link.classList.contains("stream")) {
+            link.textContent = `#${name}`;
+            continue;
+        }
+        const topic = topic_of_link(href);
+        if (topic === undefined) {
+            continue;
+        }
+        let topic_name: Node;
+        if (topic === "") {
+            const empty_topic = document.createElement("span");
+            empty_topic.className = "empty-topic-display";
+            empty_topic.textContent = context.empty_topic_display_name;
+            topic_name = empty_topic;
+        } else {
+            topic_name = document.createTextNode(topic);
+        }
+        link.replaceChildren(`#${name} > `, topic_name);
+        if (link.classList.contains("message-link")) {
+            link.append(" @ 💬");
         }
     }
 }

@@ -8,7 +8,9 @@ const context = {
     is_topic_wildcard_mentioned: false,
     user_full_name: () => undefined,
     user_group: () => undefined,
+    channel_name: () => undefined,
     channel_color: () => undefined,
+    empty_topic_display_name: "general chat",
     twenty_four_hour_time: false,
 };
 

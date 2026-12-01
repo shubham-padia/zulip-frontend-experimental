@@ -155,8 +155,11 @@
         }
     }
 
-    /* Channel links in their channel's color; Frosted item 9. */
-    & a.stream {
+    /* Channel, topic and message links in their channel's color;
+       Frosted item 9. */
+    & a.stream,
+    & a.stream-topic,
+    & a.message-link {
         color: color-mix(
             in oklab,
             var(--color-channel-link, var(--color-markdown-link)) 55%,
@@ -174,6 +177,10 @@
         &:hover {
             border-bottom-color: currentcolor;
         }
+    }
+
+    .empty-topic-display {
+        font-style: italic;
     }
 
     & a.media-anchor-element {

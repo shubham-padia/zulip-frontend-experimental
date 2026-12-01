@@ -148,7 +148,9 @@ export function RenderedContent(props: {
             is_topic_wildcard_mentioned: props.message.is_topic_wildcard_mentioned,
             user_full_name: (user_id) => state.users[user_id]?.full_name,
             user_group: (group_id) => content_user_group(group_id, state),
+            channel_name: (channel_id) => state.channels[channel_id]?.name,
             channel_color: (channel_id) => state.channels[channel_id]?.color,
+            empty_topic_display_name: state.realm.realm_empty_topic_display_name,
             twenty_four_hour_time: state.user_settings.twenty_four_hour_time,
         }),
     );
