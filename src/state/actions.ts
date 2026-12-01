@@ -49,10 +49,17 @@ import {
 } from "./messages.ts";
 import {message_matches_narrow, narrow_from_key, narrow_terms} from "./narrow_filter.ts";
 import {narrow_key} from "./narrow_key.ts";
-import type {AppActions, AppState, Message, NarrowMessages, Reaction} from "./types.ts";
+import type {
+    AppActions,
+    AppState,
+    Message,
+    NarrowMessages,
+    Reaction,
+    SentMessage,
+} from "./types.ts";
 import type {UnreadPlace} from "./unread.ts";
 import {add_unread, remove_unread, set_unread_mention, unread_place_of} from "./unread.ts";
-import {visibility_policy_number} from "./user_topics.ts";
+import {convert_visibility_policy, visibility_policy_number} from "./user_topics.ts";
 
 // Messages per GET /messages request, as in the web app's
 // message_fetch.ts.
@@ -131,9 +138,10 @@ export function create_actions(context: ActionContext): DataActions {
     const pending_sends = new Map<
         number,
         {
-            transmit: () => Promise<number>;
+            transmit: () => Promise<SentMessage>;
             make_echo: (id: number, is_local_echo: boolean) => Message;
             on_resent: (() => void) | undefined;
+            on_sent: ((sent: SentMessage) => void) | undefined;
         }
     >();
     // Object URLs of uploaded files, by path, kept for the session.
@@ -683,9 +691,9 @@ export function create_actions(context: ActionContext): DataActions {
         if (pending === undefined) {
             return;
         }
-        let server_id: number;
+        let sent: SentMessage;
         try {
-            server_id = await pending.transmit();
+            sent = await pending.transmit();
         } catch (error) {
             update((draft) => {
                 const failed = draft.messages[local_id];
@@ -705,12 +713,13 @@ export function create_actions(context: ActionContext): DataActions {
             }
             Reflect.deleteProperty(draft.messages, local_id);
             remove_from_narrows(draft, new Set([local_id]));
-            if (draft.messages[server_id] === undefined) {
-                const confirmed = pending.make_echo(server_id, false);
-                draft.messages[server_id] = confirmed;
+            if (draft.messages[sent.message_id] === undefined) {
+                const confirmed = pending.make_echo(sent.message_id, false);
+                draft.messages[sent.message_id] = confirmed;
                 add_to_narrows(draft, confirmed);
             }
         });
+        pending.on_sent?.(sent);
     }
 
     // A local id just above every known message id, as in the web
@@ -822,10 +831,19 @@ export function create_actions(context: ActionContext): DataActions {
                         local_id: String(local_id),
                         signal,
                     });
-                    return response.id;
+                    return {
+                        message_id: response.id,
+                        automatic_new_visibility_policy:
+                            response.automatic_new_visibility_policy === undefined
+                                ? undefined
+                                : convert_visibility_policy(
+                                      response.automatic_new_visibility_policy,
+                                  ),
+                    };
                 },
                 make_echo,
                 on_resent: options?.on_resent,
+                on_sent: options?.on_sent,
             });
             await transmit(local_id);
             pending_sends.delete(local_id);

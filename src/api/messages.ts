@@ -88,7 +88,7 @@ export async function send_message(options: {
     queue_id: string;
     local_id: string;
     signal?: AbortSignal;
-}): Promise<{id: number}> {
+}): Promise<{id: number; automatic_new_visibility_policy?: number | undefined}> {
     return api_request({
         account: options.account,
         method: "POST",
@@ -102,7 +102,11 @@ export async function send_message(options: {
             local_id: options.local_id,
             read_by_sender: true,
         },
-        schema: z.object({id: z.number()}),
+        // automatic_new_visibility_policy is from feature level 218.
+        schema: z.object({
+            id: z.number(),
+            automatic_new_visibility_policy: z.optional(z.number()),
+        }),
         ...(options.signal !== undefined && {signal: options.signal}),
     });
 }
