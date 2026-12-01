@@ -26,16 +26,6 @@
     font-family: var(--font-family-mono);
 }
 
-.preferences-reload-link {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--color-accent-settings);
-    font: inherit;
-    text-decoration: underline;
-    cursor: pointer;
-}
-
 .information-density-settings {
     display: flex;
     flex-wrap: wrap;

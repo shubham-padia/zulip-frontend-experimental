@@ -6,6 +6,7 @@ import {DEFAULT_INTL_CONFIG, IntlErrorCode, createIntl, createIntlCache} from "@
 import type {IntlShape} from "@formatjs/intl";
 import {IntlMessageFormat} from "intl-messageformat";
 import type {FormatXMLElementFn, PrimitiveType} from "intl-messageformat";
+import {createSignal} from "solid-js";
 import * as z from "zod/mini";
 
 // Zulip's catalogs, copied by tools/sync-translations. Each is its
@@ -55,6 +56,11 @@ function create_language_intl(language: string, messages: Record<string, string>
 // Replaced by set_language; importers see the current one.
 export let intl = create_language_intl("en", {});
 
+// The code of the language shown, for the parts of the app that are
+// drawn again when it changes.
+const [shown_language, set_shown_language] = createSignal("en");
+export {shown_language};
+
 // The language to show before the user's own setting is known, as
 // the server picks one for a logged-out visitor: the browser's first
 // language that Zulip is translated to, or English.
@@ -100,6 +106,7 @@ export async function set_language(language: string): Promise<void> {
     }
     intl = create_language_intl(language, messages);
     document.documentElement.lang = language;
+    set_shown_language(language);
 }
 
 // Zulip's translation catalogs are keyed by the English message

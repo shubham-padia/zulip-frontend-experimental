@@ -4,7 +4,7 @@ import type {JSX} from "@solidjs/web";
 import {Match, Show, Switch, createMemo, createSignal, onSettled} from "solid-js";
 
 import {ApiError} from "./api/client.ts";
-import {$t} from "./i18n.ts";
+import {$t, shown_language} from "./i18n.ts";
 import {AppLayout} from "./layout/app_layout.tsx";
 import {DevLogin} from "./login/dev_login.tsx";
 import {AppContext, type AppContextValue} from "./state/app_context.ts";
@@ -134,7 +134,13 @@ function SessionView(props: {account: Account; on_end: () => void}): JSX.Element
             <Match when={ready_context()} keyed>
                 {(context) => (
                     <AppContext value={context}>
-                        <AppLayout />
+                        {/* Drawn again in a new language, since
+                            translated strings are not reactive. The
+                            state lives in the session, and the view
+                            in the URL, so both survive. */}
+                        <Show when={shown_language()} keyed>
+                            <AppLayout />
+                        </Show>
                     </AppContext>
                 )}
             </Match>

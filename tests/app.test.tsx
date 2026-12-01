@@ -4,6 +4,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../src/api/client.ts";
 import {App} from "../src/app.tsx";
+import {set_language} from "../src/i18n.ts";
 import type {AppContextValue} from "../src/state/app_context.ts";
 import {type Session, type SessionOptions, start_session} from "../src/state/session.ts";
 import type {Account} from "../src/state/types.ts";
@@ -24,10 +25,18 @@ vi.mock("../src/state/session.ts", () => ({start_session: vi.fn()}));
 // session's state.
 vi.mock("../src/layout/app_layout.tsx", async () => {
     const {use_app} = await import("../src/state/app_context.ts");
+    const {$t} = await import("../src/i18n.ts");
     return {
         AppLayout() {
             const {state} = use_app();
-            return <div class="stub-app-layout">{state.realm.realm_name}</div>;
+            // Translated once, as a layout's strings are.
+            const log_out_label = $t({defaultMessage: "Log out"});
+            return (
+                <>
+                    <div class="stub-app-layout">{state.realm.realm_name}</div>
+                    <span class="stub-translated">{log_out_label}</span>
+                </>
+            );
         },
     };
 });
@@ -140,6 +149,24 @@ describe("App", () => {
         await vi.waitFor(() => {
             expect(container.querySelector(".stub-app-layout")).not.toBeNull();
         });
+    });
+
+    it("draws the app again in a new language, in the same session", async () => {
+        save_account(account);
+        const container = render_app();
+        const session = await wait_for_session();
+        session.resolve();
+        await vi.waitFor(() => {
+            expect(text(container, ".stub-translated")).toBe("Log out");
+        });
+
+        await set_language("de");
+        await vi.waitFor(() => {
+            expect(text(container, ".stub-translated")).toBe("Abmelden");
+        });
+        expect(start_session_mock).toHaveBeenCalledOnce();
+        expect(session.stop).not.toHaveBeenCalled();
+        await set_language("en");
     });
 
     it.each(["log_out", "unauthorized"] as const)(

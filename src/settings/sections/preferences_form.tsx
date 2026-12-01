@@ -6,7 +6,7 @@
 import "./preferences_form.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createSignal, createUniqueId} from "solid-js";
+import {For, Show, createUniqueId} from "solid-js";
 import * as z from "zod/mini";
 
 import {has_mac_keyboard} from "../../compose/compose_textarea.ts";
@@ -59,9 +59,6 @@ export function PreferencesForm(props: {source: SettingsSource}): JSX.Element {
 function GeneralSubsection(props: {source: SettingsSource}): JSX.Element {
     const binding = create_settings_binding(props.source);
     const language_id = createUniqueId();
-    // As the web app, a saved language asks for a reload, which the
-    // translations need.
-    const [language_saved, set_language_saved] = createSignal(false);
     const theme_options = (): {value: string; label: string; icon: JSX.Element}[] => [
         {
             value: String(color_scheme_codes.automatic),
@@ -80,34 +77,7 @@ function GeneralSubsection(props: {source: SettingsSource}): JSX.Element {
         },
     ];
     return (
-        <SettingsSubsection
-            title={$t({defaultMessage: "General"})}
-            status={
-                <Show when={language_saved()} fallback={binding.status()}>
-                    <span class="settings-save-status settings-save-status-saved" role="status">
-                        {$t_jsx(
-                            {
-                                defaultMessage:
-                                    "Saved. Please <z-link>reload</z-link> for the change to take effect.",
-                            },
-                            {
-                                "z-link": (chunks) => (
-                                    <button
-                                        type="button"
-                                        class="preferences-reload-link"
-                                        onClick={() => {
-                                            window.location.reload();
-                                        }}
-                                    >
-                                        {chunks}
-                                    </button>
-                                ),
-                            },
-                        )}
-                    </span>
-                </Show>
-            }
-        >
+        <SettingsSubsection title={$t({defaultMessage: "General"})} status={binding.status()}>
             <Show when={props.source === "user"}>
                 <SettingsField
                     label={$t({defaultMessage: "Language"})}
@@ -119,11 +89,7 @@ function GeneralSubsection(props: {source: SettingsSource}): JSX.Element {
                         value={binding.value("default_language", z.string(), "en")}
                         options={language_options()}
                         on_change={(code) => {
-                            void (async () => {
-                                if (await binding.set("default_language", code)) {
-                                    set_language_saved(true);
-                                }
-                            })();
+                            void binding.set("default_language", code);
                         }}
                     />
                 </SettingsField>

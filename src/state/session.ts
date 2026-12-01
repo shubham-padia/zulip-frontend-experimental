@@ -160,6 +160,8 @@ export async function start_session(account: Account, options: SessionOptions): 
             });
             // Each poll is applied as one batch, readable at once.
             flush();
+            // Does nothing unless the user changed their language.
+            run_in_background(async () => set_language(state.user_settings.default_language));
             typing_expiry.note_events(events.filter((event) => event.type === "typing"));
             draft_sync.on_events(events, state.user_settings.enable_drafts_synchronization);
             for (const channel_id of effects.stale_topic_channel_ids) {
@@ -205,6 +207,9 @@ export async function start_session(account: Account, options: SessionOptions): 
             });
             // The new state shows nobody typing.
             typing_expiry.stop();
+            run_in_background(async () =>
+                set_language(new_response.user_settings.default_language),
+            );
             run_in_background(async () => {
                 try {
                     await actions.reload_narrows(loaded_keys);

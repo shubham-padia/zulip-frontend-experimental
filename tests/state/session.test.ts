@@ -317,6 +317,29 @@ describe("start_session", () => {
         await set_language("en");
     });
 
+    it("switches the language when the user changes it", async () => {
+        stub_server({
+            "POST /register": [[200, register_payload()]],
+            "GET /events": [
+                events({
+                    type: "user_settings",
+                    op: "update",
+                    property: "default_language",
+                    value: "fr",
+                    language_name: "français",
+                    id: 0,
+                }),
+            ],
+        });
+        const session = await start_session(account, {on_end: vi.fn()});
+        await vi.waitFor(() => {
+            expect($t({defaultMessage: "Log out"})).toBe("Se déconnecter");
+        });
+        expect(session.context.state.user_settings.default_language).toBe("fr");
+        session.stop();
+        await set_language("en");
+    });
+
     it("aborts the requests of actions when stopped", async () => {
         stub_server({"POST /register": [[200, register_payload()]]});
         const session = await start_session(account, {on_end: vi.fn()});
@@ -343,6 +366,11 @@ describe("start_session", () => {
                         queue_id: "q2",
                         last_event_id: 7,
                         realm_name: "Elsinore",
+                        // Changed while the queue was gone.
+                        user_settings: {
+                            ...user_settings_of(register_payload()),
+                            default_language: "de",
+                        },
                     }),
                 ],
             ],
@@ -361,6 +389,9 @@ describe("start_session", () => {
         });
         expect(state.realm.realm_name).toBe("Elsinore");
         expect(Object.keys(state.messages)).toEqual(["31"]);
+        await vi.waitFor(() => {
+            expect($t({defaultMessage: "Log out"})).toBe("Abmelden");
+        });
         expect(server.params("GET /events").at(-1)).toEqual({
             queue_id: "q2",
             last_event_id: "7",
@@ -370,6 +401,7 @@ describe("start_session", () => {
         await vi.waitFor(() => {
             expect(server.params("DELETE /events")).toEqual([{queue_id: "q2"}]);
         });
+        await set_language("en");
     });
 
     it("preloads the newest messages, and again after re-registering", async () => {

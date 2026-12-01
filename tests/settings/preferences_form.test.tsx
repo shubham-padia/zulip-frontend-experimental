@@ -156,15 +156,13 @@ describe("Preferences", () => {
         expect(button(container, "Set font size to default").disabled).toBe(false);
     });
 
-    it("asks for a reload once the language is saved", async () => {
+    it("saves the language", async () => {
         const sent = stub_settings_routes();
         const {container} = render_preferences();
         choose(select(container, "Language"), "de");
         await settle();
         expect(sent[0]?.params).toEqual({default_language: "de"});
-        expect(status_text(subsection(container, "General"))).toBe(
-            "Saved. Please reload for the change to take effect.",
-        );
+        expect(status_text(subsection(container, "General"))).toBe("Saved");
     });
 
     it("offers hiding AI features where the server can summarize topics", () => {
