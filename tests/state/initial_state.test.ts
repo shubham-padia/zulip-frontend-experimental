@@ -294,6 +294,27 @@ describe("build_initial_state", () => {
             can_move_messages_within_channel_group: 9,
             can_delete_any_message_group: 9,
             can_delete_own_message_group: 9,
+            desktop_notifications: null,
+            audible_notifications: null,
+            wildcard_mentions_notify: null,
+        });
+    });
+
+    it("takes each channel's notification settings", () => {
+        const state = build({
+            subscriptions: [
+                {
+                    ...server_subscription(9, "Denmark", "#76ce90"),
+                    desktop_notifications: true,
+                    audible_notifications: false,
+                    wildcard_mentions_notify: true,
+                },
+            ],
+        });
+        expect(state.channels[9]).toMatchObject({
+            desktop_notifications: true,
+            audible_notifications: false,
+            wildcard_mentions_notify: true,
         });
     });
 

@@ -851,12 +851,26 @@ describe("subscription and stream events", () => {
         // Servers also send the legacy in_home_view, which is ignored.
         apply(state, {...update, property: "in_home_view", value: true});
         expect(state.channels[9]?.is_muted).toBe(true);
+        apply(
+            state,
+            {...update, property: "desktop_notifications", value: true},
+            {...update, property: "audible_notifications", value: false},
+            {...update, property: "wildcard_mentions_notify", value: true},
+        );
+        expect(state.channels[9]).toMatchObject({
+            desktop_notifications: true,
+            audible_notifications: false,
+            wildcard_mentions_notify: true,
+        });
+        // null follows the user setting again.
+        apply(state, {...update, property: "desktop_notifications", value: null});
+        expect(state.channels[9]?.desktop_notifications).toBeNull();
         const before = structuredClone(state.channels);
         apply(
             state,
-            {...update, property: "desktop_notifications", value: null},
+            {...update, property: "push_notifications", value: true},
+            {...update, property: "audible_notifications", value: "yes"},
             {...update, property: "color", value: 3},
-            {...update, property: "audible_notifications", value: true},
             {...update, stream_id: 99, property: "color", value: "#a6c7e5"},
         );
         expect(state.channels).toEqual(before);

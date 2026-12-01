@@ -168,6 +168,11 @@ export const server_subscription_schema = z.extend(server_channel_schema, {
     color: z.string(),
     is_muted: z.boolean(),
     pin_to_top: z.boolean(),
+    // null follows the user's setting for all channels, with the
+    // notification_settings_null capability.
+    desktop_notifications: z.nullable(z.boolean()),
+    audible_notifications: z.nullable(z.boolean()),
+    wildcard_mentions_notify: z.nullable(z.boolean()),
 });
 export type ServerSubscription = z.infer<typeof server_subscription_schema>;
 
