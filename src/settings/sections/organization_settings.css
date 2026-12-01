@@ -180,3 +180,9 @@
 .realm-label-parens {
     color: var(--color-text-settings-muted);
 }
+
+/* As the web app's language lists: wide enough for every language's
+   name on one line. */
+.settings-dropdown-popover.realm-language-list {
+    width: 288px;
+}

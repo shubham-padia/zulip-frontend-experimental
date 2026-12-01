@@ -24,6 +24,7 @@ import {
     triage_raw,
 } from "../typeahead/typeahead.ts";
 
+import type {SettingsDropdownOption} from "./controls/settings_dropdown.tsx";
 import type {SelectOption} from "./settings_controls.tsx";
 import type {SettingsData} from "./settings_data.ts";
 import {read_setting} from "./settings_data.ts";
@@ -634,16 +635,28 @@ export function announcement_channel_options(
     channels: readonly Channel[],
     current: number,
     private_only: boolean,
-): SelectOption[] {
-    const options = channels
+): SettingsDropdownOption<number>[] {
+    const options: SettingsDropdownOption<number>[] = channels
         .filter((channel) => !private_only || channel.invite_only)
         .toSorted((a, b) => a.name.localeCompare(b.name))
-        .map((channel) => ({value: String(channel.stream_id), label: channel.name}));
-    if (current !== DISABLED_CHANNEL_ID && options.every((o) => o.value !== String(current))) {
-        options.unshift({value: String(current), label: $t({defaultMessage: "Unknown channel"})});
+        .map((channel) => ({
+            value: channel.stream_id,
+            name: channel.name,
+            channel: {
+                invite_only: channel.invite_only,
+                is_web_public: channel.is_web_public,
+                color: channel.color,
+            },
+        }));
+    if (current !== DISABLED_CHANNEL_ID && options.every((o) => o.value !== current)) {
+        options.unshift({value: current, name: $t({defaultMessage: "Unknown channel"})});
     }
     return [
-        {value: String(DISABLED_CHANNEL_ID), label: $t({defaultMessage: "Disabled"})},
+        {
+            value: DISABLED_CHANNEL_ID,
+            name: $t({defaultMessage: "Disabled"}),
+            is_setting_disabled: true,
+        },
         ...options,
     ];
 }
@@ -654,11 +667,11 @@ export function announcement_channel_options(
 export function code_block_language_options(
     playground_languages: readonly string[],
     pygments_languages: readonly string[],
-): SelectOption[] {
+): SettingsDropdownOption<string>[] {
     const languages = [...new Set([...playground_languages, ...pygments_languages])];
     return [
-        {value: "", label: $t({defaultMessage: "No language set"})},
-        ...languages.map((language) => ({value: language, label: language})),
+        {value: "", name: $t({defaultMessage: "No language set"}), is_setting_disabled: true},
+        ...languages.map((language) => ({value: language, name: language})),
     ];
 }
 

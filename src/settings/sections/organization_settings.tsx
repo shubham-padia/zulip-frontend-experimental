@@ -17,6 +17,7 @@ import {use_app} from "../../state/app_context.ts";
 import {make_narrow_url_context} from "../../state/narrow_url_context.ts";
 import pygments_data from "../../typeahead/pygments_data.json";
 import {send_test_welcome_bot_message} from "../api/realm.ts";
+import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
 import type {JitsiServerInput} from "../realm_settings_data.ts";
 import {
     announcement_channel_options,
@@ -202,14 +203,15 @@ function AutomatedMessages(): JSX.Element {
         private_only: boolean,
         url?: string,
     ): JSX.Element => (
-        <NumberSelect
-            id={id}
-            label={label}
-            {...(url !== undefined && {help_url: url})}
-            field={field}
-            options={announcement_channel_options(channels(), field.value(), private_only)}
-            disabled={!can_edit()}
-        />
+        <SettingsField label={label} for_id={id} {...(url !== undefined && {help_url: url})}>
+            <SettingsDropdown
+                id={id}
+                value={field.value()}
+                options={announcement_channel_options(channels(), field.value(), private_only)}
+                disabled={!can_edit()}
+                on_change={field.set}
+            />
+        </SettingsField>
     );
     return (
         <RealmSubsection
@@ -225,10 +227,14 @@ function AutomatedMessages(): JSX.Element {
                 for_id="id_realm_default_language"
                 help_url={help_url("configure-organization-language")}
             >
-                <SettingsSelect
+                <SettingsDropdown
                     id="id_realm_default_language"
+                    list_class="realm-language-list"
                     value={default_language.value()}
-                    options={language_options()}
+                    options={language_options().map((option) => ({
+                        value: option.value,
+                        name: option.label,
+                    }))}
                     disabled={!can_edit()}
                     on_change={default_language.set}
                 />
@@ -730,7 +736,7 @@ function MessageFeedSettings(): JSX.Element {
                 label={$t({defaultMessage: "Default language for code blocks"})}
                 for_id="id_realm_default_code_block_language"
             >
-                <SettingsSelect
+                <SettingsDropdown
                     id="id_realm_default_code_block_language"
                     value={code_language.value()}
                     options={language_choices()}
