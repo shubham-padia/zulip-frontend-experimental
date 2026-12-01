@@ -1,0 +1,38 @@
+import "../rendered_markdown/rendered_markdown.css";
+
+import type {JSX} from "@solidjs/web";
+import {createMemo} from "solid-js";
+
+import {vivid_channel_color} from "../channel_color.ts";
+import {postprocess_content} from "../rendered_markdown/postprocess_content.ts";
+import {content_user_group} from "../rendered_markdown/rendered_content.tsx";
+import {use_app} from "../state/app_context.ts";
+import {get_channel_info} from "../state/channel_info.ts";
+
+// A channel's server-rendered description, through the same
+// post-processing as message content.
+export function ChannelDescription(props: {
+    rendered_description: string;
+    class: string;
+}): JSX.Element {
+    const {state} = use_app();
+    const element = createMemo(() => {
+        const {fragment} = postprocess_content(props.rendered_description, {
+            current_user_id: state.current_user_id,
+            is_stream_wildcard_mentioned: false,
+            is_topic_wildcard_mentioned: false,
+            user_full_name: (user_id) => state.users[user_id]?.full_name,
+            user_group: (group_id) => content_user_group(group_id, state),
+            channel_name: (channel_id) => get_channel_info(state, channel_id)?.name,
+            channel_color: (channel_id) => vivid_channel_color(state.channels[channel_id]?.color),
+            empty_topic_display_name: state.realm.realm_empty_topic_display_name,
+            twenty_four_hour_time: state.user_settings.twenty_four_hour_time,
+            emoji_as_text: state.user_settings.emojiset === "text",
+        });
+        const description = document.createElement("div");
+        description.className = `${props.class} rendered-markdown`;
+        description.append(fragment);
+        return description;
+    });
+    return <>{element()}</>;
+}
