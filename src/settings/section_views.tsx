@@ -5,6 +5,7 @@
 import type {JSX} from "@solidjs/web";
 
 import {AccountAndPrivacySection} from "./sections/account_and_privacy.tsx";
+import {BotsSection} from "./sections/bots.tsx";
 import {EmojiSettings} from "./sections/emoji_settings.tsx";
 import {ProfileSection} from "./sections/profile.tsx";
 import {UsersSection} from "./sections/users.tsx";
@@ -14,4 +15,5 @@ export const settings_section_views: Record<string, (() => JSX.Element) | undefi
     "settings/account-and-privacy": AccountAndPrivacySection,
     "organization/emoji-settings": EmojiSettings,
     "organization/users": UsersSection,
+    "organization/bot-list-admin": BotsSection,
 };
