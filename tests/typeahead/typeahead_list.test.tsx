@@ -5,7 +5,7 @@ import type {GroupItem, PersonItem} from "../../src/typeahead/people_ranking.ts"
 import {PersonTypeaheadItem, user_avatar_url} from "../../src/typeahead/person_typeahead_item.tsx";
 import type {TypeaheadNavigation} from "../../src/typeahead/typeahead_list.tsx";
 import {TypeaheadList, create_typeahead_navigation} from "../../src/typeahead/typeahead_list.tsx";
-import {make_user, make_user_group} from "../fixtures/app_state.ts";
+import {make_app_state, make_user, make_user_group} from "../fixtures/app_state.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
 const scroll_into_view = vi.fn();
@@ -120,5 +120,59 @@ it("shows a guest's note and the email the user can see", () => {
     expect(app.container.querySelector(".typeahead-item-content")!.textContent).toBe(
         "Polonius (guest)polonius@zulip.com",
     );
+    app.dispose();
+});
+
+it("shows a user's status emoji, live", () => {
+    const user = make_user({user_id: 5, full_name: "Polonius"});
+    const app = render_with_app(
+        () => <PersonTypeaheadItem item={{type: "user", user}} is_dm={false} />,
+        {
+            state: make_app_state({
+                user_status_emoji: {
+                    5: {emoji_name: "octopus", emoji_code: "1f419", reaction_type: "unicode_emoji"},
+                },
+                realm_emoji: {
+                    7: {
+                        id: "7",
+                        name: "parrot",
+                        source_url: "/user_avatars/parrot.gif",
+                        still_url: null,
+                        deactivated: false,
+                    },
+                },
+            }),
+        },
+    );
+    const status = (): Element | null =>
+        app.container.querySelector(".typeahead-item-status-emoji");
+    expect(status()!.textContent).toBe("🐙");
+    app.update((draft) => {
+        draft.user_status_emoji[5] = {
+            emoji_name: "parrot",
+            emoji_code: "7",
+            reaction_type: "realm_emoji",
+        };
+    });
+    flush();
+    expect(status()!.getAttribute("src")).toBe("/user_avatars/parrot.gif");
+    app.update((draft) => {
+        draft.user_status_emoji[5] = {
+            emoji_name: "zulip",
+            emoji_code: "zulip",
+            reaction_type: "zulip_extra_emoji",
+        };
+    });
+    flush();
+    expect(status()!.getAttribute("src")).toContain("zulip.png");
+    app.update((draft) => {
+        draft.user_status_emoji[5] = {
+            emoji_name: "gone",
+            emoji_code: "99",
+            reaction_type: "realm_emoji",
+        };
+    });
+    flush();
+    expect(status()).toBeNull();
     app.dispose();
 });
