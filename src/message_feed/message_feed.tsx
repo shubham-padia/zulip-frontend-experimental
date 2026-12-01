@@ -1,11 +1,24 @@
 import type {JSX} from "@solidjs/web";
-import {For, Show, createEffect, createMemo, createSignal, onCleanup, onSettled} from "solid-js";
+import {
+    For,
+    Show,
+    createEffect,
+    createMemo,
+    createSignal,
+    flush,
+    onCleanup,
+    onSettled,
+} from "solid-js";
 import {VList} from "virtua/solid";
 import type {VListHandle} from "virtua/solid";
 
 import {$t} from "../i18n.ts";
 import {DirectMessageIcon} from "../icons.tsx";
-import {MessageActionsContext, create_message_actions} from "../message_actions/message_actions.ts";
+import {
+    MessageActionsContext,
+    create_message_actions,
+    error_text,
+} from "../message_actions/message_actions.ts";
 import {use_message_hotkeys} from "../message_actions/message_hotkeys.ts";
 import {MessageNotice} from "../message_actions/message_notice.tsx";
 import {MessagePopovers} from "../message_actions/message_popovers.tsx";
@@ -19,11 +32,14 @@ import {same_ids} from "../util.ts";
 import {DateDivider} from "./date_divider.tsx";
 import {empty_narrow_banner} from "./empty_narrow.ts";
 import {create_feed_navigation} from "./feed_navigation.ts";
+import {MarkReadBanner} from "./mark_read_banner.tsx";
 import {group_messages} from "./message_groups.ts";
 import type {RecipientBlock} from "./message_groups.ts";
 import {MessageRow} from "./message_row.tsx";
 import "./message_selection.css";
 import {feed_selection, updated_selection} from "./message_selection.ts";
+import type {NotMarkingReason} from "./read_policy.ts";
+import {first_unread_message_id, is_conversation_view, not_marking_reason} from "./read_policy.ts";
 import {create_read_tracker} from "./read_tracker.ts";
 import type {ReadTracker} from "./read_tracker.ts";
 import {RecipientHeader} from "./recipient_header.tsx";
@@ -225,21 +241,6 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
         void load();
     });
 
-    // After the user marks messages as unread, the feed leaves them
-    // unread until the user leaves it.
-    const read_tracker = create_read_tracker({
-        is_unread: (message_id) =>
-            !message_actions.reading_prevented() &&
-            state.unread_message_ids[message_id] === true &&
-            state.messages[message_id]?.is_local_echo === false,
-        async mark_as_read(message_ids) {
-            await actions.mark_as_read(message_ids);
-        },
-    });
-    onCleanup(() => {
-        read_tracker.dispose();
-    });
-
     // Solid's compiler assigns this from the list's ref, while the
     // list is mounted.
     // eslint-disable-next-line no-unassigned-vars
@@ -316,6 +317,82 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
         selection,
     });
     use_message_hotkeys(message_actions, state);
+
+    // A conversation opened at a message marks nothing as read until
+    // the user has seen its first unread message, so that the unread
+    // messages above the linked one stay unread, as the web app's
+    // maybe_resume_reading_for_near_view.
+    const at_message = props.anchor_message_id !== undefined;
+    const [near_gate_pending, set_near_gate_pending] = createSignal(
+        at_message && is_conversation_view(props.narrow),
+    );
+    // After the user marks messages as unread, the feed leaves them
+    // unread until the user leaves it or marks the view as read.
+    const current_not_marking_reason = (): NotMarkingReason | undefined =>
+        not_marking_reason({
+            narrow: props.narrow,
+            at_message,
+            policy: state.user_settings.web_mark_read_on_scroll_policy,
+            reading_prevented: message_actions.reading_prevented() || near_gate_pending(),
+        });
+    const not_marking = createMemo(current_not_marking_reason);
+    const [banner_wanted, set_banner_wanted] = createSignal(false);
+    const [banner_dismissed, set_banner_dismissed] = createSignal(false);
+    const has_unread_messages = createMemo(() =>
+        message_ids().some((message_id) => state.unread_message_ids[message_id] === true),
+    );
+    const banner_reason = createMemo(() => {
+        const reason = not_marking();
+        return banner_wanted() && !banner_dismissed() && has_unread_messages() ? reason : undefined;
+    });
+
+    const read_tracker = create_read_tracker({
+        is_unread: (message_id) =>
+            state.unread_message_ids[message_id] === true &&
+            state.messages[message_id]?.is_local_echo === false,
+        async mark_as_read(message_ids) {
+            await actions.mark_as_read(message_ids);
+        },
+        can_mark_messages_read(visible) {
+            if (near_gate_pending()) {
+                const first_unread = first_unread_message_id(props.narrow, state);
+                if (first_unread === undefined || visible.has(first_unread)) {
+                    set_near_gate_pending(false);
+                    // The signal reads the new value after a flush.
+                    flush();
+                }
+            }
+            return current_not_marking_reason() === undefined;
+        },
+        on_unread_not_marked() {
+            set_banner_wanted(true);
+        },
+        newest_loaded_ids: () => (is_newest_loaded() ? message_ids() : undefined),
+    });
+    onCleanup(() => {
+        read_tracker.dispose();
+    });
+    // Such as after the user changed the setting elsewhere.
+    createEffect(not_marking, (reason) => {
+        if (reason === undefined) {
+            read_tracker.refresh();
+        }
+    });
+
+    function mark_view_as_read(): void {
+        set_banner_wanted(false);
+        set_near_gate_pending(false);
+        message_actions.resume_reading();
+        void (async () => {
+            try {
+                await actions.mark_narrow_as_read(props.narrow);
+            } catch (error) {
+                message_actions.show_notice(
+                    error_text(error, $t({defaultMessage: "Could not mark the messages as read."})),
+                );
+            }
+        })();
+    }
     const navigation = create_feed_navigation({
         selection,
         message_ids,
@@ -643,6 +720,17 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                             )}
                         </Show>
                     </div>
+                </Show>
+                <Show when={state_view() === "messages" && banner_reason()}>
+                    {(reason) => (
+                        <MarkReadBanner
+                            reason={reason()}
+                            on_mark_as_read={mark_view_as_read}
+                            on_dismiss={() => {
+                                set_banner_dismissed(true);
+                            }}
+                        />
+                    )}
                 </Show>
                 <Show when={state_view() !== "messages"}>
                     <TypingNotifications narrow={props.narrow} />
