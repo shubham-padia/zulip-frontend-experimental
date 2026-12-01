@@ -1,3 +1,4 @@
+import {flush} from "solid-js";
 import {afterEach, expect, it, vi} from "vitest";
 
 import type {Draft} from "../../src/compose/compose_drafts.ts";
@@ -44,9 +45,13 @@ it("adds, edits and deletes drafts", () => {
     expect(drafts.edit("missing", lunch)).toBe(false);
     const other_id = drafts.add({...lunch, content: "Soup?"});
     expect(Object.keys(drafts.get_all())).toEqual([draft_id, other_id]);
+    flush();
+    expect(drafts.count()).toBe(2);
     drafts.delete([draft_id]);
     expect(drafts.get(draft_id)).toBeUndefined();
     expect(Object.keys(drafts.get_all())).toEqual([other_id]);
+    flush();
+    expect(drafts.count()).toBe(1);
 });
 
 it("keeps drafts in localStorage for the next session of the same user", () => {
@@ -55,7 +60,12 @@ it("keeps drafts in localStorage for the next session of the same user", () => {
     expect(compose_drafts(state).get(draft_id)).toEqual(lunch);
     expect(stored()).toEqual({[draft_id]: lunch});
     expect(compose_drafts(make_app_state()).get(draft_id)).toEqual(lunch);
-    expect(compose_drafts(make_app_state({current_user_id: 8})).get(draft_id)).toBeUndefined();
+    const next_session = compose_drafts(make_app_state());
+    const other_user = compose_drafts(make_app_state({current_user_id: 8}));
+    flush();
+    expect(next_session.count()).toBe(1);
+    expect(other_user.get(draft_id)).toBeUndefined();
+    expect(other_user.count()).toBe(0);
 });
 
 it("shares drafts with other tabs through localStorage", () => {
