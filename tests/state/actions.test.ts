@@ -887,6 +887,24 @@ describe("load_channel_topics", () => {
     });
 });
 
+describe("fetch_channel_topics", () => {
+    it("waits for the channel's topics, fetching them once", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            error_reply("BAD_REQUEST"),
+            success({topics: [{name: "dinner", max_id: 20}]}),
+        ]);
+        const {state, actions} = setup();
+        await expect(actions.fetch_channel_topics(10)).rejects.toThrow();
+        // A failed request is made again.
+        actions.load_channel_topics(10);
+        // This waits for the request load_channel_topics made.
+        await actions.fetch_channel_topics(10);
+        expect(state.topics[10]).toEqual([{topic: "dinner", max_message_id: 20}]);
+        await actions.fetch_channel_topics(10);
+        expect(fetch_mock).toHaveBeenCalledTimes(2);
+    });
+});
+
 describe("reload_narrows", () => {
     it("fetches loaded narrows again, with their channels' topics", async () => {
         const fetch_mock = stub_fetch_sequence([

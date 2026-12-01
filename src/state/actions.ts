@@ -179,7 +179,9 @@ function same_reaction(a: Omit<Reaction, "user_id">, b: Omit<Reaction, "user_id"
 
 export function create_actions(context: ActionContext): DataActions {
     const {account, state, update, signal} = context;
-    const topics_fetched = new Set<number>();
+    // Each channel's topic list request this session, which stays
+    // once it succeeds.
+    const topics_fetched = new Map<number, Promise<void>>();
     // Messages marked as read here but not yet on the server, with
     // their place and whether they mention the user, to restore them
     // as unread if the request fails.
@@ -246,16 +248,19 @@ export function create_actions(context: ActionContext): DataActions {
     }
 
     async function refresh_topics(channel_id: number): Promise<void> {
-        topics_fetched.add(channel_id);
-        try {
-            const topics = await get_channel_topics(account, channel_id, signal);
-            update((draft) => {
-                set_channel_topics(draft, channel_id, topics);
-            });
-        } catch (error) {
-            topics_fetched.delete(channel_id);
-            throw error;
-        }
+        const request = (async () => {
+            try {
+                const topics = await get_channel_topics(account, channel_id, signal);
+                update((draft) => {
+                    set_channel_topics(draft, channel_id, topics);
+                });
+            } catch (error) {
+                topics_fetched.delete(channel_id);
+                throw error;
+            }
+        })();
+        topics_fetched.set(channel_id, request);
+        await request;
     }
 
     async function refresh_topics_in_background(channel_id: number): Promise<void> {
@@ -271,6 +276,10 @@ export function create_actions(context: ActionContext): DataActions {
         if (!topics_fetched.has(channel_id)) {
             void refresh_topics_in_background(channel_id);
         }
+    }
+
+    async function fetch_channel_topics(channel_id: number): Promise<void> {
+        await (topics_fetched.get(channel_id) ?? refresh_topics(channel_id));
     }
 
     function load_topics_once(narrow: Narrow): void {
@@ -902,6 +911,7 @@ export function create_actions(context: ActionContext): DataActions {
             return response.messages[0]?.id;
         },
         load_channel_topics,
+        fetch_channel_topics,
         refresh_topics,
         reload_narrows,
         refresh_narrow,
