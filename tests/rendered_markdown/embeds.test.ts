@@ -12,6 +12,7 @@ const context = {
     channel_color: () => undefined,
     empty_topic_display_name: "general chat",
     twenty_four_hour_time: false,
+    emoji_as_text: false,
 };
 
 function process(html: string): HTMLElement {

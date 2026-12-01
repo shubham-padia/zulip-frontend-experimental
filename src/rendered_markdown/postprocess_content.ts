@@ -30,6 +30,8 @@ export type PostprocessContext = {
     channel_color: (channel_id: number) => string | undefined;
     // The realm_empty_topic_display_name, such as "general chat".
     empty_topic_display_name: string;
+    // Whether the user's emoji set is "text".
+    emoji_as_text: boolean;
     // The user's twenty_four_hour_time setting.
     twenty_four_hour_time: boolean;
 };
@@ -389,7 +391,15 @@ function process_times(content: DocumentFragment, twenty_four_hour_time: boolean
     }
 }
 
-function process_emoji(content: DocumentFragment): void {
+function process_emoji(content: DocumentFragment, emoji_as_text: boolean): void {
+    // With the "text" emoji set, every emoji, including custom ones,
+    // shows as its name, as in Zulip.
+    if (emoji_as_text) {
+        for (const emoji of content.querySelectorAll(".emoji")) {
+            emoji.replaceWith(`:${emoji.getAttribute("title") ?? ""}:`);
+        }
+        return;
+    }
     for (const emoji of content.querySelectorAll("span.emoji")) {
         const code = [...emoji.classList]
             .find((name) => name.startsWith("emoji-"))
@@ -436,7 +446,7 @@ export function postprocess_content(html: string, context: PostprocessContext): 
     process_mentions(content, context);
     process_channel_links(content, context);
     process_times(content, context.twenty_four_hour_time);
-    process_emoji(content);
+    process_emoji(content, context.emoji_as_text);
     process_spoilers(content);
     add_copy_buttons(content);
     process_embeds(content);

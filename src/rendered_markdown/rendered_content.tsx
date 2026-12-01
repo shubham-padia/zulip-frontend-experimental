@@ -152,6 +152,7 @@ export function RenderedContent(props: {
             channel_color: (channel_id) => state.channels[channel_id]?.color,
             empty_topic_display_name: state.realm.realm_empty_topic_display_name,
             twenty_four_hour_time: state.user_settings.twenty_four_hour_time,
+            emoji_as_text: state.user_settings.emojiset === "text",
         }),
     );
 

@@ -24,6 +24,7 @@ const context: PostprocessContext = {
     channel_color: (channel_id) => (channel_id === 9 ? "#76ce90" : undefined),
     empty_topic_display_name: "general chat",
     twenty_four_hour_time: false,
+    emoji_as_text: false,
 };
 
 function process(
@@ -285,6 +286,15 @@ describe("postprocess_content", () => {
             ":zulip:",
             ":x:",
         ]);
+    });
+
+    it("shows every emoji as its name with the text emoji set", () => {
+        const {root} = process(
+            '<p>Hi <span aria-label="smile" class="emoji emoji-1f604" role="img" title="smile">:smile:</span> <img alt=":green_tick:" class="emoji" src="/user_avatars/2/emoji/images/1.png" title="green tick"></p>',
+            {emoji_as_text: true},
+        );
+        expect(root.textContent).toBe("Hi :smile: :green tick:");
+        expect(root.querySelector(".emoji")).toBeNull();
     });
 
     it("makes spoiler headers buttons, and adds a header to those without one", () => {
