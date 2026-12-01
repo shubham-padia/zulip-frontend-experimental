@@ -51,6 +51,7 @@ import {name_matches_search_term, sort_channel_sections} from "./channel_sort.ts
 import type {DmListItem} from "./dm_list_data.ts";
 import {get_dm_list} from "./dm_list_data.ts";
 import "./left_sidebar.css";
+import {TopicName, UnreadCount} from "./sidebar_row_parts.tsx";
 import type {TopicList} from "./topic_list_data.ts";
 import {get_topic_list, topic_matches_search_term} from "./topic_list_data.ts";
 import type {UnreadCounts} from "./unread_counts.ts";
@@ -60,9 +61,6 @@ import {
     get_unread_counts,
     topic_unread_count,
 } from "./unread_counts.ts";
-
-// Zulip marks a resolved topic by prefixing its name with this.
-const RESOLVED_TOPIC_PREFIX = "✔ ";
 
 // The views of the left sidebar, as Zulip's built-in views, in its
 // order.
@@ -81,45 +79,6 @@ const home_views: Record<WebHomeView, ViewId> = {
     recent_topics: "recent",
     all_messages: "combined_feed",
 };
-
-// Plain-number counts; "quiet" ones, such as of starred messages and
-// drafts, are not unread messages, and read in the muted color.
-function UnreadCount(props: {count: number; quiet?: boolean}): JSX.Element {
-    let element: HTMLSpanElement | undefined;
-    // A live change to a count pops the number, so that the change
-    // catches the eye. The first render does not pop.
-    createEffect(
-        () => props.count,
-        (count, previous) => {
-            if (
-                element === undefined ||
-                previous === undefined ||
-                count === previous ||
-                count === 0
-            ) {
-                return;
-            }
-            element.classList.remove("unread-count-pop");
-            // Reading the layout restarts the animation if the count
-            // changes again while it plays.
-            element.getBoundingClientRect();
-            element.classList.add("unread-count-pop");
-        },
-    );
-    return (
-        <span
-            ref={(el) => {
-                element = el;
-            }}
-            class={["unread-count", {"unread-count-quiet": props.quiet === true}]}
-            onAnimationEnd={(event) => {
-                event.currentTarget.classList.remove("unread-count-pop");
-            }}
-        >
-            {props.count > 0 ? props.count : ""}
-        </span>
-    );
-}
 
 // A collapsible section. A collapsed section shows its unread count
 // beside its title, and keeps the rows passed as pinned_rows, such as
@@ -167,32 +126,6 @@ function SidebarSection(props: {
             </div>
             <Show when={props.collapsed}>{props.pinned_rows}</Show>
         </section>
-    );
-}
-
-function TopicName(props: {topic: string}): JSX.Element {
-    const {state} = use_app();
-    const is_resolved = (): boolean => props.topic.startsWith(RESOLVED_TOPIC_PREFIX);
-    const bare_name = (): string =>
-        is_resolved() ? props.topic.slice(RESOLVED_TOPIC_PREFIX.length) : props.topic;
-    return (
-        <span class="row-name topic-name">
-            <Show when={is_resolved()}>
-                <span class="topic-resolved-check" aria-hidden="true">
-                    ✔{" "}
-                </span>
-            </Show>
-            <Show
-                when={bare_name() !== ""}
-                fallback={
-                    <span class="topic-name-empty">
-                        {state.realm.realm_empty_topic_display_name}
-                    </span>
-                }
-            >
-                {bare_name()}
-            </Show>
-        </span>
     );
 }
 
