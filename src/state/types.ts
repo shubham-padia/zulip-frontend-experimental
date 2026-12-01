@@ -7,6 +7,7 @@ import type {NewChannel, SubscriptionProperty} from "../api/channels.ts";
 import type {Submessage} from "../api/server_message.ts";
 import type {TypingRecipient} from "../api/typing.ts";
 import type {Narrow} from "../narrow_url.ts";
+import type {SettingsData} from "../settings/settings_data.ts";
 
 export type User = {
     user_id: number;
@@ -313,6 +314,9 @@ export type Linkifier = {
 
 export type AppState = {
     realm: Realm;
+    // The register fields the settings overlay reads, as the server
+    // sent them and kept up to date by events.
+    settings_data: SettingsData;
     current_user_id: number;
     users: Record<number, User>;
     // The organization's custom profile fields, in their order.

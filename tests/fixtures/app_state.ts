@@ -128,6 +128,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
         | "starred_message_count"
     > &
         Partial<AppState> = {
+        settings_data: {},
         realm: {
             realm_name: "Zulip Dev",
             realm_icon_url: "/static/images/logo/zulip-icon-square.svg",
