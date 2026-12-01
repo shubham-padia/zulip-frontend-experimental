@@ -147,6 +147,23 @@ describe("RecentView", () => {
         );
     });
 
+    it("shows a generic picture for a muted participant, live", () => {
+        const app = render_recent();
+        const lunch = (): HTMLElement =>
+            app.container.querySelectorAll<HTMLElement>(".recent-row")[1]!;
+        app.update((draft) => {
+            draft.muted_user_ids[8] = true;
+        });
+        expect(lunch().querySelector("img[alt='King Hamlet']")).toBeNull();
+        expect(
+            lunch().querySelector(".recent-avatar.muted-sender-avatar")!.getAttribute("aria-label"),
+        ).toBe("Muted user");
+        app.update((draft) => {
+            Reflect.deleteProperty(draft.muted_user_ids, 8);
+        });
+        expect(lunch().querySelector("img[alt='King Hamlet']")).not.toBeNull();
+    });
+
     it("loads the history when it is not loaded", () => {
         const {actions} = render_recent(
             make_state({

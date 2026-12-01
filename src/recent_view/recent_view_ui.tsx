@@ -20,7 +20,9 @@ import * as z from "zod/mini";
 import {vivid_channel_color} from "../channel_color.ts";
 import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, CheckIcon, DirectMessageIcon} from "../icons.tsx";
+import {MutedSenderAvatar} from "../message_feed/muted_messages.tsx";
 import {format_full_time} from "../message_feed/time_format.ts";
+import {is_user_muted} from "../muted_users.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {get_recipient_names} from "../people.ts";
@@ -254,13 +256,25 @@ export function RecentView(): JSX.Element {
                     {(sender_id) => (
                         <Show when={state.users[sender_id]}>
                             {(user) => (
-                                <img
-                                    class="recent-avatar"
-                                    src={user_avatar_url(user())}
-                                    alt={user().full_name}
-                                    title={user().full_name}
-                                    loading="lazy"
-                                />
+                                // As Zulip, a muted user shows a generic
+                                // picture and "Muted user".
+                                <Show
+                                    when={!is_user_muted(state, sender_id)}
+                                    fallback={
+                                        <MutedSenderAvatar
+                                            class="recent-avatar"
+                                            label={$t({defaultMessage: "Muted user"})}
+                                        />
+                                    }
+                                >
+                                    <img
+                                        class="recent-avatar"
+                                        src={user_avatar_url(user())}
+                                        alt={user().full_name}
+                                        title={user().full_name}
+                                        loading="lazy"
+                                    />
+                                </Show>
                             )}
                         </Show>
                     )}
