@@ -513,6 +513,43 @@ describe("reaction events", () => {
     });
 });
 
+describe("submessage events", () => {
+    const vote = {msg_type: "widget", content: '{"type":"vote","key":"8,1","vote":1}'};
+
+    it("keeps a new message's submessages in id order", () => {
+        const state = make_app_state();
+        const widget = {message_id: 5, sender_id: 8, msg_type: "widget"};
+        apply(
+            state,
+            message_event(
+                server_stream_message({
+                    id: 5,
+                    submessages: [
+                        {id: 2, content: '{"type":"vote","key":"canned,0","vote":1}', ...widget},
+                        {id: 1, content: '{"widget_type":"poll","extra_data":null}', ...widget},
+                    ],
+                }),
+            ),
+        );
+        expect(state.messages[5]?.submessages.map(({id}) => id)).toEqual([1, 2]);
+    });
+
+    it("adds each submessage once, in id order", () => {
+        const state = make_app_state({messages: {5: make_channel_message({id: 5})}});
+        apply(
+            state,
+            {type: "submessage", submessage_id: 3, message_id: 5, sender_id: 8, ...vote},
+            {type: "submessage", submessage_id: 1, message_id: 5, sender_id: 11, ...vote},
+            {type: "submessage", submessage_id: 3, message_id: 5, sender_id: 8, ...vote},
+            {type: "submessage", submessage_id: 2, message_id: 99, sender_id: 8, ...vote},
+        );
+        expect(state.messages[5]?.submessages).toEqual([
+            {id: 1, message_id: 5, sender_id: 11, ...vote},
+            {id: 3, message_id: 5, sender_id: 8, ...vote},
+        ]);
+    });
+});
+
 describe("update_message_flags events", () => {
     function unread_state(): AppState {
         return make_app_state({

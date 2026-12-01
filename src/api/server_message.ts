@@ -14,6 +14,17 @@ export const server_reaction_schema = z.object({
     user_id: z.number(),
 });
 
+// Data of widgets such as polls; see src/widgets/.
+export const submessage_schema = z.object({
+    id: z.number(),
+    message_id: z.number(),
+    sender_id: z.number(),
+    msg_type: z.string(),
+    // JSON, which the widget validates.
+    content: z.string(),
+});
+export type Submessage = z.infer<typeof submessage_schema>;
+
 const display_recipient_user_schema = z.object({
     id: z.number(),
     email: z.string(),
@@ -32,6 +43,7 @@ const server_message_base_schema = {
     content: z.string(),
     is_me_message: z.boolean(),
     reactions: z.array(server_reaction_schema),
+    submessages: z.array(submessage_schema),
     last_edit_timestamp: z.optional(z.number()),
 };
 

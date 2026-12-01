@@ -49,6 +49,7 @@ const message_defaults = {
     timestamp: 1_764_500_000,
     content: "<p>Hello</p>",
     reactions: [],
+    submessages: [],
     is_read: true,
     is_starred: false,
     is_mentioned: false,

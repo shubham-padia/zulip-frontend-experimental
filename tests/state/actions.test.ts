@@ -162,6 +162,7 @@ describe("load_narrow", () => {
                     content: "<p>hi</p>",
                     is_me_message: false,
                     reactions: [],
+                    submessages: [],
                     display_recipient: [
                         {id: 8, email: "hamlet@zulip.com", full_name: "King Hamlet"},
                         {id: 11, email: "iago@zulip.com", full_name: "Iago"},
@@ -502,6 +503,7 @@ describe("send_message", () => {
             timestamp: 1_764_500_000,
             content: "<p>1 &lt; 2 &amp; &quot;yes&quot;<br>\nI&#39;m sure</p>",
             reactions: [],
+            submessages: [],
             is_read: true,
             is_starred: false,
             is_mentioned: false,
@@ -555,6 +557,7 @@ describe("send_message", () => {
                     content: "<p>hi</p>",
                     is_me_message: false,
                     reactions: [],
+                    submessages: [],
                     display_recipient: [
                         {id: 8, email: "hamlet@zulip.com", full_name: "King Hamlet"},
                         {id: 11, email: "iago@zulip.com", full_name: "Iago"},

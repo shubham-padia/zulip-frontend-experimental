@@ -70,6 +70,16 @@ const reaction_event_schema = z.object({
     reaction_type: reaction_type_schema,
 });
 
+const submessage_event_schema = z.object({
+    id: z.number(),
+    type: z.literal("submessage"),
+    submessage_id: z.number(),
+    message_id: z.number(),
+    sender_id: z.number(),
+    msg_type: z.string(),
+    content: z.string(),
+});
+
 export const message_details_schema = z.record(
     z.string(),
     z.discriminatedUnion("type", [
@@ -320,6 +330,7 @@ export const server_event_schema = z.union([
     update_message_event_schema,
     delete_message_event_schema,
     reaction_event_schema,
+    submessage_event_schema,
     update_message_flags_event_schema,
     subscription_event_schema,
     stream_event_schema,

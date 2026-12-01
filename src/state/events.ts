@@ -194,6 +194,25 @@ function apply_reaction(draft: AppState, event: EventOf<"reaction">): void {
     }
 }
 
+function apply_submessage(draft: AppState, event: EventOf<"submessage">): void {
+    const message = draft.messages[event.message_id];
+    if (
+        message === undefined ||
+        message.submessages.some((submessage) => submessage.id === event.submessage_id)
+    ) {
+        return;
+    }
+    const submessage = {
+        id: event.submessage_id,
+        message_id: event.message_id,
+        sender_id: event.sender_id,
+        msg_type: event.msg_type,
+        content: event.content,
+    };
+    const index = message.submessages.findLastIndex(({id}) => id < submessage.id);
+    message.submessages.splice(index + 1, 0, submessage);
+}
+
 // Where a message marked as unread is, or null if the client cannot
 // tell.
 function unread_place_from_details(
@@ -665,6 +684,9 @@ function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects)
             return;
         case "reaction":
             apply_reaction(draft, event);
+            return;
+        case "submessage":
+            apply_submessage(draft, event);
             return;
         case "update_message_flags":
             apply_update_message_flags(draft, event);
