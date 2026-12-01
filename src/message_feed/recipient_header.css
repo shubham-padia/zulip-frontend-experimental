@@ -114,6 +114,28 @@
     }
 }
 
+/* The topic renamed in place, as the web app's inline topic edit:
+   the field takes the topic's place, with its save and cancel
+   buttons. */
+.recipient-header-topic-edit {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    max-width: 480px;
+
+    .topic-input-field {
+        margin-right: 4px;
+    }
+
+    .topic-input {
+        height: 26px;
+        padding: 0 8px;
+        border-radius: 7px;
+    }
+}
+
 /* The topic's controls, faint until the block is hovered or holds
    the focus, as Frosted's .rb .ri. */
 .recipient-header-controls {
