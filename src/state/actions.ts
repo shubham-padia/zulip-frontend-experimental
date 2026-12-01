@@ -1017,6 +1017,13 @@ export function create_actions(context: ActionContext): DataActions {
             }
         },
 
+        async subscribe_users_to_channel(channel_id, user_ids) {
+            const channel = state.channels[channel_id];
+            if (channel !== undefined) {
+                await subscribe_to_channel(account, channel.name, signal, user_ids);
+            }
+        },
+
         async unsubscribe_from_channel(channel_id) {
             const channel = state.channels[channel_id];
             if (channel !== undefined) {

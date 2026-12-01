@@ -52,17 +52,22 @@ export async function update_subscription_property(
 }
 
 // Subscribes the current user to a channel, by its name, as the API
-// takes it. See https://zulip.com/api/subscribe.
+// takes it, or with principals, those users. See
+// https://zulip.com/api/subscribe.
 export async function subscribe_to_channel(
     account: Account,
     channel_name: string,
     signal?: AbortSignal,
+    principals?: number[],
 ): Promise<void> {
     await api_request({
         account,
         method: "POST",
         path: "/users/me/subscriptions",
-        params: {subscriptions: [{name: channel_name}]},
+        params: {
+            subscriptions: [{name: channel_name}],
+            ...(principals !== undefined && {principals}),
+        },
         schema: z.object({}),
         ...(signal !== undefined && {signal}),
     });

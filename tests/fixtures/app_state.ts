@@ -314,6 +314,7 @@ export function make_fake_actions(): AppActions & {
         set_user_muted: record("set_user_muted"),
         load_channel_subscribers: record("load_channel_subscribers"),
         subscribe_to_channel: record("subscribe_to_channel"),
+        subscribe_users_to_channel: record("subscribe_users_to_channel"),
         unsubscribe_from_channel: record("unsubscribe_from_channel"),
         create_channel: record("create_channel"),
         toggle_reaction: record("toggle_reaction"),
