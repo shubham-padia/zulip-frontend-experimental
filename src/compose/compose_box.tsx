@@ -28,6 +28,7 @@ import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import type {AppActions, AppState, Channel} from "../state/types.ts";
+import {is_typing_target} from "../util.ts";
 
 import {ChannelPicker} from "./channel_picker.tsx";
 import "./compose_box.css";
@@ -122,19 +123,6 @@ export function reply_button_label(narrow: Narrow | undefined, state: AppState):
     return $t(
         {defaultMessage: "Message #{channel_name} > {topic_name}"},
         {channel_name, topic_name},
-    );
-}
-
-// Whether a key press goes to a text field, where letters are text
-// rather than keyboard shortcuts.
-function is_typing_target(target: EventTarget | null): boolean {
-    return (
-        target instanceof HTMLElement &&
-        (target.isContentEditable ||
-            target instanceof HTMLTextAreaElement ||
-            (target instanceof HTMLInputElement &&
-                !["button", "checkbox", "radio", "reset", "submit"].includes(target.type)) ||
-            target instanceof HTMLSelectElement)
     );
 }
 
