@@ -13,6 +13,7 @@ import {
     notification_body,
     notification_key,
     notification_title,
+    should_send_audible_notification,
     should_send_desktop_notification,
 } from "./message_notifications.ts";
 
@@ -28,6 +29,7 @@ export function create_message_notifier(options: {
     current_narrow: () => Narrow | undefined;
     // Whether the user is looking at the app.
     is_focused: () => boolean;
+    play_sound: () => void;
     // Opens the message's conversation, at the message.
     open_message: (message: Message) => void;
 }): MessageNotifier {
@@ -84,6 +86,9 @@ export function create_message_notifier(options: {
                 notified.add(message_id);
                 if (should_send_desktop_notification(state, message)) {
                     show_desktop_notification(message);
+                }
+                if (should_send_audible_notification(state, message)) {
+                    options.play_sound();
                 }
             }
         },

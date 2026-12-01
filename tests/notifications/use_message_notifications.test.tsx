@@ -1,6 +1,6 @@
 import {render} from "@solidjs/web";
 import {createSignal, createStore, flush} from "solid-js";
-import {afterEach, describe, expect, it, vi} from "vitest";
+import {type Mock, afterEach, describe, expect, it, vi} from "vitest";
 
 import type {Narrow} from "../../src/narrow_url.ts";
 import {use_message_notifications} from "../../src/notifications/use_message_notifications.ts";
@@ -19,16 +19,22 @@ function setup(): {
     listeners: Set<(message_ids: number[]) => void>;
     receive: (id: number) => void;
     mark_read: (id: number) => void;
+    set_settings: (settings: Partial<AppState["user_settings"]>) => void;
+    sound: {set_sound: Mock; play: Mock};
     dispose: () => void;
 } {
     const [state, set_state] = createStore<AppState>(make_app_state());
     const listeners = new Set<(message_ids: number[]) => void>();
     const api = make_fake_notification_api();
+    const sound = {
+        set_sound: vi.fn(),
+        play: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
+    };
     const [narrow] = createSignal<Narrow | undefined>({kind: "combined_feed"});
     vi.spyOn(document, "hasFocus").mockReturnValue(false);
     vi.spyOn(window, "focus").mockImplementation(() => undefined);
     function Notifications(): null {
-        use_message_notifications({narrow, api});
+        use_message_notifications({narrow, api, sound});
         return null;
     }
     const container = document.createElement("div");
@@ -69,7 +75,13 @@ function setup(): {
         });
         flush();
     }
-    return {api, listeners, receive, mark_read, dispose};
+    function set_settings(settings: Partial<AppState["user_settings"]>): void {
+        set_state((draft) => {
+            Object.assign(draft.user_settings, settings);
+        });
+        flush();
+    }
+    return {api, listeners, receive, mark_read, set_settings, sound, dispose};
 }
 
 describe("use_message_notifications", () => {
@@ -77,6 +89,16 @@ describe("use_message_notifications", () => {
         const {api, receive, dispose} = setup();
         receive(1);
         expect(api.open().map((notification) => notification.options.body)).toEqual(["1"]);
+        dispose();
+    });
+
+    it("plays the user's notification sound", () => {
+        const {receive, set_settings, sound, dispose} = setup();
+        expect(sound.set_sound).toHaveBeenLastCalledWith("zulip");
+        receive(1);
+        expect(sound.play).toHaveBeenCalledTimes(1);
+        set_settings({notification_sound: "chime"});
+        expect(sound.set_sound).toHaveBeenLastCalledWith("chime");
         dispose();
     });
 

@@ -17,6 +17,7 @@ function setup(
     api: FakeNotificationApi;
     notifier: MessageNotifier;
     open_message: Mock;
+    play_sound: Mock;
 } {
     const state = make_app_state({
         messages: Object.fromEntries(messages.map((message) => [message.id, message])),
@@ -25,14 +26,16 @@ function setup(
     });
     const api = make_fake_notification_api();
     const open_message = vi.fn();
+    const play_sound = vi.fn();
     const notifier = create_message_notifier({
         state,
         desktop: create_desktop_notifications(api),
         current_narrow: () => options.narrow,
         is_focused: () => options.focused ?? false,
+        play_sound,
         open_message,
     });
-    return {state, api, notifier, open_message};
+    return {state, api, notifier, open_message, play_sound};
 }
 
 describe("create_message_notifier", () => {
@@ -47,6 +50,28 @@ describe("create_message_notifier", () => {
                 options: {body: "hi", icon: "/a.png", tag: "1"},
             },
         ]);
+    });
+
+    it("plays the sound for messages that ask for it", () => {
+        const {api, notifier, play_sound, state} = setup([
+            make_direct_message({id: 1}),
+            make_direct_message({id: 2}),
+        ]);
+        notifier.received([1]);
+        expect(play_sound).toHaveBeenCalledTimes(1);
+        // The sound and the notification have separate settings.
+        state.user_settings.enable_sounds = false;
+        notifier.received([2]);
+        expect(play_sound).toHaveBeenCalledTimes(1);
+        expect(api.open()).toHaveLength(1);
+        expect(api.notifications).toHaveLength(2);
+        state.user_settings.enable_desktop_notifications = false;
+        state.user_settings.enable_sounds = true;
+        state.messages[3] = make_direct_message({id: 3});
+        state.unread_message_ids[3] = true;
+        notifier.received([3]);
+        expect(play_sound).toHaveBeenCalledTimes(2);
+        expect(api.notifications).toHaveLength(2);
     });
 
     it("counts the messages of a conversation in one notification", () => {
