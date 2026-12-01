@@ -51,3 +51,32 @@ test.describe("at 1100px wide", () => {
         await expect(toggle).toBeFocused();
     });
 });
+
+test("W filters the user list, and the keyboard opens a conversation", async ({page, othello}) => {
+    await page.goto("/");
+    await expect(page.locator(".message-feed .message-row").first()).toBeVisible();
+    const user_list = page.getByRole("complementary", {name: "Users"});
+    await expect(user_list.getByRole("link", {name: "Invite to organization"})).toHaveAttribute(
+        "href",
+        "#invite",
+    );
+
+    await page.keyboard.press("w");
+    const filter = user_list.getByRole("searchbox", {name: "Filter users"});
+    await expect(filter).toBeFocused();
+    await page.keyboard.type("othel");
+    const othello_row = user_list.locator(`.buddy-row[data-user-id="${String(othello.user_id)}"]`);
+    await expect(othello_row).toHaveClass(/buddy-row-highlighted/);
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(new RegExp(`#narrow/dm/${String(othello.user_id)}-`));
+    await expect(filter).toHaveValue("");
+    await expect(filter).not.toBeFocused();
+
+    // With the focus in the list, the arrow keys move it between rows.
+    const header = user_list.getByRole("button", {name: "This conversation (2)"});
+    await header.focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(user_list.locator(".buddy-row").first()).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(user_list.locator(".buddy-row").nth(1)).toBeFocused();
+});
