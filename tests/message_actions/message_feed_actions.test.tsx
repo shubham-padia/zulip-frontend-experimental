@@ -219,9 +219,12 @@ describe("reactions", () => {
                 },
             ];
         });
-        row(app, 1).querySelector<HTMLButtonElement>(".message-add-reaction")!.click();
+        const add = row(app, 1).querySelector<HTMLButtonElement>(".message-add-reaction")!;
+        expect(add.getAttribute("aria-label")).toBe("Add emoji reaction (:)");
+        add.click();
         await settle();
         expect(document.querySelector(".message-reaction-picker")).not.toBeNull();
+        expect(add.getAttribute("aria-expanded")).toBe("true");
         press("Escape", {}, document.querySelector(".emoji-picker-filter-input")!);
         await settle();
         expect(document.querySelector(".message-reaction-picker")).toBeNull();
