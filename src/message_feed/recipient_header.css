@@ -10,6 +10,9 @@
     align-items: center;
     gap: 8px;
     min-width: 0;
+    /* As tall as a header with a row of 26px icon buttons. */
+    min-height: calc(26px + 2 * 7px + 2px);
+    box-sizing: border-box;
     padding: 7px 16px 7px 24px;
     font-size: calc(var(--base-font-size-px) - 0.5px);
     line-height: 1.3;
