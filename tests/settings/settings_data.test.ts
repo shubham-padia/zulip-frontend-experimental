@@ -121,3 +121,91 @@ describe("read_setting", () => {
         expect(read_user_setting({}, "emojiset", z.string())).toBeUndefined();
     });
 });
+
+describe("the current user's profile", () => {
+    const register = {
+        user_id: 9,
+        full_name: "Desdemona",
+        avatar_source: "G",
+        realm_users: [
+            {user_id: 8, date_joined: "2026-01-01T00:00+00:00", profile_data: {}},
+            {
+                user_id: 9,
+                date_joined: "2026-11-30T15:52+00:00",
+                profile_data: {"1": {value: "+1 555 0100", rendered_value: "<p>+1</p>"}},
+            },
+        ],
+    };
+
+    it("keeps the user's join date and profile data from realm_users", () => {
+        const data = build_settings_data(register);
+        expect(data["date_joined"]).toBe("2026-11-30T15:52+00:00");
+        expect(data["profile_data"]).toEqual({
+            "1": {value: "+1 555 0100", rendered_value: "<p>+1</p>"},
+        });
+    });
+
+    it("keeps empty profile data for a user without any", () => {
+        const data = build_settings_data({user_id: 3, realm_users: [{user_id: 3}]});
+        expect(data["profile_data"]).toEqual({});
+    });
+
+    it("applies realm_user updates of the current user", () => {
+        const data = build_settings_data(register);
+        apply_settings_events(data, [
+            {
+                id: 1,
+                type: "realm_user",
+                op: "update",
+                person: {
+                    user_id: 9,
+                    avatar_source: "U",
+                    avatar_url: "/a.png",
+                    avatar_url_medium: "/a-medium.png",
+                },
+            },
+            {type: "realm_user", op: "update", person: {user_id: 9, full_name: "Desi"}},
+            {type: "realm_user", op: "update", person: {user_id: 9, role: 200}},
+            {
+                type: "realm_user",
+                op: "update",
+                person: {user_id: 9, custom_profile_field: {id: 1, value: null}},
+            },
+            {
+                type: "realm_user",
+                op: "update",
+                person: {user_id: 9, custom_profile_field: {id: 2, value: "Hi"}},
+            },
+            {
+                type: "realm_user",
+                op: "update",
+                person: {
+                    user_id: 9,
+                    custom_profile_field: {id: 3, value: "*a*", rendered_value: "<em>a</em>"},
+                },
+            },
+        ]);
+        expect(data).toMatchObject({
+            full_name: "Desi",
+            avatar_source: "U",
+            avatar_url: "/a.png",
+            avatar_url_medium: "/a-medium.png",
+            is_owner: false,
+            is_admin: true,
+            is_moderator: false,
+            is_guest: false,
+            profile_data: {"2": {value: "Hi"}, "3": {value: "*a*", rendered_value: "<em>a</em>"}},
+        });
+    });
+
+    it("ignores other users and other realm_user events", () => {
+        const data = build_settings_data(register);
+        const before = structuredClone(data);
+        apply_settings_events(data, [
+            {type: "realm_user", op: "update", person: {user_id: 8, full_name: "Hamlet"}},
+            {type: "realm_user", op: "add", person: {user_id: 9, full_name: "Again"}},
+            {type: "realm_user", op: "update", person: {full_name: "No id"}},
+        ]);
+        expect(data).toEqual(before);
+    });
+});

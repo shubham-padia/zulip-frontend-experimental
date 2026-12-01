@@ -61,11 +61,32 @@ function is_settings_field(key: string): boolean {
     );
 }
 
+// The current user's own entry in realm_users, for the fields the
+// profile settings read that the register response has nowhere else.
+const own_user_schema = z.object({
+    user_id: z.number(),
+    date_joined: z.optional(z.string()),
+    profile_data: z.optional(z.record(z.string(), z.unknown())),
+});
+
 export function build_settings_data(raw: Record<string, unknown>): SettingsData {
     const data: SettingsData = {};
     for (const [key, value] of Object.entries(raw)) {
         if (is_settings_field(key)) {
             data[key] = value;
+        }
+    }
+    const users = raw["realm_users"];
+    if (Array.isArray(users)) {
+        for (const user of users) {
+            const own = own_user_schema.safeParse(user);
+            if (own.success && own.data.user_id === raw["user_id"]) {
+                // As the web app's current_user and people data:
+                // the date the user joined, and their custom profile
+                // field values by field id.
+                data["date_joined"] = own.data.date_joined;
+                data["profile_data"] = own.data.profile_data ?? {};
+            }
         }
     }
     return data;
@@ -77,6 +98,35 @@ const dict_event_schema = z.object({
     property: z.string(),
     data: z.record(z.string(), z.unknown()),
 });
+
+// The fields of a realm_user update event for the current user that
+// the settings keep, as server_events_dispatch.js applies them to
+// current_user.
+const own_user_update_schema = z.object({
+    user_id: z.number(),
+    full_name: z.optional(z.string()),
+    delivery_email: z.optional(z.nullable(z.string())),
+    avatar_source: z.optional(z.string()),
+    avatar_url: z.optional(z.nullable(z.string())),
+    avatar_url_medium: z.optional(z.nullable(z.string())),
+    role: z.optional(z.number()),
+    custom_profile_field: z.optional(
+        z.object({
+            id: z.number(),
+            value: z.nullable(z.string()),
+            rendered_value: z.optional(z.string()),
+        }),
+    ),
+});
+
+const own_user_copied_fields: readonly (
+    "full_name" | "delivery_email" | "avatar_source" | "avatar_url" | "avatar_url_medium"
+)[] = ["full_name", "delivery_email", "avatar_source", "avatar_url", "avatar_url_medium"];
+
+const ROLE_OWNER = 100;
+const ROLE_ADMINISTRATOR = 200;
+const ROLE_MODERATOR = 300;
+const ROLE_GUEST = 600;
 
 function is_record(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -142,6 +192,42 @@ export const settings_event_handlers: Record<
     },
     custom_profile_fields(data, event) {
         data["custom_profile_fields"] = event["fields"];
+    },
+    realm_user(data, event) {
+        const update = own_user_update_schema.safeParse(event["person"]);
+        if (
+            event["op"] !== "update" ||
+            !update.success ||
+            update.data.user_id !== data["user_id"]
+        ) {
+            return;
+        }
+        const person = update.data;
+        for (const key of own_user_copied_fields) {
+            if (person[key] !== undefined) {
+                data[key] = person[key];
+            }
+        }
+        if (person.role !== undefined) {
+            data["is_owner"] = person.role === ROLE_OWNER;
+            data["is_admin"] = person.role <= ROLE_ADMINISTRATOR;
+            data["is_moderator"] = person.role === ROLE_MODERATOR;
+            data["is_guest"] = person.role === ROLE_GUEST;
+        }
+        const field = person.custom_profile_field;
+        if (field !== undefined) {
+            const profile_data = record_of(data, "profile_data");
+            if (field.value === null) {
+                Reflect.deleteProperty(profile_data, String(field.id));
+            } else {
+                profile_data[String(field.id)] = {
+                    value: field.value,
+                    ...(field.rendered_value !== undefined && {
+                        rendered_value: field.rendered_value,
+                    }),
+                };
+            }
+        }
     },
 };
 
