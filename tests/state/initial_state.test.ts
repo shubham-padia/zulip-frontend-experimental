@@ -2,7 +2,7 @@ import {describe, expect, it} from "vitest";
 import * as z from "zod/mini";
 
 import {parse_register_response} from "../../src/api/register.ts";
-import {build_initial_state} from "../../src/state/initial_state.ts";
+import {build_initial_state, web_home_view_code} from "../../src/state/initial_state.ts";
 import {register_payload, server_subscription} from "../fixtures/server_payloads.ts";
 
 function build(fields: Record<string, unknown> = {}): ReturnType<typeof build_initial_state> {
@@ -318,6 +318,10 @@ describe("build_initial_state", () => {
         expect(
             settings({web_home_view: "recent_topics", demote_inactive_streams: 2}),
         ).toMatchObject({web_home_view: "recent_topics", demote_inactive_streams: "always"});
+        // From feature level 454.
+        expect(settings({web_home_view: "recent"})).toMatchObject({
+            web_home_view: "recent_topics",
+        });
         expect(settings({web_home_view: "all_messages", demote_inactive_streams: 3})).toMatchObject(
             {web_home_view: "all_messages", demote_inactive_streams: "never"},
         );
@@ -677,5 +681,14 @@ describe("build_initial_state", () => {
         });
         expect(state.unread_channel_messages[5]).toEqual({stream_id: 77, topic: "old"});
         expect(state.topics[77]).toBeUndefined();
+    });
+});
+
+describe("web_home_view_code", () => {
+    it("names Recent conversations as the server does", () => {
+        expect(web_home_view_code("recent_topics", 454)).toBe("recent");
+        expect(web_home_view_code("recent_topics", 453)).toBe("recent_topics");
+        expect(web_home_view_code("inbox", 454)).toBe("inbox");
+        expect(web_home_view_code("all_messages", 300)).toBe("all_messages");
     });
 });

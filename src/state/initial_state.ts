@@ -77,14 +77,23 @@ export function convert_subscription(subscription: ServerSubscription): Channel 
 }
 
 // A value the client does not know falls back to the server's
-// default, the inbox.
+// default, the inbox. Before feature level 454, Recent conversations
+// was "recent_topics", and from it "recent".
 export function convert_web_home_view(value: string): WebHomeView {
     switch (value) {
+        case "recent":
         case "recent_topics":
+            return "recent_topics";
         case "all_messages":
             return value;
     }
     return "inbox";
+}
+
+// The value to send for a home view, as convert_web_home_view reads
+// it.
+export function web_home_view_code(view: WebHomeView, zulip_feature_level: number): string {
+    return view === "recent_topics" && zulip_feature_level >= 454 ? "recent" : view;
 }
 
 // The codes of the demote_inactive_streams setting. An unknown code
