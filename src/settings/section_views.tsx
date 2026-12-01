@@ -5,9 +5,11 @@
 import type {JSX} from "@solidjs/web";
 
 import {BotsSection} from "./sections/bots.tsx";
+import {ProfileFieldsSection} from "./sections/profile_fields.tsx";
 import {UsersSection} from "./sections/users.tsx";
 
 export const settings_section_views: Record<string, (() => JSX.Element) | undefined> = {
     "organization/users": UsersSection,
     "organization/bot-list-admin": BotsSection,
+    "organization/profile-field-settings": ProfileFieldsSection,
 };

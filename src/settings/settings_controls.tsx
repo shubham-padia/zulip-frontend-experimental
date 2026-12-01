@@ -24,8 +24,12 @@ import {HelpIcon} from "../icons.tsx";
 export type SaveStatus =
     {kind: "idle"} | {kind: "saving"} | {kind: "saved"} | {kind: "failed"; message: string};
 
+// An error whose message is for the user, such as a form's
+// validation error. An empty message shows nothing.
+export class SettingsUserError extends Error {}
+
 export function error_message(error: unknown): string {
-    if (error instanceof ApiError) {
+    if (error instanceof ApiError || error instanceof SettingsUserError) {
         return error.message;
     }
     return $t({defaultMessage: "Could not save the change."});
