@@ -2,6 +2,7 @@ import {createSignal, flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import type {Narrow} from "../../src/narrow_url.ts";
+import {close_popover, open_popover} from "../../src/popovers/popover_state.ts";
 import {RightSidebar, buddy_list_chunk_size} from "../../src/right_sidebar/right_sidebar.tsx";
 import type {AppActions, AppState, UserPresence} from "../../src/state/types.ts";
 import {add_unread} from "../../src/state/unread.ts";
@@ -26,6 +27,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    close_popover();
     vi.useRealTimers();
     rendered?.dispose();
     rendered = undefined;
@@ -509,5 +511,49 @@ describe("RightSidebar", () => {
         polonius.dispatchEvent(new FocusEvent("focus"));
         flush();
         expect(polonius.title).toBe("Active 25 minutes ago");
+    });
+
+    it("keeps the list's order while a user card from it is open", () => {
+        const {container, update, filter} = render_sidebar(undefined);
+        expect(rows(container)).toEqual([
+            "Iago (you)Active now",
+            "OthelloActive now",
+            "King HamletIdle",
+            "Polonius (guest)Offline",
+        ]);
+        const card_button = container.querySelector<HTMLButtonElement>(
+            ':scope .buddy-list-item:has(.buddy-row[data-user-id="8"]) .sidebar-popover-trigger',
+        )!;
+        card_button.click();
+        flush();
+        expect(open_popover()?.kind).toBe("user_card");
+
+        // King Hamlet becomes active, but stays where he is, as in
+        // the web app.
+        update((draft) => {
+            draft.presences[8] = active;
+        });
+        expect(rows(container)).toEqual([
+            "Iago (you)Active now",
+            "OthelloActive now",
+            "King HamletActive now",
+            "Polonius (guest)Offline",
+        ]);
+
+        // The list sorts again once the card closes.
+        close_popover();
+        flush();
+        expect(rows(container)).toEqual([
+            "Iago (you)Active now",
+            "King HamletActive now",
+            "OthelloActive now",
+            "Polonius (guest)Offline",
+        ]);
+
+        // A search still redraws the list with the card open.
+        card_button.click();
+        flush();
+        type_filter(filter, "pol");
+        expect(rows(container)).toEqual(["Polonius (guest)Offline"]);
     });
 });

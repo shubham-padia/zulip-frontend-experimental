@@ -19,7 +19,7 @@ import {$t, intl} from "../i18n.ts";
 import {ChevronDownIcon, MoreVerticalIcon, SearchIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
-import {is_popover_open_from, toggle_popover} from "../popovers/popover_state.ts";
+import {is_popover_open_from, open_popover, toggle_popover} from "../popovers/popover_state.ts";
 import {UserCardButton} from "../popovers/user_card_button.tsx";
 import {last_seen_status} from "../popovers/user_card_data.ts";
 import {use_app} from "../state/app_context.ts";
@@ -34,6 +34,9 @@ import {can_invite_to_organization, get_buddy_list_data, invite_hash} from "./bu
 import "./right_sidebar.css";
 
 type SectionKey = keyof BuddyListData["counts"];
+
+// The list as drawn, with the view and search it was drawn for.
+type DrawnList = {narrow: Narrow | undefined; filter_text: string; data: BuddyListData};
 
 const section_keys: readonly SectionKey[] = ["participants", "users_matching_view", "others"];
 
@@ -334,7 +337,34 @@ export function RightSidebar(props: {
         },
     );
 
-    const data = createMemo(() => get_buddy_list_data(state, props.narrow, filter_text()));
+    // As the web app's activity_ui.set_user_card_open: while a user
+    // card opened from the list is open, the list keeps its rows and
+    // their order, so that the card stays by its row. A new view or
+    // search still redraws it.
+    const is_user_card_open_from_list = (): boolean => {
+        const popover = open_popover();
+        return (
+            popover?.kind === "user_card" &&
+            popover.anchor instanceof HTMLElement &&
+            scroll_container?.contains(popover.anchor) === true
+        );
+    };
+    const drawn = createMemo<DrawnList>((previous) => {
+        const narrow = props.narrow;
+        const text = filter_text();
+        if (
+            previous !== undefined &&
+            // The route parses a new narrow when users or channels
+            // change, so the narrows are compared by value.
+            JSON.stringify(previous.narrow) === JSON.stringify(narrow) &&
+            previous.filter_text === text &&
+            is_user_card_open_from_list()
+        ) {
+            return previous;
+        }
+        return {narrow, filter_text: text, data: get_buddy_list_data(state, narrow, text)};
+    });
+    const data = (): BuddyListData => drawn().data;
     const is_searching = (): boolean => filter_text().trim() !== "";
     const dm_user_ids = createMemo(() =>
         props.narrow?.kind === "dm" ? props.narrow.user_ids : [],
