@@ -5,7 +5,9 @@ import {createEffect, createMemo} from "solid-js";
 import {open_lightbox} from "../lightbox/lightbox.tsx";
 import {clicked_lightbox_media, collect_lightbox_media} from "../lightbox/lightbox_media.ts";
 import {use_app} from "../state/app_context.ts";
-import type {Message} from "../state/types.ts";
+import type {AppState, Message} from "../state/types.ts";
+import {is_user_in_group} from "../state/user_groups.ts";
+import {get_display_group_name} from "../typeahead/people_ranking.ts";
 
 import {copy_code_on_click} from "./code_blocks.ts";
 import {postprocess_content, toggle_spoiler, upload_path} from "./postprocess_content.ts";
@@ -14,6 +16,20 @@ import "./code_blocks.css";
 import "./code_highlight.css";
 import "./embeds.css";
 import "./rendered_markdown.css";
+
+// A user group, as a mention of it in content shows it.
+export function content_user_group(
+    group_id: number,
+    state: AppState,
+): {name: string; has_current_user: boolean} | undefined {
+    const group = state.user_groups[group_id];
+    return (
+        group && {
+            name: get_display_group_name(group.name),
+            has_current_user: is_user_in_group(group_id, state.current_user_id, state),
+        }
+    );
+}
 
 // A message's server-rendered content. This is the one place the
 // client inserts HTML it did not build itself. `content` replaces the
@@ -131,6 +147,7 @@ export function RenderedContent(props: {
             is_stream_wildcard_mentioned: props.message.is_stream_wildcard_mentioned,
             is_topic_wildcard_mentioned: props.message.is_topic_wildcard_mentioned,
             user_full_name: (user_id) => state.users[user_id]?.full_name,
+            user_group: (group_id) => content_user_group(group_id, state),
             channel_color: (channel_id) => state.channels[channel_id]?.color,
             twenty_four_hour_time: state.user_settings.twenty_four_hour_time,
         }),

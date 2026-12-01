@@ -7,6 +7,7 @@ const context = {
     is_stream_wildcard_mentioned: false,
     is_topic_wildcard_mentioned: false,
     user_full_name: () => undefined,
+    user_group: () => undefined,
     channel_color: () => undefined,
     twenty_four_hour_time: false,
 };

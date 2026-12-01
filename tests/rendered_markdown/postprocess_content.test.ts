@@ -14,6 +14,11 @@ const context: PostprocessContext = {
     is_stream_wildcard_mentioned: false,
     is_topic_wildcard_mentioned: false,
     user_full_name: (user_id) => new Map([[8, "King Hamlet"]]).get(user_id),
+    user_group: (group_id) =>
+        new Map([
+            [3, {name: "support", has_current_user: true}],
+            [4, {name: "Everyone except guests", has_current_user: false}],
+        ]).get(group_id),
     channel_color: (channel_id) => (channel_id === 9 ? "#76ce90" : undefined),
     twenty_four_hour_time: false,
 };
@@ -189,12 +194,23 @@ describe("postprocess_content", () => {
         expect(highlighted({is_topic_wildcard_mentioned: true})).toEqual(["@topic"]);
     });
 
-    it("never highlights user group mentions", () => {
+    it("highlights mentions of the user's groups and shows current group names", () => {
         const {root} = process(
-            '<p><span class="user-group-mention" data-user-group-id="3">@support</span></p>',
-            {is_stream_wildcard_mentioned: true, is_topic_wildcard_mentioned: true},
+            '<p><span class="user-group-mention" data-user-group-id="3">@old name</span> <span class="user-group-mention silent" data-user-group-id="4">role:members</span> <span class="user-group-mention" data-user-group-id="99">@gone</span> <span class="user-group-mention">@legacy</span></p>',
         );
-        expect(root.querySelector(".user-mention-me")).toBeNull();
+        const mentions = [...root.querySelectorAll(".user-group-mention")];
+        expect(mentions.map((mention) => mention.textContent)).toEqual([
+            "@support",
+            "Everyone except guests",
+            "@gone",
+            "@legacy",
+        ]);
+        expect(mentions.map((mention) => mention.classList.contains("user-mention-me"))).toEqual([
+            true,
+            false,
+            false,
+            false,
+        ]);
     });
 
     it("colors channel links with their channel's color", () => {
