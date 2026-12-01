@@ -356,7 +356,12 @@ export function BotsSection(): JSX.Element {
                                         }
                                         fallback={$t({defaultMessage: "No owner"})}
                                     >
-                                        {(owner_id) => <SettingsUserPill user_id={owner_id()} />}
+                                        {(owner_id) => (
+                                            <SettingsUserPill
+                                                user_id={owner_id()}
+                                                mark_current_user={false}
+                                            />
+                                        )}
                                     </Show>
                                 </td>
                                 <td class="settings-table-cell">{bot_type_name(bot.bot_type)}</td>
