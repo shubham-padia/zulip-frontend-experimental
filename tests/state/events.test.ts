@@ -192,6 +192,15 @@ describe("message events", () => {
         });
     });
 
+    it("reports received messages for notifications", () => {
+        const effects = apply(
+            make_app_state(),
+            message_event(server_stream_message({id: 41})),
+            message_event(server_private_message({id: 42}), ["read"]),
+        );
+        expect(effects.received_message_ids).toEqual([41, 42]);
+    });
+
     it("records alert words", () => {
         const state = make_app_state();
         apply(
@@ -294,6 +303,16 @@ describe("update_message events", () => {
             is_topic_wildcard_mentioned: false,
             is_me_message: true,
         });
+    });
+
+    it("reports edited messages for notifications, if loaded", () => {
+        const state = make_app_state({messages: {5: make_channel_message({id: 5})}});
+        expect(apply(state, edit).received_message_ids).toEqual([5]);
+        expect(
+            apply(state, {...edit, message_id: 6, message_ids: [6]}).received_message_ids,
+        ).toEqual([]);
+        const {rendered_content: _, content: __, ...flags_only} = edit;
+        expect(apply(state, flags_only).received_message_ids).toEqual([]);
     });
 
     it("updates direct mentions and alert words from an edit", () => {

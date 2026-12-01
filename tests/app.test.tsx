@@ -56,7 +56,11 @@ beforeEach(() => {
         const pending = Promise.withResolvers<Session>();
         const stop = vi.fn();
         const [state] = createStore(make_app_state());
-        const context: AppContextValue = {state, actions: make_fake_actions()};
+        const context: AppContextValue = {
+            state,
+            actions: make_fake_actions(),
+            on_received_messages: () => () => undefined,
+        };
         sessions.push({
             account: session_account,
             options,

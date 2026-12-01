@@ -6,6 +6,10 @@ export type AppContextValue = {
     // A Solid store. Components read it; only the data layer writes.
     state: AppState;
     actions: AppActions;
+    // Calls the listener with the ids of the messages that each poll
+    // of the event queue added or edited, once the state has them,
+    // for notifications. Returns a function that stops.
+    on_received_messages: (listener: (message_ids: number[]) => void) => () => void;
 };
 
 export const AppContext = createContext<AppContextValue>();

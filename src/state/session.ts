@@ -79,6 +79,8 @@ export async function start_session(account: Account, options: SessionOptions): 
         });
     }
 
+    const received_messages_listeners = new Set<(message_ids: number[]) => void>();
+
     // Aborts the requests of actions when the session stops.
     const controller = new AbortController();
 
@@ -129,6 +131,7 @@ export async function start_session(account: Account, options: SessionOptions): 
                 stale_topic_channel_ids: new Set(),
                 stale_narrow_keys: new Set(),
                 narrow_match_checks: new Map(),
+                received_message_ids: [],
             };
             update((draft) => {
                 effects = apply_events(draft, events);
@@ -144,6 +147,11 @@ export async function start_session(account: Account, options: SessionOptions): 
             }
             for (const [key, message_ids] of effects.narrow_match_checks) {
                 run_in_background(async () => actions.check_narrow_matches(key, [...message_ids]));
+            }
+            if (effects.received_message_ids.length > 0) {
+                for (const listener of received_messages_listeners) {
+                    listener(effects.received_message_ids);
+                }
             }
         },
         async on_queue_lost(signal) {
@@ -191,5 +199,17 @@ export async function start_session(account: Account, options: SessionOptions): 
         },
     });
 
-    return {context: {state, actions}, stop};
+    return {
+        context: {
+            state,
+            actions,
+            on_received_messages(listener) {
+                received_messages_listeners.add(listener);
+                return () => {
+                    received_messages_listeners.delete(listener);
+                };
+            },
+        },
+        stop,
+    };
 }
