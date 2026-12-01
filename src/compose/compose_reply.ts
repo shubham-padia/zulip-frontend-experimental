@@ -1,10 +1,49 @@
-// Replying to a message, as zulip/zulip's web/src/compose_reply.ts
-// respond_to_message (Apache-2.0).
+// Replying to and quoting a message, as zulip/zulip's
+// web/src/compose_reply.ts respond_to_message and quote_messages
+// (Apache-2.0). Quoting one message opens an empty box as a reply to
+// it, puts a placeholder in at the cursor, and replaces it with the
+// message's Markdown once that arrives.
 
+import {$t} from "../i18n.ts";
+import {message_url} from "../message_link.ts";
 import {sorted_other_user_ids} from "../narrow_url.ts";
-import type {Message} from "../state/types.ts";
+import {make_narrow_url_context} from "../state/narrow_url_context.ts";
+import type {AppState, Message} from "../state/types.ts";
 
-import type {ComposeStartOptions} from "./compose_state.ts";
+import type {ComposeController, ComposeStartOptions} from "./compose_state.ts";
+
+// As the web app's fenced_code.get_unused_fence: a fence of
+// backticks longer than any the content starts a line with. The
+// server's Markdown processor drops STX and ETX characters and
+// treats a lone \r as a line break.
+export function get_unused_fence(content: string): string {
+    // eslint-disable-next-line no-control-regex
+    const normalized = content.replaceAll(/[\u{2}\u{3}]/gu, "").replaceAll("\r", "\n");
+    let length = 3;
+    for (const match of normalized.matchAll(/^ {0,3}(`{3,})/gm)) {
+        length = Math.max(length, match[1]!.length + 1);
+    }
+    return "`".repeat(length);
+}
+
+// As the web app's generate_replace_content for a message quoted on
+// its own: who said it, with a link to it, then the quote.
+export function quote_content(message: Message, raw_content: string, state: AppState): string {
+    const sender_name = state.users[message.sender_id]?.full_name ?? message.sender_full_name;
+    const said = $t(
+        {defaultMessage: "{username} [said]({link_to_message}):"},
+        {
+            username: `@_**${sender_name}|${message.sender_id}**`,
+            link_to_message: message_url(
+                message,
+                make_narrow_url_context(state),
+                state.realm.realm_url,
+            ),
+        },
+    );
+    const fence = get_unused_fence(raw_content);
+    return `${said}\n${fence}quote\n${raw_content}\n${fence}`;
+}
 
 // How the compose box opens to reply to a message: to its
 // conversation, or, for the R key ("personal"), to a direct message
@@ -30,4 +69,35 @@ export function reply_options(
         channel_id: message.stream_id,
         topic: message.topic,
     };
+}
+
+export async function quote_message(options: {
+    message: Message;
+    state: AppState;
+    compose: ComposeController;
+    get_raw_content: (message_id: number) => Promise<string>;
+}): Promise<void> {
+    const {message, state, compose} = options;
+    const snapshot = compose.snapshot();
+    if (!snapshot.open || snapshot.content === "") {
+        compose.request({
+            kind: "start",
+            options: {
+                ...reply_options(message, "conversation", state.current_user_id),
+                keep_composebox_empty: true,
+            },
+        });
+    }
+    const placeholder = $t({defaultMessage: "[Quoting…]"});
+    compose.request({kind: "insert_block", text: placeholder});
+    let replacement: string;
+    try {
+        replacement = quote_content(message, await options.get_raw_content(message.id), state);
+    } catch {
+        // The web app quotes the message's HTML converted to
+        // Markdown instead. This client has no converter, so the
+        // placeholder goes away.
+        replacement = "";
+    }
+    compose.request({kind: "replace", text: placeholder, replacement});
 }
