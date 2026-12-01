@@ -24,14 +24,17 @@ export function topics_filter_name(filter: TopicsFilter): string {
     return $t({defaultMessage: "All topics"});
 }
 
-export function topics_filter_description(filter: TopicsFilter): string {
+// The Inbox view of one channel has no muted channels to include.
+export function topics_filter_description(filter: TopicsFilter, channel_view = false): string {
     switch (filter) {
         case "followed_topics":
             return $t({defaultMessage: "Only topics you follow"});
         case "unmuted_topics":
             return $t({defaultMessage: "All unmuted topics"});
     }
-    return $t({defaultMessage: "Includes muted channels and topics"});
+    return channel_view
+        ? $t({defaultMessage: "Includes muted topics"})
+        : $t({defaultMessage: "Includes muted channels and topics"});
 }
 
 // Whether a topic passes the filter, as in the web app's

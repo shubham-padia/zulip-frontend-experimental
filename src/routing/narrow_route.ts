@@ -6,7 +6,12 @@ import {type Accessor, createMemo, createSignal, onSettled} from "solid-js";
 import {parse_channels_hash} from "../channels/channels_route.ts";
 import {parse_groups_hash} from "../groups/groups_route.ts";
 import {invite_hash} from "../invite/invite_state.ts";
-import {type Narrow, type NarrowUrlContext, parse_narrow_location} from "../narrow_url.ts";
+import {
+    type Narrow,
+    type NarrowUrlContext,
+    parse_channel_topic_list_hash,
+    parse_narrow_location,
+} from "../narrow_url.ts";
 import {parse_settings_hash} from "../settings/settings_sections.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState} from "../state/types.ts";
@@ -17,6 +22,9 @@ export type NarrowRoute =
     | {kind: "narrow"; narrow: Narrow; anchor_message_id?: number}
     | {kind: "inbox"}
     | {kind: "recent"}
+    // The Inbox view of one channel, its list of topics; the channel
+    // is undefined if it cannot be found.
+    | {kind: "channel_topics"; channel_id: number | undefined}
     // Zulip's drafts overlay, which this client shows as a view.
     | {kind: "drafts"}
     // Zulip's scheduled messages overlay, also shown as a view.
@@ -38,6 +46,10 @@ export function parse_route(hash: string, context: NarrowUrlContext): NarrowRout
     }
     if (hash === "#scheduled") {
         return {kind: "scheduled"};
+    }
+    const topic_list = parse_channel_topic_list_hash(hash, context);
+    if (topic_list !== undefined) {
+        return {kind: "channel_topics", ...topic_list};
     }
     const location = parse_narrow_location(hash, context);
     return location === undefined ? {kind: "unsupported", hash} : {kind: "narrow", ...location};

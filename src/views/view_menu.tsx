@@ -112,6 +112,7 @@ function OptionsMenu<T>(props: {
 // app's views_util.filters_dropdown_options.
 export function TopicsFilterDropdown(props: {
     filter: TopicsFilter;
+    channel_view?: boolean;
     on_change: (filter: TopicsFilter) => void;
 }): JSX.Element {
     const menu_id = createUniqueId();
@@ -139,7 +140,7 @@ export function TopicsFilterDropdown(props: {
                 options={topics_filters.map((value) => ({
                     value,
                     name: topics_filter_name(value),
-                    description: topics_filter_description(value),
+                    description: topics_filter_description(value, props.channel_view),
                 }))}
                 current={props.filter}
                 on_select={(value) => {

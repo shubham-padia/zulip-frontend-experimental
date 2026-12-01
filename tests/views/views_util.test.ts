@@ -40,6 +40,7 @@ describe("topics filters", () => {
             "All unmuted topics",
             "Includes muted channels and topics",
         ]);
+        expect(topics_filter_description("all_topics", true)).toBe("Includes muted topics");
     });
 
     it("shows followed topics only", () => {

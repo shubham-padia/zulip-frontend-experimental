@@ -133,7 +133,7 @@ export function InboxTopicRowView(props: {
 
 // The page of Inbox, and of its view of one channel, with their
 // keyboard navigation.
-function InboxPage(props: {children: JSX.Element}): JSX.Element {
+export function InboxPage(props: {children: JSX.Element}): JSX.Element {
     const {state, actions} = use_app();
     let view: HTMLDivElement | undefined;
 

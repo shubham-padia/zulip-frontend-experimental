@@ -1,0 +1,176 @@
+import {flush} from "solid-js";
+import {afterEach, beforeAll, describe, expect, it, vi} from "vitest";
+
+import {INBOX_CHANNEL_FILTERS_KEY, InboxChannelView} from "../../src/inbox/inbox_channel_view.tsx";
+import type {AppState} from "../../src/state/types.ts";
+import {make_app_state, make_channel, make_channel_info} from "../fixtures/app_state.ts";
+import {stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
+import {stub_popover_api} from "../fixtures/popover.ts";
+import type {RenderedApp} from "../fixtures/render_with_app.tsx";
+import {render_with_app} from "../fixtures/render_with_app.tsx";
+
+let rendered: RenderedApp | undefined;
+
+beforeAll(() => {
+    stub_popover_api();
+});
+
+afterEach(() => {
+    rendered?.dispose();
+    rendered = undefined;
+    localStorage.clear();
+    vi.unstubAllGlobals();
+});
+
+function make_state(): AppState {
+    return make_app_state({
+        channels: {
+            9: make_channel({stream_id: 9, name: "Denmark"}),
+            10: make_channel({stream_id: 10, name: "Verona", is_muted: true}),
+        },
+        unsubscribed_channels: {20: make_channel_info({stream_id: 20, name: "Rome"})},
+        topics: {
+            9: [
+                {topic: "lunch", max_message_id: 3},
+                {topic: "plays", max_message_id: 2},
+                {topic: "castle", max_message_id: 1},
+            ],
+            10: [{topic: "balcony", max_message_id: 4}],
+        },
+        unread_message_ids: {3: true},
+        unread_channel_messages: {3: {stream_id: 9, topic: "lunch"}},
+        user_topics: {9: {plays: "muted"}},
+    });
+}
+
+function render_view(
+    channel_id: number | undefined,
+    options: {fetch_channel_topics?: () => Promise<void>} = {},
+): RenderedApp {
+    rendered = render_with_app(() => <InboxChannelView channel_id={channel_id} />, {
+        state: make_state(),
+        actions: {
+            fetch_channel_topics:
+                options.fetch_channel_topics ??
+                (async () => {
+                    await Promise.resolve();
+                }),
+        },
+    });
+    return rendered;
+}
+
+function texts(container: HTMLElement, selector: string): string[] {
+    return [...container.querySelectorAll(selector)].map((element) => element.textContent);
+}
+
+function input(element: HTMLInputElement, value: string): void {
+    element.value = value;
+    element.dispatchEvent(new Event("input", {bubbles: true}));
+    flush();
+}
+
+async function settle(): Promise<void> {
+    await vi.waitFor(() => {
+        expect(document.querySelector(".inbox-loading")).toBeNull();
+    });
+}
+
+describe("InboxChannelView", () => {
+    it("lists the channel's topics, without muted topics", async () => {
+        const {container} = render_view(9);
+        await settle();
+        expect(texts(container, ".inbox-row-name")).toEqual(["lunch", "castle"]);
+        expect(texts(container, ".view-unread-count")).toEqual(["1"]);
+        expect(
+            container.querySelector<HTMLAnchorElement>(".inbox-row-link")?.getAttribute("href"),
+        ).toBe("#narrow/channel/9-Denmark/topic/lunch");
+    });
+
+    it("shows a muted channel's topics", async () => {
+        const {container} = render_view(10);
+        await settle();
+        expect(texts(container, ".inbox-row-name")).toEqual(["balcony"]);
+    });
+
+    it("shows the known topics until the server's list arrives", async () => {
+        const request = Promise.withResolvers<undefined>();
+        const {container, update} = render_view(9, {
+            fetch_channel_topics: async () => request.promise,
+        });
+        expect(container.querySelector(".inbox-loading")?.textContent).toBe("Loading…");
+        expect(texts(container, ".inbox-row-name")).toEqual(["lunch", "castle"]);
+        update((draft) => {
+            draft.topics[9] = [];
+        });
+        // No empty text while loading.
+        expect(container.querySelector(".view-empty")).toBeNull();
+        request.resolve(undefined);
+        await settle();
+        expect(container.querySelector(".view-empty")?.textContent).toBe(
+            "There are no topics in this view.",
+        );
+    });
+
+    it("keeps each channel's filter and search", async () => {
+        const {container} = render_view(9);
+        await settle();
+        const search = container.querySelector<HTMLInputElement>(".view-search-input")!;
+        input(search, "zzz");
+        expect(container.querySelector(".view-empty")?.textContent).toBe(
+            "No topics match your filters.",
+        );
+        input(search, "cas");
+        expect(texts(container, ".inbox-row-name")).toEqual(["castle"]);
+        rendered?.dispose();
+
+        localStorage.setItem(INBOX_CHANNEL_FILTERS_KEY, JSON.stringify({9: "all_topics"}));
+        const again = render_view(9).container;
+        await settle();
+        expect(again.querySelector<HTMLInputElement>(".view-search-input")?.value).toBe("cas");
+        input(again.querySelector<HTMLInputElement>(".view-search-input")!, "");
+        expect(texts(again, ".inbox-row-name")).toEqual(["lunch", "plays", "castle"]);
+
+        // Picking a filter saves it for the channel.
+        again.querySelector<HTMLButtonElement>(".topics-filter-button")!.click();
+        expect(texts(again, ".view-menu-item-description")).toContain("Includes muted topics");
+        [...again.querySelectorAll<HTMLButtonElement>(".view-menu-item")][0]!.click();
+        flush();
+        expect(texts(again, ".inbox-row-name")).toEqual([]);
+        expect(JSON.parse(localStorage.getItem(INBOX_CHANNEL_FILTERS_KEY)!)).toEqual({
+            9: "followed_topics",
+        });
+    });
+
+    it("fetches the topics of a channel the user is not subscribed to", async () => {
+        stub_fetch_routes({
+            "/api/v1/users/me/20/topics": () =>
+                success_response({topics: [{name: "forum", max_id: 30}]}),
+        });
+        const {container} = render_view(20);
+        await settle();
+        expect(texts(container, ".inbox-row-name")).toEqual(["forum"]);
+    });
+
+    it("shows the topics known when fetching fails", async () => {
+        const {container} = render_view(9, {
+            async fetch_channel_topics() {
+                await Promise.resolve();
+                throw new Error("offline");
+            },
+        });
+        await settle();
+        expect(texts(container, ".inbox-row-name")).toEqual(["lunch", "castle"]);
+    });
+
+    it("says when the channel cannot be found", () => {
+        for (const channel_id of [undefined, 404]) {
+            const {container, dispose} = render_view(channel_id);
+            expect(container.querySelector(".view-empty")?.textContent).toBe(
+                "This channel doesn't exist, or you are not allowed to view it.",
+            );
+            dispose();
+        }
+        rendered = undefined;
+    });
+});

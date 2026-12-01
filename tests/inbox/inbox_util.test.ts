@@ -1,6 +1,11 @@
 import {describe, expect, it} from "vitest";
 
-import {get_inbox_data, matches_search, topic_display_name} from "../../src/inbox/inbox_util.ts";
+import {
+    get_channel_view_rows,
+    get_inbox_data,
+    matches_search,
+    topic_display_name,
+} from "../../src/inbox/inbox_util.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state, make_channel, make_user} from "../fixtures/app_state.ts";
 
@@ -168,5 +173,87 @@ describe("get_inbox_data", () => {
         expect(matches_search("", "anything")).toBe(true);
         expect(matches_search("  ark  lun ", "Denmark lunch")).toBe(true);
         expect(matches_search("ark tea", "Denmark lunch")).toBe(false);
+    });
+});
+
+describe("get_channel_view_rows", () => {
+    const topics = [
+        {topic: "Lunch", max_message_id: 2},
+        {topic: "castle", max_message_id: 1},
+        {topic: "", max_message_id: 0},
+    ];
+    function rows_of(
+        filter: Parameters<typeof get_channel_view_rows>[3],
+        search = "",
+        channel_id = 9,
+    ): string[] {
+        const state = make_state({
+            user_topics: {9: {lunch: "followed", castle: "muted"}, 11: {lunch: "unmuted"}},
+            realm: {...make_state().realm, realm_empty_topic_display_name: "general chat"},
+        });
+        return get_channel_view_rows(
+            state,
+            state.channels[channel_id]!,
+            topics,
+            filter,
+            search,
+        ).map((row) => row.topic);
+    }
+
+    it("lists all topics, newest first, with their unread messages", () => {
+        const state = make_state({user_topics: {9: {lunch: "followed"}}});
+        expect(get_channel_view_rows(state, state.channels[9]!, topics, "all_topics", "")).toEqual([
+            {
+                key: "9:lunch",
+                channel_id: 9,
+                topic: "Lunch",
+                unread_count: 2,
+                has_unread_mention: false,
+                latest_message_id: 2,
+                visibility_policy: "followed",
+            },
+            {
+                key: "9:castle",
+                channel_id: 9,
+                topic: "castle",
+                unread_count: 0,
+                has_unread_mention: false,
+                latest_message_id: 1,
+                visibility_policy: undefined,
+            },
+            {
+                key: "9:",
+                channel_id: 9,
+                topic: "",
+                unread_count: 0,
+                has_unread_mention: false,
+                latest_message_id: 0,
+                visibility_policy: undefined,
+            },
+        ]);
+        const with_mention = make_state({unread_mention_ids: {1: true, 4: true}});
+        expect(
+            get_channel_view_rows(
+                with_mention,
+                with_mention.channels[9]!,
+                topics,
+                "all_topics",
+                "",
+            ).map((row) => row.has_unread_mention),
+        ).toEqual([true, false, false]);
+    });
+
+    it("filters topics as the web app's channel view", () => {
+        expect(rows_of("all_topics")).toEqual(["Lunch", "castle", ""]);
+        expect(rows_of("unmuted_topics")).toEqual(["Lunch", ""]);
+        expect(rows_of("followed_topics")).toEqual(["Lunch"]);
+        // A muted channel's topics are shown, unless muted.
+        expect(rows_of("unmuted_topics", "", 11)).toEqual(["Lunch", "castle", ""]);
+    });
+
+    it("searches the channel's name and the topics' names", () => {
+        expect(rows_of("all_topics", "cas")).toEqual(["castle"]);
+        expect(rows_of("all_topics", "general")).toEqual([""]);
+        expect(rows_of("all_topics", "denmark lu")).toEqual(["Lunch"]);
     });
 });

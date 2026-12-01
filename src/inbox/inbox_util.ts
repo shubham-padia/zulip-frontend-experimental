@@ -8,7 +8,13 @@ import * as z from "zod/mini";
 
 import {get_recipient_names} from "../people.ts";
 import {read_user_setting} from "../settings/settings_data.ts";
-import type {AppState, Channel, VisibilityPolicy} from "../state/types.ts";
+import type {
+    AppState,
+    Channel,
+    ChannelInfo,
+    TopicSummary,
+    VisibilityPolicy,
+} from "../state/types.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
 import {strcmp} from "../typeahead/typeahead.ts";
 import type {TopicsFilter} from "../views/views_util.ts";
@@ -243,4 +249,55 @@ export function get_inbox_data(state: InboxState, filter: TopicsFilter, search: 
         },
         folders,
     };
+}
+
+// The rows of the Inbox view of one channel: all of its topics,
+// newest first, read or not, as the web app's InboxTopicListWidget.
+// As there, the standard view shows the topics of a muted channel,
+// leaving out only muted topics.
+export function get_channel_view_rows(
+    state: Pick<
+        AppState,
+        | "user_topics"
+        | "unread_topic_counts"
+        | "unread_channel_messages"
+        | "unread_mention_ids"
+        | "realm"
+    >,
+    channel: ChannelInfo,
+    topics: readonly TopicSummary[],
+    filter: TopicsFilter,
+    search: string,
+): InboxTopicRow[] {
+    const channel_id = channel.stream_id;
+    const mentioned_topics = new Set<string>();
+    for (const id_key of Object.keys(state.unread_mention_ids)) {
+        const message = state.unread_channel_messages[Number(id_key)];
+        if (message?.stream_id === channel_id) {
+            mentioned_topics.add(message.topic.toLowerCase());
+        }
+    }
+    const unread_counts = state.unread_topic_counts[channel_id] ?? {};
+    const rows: InboxTopicRow[] = [];
+    for (const {topic, max_message_id} of topics) {
+        const policy = get_visibility_policy(state, channel_id, topic);
+        if (
+            (filter === "followed_topics" && policy !== "followed") ||
+            (filter === "unmuted_topics" && policy === "muted") ||
+            !matches_search(search, `${channel.name} ${topic_display_name(topic, state)}`)
+        ) {
+            continue;
+        }
+        const lower_topic = topic.toLowerCase();
+        rows.push({
+            key: `${channel_id}:${lower_topic}`,
+            channel_id,
+            topic,
+            unread_count: unread_counts[lower_topic] ?? 0,
+            has_unread_mention: mentioned_topics.has(lower_topic),
+            latest_message_id: max_message_id,
+            visibility_policy: policy,
+        });
+    }
+    return rows;
 }
