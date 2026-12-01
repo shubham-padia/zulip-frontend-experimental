@@ -1,8 +1,8 @@
 // The keyboard shortcuts that act on the whole app rather than on one
 // part of it, as in zulip/zulip's web/src/hotkey.ts (Apache-2.0):
-// going to the next unread conversation or the direct message feed,
-// narrowing to the selected message's conversation, the drafts, the
-// shortcuts overlay, and Esc when nothing else takes it.
+// going to the next unread conversation or to a view, narrowing to
+// the selected message's conversation, the drafts, the shortcuts
+// overlay, and Esc when nothing else takes it.
 
 import "./app_hotkeys.css";
 
@@ -13,15 +13,20 @@ import {compose_controller} from "../compose/compose_state.ts";
 import {drafts_hash} from "../drafts/drafts_data.ts";
 import {$t} from "../i18n.ts";
 import {feed_selection} from "../message_feed/message_selection.ts";
+import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState, Message} from "../state/types.ts";
+import type {ViewKind} from "../views/view_title.tsx";
 
 import {hotkey_priority, is_typing_target, use_hotkeys} from "./hotkey_dispatcher.ts";
 import {KeyboardShortcutsDialog, keyboard_shortcuts_overlay} from "./keyboard_shortcuts.tsx";
 import {next_unread_direct_message, next_unread_topic} from "./next_unread.ts";
+
+// The direct message feed's term, as Shift+P narrows to it.
+const direct_messages_term: NarrowCanonicalTerm = {operator: "is", operand: "dm", negated: false};
 
 // How long a "You're done!" notice shows.
 const FEEDBACK_DURATION_MS = 4000;
@@ -66,7 +71,10 @@ function go_to(narrow: Narrow, state: AppState): void {
     window.location.hash = narrow_to_hash(narrow, make_narrow_url_context(state));
 }
 
-export function AppHotkeys(props: {narrow: Narrow | undefined}): JSX.Element {
+export function AppHotkeys(props: {
+    narrow: Narrow | undefined;
+    view?: ViewKind | undefined;
+}): JSX.Element {
     const {state} = use_app();
     const selection = feed_selection(state);
     const shortcuts_overlay = keyboard_shortcuts_overlay(state);
@@ -94,7 +102,7 @@ export function AppHotkeys(props: {narrow: Narrow | undefined}): JSX.Element {
     }
 
     use_hotkeys({
-        keys: ["N", "Shift+N", "P", "Shift+P", "S", "A", "D", "?"],
+        keys: ["N", "Shift+N", "P", "S", "A", "D", "?"],
         priority: hotkey_priority.app,
         run(key) {
             switch (key) {
@@ -132,12 +140,6 @@ export function AppHotkeys(props: {narrow: Narrow | undefined}): JSX.Element {
                     go_to({kind: "dm", user_ids}, state);
                     return true;
                 }
-                case "Shift+P":
-                    go_to(
-                        {kind: "filter", terms: [{operator: "is", operand: "dm", negated: false}]},
-                        state,
-                    );
-                    return true;
                 case "S": {
                     const message = selected_message();
                     const narrow =
@@ -164,6 +166,48 @@ export function AppHotkeys(props: {narrow: Narrow | undefined}): JSX.Element {
                     shortcuts_overlay.set_open(true);
                     return true;
             }
+        },
+    });
+
+    // The views, as Zulip's open_recent_view, open_inbox,
+    // open_mentions_view, open_starred_message_view and
+    // narrow_private. Ctrl+@ (Cmd+@ on a Mac) works while typing.
+    use_hotkeys({
+        keys: ["T", "Shift+I", "*", "Shift+P"],
+        priority: hotkey_priority.app,
+        run(key) {
+            switch (key) {
+                case "T":
+                    window.location.hash = "#recent";
+                    return true;
+                case "Shift+I": {
+                    // In the inbox, Shift+I goes to its search.
+                    const search = document.querySelector<HTMLInputElement>(
+                        ".app-main-column .view-search-input",
+                    );
+                    if (props.view === "inbox" && search !== null) {
+                        search.focus();
+                        return true;
+                    }
+                    window.location.hash = "#inbox";
+                    return true;
+                }
+                case "*":
+                    go_to({kind: "starred"}, state);
+                    return true;
+                default:
+                    go_to({kind: "filter", terms: [direct_messages_term]}, state);
+                    return true;
+            }
+        },
+    });
+    use_hotkeys({
+        keys: ["Ctrl+@", "Cmd+@"],
+        priority: hotkey_priority.app,
+        while_typing: true,
+        run() {
+            go_to({kind: "mentions"}, state);
+            return true;
         },
     });
 

@@ -11,6 +11,7 @@ import {feed_selection} from "../../src/message_feed/message_selection.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {add_unread} from "../../src/state/unread.ts";
+import type {ViewKind} from "../../src/views/view_title.tsx";
 import {make_app_state, make_channel_message, make_direct_message} from "../fixtures/app_state.ts";
 import {stub_dialog_api} from "../fixtures/dialog.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
@@ -29,8 +30,12 @@ afterEach(() => {
     vi.useRealTimers();
 });
 
-function render(narrow: Narrow | undefined, state: AppState = make_app_state()): RenderedApp {
-    rendered = render_with_app(() => <AppHotkeys narrow={narrow} />, {state});
+function render(
+    narrow: Narrow | undefined,
+    state: AppState = make_app_state(),
+    view?: ViewKind,
+): RenderedApp {
+    rendered = render_with_app(() => <AppHotkeys narrow={narrow} view={view} />, {state});
     return rendered;
 }
 
@@ -160,6 +165,40 @@ describe("AppHotkeys", () => {
         render({kind: "channel", channel_id: 9});
         press("d");
         expect(window.location.hash).toBe("#drafts");
+    });
+
+    it("goes to the views with t, Shift+I, *, Shift+P and Ctrl+@", () => {
+        render({kind: "channel", channel_id: 9});
+        press("t");
+        expect(window.location.hash).toBe("#recent");
+        press("I", {shiftKey: true});
+        expect(window.location.hash).toBe("#inbox");
+        press("*", {shiftKey: true});
+        expect(window.location.hash).toBe("#narrow/is/starred");
+        press("P", {shiftKey: true});
+        expect(window.location.hash).toBe("#narrow/is/dm");
+        // Ctrl+@ works while typing, unlike the letters.
+        const input = document.createElement("input");
+        document.body.append(input);
+        input.focus();
+        expect(press("t", {}, input).defaultPrevented).toBe(false);
+        expect(press("@", {ctrlKey: true, shiftKey: true}, input).defaultPrevented).toBe(true);
+        expect(window.location.hash).toBe("#narrow/is/mentioned");
+        input.remove();
+    });
+
+    it("goes to the inbox's search with Shift+I in the inbox", () => {
+        render(undefined, make_app_state(), "inbox");
+        const main = document.createElement("main");
+        main.className = "app-main-column";
+        const search = document.createElement("input");
+        search.className = "view-search-input";
+        main.append(search);
+        document.body.append(main);
+        press("I", {shiftKey: true});
+        expect(document.activeElement).toBe(search);
+        expect(window.location.hash).toBe("");
+        main.remove();
     });
 
     it("leaves a text field on Esc, and then goes home", () => {
