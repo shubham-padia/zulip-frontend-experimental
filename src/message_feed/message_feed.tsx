@@ -6,6 +6,7 @@ import type {VListHandle} from "virtua/solid";
 import {$t} from "../i18n.ts";
 import {DirectMessageIcon} from "../icons.tsx";
 import {MessageActionsContext, create_message_actions} from "../message_actions/message_actions.ts";
+import {listen_for_message_hotkeys} from "../message_actions/message_hotkeys.ts";
 import {MessageNotice} from "../message_actions/message_notice.tsx";
 import {MessagePopovers} from "../message_actions/message_popovers.tsx";
 import {MoveMessagesDialog} from "../message_actions/move_messages_dialog.tsx";
@@ -211,6 +212,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
         actions,
         message_ids,
     });
+    onSettled(() => listen_for_message_hotkeys(message_actions, state));
     let feed_element: HTMLDivElement | undefined;
 
     // After the user marks messages as unread, the feed leaves them
