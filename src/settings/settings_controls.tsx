@@ -292,23 +292,45 @@ export function SettingsSelect(props: {
     class?: string;
 }): JSX.Element {
     return (
-        <select
-            id={props.id}
-            class={["settings-select", props.class]}
-            disabled={props.disabled}
-            aria-label={props.label}
-            onChange={(event) => {
-                props.on_change(event.currentTarget.value);
-            }}
+        <span class="settings-select-wrapper">
+            <select
+                id={props.id}
+                class={["settings-select", props.class]}
+                disabled={props.disabled}
+                aria-label={props.label}
+                onChange={(event) => {
+                    props.on_change(event.currentTarget.value);
+                }}
+            >
+                <For each={props.options}>
+                    {(option) => (
+                        <option value={option.value} selected={option.value === props.value}>
+                            {option.label}
+                        </option>
+                    )}
+                </For>
+            </select>
+            <SelectChevronIcon class="settings-select-chevron" />
+        </span>
+    );
+}
+
+// The redesign's up/down chevron of a dropdown, drawn inline rather
+// than as a background image, so that it takes the theme's color.
+export function SelectChevronIcon(props: {class: string}): JSX.Element {
+    return (
+        <svg
+            class={props.class}
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
         >
-            <For each={props.options}>
-                {(option) => (
-                    <option value={option.value} selected={option.value === props.value}>
-                        {option.label}
-                    </option>
-                )}
-            </For>
-        </select>
+            <path d="M5 6.25 8 3.25l3 3M5 9.75l3 3 3-3" />
+        </svg>
     );
 }
 

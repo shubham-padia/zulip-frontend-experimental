@@ -5,6 +5,10 @@
 
 :root {
     --settings-field-width: 371px;
+    --color-icon-settings-select-chevron: light-dark(
+        hsl(240deg 4% 45%),
+        hsl(240deg 5% 65%)
+    );
     --color-border-settings-field: light-dark(
         hsl(240deg 9% 84%),
         hsl(0deg 0% 100% / 16%)
@@ -249,25 +253,34 @@
 }
 
 .settings-select {
+    min-width: 0;
     padding-right: 36px;
     appearance: none;
-    background-image:
-        linear-gradient(
-            45deg,
-            transparent 50%,
-            var(--color-text-settings-muted) 50%
-        ),
-        linear-gradient(
-            135deg,
-            var(--color-text-settings-muted) 50%,
-            transparent 50%
-        );
-    background-repeat: no-repeat;
-    background-position:
-        calc(100% - 17px) 50%,
-        calc(100% - 12px) 50%;
-    background-size: 5px 5px;
     cursor: pointer;
+}
+
+/* Holds the chevron over the select, which cannot draw it in the
+   theme's color as a background image. */
+.settings-select-wrapper {
+    position: relative;
+    display: inline-flex;
+    max-width: 100%;
+}
+
+.settings-select-chevron {
+    position: absolute;
+    top: 50%;
+    /* 9px from the right edge, as the redesign's 0.6em at 15px. */
+    right: 9px;
+    width: 16px;
+    height: 16px;
+    color: var(--color-icon-settings-select-chevron);
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.settings-select:disabled + .settings-select-chevron {
+    opacity: 0.6;
 }
 
 .settings-textarea {
