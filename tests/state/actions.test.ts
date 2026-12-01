@@ -767,6 +767,24 @@ describe("refresh_narrow", () => {
         });
     });
 
+    it("fetches a narrow's messages again for load_narrow_updates", async () => {
+        stub_fetch_sequence([messages_reply([30])]);
+        const state = make_app_state({
+            narrows: {
+                "channel:9": {
+                    message_ids: [5],
+                    found_oldest: true,
+                    found_newest: true,
+                    loading: false,
+                    failed: false,
+                },
+            },
+        });
+        const {actions} = setup(state);
+        await actions.load_narrow_updates({kind: "channel", channel_id: 9});
+        expect(state.narrows["channel:9"]?.message_ids).toEqual([30]);
+    });
+
     it("fetches the messages again from where a narrow below the newest starts", async () => {
         const fetch_mock = stub_fetch_sequence([
             messages_reply([5, 7, 8], {found_oldest: false, found_newest: false}),

@@ -139,6 +139,39 @@ it("shows who is typing after the last block, and in an empty narrow", async () 
     empty.dispose();
 });
 
+it("ends an unsubscribed channel's feed with the not-subscribed banner", async () => {
+    const lunch: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
+    const state = make_feed_state(lunch, [make_channel_message({id: 1, content: "<p>one</p>"})]);
+    const app = render_with_app(() => <MessageFeed narrow={lunch} />, {state});
+    await settle();
+    const list = app.container.querySelector(".message-feed-list")!;
+    const items = (): string[] =>
+        [
+            ...list.querySelectorAll(".recipient-block, .trailing-bookend, .typing-notifications"),
+        ].map((item) => item.classList[0]!);
+    expect(items()).toEqual(["recipient-block", "trailing-bookend", "typing-notifications"]);
+    expect(list.querySelector(".not-subscribed-banner")).toBeNull();
+    app.update((draft) => {
+        draft.unsubscribed_channels[9] = draft.channels[9]!;
+        Reflect.deleteProperty(draft.channels, 9);
+    });
+    expect(list.querySelector(".not-subscribed-banner")).not.toBeNull();
+    app.dispose();
+
+    // A feed without the newest messages, or of no channel, has no
+    // bookend.
+    for (const narrow of [combined_feed, lunch]) {
+        const other = render_with_app(() => <MessageFeed narrow={narrow} />, {
+            state: make_feed_state(narrow, [make_channel_message({id: 1})], {
+                fields: {found_newest: narrow.kind === "combined_feed"},
+            }),
+        });
+        await settle();
+        expect(other.container.querySelector(".trailing-bookend")).toBeNull();
+        other.dispose();
+    }
+});
+
 it("shows Zulip's message for an empty narrow", async () => {
     const app = render_with_app(() => <MessageFeed narrow={{kind: "dm", user_ids: [11]}} />, {
         state: make_feed_state({kind: "dm", user_ids: [11]}, []),

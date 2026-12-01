@@ -27,6 +27,7 @@ import {feed_selection, updated_selection} from "./message_selection.ts";
 import {create_read_tracker} from "./read_tracker.ts";
 import type {ReadTracker} from "./read_tracker.ts";
 import {RecipientHeader} from "./recipient_header.tsx";
+import {TrailingBookend} from "./trailing_bookend.tsx";
 import {TypingNotifications} from "./typing_notifications.tsx";
 import "./message_feed.css";
 
@@ -41,6 +42,9 @@ const AT_BOTTOM_TOLERANCE_PX = 2;
 // ids: the typing line, which scrolls with the messages, as in
 // Frosted and the web app.
 const TYPING_ITEM = -1;
+// Before it, the end of a channel's feed, once the newest message is
+// loaded.
+const BOOKEND_ITEM = -2;
 
 // The current time, updated at each local midnight so that "Today"
 // and "Yesterday" stay right.
@@ -191,7 +195,15 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
         equals: same_ids,
     });
     const block_by_key = createMemo(() => new Map(blocks().map((block) => [block.key, block])));
-    const list_items = createMemo(() => [...block_keys(), TYPING_ITEM]);
+    const channel_narrow = (): Extract<Narrow, {kind: "channel" | "topic"}> | undefined =>
+        props.narrow.kind === "channel" || props.narrow.kind === "topic" ? props.narrow : undefined;
+    const list_items = createMemo(() => [
+        ...block_keys(),
+        ...(channel_narrow() !== undefined && narrow_messages()?.found_newest === true
+            ? [BOOKEND_ITEM]
+            : []),
+        TYPING_ITEM,
+    ]);
 
     // Loading older messages adds blocks before the first one, and
     // the list then keeps its position from the end, so what is on
@@ -391,11 +403,10 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
         void load_newer_near_bottom(can_load_newer());
     }
 
-    // Scrolls to the end of the typing line, after the last of the
-    // count blocks.
-    function scroll_to_bottom(count: number): void {
+    // Scrolls to the end of the typing line, the list's last item.
+    function scroll_to_bottom(): void {
         if (list !== undefined) {
-            list.scrollToIndex(count, {align: "end"});
+            list.scrollToIndex(list_items().length - 1, {align: "end"});
         }
     }
 
@@ -480,7 +491,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                 if (props.anchor_message_id === undefined) {
                     scrolled_to_start = true;
                     at_bottom = true;
-                    scroll_to_bottom(count);
+                    scroll_to_bottom();
                 } else if (target === undefined) {
                     // Wait for the messages around the anchor.
                     return;
@@ -491,7 +502,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                     scroll_to_message(target);
                 }
             } else if (at_bottom && is_newest_loaded() && last !== previous?.last) {
-                scroll_to_bottom(count);
+                scroll_to_bottom();
             }
             // A feed shorter than its viewport cannot be scrolled up
             // to load more. Try once for each oldest message, so a load
@@ -515,7 +526,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
         bottom_frame ??= requestAnimationFrame(() => {
             bottom_frame = undefined;
             if (at_bottom && is_newest_loaded() && block_count > 0) {
-                scroll_to_bottom(block_count);
+                scroll_to_bottom();
             }
         });
     }
@@ -580,7 +591,16 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                         }}
                     >
                         {(key) =>
-                            key === TYPING_ITEM ? (
+                            key === BOOKEND_ITEM ? (
+                                <Show when={channel_narrow()}>
+                                    {(narrow) => (
+                                        <TrailingBookend
+                                            narrow={narrow()}
+                                            observe_size={observe_block_size}
+                                        />
+                                    )}
+                                </Show>
+                            ) : key === TYPING_ITEM ? (
                                 <TypingNotifications
                                     narrow={props.narrow}
                                     observe_size={observe_block_size}

@@ -744,6 +744,9 @@ export function create_actions(context: ActionContext): DataActions {
             );
         },
         load_newer,
+        async load_narrow_updates(narrow) {
+            await refresh_narrow(narrow_key(narrow));
+        },
         load_channel_topics,
         refresh_topics,
         reload_narrows,
