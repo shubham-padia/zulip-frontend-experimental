@@ -412,6 +412,9 @@ export type AppState = {
     user_status_emoji: Record<number, StatusEmoji>;
     // The users the current user muted, whom the user list hides.
     muted_user_ids: Record<number, true>;
+    // The one-time notices the user has not dismissed yet, by name,
+    // such as "visibility_policy_banner".
+    one_time_notices: Record<string, true>;
     // The current user's visibility policy for topics that have one,
     // by channel id, then by topic in lower case.
     user_topics: Record<number, Record<string, VisibilityPolicy>>;

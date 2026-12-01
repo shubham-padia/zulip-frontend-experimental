@@ -134,6 +134,16 @@ function unread_mentions(
     return {unread_mention_ids, unread_mention_count: Object.keys(unread_mention_ids).length};
 }
 
+// The one-time notices to show, by name. Other kinds of onboarding
+// steps, which older servers sent, are left out.
+export function convert_one_time_notices(
+    steps: readonly {type: string; name: string}[],
+): Record<string, true> {
+    return Object.fromEntries(
+        steps.filter((step) => step.type === "one_time_notice").map((step) => [step.name, true]),
+    );
+}
+
 export function convert_custom_profile_fields(
     fields: ServerCustomProfileField[],
 ): CustomProfileField[] {
@@ -354,6 +364,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
         user_status_texts: {},
         user_status_emoji: {},
         muted_user_ids: Object.fromEntries(response.muted_users.map(({id}) => [id, true])),
+        one_time_notices: convert_one_time_notices(response.onboarding_steps ?? []),
         realm_emoji: response.realm_emoji,
         realm_linkifiers: response.realm_linkifiers,
         recent_dm_conversations: Object.fromEntries(

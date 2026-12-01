@@ -1527,6 +1527,20 @@ describe("muted_users events", () => {
     });
 });
 
+describe("onboarding_steps events", () => {
+    it("replaces the one-time notices to show", () => {
+        const state = make_app_state({one_time_notices: {intro_inbox_view_modal: true}});
+        apply(state, {
+            type: "onboarding_steps",
+            onboarding_steps: [
+                {type: "one_time_notice", name: "visibility_policy_banner"},
+                {type: "hotspot", name: "intro_streams"},
+            ],
+        });
+        expect(state.one_time_notices).toEqual({visibility_policy_banner: true});
+    });
+});
+
 describe("presence events", () => {
     it("updates users' presence, keeping their server time", () => {
         const state = make_app_state({

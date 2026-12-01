@@ -14,6 +14,7 @@ import {
     convert_channel_folder,
     convert_custom_profile_fields,
     convert_demote_inactive_streams,
+    convert_one_time_notices,
     convert_subscription,
     convert_user,
     convert_web_home_view,
@@ -917,6 +918,10 @@ function apply_user_topic(
     }
 }
 
+function apply_onboarding_steps(draft: AppState, event: EventOf<"onboarding_steps">): void {
+    draft.one_time_notices = convert_one_time_notices(event.onboarding_steps);
+}
+
 function apply_muted_users(draft: AppState, event: EventOf<"muted_users">): void {
     const muted = new Set(event.muted_users.map(({id}) => id));
     for (const key of Object.keys(draft.muted_user_ids)) {
@@ -999,6 +1004,9 @@ function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects)
             return;
         case "user_topic":
             apply_user_topic(draft, event, effects);
+            return;
+        case "onboarding_steps":
+            apply_onboarding_steps(draft, event);
             return;
         case "muted_users":
             apply_muted_users(draft, event);

@@ -38,6 +38,7 @@ export const fetch_event_types = [
     "custom_profile_fields",
     "message",
     "muted_users",
+    "onboarding_steps",
     "presence",
     "realm",
     "realm_emoji",
@@ -69,6 +70,7 @@ export const event_types = [
     "delete_message",
     "message",
     "muted_users",
+    "onboarding_steps",
     "presence",
     "reaction",
     "realm",
@@ -228,6 +230,11 @@ export type ServerCustomProfileField = z.infer<typeof custom_profile_field_schem
 const unread_ids_schema = z.array(z.number());
 
 export const muted_users_schema = z.array(z.object({id: z.number(), timestamp: z.number()}));
+
+// The one-time notices still to show the user, such as
+// "visibility_policy_banner". Servers before feature level 233 send
+// none.
+export const onboarding_steps_schema = z.array(z.object({type: z.string(), name: z.string()}));
 
 // A user's presence in the modern format: when one of their clients
 // was last active, and last idle, in seconds since the epoch.
@@ -421,6 +428,8 @@ export const register_response_schema = z.object({
     user_status: z.record(z.string(), server_user_status_schema),
     // From "muted_users".
     muted_users: muted_users_schema,
+    // From "onboarding_steps".
+    onboarding_steps: z.optional(onboarding_steps_schema),
     // From "user_topic": only topics with a visibility policy.
     user_topics: z.array(server_user_topic_schema),
     // From "realm_emoji", by id.
