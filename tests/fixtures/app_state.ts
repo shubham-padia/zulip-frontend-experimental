@@ -193,6 +193,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             realm_message_edit_history_visibility_policy: "all",
             realm_enable_read_receipts: true,
             realm_can_create_groups: 14,
+            realm_can_access_all_users_group: 15,
             realm_welcome_message_custom_text: "",
             realm_default_streams: [],
         },

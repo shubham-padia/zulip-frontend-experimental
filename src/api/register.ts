@@ -418,6 +418,8 @@ export const register_response_schema = z.object({
     realm_enable_read_receipts: z.boolean(),
     // Who may create user groups.
     realm_can_create_groups: group_setting_value_schema,
+    // Who may see every user.
+    realm_can_access_all_users_group: group_setting_value_schema,
     // From feature level 416.
     realm_welcome_message_custom_text: z.optional(z.string()),
     // From "default_streams".

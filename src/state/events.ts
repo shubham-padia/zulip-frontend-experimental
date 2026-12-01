@@ -779,6 +779,7 @@ function apply_realm_setting(draft: AppState, property: string, value: unknown):
         case "can_create_groups":
         case "can_invite_users_group":
         case "create_multiuse_invite_group":
+        case "can_access_all_users_group":
             if (group_setting.success) {
                 draft.realm[`realm_${property}`] = group_setting.data;
             }

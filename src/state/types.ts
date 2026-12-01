@@ -369,6 +369,9 @@ export type Realm = {
     realm_enable_read_receipts: boolean;
     // Who may create user groups.
     realm_can_create_groups: GroupSettingValue;
+    // Who may see every user; guests may not, unless it is
+    // role:everyone.
+    realm_can_access_all_users_group: GroupSettingValue;
     // The Welcome Bot's message to new users, or "" for its default.
     realm_welcome_message_custom_text: string;
     // The channels new users join by default.
