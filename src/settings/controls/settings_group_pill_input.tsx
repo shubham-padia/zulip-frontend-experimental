@@ -1,12 +1,11 @@
 // A field of user and user group pills with a typeahead, as the web
-// app's group setting inputs and "Add subscribers" input
-// (group_setting_pill.ts and add_subscribers_pill.ts with
+// app's "Add subscribers" input (add_subscribers_pill.ts with
 // input_pill.ts, Apache-2.0). A group pill shows how many users it
 // has, such as "Administrators (2)". Backspace in the empty input
-// removes the last pill. Disabled, the pills are read-only.
+// removes the last pill. Group settings use GroupSettingPicker
+// instead, whose pills make a group setting's value.
 
 import "./settings_user_pill_input.css";
-import "./settings_group_pill_input.css";
 
 import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
@@ -34,7 +33,6 @@ export function SettingsGroupPillInput(props: {
     // What the typeahead offers for a query, given the pills.
     suggest: (query: string) => GroupPillSuggestion[];
     on_change: (pills: GroupPill[]) => void;
-    disabled?: boolean;
 }): JSX.Element {
     const {state} = use_app();
     const list_id = createUniqueId();
@@ -43,7 +41,7 @@ export function SettingsGroupPillInput(props: {
     let input: HTMLInputElement | undefined;
 
     const suggestions = createMemo((): GroupPillSuggestion[] =>
-        focused() && props.disabled !== true ? props.suggest(query()) : [],
+        focused() ? props.suggest(query()) : [],
     );
     const navigation = create_typeahead_navigation(suggestions);
 
@@ -79,10 +77,7 @@ export function SettingsGroupPillInput(props: {
 
     return (
         <div
-            class={[
-                "settings-user-pill-input",
-                {"settings-user-pill-input-disabled": props.disabled === true},
-            ]}
+            class="settings-user-pill-input"
             onClick={(event) => {
                 if (event.target === event.currentTarget) {
                     input?.focus();
@@ -111,104 +106,91 @@ export function SettingsGroupPillInput(props: {
                             )}
                         </Show>
                         <span class="settings-user-pill-name">{pill_label(pill)}</span>
-                        <Show when={props.disabled !== true}>
-                            <button
-                                type="button"
-                                class="settings-user-pill-remove"
-                                aria-label={$t(
-                                    {defaultMessage: "Remove {name}"},
-                                    {name: pill_label(pill)},
-                                )}
-                                onClick={() => {
-                                    remove(index());
-                                }}
-                            >
-                                <CloseIcon class="settings-user-pill-remove-icon" />
-                            </button>
-                        </Show>
+                        <button
+                            type="button"
+                            class="settings-user-pill-remove"
+                            aria-label={$t(
+                                {defaultMessage: "Remove {name}"},
+                                {name: pill_label(pill)},
+                            )}
+                            onClick={() => {
+                                remove(index());
+                            }}
+                        >
+                            <CloseIcon class="settings-user-pill-remove-icon" />
+                        </button>
                     </span>
                 )}
             </For>
-            <Show
-                when={props.disabled !== true}
-                fallback={
-                    <Show when={props.pills.length === 0}>
-                        <span class="settings-group-pill-input-empty">
-                            {$t({defaultMessage: "Nobody"})}
-                        </span>
-                    </Show>
+            <input
+                ref={(element) => {
+                    input = element;
+                }}
+                id={props.id}
+                class="settings-user-pill-input-text"
+                type="text"
+                autocomplete="off"
+                spellcheck={false}
+                placeholder={props.pills.length === 0 ? props.placeholder : undefined}
+                aria-label={props.label}
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded={suggestions().length > 0 ? "true" : "false"}
+                aria-controls={list_id}
+                aria-activedescendant={
+                    suggestions().length > 0
+                        ? typeahead_option_id(list_id, navigation.active_index())
+                        : undefined
                 }
-            >
-                <input
-                    ref={(element) => {
-                        input = element;
-                    }}
-                    id={props.id}
-                    class="settings-user-pill-input-text"
-                    type="text"
-                    autocomplete="off"
-                    spellcheck={false}
-                    placeholder={props.pills.length === 0 ? props.placeholder : undefined}
-                    aria-label={props.label}
-                    role="combobox"
-                    aria-autocomplete="list"
-                    aria-expanded={suggestions().length > 0 ? "true" : "false"}
-                    aria-controls={list_id}
-                    aria-activedescendant={
-                        suggestions().length > 0
-                            ? typeahead_option_id(list_id, navigation.active_index())
-                            : undefined
-                    }
-                    onFocus={() => {
-                        set_focused(true);
-                    }}
-                    onInput={(event) => {
-                        set_query(event.currentTarget.value);
-                    }}
-                    onKeyDown={(event) => {
-                        const action =
-                            suggestions().length > 0 ? navigation.handle_key(event) : undefined;
-                        if (action !== undefined) {
-                            event.preventDefault();
-                            if (action === "select") {
-                                const item = suggestions()[navigation.active_index()];
-                                if (item !== undefined) {
-                                    choose(item);
-                                }
-                            } else if (action === "close") {
-                                // Not the overlay the input is in.
-                                event.stopPropagation();
-                                set_focused(false);
+                onFocus={() => {
+                    set_focused(true);
+                }}
+                onInput={(event) => {
+                    set_query(event.currentTarget.value);
+                }}
+                onKeyDown={(event) => {
+                    const action =
+                        suggestions().length > 0 ? navigation.handle_key(event) : undefined;
+                    if (action !== undefined) {
+                        event.preventDefault();
+                        if (action === "select") {
+                            const item = suggestions()[navigation.active_index()];
+                            if (item !== undefined) {
+                                choose(item);
                             }
-                            return;
+                        } else if (action === "close") {
+                            // Not the overlay the input is in.
+                            event.stopPropagation();
+                            set_focused(false);
                         }
-                        if (
-                            event.key === "Backspace" &&
-                            event.currentTarget.value === "" &&
-                            props.pills.length > 0
-                        ) {
-                            event.preventDefault();
-                            remove(props.pills.length - 1);
-                        }
-                    }}
-                    onBlur={() => {
-                        set_focused(false);
-                        set_query("");
-                        if (input !== undefined) {
-                            input.value = "";
-                        }
-                    }}
-                />
-                <TypeaheadList
-                    id={list_id}
-                    label={$t({defaultMessage: "Users and groups"})}
-                    items={suggestions()}
-                    navigation={navigation}
-                    on_select={choose}
-                    render_item={(item) => <PersonTypeaheadItem item={item} is_dm={false} />}
-                    placement="below"
-                />
-            </Show>
+                        return;
+                    }
+                    if (
+                        event.key === "Backspace" &&
+                        event.currentTarget.value === "" &&
+                        props.pills.length > 0
+                    ) {
+                        event.preventDefault();
+                        remove(props.pills.length - 1);
+                    }
+                }}
+                onBlur={() => {
+                    set_focused(false);
+                    set_query("");
+                    if (input !== undefined) {
+                        input.value = "";
+                    }
+                }}
+            />
+            <TypeaheadList
+                id={list_id}
+                label={$t({defaultMessage: "Users and groups"})}
+                items={suggestions()}
+                navigation={navigation}
+                on_select={choose}
+                render_item={(item) => <PersonTypeaheadItem item={item} is_dm={false} />}
+                placement="below"
+            />
         </div>
     );
 }

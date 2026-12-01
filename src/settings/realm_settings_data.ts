@@ -35,7 +35,7 @@ type PeopleState = Pick<AppState, "users" | "user_groups">;
 // What the server allows in a group setting; see
 // server_supported_permission_settings in
 // https://zulip.com/api/register-queue.
-const permission_setting_config_schema = z.object({
+export const permission_setting_config_schema = z.object({
     require_system_group: z.boolean(),
     allow_internet_group: z.boolean(),
     allow_nobody_group: z.boolean(),

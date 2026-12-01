@@ -3,7 +3,7 @@ import {describe, expect, it} from "vitest";
 import {
     can_set_message_retention,
     channel_announcement_roles,
-    channel_group_setting_config,
+    channel_permission_config,
     channel_privacy,
     channel_privacy_options,
     find_channel,
@@ -171,27 +171,25 @@ describe("message retention", () => {
     });
 });
 
-describe("channel_group_setting_config", () => {
+describe("channel_permission_config", () => {
     it("reads the server's configuration of a channel setting", () => {
+        const config = {
+            require_system_group: false,
+            allow_internet_group: false,
+            allow_nobody_group: true,
+            allow_everyone_group: true,
+            allowed_system_groups: [],
+        };
         const state = state_with({
             server_supported_permission_settings: {
-                stream: {
-                    can_send_message_group: {allow_everyone_group: true},
-                    can_subscribe_group: {allow_everyone_group: false, allow_internet_group: true},
-                },
+                realm: {},
+                stream: {can_send_message_group: config},
             },
         });
-        expect(channel_group_setting_config(state, "can_send_message_group")).toEqual({
-            allow_everyone_group: true,
-            allow_internet_group: false,
-        });
-        expect(channel_group_setting_config(state, "can_subscribe_group")).toEqual({
+        expect(channel_permission_config(state, "can_send_message_group")).toEqual(config);
+        expect(channel_permission_config(state_with({}), "can_subscribe_group")).toEqual({
+            ...config,
             allow_everyone_group: false,
-            allow_internet_group: true,
-        });
-        expect(channel_group_setting_config(state_with({}), "can_subscribe_group")).toEqual({
-            allow_everyone_group: false,
-            allow_internet_group: false,
         });
     });
 });

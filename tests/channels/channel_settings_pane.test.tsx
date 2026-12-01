@@ -403,10 +403,10 @@ describe("ChannelSettingsPane", () => {
         // leaves nobody.
         const posting = pane(container).querySelector("#id_can_send_message_group")!;
         const field = posting.closest(".settings-field")!;
-        expect(field.querySelector(".settings-user-pill-name")?.textContent).toBe(
-            "Everyone including guests (3)",
+        expect(field.querySelector(".group-setting-pill")?.textContent).toBe(
+            "Everyone including guests(3)",
         );
-        field.querySelector<HTMLButtonElement>(".settings-user-pill-remove")!.click();
+        field.querySelector<HTMLButtonElement>(".group-setting-pill-remove")!.click();
         flush();
         button_with_text(field.closest(".settings-subsection")!, "Save changes").click();
         await settle();
