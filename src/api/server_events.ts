@@ -234,9 +234,14 @@ const realm_user_event_schema = z.discriminatedUnion("op", [
             role: z.optional(z.number()),
             delivery_email: z.nullish(z.string()),
             timezone: z.optional(z.string()),
+            bot_owner_id: z.nullish(z.number()),
             // A changed custom profile field; a null value clears it.
             custom_profile_field: z.optional(
-                z.object({id: z.number(), value: z.nullable(z.string())}),
+                z.object({
+                    id: z.number(),
+                    value: z.nullable(z.string()),
+                    rendered_value: z.nullish(z.string()),
+                }),
             ),
         }),
     }),
