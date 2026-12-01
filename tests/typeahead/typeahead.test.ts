@@ -3,6 +3,8 @@ import {describe, expect, it} from "vitest";
 import {
     clean_query_lowercase,
     contains_diacritics,
+    last_prefix_match,
+    query_matches_string_in_any_order,
     query_matches_string_in_order,
     query_matches_string_in_order_assume_canonicalized,
     remove_diacritics,
@@ -50,6 +52,32 @@ describe("query_matches_string_in_order", () => {
         expect(
             query_matches_string_in_order_assume_canonicalized("aml", "king hamlet", " ", true),
         ).toBe(false);
+    });
+});
+
+describe("query_matches_string_in_any_order", () => {
+    it("matches the starts of words, in any order", () => {
+        expect(query_matches_string_in_any_order("lunch den", "Denmark lunch", " ")).toBe(true);
+        expect(query_matches_string_in_any_order("LUN", "denmark lunch", " ")).toBe(true);
+        expect(query_matches_string_in_any_order("unch", "denmark lunch", " ")).toBe(false);
+        expect(query_matches_string_in_any_order("cafe", "Verona café", " ")).toBe(true);
+    });
+
+    it("needs a different source word for each search word", () => {
+        expect(query_matches_string_in_any_order("ab a", "abc xyz", " ")).toBe(false);
+        expect(query_matches_string_in_any_order("ab a", "abc axe", " ")).toBe(true);
+        expect(query_matches_string_in_any_order("a b c", "ab", " ")).toBe(false);
+    });
+
+    it("ignores repeated separators", () => {
+        expect(query_matches_string_in_any_order("  lunch  ", "denmark  lunch", " ")).toBe(true);
+    });
+});
+
+describe("last_prefix_match", () => {
+    it("finds the last sorted word with the prefix", () => {
+        expect(last_prefix_match("ab", ["a", "ab", "abc", "b"])).toBe(2);
+        expect(last_prefix_match("c", ["a", "ab", "abc", "b"])).toBe(null);
     });
 });
 
