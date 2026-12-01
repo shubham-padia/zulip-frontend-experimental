@@ -1,8 +1,9 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {NotificationsSection} from "../../src/settings/sections/notifications.tsx";
+import {OrganizationLevelUserDefaultsSection} from "../../src/settings/sections/organization_level_user_defaults.tsx";
 import type {AppState} from "../../src/state/types.ts";
-import {make_app_state, make_channel} from "../fixtures/app_state.ts";
+import {make_app_state, make_channel, make_user} from "../fixtures/app_state.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -328,5 +329,53 @@ describe("Notification settings", () => {
                 .checked,
         ).toBe(false);
         expect(checkbox(container, "Send digest emails when I'm away").checked).toBe(true);
+    });
+});
+
+describe("Default notification settings", () => {
+    function render_defaults(digest: boolean): RenderedApp {
+        const state = make_app_state({
+            settings_data: {
+                realm_user_settings_defaults: user_settings,
+                realm_push_notifications_enabled: true,
+                realm_digest_emails_enabled: digest,
+            },
+        });
+        state.users[11] = make_user({user_id: 11, full_name: "Iago", role: 200});
+        rendered = render_with_app(() => <OrganizationLevelUserDefaultsSection />, {state});
+        return rendered;
+    }
+
+    it("has no channel rows and no permission banner", () => {
+        const {container} = render_defaults(true);
+        expect(container.querySelector(".notification-table-customize")).toBeNull();
+        expect(container.textContent).not.toContain("Zulip needs your permission");
+        expect(checkbox(container, "Send digest emails when user is away").checked).toBe(true);
+        expect(
+            checkbox(container, "Send me Zulip's low-traffic newsletter (a few emails a year)"),
+        ).toBeDefined();
+    });
+
+    it("saves the triggers table without asking", async () => {
+        const sent = stub_settings_routes();
+        const {container} = render_defaults(false);
+        expect(container.textContent).not.toContain("Other emails");
+        const pm_row = table_row(container, "DMs, mentions, and alerts");
+        click_checkbox(cells(pm_row)[0]!);
+        click_checkbox(cells(pm_row)[2]!);
+        await settle();
+        expect(container.querySelector("dialog")).toBeNull();
+        button(subsection(container, "Notification triggers"), "Save changes").click();
+        await settle();
+        expect(sent).toEqual([
+            {
+                method: "PATCH",
+                path: "/realm/user_settings_defaults",
+                params: {
+                    enable_desktop_notifications: "false",
+                    enable_offline_push_notifications: "false",
+                },
+            },
+        ]);
     });
 });

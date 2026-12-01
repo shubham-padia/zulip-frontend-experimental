@@ -1,5 +1,6 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
+import {OrganizationLevelUserDefaultsSection} from "../../src/settings/sections/organization_level_user_defaults.tsx";
 import {PreferencesSection} from "../../src/settings/sections/preferences.tsx";
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state, make_user} from "../fixtures/app_state.ts";
@@ -11,6 +12,7 @@ import {
     checkbox,
     choose,
     click_checkbox,
+    field,
     select,
     settle,
     status_text,
@@ -168,5 +170,98 @@ describe("Preferences", () => {
     it("offers hiding AI features where the server can summarize topics", () => {
         const {container} = render_preferences({server_can_summarize_topics: true});
         expect(checkbox(container, "Hide AI features").checked).toBe(false);
+    });
+});
+
+function render_defaults(role: number, feature_level = 527): RenderedApp {
+    const state = state_with(
+        {
+            settings_data: {
+                user_settings,
+                realm_user_settings_defaults: {
+                    ...user_settings,
+                    send_read_receipts: true,
+                    email_address_visibility: 1,
+                },
+                realm_digest_emails_enabled: true,
+            },
+        },
+        role,
+    );
+    state.realm.zulip_feature_level = feature_level;
+    rendered = render_with_app(() => <OrganizationLevelUserDefaultsSection />, {state});
+    return rendered;
+}
+
+describe("Default user settings", () => {
+    it("keeps changes until they are saved", async () => {
+        const sent = stub_settings_routes();
+        const {container} = render_defaults(200);
+        expect(container.querySelector(".organization-level-user-defaults-intro")).not.toBeNull();
+        expect(checkbox(container, "Allow other users to view read receipts").checked).toBe(true);
+        const starred = checkbox(container, "Show counts for starred messages");
+        click_checkbox(starred);
+        await settle();
+        expect(sent).toEqual([]);
+        const left_sidebar = subsection(container, "Left sidebar");
+        button(left_sidebar, "Discard").click();
+        await settle();
+        expect(checkbox(container, "Show counts for starred messages").checked).toBe(true);
+
+        click_checkbox(checkbox(container, "Show counts for starred messages"));
+        await settle();
+        button(left_sidebar, "Save changes").click();
+        await settle();
+        expect(sent).toEqual([
+            {
+                method: "PATCH",
+                path: "/realm/user_settings_defaults",
+                params: {starred_message_counts: "false"},
+            },
+        ]);
+    });
+
+    it("resets a setting of existing users to the default", async () => {
+        const sent = stub_settings_routes();
+        const {container} = render_defaults(200);
+        const reset = field(container, "Time format").querySelector<HTMLButtonElement>(
+            ".settings-reset-users-button",
+        )!;
+        reset.click();
+        await settle();
+        const dialog = container.querySelector("dialog")!;
+        expect(dialog.textContent).toContain("Reset user configurations?");
+        choose(dialog.querySelector("select")!, "skip_edited");
+        await settle();
+        button(dialog, "Confirm").click();
+        await settle();
+        expect(sent).toEqual([
+            {
+                method: "PATCH",
+                path: "/settings",
+                params: {
+                    twenty_four_hour_time: "false",
+                    target_users: JSON.stringify({
+                        user_ids: [8, 11, 12],
+                        skip_if_already_edited: true,
+                    }),
+                },
+            },
+        ]);
+        expect(status_text(subsection(container, "General"))).toContain("Saved");
+    });
+
+    it("offers no reset before the server supports it", () => {
+        const {container} = render_defaults(200, 443);
+        expect(container.querySelector(".settings-reset-users-button")).toBeNull();
+    });
+
+    it("is read-only for users who are not administrators", () => {
+        const {container} = render_defaults(400);
+        expect(container.querySelector(".organization-level-user-defaults-intro")).toBeNull();
+        expect(container.querySelector(".settings-reset-users-button")).toBeNull();
+        expect(checkbox(container, "Allow other users to view read receipts").disabled).toBe(true);
+        expect(select(container, "Time format").disabled).toBe(true);
+        expect(button(container, "Increase font size").disabled).toBe(true);
     });
 });
