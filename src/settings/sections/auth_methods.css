@@ -1,0 +1,13 @@
+.auth-methods-section > .settings-banner {
+    margin-bottom: 12px;
+}
+
+.auth-methods-description {
+    margin: 0 0 8px;
+}
+
+.auth-methods-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
