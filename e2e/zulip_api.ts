@@ -164,6 +164,16 @@ export async function delete_message(user: ZulipUser, message_id: number): Promi
     });
 }
 
+// Archives a channel, which an administrator may do.
+export async function archive_channel(user: ZulipUser, channel_id: number): Promise<void> {
+    await request({
+        auth: user,
+        method: "DELETE",
+        path: `/streams/${channel_id}`,
+        schema: success_schema,
+    });
+}
+
 export async function add_reaction(
     user: ZulipUser,
     message_id: number,
