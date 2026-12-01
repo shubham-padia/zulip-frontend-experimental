@@ -12,10 +12,8 @@
 .account-email-input.settings-text-input:disabled {
     width: 100%;
     background-color: transparent;
-    box-shadow: none;
     color: var(--color-text-settings-muted);
     cursor: default;
-    opacity: 1;
 }
 
 .account-email-editable .account-email-input.settings-text-input {
