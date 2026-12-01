@@ -8,6 +8,7 @@ import type {NarrowTerm} from "../api/messages.ts";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_from_terms, narrow_to_terms, sorted_other_user_ids} from "../narrow_url.ts";
+import {is_resolved} from "../resolved_topic.ts";
 import {same_ids} from "../util.ts";
 
 import type {AppState, Message} from "./types.ts";
@@ -18,8 +19,6 @@ export type MessagePlace =
     {type: "stream"; stream_id: number; topic: string} | {type: "private"; recipient_ids: number[]};
 
 type FilterState = Pick<AppState, "channels" | "current_user_id" | "user_topics">;
-
-const RESOLVED_TOPIC_PREFIX = "✔ ";
 
 export function narrow_terms(narrow: Narrow, current_user_id: number): NarrowTerm[] {
     switch (narrow.kind) {
@@ -215,9 +214,7 @@ function term_matches(
                 case "dm":
                     return message.type === "private";
                 case "resolved":
-                    return (
-                        message.type === "stream" && message.topic.startsWith(RESOLVED_TOPIC_PREFIX)
-                    );
+                    return message.type === "stream" && is_resolved(message.topic);
                 case "followed":
                     return (
                         message.type === "stream" &&

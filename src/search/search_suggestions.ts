@@ -18,6 +18,7 @@ import {
 } from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_terms} from "../narrow_url.ts";
+import {display_parts} from "../resolved_topic.ts";
 import type {AppState, User} from "../state/types.ts";
 import {MAX_ITEMS, build_recency, compare_users_for_dms} from "../typeahead/people_ranking.ts";
 import {query_matches_person} from "../typeahead/person_suggestions.ts";
@@ -349,10 +350,6 @@ function make_people_getter(
 
 const MAX_TOPICS = 10;
 
-function strip_resolved_prefix(topic: string): string {
-    return topic.startsWith("✔ ") ? topic.slice(2) : topic;
-}
-
 function topic_suggestions(
     state: SearchSuggestionState,
     context: NarrowTermContext,
@@ -409,7 +406,7 @@ function topic_suggestions(
                   .flatMap((id) => entries(id))
             : [];
         const display = (entry: {topic: string}): string =>
-            strip_resolved_prefix(get_final_topic_display_name(entry.topic, state.realm));
+            display_parts(get_final_topic_display_name(entry.topic, state.realm))[1];
         const pick = (candidates: {channel_id: number; topic: string}[]): typeof candidates => {
             if (guess === "") {
                 return candidates
