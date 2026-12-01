@@ -463,6 +463,31 @@ export function ComposeBox(props: {
         focus_field(compose.start(options, props.narrow));
     }
 
+    // Requests from outside the box, such as quoting a message.
+    onSettled(() =>
+        compose.handle_requests((request) => {
+            switch (request.kind) {
+                case "start":
+                    start(request.options);
+                    flush();
+                    return;
+                case "insert_block":
+                    if (textarea?.isConnected === true) {
+                        hide_preview();
+                        flush();
+                        apply_selection(
+                            textarea,
+                            insert_block(textarea_selection(textarea), request.text),
+                        );
+                    }
+                    return;
+                case "replace":
+                    replace_placeholder(request.text, request.replacement);
+                    return;
+            }
+        }),
+    );
+
     function close(): void {
         const had_focus =
             compose_element !== undefined && compose_element.contains(document.activeElement);
