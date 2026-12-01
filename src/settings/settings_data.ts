@@ -29,6 +29,7 @@ function is_settings_field(key: string): boolean {
             "avatar_url_medium",
             "can_create_streams",
             "can_invite_others_to_realm",
+            "cross_realm_bots",
             "custom_profile_field_types",
             "custom_profile_fields",
             "delivery_email",

@@ -93,6 +93,203 @@
     justify-content: space-between;
 }
 
+/* Bots */
+
+.settings-bots-top-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 36px;
+}
+
+.settings-bots-top-row .settings-button-group {
+    width: 234px;
+}
+
+.settings-list-header .settings-bots-status-select {
+    width: 160px;
+}
+
+.settings-user-pill {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    max-width: 100%;
+    vertical-align: middle;
+}
+
+.settings-user-pill-avatar {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    object-fit: cover;
+}
+
+.settings-user-pill-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* The bots table fits the content column without scrolling sideways,
+   as the redesign's: every cell stays on one line, inner cells have
+   8px side padding, and the name, email and owner columns share what
+   role, bot type and actions leave, truncated with an ellipsis.
+   `max-width: 0` keeps a cell's content from widening its column. */
+.settings-bots-table :is(.settings-table-header-cell, .settings-table-cell) {
+    white-space: nowrap;
+}
+
+.settings-bots-table
+    :is(.settings-table-header-cell, .settings-table-cell):not(
+        :first-child,
+        :last-child
+    ) {
+    padding-right: 8px;
+    padding-left: 8px;
+}
+
+.settings-bots-table
+    :is(
+        .settings-bots-name-column,
+        .settings-bots-email-column,
+        .settings-bots-owner-column
+    ) {
+    max-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.settings-bots-table .settings-bots-name-column {
+    width: 34%;
+}
+
+.settings-bots-table .settings-bots-email-column {
+    width: 20%;
+}
+
+.settings-bots-table .settings-bots-owner-column {
+    width: 16%;
+}
+
+.settings-bot-row-inactive .settings-user-pill-avatar {
+    opacity: 0.5;
+}
+
+/* The bot dialogs */
+
+.settings-bot-form {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding-top: 8px;
+}
+
+.settings-bot-form .settings-field {
+    margin: 0;
+}
+
+.settings-input-with-suffix {
+    display: flex;
+    max-width: 100%;
+}
+
+.settings-input-with-suffix .settings-text-input {
+    flex: 1;
+    min-width: 0;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.settings-input-suffix {
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    border: 1px solid var(--color-border-settings-field);
+    border-left: 0;
+    border-radius: 0 6px 6px 0;
+    background-color: var(--color-background-settings-input-suffix);
+    color: var(--color-text-settings-muted);
+    white-space: nowrap;
+}
+
+.settings-field-hint {
+    display: block;
+    margin-top: 4px;
+    color: var(--color-text-settings-muted);
+    font-size: 13px;
+    line-height: 18px;
+}
+
+.settings-avatar-optional {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.settings-avatar-optional .settings-field-hint {
+    margin: 0;
+    font-size: 15px;
+}
+
+.settings-avatar-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.settings-avatar-picker-image {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    object-fit: cover;
+}
+
+.settings-avatar-picker-input {
+    display: none;
+}
+
+.settings-button-icon {
+    width: 16px;
+    height: 16px;
+}
+
+.settings-bot-zuliprc-buttons,
+.settings-api-key-row {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+}
+
+.settings-api-key-row .settings-text-input {
+    flex: 1;
+    min-width: 0;
+}
+
+.settings-text-input:read-only {
+    color: var(--color-text-settings-muted);
+}
+
+.settings-banner-with-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.settings-banner-buttons {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+}
+
 .settings-dialog-text {
     margin: 0 0 12px;
+}
+
+.settings-text-failed {
+    color: var(--color-text-settings-failed);
 }

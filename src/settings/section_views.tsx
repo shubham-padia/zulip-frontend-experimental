@@ -8,8 +8,10 @@ import {AlertWordsSection} from "./sections/alert_words.tsx";
 import {MutedUsersSection} from "./sections/muted_users.tsx";
 import {TopicsSection} from "./sections/topics.tsx";
 import {UploadedFilesSection} from "./sections/uploaded_files.tsx";
+import {YourBotsSection} from "./sections/your_bots.tsx";
 
 export const settings_section_views: Record<string, (() => JSX.Element) | undefined> = {
+    "settings/your-bots": YourBotsSection,
     "settings/alert-words": AlertWordsSection,
     "settings/uploaded-files": UploadedFilesSection,
     "settings/topics": TopicsSection,
