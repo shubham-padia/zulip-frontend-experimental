@@ -37,6 +37,9 @@ export type ComposeTrigger =
     | "new_direct_message"
     // The c and x keyboard shortcuts.
     | "compose_hotkey"
+    // The r, R and Enter keyboard shortcuts, which reply to the
+    // selected message.
+    | "message_reply"
     // Going to a direct message narrow.
     | "narrow";
 

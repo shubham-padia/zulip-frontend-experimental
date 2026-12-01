@@ -4,15 +4,18 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 import {ApiError} from "../../src/api/client.ts";
 import type {EmojiButtonContext} from "../../src/compose/compose_box.tsx";
 import {ComposeBox, reply_button_label, should_enter_send} from "../../src/compose/compose_box.tsx";
+import {feed_selection} from "../../src/message_feed/message_selection.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
-import type {AppActions, AppState} from "../../src/state/types.ts";
+import type {AppActions, AppState, Message} from "../../src/state/types.ts";
 import {
     make_app_state,
     make_channel,
     make_channel_message,
+    make_direct_message,
     make_fake_actions,
 } from "../fixtures/app_state.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
+import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
 let cleanup: (() => void) | undefined;
@@ -59,6 +62,8 @@ function mount(
     calls: unknown[][];
     typing_calls: unknown[][];
     set_narrow: (narrow: Narrow) => void;
+    // The store that the box reads, and a way to change it.
+    app: RenderedApp;
 } {
     const [current_narrow, set_current_narrow] = createSignal<Narrow>(narrow);
     const app = render_with_app(
@@ -82,6 +87,7 @@ function mount(
         container: app.container,
         calls: app.actions.calls,
         typing_calls: app.actions.typing_calls,
+        app,
         set_narrow(next) {
             set_current_narrow(next);
             flush();
@@ -686,7 +692,61 @@ describe("keyboard shortcuts", () => {
         expect(press_key(input, "c").defaultPrevented).toBe(false);
         input.blur();
         expect(press_key(document.body, "c", {ctrlKey: true}).defaultPrevented).toBe(false);
-        expect(press_key(document.body, "r").defaultPrevented).toBe(false);
+        expect(press_key(document.body, "q").defaultPrevented).toBe(false);
+        expect(is_open(container)).toBe(false);
+    });
+
+    function select_message(app: RenderedApp, message: Message, unread = false): void {
+        app.update((draft) => {
+            draft.messages[message.id] = message;
+            if (unread) {
+                draft.unread_message_ids[message.id] = true;
+            }
+        });
+        feed_selection(app.state).set_selected_id(message.id);
+    }
+
+    it("replies to the selected message with r and Enter", () => {
+        const {container, app} = mount({kind: "combined_feed"}, {open: false});
+        select_message(app, make_channel_message({id: 5, stream_id: 10, topic: "plays"}));
+        expect(press_key(document.body, "r").defaultPrevented).toBe(true);
+        expect(container.querySelector(".channel-picker-name")!.textContent).toBe("Verona");
+        expect(topic_input(container).value).toBe("plays");
+        expect(document.activeElement).toBe(textarea(container));
+
+        click(container, ".compose-close-button");
+        select_message(app, make_direct_message({id: 6, sender_id: 8, recipient_ids: [8, 11, 12]}));
+        press_key(document.body, "Enter");
+        expect(pills(container)).toEqual(["King Hamlet", "Othello, the Moor of Venice"]);
+    });
+
+    it("replies to the sender of the selected message with R", () => {
+        const {container, app} = mount({kind: "combined_feed"}, {open: false});
+        expect(press_key(document.body, "R", {shiftKey: true}).defaultPrevented).toBe(false);
+        select_message(app, make_channel_message({id: 5, sender_id: 8}));
+        press_key(document.body, "R", {shiftKey: true});
+        expect(pills(container)).toEqual(["King Hamlet"]);
+    });
+
+    it("marks a message read when replying to it", () => {
+        const {calls, app} = mount({kind: "combined_feed"}, {open: false});
+        select_message(app, make_channel_message({id: 5}), true);
+        press_key(document.body, "r");
+        expect(calls).toContainEqual(["mark_as_read", [5]]);
+    });
+
+    it("replies to the narrow with r when no message is selected", () => {
+        const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"}, {open: false});
+        press_key(document.body, "r");
+        expect(topic_input(container).value).toBe("lunch");
+        expect(document.activeElement).toBe(textarea(container));
+    });
+
+    it("leaves Enter on buttons to the browser", () => {
+        const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"}, {open: false});
+        const button = container.querySelector<HTMLButtonElement>(".compose-new-dm-button")!;
+        button.focus();
+        expect(press_key(button, "Enter").defaultPrevented).toBe(false);
         expect(is_open(container)).toBe(false);
     });
 });

@@ -23,6 +23,7 @@ import {
     PreviewIcon,
     SendIcon,
 } from "../icons.tsx";
+import {feed_selection} from "../message_feed/message_selection.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
@@ -36,6 +37,7 @@ import type {FormatType} from "./compose_format.ts";
 import {format_shortcut, format_text, insert_block, insert_inline} from "./compose_format.ts";
 import type {ComposeRecipient} from "./compose_recipient.ts";
 import {narrow_compose_defaults} from "./compose_recipient.ts";
+import {reply_options} from "./compose_reply.ts";
 import {EnterSendsMenu} from "./compose_send_menu.tsx";
 import type {ComposeFocus, ComposeStartOptions} from "./compose_state.ts";
 import {compose_controller} from "./compose_state.ts";
@@ -537,6 +539,54 @@ export function ComposeBox(props: {
                 trigger: "compose_hotkey",
                 keep_composebox_empty: true,
             });
+            return true;
+        },
+    });
+    // r and Enter reply to the selected message, and R to its sender
+    // in a direct message, as Zulip's respond_to_message. With no
+    // message, r and Enter reply to the narrow, as the reply button.
+    const selection = feed_selection(state);
+    async function mark_as_read(message_id: number): Promise<void> {
+        try {
+            await actions.mark_as_read([message_id]);
+        } catch {
+            // The feed marks it read once the user sees it.
+        }
+    }
+    use_hotkeys({
+        keys: ["R", "Enter", "Shift+R"],
+        priority: hotkey_priority.compose,
+        run(key, event) {
+            // Enter on a link or button is the browser's.
+            if (
+                key === "Enter" &&
+                event.target instanceof Element &&
+                event.target.closest("a, button, summary, [role='button']") !== null
+            ) {
+                return false;
+            }
+            const selected_id = selection.current_id();
+            const message = selected_id === undefined ? undefined : state.messages[selected_id];
+            if (message === undefined) {
+                if (key === "Shift+R") {
+                    return false;
+                }
+                start({
+                    message_type: props.narrow.kind === "dm" ? "dm" : "channel",
+                    trigger: "reply_button",
+                });
+                return true;
+            }
+            if (state.unread_message_ids[message.id] !== undefined && !message.is_local_echo) {
+                void mark_as_read(message.id);
+            }
+            start(
+                reply_options(
+                    message,
+                    key === "Shift+R" ? "personal" : "conversation",
+                    state.current_user_id,
+                ),
+            );
             return true;
         },
     });
