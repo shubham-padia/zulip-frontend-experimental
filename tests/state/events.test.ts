@@ -2382,3 +2382,37 @@ describe("scheduled_messages events", () => {
         expect(Object.keys(state.scheduled_messages)).toEqual(["71"]);
     });
 });
+
+describe("reminders events", () => {
+    const server_reminder = (fields: Record<string, unknown> = {}): Record<string, unknown> => ({
+        reminder_id: 17,
+        type: "private",
+        to: [11],
+        content: "You requested a reminder for the following message.",
+        rendered_content: "<p>You requested a reminder for the following message.</p>",
+        scheduled_delivery_timestamp: 1_764_600_000,
+        failed: false,
+        reminder_target_message_id: 42,
+        ...fields,
+    });
+
+    it("adds and removes reminders", () => {
+        const state = make_app_state();
+        apply(state, {
+            type: "reminders",
+            op: "add",
+            reminders: [server_reminder(), server_reminder({reminder_id: 18, failed: true})],
+        });
+        expect(state.reminders[17]).toEqual({
+            reminder_id: 17,
+            content: "You requested a reminder for the following message.",
+            rendered_content: "<p>You requested a reminder for the following message.</p>",
+            scheduled_delivery_timestamp: 1_764_600_000,
+            failed: false,
+            reminder_target_message_id: 42,
+        });
+        expect(state.reminders[18]?.failed).toBe(true);
+        apply(state, {type: "reminders", op: "remove", reminder_id: 17});
+        expect(Object.keys(state.reminders)).toEqual(["18"]);
+    });
+});
