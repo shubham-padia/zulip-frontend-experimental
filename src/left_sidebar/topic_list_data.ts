@@ -70,6 +70,32 @@ export type TopicListOptions = {
     empty_topic_display_name: string;
 };
 
+// The filters to suggest for what the user typed in the zoomed-in
+// topic list's filter, as Zulip's topic_filter_pill.ts: only once
+// the text has a colon, as in "is:", and only the filters that the
+// text starts, leaving out the "-" for the negated ones. The current
+// filter is left out, and so is "unfollowed" unless the text starts
+// with "-is". The resolved filters are offered only when the channel
+// has resolved topics.
+export function matching_topic_state_filters(
+    query: string,
+    current: TopicStateFilter | undefined,
+    allow_resolved_filters: boolean,
+): TopicStateFilter[] {
+    const lower_query = query.toLowerCase();
+    if (!lower_query.includes(":")) {
+        return [];
+    }
+    return topic_state_filters.filter(
+        (filter) =>
+            filter !== current &&
+            (allow_resolved_filters || !filter.endsWith("resolved")) &&
+            (filter !== "-is:followed" || query.startsWith("-is")) &&
+            (filter.startsWith(lower_query) ||
+                (filter.startsWith("-") && filter.slice(1).startsWith(lower_query))),
+    );
+}
+
 export function is_resolved_topic(topic: string): boolean {
     return topic.startsWith(RESOLVED_TOPIC_PREFIX);
 }
