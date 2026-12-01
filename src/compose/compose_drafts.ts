@@ -6,6 +6,8 @@
 // 30-day expiry in 2024 (zulip/zulip#32176), so drafts here do not
 // expire either.
 
+import type {Accessor} from "solid-js";
+import {createSignal} from "solid-js";
 import * as z from "zod/mini";
 
 import type {AppState} from "../state/types.ts";
@@ -30,6 +32,10 @@ export type ComposeDrafts = {
     // Returns whether anything but updated_at changed.
     edit: (draft_id: string, draft: Draft) => boolean;
     delete: (draft_ids: string[]) => void;
+    // The number of drafts, for the left sidebar, as Zulip's
+    // drafts.set_count. It follows this tab's changes; another tab's
+    // show on the next change here.
+    count: Accessor<number>;
 };
 
 // Namespaced like the stored account, since the Zulip web app may
@@ -137,7 +143,7 @@ function create_compose_drafts(
 ): ComposeDrafts {
     let memory = new Map<string, Draft>();
     const current = (): Map<string, Draft> => read_drafts(key) ?? memory;
-    function save(drafts: Map<string, Draft>): void {
+    function store(drafts: Map<string, Draft>): void {
         memory = drafts;
         try {
             localStorage.setItem(key, JSON.stringify(Object.fromEntries(drafts)));
@@ -163,9 +169,15 @@ function create_compose_drafts(
                 : {...draft, is_sending_saving: false},
         );
     }
-    save(loaded);
+    store(loaded);
+    const [count, set_count] = createSignal(loaded.size);
+    function save(drafts: Map<string, Draft>): void {
+        store(drafts);
+        set_count(drafts.size);
+    }
 
     return {
+        count,
         get_all: () => Object.fromEntries(current()),
         get: (draft_id) => current().get(draft_id),
         add(draft) {
