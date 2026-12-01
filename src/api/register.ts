@@ -336,6 +336,7 @@ export const register_response_schema = z.object({
         // From feature level 411.
         web_left_sidebar_show_channel_folders: z.optional(z.boolean()),
         translate_emoticons: z.boolean(),
+        web_escape_navigates_to_home_view: z.boolean(),
     }),
     // From "message" with "update_message_flags".
     unread_msgs: unread_msgs_schema,

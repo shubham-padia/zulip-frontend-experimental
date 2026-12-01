@@ -417,6 +417,8 @@ export type UserSettings = {
     // Whether emoticons such as :) in the user's messages become
     // emoji.
     translate_emoticons: boolean;
+    // Whether Esc, with nothing else to close, goes to the home view.
+    web_escape_navigates_to_home_view: boolean;
 };
 
 export type WebHomeView = "inbox" | "recent_topics" | "all_messages";

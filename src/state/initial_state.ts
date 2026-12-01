@@ -290,6 +290,8 @@ export function build_initial_state(response: RegisterResponse): AppState {
             web_left_sidebar_show_channel_folders:
                 response.user_settings.web_left_sidebar_show_channel_folders ?? false,
             translate_emoticons: response.user_settings.translate_emoticons,
+            web_escape_navigates_to_home_view:
+                response.user_settings.web_escape_navigates_to_home_view,
         },
         user_topics,
         presences: {},

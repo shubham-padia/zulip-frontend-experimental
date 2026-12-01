@@ -208,6 +208,7 @@ describe("build_initial_state", () => {
             demote_inactive_streams: "automatic",
             web_left_sidebar_show_channel_folders: true,
             translate_emoticons: false,
+            web_escape_navigates_to_home_view: true,
         });
     });
 

@@ -784,6 +784,9 @@ function apply_user_settings(draft: AppState, event: EventOf<"user_settings">): 
         case "translate_emoticons":
             draft.user_settings.translate_emoticons = value.data;
             break;
+        case "web_escape_navigates_to_home_view":
+            draft.user_settings.web_escape_navigates_to_home_view = value.data;
+            break;
     }
 }
 

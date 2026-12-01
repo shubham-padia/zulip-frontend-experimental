@@ -1226,6 +1226,7 @@ describe("user_settings events", () => {
             {...update, property: "demote_inactive_streams", value: 3},
             {...update, property: "web_left_sidebar_show_channel_folders", value: false},
             {...update, property: "translate_emoticons", value: true},
+            {...update, property: "web_escape_navigates_to_home_view", value: false},
         );
         const updated = {
             enter_sends: true,
@@ -1240,6 +1241,7 @@ describe("user_settings events", () => {
             demote_inactive_streams: "never",
             web_left_sidebar_show_channel_folders: false,
             translate_emoticons: true,
+            web_escape_navigates_to_home_view: false,
         };
         expect(state.user_settings).toEqual(updated);
         apply(
