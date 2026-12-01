@@ -5,6 +5,7 @@
 import {$t} from "../i18n.ts";
 import type {AppState, User, UserGroup} from "../state/types.ts";
 import {
+    get_all_realm_user_groups,
     get_recursive_group_members,
     get_user_ids_in_setting_group,
     is_user_in_setting_group,
@@ -265,7 +266,9 @@ export type PersonSuggestionOptions = {
     // Whether to offer wildcard mentions, and which.
     want_broadcast: boolean;
     is_dm: boolean;
-    groups: "mention" | "dm";
+    // Which groups to offer: those the user may mention, every
+    // group for a silent mention, or groups to message.
+    groups: "mention" | "silent_mention" | "dm";
     stream_id: number | undefined;
     topic: string | undefined;
     recency: Recency;
@@ -282,10 +285,11 @@ export function get_person_suggestions(
     options: PersonSuggestionOptions,
 ): (PersonItem | GroupItem)[] {
     const query = clean_query_lowercase(raw_query);
-    const groups =
-        options.groups === "mention"
-            ? get_user_groups_allowed_to_mention(state)
-            : get_user_groups_for_dm(state);
+    const groups = {
+        mention: get_user_groups_allowed_to_mention,
+        silent_mention: get_all_realm_user_groups,
+        dm: get_user_groups_for_dm,
+    }[options.groups](state);
     const filtered_groups: GroupItem[] = groups
         .filter((group) => query_matches_group_name(query, group))
         .map((group) => ({type: "user_group", group}));
