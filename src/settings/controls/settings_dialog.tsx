@@ -11,6 +11,15 @@ import {Show, createSignal, createUniqueId, onSettled} from "solid-js";
 import {$t} from "../../i18n.ts";
 import {SettingsButton, error_message} from "../settings_controls.tsx";
 
+// A problem the form found before sending anything, such as a
+// missing field. The dialog shows its message.
+export class SettingsFormError extends Error {
+    constructor(message: string) {
+        super(message);
+        this.name = "SettingsFormError";
+    }
+}
+
 export function SettingsDialog(props: {
     title: string;
     // Without them, the dialog only shows information, and its
@@ -22,7 +31,11 @@ export function SettingsDialog(props: {
     keep_open_on_submit?: boolean;
     // "danger" for a destructive action.
     submit_variant?: "brand" | "danger";
+    // Such as while a form misses a required field.
     submit_disabled?: boolean;
+    // Shows only information, with a Close button, even with a
+    // submit_label, such as for users who may not change it.
+    hide_submit?: boolean;
     // Such as "Close", for a dialog with nothing to cancel.
     cancel_label?: string;
     // More buttons or links, before the cancel button.
@@ -54,7 +67,7 @@ export function SettingsDialog(props: {
                 props.on_close();
             }
         } catch (error) {
-            set_failure(error_message(error));
+            set_failure(error instanceof SettingsFormError ? error.message : error_message(error));
         } finally {
             set_submitting(false);
         }
@@ -88,7 +101,9 @@ export function SettingsDialog(props: {
                 class="settings-dialog-form"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    void submit();
+                    if (props.hide_submit !== true && props.submit_disabled !== true) {
+                        void submit();
+                    }
                 }}
             >
                 <h2 id={title_id} class="settings-dialog-title">
@@ -110,9 +125,12 @@ export function SettingsDialog(props: {
                             props.on_close();
                         }}
                     >
-                        {props.cancel_label ?? $t({defaultMessage: "Cancel"})}
+                        {props.cancel_label ??
+                            (props.hide_submit === true
+                                ? $t({defaultMessage: "Close"})
+                                : $t({defaultMessage: "Cancel"}))}
                     </SettingsButton>
-                    <Show when={props.submit_label}>
+                    <Show when={props.hide_submit !== true && props.submit_label}>
                         {(label) => (
                             <SettingsButton
                                 variant={props.submit_variant ?? "brand"}

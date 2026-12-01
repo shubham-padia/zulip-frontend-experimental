@@ -2,7 +2,7 @@ import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
-import {SettingsDialog} from "../../src/settings/controls/settings_dialog.tsx";
+import {SettingsDialog, SettingsFormError} from "../../src/settings/controls/settings_dialog.tsx";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -196,5 +196,63 @@ describe("SettingsDialog", () => {
         expect(
             rendered.container.querySelector<HTMLButtonElement>("button[type=submit]")!.disabled,
         ).toBe(true);
+    });
+
+    it("shows a form's own error", async () => {
+        rendered = render_with_app(() => (
+            <SettingsDialog
+                title="Add"
+                submit_label="Add"
+                on_submit={async () => {
+                    await Promise.resolve();
+                    throw new SettingsFormError("Name is required.");
+                }}
+                on_close={vi.fn()}
+            >
+                <p />
+            </SettingsDialog>
+        ));
+        const dialog = rendered.container.querySelector("dialog")!;
+        dialog.querySelector<HTMLButtonElement>("button[type=submit]")!.click();
+        await settle();
+        expect(dialog.querySelector("[role=alert]")!.textContent).toBe("Name is required.");
+    });
+
+    it("does not submit while disabled, and can only show information", () => {
+        const on_submit = vi.fn(async (): Promise<void> => {
+            await Promise.resolve();
+        });
+        rendered = render_with_app(() => (
+            <SettingsDialog
+                title="Add"
+                submit_label="Add"
+                submit_disabled
+                on_submit={on_submit}
+                on_close={vi.fn()}
+            >
+                <p />
+            </SettingsDialog>
+        ));
+        let dialog = rendered.container.querySelector("dialog")!;
+        expect(dialog.querySelector<HTMLButtonElement>("button[type=submit]")!.disabled).toBe(true);
+        dialog.querySelector("form")!.requestSubmit();
+        rendered.dispose();
+
+        rendered = render_with_app(() => (
+            <SettingsDialog
+                title="Details"
+                submit_label="Save"
+                hide_submit
+                on_submit={on_submit}
+                on_close={vi.fn()}
+            >
+                <p />
+            </SettingsDialog>
+        ));
+        dialog = rendered.container.querySelector("dialog")!;
+        expect(dialog.querySelector("button[type=submit]")).toBeNull();
+        expect(dialog.querySelector("button")!.textContent).toBe("Close");
+        dialog.querySelector("form")!.requestSubmit();
+        expect(on_submit).not.toHaveBeenCalled();
     });
 });
