@@ -687,6 +687,10 @@ export type AppActions = {
     // The store changes when the server's subscription event
     // arrives.
     subscribe_to_channel: (channel_id: number) => Promise<void>;
+    // Subscribes other users to a channel the current user is
+    // subscribed to. The store changes with the server's peer_add
+    // event.
+    subscribe_users_to_channel: (channel_id: number, user_ids: number[]) => Promise<void>;
     unsubscribe_from_channel: (channel_id: number) => Promise<void>;
     // Creates a channel. It appears in the store with the server's
     // events.

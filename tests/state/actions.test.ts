@@ -1149,6 +1149,21 @@ describe("channel subscriptions", () => {
         ]);
     });
 
+    it("subscribes other users to a channel", async () => {
+        const fetch_mock = stub_fetch_sequence([success()]);
+        const {actions} = setup();
+        await actions.subscribe_users_to_channel(9, [8, 12]);
+        // Only to channels the user is subscribed to.
+        await actions.subscribe_users_to_channel(11, [8]);
+        expect(requests_of(fetch_mock)).toEqual([
+            {
+                method: "POST",
+                path: "/users/me/subscriptions",
+                params: {subscriptions: '[{"name":"Denmark"}]', principals: "[8,12]"},
+            },
+        ]);
+    });
+
     it("creates a channel", async () => {
         const fetch_mock = stub_fetch_sequence([success({subscribed: {"11": ["Rome"]}})]);
         const {actions} = setup();
