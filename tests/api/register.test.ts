@@ -30,6 +30,7 @@ describe("register", () => {
             "presence",
             "realm",
             "realm_emoji",
+            "realm_incoming_webhook_bots",
             "realm_linkifiers",
             "realm_user",
             "realm_user_groups",

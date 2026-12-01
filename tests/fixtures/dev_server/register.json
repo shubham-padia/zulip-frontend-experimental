@@ -8,6 +8,7 @@
     "zulip_merge_base": "",
     "max_message_id": 851,
     "muted_users": [],
+    "realm_incoming_webhook_bots": [],
     "presences": {
         "6": {
             "active_timestamp": 1796053969,
