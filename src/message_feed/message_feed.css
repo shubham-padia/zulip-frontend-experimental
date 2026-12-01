@@ -46,10 +46,28 @@
     }
 }
 
+/* As the Frosted prototype's empty views: the icon on a soft
+   accent tile above the title. */
+.message-feed-empty-icon-tile {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    margin-bottom: 4px;
+    color: var(--color-accent-text);
+    background-color: color-mix(in srgb, var(--color-accent) 8%, transparent);
+    border-radius: 16px;
+}
+
+.message-feed-empty-icon {
+    width: 18px;
+    height: 18px;
+}
+
 .message-feed-empty-title {
     color: var(--color-text-default);
     font-size: calc(var(--base-font-size-px) + 2px);
-    font-weight: 600;
+    font-weight: 700;
 }
 
 .message-feed-spinner {

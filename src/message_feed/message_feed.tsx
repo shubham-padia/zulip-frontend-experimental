@@ -4,6 +4,7 @@ import {VList} from "virtua/solid";
 import type {VListHandle} from "virtua/solid";
 
 import {$t} from "../i18n.ts";
+import {DirectMessageIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {narrow_key} from "../state/narrow_key.ts";
@@ -386,6 +387,9 @@ function NarrowFeed(props: {narrow: Narrow}): JSX.Element {
             </Show>
             <Show when={state_view() === "empty"}>
                 <div class="message-feed-status message-feed-empty">
+                    <span class="message-feed-empty-icon-tile">
+                        <DirectMessageIcon class="message-feed-empty-icon" />
+                    </span>
                     <p class="message-feed-empty-title">
                         {empty_narrow_banner(props.narrow, state).title}
                     </p>
