@@ -1,7 +1,7 @@
 import {describe, expect, it} from "vitest";
 
 import type {LocalEcho} from "../../src/markdown/local_echo.ts";
-import {render_local_echo} from "../../src/markdown/local_echo.ts";
+import {plain_text_local_echo, render_local_echo} from "../../src/markdown/local_echo.ts";
 import {postprocess_content} from "../../src/rendered_markdown/postprocess_content.ts";
 import type {AppState, UserGroup} from "../../src/state/types.ts";
 import {make_app_state, make_channel, make_user} from "../fixtures/app_state.ts";
@@ -285,5 +285,14 @@ describe("a local echo's content", () => {
         expect(root.querySelector(".user-mention")?.textContent).toBe("@Prince Hamlet");
         expect(root.querySelector(".emoji")?.textContent).toBe("🐙");
         expect(root.querySelector(".timestamp-content-wrapper")).not.toBeNull();
+    });
+});
+
+describe("plain_text_local_echo", () => {
+    it("shows the escaped text with its line breaks", () => {
+        expect(plain_text_local_echo("<b>hi</b>\n**there**")).toEqual({
+            ...not_mentioned,
+            content: "<p>&lt;b&gt;hi&lt;/b&gt;<br>\n**there**</p>",
+        });
     });
 });

@@ -76,6 +76,26 @@ for (const enter_sends of [true, false]) {
     });
 }
 
+test("renders Markdown in the local echo", async ({page, me}) => {
+    const topic = unique_topic("markdown echo");
+    await open_new_topic(page, me, topic);
+    const release = await hold_sends(page);
+
+    const textarea = page.getByRole("textbox", {name: "Message"});
+    await textarea.fill("Some **bold** text and `code`, for @**King Hamlet**");
+    await page.getByRole("button", {name: "Send", exact: true}).click();
+
+    const echo = page.locator(".message-feed .message-row-local-echo");
+    await expect(echo.locator("strong")).toHaveText("bold");
+    await expect(echo.locator("code")).toHaveText("code");
+    await expect(echo.locator(".user-mention")).toHaveText("@King Hamlet");
+
+    release();
+    await expect(echo).toHaveCount(0);
+    const sent = page.locator(".message-feed .message-row", {hasText: "Some bold text"});
+    await expect(sent.locator("strong")).toHaveText("bold");
+});
+
 test("opens, closes with Esc and keeps the draft", async ({page, me}) => {
     const topic = unique_topic("draft");
     await open_new_topic(page, me, topic);

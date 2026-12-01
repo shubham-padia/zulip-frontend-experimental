@@ -25,6 +25,8 @@ import {set_typing_status} from "../api/typing.ts";
 import {get_upload, upload_file} from "../api/uploads.ts";
 import {update_user_topic} from "../api/user_topics.ts";
 import {update_muted_user} from "../api/users.ts";
+import {get_loaded_server_emoji_data} from "../emoji/use_emoji_data.ts";
+import {plain_text_local_echo, render_local_echo} from "../markdown/local_echo.ts";
 import type {Narrow} from "../narrow_url.ts";
 
 import {set_channel_subscribers} from "./channel_subscribers.ts";
@@ -98,21 +100,6 @@ export type DataActions = AppActions & {
     // few seconds if no narrow is fetched.
     wait_for_first_narrow: () => Promise<void>;
 };
-
-function escape_html(text: string): string {
-    return text
-        .replaceAll("&", "&amp;")
-        .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;")
-        .replaceAll('"', "&quot;")
-        .replaceAll("'", "&#39;");
-}
-
-// The client does not render Markdown, so a local echo shows the
-// plain text until the server's rendered message arrives.
-function local_echo_content(content: string): string {
-    return `<p>${escape_html(content).replaceAll("\n", "<br>\n")}</p>`;
-}
 
 function same_reaction(a: Omit<Reaction, "user_id">, b: Omit<Reaction, "user_id">): boolean {
     return a.reaction_type === b.reaction_type && a.emoji_code === b.emoji_code;
@@ -580,6 +567,16 @@ export function create_actions(context: ActionContext): DataActions {
         async send_message(to, content, options) {
             const local_id = next_local_id();
             const sender = state.users[state.current_user_id];
+            // As the web app, render the Markdown when the client can
+            // match the server. Where only the server can, the web
+            // app shows no echo, but this client keeps a failed send
+            // in the feed to retry, so it shows the plain text.
+            const local_echo =
+                render_local_echo(
+                    content,
+                    state,
+                    get_loaded_server_emoji_data(state.realm.server_emoji_data_url),
+                ) ?? plain_text_local_echo(content);
             // A fresh message each call, so the store never shares one
             // object, or its reactions, between two ids.
             const make_echo = (id: number, is_local_echo: boolean): Message => {
@@ -590,16 +587,11 @@ export function create_actions(context: ActionContext): DataActions {
                     sender_email: sender?.email ?? "",
                     avatar_url: sender?.avatar_url ?? null,
                     timestamp: Math.floor(Date.now() / 1000),
-                    content: local_echo_content(content),
+                    ...local_echo,
                     reactions: [],
                     submessages: [],
                     is_read: true,
                     is_starred: false,
-                    is_mentioned: false,
-                    is_stream_wildcard_mentioned: false,
-                    is_topic_wildcard_mentioned: false,
-                    // The server decides, from the content.
-                    is_me_message: false,
                     is_local_echo,
                     last_edit_timestamp: undefined,
                 };

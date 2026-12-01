@@ -10,6 +10,7 @@ import {is_mentioned} from "../state/messages.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState, Linkifier, Message} from "../state/types.ts";
 import {is_user_in_setting_group} from "../state/user_groups.ts";
+import {escape_html} from "../util.ts";
 
 import type {MarkdownHelpers} from "./markdown.ts";
 import {
@@ -207,5 +208,17 @@ export function render_local_echo(
         is_mentioned: is_mentioned(result.flags),
         is_stream_wildcard_mentioned: result.flags.includes("stream_wildcard_mentioned"),
         is_topic_wildcard_mentioned: result.flags.includes("topic_wildcard_mentioned"),
+    };
+}
+
+// A local echo of the content as plain text, for a message that
+// only the server can render.
+export function plain_text_local_echo(raw_content: string): LocalEcho {
+    return {
+        content: `<p>${escape_html(raw_content).replaceAll("\n", "<br>\n")}</p>`,
+        is_me_message: false,
+        is_mentioned: false,
+        is_stream_wildcard_mentioned: false,
+        is_topic_wildcard_mentioned: false,
     };
 }
