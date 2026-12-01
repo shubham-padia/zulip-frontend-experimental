@@ -1086,3 +1086,63 @@ describe("compose requests", () => {
         ]);
     });
 });
+
+describe("set_subscription_property", () => {
+    it("changes one personal setting of a channel", async () => {
+        const fetch_mock = stub_fetch_sequence([success(), success()]);
+        const {state, actions} = setup();
+        await actions.set_subscription_property(9, {property: "pin_to_top", value: true});
+        await actions.set_subscription_property(9, {property: "color", value: "#e4523d"});
+        const requests = requests_of(fetch_mock);
+        expect(requests[0]).toEqual({
+            method: "POST",
+            path: "/users/me/subscriptions/properties",
+            params: {
+                subscription_data: JSON.stringify([
+                    {stream_id: 9, property: "pin_to_top", value: true},
+                ]),
+            },
+        });
+        expect(requests[1]?.params["subscription_data"]).toBe(
+            JSON.stringify([{stream_id: 9, property: "color", value: "#e4523d"}]),
+        );
+        // The server's subscription event changes the state.
+        expect(state.channels[9]?.pin_to_top).toBe(false);
+    });
+});
+
+describe("unsubscribe", () => {
+    it("unsubscribes from a channel by its name", async () => {
+        const fetch_mock = stub_fetch_sequence([success({removed: ["Denmark"], not_removed: []})]);
+        const {actions} = setup();
+        await actions.unsubscribe(9);
+        await actions.unsubscribe(404);
+        const requests = requests_of(fetch_mock);
+        expect(requests).toEqual([
+            {
+                method: "DELETE",
+                path: "/users/me/subscriptions",
+                params: {subscriptions: JSON.stringify(["Denmark"])},
+            },
+        ]);
+    });
+});
+
+describe("set_user_muted", () => {
+    it("mutes and unmutes a user", async () => {
+        const fetch_mock = stub_fetch_sequence([success(), success()]);
+        const {actions} = setup();
+        await actions.set_user_muted(8, true);
+        await actions.set_user_muted(8, false);
+        expect(requests_of(fetch_mock).map((request) => [request.method, request.path])).toEqual([
+            ["POST", "/users/me/muted_users/8"],
+            ["DELETE", "/users/me/muted_users/8"],
+        ]);
+    });
+
+    it("rejects with the server's error", async () => {
+        stub_fetch_sequence([error_reply("BAD_REQUEST")]);
+        const {actions} = setup();
+        await expect(actions.set_user_muted(8, true)).rejects.toThrow();
+    });
+});
