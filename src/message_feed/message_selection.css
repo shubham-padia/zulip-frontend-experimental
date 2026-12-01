@@ -3,7 +3,7 @@
    its own tint. */
 .message-row.message-row-selected {
     box-shadow: inset 0 0 0 1px
-        color-mix(in oklch, var(--color-accent) 20%, transparent);
+        color-mix(in oklch, var(--color-accent) 22%, transparent);
     transition:
         background-color 180ms,
         box-shadow 180ms;
@@ -11,7 +11,7 @@
     &:not(.message-row-direct-mention, .message-row-group-mention) {
         background-color: color-mix(
             in oklch,
-            var(--color-accent) 3%,
+            var(--color-accent) 3.5%,
             transparent
         );
     }
