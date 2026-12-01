@@ -1,6 +1,11 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
+import {
+    select_when_opened,
+    take_pending_selection,
+} from "../../src/message_feed/follow_moved_messages.ts";
+import {notify_messages_moved} from "../../src/state/message_moves.ts";
 import {server_emoji_data} from "../fixtures/emoji_data.ts";
 import {
     clean_up_feed_environment,
@@ -286,8 +291,6 @@ describe("moving", () => {
         topic.dispatchEvent(new InputEvent("input", {bubbles: true}));
         flush();
         expect(confirm.disabled).toBe(false);
-        const replace = vi.fn();
-        vi.stubGlobal("location", {...window.location, replace, assign: vi.fn()});
         confirm.click();
         await settle();
         expect(app.actions.calls).toContainEqual([
@@ -302,8 +305,39 @@ describe("moving", () => {
             },
         ]);
         expect(document.querySelector(".message-move-dialog")).toBeNull();
-        // The view follows the topic.
-        expect(replace).toHaveBeenCalledWith("#narrow/channel/9-Denmark/topic/dinner");
+        app.dispose();
+    });
+
+    it("follows the selected message to its new topic", async () => {
+        const replace = vi.fn();
+        const assign = vi.fn();
+        vi.stubGlobal("location", {...window.location, replace, assign});
+        const app = await render_feed();
+        row(app, 2).click();
+        flush();
+        const move = {
+            from: {stream_id: 9, topic: "lunch"},
+            to: {stream_id: 10, topic: "dinner"},
+        };
+        // Another message moving leaves the view.
+        notify_messages_moved([{...move, message_ids: [1], propagate_mode: "change_later"}]);
+        expect(assign).not.toHaveBeenCalled();
+        // A split keeps the old topic in the history.
+        notify_messages_moved([{...move, message_ids: [2], propagate_mode: "change_later"}]);
+        expect(assign).toHaveBeenCalledWith("#narrow/channel/10-Verona/topic/dinner");
+        expect(take_pending_selection({kind: "topic", channel_id: 10, topic: "dinner"})).toBe(2);
+        notify_messages_moved([{...move, message_ids: [1, 2], propagate_mode: "change_all"}]);
+        expect(replace).toHaveBeenCalledWith("#narrow/channel/10-Verona/topic/dinner");
+        app.dispose();
+        // A closed feed no longer follows.
+        notify_messages_moved([{...move, message_ids: [1, 2], propagate_mode: "change_all"}]);
+        expect(replace).toHaveBeenCalledTimes(1);
+    });
+
+    it("opens the new topic at the message the old view had selected", async () => {
+        select_when_opened(narrow, 1);
+        const app = await render_feed();
+        expect(row(app, 1).classList.contains("message-row-selected")).toBe(true);
         app.dispose();
     });
 
