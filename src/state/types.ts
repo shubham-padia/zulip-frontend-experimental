@@ -225,6 +225,10 @@ export type AppState = {
     messages: Record<number, Message>;
     // Keyed by narrow_key().
     narrows: Record<string, NarrowMessages>;
+    // The store holds every message the user received from this id
+    // on, preloaded and then kept by events, as the web app's
+    // recent_view_messages_data. Null until the preload arrives.
+    held_from_id: number | null;
     // Unread message ids, kept from register and live events.
     unread_message_ids: Record<number, true>;
     // The channel and topic of each unread channel message (direct

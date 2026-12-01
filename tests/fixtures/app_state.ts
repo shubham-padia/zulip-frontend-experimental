@@ -120,6 +120,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
         },
         messages: {},
         narrows: {},
+        held_from_id: null,
         unread_message_ids: {},
         unread_channel_messages: {},
         user_settings: {

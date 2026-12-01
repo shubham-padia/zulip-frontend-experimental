@@ -21,9 +21,11 @@ function stub_server(routes: Record<string, Reply[]>): {
             throw new TypeError("Expected a URL string");
         }
         const url = new URL(input, "http://zulip.test");
-        const route = `${init?.method ?? "GET"} ${url.pathname.replace(/^\/api\/v1/, "")}`;
         const body = init?.body;
         const params = body instanceof URLSearchParams ? body : url.searchParams;
+        // The preload of every narrow's messages has its own route.
+        const preload = params.get("narrow") === "[]" ? " (preload)" : "";
+        const route = `${init?.method ?? "GET"} ${url.pathname.replace(/^\/api\/v1/, "")}${preload}`;
         log.push({route, params: Object.fromEntries(params)});
         const reply = routes[route]?.shift() ?? "hang";
         if (reply === "hang") {
@@ -271,6 +273,52 @@ describe("start_session", () => {
         await vi.waitFor(() => {
             expect(server.params("DELETE /events")).toEqual([{queue_id: "q2"}]);
         });
+    });
+
+    it("preloads the newest messages, and again after re-registering", async () => {
+        const {promise: first_poll, resolve: expire_queue} =
+            Promise.withResolvers<[number, unknown]>();
+        const preloaded = (id: number): Reply =>
+            ok({
+                messages: [{...server_stream_message({id}), flags: ["read"]}],
+                found_oldest: false,
+                found_newest: true,
+            });
+        const server = stub_server({
+            "POST /register": [
+                [200, register_payload()],
+                [200, register_payload({queue_id: "q2"})],
+            ],
+            "GET /messages (preload)": [preloaded(30), preloaded(31)],
+            "GET /messages": [
+                ok({messages: [], found_oldest: true, found_newest: true}),
+                ok({messages: [], found_oldest: true, found_newest: true}),
+            ],
+            "GET /events": [first_poll],
+        });
+        const session = await start_session(account, {on_end: vi.fn()});
+        const {state, actions} = session.context;
+        // The preload waits for the first narrow.
+        await actions.load_narrow({kind: "dm", user_ids: [8]});
+        await vi.waitFor(() => {
+            expect(state.held_from_id).toBe(30);
+        });
+        expect(server.calls().filter((call) => call.startsWith("GET /messages"))).toEqual([
+            "GET /messages",
+            "GET /messages (preload)",
+        ]);
+        expect(server.params("GET /messages (preload)")[0]).toMatchObject({
+            anchor: "newest",
+            num_before: "1000",
+            num_after: "0",
+        });
+
+        expire_queue([400, {result: "error", msg: "", code: "BAD_EVENT_QUEUE_ID"}]);
+        await vi.waitFor(() => {
+            expect(state.held_from_id).toBe(31);
+        });
+        expect(Object.keys(state.messages)).toEqual(["31"]);
+        session.stop();
     });
 
     it("keeps failed sends when it re-registers", async () => {

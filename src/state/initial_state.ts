@@ -142,6 +142,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
         topics,
         messages: {},
         narrows: {},
+        held_from_id: null,
         unread_message_ids,
         unread_channel_messages,
         unread_topic_counts: count_unread_topics(unread_channel_messages),

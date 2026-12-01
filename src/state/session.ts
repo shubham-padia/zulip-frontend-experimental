@@ -110,6 +110,12 @@ export async function start_session(account: Account, options: SessionOptions): 
     });
 
     start_activity({account, state, update, signal: controller.signal});
+    // As the web app, which loads more history only once the first
+    // narrow has loaded, so that the preload does not slow it down.
+    run_in_background(async () => {
+        await actions.wait_for_first_narrow();
+        await actions.preload_messages();
+    });
 
     const loop = start_event_loop({
         account,
@@ -157,7 +163,13 @@ export async function start_session(account: Account, options: SessionOptions): 
             update((draft) => {
                 reconcile(new_state, null)(draft);
             });
-            run_in_background(async () => actions.reload_narrows(loaded_keys));
+            run_in_background(async () => {
+                try {
+                    await actions.reload_narrows(loaded_keys);
+                } finally {
+                    await actions.preload_messages();
+                }
+            });
             return queue_of(new_response);
         },
         on_unauthorized() {

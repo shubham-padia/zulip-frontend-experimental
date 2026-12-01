@@ -236,6 +236,70 @@ describe("load_narrow", () => {
     });
 });
 
+describe("preload_messages", () => {
+    it("stores the newest messages of every narrow, and where they start", async () => {
+        const fetch_mock = stub_fetch_sequence([messages_reply([30, 31])]);
+        const {state, actions} = setup();
+        await actions.preload_messages();
+        expect(requests_of(fetch_mock)[0]?.params).toMatchObject({
+            narrow: "[]",
+            anchor: "newest",
+            num_before: "1000",
+            num_after: "0",
+        });
+        expect(Object.keys(state.messages)).toEqual(["30", "31"]);
+        expect(state.held_from_id).toBe(30);
+        expect(state.narrows).toEqual({});
+    });
+
+    it("holds every message when the server has no older ones", async () => {
+        stub_fetch_sequence([messages_reply([], {found_oldest: true})]);
+        const {state, actions} = setup();
+        await actions.preload_messages();
+        expect(state.held_from_id).toBe(0);
+    });
+
+    it("drops a preload that a later one replaced", async () => {
+        stub_fetch_sequence([messages_reply([30]), messages_reply([31])]);
+        const {state, actions} = setup();
+        await Promise.all([actions.preload_messages(), actions.preload_messages()]);
+        expect(Object.keys(state.messages)).toEqual(["31"]);
+        expect(state.held_from_id).toBe(31);
+    });
+});
+
+describe("wait_for_first_narrow", () => {
+    it("settles once a narrow's fetch settles", async () => {
+        stub_fetch_sequence([error_reply("BAD_REQUEST", 500)]);
+        const {actions} = setup();
+        let settled = false;
+        const waiting = (async () => {
+            await actions.wait_for_first_narrow();
+            settled = true;
+        })();
+        await Promise.resolve();
+        expect(settled).toBe(false);
+        await expect(actions.load_narrow({kind: "dm", user_ids: [8]})).rejects.toThrow();
+        await waiting;
+        expect(settled).toBe(true);
+    });
+
+    it("settles after a few seconds when no narrow is fetched", async () => {
+        vi.useFakeTimers();
+        const {actions} = setup();
+        let settled = false;
+        const waiting = (async () => {
+            await actions.wait_for_first_narrow();
+            settled = true;
+        })();
+        await vi.advanceTimersByTimeAsync(2999);
+        expect(settled).toBe(false);
+        await vi.advanceTimersByTimeAsync(1);
+        await waiting;
+        expect(settled).toBe(true);
+    });
+});
+
 describe("load_older", () => {
     const narrow = {kind: "topic", channel_id: 9, topic: "lunch"} as const;
 
