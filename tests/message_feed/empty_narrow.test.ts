@@ -8,12 +8,34 @@ import type {AppState} from "../../src/state/types.ts";
 import {make_app_state, make_channel_info, make_user} from "../fixtures/app_state.ts";
 import {make_narrow_messages} from "../fixtures/feed_state.ts";
 
+const everyone = {direct_members: [8, 11, 12, 13], direct_subgroups: []};
 const state = make_app_state({
+    realm: {
+        ...make_app_state().realm,
+        realm_direct_message_permission_group: everyone,
+        realm_direct_message_initiator_group: everyone,
+    },
     users: {
         ...make_app_state().users,
         13: make_user({user_id: 13, full_name: "Former employee", is_active: false}),
+        14: make_user({user_id: 14, full_name: "Bot", is_bot: true}),
     },
 });
+
+// The state with direct message permissions set to these groups.
+function with_dm_groups(
+    permission: {direct_members: number[]; direct_subgroups: number[]},
+    initiator: {direct_members: number[]; direct_subgroups: number[]} = everyone,
+): AppState {
+    return {
+        ...state,
+        realm: {
+            ...state.realm,
+            realm_direct_message_permission_group: permission,
+            realm_direct_message_initiator_group: initiator,
+        },
+    };
+}
 
 function text(parts: BannerPart[]): string {
     return parts
@@ -222,6 +244,42 @@ describe("direct messages", () => {
         expect(banner({kind: "dm", user_ids: [8, 13]})).toEqual({
             title: "You have no direct messages with these users.",
         });
+    });
+
+    it("explains direct messages the user may not send", () => {
+        const learn_more = "[Learn more.](/help/restrict-direct-messages)";
+        const nobody = {direct_members: [], direct_subgroups: []};
+        expect(banner({kind: "dm", user_ids: [8]}, with_dm_groups(nobody))).toEqual({
+            title: "Direct messages are disabled in this organization.",
+            description: learn_more,
+        });
+        expect(
+            banner(
+                {kind: "dm", user_ids: [8]},
+                with_dm_groups({direct_members: [12], direct_subgroups: []}),
+            ),
+        ).toEqual({
+            title: "This conversation does not include any users who can authorize it.",
+            description: learn_more,
+        });
+        expect(banner({kind: "dm", user_ids: [8]}, with_dm_groups(everyone, nobody))).toEqual({
+            title: "You are not allowed to start direct message conversations.",
+            description: learn_more,
+        });
+        expect(title({kind: "dm", user_ids: [14]}, with_dm_groups(everyone, nobody))).toBe(
+            "You have no direct messages with Bot yet.",
+        );
+        expect(title({kind: "dm", user_ids: [11]}, with_dm_groups(nobody, nobody))).toBe(
+            "You haven't sent yourself any notes yet!",
+        );
+        const including = filter({operator: "dm-including", operand: [8], negated: false});
+        expect(title(including, with_dm_groups(nobody))).toBe(
+            "Direct messages are disabled in this organization.",
+        );
+        // Another conversation with the user may have messages.
+        expect(title(including, with_dm_groups(everyone, nobody))).toBe(
+            "You have no direct messages including King Hamlet yet.",
+        );
     });
 
     it("describes empty dm-including narrows", () => {
