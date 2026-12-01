@@ -15,7 +15,10 @@ import {
 } from "../popovers/user_card_data.ts";
 import type {ProfileFieldValue} from "../popovers/user_card_data.ts";
 import {postprocess_content} from "../rendered_markdown/postprocess_content.ts";
-import {content_user_group} from "../rendered_markdown/rendered_content.tsx";
+import {
+    content_show_guest_indicator,
+    content_user_group,
+} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 import type {User} from "../state/types.ts";
@@ -36,6 +39,7 @@ function RenderedValue(props: {html: string}): JSX.Element {
             is_stream_wildcard_mentioned: false,
             is_topic_wildcard_mentioned: false,
             user_full_name: (user_id) => state.users[user_id]?.full_name,
+            show_guest_indicator: (user_id) => content_show_guest_indicator(user_id, state),
             user_group: (group_id) => content_user_group(group_id, state),
             channel_name: (channel_id) => get_channel_info(state, channel_id)?.name,
             channel_color: (channel_id) => vivid_channel_color(state.channels[channel_id]?.color),
