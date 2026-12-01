@@ -8,7 +8,9 @@
 import "./navbar_menu.css";
 
 import type {JSX} from "@solidjs/web";
-import {createSignal, createUniqueId} from "solid-js";
+import {createSignal, createUniqueId, onCleanup} from "solid-js";
+
+import {end_popover, focus_popover, place_popover} from "../popovers/popover_sheet.ts";
 
 // How far below the button the menu opens.
 const MENU_OFFSET_PX = 6;
@@ -25,6 +27,12 @@ export function NavbarMenu(props: {
     const menu_id = createUniqueId();
     const [open, set_open] = createSignal(false);
     let button: HTMLButtonElement | undefined;
+    let menu: HTMLDivElement | undefined;
+    onCleanup(() => {
+        if (menu !== undefined) {
+            end_popover(menu);
+        }
+    });
 
     const items = (menu: HTMLElement): HTMLElement[] => [
         ...menu.querySelectorAll<HTMLElement>(".navbar-menu-item"),
@@ -91,15 +99,20 @@ export function NavbarMenu(props: {
             </button>
             <div
                 ref={(element) => {
+                    menu = element;
                     element.addEventListener("beforetoggle", (event) => {
                         if (event.newState === "open") {
-                            place_menu(element);
+                            place_popover(element, () => {
+                                place_menu(element);
+                            });
                         }
                     });
                     element.addEventListener("toggle", (event) => {
                         set_open(event.newState === "open");
                         if (event.newState === "open") {
-                            items(element)[0]?.focus();
+                            focus_popover(element, items(element)[0]);
+                        } else {
+                            end_popover(element);
                         }
                     });
                     // Choosing an item, such as a link, closes the
