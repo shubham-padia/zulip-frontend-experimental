@@ -66,6 +66,39 @@ it("shows recipient blocks of messages", async () => {
     app.dispose();
 });
 
+it("shows who is typing after the last block, and in an empty narrow", async () => {
+    const lunch: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
+    const app = render_with_app(() => <MessageFeed narrow={lunch} />, {
+        state: make_feed_state(lunch, [make_channel_message({id: 1, content: "<p>one</p>"})]),
+    });
+    await settle();
+    app.update((draft) => {
+        draft.typing_user_ids["topic:9:lunch"] = [8];
+    });
+    const list = app.container.querySelector(".message-feed-list")!;
+    const items = [...list.querySelectorAll(".recipient-block, .typing-notifications")];
+    expect(items.map((item) => item.className)).toEqual([
+        "recipient-block",
+        "typing-notifications typing-notifications-shown",
+    ]);
+    expect(items[1]!.textContent).toBe("King Hamlet is typing…");
+    app.dispose();
+
+    const dm: Narrow = {kind: "dm", user_ids: [8]};
+    const empty = render_with_app(() => <MessageFeed narrow={dm} />, {
+        state: make_feed_state(dm, []),
+    });
+    await settle();
+    empty.update((draft) => {
+        draft.typing_user_ids["dm:8"] = [8];
+    });
+    expect(empty.container.querySelector(".message-feed-empty")).not.toBeNull();
+    expect(empty.container.querySelector(".typing-notifications")!.textContent).toBe(
+        "King Hamlet is typing…",
+    );
+    empty.dispose();
+});
+
 it("shows Zulip's message for an empty narrow", async () => {
     const app = render_with_app(() => <MessageFeed narrow={{kind: "dm", user_ids: [11]}} />, {
         state: make_feed_state({kind: "dm", user_ids: [11]}, []),
