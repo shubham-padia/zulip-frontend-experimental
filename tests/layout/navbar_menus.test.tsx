@@ -61,16 +61,19 @@ describe("HelpMenu", () => {
         expect(is_popover_open(menu)).toBe(false);
     });
 
-    it("opens the message formatting help", () => {
+    it.each([
+        ["Message formatting", "message-formatting"],
+        ["Search filters", "search-filters"],
+    ])("opens the %s help", (label, tab) => {
         const app = render_with_app(() => <HelpMenu />);
         rendered = app;
         const menu = open_menu(app, "help-menu");
         const item = [...menu.querySelectorAll<HTMLButtonElement>("button.navbar-menu-item")].find(
-            (button) => button.textContent === "Message formatting",
+            (button) => button.textContent === label,
         )!;
         item.click();
         flush();
-        expect(info_overlay(app.state).tab()).toBe("message-formatting");
+        expect(info_overlay(app.state).tab()).toBe(tab);
         expect(is_popover_open(menu)).toBe(false);
     });
 });

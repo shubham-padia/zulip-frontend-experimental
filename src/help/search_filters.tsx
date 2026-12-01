@@ -1,0 +1,248 @@
+// The Search filters overlay, as zulip/zulip's search_operators.hbs
+// (Apache-2.0): each search filter and what it does. It leaves out
+// Zulip's date: filter, which this client's search does not have
+// yet.
+
+import "./search_filters.css";
+
+import type {JSX} from "@solidjs/web";
+import {For} from "solid-js";
+
+import {$t} from "../i18n.ts";
+import {$t_jsx} from "../settings/controls/t_jsx.tsx";
+import {use_app} from "../state/app_context.ts";
+
+type SearchFilter = {
+    operator: string;
+    // The part of the filter the user fills in, if any.
+    value?: string;
+    description: () => JSX.Element;
+};
+
+function Value(props: {value: string}): JSX.Element {
+    return <span class="search-filters-value">{props.value}</span>;
+}
+
+function value_tag(value: string): Record<string, () => JSX.Element> {
+    return {"z-value": () => <Value value={value} />};
+}
+
+function search_filters(is_guest: () => boolean): SearchFilter[] {
+    return [
+        {
+            operator: "",
+            value: "keyword",
+            description: () =>
+                $t_jsx(
+                    {
+                        defaultMessage:
+                            "Search for <z-value></z-value> in the topic or message content.",
+                    },
+                    value_tag("keyword"),
+                ),
+        },
+        {
+            operator: "channel:",
+            value: "channel",
+            description: () =>
+                $t_jsx(
+                    {defaultMessage: "Narrow to messages on channel <z-value></z-value>."},
+                    value_tag("channel"),
+                ),
+        },
+        {
+            operator: "topic:",
+            value: "topic",
+            description: () =>
+                $t_jsx(
+                    {defaultMessage: "Narrow to messages with topic <z-value></z-value>."},
+                    value_tag("topic"),
+                ),
+        },
+        {operator: "is:dm", description: () => $t({defaultMessage: "Narrow to direct messages."})},
+        {
+            operator: "dm:",
+            value: "user",
+            description: () =>
+                $t_jsx(
+                    {defaultMessage: "Narrow to 1-on-1 direct messages with <z-value></z-value>."},
+                    value_tag("user"),
+                ),
+        },
+        {
+            operator: "dm:",
+            value: "user A, user B",
+            description: () =>
+                $t({defaultMessage: "Narrow to direct messages with specified users."}),
+        },
+        {
+            operator: "dm-including:",
+            value: "user",
+            description: () =>
+                $t_jsx(
+                    {
+                        defaultMessage:
+                            "Narrow to all direct messages that include <z-value></z-value>.",
+                    },
+                    value_tag("user"),
+                ),
+        },
+        {
+            operator: "channels:public",
+            description: () =>
+                is_guest()
+                    ? $t({defaultMessage: "Search all public channels that you can view."})
+                    : $t({defaultMessage: "Search all public channels."}),
+        },
+        {
+            operator: "channels:web-public",
+            description: () => $t({defaultMessage: "Search all web-public channels."}),
+        },
+        {
+            operator: "channels:archived",
+            description: () => $t({defaultMessage: "Search your archived channels."}),
+        },
+        {
+            operator: "sender:",
+            value: "user",
+            description: () =>
+                $t_jsx(
+                    {defaultMessage: "Narrow to messages sent by <z-value></z-value>."},
+                    value_tag("user"),
+                ),
+        },
+        {
+            operator: "sender:me",
+            description: () => $t({defaultMessage: "Narrow to messages sent by you."}),
+        },
+        {
+            operator: "has:link",
+            description: () => $t({defaultMessage: "Narrow to messages containing links."}),
+        },
+        {
+            operator: "has:attachment",
+            description: () => $t({defaultMessage: "Narrow to messages containing uploads."}),
+        },
+        {
+            operator: "has:image",
+            description: () => $t({defaultMessage: "Narrow to messages containing images."}),
+        },
+        {
+            operator: "has:reaction",
+            description: () => $t({defaultMessage: "Narrow to messages with emoji reactions."}),
+        },
+        {
+            operator: "is:alerted",
+            description: () => $t({defaultMessage: "Narrow to messages with alert words."}),
+        },
+        {
+            operator: "is:mentioned",
+            description: () => $t({defaultMessage: "Narrow to messages that mention you."}),
+        },
+        {
+            operator: "mentions:",
+            value: "user",
+            description: () =>
+                $t_jsx(
+                    {defaultMessage: "Narrow to messages that mention <z-value></z-value>."},
+                    value_tag("user"),
+                ),
+        },
+        {
+            operator: "is:starred",
+            description: () => $t({defaultMessage: "Narrow to starred messages."}),
+        },
+        {
+            operator: "is:resolved",
+            description: () => $t({defaultMessage: "Narrow to messages in resolved topics."}),
+        },
+        {
+            operator: "-is:resolved",
+            description: () => $t({defaultMessage: "Narrow to messages in unresolved topics."}),
+        },
+        {
+            operator: "is:followed",
+            description: () => $t({defaultMessage: "Narrow to messages in followed topics."}),
+        },
+        {
+            operator: "is:unread",
+            description: () => $t({defaultMessage: "Narrow to unread messages."}),
+        },
+        {
+            operator: "is:muted",
+            description: () => $t({defaultMessage: "Narrow to muted messages."}),
+        },
+        {
+            operator: "near:",
+            value: "id",
+            description: () =>
+                $t_jsx(
+                    {defaultMessage: "Center the view around message ID <z-value></z-value>."},
+                    value_tag("id"),
+                ),
+        },
+        {
+            operator: "id:",
+            value: "id",
+            description: () =>
+                $t_jsx(
+                    {defaultMessage: "Narrow to just message ID <z-value></z-value>."},
+                    value_tag("id"),
+                ),
+        },
+        {
+            operator: "-topic:",
+            value: "topic",
+            description: () =>
+                $t_jsx(
+                    {defaultMessage: "Exclude messages with topic <z-value></z-value>."},
+                    value_tag("topic"),
+                ),
+        },
+    ];
+}
+
+export function SearchFiltersHelp(): JSX.Element {
+    const {state} = use_app();
+    const is_guest = (): boolean => state.users[state.current_user_id]?.is_guest ?? false;
+    const docs_url = new URL("/help/search-for-messages#search-filters", state.realm.realm_url)
+        .href;
+    return (
+        <div class="search-filters">
+            <table class="info-overlay-table">
+                <thead>
+                    <tr>
+                        <th scope="col" class="search-filters-operator-heading">
+                            {$t({defaultMessage: "Filter"})}
+                        </th>
+                        <th scope="col">{$t({defaultMessage: "Effect"})}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <For each={search_filters(is_guest)}>
+                        {(filter) => (
+                            <tr class="info-overlay-table-row">
+                                <td class="info-overlay-table-cell search-filters-operator">
+                                    {filter.operator}
+                                    {filter.value !== undefined && <Value value={filter.value} />}
+                                </td>
+                                <td class="info-overlay-table-cell">{filter.description()}</td>
+                            </tr>
+                        )}
+                    </For>
+                </tbody>
+            </table>
+            <p class="search-filters-combine">
+                {$t({defaultMessage: "You can combine search filters as needed."})}
+            </p>
+            <a
+                class="info-overlay-docs-link"
+                href={docs_url}
+                target="_blank"
+                rel="noopener noreferrer"
+            >
+                {$t({defaultMessage: "Detailed search filters documentation"})}
+            </a>
+        </div>
+    );
+}

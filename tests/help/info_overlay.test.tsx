@@ -56,11 +56,14 @@ describe("InfoOverlayDialog", () => {
 
         // The arrow keys switch tabs from anywhere in the overlay.
         press(dialog.querySelector(".info-overlay-body")!, "ArrowRight");
+        expect(overlay.tab()).toBe("search-filters");
+        expect(dialog.querySelector(".search-filters")).not.toBeNull();
+        expect(dialog.querySelector(".message-formatting")).toBeNull();
+        press(dialog.querySelector(".info-overlay-body")!, "ArrowRight");
         expect(overlay.tab()).toBe("keyboard-shortcuts");
         expect(dialog.querySelector(".keyboard-shortcuts-sections")).not.toBeNull();
-        expect(dialog.querySelector(".message-formatting")).toBeNull();
         press(dialog.querySelector(".info-overlay-body")!, "ArrowLeft");
-        expect(overlay.tab()).toBe("message-formatting");
+        expect(overlay.tab()).toBe("search-filters");
 
         dialog.querySelector<HTMLButtonElement>('[role="tab"]')!.click();
         flush();

@@ -21,6 +21,7 @@ import {
     HelpIcon,
     KeyboardIcon,
     MonitorIcon,
+    SearchIcon,
     UserGroupIcon,
     UserPlusIcon,
 } from "../icons.tsx";
@@ -70,6 +71,13 @@ export function HelpMenu(): JSX.Element {
                 label={$t({defaultMessage: "Message formatting"})}
                 on_click={() => {
                     overlay.open("message-formatting");
+                }}
+            />
+            <NavbarMenuButton
+                icon={<SearchIcon class="navbar-menu-item-icon" />}
+                label={$t({defaultMessage: "Search filters"})}
+                on_click={() => {
+                    overlay.open("search-filters");
                 }}
             />
         </NavbarMenu>
