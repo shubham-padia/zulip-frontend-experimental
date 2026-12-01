@@ -83,13 +83,17 @@ describe("ChannelPopover", () => {
         expect(element.getAttribute("aria-label")).toBe("Denmark");
         expect(element.querySelector(".channel-popover-name")!.textContent).toBe("Denmark");
         expect(labels(element)).toEqual([
+            "Mark all messages as unread",
+            "Go to channel feed",
             "Copy link to channel",
+            "Channel settings",
             "Pin channel to top",
             "Mute channel",
             "Unsubscribe",
             "Change color",
         ]);
         app.update((draft) => {
+            draft.user_settings.web_channel_default_view = "channel_feed";
             draft.unread_topic_counts[9] = {lunch: 2};
             draft.channels[9]!.pin_to_top = true;
             draft.channels[9]!.is_muted = true;
@@ -98,6 +102,7 @@ describe("ChannelPopover", () => {
         expect(labels(element)).toEqual([
             "Mark all messages as read",
             "Copy link to channel",
+            "Channel settings",
             "Unpin channel from top",
             "Unmute channel",
             "Unsubscribe",
@@ -119,6 +124,51 @@ describe("ChannelPopover", () => {
             ["set_subscription_property", 9, {property: "is_muted", value: true}],
         ]);
         expect(popover(app)).toBeNull();
+    });
+
+    it("marks a channel without unread messages as unread", () => {
+        const app = render_layer();
+        click(item(open_channel(app), "Mark all messages as unread"));
+        expect(app.actions.calls).toEqual([
+            ["mark_narrow_as_unread", {kind: "channel", channel_id: 9}],
+        ]);
+        expect(popover(app)).toBeNull();
+    });
+
+    it("links to the channel's feed unless clicking the channel opens it", () => {
+        const state = make_app_state();
+        const app = render_layer(state);
+        const link = item(open_channel(app), "Go to channel feed");
+        expect(link.getAttribute("href")).toBe("#narrow/channel/9-Denmark");
+        click(link);
+        expect(popover(app)).toBeNull();
+        app.update((draft) => {
+            draft.user_settings.web_channel_default_view = "list_of_topics";
+        });
+        expect(labels(open_channel(app))).toContain("Go to channel feed");
+        close_popover();
+        flush();
+        // A channel of only "general chat" has a single topic to go to.
+        app.update((draft) => {
+            draft.channels[9]!.topics_policy = "empty_topic_only";
+        });
+        expect(labels(open_channel(app))).not.toContain("Go to channel feed");
+    });
+
+    it("links to the channel's settings, by the user's role", () => {
+        const state = make_app_state();
+        const app = render_layer(state);
+        expect(item(open_channel(app), "Channel settings").getAttribute("href")).toBe(
+            "#channels/9/Denmark/personal",
+        );
+        close_popover();
+        flush();
+        app.update((draft) => {
+            draft.users[draft.current_user_id]!.role = 200;
+        });
+        expect(item(open_channel(app), "Channel settings").getAttribute("href")).toBe(
+            "#channels/9/Denmark/general",
+        );
     });
 
     it("copies a link to the channel on the organization's server", () => {
