@@ -25,6 +25,7 @@ import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {PresenceStatus} from "../state/presence.ts";
 import {presence_status} from "../state/presence.ts";
+import type {UserListStyle} from "../state/types.ts";
 import {get_status_emoji} from "../typeahead/person_typeahead_item.tsx";
 
 import type {BuddyListData} from "./buddy_data.ts";
@@ -88,6 +89,12 @@ function BuddyRow(props: {
     const is_current_user = (): boolean => props.user_id === state.current_user_id;
     const unread_count = (): number =>
         state.unread_direct_message_counts[String(props.user_id)] ?? 0;
+    const style = (): UserListStyle => state.user_settings.user_list_style;
+    const circle_class = (): string => (is_deactivated() ? "deactivated" : status());
+    // As the web app's presence_row, the "with status" style shows
+    // the user's status text under their name.
+    const shown_status_text = (): string | undefined =>
+        style() === "with_status" ? state.user_status_texts[props.user_id] : undefined;
     // As the web app's buddy_list_tooltip_content.
     const title = (): string => {
         if (is_deactivated()) {
@@ -112,6 +119,7 @@ function BuddyRow(props: {
                     {
                         "buddy-row-offline": status() === "offline" || is_deactivated(),
                         "buddy-row-highlighted": props.is_highlighted,
+                        "buddy-row-with-status-text": shown_status_text() !== undefined,
                     },
                 ]}
                 href={narrow_to_hash({kind: "dm", user_ids: [props.user_id]}, url_context)}
@@ -121,23 +129,33 @@ function BuddyRow(props: {
                     props.on_open();
                 }}
             >
-                <span class="buddy-avatar-container">
-                    <img
-                        class="buddy-avatar"
-                        src={user().avatar_url ?? `/avatar/${props.user_id}`}
-                        alt=""
-                        loading="lazy"
-                    />
-                    <span
-                        class={[
-                            "user-circle",
-                            is_deactivated()
-                                ? "user-circle-deactivated"
-                                : `user-circle-${status()}`,
-                        ]}
-                        aria-hidden="true"
-                    />
-                </span>
+                <Show
+                    when={style() === "with_avatar"}
+                    fallback={
+                        <span class="buddy-presence-slot">
+                            <span
+                                class={[
+                                    "buddy-presence-dot",
+                                    `buddy-presence-dot-${circle_class()}`,
+                                ]}
+                                aria-hidden="true"
+                            />
+                        </span>
+                    }
+                >
+                    <span class="buddy-avatar-container">
+                        <img
+                            class="buddy-avatar"
+                            src={user().avatar_url ?? `/avatar/${props.user_id}`}
+                            alt=""
+                            loading="lazy"
+                        />
+                        <span
+                            class={["user-circle", `user-circle-${circle_class()}`]}
+                            aria-hidden="true"
+                        />
+                    </span>
+                </Show>
                 <span class="buddy-label">
                     <span
                         class={[
@@ -161,6 +179,9 @@ function BuddyRow(props: {
                             ? $t({defaultMessage: "Deactivated"})
                             : presence_label(status())}
                     </span>
+                    <Show when={shown_status_text()}>
+                        {(text) => <span class="buddy-status-text">{text()}</span>}
+                    </Show>
                 </span>
                 <Show when={unread_count() > 0}>
                     <span class="buddy-unread-count">{unread_count()}</span>

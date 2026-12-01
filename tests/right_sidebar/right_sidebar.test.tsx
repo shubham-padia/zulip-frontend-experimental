@@ -163,6 +163,43 @@ describe("RightSidebar", () => {
         expect(rows(container)).toContain("PoloniusOffline");
     });
 
+    it("follows the user list style live, with avatars by default", () => {
+        const {container, update} = render_sidebar(undefined);
+        update((draft) => {
+            draft.user_status_texts[12] = "In a meeting";
+        });
+        const othello = (): HTMLElement =>
+            container.querySelector('.buddy-row[data-user-id="12"]')!;
+        expect(othello().querySelector(".buddy-avatar")).not.toBeNull();
+        expect(othello().querySelector(".buddy-status-text")).toBeNull();
+
+        update((draft) => {
+            draft.user_settings.user_list_style = "with_status";
+        });
+        expect(othello().querySelector(".buddy-avatar")).toBeNull();
+        expect(othello().querySelector(".buddy-presence-dot")?.className).toBe(
+            "buddy-presence-dot buddy-presence-dot-active",
+        );
+        expect(othello().querySelector(".buddy-status-text")?.textContent).toBe("In a meeting");
+        expect(othello().classList.contains("buddy-row-with-status-text")).toBe(true);
+        const hamlet = container.querySelector('.buddy-row[data-user-id="8"]')!;
+        expect(hamlet.querySelector(".buddy-status-text")).toBeNull();
+        expect(hamlet.classList.contains("buddy-row-with-status-text")).toBe(false);
+        update((draft) => {
+            Reflect.deleteProperty(draft.user_status_texts, 12);
+        });
+        expect(othello().querySelector(".buddy-status-text")).toBeNull();
+
+        update((draft) => {
+            draft.user_status_texts[12] = "In a meeting";
+            draft.user_settings.user_list_style = "compact";
+        });
+        expect(othello().querySelector(".buddy-avatar")).toBeNull();
+        expect(othello().querySelector(".buddy-presence-dot")).not.toBeNull();
+        expect(othello().querySelector(".buddy-status-text")).toBeNull();
+        expect(othello().getAttribute("title")).toBe("In a meeting\nActive now");
+    });
+
     it("splits a channel's subscribers from the others, which start collapsed", () => {
         const {container} = render_sidebar({kind: "channel", channel_id: 9});
         expect(headers(container)).toEqual(["This channel (2) true", "Others (2) false"]);
