@@ -160,7 +160,15 @@ export function make_fake_actions(): AppActions & {calls: unknown[][]} {
         calls,
         load_narrow: record("load_narrow"),
         load_older: record("load_older"),
-        send_message: record("send_message"),
+        // Records the message, not the options.
+        async send_message(to: unknown, content: string) {
+            calls.push(["send_message", to, content]);
+            await Promise.resolve();
+        },
+        resend_message: record("resend_message"),
+        dismiss_failed_message(message_id: number) {
+            calls.push(["dismiss_failed_message", message_id]);
+        },
         mark_as_read: record("mark_as_read"),
         load_channel_subscribers: record("load_channel_subscribers"),
         toggle_reaction: record("toggle_reaction"),

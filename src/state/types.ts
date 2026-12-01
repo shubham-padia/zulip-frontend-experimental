@@ -93,6 +93,8 @@ type MessageBase = {
     // A message sent from this client that the server has not
     // confirmed yet. Its id is a local id, not a server id.
     is_local_echo: boolean;
+    // Whether sending the local echo failed.
+    failed_request?: boolean;
     // Seconds since the epoch, when the content was last edited.
     last_edit_timestamp: number | undefined;
 };
@@ -243,11 +245,18 @@ export type AppActions = {
     load_narrow: (narrow: Narrow) => Promise<void>;
     // Loads older messages for a narrow.
     load_older: (narrow: Narrow) => Promise<void>;
-    // Sends a message with a local echo.
+    // Sends a message with a local echo. When the send fails, the
+    // echo stays, marked failed_request; on_resent runs if a resend
+    // of it succeeds.
     send_message: (
         to: {kind: "channel"; channel_id: number; topic: string} | {kind: "dm"; user_ids: number[]},
         content: string,
+        options?: {on_resent?: () => void},
     ) => Promise<void>;
+    // Sends a failed message again.
+    resend_message: (message_id: number) => Promise<void>;
+    // Removes a failed message.
+    dismiss_failed_message: (message_id: number) => void;
     mark_as_read: (message_ids: number[]) => Promise<void>;
     // Fetches a channel's subscribers, unless they are loaded or
     // loading.

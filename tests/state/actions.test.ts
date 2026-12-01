@@ -564,7 +564,70 @@ describe("send_message", () => {
         );
         expect(state.messages[50.01]).toMatchObject({sender_full_name: "", sender_email: ""});
         await expect(sending).rejects.toMatchObject({code: "BAD_REQUEST"});
-        expect(state.messages[50.01]).toBeUndefined();
+        expect(state.messages[50.01]).toMatchObject({is_local_echo: true, failed_request: true});
+    });
+
+    it("resends a failed message", async () => {
+        const fetch_mock = stub_fetch_sequence([error_reply("BAD_REQUEST"), success({id: 42})]);
+        const {state, actions} = setup();
+        let resent = 0;
+        await expect(
+            actions.send_message({kind: "dm", user_ids: [8]}, "hi", {
+                on_resent() {
+                    resent += 1;
+                },
+            }),
+        ).rejects.toThrow();
+        expect(state.messages[40.01]?.failed_request).toBe(true);
+        const resending = actions.resend_message(40.01);
+        expect(state.messages[40.01]?.failed_request).toBe(false);
+        await resending;
+        expect(resent).toBe(1);
+        expect(state.messages[40.01]).toBeUndefined();
+        expect(state.messages[42]).toMatchObject({is_local_echo: false, type: "private"});
+        expect(requests_of(fetch_mock).map((request) => request.params["local_id"])).toEqual([
+            "40.01",
+            "40.01",
+        ]);
+        // Only failed messages resend.
+        await actions.resend_message(42);
+        expect(requests_of(fetch_mock)).toHaveLength(2);
+    });
+
+    it("keeps a message failed when its resend fails", async () => {
+        stub_fetch_sequence([error_reply("BAD_REQUEST"), error_reply("BAD_REQUEST")]);
+        const {state, actions} = setup();
+        await expect(
+            actions.send_message({kind: "channel", channel_id: 9, topic: "lunch"}, "hi"),
+        ).rejects.toThrow();
+        await expect(actions.resend_message(40.01)).rejects.toThrow();
+        expect(state.messages[40.01]?.failed_request).toBe(true);
+    });
+
+    it("dismisses a failed message", async () => {
+        const fetch_mock = stub_fetch_sequence([error_reply("BAD_REQUEST")]);
+        const state = make_app_state({
+            narrows: {
+                "topic:9:lunch": {
+                    message_ids: [3],
+                    found_oldest: true,
+                    found_newest: true,
+                    loading: false,
+                    failed: false,
+                },
+            },
+        });
+        const {actions} = setup(state);
+        await expect(
+            actions.send_message({kind: "channel", channel_id: 9, topic: "lunch"}, "hi"),
+        ).rejects.toThrow();
+        actions.dismiss_failed_message(3);
+        expect(state.narrows["topic:9:lunch"]?.message_ids).toEqual([3, 40.01]);
+        actions.dismiss_failed_message(40.01);
+        expect(state.messages[40.01]).toBeUndefined();
+        expect(state.narrows["topic:9:lunch"]?.message_ids).toEqual([3]);
+        await actions.resend_message(40.01);
+        expect(requests_of(fetch_mock)).toHaveLength(1);
     });
 });
 

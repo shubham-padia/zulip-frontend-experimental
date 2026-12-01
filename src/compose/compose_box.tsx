@@ -590,27 +590,21 @@ export function ComposeBox(props: {
         set_error(undefined);
         textarea?.focus();
         try {
-            await actions.send_message(to, message_content);
+            await actions.send_message(to, message_content, {
+                on_resent() {
+                    if (draft_id !== undefined) {
+                        compose.sent(draft_id);
+                    }
+                },
+            });
             if (draft_id !== undefined) {
                 compose.sent(draft_id);
             }
         } catch (send_error) {
+            // As in Zulip, the message stays in the feed, marked
+            // failed, to retry or dismiss there. Its draft stays too.
             if (draft_id !== undefined) {
                 compose.send_failed(draft_id);
-            }
-            // Give the text back from its draft, unless the user
-            // typed something since.
-            if (compose.snapshot().content === "") {
-                compose.start(
-                    {
-                        message_type: to.kind,
-                        trigger: "reply_button",
-                        ...(to.kind === "channel"
-                            ? {channel_id: to.channel_id, topic: to.topic}
-                            : {user_ids: to.user_ids}),
-                    },
-                    props.narrow,
-                );
             }
             set_error({
                 field: "send",

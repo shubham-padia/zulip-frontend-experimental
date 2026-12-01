@@ -2,6 +2,7 @@ import type {JSX} from "@solidjs/web";
 import {Show, createMemo} from "solid-js";
 
 import {$t} from "../i18n.ts";
+import {DismissIcon, RetryIcon} from "../icons.tsx";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {Message, User} from "../state/types.ts";
@@ -33,6 +34,45 @@ export function status_message_content(content: string): string | undefined {
     return content.slice(prefix.length, end) + content.slice(end + "</p>".length);
 }
 
+// As Zulip's message_controls_failed_msg.hbs: a message that failed
+// to send can be sent again or dismissed.
+function FailedMessageControls(props: {message_id: number}): JSX.Element {
+    const {actions} = use_app();
+    async function retry(): Promise<void> {
+        try {
+            await actions.resend_message(props.message_id);
+        } catch {
+            // The message shows as failed again.
+        }
+    }
+    return (
+        <div class="message-failed-controls">
+            <button
+                type="button"
+                class="message-failed-button message-retry-button"
+                title={$t({defaultMessage: "Retry"})}
+                onClick={() => {
+                    void retry();
+                }}
+            >
+                <RetryIcon class="message-failed-icon" />
+                {$t({defaultMessage: "Retry"})}
+            </button>
+            <button
+                type="button"
+                class="message-failed-button message-dismiss-button"
+                title={$t({defaultMessage: "Dismiss failed message"})}
+                onClick={() => {
+                    actions.dismiss_failed_message(props.message_id);
+                }}
+            >
+                <DismissIcon class="message-failed-icon" />
+                {$t({defaultMessage: "Dismiss"})}
+            </button>
+        </div>
+    );
+}
+
 export function MessageRow(props: {
     message: Message;
     // Whether this message starts a sender run, and so shows the
@@ -62,6 +102,7 @@ export function MessageRow(props: {
                 {
                     "message-row-includes-sender": props.include_sender,
                     "message-row-local-echo": props.message.is_local_echo,
+                    "message-row-failed": props.message.failed_request === true,
                     "message-row-status": status_message() !== undefined,
                     "message-row-direct-mention": mention() === "direct",
                     "message-row-group-mention": mention() === "group",
@@ -123,6 +164,9 @@ export function MessageRow(props: {
                     <RenderedContent message={props.message} />
                 </Show>
                 <MessageReactions message={props.message} />
+                <Show when={props.message.failed_request === true}>
+                    <FailedMessageControls message_id={props.message.id} />
+                </Show>
             </div>
         </div>
     );

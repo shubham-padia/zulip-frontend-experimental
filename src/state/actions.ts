@@ -93,6 +93,15 @@ export function create_actions(context: ActionContext): DataActions {
     const read_queue = new Map<number, UnreadPlace | undefined>();
     let read_sending: Promise<void> | undefined;
     const pending_reactions = new Set<string>();
+    // Messages being sent, or whose send failed, by local id.
+    const pending_sends = new Map<
+        number,
+        {
+            transmit: () => Promise<number>;
+            make_echo: (id: number, is_local_echo: boolean) => Message;
+            on_resent: (() => void) | undefined;
+        }
+    >();
     // Object URLs of uploaded files, by path, kept for the session.
     const upload_urls = new Map<string, Promise<string>>();
     const object_urls: string[] = [];
@@ -338,6 +347,43 @@ export function create_actions(context: ActionContext): DataActions {
         }
     }
 
+    // Sends a local echo's message. As Zulip's echo.ts, a failed send
+    // leaves the echo in place, marked failed, to resend or dismiss.
+    async function transmit(local_id: number): Promise<void> {
+        const pending = pending_sends.get(local_id);
+        if (pending === undefined) {
+            return;
+        }
+        let server_id: number;
+        try {
+            server_id = await pending.transmit();
+        } catch (error) {
+            update((draft) => {
+                const failed = draft.messages[local_id];
+                if (failed?.is_local_echo === true) {
+                    failed.failed_request = true;
+                }
+            });
+            throw error;
+        }
+
+        // Unless the message event came first, show the echo under
+        // its server id until the event brings the rendered message.
+        update((draft) => {
+            const local_echo = draft.messages[local_id];
+            if (local_echo?.is_local_echo !== true) {
+                return;
+            }
+            Reflect.deleteProperty(draft.messages, local_id);
+            remove_from_narrows(draft, new Set([local_id]));
+            if (draft.messages[server_id] === undefined) {
+                const confirmed = pending.make_echo(server_id, false);
+                draft.messages[server_id] = confirmed;
+                add_to_narrows(draft, confirmed);
+            }
+        });
+    }
+
     // A local id just above every known message id, as in the web
     // app's local_message.ts.
     function next_local_id(): number {
@@ -353,7 +399,7 @@ export function create_actions(context: ActionContext): DataActions {
         reload_narrows,
         refresh_narrow,
 
-        async send_message(to, content) {
+        async send_message(to, content, options) {
             const local_id = next_local_id();
             const sender = state.users[state.current_user_id];
             // A fresh message each call, so the store never shares one
@@ -393,43 +439,51 @@ export function create_actions(context: ActionContext): DataActions {
                 draft.messages[local_id] = echo;
                 add_to_narrows(draft, echo);
             });
+            pending_sends.set(local_id, {
+                async transmit() {
+                    const response = await send_message({
+                        account,
+                        to:
+                            to.kind === "channel"
+                                ? {type: "stream", stream_id: to.channel_id, topic: to.topic}
+                                : {type: "private", user_ids: to.user_ids},
+                        content,
+                        queue_id: context.queue_id(),
+                        local_id: String(local_id),
+                        signal,
+                    });
+                    return response.id;
+                },
+                make_echo,
+                on_resent: options?.on_resent,
+            });
+            await transmit(local_id);
+            pending_sends.delete(local_id);
+        },
 
-            let server_id: number;
-            try {
-                const response = await send_message({
-                    account,
-                    to:
-                        to.kind === "channel"
-                            ? {type: "stream", stream_id: to.channel_id, topic: to.topic}
-                            : {type: "private", user_ids: to.user_ids},
-                    content,
-                    queue_id: context.queue_id(),
-                    local_id: String(local_id),
-                    signal,
-                });
-                server_id = response.id;
-            } catch (error) {
-                update((draft) => {
-                    Reflect.deleteProperty(draft.messages, local_id);
-                    remove_from_narrows(draft, new Set([local_id]));
-                });
-                throw error;
+        async resend_message(message_id) {
+            if (state.messages[message_id]?.failed_request !== true) {
+                return;
             }
-
-            // Unless the message event came first, show the echo under
-            // its server id until the event brings the rendered message.
             update((draft) => {
-                const local_echo = draft.messages[local_id];
-                if (local_echo?.is_local_echo !== true) {
-                    return;
+                const failed = draft.messages[message_id];
+                if (failed !== undefined) {
+                    failed.failed_request = false;
                 }
-                Reflect.deleteProperty(draft.messages, local_id);
-                remove_from_narrows(draft, new Set([local_id]));
-                if (draft.messages[server_id] === undefined) {
-                    const confirmed = make_echo(server_id, false);
-                    draft.messages[server_id] = confirmed;
-                    add_to_narrows(draft, confirmed);
-                }
+            });
+            await transmit(message_id);
+            pending_sends.get(message_id)?.on_resent?.();
+            pending_sends.delete(message_id);
+        },
+
+        dismiss_failed_message(message_id) {
+            if (state.messages[message_id]?.failed_request !== true) {
+                return;
+            }
+            pending_sends.delete(message_id);
+            update((draft) => {
+                Reflect.deleteProperty(draft.messages, message_id);
+                remove_from_narrows(draft, new Set([message_id]));
             });
         },
 
