@@ -3,7 +3,11 @@ import {afterEach, beforeEach, describe, expect, it} from "vitest";
 
 import {PopoverLayer} from "../../src/popovers/popover_layer.tsx";
 import {close_popover} from "../../src/popovers/popover_state.ts";
-import {MAX_ROWS_IN_POPOVER, group_popover_rows} from "../../src/popovers/user_group_popover.tsx";
+import {
+    MAX_ROWS_IN_POPOVER,
+    group_edit_hash,
+    group_popover_rows,
+} from "../../src/popovers/user_group_popover.tsx";
 import {RenderedContent} from "../../src/rendered_markdown/rendered_content.tsx";
 import {use_app} from "../../src/state/app_context.ts";
 import type {AppState} from "../../src/state/types.ts";
@@ -144,5 +148,81 @@ describe("user group popover", () => {
         expect(rows.members).toHaveLength(MAX_ROWS_IN_POPOVER - 1);
         expect(rows.hidden_count).toBe(11);
         expect(rows.members_count).toBe(41);
+    });
+
+    it("links a cut list to the group's members, and every list to its settings", () => {
+        const state = make_state();
+        const member_ids = Array.from({length: 40}, (_, index) => 100 + index);
+        for (const user_id of member_ids) {
+            state.users[user_id] = make_user({user_id, full_name: `User ${user_id}`});
+        }
+        state.user_groups[5]!.name = "support team";
+        state.user_groups[5]!.members = member_ids;
+        const app = mount(
+            '<p><span class="user-group-mention" data-user-group-id="5">@support</span></p>',
+            state,
+        );
+        const popover = open(app)!;
+        const view_all = popover.querySelector<HTMLAnchorElement>(".user-group-popover-link")!;
+        expect(view_all.textContent).toBe("View all members");
+        expect(view_all.getAttribute("href")).toBe("#groups/5/support.20team/members");
+        const settings = popover.querySelector(".user-group-popover-actions a")!;
+        expect(settings.textContent).toBe("Group settings");
+        expect(settings.getAttribute("href")).toBe("#groups/5/support.20team/general");
+    });
+
+    it("lists all of a short list, without a link to the members", () => {
+        const app = mount(
+            '<p><span class="user-group-mention" data-user-group-id="5">@support</span></p>',
+        );
+        const popover = open(app)!;
+        expect(popover.querySelector(".user-group-popover-view-all")).toBeNull();
+        expect(popover.querySelector(".user-group-popover-actions")).not.toBeNull();
+    });
+
+    it("links a cut system group to the organization's users and bots", () => {
+        const state = make_state();
+        const member_ids = Array.from({length: 40}, (_, index) => 100 + index);
+        for (const user_id of member_ids) {
+            state.users[user_id] = make_user({user_id, full_name: `User ${user_id}`});
+        }
+        state.user_groups[6]!.members = member_ids;
+        const app = mount(
+            '<p><span class="user-group-mention" data-user-group-id="6">@Moderators</span></p>',
+            state,
+        );
+        const popover = open(app)!;
+        const link = popover.querySelector<HTMLAnchorElement>(".user-group-popover-link")!;
+        expect(link.textContent).toBe("View all users");
+        expect(link.getAttribute("href")).toBe("#organization/users");
+
+        // With a bot among them, the row names users and bots.
+        app.update((draft) => {
+            draft.user_groups[6]!.members = [...member_ids, 30];
+        });
+        const row = popover.querySelector(".user-group-popover-view-all")!;
+        expect(row.textContent).toBe("View all users and bots");
+        expect(
+            [...row.querySelectorAll("a")].map((a) => [a.textContent, a.getAttribute("href")]),
+        ).toEqual([
+            ["users", "#organization/users"],
+            ["bots", "#organization/bots"],
+        ]);
+    });
+
+    it("has no settings link for a guest", () => {
+        const state = make_state();
+        state.users[11]!.is_guest = true;
+        const app = mount(
+            '<p><span class="user-group-mention" data-user-group-id="5">@support</span></p>',
+            state,
+        );
+        expect(open(app)!.querySelector(".user-group-popover-actions")).toBeNull();
+    });
+
+    it("builds a group's hash as the web app's group_edit_url", () => {
+        expect(group_edit_hash({id: 24, name: "role:moderators"}, "general")).toBe(
+            "#groups/24/role.3Amoderators/general",
+        );
     });
 });
