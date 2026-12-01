@@ -126,6 +126,19 @@ describe("build_initial_state", () => {
         });
     });
 
+    it("takes the user groups by id", () => {
+        expect(build().user_groups[15]).toEqual({
+            id: 15,
+            name: "role:members",
+            description: "Members of this organization",
+            members: [8, 11, 12],
+            direct_subgroup_ids: [],
+            is_system_group: true,
+            can_mention_group: 9,
+            deactivated: false,
+        });
+    });
+
     it("takes the user settings the client uses", () => {
         expect(build().user_settings).toEqual({
             enter_sends: false,

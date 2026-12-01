@@ -159,6 +159,9 @@ export function build_initial_state(response: RegisterResponse): AppState {
         user_status_emoji: {},
         muted_user_ids: Object.fromEntries(response.muted_users.map(({id}) => [id, true])),
         realm_emoji: response.realm_emoji,
+        user_groups: Object.fromEntries(
+            response.realm_user_groups.map((group) => [group.id, group]),
+        ),
     };
     set_presences(
         state,

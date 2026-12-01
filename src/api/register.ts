@@ -39,6 +39,7 @@ export const fetch_event_types = [
     "realm",
     "realm_emoji",
     "realm_user",
+    "realm_user_groups",
     "subscription",
     "update_message_flags",
     "user_settings",
@@ -59,6 +60,7 @@ export const event_types = [
     "subscription",
     "update_message",
     "update_message_flags",
+    "user_group",
     "user_settings",
     "user_status",
     "user_topic",
@@ -157,6 +159,22 @@ export const realm_emoji_schema = z.object({
     deactivated: z.boolean(),
 });
 
+export const group_setting_value_schema = z.union([
+    z.number(),
+    z.object({direct_members: z.array(z.number()), direct_subgroups: z.array(z.number())}),
+]);
+
+export const user_group_schema = z.object({
+    id: z.number(),
+    name: z.string(),
+    description: z.string(),
+    members: z.array(z.number()),
+    direct_subgroup_ids: z.array(z.number()),
+    is_system_group: z.boolean(),
+    can_mention_group: group_setting_value_schema,
+    deactivated: z.boolean(),
+});
+
 export const unread_msgs_schema = z.object({
     pms: z.array(z.object({other_user_id: z.number(), unread_message_ids: unread_ids_schema})),
     streams: z.array(
@@ -233,6 +251,9 @@ export const register_response_schema = z.object({
     user_topics: z.array(server_user_topic_schema),
     // From "realm_emoji", by id.
     realm_emoji: z.record(z.string(), realm_emoji_schema),
+    // From "realm_user_groups", with the include_deactivated_groups
+    // capability.
+    realm_user_groups: z.array(user_group_schema),
 });
 export type RegisterResponse = z.infer<typeof register_response_schema>;
 
