@@ -3,11 +3,13 @@
 // actions menu, m moves, Ctrl+S (Cmd+S on a Mac) stars, + reacts
 // with a thumbs up, = toggles the first reaction, : opens the
 // reaction picker, > quotes, Shift+U marks as unread from the
-// message and l copies its link.
+// message, Shift+M toggles its topic's mute and l copies its link.
 
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
+import {ignore_failure} from "../popovers/channel_popover.tsx";
 import {can_move_message} from "../state/message_permissions.ts";
-import type {AppState} from "../state/types.ts";
+import type {AppActions, AppState} from "../state/types.ts";
+import {toggled_visibility_policy} from "../views/views_util.ts";
 
 import type {MessageActions} from "./message_actions.ts";
 
@@ -21,6 +23,7 @@ type MessageCommand =
     | "react"
     | "quote"
     | "mark_unread"
+    | "toggle_topic_mute"
     | "copy_link";
 
 // By the hotkeys dispatcher's names for keys. The dispatcher names
@@ -36,6 +39,7 @@ const message_commands = new Map<string, MessageCommand>([
     [":", "react"],
     [">", "quote"],
     ["Shift+U", "mark_unread"],
+    ["Shift+M", "toggle_topic_mute"],
     ["L", "copy_link"],
 ]);
 
@@ -58,7 +62,11 @@ function is_busy(message_actions: MessageActions): boolean {
 // Handles the shortcuts while the calling feed is mounted. The
 // dispatcher leaves them alone while the user types, or while a
 // menu, picker or dialog has the keys.
-export function use_message_hotkeys(message_actions: MessageActions, state: AppState): void {
+export function use_message_hotkeys(
+    message_actions: MessageActions,
+    state: AppState,
+    actions: AppActions,
+): void {
     use_hotkeys({
         keys: message_commands.keys().toArray(),
         priority: hotkey_priority.feed,
@@ -102,6 +110,23 @@ export function use_message_hotkeys(message_actions: MessageActions, state: AppS
                     break;
                 case "mark_unread":
                     message_actions.mark_as_unread(message_id);
+                    break;
+                case "toggle_topic_mute":
+                    // As the web app's user_topics_ui: only a topic of a
+                    // subscribed channel has a visibility policy.
+                    if (
+                        message.type !== "stream" ||
+                        state.channels[message.stream_id] === undefined
+                    ) {
+                        return false;
+                    }
+                    void ignore_failure(
+                        actions.set_topic_visibility_policy(
+                            message.stream_id,
+                            message.topic,
+                            toggled_visibility_policy(state, message.stream_id, message.topic),
+                        ),
+                    );
                     break;
                 case "copy_link":
                     message_actions.copy_link(message_id);

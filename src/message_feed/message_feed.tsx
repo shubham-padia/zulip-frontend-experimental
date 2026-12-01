@@ -310,7 +310,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
         actions,
         selection,
     });
-    use_message_hotkeys(message_actions, state);
+    use_message_hotkeys(message_actions, state, actions);
     const navigation = create_feed_navigation({
         selection,
         message_ids,
