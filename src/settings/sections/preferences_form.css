@@ -55,10 +55,9 @@
     align-items: stretch;
     height: 34px;
     box-sizing: border-box;
-    border: 1px solid var(--color-border-settings-field);
+    border: 1px solid var(--color-border-settings-input);
     border-radius: 6px;
-    background-color: var(--color-background-settings-field);
-    box-shadow: 0 1px 2px 0 var(--color-shadow-settings-field);
+    background-color: var(--color-background-settings-input);
 }
 
 .info-density-buttons-disabled {

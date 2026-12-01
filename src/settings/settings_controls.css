@@ -509,8 +509,9 @@
     width: 400px;
     max-width: 100%;
     overflow: hidden;
-    border: 1px solid var(--color-border-settings-field);
-    border-radius: 6px;
+    border: 1px solid var(--color-border-settings-input);
+    border-radius: 8px;
+    background-color: var(--color-background-settings-input);
 }
 
 .settings-radio-list-row {
@@ -533,7 +534,7 @@
 
 .settings-radio-list-row-selected {
     background-color: var(--color-background-settings-radio-selected);
-    font-weight: 500;
+    font-weight: 600;
 }
 
 .settings-radio-list-label {
@@ -553,10 +554,9 @@
     height: 34px;
     padding: 0 4px 0 8px;
     box-sizing: border-box;
-    border: 1px solid var(--color-border-settings-field);
+    border: 1px solid var(--color-border-settings-input);
     border-radius: 6px;
-    background-color: var(--color-background-settings-field);
-    box-shadow: 0 1px 2px 0 var(--color-shadow-settings-field);
+    background-color: var(--color-background-settings-input);
 }
 
 .settings-number-stepper-icon {
