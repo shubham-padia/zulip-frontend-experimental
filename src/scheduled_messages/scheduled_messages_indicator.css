@@ -1,0 +1,28 @@
+/* A quiet line above the compose box, as Zulip's, which sits at the
+   bottom of the feed. */
+
+.scheduled-messages-indicator {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 6px;
+    padding: 0 4px;
+    font-size: calc(var(--base-font-size-px) - 2px);
+    color: var(--color-text-muted);
+}
+
+.scheduled-messages-indicator-icon {
+    flex: none;
+    width: 14px;
+    height: 14px;
+}
+
+.scheduled-messages-indicator-link {
+    font-weight: 600;
+    color: var(--color-accent-text);
+    text-decoration: none;
+
+    &:hover {
+        text-decoration: underline;
+    }
+}
