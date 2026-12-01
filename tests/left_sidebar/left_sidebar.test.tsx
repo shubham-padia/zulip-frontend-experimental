@@ -249,6 +249,20 @@ it("marks bots in the direct message list", () => {
     expect(container.querySelectorAll(":scope .dm-row .dm-bot-icon")).toHaveLength(1);
 });
 
+it("shows the status emoji of one-on-one conversations", () => {
+    const state = make_state();
+    for (const user_id of [8, 12]) {
+        state.user_status_emoji[user_id] = {
+            emoji_name: "zulip",
+            emoji_code: "zulip",
+            reaction_type: "zulip_extra_emoji",
+        };
+    }
+    const {container} = render_sidebar(undefined, state);
+    const rows = [...container.querySelectorAll(".dm-row")];
+    expect(rows.map((row) => row.querySelectorAll(".user-status-emoji").length)).toEqual([1, 0]);
+});
+
 it("shows more conversations on request", () => {
     const state = make_state();
     for (let user_id = 20; user_id < 30; user_id += 1) {

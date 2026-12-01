@@ -77,6 +77,27 @@ it("uses the message's sender name for a sender it does not know", () => {
     app.dispose();
 });
 
+it("shows the sender's status emoji after the name, live, but not on a /me message", () => {
+    const app = render_row(make_channel_message({id: 1}));
+    expect(app.container.querySelector(".user-status-emoji")).toBeNull();
+    app.update((draft) => {
+        draft.user_status_emoji[8] = {
+            emoji_name: "palm_tree",
+            emoji_code: "1f334",
+            reaction_type: "unicode_emoji",
+        };
+    });
+    const emoji = app.container.querySelector(":scope .message-sender .user-status-emoji")!;
+    expect(emoji.textContent).toBe("🌴");
+    expect(emoji.getAttribute("title")).toBe(":palm_tree:");
+    app.update((draft) => {
+        draft.messages[1]!.content = "<p>/me waves</p>";
+        draft.messages[1]!.is_me_message = true;
+    });
+    expect(app.container.querySelector(".user-status-emoji")).toBeNull();
+    app.dispose();
+});
+
 it("leaves out the sender on later messages of a run", () => {
     const app = render_row(make_channel_message({id: 1}), false);
     const row = app.container.querySelector(".message-row")!;
