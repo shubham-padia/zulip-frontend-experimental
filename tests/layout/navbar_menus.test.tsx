@@ -63,6 +63,27 @@ describe("HelpMenu", () => {
 });
 
 describe("GearMenu", () => {
+    it("opens with g, and closes with g in it", () => {
+        rendered = render_with_app(() => <GearMenu />);
+        const menu = rendered.container.querySelector<HTMLElement>(".gear-menu")!;
+        const press = (target: Element): KeyboardEvent => {
+            const event = new KeyboardEvent("keydown", {
+                key: "g",
+                bubbles: true,
+                cancelable: true,
+            });
+            target.dispatchEvent(event);
+            flush();
+            return event;
+        };
+        expect(press(document.body).defaultPrevented).toBe(true);
+        expect(is_popover_open(menu)).toBe(true);
+        expect(menu.contains(document.activeElement)).toBe(true);
+        press(document.activeElement!);
+        expect(is_popover_open(menu)).toBe(false);
+        expect(document.activeElement).toBe(rendered.container.querySelector(".gear-menu-button"));
+    });
+
     it("names the organization and links to the server's pages", () => {
         rendered = render_with_app(() => <GearMenu />);
         const button = rendered.container.querySelector(".gear-menu-button")!;

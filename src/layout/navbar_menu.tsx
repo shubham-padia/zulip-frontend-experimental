@@ -20,6 +20,8 @@ export function NavbarMenu(props: {
     button: JSX.Element;
     // Shown above the items, such as the user's name.
     header?: JSX.Element;
+    // The menu's element, for a keyboard shortcut that opens it.
+    menu_ref?: (element: HTMLElement) => void;
     children: JSX.Element;
 }): JSX.Element {
     const menu_id = createUniqueId();
@@ -91,6 +93,7 @@ export function NavbarMenu(props: {
             </button>
             <div
                 ref={(element) => {
+                    props.menu_ref?.(element);
                     element.addEventListener("beforetoggle", (event) => {
                         if (event.newState === "open") {
                             place_menu(element);

@@ -10,6 +10,7 @@ import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 
 import {groups_tab_hash} from "../groups/groups_route.ts";
+import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {keyboard_shortcuts_overlay} from "../hotkeys/keyboard_shortcuts.tsx";
 import {$t} from "../i18n.ts";
 import {
@@ -71,8 +72,47 @@ export function GearMenu(): JSX.Element {
     const {state} = use_app();
     const is_guest = (): boolean => state.users[state.current_user_id]?.is_guest ?? false;
     const server_page_url = use_server_page_url();
+    let menu: HTMLElement | undefined;
+    // As Zulip's gear_menu.toggle, g opens the menu, and g in it
+    // closes it.
+    use_hotkeys({
+        keys: ["G"],
+        priority: hotkey_priority.app,
+        run() {
+            if (menu === undefined) {
+                return false;
+            }
+            menu.showPopover();
+            // The menu focuses its first item on its toggle event,
+            // which comes later; a quick second g should find focus
+            // in the menu already.
+            menu.querySelector<HTMLElement>(".navbar-menu-item")?.focus();
+            return true;
+        },
+    });
+    use_hotkeys({
+        keys: ["G"],
+        priority: hotkey_priority.overlay,
+        // The list of items, which takes the menu's other keys.
+        overlay: () => menu?.querySelector("[role='menu']") ?? undefined,
+        run() {
+            if (menu === undefined) {
+                return false;
+            }
+            menu.hidePopover();
+            // As when Esc closes it, focus goes back to the button,
+            // rather than staying on the hidden item.
+            document
+                .querySelector<HTMLElement>(`[popovertarget="${CSS.escape(menu.id)}"]`)
+                ?.focus();
+            return true;
+        },
+    });
     return (
         <NavbarMenu
+            menu_ref={(element) => {
+                menu = element;
+            }}
             label={$t({defaultMessage: "Main menu"})}
             button_class="navbar-icon-button gear-menu-button"
             menu_class="gear-menu"
