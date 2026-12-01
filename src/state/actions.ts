@@ -47,7 +47,7 @@ import {
     update_user_group_membership,
 } from "../api/user_groups.ts";
 import {update_user_topic} from "../api/user_topics.ts";
-import {update_muted_user} from "../api/users.ts";
+import {update_muted_user, update_status} from "../api/users.ts";
 import {get_loaded_server_emoji_data} from "../emoji/use_emoji_data.ts";
 import {plain_text_local_echo, render_local_echo} from "../markdown/local_echo.ts";
 import type {Narrow} from "../narrow_url.ts";
@@ -1581,6 +1581,10 @@ export function create_actions(context: ActionContext): DataActions {
                 flag: "starred",
                 signal,
             });
+        },
+
+        async update_user_status(status) {
+            await update_status(account, status, signal);
         },
 
         async send_submessage(message_id, content) {

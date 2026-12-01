@@ -420,6 +420,7 @@ export function make_fake_actions(): AppActions & {
         update_view_settings: record("update_view_settings"),
         mark_all_as_read: record("mark_all_as_read"),
         unstar_all_messages: record("unstar_all_messages"),
+        update_user_status: record("update_user_status"),
         set_typing_status(to: unknown, op: string) {
             typing_calls.push([to, op]);
         },

@@ -10,6 +10,7 @@ import type {Submessage} from "../api/server_message.ts";
 import type {TypingRecipient} from "../api/typing.ts";
 import type {MembershipChange, NewUserGroup, UserGroupChange} from "../api/user_groups.ts";
 import type {UserChange} from "../api/user_profile.ts";
+import type {UserStatusUpdate} from "../api/users.ts";
 import type {Narrow} from "../narrow_url.ts";
 import type {SettingsData} from "../settings/settings_data.ts";
 
@@ -838,6 +839,9 @@ export type AppActions = {
     mark_all_as_read: (scope: MarkAllAsReadScope) => Promise<void>;
     // Unstars every starred message.
     unstar_all_messages: () => Promise<void>;
+    // Sets or clears the current user's status. The server's
+    // user_status event shows it.
+    update_user_status: (status: UserStatusUpdate) => Promise<void>;
     // Toggles the current user's reaction.
     toggle_reaction: (message_id: number, reaction: Omit<Reaction, "user_id">) => Promise<void>;
     // Sends an event of a message's widget, such as a poll vote, as
