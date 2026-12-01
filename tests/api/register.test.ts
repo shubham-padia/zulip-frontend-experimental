@@ -24,6 +24,7 @@ describe("register", () => {
         expect(JSON.parse(params["fetch_event_types"]!)).toEqual([
             "channel_folders",
             "custom_profile_fields",
+            "default_streams",
             "drafts",
             "message",
             "muted_users",
@@ -43,7 +44,6 @@ describe("register", () => {
             "user_status",
             "user_topic",
             "alert_words",
-            "default_streams",
             "giphy",
             "klipy",
             "realm_bot",
@@ -56,6 +56,7 @@ describe("register", () => {
         expect(JSON.parse(params["event_types"]!)).toEqual([
             "channel_folder",
             "custom_profile_fields",
+            "default_streams",
             "delete_message",
             "drafts",
             "message",
@@ -80,7 +81,6 @@ describe("register", () => {
             "user_topic",
             "alert_words",
             "attachment",
-            "default_streams",
             "invites_changed",
             "realm_bot",
             "realm_domains",

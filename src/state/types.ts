@@ -365,6 +365,12 @@ export type Realm = {
     realm_message_edit_history_visibility_policy: MessageEditHistoryVisibilityPolicy;
     // Whether users may see who has read a message.
     realm_enable_read_receipts: boolean;
+    // Who may create user groups.
+    realm_can_create_groups: GroupSettingValue;
+    // The Welcome Bot's message to new users, or "" for its default.
+    realm_welcome_message_custom_text: string;
+    // The channels new users join by default.
+    realm_default_streams: number[];
 };
 
 export type MessageEditHistoryVisibilityPolicy = "all" | "moves" | "none";
@@ -383,6 +389,10 @@ export type UserGroup = {
     members: number[];
     direct_subgroup_ids: number[];
     is_system_group: boolean;
+    // Who created the group and when, in seconds since the epoch;
+    // null for system groups and old groups.
+    creator_id: number | null;
+    date_created: number | null;
     // Who may mention the group.
     can_mention_group: GroupSettingValue;
     // Who may manage the group, add and remove its members, and join

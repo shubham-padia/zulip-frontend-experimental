@@ -776,10 +776,16 @@ function apply_realm_setting(draft: AppState, property: string, value: unknown):
         case "can_move_messages_between_channels_group":
         case "can_move_messages_between_topics_group":
         case "can_resolve_topics_group":
+        case "can_create_groups":
         case "can_invite_users_group":
         case "create_multiuse_invite_group":
             if (group_setting.success) {
                 draft.realm[`realm_${property}`] = group_setting.data;
+            }
+            break;
+        case "welcome_message_custom_text":
+            if (language.success) {
+                draft.realm.realm_welcome_message_custom_text = language.data;
             }
             break;
         case "default_code_block_language":
@@ -1226,6 +1232,9 @@ function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects)
             return;
         case "realm_linkifiers":
             draft.realm_linkifiers = event.realm_linkifiers;
+            return;
+        case "default_streams":
+            draft.realm.realm_default_streams = event.default_streams;
             return;
         case "user_group":
             apply_user_group(draft, event);
