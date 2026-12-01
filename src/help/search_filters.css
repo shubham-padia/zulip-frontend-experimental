@@ -1,0 +1,21 @@
+/* The Search filters tab. As in Zulip, the part of a filter the
+   user fills in is in italics. */
+
+/* The table's layout is fixed, so its first row sets the columns. */
+.search-filters-operator-heading {
+    width: 40%;
+}
+
+.search-filters-operator {
+    padding-inline-end: 16px;
+    font-family: var(--font-family-mono);
+    font-size: 0.92em;
+}
+
+.search-filters-value {
+    font-style: italic;
+}
+
+.search-filters-combine {
+    margin: 14px 0 0;
+}

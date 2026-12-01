@@ -18,6 +18,7 @@ import {
     HelpIcon,
     KeyboardIcon,
     MonitorIcon,
+    SearchIcon,
 } from "../icons.tsx";
 import {SettingsIcon} from "../settings/settings_icons.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -63,6 +64,13 @@ export function HelpMenu(): JSX.Element {
                 label={$t({defaultMessage: "Message formatting"})}
                 on_click={() => {
                     overlay.open("message-formatting");
+                }}
+            />
+            <NavbarMenuButton
+                icon={<SearchIcon class="navbar-menu-item-icon" />}
+                label={$t({defaultMessage: "Search filters"})}
+                on_click={() => {
+                    overlay.open("search-filters");
                 }}
             />
         </NavbarMenu>

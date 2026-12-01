@@ -1,7 +1,7 @@
 // The info overlay, as zulip/zulip's informational overlays in
 // web/src/info_overlay.ts (Apache-2.0), in Frosted's dialog look:
-// tabs for the keyboard shortcuts, which ? opens, and the message
-// formatting help.
+// tabs for the keyboard shortcuts, which ? opens, the message
+// formatting help and the search filters.
 
 import "./info_overlay.css";
 
@@ -16,8 +16,9 @@ import {SettingsTabSwitcher} from "../settings/controls/settings_tab_switcher.ts
 import type {AppState} from "../state/types.ts";
 
 import {MessageFormattingHelp} from "./message_formatting.tsx";
+import {SearchFiltersHelp} from "./search_filters.tsx";
 
-export type InfoTab = "keyboard-shortcuts" | "message-formatting";
+export type InfoTab = "keyboard-shortcuts" | "message-formatting" | "search-filters";
 
 export type InfoOverlay = {
     // The tab shown, or undefined while the overlay is closed.
@@ -52,6 +53,7 @@ function info_tabs(): {key: InfoTab; label: string}[] {
     return [
         {key: "keyboard-shortcuts", label: $t({defaultMessage: "Keyboard shortcuts"})},
         {key: "message-formatting", label: $t({defaultMessage: "Message formatting"})},
+        {key: "search-filters", label: $t({defaultMessage: "Search filters"})},
     ];
 }
 
@@ -160,6 +162,9 @@ export function InfoOverlayDialog(props: {overlay: InfoOverlay}): JSX.Element {
                         </Match>
                         <Match when={current_tab() === "message-formatting"}>
                             <MessageFormattingHelp />
+                        </Match>
+                        <Match when={current_tab() === "search-filters"}>
+                            <SearchFiltersHelp />
                         </Match>
                     </Switch>
                 </div>
