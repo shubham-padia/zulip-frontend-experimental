@@ -243,6 +243,7 @@ export function register_payload(fields: Record<string, unknown> = {}): Record<s
             web_home_view: "inbox",
             demote_inactive_streams: 1,
             web_left_sidebar_show_channel_folders: true,
+            translate_emoticons: false,
         },
         starred_messages: [30, 33],
         unread_msgs: {

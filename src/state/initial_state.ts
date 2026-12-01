@@ -265,6 +265,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
             // and no folders in the web app's left sidebar.
             web_left_sidebar_show_channel_folders:
                 response.user_settings.web_left_sidebar_show_channel_folders ?? false,
+            translate_emoticons: response.user_settings.translate_emoticons,
         },
         user_topics,
         presences: {},

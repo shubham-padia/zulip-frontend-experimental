@@ -190,6 +190,7 @@ describe("build_initial_state", () => {
             web_home_view: "inbox",
             demote_inactive_streams: "automatic",
             web_left_sidebar_show_channel_folders: true,
+            translate_emoticons: false,
         });
     });
 

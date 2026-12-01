@@ -376,6 +376,9 @@ export type UserSettings = {
     demote_inactive_streams: "automatic" | "always" | "never";
     // Whether the left sidebar groups channels by channel folder.
     web_left_sidebar_show_channel_folders: boolean;
+    // Whether emoticons such as :) in the user's messages become
+    // emoji.
+    translate_emoticons: boolean;
 };
 
 export type WebHomeView = "inbox" | "recent_topics" | "all_messages";
