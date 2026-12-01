@@ -1,0 +1,179 @@
+import {flush} from "solid-js";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
+
+import {ComposeBox} from "../../src/compose/compose_box.tsx";
+import {
+    get_unused_fence,
+    quote_content,
+    quote_message,
+    reply_options,
+} from "../../src/compose/compose_reply.ts";
+import {compose_controller} from "../../src/compose/compose_state.ts";
+import type {Narrow} from "../../src/narrow_url.ts";
+import {make_app_state, make_channel_message, make_direct_message} from "../fixtures/app_state.ts";
+import {stub_popover_api} from "../fixtures/popover.ts";
+import {render_with_app} from "../fixtures/render_with_app.tsx";
+
+const channel_message = make_channel_message({id: 30, sender_id: 8, stream_id: 9, topic: "lunch"});
+
+beforeEach(() => {
+    Element.prototype.scrollIntoView = vi.fn();
+    stub_popover_api();
+    Object.defineProperty(document, "execCommand", {
+        value: vi.fn(() => false),
+        configurable: true,
+    });
+});
+
+afterEach(() => {
+    document.body.replaceChildren();
+    localStorage.clear();
+});
+
+describe("get_unused_fence", () => {
+    it("is longer than every fence the content starts a line with", () => {
+        expect(get_unused_fence("no code")).toBe("```");
+        expect(get_unused_fence("```py\nx\n```")).toBe("````");
+        expect(get_unused_fence("text\n   `````\nmore")).toBe("``````");
+        // Not a fence: indented four spaces, or not at a line start.
+        expect(get_unused_fence("    ````\na ````")).toBe("```");
+        expect(get_unused_fence("a\r````")).toBe("`````");
+        expect(get_unused_fence("\u{2}````")).toBe("`````");
+    });
+});
+
+describe("quote_content", () => {
+    it("names the sender, links the message and fences the quote", () => {
+        const state = make_app_state();
+        expect(quote_content(channel_message, "Hello **there**", state)).toBe(
+            "@_**King Hamlet|8** [said](http://localhost:9991/#narrow/channel/9-Denmark/topic/lunch/near/30):\n" +
+                "```quote\nHello **there**\n```",
+        );
+        expect(
+            quote_content(
+                make_direct_message({id: 31, recipient_ids: [8, 11]}),
+                "```\ncode\n```",
+                state,
+            ),
+        ).toBe(
+            "@_**King Hamlet|8** [said](http://localhost:9991/#narrow/dm/8,11-dm/near/31):\n" +
+                "````quote\n```\ncode\n```\n````",
+        );
+    });
+});
+
+describe("reply_options", () => {
+    it("replies in the message's conversation", () => {
+        const state = make_app_state();
+        expect(reply_options(channel_message, state)).toEqual({
+            message_type: "channel",
+            trigger: "message_reply",
+            channel_id: 9,
+            topic: "lunch",
+            keep_composebox_empty: true,
+        });
+        expect(
+            reply_options(make_direct_message({id: 31, recipient_ids: [8, 11, 12]}), state),
+        ).toMatchObject({message_type: "dm", user_ids: [8, 12]});
+    });
+});
+
+describe("quote_message", () => {
+    function mount(narrow: Narrow): ReturnType<typeof render_with_app> {
+        return render_with_app(() => <ComposeBox narrow={narrow} />, {
+            state: make_app_state({messages: {30: channel_message}}),
+        });
+    }
+
+    function textarea(container: HTMLElement): HTMLTextAreaElement {
+        return container.querySelector<HTMLTextAreaElement>(".compose-textarea")!;
+    }
+
+    it("opens the box as a reply and replaces the placeholder with the quote", async () => {
+        const app = mount({kind: "channel", channel_id: 10});
+        const compose = compose_controller(app.state);
+        const raw_content = Promise.withResolvers<string>();
+        const quoting = quote_message({
+            message: channel_message,
+            state: app.state,
+            compose,
+            get_raw_content: async () => raw_content.promise,
+        });
+        flush();
+        expect(compose.snapshot().recipient).toEqual({
+            kind: "channel",
+            channel_id: 9,
+            topic: "lunch",
+        });
+        expect(textarea(app.container).value).toBe("[Quoting…]\n\n");
+        expect(document.activeElement).toBe(textarea(app.container));
+        raw_content.resolve("Hello");
+        await quoting;
+        flush();
+        expect(textarea(app.container).value).toBe(
+            "@_**King Hamlet|8** [said](http://localhost:9991/#narrow/channel/9-Denmark/topic/lunch/near/30):\n" +
+                "```quote\nHello\n```\n\n",
+        );
+        expect(compose.snapshot().content).toBe(textarea(app.container).value);
+        app.dispose();
+    });
+
+    it("quotes into a box with text at the cursor, keeping its recipient", async () => {
+        const app = mount({kind: "topic", channel_id: 10, topic: "plays"});
+        const compose = compose_controller(app.state);
+        app.container.querySelector<HTMLButtonElement>(".compose-reply-button")!.click();
+        flush();
+        const field = textarea(app.container);
+        field.value = "Before after";
+        field.dispatchEvent(new InputEvent("input", {bubbles: true}));
+        flush();
+        field.setSelectionRange(6, 6);
+        await quote_message({
+            message: channel_message,
+            state: app.state,
+            compose,
+            async get_raw_content() {
+                await Promise.resolve();
+                return "Hi";
+            },
+        });
+        flush();
+        expect(compose.snapshot().recipient).toMatchObject({channel_id: 10, topic: "plays"});
+        expect(field.value).toMatch(
+            /^Before\n\n@_\*\*King Hamlet\|8\*\* .*\n```quote\nHi\n```\n\n after$/,
+        );
+        app.dispose();
+    });
+
+    it("removes the placeholder when the message cannot be fetched", async () => {
+        const app = mount({kind: "channel", channel_id: 10});
+        const compose = compose_controller(app.state);
+        await quote_message({
+            message: channel_message,
+            state: app.state,
+            compose,
+            async get_raw_content() {
+                await Promise.resolve();
+                throw new Error("offline");
+            },
+        });
+        flush();
+        expect(textarea(app.container).value).toBe("\n\n");
+        app.dispose();
+    });
+
+    it("does nothing without a compose box", async () => {
+        const state = make_app_state();
+        const compose = compose_controller(state);
+        await quote_message({
+            message: channel_message,
+            state,
+            compose,
+            async get_raw_content() {
+                await Promise.resolve();
+                return "Hi";
+            },
+        });
+        expect(compose.snapshot().open).toBe(false);
+    });
+});

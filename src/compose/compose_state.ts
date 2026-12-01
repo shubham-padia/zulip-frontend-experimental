@@ -38,7 +38,9 @@ export type ComposeTrigger =
     // The c and x keyboard shortcuts.
     | "compose_hotkey"
     // Going to a direct message narrow.
-    | "narrow";
+    | "narrow"
+    // Replying to a message, such as by quoting it.
+    | "message_reply";
 
 export type ComposeStartOptions = {
     message_type: "channel" | "dm";
@@ -53,6 +55,14 @@ export type ComposeStartOptions = {
 
 // The field that should get focus.
 export type ComposeFocus = "channel" | "topic" | "dm" | "content";
+
+// What code outside the compose box, such as quoting a message, asks
+// the box to do: open, as its own buttons open it, insert a block at
+// the cursor of its textarea, or replace text in it.
+export type ComposeRequest =
+    | {kind: "start"; options: ComposeStartOptions}
+    | {kind: "insert_block"; text: string}
+    | {kind: "replace"; text: string; replacement: string};
 
 export type ComposeController = {
     // Reactive.
@@ -78,6 +88,12 @@ export type ComposeController = {
     // The message from start_sending failed, so its draft is
     // restored the next time the box opens to its recipient.
     send_failed: (draft_id: string) => void;
+    // Passes a request to the compose box, which handles it at once.
+    // Without a compose box on screen, nothing happens.
+    request: (request: ComposeRequest) => void;
+    // The compose box takes requests until the returned function
+    // runs.
+    handle_requests: (handler: (request: ComposeRequest) => void) => () => void;
 };
 
 // Zulip saves only messages longer than this, unless forced.
@@ -99,6 +115,7 @@ function create_compose_controller(state: AppState): ComposeController {
     let draft_id: string | undefined;
     let recipient_edited_manually = false;
     let is_content_unedited_restored_draft = false;
+    let request_handler: ((request: ComposeRequest) => void) | undefined;
 
     const [snapshot, set_snapshot] = createSignal<ComposeSnapshot>({open, recipient, content});
     function publish(): void {
@@ -343,6 +360,17 @@ function create_compose_controller(state: AppState): ComposeController {
             if (draft !== undefined) {
                 drafts.edit(failed_draft_id, {...draft, is_sending_saving: false});
             }
+        },
+        request(request) {
+            request_handler?.(request);
+        },
+        handle_requests(handler) {
+            request_handler = handler;
+            return () => {
+                if (request_handler === handler) {
+                    request_handler = undefined;
+                }
+            };
         },
     };
 }
