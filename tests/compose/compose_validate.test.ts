@@ -13,7 +13,13 @@ import {
     validate_compose,
 } from "../../src/compose/compose_validate.ts";
 import type {Realm} from "../../src/state/types.ts";
-import {make_app_state, make_channel, make_user, make_user_group} from "../fixtures/app_state.ts";
+import {
+    make_app_state,
+    make_channel,
+    make_channel_info,
+    make_user,
+    make_user_group,
+} from "../fixtures/app_state.ts";
 
 function realm(fields: Partial<Realm> = {}): Realm {
     return {...make_app_state().realm, ...fields};
@@ -122,6 +128,7 @@ describe("validate_compose", () => {
                 field: "topic",
                 message:
                     "Sending messages to the general chat topic is not allowed in this channel.",
+                banner: {kind: "topic_missing"},
             });
         }
         expect(
@@ -169,7 +176,30 @@ describe("validate_compose", () => {
                 content: "Hi",
                 realm: realm(),
             }),
-        ).toEqual({field: "channel", message: "Please select a valid channel."});
+        ).toEqual({
+            field: "channel",
+            message: "Please select a valid channel.",
+            banner: {kind: "channel_does_not_exist", channel_id: 404},
+        });
+    });
+
+    it("requires a subscription to the channel", () => {
+        expect(
+            validate_compose({
+                ...recipient,
+                channel_id: 11,
+                channel: undefined,
+                unsubscribed_channel: make_channel_info({stream_id: 11, name: "Scotland"}),
+                topic: "x",
+                content: "Hi",
+                realm: realm(),
+            }),
+        ).toEqual({
+            field: "channel",
+            message:
+                "You're not subscribed to this channel. You will not be notified if other users reply to your message.",
+            banner: {kind: "not_subscribed", channel_id: 11},
+        });
     });
 
     it("requires active direct message recipients", () => {
@@ -459,6 +489,12 @@ describe("mentions", () => {
                 subscriber_count: 20,
                 channel_name: "Denmark",
             },
+            banner: {
+                kind: "wildcard_warning",
+                wildcard: "everyone",
+                channel_id: 9,
+                subscriber_count: 20,
+            },
         });
         expect(check("@**everyone** lunch!", state, {wildcard_acknowledged: true})).toBeUndefined();
         expect(check("@**topic** lunch!", state)).toBeUndefined();
@@ -472,6 +508,7 @@ describe("mentions", () => {
         expect(check("@**channel** lunch!", state, {wildcard_acknowledged: true})).toEqual({
             field: "content",
             message: "You do not have permission to use @channel mentions in this channel.",
+            banner: {kind: "wildcard_not_allowed", wildcard: "channel"},
         });
     });
 });

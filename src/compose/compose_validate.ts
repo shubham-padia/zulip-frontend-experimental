@@ -3,7 +3,7 @@
 // recipient fields first, then the message content.
 
 import {$t} from "../i18n.ts";
-import type {AppState, Channel, Realm, User} from "../state/types.ts";
+import type {AppState, Channel, ChannelInfo, Realm, User} from "../state/types.ts";
 import {
     get_user_group_from_name,
     is_setting_group_empty,
@@ -20,6 +20,17 @@ import {
 // The compose box's fields, named as compose_state's ComposeFocus.
 export type ComposeField = "channel" | "topic" | "dm" | "content";
 
+// An error that Zulip shows as a banner above the compose box,
+// rather than next to a field.
+export type ComposeErrorBanner =
+    | {kind: "not_subscribed"; channel_id: number}
+    | {kind: "channel_does_not_exist"; channel_id: number}
+    | {kind: "topic_missing"}
+    | {kind: "wildcard_not_allowed"; wildcard: string}
+    // The user may notify everyone in a large channel, once they
+    // confirm it.
+    | {kind: "wildcard_warning"; wildcard: string; channel_id: number; subscriber_count: number};
+
 // A wildcard mention in a large channel, which the user must
 // confirm, as the web app's stream_wildcard_warning banner.
 export type WildcardWarning = {
@@ -33,6 +44,7 @@ export type ComposeError = {
     message: string;
     // Set for a warning the user may send past.
     wildcard_warning?: WildcardWarning;
+    banner?: ComposeErrorBanner;
 };
 
 export type MentionState = SuggestionState & Pick<AppState, "current_user_id" | "user_groups">;
@@ -205,6 +217,7 @@ function validate_mentions(
                 },
                 {wildcard_mention_string: wildcard_mention},
             ),
+            banner: {kind: "wildcard_not_allowed", wildcard: wildcard_mention},
         };
     }
     if (wildcard_acknowledged) {
@@ -214,6 +227,12 @@ function validate_mentions(
         field: "content",
         message: $t({defaultMessage: "Please acknowledge the warning to send the message."}),
         wildcard_warning: {wildcard_mention, subscriber_count, channel_name: channel.name},
+        banner: {
+            kind: "wildcard_warning",
+            wildcard: wildcard_mention,
+            channel_id: channel.stream_id,
+            subscriber_count,
+        },
     };
 }
 
@@ -221,8 +240,10 @@ export function validate_compose(options: {
     kind: "channel" | "dm";
     // The channel id a channel message goes to, if one is picked.
     channel_id: number | undefined;
-    // The channel, if it is in the state.
+    // The channel, if the user is subscribed to it.
     channel: Channel | undefined;
+    // The channel, if the user can see it without being subscribed.
+    unsubscribed_channel?: ChannelInfo | undefined;
     topic: string;
     // The recipients of a direct message.
     user_ids: readonly number[];
@@ -245,11 +266,22 @@ export function validate_compose(options: {
             return {field: "channel", message: $t({defaultMessage: "Please select a channel."})};
         }
         // The user may have unsubscribed, or the channel been
-        // deleted, while composing.
+        // archived, while composing.
         if (options.channel === undefined) {
+            if (options.unsubscribed_channel !== undefined) {
+                return {
+                    field: "channel",
+                    message: $t({
+                        defaultMessage:
+                            "You're not subscribed to this channel. You will not be notified if other users reply to your message.",
+                    }),
+                    banner: {kind: "not_subscribed", channel_id: options.channel_id},
+                };
+            }
             return {
                 field: "channel",
                 message: $t({defaultMessage: "Please select a valid channel."}),
+                banner: {kind: "channel_does_not_exist", channel_id: options.channel_id},
             };
         }
         if (
@@ -265,6 +297,7 @@ export function validate_compose(options: {
                     },
                     {empty_topic_display_name: realm.realm_empty_topic_display_name},
                 ),
+                banner: {kind: "topic_missing"},
             };
         }
         if (code_point_length(topic_to_send(options.topic)) > realm.max_topic_length) {
