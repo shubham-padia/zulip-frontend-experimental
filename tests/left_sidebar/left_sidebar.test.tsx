@@ -903,3 +903,45 @@ it("leads to the Channels overlay", () => {
         "#channels/new",
     );
 });
+
+function blur_focus(): void {
+    if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+    }
+}
+
+it("focuses the left sidebar filter, or the topic filter, with q", () => {
+    // jsdom does not lay out; the sidebar's fields are on screen.
+    const get_client_rects = vi
+        .spyOn(HTMLElement.prototype, "getClientRects")
+        .mockReturnValue(document.createElement("div").getClientRects());
+    const {container} = render_sidebar({kind: "channel", channel_id: 9});
+    const press_q = (): void => {
+        window.dispatchEvent(new KeyboardEvent("keydown", {key: "q", code: "KeyQ"}));
+        flush();
+    };
+    // Off screen, the key is left alone.
+    press_q();
+    expect(document.activeElement).toBe(document.body);
+
+    const on_screen: DOMRectList = Object.assign([new DOMRect(0, 0, 100, 20)], {
+        item: () => null,
+    });
+    get_client_rects.mockReturnValue(on_screen);
+    press_q();
+    expect(document.activeElement).toBe(container.querySelector(".left-sidebar-filter-input"));
+
+    blur_focus();
+    container
+        .querySelector<HTMLButtonElement>(
+            ":scope .channel-item.is-active > .channel-search-topics-button",
+        )
+        ?.click();
+    flush();
+    blur_focus();
+    press_q();
+    expect(document.activeElement).toBe(
+        container.querySelector(".left-sidebar-topic-filter-input"),
+    );
+    get_client_rects.mockRestore();
+});

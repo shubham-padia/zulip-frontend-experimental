@@ -114,6 +114,7 @@ const sections: ShortcutSection[] = [
                 keys: [["P"]],
             },
             {description: () => $t({defaultMessage: "Go to combined feed"}), keys: [["A"]]},
+            {description: () => $t({defaultMessage: "Filter left sidebar"}), keys: [["Q"]]},
         ],
     },
     {
