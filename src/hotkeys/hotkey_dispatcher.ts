@@ -18,6 +18,11 @@ export type HotkeyHandler = {
     // Whether the handler also gets keys typed into a text field.
     // Most shortcuts are letters, which are text there.
     while_typing?: boolean;
+    // For an overlay's handler, such as a modal dialog's: the
+    // overlay's element while it is open. The handler then gets only
+    // the keys pressed inside it, even though dialogs otherwise keep
+    // their keys from the dispatcher.
+    overlay?: () => Element | undefined;
     // Returns whether it handled the key, which then goes to no other
     // handler, nor to the browser.
     run: (key: string, event: KeyboardEvent) => boolean;
@@ -75,6 +80,16 @@ function popover_or_modal_open(): boolean {
     }
 }
 
+// Whether a key press is for an open overlay: inside it, and not in
+// a menu or list of its own, which handles its keys.
+function in_overlay(overlay: Element | undefined, target: EventTarget | null): boolean {
+    if (overlay === undefined || !(target instanceof Element) || !overlay.contains(target)) {
+        return false;
+    }
+    const widget = target.closest(key_owning_widget_selector);
+    return widget === null || !overlay.contains(widget) || widget === overlay;
+}
+
 export function create_hotkey_dispatcher(options: {is_mac: () => boolean}): HotkeyDispatcher {
     // Sorted by priority, highest first; in registration order within
     // a priority.
@@ -84,17 +99,22 @@ export function create_hotkey_dispatcher(options: {is_mac: () => boolean}): Hotk
         if (event.defaultPrevented || event.isComposing) {
             return false;
         }
-        if (in_key_owning_widget(event.target) || popover_or_modal_open()) {
-            return false;
-        }
         const key = hotkey_name(event, options.is_mac());
         if (key === undefined) {
             return false;
         }
+        const in_widget = in_key_owning_widget(event.target) || popover_or_modal_open();
         // A copy, since a handler can register or remove handlers.
         const current_handlers = [...handlers];
         for (const handler of current_handlers) {
             if (!handler.keys.includes(key)) {
+                continue;
+            }
+            if (handler.overlay === undefined) {
+                if (in_widget) {
+                    continue;
+                }
+            } else if (!in_overlay(handler.overlay(), event.target)) {
                 continue;
             }
             // Asked for each handler, as one can move focus, such as

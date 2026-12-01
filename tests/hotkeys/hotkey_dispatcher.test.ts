@@ -179,6 +179,46 @@ describe("create_hotkey_dispatcher", () => {
         expect(run).toHaveBeenCalledOnce();
     });
 
+    it("gives an overlay's handler the keys pressed inside the overlay", () => {
+        const dispatcher = make_dispatcher();
+        const dialog = document.createElement("dialog");
+        const button = document.createElement("button");
+        dialog.append(button);
+        document.body.append(dialog);
+        let open = true;
+        const order: string[] = [];
+        dispatcher.register({
+            keys: ["V"],
+            priority: hotkey_priority.app,
+            run() {
+                order.push("app");
+                return true;
+            },
+        });
+        dispatcher.register({
+            keys: ["V"],
+            priority: hotkey_priority.overlay,
+            overlay: () => (open ? dialog : undefined),
+            run() {
+                order.push("overlay");
+                return true;
+            },
+        });
+        expect(press("v", {target: button}).defaultPrevented).toBe(true);
+        // Outside the overlay, or in a menu of its own, the overlay's
+        // handler does not run.
+        press("v");
+        const menu = document.createElement("div");
+        menu.setAttribute("role", "menu");
+        const item = document.createElement("button");
+        menu.append(item);
+        dialog.append(menu);
+        press("v", {target: item});
+        open = false;
+        press("v", {target: button});
+        expect(order).toEqual(["overlay", "app"]);
+    });
+
     it("stops giving keys to a removed handler", () => {
         const dispatcher = make_dispatcher();
         const run = vi.fn(() => true);

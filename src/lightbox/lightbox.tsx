@@ -9,6 +9,7 @@ import type {JSX} from "@solidjs/web";
 import {render} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal, flush, onSettled} from "solid-js";
 
+import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {
     chevron_left_icon,
@@ -139,32 +140,34 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
         }
     }
 
-    function on_key_down(event: KeyboardEvent): void {
-        switch (event.key) {
-            case "ArrowLeft":
-                show(index() - 1);
-                break;
-            case "ArrowRight":
-                show(index() + 1);
-                break;
-            case "Z":
-            case "+":
-                zoom_by(ZOOM_STEP);
-                break;
-            case "z":
-            case "-":
-                zoom_by(1 / ZOOM_STEP);
-                break;
-            case "v":
-            case "V":
-                close();
-                break;
-            default:
-                return;
-        }
-        event.preventDefault();
-        event.stopPropagation();
-    }
+    // The lightbox's keys, as in Zulip's hotkey.ts, go to it before
+    // any other handler while it is open.
+    use_hotkeys({
+        keys: ["ArrowLeft", "ArrowRight", "Shift+Z", "+", "Z", "-", "V", "Shift+V"],
+        priority: hotkey_priority.overlay,
+        overlay: () => dialog,
+        run(key) {
+            switch (key) {
+                case "ArrowLeft":
+                    show(index() - 1);
+                    break;
+                case "ArrowRight":
+                    show(index() + 1);
+                    break;
+                case "Shift+Z":
+                case "+":
+                    zoom_by(ZOOM_STEP);
+                    break;
+                case "Z":
+                case "-":
+                    zoom_by(1 / ZOOM_STEP);
+                    break;
+                default:
+                    close();
+            }
+            return true;
+        },
+    });
 
     function on_wheel(event: WheelEvent): void {
         if (current()?.kind !== "image") {
@@ -219,7 +222,6 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
             onClose={() => {
                 props.on_close();
             }}
-            onKeyDown={on_key_down}
             onClick={(event) => {
                 // A click on the backdrop, outside the media and
                 // controls, closes the lightbox.
