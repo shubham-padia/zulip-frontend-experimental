@@ -29,7 +29,8 @@ import {create_location_hash} from "../routing/narrow_route.ts";
 import {use_app} from "../state/app_context.ts";
 
 import {InviteChannelPillInput} from "./invite_channel_pill_input.tsx";
-import type {CustomTimeUnit, ExpiryChoice} from "./invite_form.ts";
+import {InviteEmailPillInput} from "./invite_email_pill_input.tsx";
+import type {CustomTimeUnit, EmailPill, ExpiryChoice} from "./invite_form.ts";
 import {
     can_create_multiuse_invite,
     can_invite_users_by_email,
@@ -38,7 +39,8 @@ import {
     expiry_options,
     invite_group_options,
     is_current_user_admin,
-    parse_emails,
+    add_email_pills,
+    parse_email,
     role_codes,
     role_options,
 } from "./invite_form.ts";
@@ -58,7 +60,8 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
     const [tab, set_tab] = createSignal<InviteTab>(
         can_invite_users_by_email(state) ? "email" : "link",
     );
-    const [emails, set_emails] = createSignal("");
+    const [email_pills, set_email_pills] = createSignal<EmailPill[]>([]);
+    const [email_text, set_email_text] = createSignal("");
     const [notify, set_notify] = createSignal(true);
     const [expiry, set_expiry] = createSignal<ExpiryChoice>("14400");
     const [custom_value, set_custom_value] = createSignal("10");
@@ -134,10 +137,21 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
             },
         );
     };
+    // The emails to invite: the pills, and the text being typed if it
+    // is an email, as the web app's get_current_email.
+    const emails = (): string[] => {
+        const list = email_pills().map((pill) => pill.email);
+        const current = parse_email(email_text());
+        if (
+            current !== undefined &&
+            !email_pills().some((pill) => pill.address === current.address)
+        ) {
+            list.push(current.email);
+        }
+        return list;
+    };
     const can_submit = (): boolean =>
-        !pending() &&
-        minutes() !== undefined &&
-        (tab() === "link" || parse_emails(emails()).length > 0);
+        !pending() && minutes() !== undefined && (tab() === "link" || emails().length > 0);
 
     let first_field: HTMLElement | undefined;
     onSettled(() => {
@@ -181,7 +195,7 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
         set_result(undefined);
         set_copied(false);
         const current_tab = tab();
-        const email_list = parse_emails(emails());
+        const email_list = emails();
         try {
             if (current_tab === "email") {
                 await actions.send_invites({
@@ -190,7 +204,8 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                     notify_referrer_on_join: notify(),
                 });
                 set_result({kind: "invited", count: email_list.length});
-                set_emails("");
+                set_email_pills([]);
+                set_email_text("");
             } else {
                 const link = await actions.create_invite_link(invitation());
                 set_result({kind: "link", link});
@@ -208,7 +223,11 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                 // As in the web app, the emails that failed stay to be
                 // fixed, when the others were invited.
                 if (failure.sent_invitations) {
-                    set_emails(failure.errors.map(([email]) => email).join("\n"));
+                    set_email_pills(
+                        add_email_pills([], failure.errors.map(([email]) => email).join("\n"))
+                            .pills,
+                    );
+                    set_email_text("");
                 }
             }
         } finally {
@@ -367,19 +386,19 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                     )}
                 </Show>
                 <Show when={tab() === "email"}>
-                    <div class="create-channel-field">
+                    <div class="create-channel-field invite-email-field">
                         <label class="create-channel-label" for={ids.emails}>
                             {$t({defaultMessage: "Emails (one on each line or comma-separated)"})}
                         </label>
-                        <textarea
+                        <InviteEmailPillInput
                             id={ids.emails}
-                            class="create-channel-input invite-emails"
-                            rows="3"
-                            autocomplete="off"
-                            spellcheck={false}
-                            value={emails()}
-                            onInput={(event) => {
-                                set_emails(event.currentTarget.value);
+                            pills={email_pills()}
+                            on_change={(pills) => {
+                                set_email_pills(pills);
+                            }}
+                            text={email_text()}
+                            on_text_change={(text) => {
+                                set_email_text(text);
                             }}
                         />
                     </div>

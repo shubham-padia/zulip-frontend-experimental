@@ -99,6 +99,14 @@ function key(input: HTMLInputElement, name: string): void {
     flush();
 }
 
+function email_field(container: HTMLElement): HTMLElement {
+    return container.querySelector<HTMLElement>(".invite-email-field")!;
+}
+
+function emails_input(container: HTMLElement): HTMLInputElement {
+    return email_field(container).querySelector<HTMLInputElement>(".member-pill-input")!;
+}
+
 function pill_names(field: HTMLElement): string[] {
     return [...field.querySelectorAll(".member-pill-name")].map((name) => name.textContent);
 }
@@ -153,11 +161,17 @@ describe("InviteDialog", () => {
         const {container, actions} = await render_dialog();
         const submit_button = container.querySelector<HTMLButtonElement>(".invite-submit")!;
         expect(submit_button.disabled).toBe(true);
-        type(
-            container.querySelector<HTMLTextAreaElement>(".invite-emails")!,
-            "hamlet-new@zulip.com,\nothello-new@zulip.com",
-        );
+        const email_input = emails_input(container);
+        type(email_input, "hamlet-new@zulip.com, not an email");
+        expect(submit_button.disabled).toBe(true);
+        key(email_input, "Enter");
+        // The email becomes a pill; the rest stays, marked invalid.
+        expect(pill_names(email_field(container))).toEqual(["hamlet-new@zulip.com"]);
+        expect(email_input.value).toBe("not an email");
+        expect(email_input.getAttribute("aria-invalid")).toBe("true");
         expect(submit_button.disabled).toBe(false);
+        type(email_input, "othello-new@zulip.com");
+        expect(email_input.getAttribute("aria-invalid")).toBeNull();
         choose(container.querySelector<HTMLSelectElement>(".invite-expiry")!, "1440");
         await submit(container);
         expect(actions.calls).toEqual([
@@ -177,12 +191,13 @@ describe("InviteDialog", () => {
         expect(container.querySelector("[role='status']")?.textContent).toBe(
             "Users invited successfully.",
         );
-        expect(container.querySelector<HTMLTextAreaElement>(".invite-emails")!.value).toBe("");
+        expect(pill_names(email_field(container))).toEqual([]);
+        expect(emails_input(container).value).toBe("");
     });
 
     it("invites guests to the channels and groups chosen", async () => {
         const {container, actions} = await render_dialog();
-        type(container.querySelector<HTMLTextAreaElement>(".invite-emails")!, "guest@zulip.com");
+        type(emails_input(container), "guest@zulip.com");
         const role = container.querySelector<HTMLSelectElement>(".invite-role")!;
         expect([...role.options].map((option) => option.textContent)).toEqual([
             "Guests",
@@ -253,7 +268,7 @@ describe("InviteDialog", () => {
         expect(pill_names(channels)).toEqual(["Verona", "Denmark"]);
         key(input, "Backspace");
         expect(pill_names(channels)).toEqual(["Verona"]);
-        type(container.querySelector<HTMLTextAreaElement>(".invite-emails")!, "new@zulip.com");
+        type(emails_input(container), "new@zulip.com");
         await submit(container);
         expect(actions.calls[0]?.[1]).toMatchObject({
             include_realm_default_subscriptions: false,
@@ -271,7 +286,7 @@ describe("InviteDialog", () => {
         const {container, actions} = await render_dialog();
         tab(container, "Invitation link").click();
         flush();
-        expect(container.querySelector(".invite-emails")).toBeNull();
+        expect(container.querySelector(".invite-email-field")).toBeNull();
         choose(container.querySelector<HTMLSelectElement>(".invite-expiry")!, "custom");
         const custom = container.querySelector<HTMLInputElement>(".invite-custom-value")!;
         type(custom, "0");
@@ -319,17 +334,14 @@ describe("InviteDialog", () => {
                 },
             },
         });
-        type(
-            container.querySelector<HTMLTextAreaElement>(".invite-emails")!,
-            "hamlet@zulip.com, new-user@zulip.com",
-        );
+        const input = emails_input(container);
+        type(input, "hamlet@zulip.com, new-user@zulip.com");
+        key(input, "Enter");
         await submit(container);
         expect(container.querySelector("[role='alert'] li")?.textContent).toBe(
             "hamlet@zulip.com: Already has an account.",
         );
-        expect(container.querySelector<HTMLTextAreaElement>(".invite-emails")!.value).toBe(
-            "hamlet@zulip.com",
-        );
+        expect(pill_names(email_field(container))).toEqual(["hamlet@zulip.com"]);
     });
 
     it("offers only what the user may do, live", async () => {
