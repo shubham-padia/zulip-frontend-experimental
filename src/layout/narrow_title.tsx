@@ -3,6 +3,7 @@ import "./narrow_title.css";
 import type {JSX} from "@solidjs/web";
 import {Match, Show, Switch, createMemo} from "solid-js";
 
+import {vivid_channel_color} from "../channel_color.ts";
 import {$t, intl} from "../i18n.ts";
 import {
     AllMessagesIcon,
@@ -105,7 +106,9 @@ function ChannelTitle(props: {channel_id: number; topic: string | undefined}): J
                 <>
                     <span
                         class="narrow-title-icon"
-                        style={{color: state.channels[props.channel_id]?.color}}
+                        style={{
+                            color: vivid_channel_color(state.channels[props.channel_id]?.color),
+                        }}
                     >
                         <ChannelIcon class="app-icon" channel={channel()} />
                     </span>
@@ -157,7 +160,7 @@ function ChannelDescription(props: {rendered_description: string}): JSX.Element 
             user_full_name: (user_id) => state.users[user_id]?.full_name,
             user_group: (group_id) => content_user_group(group_id, state),
             channel_name: (channel_id) => state.channels[channel_id]?.name,
-            channel_color: (channel_id) => state.channels[channel_id]?.color,
+            channel_color: (channel_id) => vivid_channel_color(state.channels[channel_id]?.color),
             empty_topic_display_name: state.realm.realm_empty_topic_display_name,
             twenty_four_hour_time: state.user_settings.twenty_four_hour_time,
             emoji_as_text: state.user_settings.emojiset === "text",

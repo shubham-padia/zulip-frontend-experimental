@@ -20,6 +20,7 @@ import {
     onCleanup,
 } from "solid-js";
 
+import {vivid_channel_color} from "../channel_color.ts";
 import {get_frequently_used_emojis} from "../emoji/emoji_frequency.ts";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {use_emoji_data} from "../emoji/use_emoji_data.ts";
@@ -72,7 +73,7 @@ function ChannelTypeaheadItem(props: {channel: Channel}): JSX.Element {
             image={
                 <span
                     class="typeahead-item-channel-icon"
-                    style={{"--typeahead-icon-color": props.channel.color}}
+                    style={{"--typeahead-icon-color": vivid_channel_color(props.channel.color)}}
                 >
                     <ChannelIcon channel={props.channel} class="typeahead-item-icon" />
                 </span>

@@ -16,6 +16,7 @@ import {
     untrack,
 } from "solid-js";
 
+import {vivid_channel_color} from "../channel_color.ts";
 import {BrowseChannelsButton, BrowseChannelsLink} from "../channels/browse_channels_link.tsx";
 import {compose_drafts} from "../compose/compose_drafts.ts";
 import {$t} from "../i18n.ts";
@@ -420,7 +421,9 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
         return (
             <ul
                 class="topic-list"
-                style={{"--color-sidebar-channel": topic_list_props.channel.color}}
+                style={{
+                    "--color-sidebar-channel": vivid_channel_color(topic_list_props.channel.color),
+                }}
             >
                 <For each={topic_list_props.list.items} keyed={(item) => item.topic}>
                     {(item) => (
@@ -501,7 +504,7 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
                         "has-unread": unread() > 0,
                     },
                 ]}
-                style={{"--color-sidebar-channel": channel().color}}
+                style={{"--color-sidebar-channel": vivid_channel_color(channel().color)}}
             >
                 <a
                     class="left-sidebar-row channel-row"

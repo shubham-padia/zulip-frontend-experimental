@@ -41,7 +41,7 @@ it("names the channel and topic in the combined feed", () => {
     const topic = header.querySelector("a.recipient-header-topic")!;
     expect(topic.textContent).toBe("lunch");
     expect(topic.getAttribute("href")).toBe("#narrow/channel/9-Denmark/topic/lunch");
-    expect(header.style.getPropertyValue("--color-recipient-channel")).toBe("#76ce90");
+    expect(header.style.getPropertyValue("--color-recipient-channel")).toBe("#42c071");
     expect(header.querySelector(".recipient-header-date")!.textContent).toBe("Today");
 });
 

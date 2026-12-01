@@ -90,7 +90,7 @@ describe("InboxView", () => {
         expect(lunch.querySelector(".view-unread-mention")).not.toBeNull();
         expect(lunch.querySelector(".zulip-icon-follow")).not.toBeNull();
         const denmark = container.querySelectorAll<HTMLElement>(".inbox-channel-group")[1]!;
-        expect(denmark.style.getPropertyValue("--color-inbox-channel")).toBe("#76ce90");
+        expect(denmark.style.getPropertyValue("--color-inbox-channel")).toBe("#42c071");
         expect(
             denmark.querySelector(":scope .inbox-group-header .view-unread-count")!.textContent,
         ).toBe("2");

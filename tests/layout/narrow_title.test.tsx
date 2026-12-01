@@ -86,7 +86,7 @@ describe("NarrowTitle", () => {
             container
                 .querySelector<HTMLElement>("a.stream")!
                 .style.getPropertyValue("--color-channel-link"),
-        ).toBe("#c2726a");
+        ).toBe("#dc5e55");
     });
 
     it("names a channel with an icon in its color, without its Markdown description", () => {

@@ -41,7 +41,7 @@ it("shows the message content", () => {
         content
             .querySelector<HTMLElement>("a.stream")!
             .style.getPropertyValue("--color-channel-link"),
-    ).toBe("#76ce90");
+    ).toBe("#42c071");
     expect(content.querySelector(".user-mention-me")).not.toBeNull();
     app.dispose();
 });

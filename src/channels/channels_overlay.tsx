@@ -18,6 +18,7 @@ import {
 } from "solid-js";
 
 import {ApiError} from "../api/client.ts";
+import {vivid_channel_color} from "../channel_color.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, CloseIcon, PlusIcon, UsersIcon} from "../icons.tsx";
@@ -55,7 +56,7 @@ function ChannelDescription(props: {rendered_description: string}): JSX.Element 
             user_full_name: (user_id) => state.users[user_id]?.full_name,
             user_group: (group_id) => content_user_group(group_id, state),
             channel_name: (channel_id) => get_channel_info(state, channel_id)?.name,
-            channel_color: (channel_id) => state.channels[channel_id]?.color,
+            channel_color: (channel_id) => vivid_channel_color(state.channels[channel_id]?.color),
             empty_topic_display_name: state.realm.realm_empty_topic_display_name,
             twenty_four_hour_time: state.user_settings.twenty_four_hour_time,
             emoji_as_text: state.user_settings.emojiset === "text",
@@ -104,7 +105,9 @@ function ChannelRow(props: {
             >
                 <span
                     class="channels-overlay-row-icon"
-                    style={{color: state.channels[props.channel.stream_id]?.color}}
+                    style={{
+                        color: vivid_channel_color(state.channels[props.channel.stream_id]?.color),
+                    }}
                 >
                     <ChannelIcon class="channels-overlay-icon" channel={props.channel} />
                 </span>

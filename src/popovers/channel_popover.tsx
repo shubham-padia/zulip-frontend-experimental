@@ -6,6 +6,7 @@
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
 
+import {vivid_channel_color} from "../channel_color.ts";
 import {$t} from "../i18n.ts";
 import {
     ChannelIcon,
@@ -100,7 +101,9 @@ export function ChannelPopover(props: {
                             popover_root = element;
                         }}
                         class="popover-menu-header channel-popover-header"
-                        style={{"--color-popover-channel": shown_channel().color}}
+                        style={{
+                            "--color-popover-channel": vivid_channel_color(shown_channel().color),
+                        }}
                     >
                         <ChannelIcon class="channel-popover-icon" channel={shown_channel()} />
                         <span class="channel-popover-name">{shown_channel().name}</span>

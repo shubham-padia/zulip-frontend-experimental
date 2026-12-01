@@ -343,7 +343,7 @@ it("shows each channel's privacy icon in its color", () => {
         "zulip-icon-hashtag",
     ]);
     const denmark = channel_rows(container)[3]?.closest<HTMLElement>(".channel-item");
-    expect(denmark?.style.getPropertyValue("--color-sidebar-channel")).toBe("#76ce90");
+    expect(denmark?.style.getPropertyValue("--color-sidebar-channel")).toBe("#42c071");
 });
 
 it("highlights the current channel and shows its topics", () => {

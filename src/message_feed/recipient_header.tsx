@@ -1,6 +1,7 @@
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo} from "solid-js";
 
+import {vivid_channel_color} from "../channel_color.ts";
 import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, DirectMessageIcon, HashtagIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
@@ -70,7 +71,7 @@ function ChannelHeader(
     return (
         <div
             class="recipient-header recipient-header-channel"
-            style={{"--color-recipient-channel": channel()?.color}}
+            style={{"--color-recipient-channel": vivid_channel_color(channel()?.color)}}
         >
             {/* The header's tint names the channel, so only views that
                 mix channels also name it in words. */}

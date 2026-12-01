@@ -2,6 +2,7 @@ import type {JSX} from "@solidjs/web";
 import "katex/dist/katex.css";
 import {createEffect, createMemo} from "solid-js";
 
+import {vivid_channel_color} from "../channel_color.ts";
 import {open_lightbox} from "../lightbox/lightbox.tsx";
 import {clicked_lightbox_media, collect_lightbox_media} from "../lightbox/lightbox_media.ts";
 import {use_app} from "../state/app_context.ts";
@@ -149,7 +150,7 @@ export function RenderedContent(props: {
             user_full_name: (user_id) => state.users[user_id]?.full_name,
             user_group: (group_id) => content_user_group(group_id, state),
             channel_name: (channel_id) => state.channels[channel_id]?.name,
-            channel_color: (channel_id) => state.channels[channel_id]?.color,
+            channel_color: (channel_id) => vivid_channel_color(state.channels[channel_id]?.color),
             empty_topic_display_name: state.realm.realm_empty_topic_display_name,
             twenty_four_hour_time: state.user_settings.twenty_four_hour_time,
             emoji_as_text: state.user_settings.emojiset === "text",

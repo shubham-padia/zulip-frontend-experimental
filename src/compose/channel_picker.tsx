@@ -13,6 +13,7 @@ import "./channel_picker.css";
 import type {JSX} from "@solidjs/web";
 import {Show, createMemo, createSignal, createUniqueId} from "solid-js";
 
+import {vivid_channel_color} from "../channel_color.ts";
 import {$t} from "../i18n.ts";
 import {ChannelIcon, ChevronDownIcon, UsersIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -187,7 +188,7 @@ export function ChannelPicker(props: {
                 aria-invalid={props.error_id === undefined ? undefined : "true"}
                 aria-describedby={props.error_id}
                 onAnimationEnd={() => props.on_shake_end?.()}
-                style={{"--channel-picker-color": channel()?.color}}
+                style={{"--channel-picker-color": vivid_channel_color(channel()?.color)}}
                 popovertarget={popover_id}
                 aria-haspopup="listbox"
                 aria-expanded={open() ? "true" : "false"}
@@ -302,7 +303,7 @@ export function ChannelPicker(props: {
                                 style={{
                                     "--typeahead-icon-color":
                                         option.type === "channel"
-                                            ? option.channel.color
+                                            ? vivid_channel_color(option.channel.color)
                                             : undefined,
                                 }}
                             >

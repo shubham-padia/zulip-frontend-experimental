@@ -17,6 +17,7 @@ import {
 } from "solid-js";
 import * as z from "zod/mini";
 
+import {vivid_channel_color} from "../channel_color.ts";
 import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, CheckIcon, DirectMessageIcon} from "../icons.tsx";
 import {format_full_time} from "../message_feed/time_format.ts";
@@ -318,7 +319,9 @@ export function RecentView(): JSX.Element {
                                     {kind: "channel", channel_id: found().stream_id},
                                     url_context,
                                 )}
-                                style={{"--color-recent-channel": found().color}}
+                                style={{
+                                    "--color-recent-channel": vivid_channel_color(found().color),
+                                }}
                             >
                                 <ChannelIcon class="recent-channel-icon" channel={found()} />
                                 <span class="recent-channel-name">{found().name}</span>

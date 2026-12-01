@@ -7,6 +7,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, onSettled} from "solid-js";
 import * as z from "zod/mini";
 
+import {vivid_channel_color} from "../channel_color.ts";
 import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, ChevronDownIcon, DirectMessageIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
@@ -303,7 +304,7 @@ export function InboxView(): JSX.Element {
                         "inbox-channel-group-muted": channel().is_muted,
                     },
                 ]}
-                style={{"--color-inbox-channel": channel().color}}
+                style={{"--color-inbox-channel": vivid_channel_color(channel().color)}}
             >
                 <GroupHeader
                     section_id={section_id()}
