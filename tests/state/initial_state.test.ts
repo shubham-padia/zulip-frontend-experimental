@@ -50,6 +50,9 @@ describe("build_initial_state", () => {
             realm_can_delete_own_message_group: 15,
             realm_can_move_messages_between_channels_group: 14,
             realm_can_move_messages_between_topics_group: 15,
+            gif_provider: {name: "giphy", api_key: "giphy-key"},
+            realm_gif_rating_policy: 2,
+            gif_rating_policy_options: {disabled: 0, g: 1, pg: 2},
         });
         expect(state.current_user_id).toBe(11);
         expect(state.messages).toEqual({});
@@ -172,6 +175,29 @@ describe("build_initial_state", () => {
                 url_template: "https://github.com/zulip/zulip-desktop/pull/{id}",
             },
         ]);
+    });
+
+    it("picks the GIF provider as the web app does", () => {
+        expect(build({tenor_api_key: "tenor-key"}).realm.gif_provider).toEqual({
+            name: "tenor",
+            api_key: "tenor-key",
+        });
+        expect(build({klipy_api_key: "klipy-key"}).realm.gif_provider).toEqual({
+            name: "klipy",
+            api_key: "klipy-key",
+        });
+        expect(build({giphy_api_key: ""}).realm.gif_provider).toBeUndefined();
+    });
+
+    it("takes the GIF rating policy of servers before feature level 453", () => {
+        const state = build({
+            realm_gif_rating_policy: undefined,
+            realm_giphy_rating: 3,
+            gif_rating_policy_options: undefined,
+            giphy_rating_options: {disabled: {id: 0}, "pg-13": {id: 3}},
+        });
+        expect(state.realm.realm_gif_rating_policy).toBe(3);
+        expect(state.realm.gif_rating_policy_options).toEqual({disabled: 0, "pg-13": 3});
     });
 
     it("takes the saved snippets, by id", () => {

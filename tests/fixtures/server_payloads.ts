@@ -175,6 +175,14 @@ export function register_payload(fields: Record<string, unknown> = {}): Record<s
         realm_can_delete_own_message_group: 15,
         realm_can_move_messages_between_channels_group: 14,
         realm_can_move_messages_between_topics_group: 15,
+        tenor_api_key: "",
+        giphy_api_key: "giphy-key",
+        realm_gif_rating_policy: 2,
+        gif_rating_policy_options: {
+            disabled: {name: "Disabled", id: 0},
+            g: {name: "Allow GIFs rated G (General audience)", id: 1},
+            pg: {name: "Allow GIFs rated PG (Parental guidance)", id: 2},
+        },
         realm_emoji: {
             "1": {
                 id: "1",

@@ -24,6 +24,8 @@ describe("register", () => {
         expect(JSON.parse(params["fetch_event_types"]!)).toEqual([
             "channel_folders",
             "custom_profile_fields",
+            "giphy",
+            "klipy",
             "message",
             "muted_users",
             "presence",
@@ -36,6 +38,7 @@ describe("register", () => {
             "saved_snippets",
             "starred_messages",
             "subscription",
+            "tenor",
             "update_message_flags",
             "user_settings",
             "user_status",

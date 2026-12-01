@@ -17,6 +17,7 @@ import type {
     ChannelFolder,
     ChannelInfo,
     CustomProfileField,
+    GifProvider,
     GroupSettingValue,
     TopicSummary,
     User,
@@ -141,6 +142,22 @@ export function convert_custom_profile_fields(
             display_in_profile_summary: field.display_in_profile_summary ?? false,
         }))
         .toSorted((a, b) => a.order - b.order);
+}
+
+// As the web app's gif_picker_ui.get_gif_network: Tenor, then KLIPY,
+// then GIPHY, whichever the server has a key for first.
+function gif_provider(response: RegisterResponse): GifProvider | undefined {
+    const keys: [GifProvider["name"], string | undefined][] = [
+        ["tenor", response.tenor_api_key],
+        ["klipy", response.klipy_api_key],
+        ["giphy", response.giphy_api_key],
+    ];
+    for (const [name, api_key] of keys) {
+        if (api_key !== undefined && api_key !== "") {
+            return {name, api_key};
+        }
+    }
+    return undefined;
 }
 
 export function build_initial_state(response: RegisterResponse): AppState {
@@ -268,6 +285,17 @@ export function build_initial_state(response: RegisterResponse): AppState {
                 response.realm_can_move_messages_between_channels_group,
             realm_can_move_messages_between_topics_group:
                 response.realm_can_move_messages_between_topics_group,
+            gif_provider: gif_provider(response),
+            realm_gif_rating_policy:
+                response.realm_gif_rating_policy ?? response.realm_giphy_rating ?? 0,
+            gif_rating_policy_options: Object.fromEntries(
+                Object.entries(
+                    response.gif_rating_policy_options ??
+                        response.gif_rating_options ??
+                        response.giphy_rating_options ??
+                        {},
+                ).map(([rating, {id}]) => [rating, id]),
+            ),
         },
         current_user_id: response.user_id,
         users,

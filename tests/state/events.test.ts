@@ -1620,6 +1620,23 @@ describe("realm events for compose", () => {
     });
 });
 
+describe("realm events for GIFs", () => {
+    it("updates the GIF rating policy, by its old name too", () => {
+        const state = make_app_state();
+        apply(state, {type: "realm", op: "update", property: "gif_rating_policy", value: 0});
+        expect(state.realm.realm_gif_rating_policy).toBe(0);
+        apply(state, {
+            type: "realm",
+            op: "update_dict",
+            property: "default",
+            data: {giphy_rating: 4},
+        });
+        expect(state.realm.realm_gif_rating_policy).toBe(4);
+        apply(state, {type: "realm", op: "update", property: "gif_rating_policy", value: "x"});
+        expect(state.realm.realm_gif_rating_policy).toBe(4);
+    });
+});
+
 describe("realm events for channels", () => {
     it("updates who may create channels", () => {
         const state = make_app_state();
