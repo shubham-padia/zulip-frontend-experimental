@@ -399,12 +399,13 @@
         background-color 150ms,
         color 150ms;
 
-    &:disabled {
+    &:disabled,
+    &[aria-disabled="true"] {
         opacity: 0.4;
         cursor: default;
     }
 
-    &:hover:not(:disabled) {
+    &:hover:not(:disabled, [aria-disabled="true"]) {
         color: var(--color-text-default);
         background-color: var(--color-background-hover-popover-menu);
     }

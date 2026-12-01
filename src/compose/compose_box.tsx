@@ -1,4 +1,5 @@
 import type {JSX} from "@solidjs/web";
+import {Portal} from "@solidjs/web";
 import {
     For,
     Match,
@@ -73,6 +74,8 @@ import {
     topic_to_send,
     validate_compose,
 } from "./compose_validate.ts";
+import type {ComposeWidgetKind} from "./compose_widget_dialog.tsx";
+import {ComposeWidgetDialog} from "./compose_widget_dialog.tsx";
 import {create_compose_typeahead} from "./create_compose_typeahead.tsx";
 import {DmRecipientInput} from "./dm_recipient_input.tsx";
 import {TopicInput} from "./topic_input.tsx";
@@ -529,6 +532,7 @@ export function ComposeBox(props: {
         set_error(undefined);
         set_schedule_banner(undefined);
         hide_preview();
+        set_widget_dialog(undefined);
         remove_upload_placeholders();
         abort_uploads();
         update_typing(undefined);
@@ -981,6 +985,25 @@ export function ComposeBox(props: {
         const markdown = call_link_markdown(state.realm, is_audio_call);
         if (textarea !== undefined && markdown !== undefined) {
             apply_selection(textarea, insert_block(textarea_selection(textarea), markdown, 1));
+        }
+    }
+
+    // The poll or to-do list dialog, while it is open.
+    const [widget_dialog, set_widget_dialog] = createSignal<ComposeWidgetKind | undefined>(
+        undefined,
+    );
+
+    function close_widget_dialog(): void {
+        set_widget_dialog(undefined);
+        flush();
+        textarea?.focus();
+    }
+
+    // As Zulip's add-poll and add-todo-list handlers.
+    function add_widget(content_to_add: string): void {
+        close_widget_dialog();
+        if (textarea !== undefined) {
+            apply_selection(textarea, insert_inline(textarea_selection(textarea), content_to_add));
         }
     }
 
@@ -1530,6 +1553,8 @@ export function ComposeBox(props: {
                             on_emoji={on_emoji_button}
                             can_add_call_link={can_add_call_link(state.realm)}
                             on_call={add_call_link}
+                            has_content={content() !== ""}
+                            on_widget={set_widget_dialog}
                         >
                             <button
                                 ref={(element) => {
@@ -1596,6 +1621,19 @@ export function ComposeBox(props: {
                                 },
                             }}
                         />
+                        <Show when={widget_dialog()}>
+                            {(kind) => (
+                                // Out of the compose form, which would
+                                // otherwise get the dialog's submit.
+                                <Portal>
+                                    <ComposeWidgetDialog
+                                        kind={kind()}
+                                        on_submit={add_widget}
+                                        on_close={close_widget_dialog}
+                                    />
+                                </Portal>
+                            )}
+                        </Show>
                         <button type="submit" class="compose-send-button">
                             <SendIcon class="compose-send-icon" />
                             <span class="compose-send-label">{$t({defaultMessage: "Send"})}</span>
