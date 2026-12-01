@@ -21,6 +21,7 @@ import * as z from "zod/mini";
 import {vivid_channel_color} from "../channel_color.ts";
 import {BrowseChannelsButton, BrowseChannelsLink} from "../channels/browse_channels_link.tsx";
 import {compose_drafts} from "../compose/compose_drafts.ts";
+import {is_empty_topic_only_channel} from "../compose/compose_validate.ts";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
@@ -66,6 +67,7 @@ import {create_tooltip} from "../tooltips/tooltip.tsx";
 import {UserTooltipContent} from "../tooltips/user_tooltip.tsx";
 import {load_saved, save} from "../views/views_util.ts";
 
+import {channel_click_narrow} from "./channel_click.ts";
 import type {ChannelSection} from "./channel_sort.ts";
 import {name_matches_search_term, sort_channel_sections} from "./channel_sort.ts";
 import type {DmListItem} from "./dm_list_data.ts";
@@ -176,7 +178,7 @@ export function LeftSidebar(props: {
     hash: string;
     topic_menu?: TopicMenuHook;
 }): JSX.Element {
-    const {state} = use_app();
+    const {state, actions} = use_app();
     const url_context = make_narrow_url_context(state);
     // The drafts are loaded once per session, not per render.
     const drafts = untrack(() => compose_drafts(state));
@@ -525,6 +527,67 @@ export function LeftSidebar(props: {
     const has_matches = (): boolean =>
         views().length > 0 || dm_list().items.length > 0 || sections().length > 0;
 
+    // Opens what a click on the channel leads to, as the user's
+    // web_channel_default_view says.
+    async function open_channel(channel_id: number): Promise<void> {
+        // A channel in a collapsed section is there to click on only
+        // while it is the current one; its section opens, as Zulip's
+        // does.
+        const section = sections().find((candidate) =>
+            [
+                ...candidate.channels,
+                ...candidate.muted_channels,
+                ...candidate.inactive_channels,
+            ].some((channel) => channel.stream_id === channel_id),
+        );
+        if (section !== undefined && collapsed().has(section.id)) {
+            toggle_section(section.id);
+        }
+        set_search_text("");
+        const target = (): Narrow | "fetch_topics" => {
+            const channel = state.channels[channel_id];
+            const topics = state.topics[channel_id] ?? [];
+            return channel_click_narrow({
+                channel_id,
+                default_view: state.user_settings.web_channel_default_view,
+                current_narrow: props.narrow,
+                is_empty_topic_only: is_empty_topic_only_channel(channel, state.realm),
+                topics:
+                    topics.length === 0
+                        ? undefined
+                        : get_topic_list(topics, {
+                              active_topic: undefined,
+                              unread_count: (topic) =>
+                                  topic_unread_count(counts(), channel_id, topic),
+                              visibility_policy: (topic) =>
+                                  get_visibility_policy(state, channel_id, topic),
+                              channel_is_muted: channel?.is_muted ?? false,
+                              topics_with_unread_mentions: topics_with_unread_mentions(
+                                  state,
+                                  channel_id,
+                              ),
+                              zoomed: false,
+                              search_term: "",
+                              empty_topic_display_name: state.realm.realm_empty_topic_display_name,
+                          }).items,
+            });
+        };
+        let narrow = target();
+        if (narrow === "fetch_topics") {
+            try {
+                await actions.refresh_topics(channel_id);
+                narrow = target();
+            } catch {
+                // The channel feed still shows the channel.
+                narrow = {kind: "channel", channel_id};
+            }
+            if (narrow === "fetch_topics") {
+                narrow = {kind: "channel", channel_id};
+            }
+        }
+        window.location.hash = narrow_to_hash(narrow, url_context);
+    }
+
     // A zoomed-in channel's row shows all its topics, and no button to
     // search them.
     function ChannelRow(row_props: {channel: Channel; zoomed?: boolean}): JSX.Element {
@@ -556,6 +619,15 @@ export function LeftSidebar(props: {
                         url_context,
                     )}
                     aria-current={is_channel_view(channel().stream_id) ? "page" : undefined}
+                    onClick={(event) => {
+                        // A modified click opens the link's channel
+                        // feed, in a new tab or window.
+                        if (event.metaKey || event.ctrlKey || event.shiftKey) {
+                            return;
+                        }
+                        event.preventDefault();
+                        void open_channel(channel().stream_id);
+                    }}
                     onContextMenu={(event) => {
                         open_sidebar_popover_at_pointer(
                             {kind: "channel", channel_id: channel().stream_id},
