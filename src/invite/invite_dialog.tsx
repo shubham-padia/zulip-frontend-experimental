@@ -21,12 +21,14 @@ import {
 import {invitation_failure} from "../api/invites.ts";
 import type {Invitation} from "../api/invites.ts";
 import {error_text} from "../groups/group_settings.tsx";
+import {MemberPillInput} from "../groups/member_pill_input.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t, intl} from "../i18n.ts";
 import {CheckIcon, CloseIcon} from "../icons.tsx";
 import {create_location_hash} from "../routing/narrow_route.ts";
 import {use_app} from "../state/app_context.ts";
 
+import {InviteChannelPillInput} from "./invite_channel_pill_input.tsx";
 import type {CustomTimeUnit, ExpiryChoice} from "./invite_form.ts";
 import {
     can_create_multiuse_invite,
@@ -34,7 +36,6 @@ import {
     custom_unit_options,
     expiry_minutes,
     expiry_options,
-    invite_channel_options,
     invite_group_options,
     is_current_user_admin,
     parse_emails,
@@ -65,7 +66,11 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
     const [invite_as, set_invite_as] = createSignal(role_codes.member);
     const has_default_channels = (): boolean => state.realm.realm_default_streams.length > 0;
     const [use_default_channels, set_use_default_channels] = createSignal(true);
-    const [channel_ids, set_channel_ids] = createSignal<number[]>([]);
+    // As in the web app, the picker starts with the default channels,
+    // and keeps the channels chosen for guests apart.
+    const default_channel_ids = (): number[] => [...state.realm.realm_default_streams];
+    const [channel_ids, set_channel_ids] = createSignal<number[]>(default_channel_ids());
+    const [guest_channel_ids, set_guest_channel_ids] = createSignal<number[]>([]);
     const [group_ids, set_group_ids] = createSignal<number[]>([]);
     const realm_welcome = (): string => state.realm.realm_welcome_message_custom_text;
     // With a default message, whether to send it; without, whether
@@ -97,8 +102,9 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
         custom: createUniqueId(),
         role: createUniqueId(),
         welcome: createUniqueId(),
+        channels: createUniqueId(),
+        groups: createUniqueId(),
     };
-    const channels = createMemo(() => invite_channel_options(state));
     const groups = createMemo(() => invite_group_options(state));
     const minutes = (): number | null | undefined =>
         expiry_minutes(expiry(), {value: custom_value(), unit: custom_unit()});
@@ -141,11 +147,16 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
     function set_role(role: number): void {
         set_invite_as(role);
         // As in the web app, guests join only the channels listed.
-        set_use_default_channels(role !== role_codes.guest);
+        const is_guest = role === role_codes.guest;
+        set_use_default_channels(!is_guest);
+        set_channel_ids(is_guest ? guest_channel_ids() : default_channel_ids());
     }
 
-    function toggle_id(list: number[], id: number, on: boolean): number[] {
-        return on ? [...list, id] : list.filter((existing) => existing !== id);
+    function change_channels(ids: number[]): void {
+        set_channel_ids(ids);
+        if (invite_as() === role_codes.guest) {
+            set_guest_channel_ids(ids);
+        }
     }
 
     function invitation(): Invitation {
@@ -469,10 +480,13 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                         </For>
                     </select>
                 </div>
-                <fieldset class="create-channel-privacy invite-choices">
-                    <legend class="create-channel-label">
+                <div class="create-channel-field invite-channels">
+                    <label
+                        class="create-channel-label"
+                        for={includes_default_channels() ? undefined : ids.channels}
+                    >
                         {$t({defaultMessage: "Channels they should join"})}
-                    </legend>
+                    </label>
                     <Show when={has_default_channels()}>
                         <label class="invite-checkbox">
                             <input
@@ -487,62 +501,30 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                         </label>
                     </Show>
                     <Show when={!includes_default_channels()}>
-                        <ul class="invite-choice-list invite-channel-list">
-                            <For each={channels()}>
-                                {(channel) => (
-                                    <li>
-                                        <label class="invite-checkbox">
-                                            <input
-                                                type="checkbox"
-                                                checked={channel_ids().includes(channel.stream_id)}
-                                                onChange={(event) => {
-                                                    set_channel_ids(
-                                                        toggle_id(
-                                                            channel_ids(),
-                                                            channel.stream_id,
-                                                            event.currentTarget.checked,
-                                                        ),
-                                                    );
-                                                }}
-                                            />
-                                            {channel.name}
-                                        </label>
-                                    </li>
-                                )}
-                            </For>
-                        </ul>
+                        <InviteChannelPillInput
+                            id={ids.channels}
+                            channel_ids={channel_ids()}
+                            on_change={change_channels}
+                        />
                     </Show>
-                </fieldset>
+                </div>
                 <Show when={groups().length > 0}>
-                    <fieldset class="create-channel-privacy invite-choices">
-                        <legend class="create-channel-label">
+                    <div class="create-channel-field invite-groups">
+                        <label class="create-channel-label" for={ids.groups}>
                             {$t({defaultMessage: "User groups they should join"})}
-                        </legend>
-                        <ul class="invite-choice-list invite-group-list">
-                            <For each={groups()}>
-                                {(group) => (
-                                    <li>
-                                        <label class="invite-checkbox">
-                                            <input
-                                                type="checkbox"
-                                                checked={group_ids().includes(group.id)}
-                                                onChange={(event) => {
-                                                    set_group_ids(
-                                                        toggle_id(
-                                                            group_ids(),
-                                                            group.id,
-                                                            event.currentTarget.checked,
-                                                        ),
-                                                    );
-                                                }}
-                                            />
-                                            {group.name}
-                                        </label>
-                                    </li>
-                                )}
-                            </For>
-                        </ul>
-                    </fieldset>
+                        </label>
+                        <MemberPillInput
+                            id={ids.groups}
+                            selection={{user_ids: [], group_ids: group_ids()}}
+                            on_change={(selection) => {
+                                set_group_ids(selection.group_ids);
+                            }}
+                            groups={groups()}
+                            allow_users={false}
+                            placeholder={$t({defaultMessage: "Add user groups"})}
+                            label={$t({defaultMessage: "User groups they should join"})}
+                        />
+                    </div>
                 </Show>
                 <Show when={is_current_user_admin(state)}>
                     <div class="create-channel-field">

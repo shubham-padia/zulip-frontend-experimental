@@ -6,6 +6,7 @@ import {can_add_members_to_user_group, has_group_permission} from "../groups/gro
 import type {GroupPermissionState} from "../groups/group_permissions.ts";
 import {$t} from "../i18n.ts";
 import type {AppState, ChannelInfo, UserGroup} from "../state/types.ts";
+import {sorter} from "../typeahead/typeahead.ts";
 
 type InviteState = GroupPermissionState & Pick<AppState, "channels" | "unsubscribed_channels">;
 
@@ -60,6 +61,25 @@ export function invite_channel_options(state: InviteState): ChannelInfo[] {
     return [...Object.values(state.channels), ...Object.values(state.unsubscribed_channels)]
         .filter((channel) => can_subscribe_others(state, channel))
         .toSorted((a, b) => a.name.localeCompare(b.name));
+}
+
+// The channels to suggest for what is typed in the channel pills,
+// as the web app's invite stream typeahead: those whose name holds
+// it, with a leading # left out, best matches first.
+export function invite_channel_suggestions(
+    state: InviteState,
+    query: string,
+    chosen_ids: readonly number[],
+): ChannelInfo[] {
+    let text = query.trim().toLowerCase();
+    if (text.startsWith("#")) {
+        text = text.slice(1);
+    }
+    const matches = invite_channel_options(state).filter(
+        (channel) =>
+            !chosen_ids.includes(channel.stream_id) && channel.name.toLowerCase().includes(text),
+    );
+    return sorter(text, matches, (channel) => channel.name);
 }
 
 // The groups new users may join: those the user may add members to.
