@@ -3,12 +3,35 @@
 // recipient fields first, then the message content.
 
 import {$t} from "../i18n.ts";
-import type {Channel, Realm, User} from "../state/types.ts";
+import type {Channel, ChannelInfo, Realm, User} from "../state/types.ts";
 
 // The compose box's fields, named as compose_state's ComposeFocus.
 export type ComposeField = "channel" | "topic" | "dm" | "content";
 
-export type ComposeError = {field: ComposeField; message: string};
+// An error that Zulip shows as a banner above the compose box,
+// rather than next to a field.
+export type ComposeErrorBanner =
+    | {kind: "not_subscribed"; channel_id: number}
+    | {kind: "channel_does_not_exist"; channel_id: number}
+    | {kind: "topic_missing"}
+    | {kind: "wildcard_not_allowed"; wildcard: string}
+    // The user may notify everyone in a large channel, once they
+    // confirm it.
+    | {kind: "wildcard_warning"; wildcard: string; channel_id: number; subscriber_count: number};
+
+export type ComposeError = {field: ComposeField; message: string; banner?: ComposeErrorBanner};
+
+// As Zulip's compose_validate.wildcard_mention_threshold: a channel
+// with more subscribers needs a confirmation, or a permission, to
+// notify all of them.
+export const wildcard_mention_threshold = 15;
+
+// As Zulip's util.find_stream_wildcard_mentions: the first
+// @**all**, @**everyone**, @**channel** or @**stream** that is not
+// part of a word.
+export function find_stream_wildcard_mention(content: string): string | undefined {
+    return /(?:^|[\s"'(/<[{])@\*{2}(all|everyone|stream|channel)\*{2}/.exec(content)?.[1];
+}
 
 // As the Zulip web app sends it: without trailing whitespace or
 // leading blank lines, but keeping leading spaces, which can be
@@ -69,8 +92,10 @@ export function validate_compose(options: {
     kind: "channel" | "dm";
     // The channel id a channel message goes to, if one is picked.
     channel_id: number | undefined;
-    // The channel, if it is in the state.
+    // The channel, if the user is subscribed to it.
     channel: Channel | undefined;
+    // The channel, if the user can see it without being subscribed.
+    unsubscribed_channel?: ChannelInfo | undefined;
     topic: string;
     // The recipients of a direct message.
     user_ids: readonly number[];
@@ -79,6 +104,10 @@ export function validate_compose(options: {
     realm: Realm;
     // Whether files are still uploading into the message.
     upload_in_progress?: boolean;
+    // Whether the user may notify everyone in a large channel, and
+    // whether they confirmed that they want to.
+    can_mention_many_users?: boolean;
+    wildcard_acknowledged?: boolean;
 }): ComposeError | undefined {
     const {realm} = options;
     if (options.kind === "channel") {
@@ -86,11 +115,22 @@ export function validate_compose(options: {
             return {field: "channel", message: $t({defaultMessage: "Please select a channel."})};
         }
         // The user may have unsubscribed, or the channel been
-        // deleted, while composing.
+        // archived, while composing.
         if (options.channel === undefined) {
+            if (options.unsubscribed_channel !== undefined) {
+                return {
+                    field: "channel",
+                    message: $t({
+                        defaultMessage:
+                            "You're not subscribed to this channel. You will not be notified if other users reply to your message.",
+                    }),
+                    banner: {kind: "not_subscribed", channel_id: options.channel_id},
+                };
+            }
             return {
                 field: "channel",
                 message: $t({defaultMessage: "Please select a valid channel."}),
+                banner: {kind: "channel_does_not_exist", channel_id: options.channel_id},
             };
         }
         if (
@@ -106,6 +146,7 @@ export function validate_compose(options: {
                     },
                     {empty_topic_display_name: realm.realm_empty_topic_display_name},
                 ),
+                banner: {kind: "topic_missing"},
             };
         }
         if (code_point_length(topic_to_send(options.topic)) > realm.max_topic_length) {
@@ -119,6 +160,37 @@ export function validate_compose(options: {
                     {max_length: realm.max_topic_length},
                 ),
             };
+        }
+        const wildcard = find_stream_wildcard_mention(options.content);
+        const subscriber_count = options.channel.subscriber_count ?? 0;
+        if (wildcard !== undefined && subscriber_count > wildcard_mention_threshold) {
+            if (options.can_mention_many_users !== true) {
+                return {
+                    field: "content",
+                    message: $t(
+                        {
+                            defaultMessage:
+                                "You do not have permission to use @{wildcard} mentions in this channel.",
+                        },
+                        {wildcard},
+                    ),
+                    banner: {kind: "wildcard_not_allowed", wildcard},
+                };
+            }
+            if (options.wildcard_acknowledged !== true) {
+                return {
+                    field: "content",
+                    message: $t({
+                        defaultMessage: "Please acknowledge the warning to send the message.",
+                    }),
+                    banner: {
+                        kind: "wildcard_warning",
+                        wildcard,
+                        channel_id: options.channel_id,
+                        subscriber_count,
+                    },
+                };
+            }
         }
     } else {
         if (options.user_ids.length === 0) {

@@ -3,13 +3,14 @@ import {describe, expect, it} from "vitest";
 import {
     can_use_empty_topic,
     content_to_send,
+    find_stream_wildcard_mention,
     is_empty_topic_only_channel,
     is_topic_considered_empty,
     topic_to_send,
     validate_compose,
 } from "../../src/compose/compose_validate.ts";
 import type {Realm} from "../../src/state/types.ts";
-import {make_app_state, make_channel, make_user} from "../fixtures/app_state.ts";
+import {make_app_state, make_channel, make_channel_info, make_user} from "../fixtures/app_state.ts";
 
 function realm(fields: Partial<Realm> = {}): Realm {
     return {...make_app_state().realm, ...fields};
@@ -118,6 +119,7 @@ describe("validate_compose", () => {
                 field: "topic",
                 message:
                     "Sending messages to the general chat topic is not allowed in this channel.",
+                banner: {kind: "topic_missing"},
             });
         }
         expect(
@@ -165,7 +167,30 @@ describe("validate_compose", () => {
                 content: "Hi",
                 realm: realm(),
             }),
-        ).toEqual({field: "channel", message: "Please select a valid channel."});
+        ).toEqual({
+            field: "channel",
+            message: "Please select a valid channel.",
+            banner: {kind: "channel_does_not_exist", channel_id: 404},
+        });
+    });
+
+    it("requires a subscription to the channel", () => {
+        expect(
+            validate_compose({
+                ...recipient,
+                channel_id: 11,
+                channel: undefined,
+                unsubscribed_channel: make_channel_info({stream_id: 11, name: "Scotland"}),
+                topic: "x",
+                content: "Hi",
+                realm: realm(),
+            }),
+        ).toEqual({
+            field: "channel",
+            message:
+                "You're not subscribed to this channel. You will not be notified if other users reply to your message.",
+            banner: {kind: "not_subscribed", channel_id: 11},
+        });
     });
 
     it("requires active direct message recipients", () => {
@@ -314,5 +339,68 @@ describe("validate_compose", () => {
             field: "content",
             message: "Cannot send message while files are being uploaded.",
         });
+    });
+});
+
+describe("find_stream_wildcard_mention", () => {
+    it("finds the first channel-wide mention outside a word", () => {
+        expect(find_stream_wildcard_mention("@**all** and @**everyone**")).toBe("all");
+        expect(find_stream_wildcard_mention("Hi (@**channel**)")).toBe("channel");
+        expect(find_stream_wildcard_mention("Hi\n@**stream**")).toBe("stream");
+        expect(find_stream_wildcard_mention("Hi @**topic**")).toBeUndefined();
+        expect(find_stream_wildcard_mention("x@**all**")).toBeUndefined();
+        expect(find_stream_wildcard_mention("@_**all**")).toBeUndefined();
+        expect(find_stream_wildcard_mention("@**King Hamlet**")).toBeUndefined();
+    });
+});
+
+describe("wildcard mentions", () => {
+    const large = make_channel({stream_id: 9, name: "Denmark", subscriber_count: 16});
+    const message = {
+        ...recipient,
+        channel: large,
+        topic: "lunch",
+        content: "@**all** lunch?",
+        realm: realm(),
+    };
+
+    it("needs the permission to notify a large channel", () => {
+        expect(validate_compose(message)).toEqual({
+            field: "content",
+            message: "You do not have permission to use @all mentions in this channel.",
+            banner: {kind: "wildcard_not_allowed", wildcard: "all"},
+        });
+    });
+
+    it("asks to confirm notifying a large channel", () => {
+        expect(validate_compose({...message, can_mention_many_users: true})).toEqual({
+            field: "content",
+            message: "Please acknowledge the warning to send the message.",
+            banner: {
+                kind: "wildcard_warning",
+                wildcard: "all",
+                channel_id: 9,
+                subscriber_count: 16,
+            },
+        });
+        expect(
+            validate_compose({
+                ...message,
+                can_mention_many_users: true,
+                wildcard_acknowledged: true,
+            }),
+        ).toBeUndefined();
+    });
+
+    it("lets anyone notify a small channel", () => {
+        for (const subscriber_count of [15, undefined]) {
+            expect(
+                validate_compose({
+                    ...message,
+                    channel: make_channel({stream_id: 9, subscriber_count}),
+                }),
+            ).toBeUndefined();
+        }
+        expect(validate_compose({...message, content: "@**topic** lunch?"})).toBeUndefined();
     });
 });
