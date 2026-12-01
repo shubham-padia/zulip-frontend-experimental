@@ -1984,3 +1984,56 @@ describe("filter narrows", () => {
         expect(Object.keys(state.narrows[search]?.search_matches ?? {})).toEqual(["5"]);
     });
 });
+
+describe("scheduled_messages events", () => {
+    const server_scheduled = (fields: Record<string, unknown> = {}): Record<string, unknown> => ({
+        scheduled_message_id: 70,
+        type: "stream",
+        to: 9,
+        topic: "lunch",
+        content: "Later",
+        rendered_content: "<p>Later</p>",
+        scheduled_delivery_timestamp: 1_764_600_000,
+        failed: false,
+        ...fields,
+    });
+
+    it("adds, updates and removes scheduled messages", () => {
+        const state = make_app_state();
+        apply(state, {
+            type: "scheduled_messages",
+            op: "add",
+            scheduled_messages: [
+                server_scheduled(),
+                server_scheduled({scheduled_message_id: 71, type: "private", to: [12, 8]}),
+            ],
+        });
+        expect(state.scheduled_messages[70]).toMatchObject({stream_id: 9, topic: "lunch"});
+        expect(state.scheduled_messages[71]).toMatchObject({type: "private", user_ids: [8, 12]});
+        apply(
+            state,
+            {
+                type: "scheduled_messages",
+                op: "update",
+                scheduled_message: server_scheduled({content: "Sooner", failed: true}),
+            },
+            {
+                type: "scheduled_messages",
+                op: "update",
+                scheduled_message: server_scheduled({scheduled_message_id: 99}),
+            },
+        );
+        expect(state.scheduled_messages[70]).toMatchObject({content: "Sooner", failed: true});
+        expect(state.scheduled_messages[99]).toBeUndefined();
+        // A message can move from a topic to direct messages.
+        apply(state, {
+            type: "scheduled_messages",
+            op: "update",
+            scheduled_message: server_scheduled({type: "private", to: [8]}),
+        });
+        expect(state.scheduled_messages[70]).toEqual(expect.not.objectContaining({stream_id: 9}));
+        expect(state.scheduled_messages[70]).toMatchObject({type: "private", user_ids: [8]});
+        apply(state, {type: "scheduled_messages", op: "remove", scheduled_message_id: 70});
+        expect(Object.keys(state.scheduled_messages)).toEqual(["71"]);
+    });
+});

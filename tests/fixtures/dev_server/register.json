@@ -4220,5 +4220,6 @@
             "reverse_template": null,
             "alternative_url_templates": []
         }
-    ]
+    ],
+    "scheduled_messages": []
 }

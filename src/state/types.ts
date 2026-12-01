@@ -174,6 +174,23 @@ export type DirectMessage = MessageBase & {
 
 export type Message = ChannelMessage | DirectMessage;
 
+// A message the server sends at a later time. A direct message's
+// user_ids are the other participants, sorted, as a "dm" narrow's.
+export type ScheduledMessage = {
+    scheduled_message_id: number;
+    // The Markdown, and the server's HTML of it.
+    content: string;
+    rendered_content: string;
+    // Seconds since the epoch.
+    scheduled_delivery_timestamp: number;
+    // Whether the server could not send it at its time.
+    failed: boolean;
+} & ({type: "stream"; stream_id: number; topic: string} | {type: "private"; user_ids: number[]});
+
+// Where a message goes.
+export type MessageRecipient =
+    {kind: "channel"; channel_id: number; topic: string} | {kind: "dm"; user_ids: number[]};
+
 export type TopicSummary = {
     topic: string;
     // The newest message id in the topic, for sorting.
@@ -368,6 +385,9 @@ export type AppState = {
     // with them.
     starred_message_ids: Record<number, true>;
     starred_message_count: number;
+    // The current user's scheduled messages that are not sent yet,
+    // by id.
+    scheduled_messages: Record<number, ScheduledMessage>;
     // The current user's settings that the client uses.
     user_settings: UserSettings;
     // Users' presence, by user id. Users not seen for a long time are
@@ -505,6 +525,21 @@ export type AppActions = {
         content: string,
         options?: {on_resent?: () => void},
     ) => Promise<void>;
+    // Schedules a message, and returns its id. The server's event
+    // adds it to the state.
+    schedule_message: (
+        to: MessageRecipient,
+        content: string,
+        scheduled_delivery_timestamp: number,
+    ) => Promise<number>;
+    // Changes a scheduled message's recipient, content and time.
+    update_scheduled_message: (
+        scheduled_message_id: number,
+        to: MessageRecipient,
+        content: string,
+        scheduled_delivery_timestamp: number,
+    ) => Promise<void>;
+    delete_scheduled_message: (scheduled_message_id: number) => Promise<void>;
     // Sends a failed message again.
     resend_message: (message_id: number) => Promise<void>;
     // Removes a failed message.
