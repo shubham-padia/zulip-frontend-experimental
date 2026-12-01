@@ -342,6 +342,39 @@ export async function set_typing_status(
     });
 }
 
+const user_groups_schema = z.object({
+    user_groups: z.array(
+        z.object({id: z.number(), name: z.string(), members: z.array(z.number())}),
+    ),
+});
+
+export async function get_user_group(
+    user: ZulipUser,
+    name: string,
+): Promise<{id: number; members: number[]}> {
+    const {user_groups} = await request({
+        auth: user,
+        method: "GET",
+        path: "/user_groups",
+        schema: user_groups_schema,
+    });
+    const group = user_groups.find((user_group) => user_group.name === name);
+    if (group === undefined) {
+        throw new Error(`There is no user group ${name}.`);
+    }
+    return group;
+}
+
+// Deactivates a user group, as groups cannot be deleted.
+export async function deactivate_user_group(user: ZulipUser, group_id: number): Promise<void> {
+    await request({
+        auth: user,
+        method: "POST",
+        path: `/user_groups/${group_id}/deactivate`,
+        schema: success_schema,
+    });
+}
+
 const invites_schema = z.object({
     invites: z.array(
         z.object({id: z.number(), email: z.optional(z.string()), is_multiuse: z.boolean()}),

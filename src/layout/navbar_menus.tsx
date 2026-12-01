@@ -7,7 +7,9 @@
 import "./navbar_menus.css";
 
 import type {JSX} from "@solidjs/web";
+import {Show} from "solid-js";
 
+import {groups_tab_hash} from "../groups/groups_route.ts";
 import {keyboard_shortcuts_overlay} from "../hotkeys/keyboard_shortcuts.tsx";
 import {$t} from "../i18n.ts";
 import {
@@ -17,10 +19,14 @@ import {
     HelpIcon,
     KeyboardIcon,
     MonitorIcon,
+    UserGroupIcon,
+    UserPlusIcon,
 } from "../icons.tsx";
+import {can_invite_users} from "../invite/invite_form.ts";
+import {open_invite_dialog} from "../invite/invite_state.ts";
 import {use_app} from "../state/app_context.ts";
 
-import {NavbarMenu, NavbarMenuButton, NavbarMenuLink} from "./navbar_menu.tsx";
+import {NavbarMenu, NavbarMenuButton, NavbarMenuLink, NavbarMenuSeparator} from "./navbar_menu.tsx";
 
 // As the web app's apps_page_url for a server without Zulip Cloud's
 // corporate pages.
@@ -62,6 +68,7 @@ export function HelpMenu(): JSX.Element {
 
 export function GearMenu(): JSX.Element {
     const {state} = use_app();
+    const is_guest = (): boolean => state.users[state.current_user_id]?.is_guest ?? false;
     const server_page_url = use_server_page_url();
     return (
         <NavbarMenu
@@ -76,6 +83,14 @@ export function GearMenu(): JSX.Element {
                 </div>
             }
         >
+            <Show when={!is_guest()}>
+                <NavbarMenuLink
+                    href={groups_tab_hash("your")}
+                    icon={<UserGroupIcon class="navbar-menu-item-icon" />}
+                    label={$t({defaultMessage: "Group settings"})}
+                />
+                <NavbarMenuSeparator />
+            </Show>
             <NavbarMenuLink
                 href={APPS_PAGE_URL}
                 external
@@ -94,6 +109,14 @@ export function GearMenu(): JSX.Element {
                 icon={<FileTextIcon class="navbar-menu-item-icon" />}
                 label={$t({defaultMessage: "API documentation"})}
             />
+            <Show when={can_invite_users(state)}>
+                <NavbarMenuSeparator />
+                <NavbarMenuButton
+                    icon={<UserPlusIcon class="navbar-menu-item-icon" />}
+                    label={$t({defaultMessage: "Invite users"})}
+                    on_click={open_invite_dialog}
+                />
+            </Show>
         </NavbarMenu>
     );
 }

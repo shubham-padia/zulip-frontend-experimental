@@ -2,7 +2,9 @@ import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it} from "vitest";
 
 import {keyboard_shortcuts_overlay} from "../../src/hotkeys/keyboard_shortcuts.tsx";
+import {is_invite_dialog_open, close_invite_dialog} from "../../src/invite/invite_state.ts";
 import {GearMenu, HelpMenu} from "../../src/layout/navbar_menus.tsx";
+import {make_app_state} from "../fixtures/app_state.ts";
 import {is_popover_open, stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -26,7 +28,10 @@ function open_menu(app: RenderedApp, menu_class: string): HTMLElement {
 }
 
 function links(menu: HTMLElement): {label: string | null; href: string | null}[] {
-    return [...menu.querySelectorAll<HTMLAnchorElement>("a.navbar-menu-item")].map((link) => {
+    const server_links = menu.querySelectorAll<HTMLAnchorElement>(
+        'a.navbar-menu-item:not([href^="#"])',
+    );
+    return [...server_links].map((link) => {
         // Server pages open in a new tab, without access to this one.
         expect(link.target).toBe("_blank");
         expect(link.rel).toBe("noopener noreferrer");
@@ -78,5 +83,55 @@ describe("GearMenu", () => {
             draft.realm.realm_name = "Zulip Community";
         });
         expect(menu.querySelector(".gear-menu-realm-name")!.textContent).toBe("Zulip Community");
+    });
+
+    it("opens group settings and the invite dialog", () => {
+        const state = make_app_state();
+        state.realm.realm_can_invite_users_group = {
+            direct_members: [state.current_user_id],
+            direct_subgroups: [],
+        };
+        rendered = render_with_app(() => <GearMenu />, {state});
+        const menu = open_menu(rendered, "gear-menu");
+        const items = [...menu.querySelectorAll(".navbar-menu-item")].map(
+            (item) => item.textContent,
+        );
+        // As in the web app, invitations come last.
+        expect(items).toEqual([
+            "Group settings",
+            "Desktop & mobile apps",
+            "Integrations",
+            "API documentation",
+            "Invite users",
+        ]);
+        expect(
+            menu.querySelector<HTMLAnchorElement>('a.navbar-menu-item[href="#groups/your"]')!
+                .target,
+        ).toBe("");
+        const invite = [
+            ...menu.querySelectorAll<HTMLButtonElement>("button.navbar-menu-item"),
+        ].find((item) => item.textContent === "Invite users")!;
+        invite.click();
+        flush();
+        expect(is_invite_dialog_open()).toBe(true);
+        expect(is_popover_open(menu)).toBe(false);
+        close_invite_dialog();
+    });
+
+    it("leaves out what the user may not do", () => {
+        const state = make_app_state();
+        state.users[state.current_user_id]!.is_guest = true;
+        state.users[state.current_user_id]!.role = 600;
+        // Guests may not invite, even when named.
+        state.realm.realm_can_invite_users_group = {
+            direct_members: [state.current_user_id],
+            direct_subgroups: [],
+        };
+        rendered = render_with_app(() => <GearMenu />, {state});
+        const menu = open_menu(rendered, "gear-menu");
+        const items = [...menu.querySelectorAll(".navbar-menu-item")].map(
+            (item) => item.textContent,
+        );
+        expect(items).toEqual(["Desktop & mobile apps", "Integrations", "API documentation"]);
     });
 });
