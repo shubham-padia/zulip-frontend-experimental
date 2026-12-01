@@ -121,7 +121,11 @@ export function reply_button_label(narrow: Narrow | undefined, state: AppState):
         }
         return $t(
             {defaultMessage: "Message {recipient_names}"},
-            {recipient_names: intl.formatList(get_recipient_names(defaults.user_ids, state))},
+            {
+                recipient_names: intl.formatList(
+                    get_recipient_names(defaults.user_ids, state, {show_muted_names: true}),
+                ),
+            },
         );
     }
     const channel_name =
@@ -233,7 +237,9 @@ export function ComposeBox(props: {
             return $t(
                 {defaultMessage: "Message {recipient_names}"},
                 {
-                    recipient_names: intl.formatList(get_recipient_names(current.user_ids, state)),
+                    recipient_names: intl.formatList(
+                        get_recipient_names(current.user_ids, state, {show_muted_names: true}),
+                    ),
                 },
             );
         }

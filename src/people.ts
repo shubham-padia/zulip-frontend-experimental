@@ -3,9 +3,10 @@
 // web/src/people.ts (Apache-2.0).
 
 import {$t, intl} from "./i18n.ts";
+import {is_user_muted} from "./muted_users.ts";
 import type {AppState, User} from "./state/types.ts";
 
-type PeopleState = Pick<AppState, "users" | "current_user_id">;
+type PeopleState = Pick<AppState, "users" | "current_user_id" | "muted_user_ids">;
 
 // Whether these are the participants of the current user's
 // conversation with themselves.
@@ -25,7 +26,7 @@ export function get_display_full_name(
 ): string {
     const user = state.users[user_id];
     const is_guest = user?.is_guest === true && state.realm.realm_enable_guest_user_indicator;
-    if (state.muted_user_ids[user_id] === true) {
+    if (is_user_muted(state, user_id)) {
         return is_guest
             ? $t({defaultMessage: "Muted user (guest)"})
             : $t({defaultMessage: "Muted user"});
@@ -41,13 +42,21 @@ export function get_display_full_name(
 // As people.get_recipients: the names of the other participants,
 // sorted, or the current user's own name in a conversation with
 // themselves. Format them with intl.formatList, as Zulip's
-// people.format_recipients does. A user the client does not know is one the current
-// user cannot access, whom Zulip calls "Unknown user".
-export function get_recipient_names(user_ids: readonly number[], state: PeopleState): string[] {
+// people.format_recipients does. Muted users are "Muted user",
+// except where the user picks recipients, such as in compose.
+export function get_recipient_names(
+    user_ids: readonly number[],
+    state: PeopleState,
+    options: {show_muted_names?: boolean} = {},
+): string[] {
     const others = user_ids.filter((user_id) => user_id !== state.current_user_id);
     const ids = others.length > 0 ? others : [state.current_user_id];
     return ids
-        .map((user_id) => state.users[user_id]?.full_name ?? $t({defaultMessage: "Unknown user"}))
+        .map((user_id) =>
+            options.show_muted_names !== true && is_user_muted(state, user_id)
+                ? $t({defaultMessage: "Muted user"})
+                : (state.users[user_id]?.full_name ?? $t({defaultMessage: "Unknown user"})),
+        )
         .toSorted(new Intl.Collator(intl.locale).compare);
 }
 

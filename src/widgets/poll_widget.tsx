@@ -6,6 +6,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal} from "solid-js";
 
 import {$t} from "../i18n.ts";
+import {get_display_full_name} from "../people.ts";
 import {use_app} from "../state/app_context.ts";
 
 import {EditableWidgetTitle} from "./widget_controls.tsx";
@@ -25,12 +26,7 @@ export function PollWidget(props: {
     );
 
     function voter_names(voter_ids: number[]): string {
-        return voter_ids
-            .map(
-                (user_id) =>
-                    state.users[user_id]?.full_name ?? $t({defaultMessage: "Unknown user"}),
-            )
-            .join(", ");
+        return voter_ids.map((user_id) => get_display_full_name(user_id, state)).join(", ");
     }
 
     function add_option(): void {

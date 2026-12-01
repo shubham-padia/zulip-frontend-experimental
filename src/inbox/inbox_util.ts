@@ -63,6 +63,7 @@ type InboxState = Pick<
     | "channels"
     | "users"
     | "current_user_id"
+    | "muted_user_ids"
     | "user_topics"
     | "unread_channel_messages"
     | "unread_direct_messages"
