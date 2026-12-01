@@ -29,8 +29,7 @@ import type {Message, SearchMatch} from "../state/types.ts";
 import {same_ids} from "../util.ts";
 
 import {DateDivider} from "./date_divider.tsx";
-import {empty_narrow_banner} from "./empty_narrow.ts";
-import {EmptyNarrowHelp, EmptyNarrowIcon} from "./empty_narrow_help.tsx";
+import {EmptyNarrowNotice} from "./empty_narrow_help.tsx";
 import {create_feed_navigation} from "./feed_navigation.ts";
 import {MarkReadBanner} from "./mark_read_banner.tsx";
 import {group_messages} from "./message_groups.ts";
@@ -711,22 +710,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                     </div>
                 </Show>
                 <Show when={state_view() === "empty"}>
-                    <div class="message-feed-status message-feed-empty">
-                        <span class="message-feed-empty-icon-tile">
-                            <EmptyNarrowIcon help={empty_narrow_banner(props.narrow, state).help} />
-                        </span>
-                        <p class="message-feed-empty-title">
-                            {empty_narrow_banner(props.narrow, state).title}
-                        </p>
-                        <Show when={empty_narrow_banner(props.narrow, state).description}>
-                            {(description) => (
-                                <p class="message-feed-empty-description">{description()}</p>
-                            )}
-                        </Show>
-                        <Show when={empty_narrow_banner(props.narrow, state).help}>
-                            {(help) => <EmptyNarrowHelp help={help()} />}
-                        </Show>
-                    </div>
+                    <EmptyNarrowNotice narrow={props.narrow} />
                 </Show>
                 <Show when={state_view() === "messages" && banner_reason()}>
                     {(reason) => (

@@ -1,6 +1,10 @@
-import {expect, it} from "vitest";
+import {describe, expect, it} from "vitest";
 
+import type {BannerPart, EmptyNarrowBanner} from "../../src/message_feed/empty_narrow.ts";
 import {empty_narrow_banner} from "../../src/message_feed/empty_narrow.ts";
+import type {NarrowCanonicalTerm} from "../../src/narrow_terms.ts";
+import type {Narrow} from "../../src/narrow_url.ts";
+import type {AppState} from "../../src/state/types.ts";
 import {make_app_state, make_channel_info, make_user} from "../fixtures/app_state.ts";
 
 const state = make_app_state({
@@ -10,67 +14,167 @@ const state = make_app_state({
     },
 });
 
-it("describes empty channel narrows and the combined feed", () => {
-    expect(empty_narrow_banner({kind: "combined_feed"}, state)).toEqual({
-        title: "There are no messages in your combined feed.",
-    });
-    expect(empty_narrow_banner({kind: "channel", channel_id: 9}, state).title).toBe(
-        "There are no messages here.",
-    );
-    expect(empty_narrow_banner({kind: "topic", channel_id: 9, topic: "x"}, state).title).toBe(
-        "There are no messages here.",
-    );
-    expect(
-        empty_narrow_banner(
-            {kind: "channel", channel_id: 20},
-            {...state, unsubscribed_channels: {20: make_channel_info({stream_id: 20})}},
-        ).title,
-    ).toBe("There are no messages here.");
-    expect(empty_narrow_banner({kind: "channel", channel_id: 99}, state).title).toBe(
-        "This channel doesn't exist, or you are not allowed to view it.",
-    );
+function text(parts: BannerPart[]): string {
+    return parts
+        .map((part) =>
+            typeof part === "string"
+                ? part
+                : part.kind === "star_icon"
+                  ? "<star>"
+                  : `[${part.text}](${part.path})`,
+        )
+        .join("");
+}
+
+// The banner with its texts as strings, links in Markdown.
+function banner(
+    narrow: Narrow,
+    app_state: AppState = state,
+): Omit<EmptyNarrowBanner, "title" | "description"> & {title: string; description?: string} {
+    const {title, description, ...rest} = empty_narrow_banner(narrow, app_state);
+    return {
+        ...rest,
+        title: text(title),
+        ...(description === undefined ? {} : {description: text(description)}),
+    };
+}
+
+function term(operator: "is" | "has" | "in" | "channels" | "search" | "topic", operand: string) {
+    return {operator, operand, negated: false} satisfies NarrowCanonicalTerm;
+}
+
+const sender = (operand: number): NarrowCanonicalTerm => ({
+    operator: "sender",
+    operand,
+    negated: false,
 });
 
-it("describes the empty mentions, starred and reactions views", () => {
-    expect(empty_narrow_banner({kind: "mentions"}, state)).toEqual({
-        title: "This view will show messages where you are mentioned.",
-        help: "mentioned",
+const filter = (...terms: NarrowCanonicalTerm[]): Narrow => ({kind: "filter", terms});
+
+const title = (narrow: Narrow, app_state: AppState = state): string | undefined =>
+    banner(narrow, app_state).title;
+
+describe("channel narrows and the combined feed", () => {
+    it("describes empty channels and topics", () => {
+        expect(banner({kind: "combined_feed"})).toEqual({
+            title: "There are no messages in your combined feed.",
+        });
+        expect(title({kind: "channel", channel_id: 9})).toBe("There are no messages here.");
+        expect(title({kind: "topic", channel_id: 9, topic: "x"})).toBe(
+            "There are no messages here.",
+        );
+        expect(
+            title(
+                {kind: "channel", channel_id: 20},
+                {...state, unsubscribed_channels: {20: make_channel_info({stream_id: 20})}},
+            ),
+        ).toBe("There are no messages here.");
+        expect(title({kind: "channel", channel_id: 99})).toBe(
+            "This channel doesn't exist, or you are not allowed to view it.",
+        );
+        expect(title({kind: "topic", channel_id: 99, topic: "x"})).toBe(
+            "This channel doesn't exist, or you are not allowed to view it.",
+        );
+        expect(title(filter(term("channels", "public")))).toBe("There are no messages here.");
     });
-    expect(empty_narrow_banner({kind: "starred"}, state)).toEqual({
-        title: "You have no starred messages.",
-        help: "starred",
-    });
-    expect(empty_narrow_banner({kind: "my_reactions"}, state).title).toBe(
-        "None of your messages have emoji reactions yet.",
-    );
 });
 
-it("describes empty direct message narrows", () => {
-    const title = (user_ids: number[]): string =>
-        empty_narrow_banner({kind: "dm", user_ids}, state).title;
-    expect(empty_narrow_banner({kind: "dm", user_ids: [11]}, state)).toEqual({
-        title: "You haven't sent yourself any notes yet!",
-        description: "Use this space for personal notes, or to test out Zulip features.",
+describe("views", () => {
+    it("explains the empty mentions, starred and reactions views", () => {
+        expect(banner({kind: "mentions"})).toEqual({
+            title: "This view will show messages where you are mentioned.",
+            description:
+                "To call attention to a message, you can mention a user, a group, topic participants, or all subscribers to a channel. Type @ in the compose box, and choose who you'd like to mention from the list of suggestions. [Learn more](/help/mention-a-user-or-group)",
+            icon: "mentioned",
+        });
+        expect(banner({kind: "starred"})).toEqual({
+            title: "You have no starred messages.",
+            description:
+                "Starring messages is a good way to keep track of important messages, such as tasks you need to go back to, or useful references. To star a message, hover over a message and click the <star>. [Learn more](/help/star-a-message)",
+            icon: "starred",
+        });
+        expect(title({kind: "my_reactions"})).toBe(
+            "None of your messages have emoji reactions yet.",
+        );
+        expect(banner(filter(term("is", "starred")))).toEqual(banner({kind: "starred"}));
+        expect(banner(filter(term("is", "mentioned")))).toEqual(banner({kind: "mentions"}));
     });
-    expect(title([8])).toBe("You have no direct messages with King Hamlet yet.");
-    expect(title([13])).toBe("You have no direct messages with Former employee.");
-    expect(title([99])).toBe("This user does not exist!");
-    expect(title([8, 99])).toBe("One or more of these users do not exist!");
-    expect(title([8, 12])).toBe("You have no direct messages with these users yet.");
-    expect(title([8, 13])).toBe("You have no direct messages with these users.");
+
+    it.each([
+        ["dm", "You have no direct messages yet!"],
+        ["unread", "You have no unread messages!"],
+        ["resolved", "No topics in your history are marked as resolved."],
+        ["followed", "You aren't following any topics."],
+        ["muted", "You have no messages in muted topics and channels."],
+        ["alerted", "No search results."],
+    ])("says what an empty is:%s view would show", (operand, expected) => {
+        expect(title(filter(term("is", operand)))).toBe(expected);
+    });
+
+    it("gives a negated term no text of its own", () => {
+        expect(title(filter({operator: "is", operand: "starred", negated: true}))).toBe(
+            "No search results.",
+        );
+    });
 });
 
-it("describes empty searches", () => {
-    expect(
-        empty_narrow_banner(
-            {kind: "filter", terms: [{operator: "search", operand: "x", negated: false}]},
-            state,
-        ),
-    ).toEqual({title: "No search results."});
-    expect(
-        empty_narrow_banner(
-            {kind: "filter", terms: [{operator: "is", operand: "starred", negated: false}]},
-            state,
-        ).title,
-    ).toBe("You have no starred messages.");
+describe("direct messages", () => {
+    it("describes empty conversations", () => {
+        const dm_title = (user_ids: number[]): string | undefined => title({kind: "dm", user_ids});
+        expect(banner({kind: "dm", user_ids: [11]})).toEqual({
+            title: "You haven't sent yourself any notes yet!",
+            description: "Use this space for personal notes, or to test out Zulip features.",
+        });
+        expect(dm_title([8])).toBe("You have no direct messages with King Hamlet yet.");
+        expect(dm_title([13])).toBe("You have no direct messages with Former employee.");
+        expect(dm_title([99])).toBe("This user does not exist!");
+        expect(dm_title([8, 99])).toBe("One or more of these users do not exist!");
+        expect(dm_title([8, 12])).toBe("You have no direct messages with these users yet.");
+        expect(dm_title([8, 13])).toBe("You have no direct messages with these users.");
+    });
+
+    it("describes empty dm-including narrows", () => {
+        const including = (operand: number[]): string | undefined =>
+            title(filter({operator: "dm-including", operand, negated: false}));
+        expect(including([99])).toBe("This user does not exist!");
+        expect(including([8, 99])).toBe("One or more of these users do not exist!");
+        expect(including([11])).toBe("You don't have any direct message conversations yet.");
+        expect(including([8, 12])).toBe(
+            "You have no direct messages including King Hamlet, Othello, the Moor of Venice yet.",
+        );
+    });
+});
+
+describe("searches", () => {
+    it("describes empty searches", () => {
+        expect(banner(filter(term("search", "x")))).toEqual({title: "No search results."});
+        expect(title(filter(term("has", "link")))).toBe("No search results.");
+        expect(title(filter(term("search", "x"), term("is", "starred")))).toBe(
+            "No search results.",
+        );
+        expect(title(filter(term("in", "all")))).toBe("There are no messages here.");
+    });
+
+    it("describes senders", () => {
+        expect(title(filter(sender(8)))).toBe(
+            "You haven't received any messages sent by King Hamlet yet.",
+        );
+        expect(title(filter(sender(99)))).toBe(
+            "This user doesn't exist, or you are not allowed to view any of their messages.",
+        );
+        expect(title(filter(sender(11), term("has", "reaction")))).toBe(
+            "None of your messages have emoji reactions yet.",
+        );
+    });
+
+    it("explains impossible searches", () => {
+        expect(banner(filter(term("topic", "a"), term("topic", "b")))).toEqual({
+            title: "No search results.",
+            description:
+                "You are searching for messages that belong to more than one topic, which is not possible.",
+        });
+        expect(banner(filter(sender(8), sender(11))).description).toBe(
+            "You are searching for messages that are sent by more than one person, which is not possible.",
+        );
+    });
 });
