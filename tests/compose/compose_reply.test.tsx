@@ -7,6 +7,7 @@ import {
     quote_content,
     quote_message,
     reply_options,
+    sender_mention,
 } from "../../src/compose/compose_reply.ts";
 import {compose_controller} from "../../src/compose/compose_state.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
@@ -201,5 +202,20 @@ describe("quote_message", () => {
             },
         });
         expect(compose.snapshot().open).toBe(false);
+    });
+});
+
+describe("sender_mention", () => {
+    it("mentions the sender by the name they sent with, with an id for a shared name", () => {
+        const state = make_app_state();
+        const message = make_channel_message({id: 1, sender_id: 8, sender_full_name: "Hamlet"});
+        expect(sender_mention(message, state)).toBe("@**Hamlet**");
+        expect(sender_mention({...message, sender_full_name: "King Hamlet"}, state)).toBe(
+            "@**King Hamlet**",
+        );
+        state.users[30] = {...state.users[8]!, user_id: 30};
+        expect(sender_mention({...message, sender_full_name: "King Hamlet"}, state)).toBe(
+            "@**King Hamlet|8**",
+        );
     });
 });

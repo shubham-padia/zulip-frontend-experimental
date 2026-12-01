@@ -43,7 +43,7 @@ import type {FormatType} from "./compose_format.ts";
 import {format_shortcut, format_text, insert_block, insert_inline} from "./compose_format.ts";
 import type {ComposeRecipient} from "./compose_recipient.ts";
 import {narrow_compose_defaults} from "./compose_recipient.ts";
-import {reply_options} from "./compose_reply.ts";
+import {reply_options, sender_mention} from "./compose_reply.ts";
 import {EnterSendsMenu} from "./compose_send_menu.tsx";
 import type {ComposeFocus, ComposeStartOptions} from "./compose_state.ts";
 import {compose_controller} from "./compose_state.ts";
@@ -594,6 +594,7 @@ export function ComposeBox(props: {
     // r and Enter reply to the selected message, and R to its sender
     // in a direct message, as Zulip's respond_to_message. With no
     // message, r and Enter reply to the narrow, as the reply button.
+    // @ replies with a mention of the sender.
     const selection = feed_selection(state);
     async function mark_as_read(message_id: number): Promise<void> {
         try {
@@ -603,7 +604,7 @@ export function ComposeBox(props: {
         }
     }
     use_hotkeys({
-        keys: ["R", "Enter", "Shift+R"],
+        keys: ["R", "Enter", "Shift+R", "@"],
         priority: hotkey_priority.compose,
         run(key, event) {
             // Enter on a link or button is the browser's.
@@ -617,7 +618,7 @@ export function ComposeBox(props: {
             const selected_id = selection.current_id();
             const message = selected_id === undefined ? undefined : state.messages[selected_id];
             if (message === undefined) {
-                if (key === "Shift+R") {
+                if (key === "Shift+R" || key === "@") {
                     return false;
                 }
                 start({
@@ -629,13 +630,23 @@ export function ComposeBox(props: {
             if (state.unread_message_ids[message.id] !== undefined && !message.is_local_echo) {
                 void mark_as_read(message.id);
             }
-            start(
-                reply_options(
+            start({
+                ...reply_options(
                     message,
                     key === "Shift+R" ? "personal" : "conversation",
                     state.current_user_id,
                 ),
-            );
+                ...(key === "@" && {keep_composebox_empty: true}),
+            });
+            if (key === "@") {
+                flush();
+                if (textarea?.isConnected === true) {
+                    apply_selection(
+                        textarea,
+                        insert_inline(textarea_selection(textarea), sender_mention(message, state)),
+                    );
+                }
+            }
             return true;
         },
     });
