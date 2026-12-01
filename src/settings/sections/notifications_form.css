@@ -1,0 +1,284 @@
+/* The notifications form, in the look of the "Tidy" settings
+   redesign (zulip/zulip branch settings-tidy,
+   web/styles/settings.css): the triggers table is a card with an
+   outer hairline border, hairlines between rows only, small muted
+   headers, centered checkboxes and 40px rows. */
+
+.settings-subsection-description {
+    margin: -2px 0 10px;
+    font-size: 15px;
+    line-height: 22px;
+}
+
+.notification-table-wrapper {
+    max-width: 100%;
+    margin-bottom: 20px;
+    overflow-x: auto;
+}
+
+.notification-table {
+    width: 100%;
+    min-width: 520px;
+    border: 1px solid var(--color-border-settings-table);
+    border-collapse: separate;
+    border-spacing: 0;
+    border-radius: 8px;
+}
+
+.notification-table th,
+.notification-table td {
+    border-bottom: 1px solid var(--color-border-settings-table-header);
+    text-align: center;
+    vertical-align: middle;
+}
+
+.notification-table th {
+    padding: 6px 12px;
+    border-bottom-color: var(--color-border-settings-table);
+    color: var(--color-text-settings-muted);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.notification-table thead tr:first-child th[colspan] {
+    border-bottom-color: var(--color-border-settings-table-header);
+}
+
+.notification-table-label-header {
+    width: 36%;
+}
+
+.notification-table-header {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+}
+
+.notification-table-header-disabled {
+    opacity: 0.5;
+}
+
+.notification-table-info {
+    display: inline-flex;
+    color: var(--color-text-settings-muted);
+}
+
+.notification-table td {
+    box-sizing: border-box;
+    height: 40px;
+    padding: 6px 12px;
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.notification-table-label {
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.notification-table td.notification-table-label {
+    text-align: left;
+}
+
+.notification-table-label-text {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.notification-table-row:hover > td {
+    background-color: var(--color-background-settings-table-hover);
+}
+
+.notification-table tbody:last-child > tr:last-child > td {
+    border-bottom: 0;
+}
+
+.notification-table tbody:last-child > tr:last-child > td:first-child {
+    border-bottom-left-radius: 7px;
+}
+
+.notification-table tbody:last-child > tr:last-child > td:last-child {
+    border-bottom-right-radius: 7px;
+}
+
+.notification-table-checkbox {
+    margin: 0;
+    vertical-align: middle;
+}
+
+.notification-table-channel {
+    display: flex;
+    gap: 0.4ch;
+    align-items: center;
+}
+
+.notification-table-channel-icon {
+    display: flex;
+}
+
+.notification-table-channel-icon-svg {
+    width: 15px;
+    height: 15px;
+}
+
+.notification-table-channel-name {
+    min-width: 0;
+}
+
+.notification-table-icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--color-text-settings-muted);
+    cursor: pointer;
+}
+
+.notification-table-icon-button:hover {
+    background-color: var(--color-background-settings-close-hover);
+    color: var(--color-text-settings);
+}
+
+.notification-table-icon-button:focus-visible {
+    outline: 2px solid var(--color-border-settings-field-focus);
+}
+
+.notification-table-unmute {
+    color: var(--color-accent-settings);
+}
+
+/* As the web app, the reset button shows when the row is pointed
+   at or focused. */
+.notification-table-reset {
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.notification-table-reset:focus-visible,
+.notification-table-row:hover .notification-table-reset {
+    opacity: 1;
+}
+
+.notification-table-icon {
+    width: 15px;
+    height: 15px;
+}
+
+.notification-table .notification-table-customize-select {
+    width: 225px;
+    height: 32px;
+    font-size: 14px;
+}
+
+.notifications-dialog-text {
+    margin: 0 0 12px;
+}
+
+.notifications-banner {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.notifications-banner-text {
+    flex: 1 1 auto;
+}
+
+.notifications-banner-button {
+    padding: 2px 10px;
+    border: 0;
+    border-radius: 4px;
+    background-color: var(--color-background-settings-banner-warning-button);
+    color: var(--color-text-settings);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.notifications-banner-button:hover {
+    background-color: var(
+        --color-background-settings-banner-warning-button-hover
+    );
+}
+
+.notifications-banner-link {
+    color: var(--color-accent-settings);
+    font-weight: 500;
+}
+
+.notifications-banner-close {
+    display: inline-flex;
+    padding: 2px;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--color-text-settings-muted);
+    cursor: pointer;
+}
+
+.notifications-banner-close-icon {
+    width: 18px;
+    height: 18px;
+}
+
+.notifications-test-button {
+    margin-bottom: 16px;
+}
+
+.notifications-play-sound {
+    display: inline-flex;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--color-text-settings-muted);
+    cursor: pointer;
+}
+
+.notifications-play-sound:disabled {
+    cursor: default;
+    opacity: 0.5;
+}
+
+.notifications-play-sound:hover:not(:disabled) {
+    color: var(--color-text-settings);
+}
+
+.notifications-play-sound-icon {
+    width: 24px;
+    height: 24px;
+}
+
+.notifications-custom-period {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-top: 10px;
+}
+
+.notifications-custom-period-label {
+    font-size: 14px;
+}
+
+.notifications-custom-period .notifications-custom-period-input {
+    width: 80px;
+}
+
+:root {
+    --color-background-settings-banner-warning-button: light-dark(
+        hsl(45deg 90% 60%),
+        hsl(45deg 80% 55% / 35%)
+    );
+    --color-background-settings-banner-warning-button-hover: light-dark(
+        hsl(45deg 90% 55%),
+        hsl(45deg 80% 55% / 45%)
+    );
+}

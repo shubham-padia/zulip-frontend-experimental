@@ -4,8 +4,10 @@
 
 import type {JSX} from "@solidjs/web";
 
+import {NotificationsSection} from "./sections/notifications.tsx";
 import {PreferencesSection} from "./sections/preferences.tsx";
 
 export const settings_section_views: Record<string, (() => JSX.Element) | undefined> = {
     "settings/preferences": PreferencesSection,
+    "settings/notifications": NotificationsSection,
 };
