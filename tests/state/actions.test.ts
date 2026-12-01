@@ -201,8 +201,8 @@ describe("load_narrow", () => {
             success({topics: []}),
             success({
                 messages: [
-                    {...server_stream_message({id: 30}), flags: []},
-                    {...server_stream_message({id: 31}), flags: ["read"]},
+                    {...server_stream_message({id: 30}), flags: ["mentioned"]},
+                    {...server_stream_message({id: 31}), flags: ["read", "mentioned"]},
                 ],
                 found_oldest: true,
                 found_newest: true,
@@ -213,6 +213,8 @@ describe("load_narrow", () => {
         const {state, actions} = setup();
         await actions.load_narrow({kind: "channel", channel_id: 9});
         expect(state.unread_message_ids).toEqual({30: true});
+        expect(state.unread_mention_ids).toEqual({30: true});
+        expect(state.unread_mention_count).toBe(1);
         expect(state.unread_channel_messages).toEqual({30: {stream_id: 9, topic: "lunch"}});
         expect(state.messages[30]?.is_read).toBe(false);
     });
@@ -713,6 +715,7 @@ describe("mark_as_read", () => {
             unread_message_ids: {30: true, 31: true, 32: true, 33: true},
             unread_channel_messages: {30: {stream_id: 9, topic: "lunch"}},
             unread_direct_messages: {33: "8"},
+            unread_mention_ids: {31: true},
         });
     }
 
@@ -763,6 +766,8 @@ describe("mark_as_read", () => {
         expect(state.unread_message_ids).toEqual(before.unread_message_ids);
         expect(state.unread_channel_messages).toEqual(before.unread_channel_messages);
         expect(state.unread_direct_message_counts).toEqual({"8": 1});
+        expect(state.unread_mention_ids).toEqual({31: true});
+        expect(state.unread_mention_count).toBe(1);
         expect(state.messages[30]?.is_read).toBe(false);
         expect(state.messages[31]?.is_read).toBe(false);
         await actions.mark_as_read([30]);

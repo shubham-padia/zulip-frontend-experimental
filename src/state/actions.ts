@@ -32,7 +32,7 @@ import {message_matches_narrow, narrow_from_key, narrow_terms} from "./narrow_fi
 import {narrow_key} from "./narrow_key.ts";
 import type {AppActions, AppState, Message, NarrowMessages, Reaction} from "./types.ts";
 import type {UnreadPlace} from "./unread.ts";
-import {add_unread, remove_unread, unread_place_of} from "./unread.ts";
+import {add_unread, remove_unread, set_unread_mention, unread_place_of} from "./unread.ts";
 
 // Messages per GET /messages request, as in the web app's
 // message_fetch.ts.
@@ -90,8 +90,9 @@ export function create_actions(context: ActionContext): DataActions {
     const {account, state, update, signal} = context;
     const topics_fetched = new Set<number>();
     // Messages marked as read here but not yet on the server, with
-    // their place, to restore them as unread if the request fails.
-    const read_queue = new Map<number, UnreadPlace | undefined>();
+    // their place and whether they mention the user, to restore them
+    // as unread if the request fails.
+    const read_queue = new Map<number, {place: UnreadPlace | undefined; is_mentioned: boolean}>();
     let read_sending: Promise<void> | undefined;
     const pending_reactions = new Set<string>();
     // Messages being sent, or whose send failed, by local id.
@@ -173,6 +174,7 @@ export function create_actions(context: ActionContext): DataActions {
                 // older unread messages.
                 if (!message.is_read) {
                     add_unread(draft, message.id, unread_place_of(message, draft.current_user_id));
+                    set_unread_mention(draft, message.id, message.is_mentioned);
                 }
             }
             ids.push(fetched.id);
@@ -508,11 +510,12 @@ export function create_actions(context: ActionContext): DataActions {
             if (new_ids.length > 0) {
                 for (const id of new_ids) {
                     const conversation = state.unread_direct_messages[id];
-                    read_queue.set(
-                        id,
-                        state.unread_channel_messages[id] ??
+                    read_queue.set(id, {
+                        place:
+                            state.unread_channel_messages[id] ??
                             (conversation === undefined ? undefined : {conversation}),
-                    );
+                        is_mentioned: state.unread_mention_ids[id] !== undefined,
+                    });
                 }
                 update((draft) => {
                     for (const id of new_ids) {
@@ -540,8 +543,9 @@ export function create_actions(context: ActionContext): DataActions {
                     const failed = [...read_queue];
                     read_queue.clear();
                     update((draft) => {
-                        for (const [id, place] of failed) {
+                        for (const [id, {place, is_mentioned}] of failed) {
                             add_unread(draft, id, place);
+                            set_unread_mention(draft, id, is_mentioned);
                         }
                     });
                     throw error;

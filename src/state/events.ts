@@ -30,6 +30,7 @@ import {
     remove_all_unreads,
     remove_unread,
     set_unread_channel,
+    set_unread_mention,
     unread_place_of,
 } from "./unread.ts";
 import {set_user_status} from "./user_status.ts";
@@ -78,6 +79,7 @@ function apply_message(draft: AppState, event: EventOf<"message">): void {
     }
     if (!message.is_read) {
         add_unread(draft, message.id, unread_place_of(message, draft.current_user_id));
+        set_unread_mention(draft, message.id, message.is_mentioned);
     }
 }
 
@@ -130,6 +132,7 @@ function apply_update_message(
     event: UpdateMessageEvent,
     effects: EventEffects,
 ): void {
+    set_unread_mention(draft, event.message_id, is_mentioned(event.flags));
     const message = draft.messages[event.message_id];
     if (message !== undefined) {
         message.is_mentioned = is_mentioned(event.flags);
@@ -233,6 +236,13 @@ function apply_update_message_flags(draft: AppState, event: EventOf<"update_mess
                 continue;
             }
             add_unread(draft, message_id, place);
+            set_unread_mention(
+                draft,
+                message_id,
+                event.message_details?.[String(message_id)]?.mentioned ??
+                    draft.messages[message_id]?.is_mentioned ??
+                    false,
+            );
             if ("stream_id" in place) {
                 note_topic_message(draft, place.stream_id, place.topic, message_id);
             }
