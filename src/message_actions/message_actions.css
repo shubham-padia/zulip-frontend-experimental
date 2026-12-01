@@ -20,10 +20,9 @@
         box-shadow 180ms;
 
     .message-row:is(
-            :hover,
             :focus-within,
-            .message-row-selected,
-            .message-row-popover-open
+            .message-row-popover-open,
+            .message-row-touch-controls
         )
         & {
         background-color: var(--color-background-message-controls);
@@ -31,6 +30,18 @@
         box-shadow: var(--box-shadow-message-controls);
         backdrop-filter: blur(8px);
         pointer-events: auto;
+    }
+
+    /* A touch screen, where a hover would stick and the selection
+       follows every tap, shows them only for a tapped message. */
+    @media (hover: hover) {
+        .message-row:is(:hover, .message-row-selected) & {
+            background-color: var(--color-background-message-controls);
+            border-color: var(--color-line);
+            box-shadow: var(--box-shadow-message-controls);
+            backdrop-filter: blur(8px);
+            pointer-events: auto;
+        }
     }
 }
 
@@ -74,14 +85,20 @@
     }
 
     .message-row:is(
-            :hover,
             :focus-within,
-            .message-row-selected,
-            .message-row-popover-open
+            .message-row-popover-open,
+            .message-row-touch-controls
         )
         & {
         opacity: 1;
         transform: none;
+    }
+
+    @media (hover: hover) {
+        .message-row:is(:hover, .message-row-selected) & {
+            opacity: 1;
+            transform: none;
+        }
     }
 
     /* A starred message shows its star at all times. */
@@ -164,13 +181,18 @@
     }
 
     .message-row:is(
-            :hover,
             :focus-within,
-            .message-row-selected,
-            .message-row-popover-open
+            .message-row-popover-open,
+            .message-row-touch-controls
         )
         & {
         opacity: 1;
+    }
+
+    @media (hover: hover) {
+        .message-row:is(:hover, .message-row-selected) & {
+            opacity: 1;
+        }
     }
 }
 

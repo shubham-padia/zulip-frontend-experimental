@@ -49,6 +49,12 @@ export type MessageActions = {
     selected_id: Accessor<number | undefined>;
     select: (message_id: number) => void;
 
+    // The message whose controls a tap on a touch screen showed, which
+    // has no hover to show them.
+    touch_controls_id: Accessor<number | undefined>;
+    // A tap on a message shows its controls, and hides them again.
+    toggle_touch_controls: (message_id: number) => void;
+
     editing: Accessor<{message_id: number; mode: EditMode} | undefined>;
     // Opens the message's editor, or its source where the user may
     // not edit it.
@@ -154,6 +160,7 @@ export function create_message_actions(options: {
     const [reaction_picker, set_reaction_picker] = createSignal<
         {message_id: number; anchor: HTMLElement | undefined} | undefined
     >(undefined);
+    const [touch_controls_id, set_touch_controls_id] = createSignal<number | undefined>(undefined);
     const [moving, set_moving] = createSignal<number | undefined>(undefined);
     const [notice, set_notice] = createSignal<{id: number; text: string} | undefined>(undefined);
     const [reading_prevented, set_reading_prevented] = createSignal(false);
@@ -200,6 +207,11 @@ export function create_message_actions(options: {
         selected_id: selection.selected_id,
         select(message_id) {
             selection.set_selected_id(message_id);
+        },
+
+        touch_controls_id,
+        toggle_touch_controls(message_id) {
+            set_touch_controls_id(touch_controls_id() === message_id ? undefined : message_id);
         },
 
         editing,
