@@ -13,6 +13,7 @@ import {
     custom_profile_field_schema,
     group_setting_value_schema,
     muted_users_schema,
+    onboarding_steps_schema,
     realm_emoji_schema,
     realm_linkifier_schema,
     server_channel_schema,
@@ -386,6 +387,13 @@ const muted_users_event_schema = z.object({
     muted_users: muted_users_schema,
 });
 
+// The whole new list of onboarding steps to show the user.
+const onboarding_steps_event_schema = z.object({
+    id: z.number(),
+    type: z.literal("onboarding_steps"),
+    onboarding_steps: onboarding_steps_schema,
+});
+
 // A user came back online. Servers before feature level 419 send the
 // legacy format, without the simplified_presence_events capability.
 const presence_event_schema = z.union([
@@ -487,6 +495,7 @@ export const server_event_schema = z.union([
     drafts_event_schema,
     user_topic_event_schema,
     muted_users_event_schema,
+    onboarding_steps_event_schema,
     presence_event_schema,
     user_status_event_schema,
     custom_profile_fields_event_schema,

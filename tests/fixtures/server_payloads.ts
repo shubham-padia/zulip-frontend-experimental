@@ -334,6 +334,7 @@ export function register_payload(fields: Record<string, unknown> = {}): Record<s
         },
         presence_last_update_id: 42,
         muted_users: [{id: 12, timestamp: 1_764_000_000}],
+        onboarding_steps: [{type: "one_time_notice", name: "visibility_policy_banner"}],
         user_topics: [
             {stream_id: 9, topic_name: "Dinner", last_updated: 1_764_000_000, visibility_policy: 1},
             {stream_id: 10, topic_name: "plays", last_updated: 1_764_000_000, visibility_policy: 3},

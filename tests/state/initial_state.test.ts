@@ -101,6 +101,11 @@ describe("build_initial_state", () => {
         ).toBe(false);
     });
 
+    it("takes the one-time notices to show", () => {
+        expect(build().one_time_notices).toEqual({visibility_policy_banner: true});
+        expect(build({onboarding_steps: undefined}).one_time_notices).toEqual({});
+    });
+
     it("keeps active, deactivated and cross-realm users", () => {
         const state = build();
         expect(Object.keys(state.users).map(Number)).toEqual([1, 8, 11, 12, 20]);
