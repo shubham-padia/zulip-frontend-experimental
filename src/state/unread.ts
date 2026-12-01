@@ -1,17 +1,36 @@
 // Unread state, as in zulip/zulip's web/src/unread.ts (Apache-2.0).
-// It keeps the channel and topic of each unread channel message, so
-// that counts include messages that are not loaded, and the count of
-// each topic and of direct messages, so that reading the counts does
-// not read every unread message.
+// It keeps the channel and topic of each unread channel message and
+// the conversation of each unread direct message, so that counts
+// include messages that are not loaded, and the count of each topic
+// and conversation, so that reading the counts does not read every
+// unread message.
 
 import type {AppState, Message} from "./types.ts";
 
 export type UnreadChannelMessage = AppState["unread_channel_messages"][number];
 
-export function unread_channel_of(message: Message): UnreadChannelMessage | undefined {
+// A direct message's conversation, by direct_message_key().
+export type UnreadDirectMessage = {conversation: string};
+
+export type UnreadPlace = UnreadChannelMessage | UnreadDirectMessage;
+
+// Names a direct message conversation, as Zulip's
+// people.pm_lookup_key: the ids of the other participants, sorted and
+// joined with ",", or the current user's own id for their
+// conversation with themselves. user_ids may include the current
+// user.
+export function direct_message_key(user_ids: readonly number[], current_user_id: number): string {
+    const others = user_ids.filter((user_id) => user_id !== current_user_id);
+    if (others.length === 0) {
+        return String(current_user_id);
+    }
+    return others.toSorted((a, b) => a - b).join(",");
+}
+
+export function unread_place_of(message: Message, current_user_id: number): UnreadPlace {
     return message.type === "stream"
         ? {stream_id: message.stream_id, topic: message.topic}
-        : undefined;
+        : {conversation: direct_message_key(message.recipient_ids, current_user_id)};
 }
 
 // The unread count of each topic, keyed by channel id, then by topic
@@ -68,19 +87,33 @@ export function set_unread_channel(
     change_topic_count(draft, channel, 1);
 }
 
-// Marks a message as unread; channel is undefined for a direct
-// message.
+function change_conversation_count(draft: AppState, conversation: string, change: number): void {
+    const count = (draft.unread_direct_message_counts[conversation] ?? 0) + change;
+    if (count > 0) {
+        draft.unread_direct_message_counts[conversation] = count;
+    } else {
+        Reflect.deleteProperty(draft.unread_direct_message_counts, conversation);
+    }
+}
+
+// Marks a message as unread, at its place: its channel and topic, or
+// its direct message conversation; undefined for a direct message
+// whose conversation the client does not know.
 export function add_unread(
     draft: AppState,
     message_id: number,
-    channel: UnreadChannelMessage | undefined,
+    place: UnreadPlace | undefined,
 ): void {
     const was_unread = draft.unread_message_ids[message_id] !== undefined;
     draft.unread_message_ids[message_id] = true;
-    if (channel !== undefined) {
-        set_unread_channel(draft, message_id, channel);
+    if (place !== undefined && "stream_id" in place) {
+        set_unread_channel(draft, message_id, place);
     } else if (!was_unread) {
         draft.unread_direct_message_count += 1;
+        if (place !== undefined) {
+            draft.unread_direct_messages[message_id] = place.conversation;
+            change_conversation_count(draft, place.conversation, 1);
+        }
     }
     const message = draft.messages[message_id];
     if (message !== undefined) {
@@ -97,6 +130,11 @@ export function remove_unread(draft: AppState, message_id: number): void {
             Reflect.deleteProperty(draft.unread_channel_messages, message_id);
         } else {
             draft.unread_direct_message_count -= 1;
+            const conversation = draft.unread_direct_messages[message_id];
+            if (conversation !== undefined) {
+                change_conversation_count(draft, conversation, -1);
+                Reflect.deleteProperty(draft.unread_direct_messages, message_id);
+            }
         }
     }
     const message = draft.messages[message_id];
@@ -116,6 +154,12 @@ export function remove_all_unreads(draft: AppState): void {
         Reflect.deleteProperty(draft.unread_topic_counts, channel_id);
     }
     draft.unread_direct_message_count = 0;
+    for (const message_id of Object.keys(draft.unread_direct_messages)) {
+        Reflect.deleteProperty(draft.unread_direct_messages, message_id);
+    }
+    for (const conversation of Object.keys(draft.unread_direct_message_counts)) {
+        Reflect.deleteProperty(draft.unread_direct_message_counts, conversation);
+    }
     for (const message of Object.values(draft.messages)) {
         message.is_read = true;
     }

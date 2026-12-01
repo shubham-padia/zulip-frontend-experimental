@@ -3,7 +3,7 @@
 import type {RegisterResponse, ServerSubscription, ServerUser} from "../api/register.ts";
 
 import type {AppState, Channel, TopicSummary, User} from "./types.ts";
-import {count_unread_topics} from "./unread.ts";
+import {count_unread_topics, direct_message_key} from "./unread.ts";
 import {convert_visibility_policy} from "./user_topics.ts";
 
 export function convert_subscription(subscription: ServerSubscription): Channel {
@@ -61,10 +61,29 @@ export function build_initial_state(response: RegisterResponse): AppState {
         topics[stream_id]?.push({topic, max_message_id: Math.max(...ids)});
     }
     let unread_direct_message_count = 0;
-    for (const {unread_message_ids: ids} of [...unread_msgs.pms, ...unread_msgs.huddles]) {
+    const unread_direct_messages: AppState["unread_direct_messages"] = {};
+    const unread_direct_message_counts: AppState["unread_direct_message_counts"] = {};
+    const direct_conversations = [
+        ...unread_msgs.pms.map(({other_user_id, unread_message_ids: ids}) => ({
+            conversation: String(other_user_id),
+            ids,
+        })),
+        // A group's user_ids_string includes the current user.
+        ...unread_msgs.huddles.map(({user_ids_string, unread_message_ids: ids}) => ({
+            conversation: direct_message_key(
+                user_ids_string.split(",").map(Number),
+                response.user_id,
+            ),
+            ids,
+        })),
+    ];
+    for (const {conversation, ids} of direct_conversations) {
         for (const message_id of ids) {
             unread_message_ids[message_id] = true;
+            unread_direct_messages[message_id] = conversation;
             unread_direct_message_count += 1;
+            unread_direct_message_counts[conversation] =
+                (unread_direct_message_counts[conversation] ?? 0) + 1;
         }
     }
     for (const channel_topics of Object.values(topics)) {
@@ -104,6 +123,8 @@ export function build_initial_state(response: RegisterResponse): AppState {
         unread_channel_messages,
         unread_topic_counts: count_unread_topics(unread_channel_messages),
         unread_direct_message_count,
+        unread_direct_messages,
+        unread_direct_message_counts,
         user_settings: {
             enter_sends: response.user_settings.enter_sends,
             twenty_four_hour_time: response.user_settings.twenty_four_hour_time,

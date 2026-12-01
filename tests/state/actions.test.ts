@@ -575,8 +575,9 @@ describe("mark_as_read", () => {
                 30: make_channel_message({id: 30, is_read: false}),
                 31: make_channel_message({id: 31, is_read: false}),
             },
-            unread_message_ids: {30: true, 31: true, 32: true},
+            unread_message_ids: {30: true, 31: true, 32: true, 33: true},
             unread_channel_messages: {30: {stream_id: 9, topic: "lunch"}},
+            unread_direct_messages: {33: "8"},
         });
     }
 
@@ -585,7 +586,7 @@ describe("mark_as_read", () => {
         const {state, actions} = setup(unread_state());
         const first = actions.mark_as_read([30, 30, 99]);
         const second = actions.mark_as_read([31, 40.01]);
-        expect(state.unread_message_ids).toEqual({32: true});
+        expect(state.unread_message_ids).toEqual({32: true, 33: true});
         expect(state.unread_channel_messages).toEqual({});
         expect(state.messages[30]?.is_read).toBe(true);
         await Promise.all([first, second]);
@@ -618,21 +619,23 @@ describe("mark_as_read", () => {
         const before = structuredClone(state);
         const first = actions.mark_as_read([30]);
         // Joins the failing batch.
-        const second = actions.mark_as_read([31]);
+        const second = actions.mark_as_read([31, 33]);
         expect(state.unread_message_ids).toEqual({32: true});
+        expect(state.unread_direct_message_counts).toEqual({});
         await expect(first).rejects.toThrow();
         await expect(second).rejects.toThrow();
         // The server still has them as unread, so the UI does too.
         expect(state.unread_message_ids).toEqual(before.unread_message_ids);
         expect(state.unread_channel_messages).toEqual(before.unread_channel_messages);
+        expect(state.unread_direct_message_counts).toEqual({"8": 1});
         expect(state.messages[30]?.is_read).toBe(false);
         expect(state.messages[31]?.is_read).toBe(false);
         await actions.mark_as_read([30]);
         expect(requests_of(fetch_mock).map((request) => request.params["messages"])).toEqual([
-            "[30,31]",
+            "[30,31,33]",
             "[30]",
         ]);
-        expect(state.unread_message_ids).toEqual({31: true, 32: true});
+        expect(state.unread_message_ids).toEqual({31: true, 32: true, 33: true});
     });
 
     it("passes the session's signal to its requests", async () => {

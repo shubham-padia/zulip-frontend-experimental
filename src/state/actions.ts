@@ -26,8 +26,8 @@ import {
 import {message_matches_narrow, narrow_from_key, narrow_terms} from "./narrow_filter.ts";
 import {narrow_key} from "./narrow_key.ts";
 import type {AppActions, AppState, Message, NarrowMessages, Reaction} from "./types.ts";
-import type {UnreadChannelMessage} from "./unread.ts";
-import {add_unread, remove_unread, unread_channel_of} from "./unread.ts";
+import type {UnreadPlace} from "./unread.ts";
+import {add_unread, remove_unread, unread_place_of} from "./unread.ts";
 
 // Messages per GET /messages request, as in the web app's
 // message_fetch.ts.
@@ -85,8 +85,8 @@ export function create_actions(context: ActionContext): DataActions {
     const {account, state, update, signal} = context;
     const topics_fetched = new Set<number>();
     // Messages marked as read here but not yet on the server, with
-    // their channel, to restore them as unread if the request fails.
-    const read_queue = new Map<number, UnreadChannelMessage | undefined>();
+    // their place, to restore them as unread if the request fails.
+    const read_queue = new Map<number, UnreadPlace | undefined>();
     let read_sending: Promise<void> | undefined;
     const pending_reactions = new Set<string>();
     // Object URLs of uploaded files, by path, kept for the session.
@@ -154,7 +154,7 @@ export function create_actions(context: ActionContext): DataActions {
                 // register's unread data has a limit, and misses
                 // older unread messages.
                 if (!message.is_read) {
-                    add_unread(draft, message.id, unread_channel_of(message));
+                    add_unread(draft, message.id, unread_place_of(message, draft.current_user_id));
                 }
             }
             ids.push(fetched.id);
@@ -442,7 +442,12 @@ export function create_actions(context: ActionContext): DataActions {
             ];
             if (new_ids.length > 0) {
                 for (const id of new_ids) {
-                    read_queue.set(id, state.unread_channel_messages[id]);
+                    const conversation = state.unread_direct_messages[id];
+                    read_queue.set(
+                        id,
+                        state.unread_channel_messages[id] ??
+                            (conversation === undefined ? undefined : {conversation}),
+                    );
                 }
                 update((draft) => {
                     for (const id of new_ids) {
@@ -470,8 +475,8 @@ export function create_actions(context: ActionContext): DataActions {
                     const failed = [...read_queue];
                     read_queue.clear();
                     update((draft) => {
-                        for (const [id, channel] of failed) {
-                            add_unread(draft, id, channel);
+                        for (const [id, place] of failed) {
+                            add_unread(draft, id, place);
                         }
                     });
                     throw error;

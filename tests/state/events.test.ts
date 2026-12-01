@@ -143,6 +143,8 @@ describe("message events", () => {
         );
         expect(state.unread_message_ids).toEqual({41: true, 42: true});
         expect(state.unread_channel_messages).toEqual({41: {stream_id: 9, topic: "lunch"}});
+        expect(state.unread_direct_messages).toEqual({42: "8"});
+        expect(state.unread_direct_message_counts).toEqual({"8": 1});
         expect(state.messages[41]?.is_mentioned).toBe(true);
         expect(state.messages[42]).toMatchObject({type: "private", recipient_ids: [8, 11]});
         expect(state.messages[43]).toMatchObject({is_read: true, is_starred: true});
@@ -498,6 +500,7 @@ describe("update_message_flags events", () => {
                 5: {stream_id: 9, topic: "lunch"},
                 30: {stream_id: 9, topic: "x"},
             },
+            unread_direct_messages: {6: "8"},
         });
     }
 
@@ -512,6 +515,8 @@ describe("update_message_flags events", () => {
         });
         expect(state.unread_message_ids).toEqual({30: true});
         expect(state.unread_channel_messages).toEqual({30: {stream_id: 9, topic: "x"}});
+        expect(state.unread_direct_messages).toEqual({});
+        expect(state.unread_direct_message_counts).toEqual({});
         expect(state.messages[5]?.is_read).toBe(true);
         expect(state.messages[6]?.is_read).toBe(true);
     });
@@ -527,6 +532,9 @@ describe("update_message_flags events", () => {
         });
         expect(state.unread_message_ids).toEqual({});
         expect(state.unread_channel_messages).toEqual({});
+        expect(state.unread_direct_messages).toEqual({});
+        expect(state.unread_direct_message_counts).toEqual({});
+        expect(state.unread_direct_message_count).toBe(0);
         expect(Object.values(state.messages).every((message) => message.is_read)).toBe(true);
     });
 
@@ -541,14 +549,24 @@ describe("update_message_flags events", () => {
             type: "update_message_flags",
             op: "remove",
             flag: "read",
-            messages: [7, 8, 31, 32, 33],
+            messages: [7, 8, 31, 32, 33, 34],
             message_details: {
                 "31": {type: "stream", stream_id: 9, topic: "dinner", unmuted_stream_msg: true},
                 "32": {type: "private", user_ids: [8]},
+                // A message the current user sent to themselves.
+                "34": {type: "private", user_ids: []},
             },
             all: false,
         });
-        expect(state.unread_message_ids).toEqual({7: true, 8: true, 31: true, 32: true});
+        expect(state.unread_message_ids).toEqual({
+            7: true,
+            8: true,
+            31: true,
+            32: true,
+            34: true,
+        });
+        expect(state.unread_direct_messages).toEqual({8: "8", 32: "8", 34: "11"});
+        expect(state.unread_direct_message_counts).toEqual({"8": 2, "11": 1});
         expect(state.unread_channel_messages).toEqual({
             7: {stream_id: 9, topic: "tea"},
             31: {stream_id: 9, topic: "dinner"},

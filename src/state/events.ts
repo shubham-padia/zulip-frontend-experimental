@@ -20,13 +20,14 @@ import {
     topic_lost_newest,
 } from "./messages.ts";
 import type {AppState, Channel} from "./types.ts";
-import type {UnreadChannelMessage} from "./unread.ts";
+import type {UnreadPlace} from "./unread.ts";
 import {
     add_unread,
+    direct_message_key,
     remove_all_unreads,
     remove_unread,
     set_unread_channel,
-    unread_channel_of,
+    unread_place_of,
 } from "./unread.ts";
 import {
     convert_visibility_policy,
@@ -70,7 +71,7 @@ function apply_message(draft: AppState, event: EventOf<"message">): void {
         note_topic_message(draft, message.stream_id, message.topic, message.id);
     }
     if (!message.is_read) {
-        add_unread(draft, message.id, unread_channel_of(message));
+        add_unread(draft, message.id, unread_place_of(message, draft.current_user_id));
     }
 }
 
@@ -187,21 +188,21 @@ function apply_reaction(draft: AppState, event: EventOf<"reaction">): void {
     }
 }
 
-// Where a message marked as unread is: its channel, or undefined
-// for a direct message; null if the client cannot tell.
-function unread_channel_from_details(
+// Where a message marked as unread is, or null if the client cannot
+// tell.
+function unread_place_from_details(
     draft: AppState,
     message_id: number,
     details: MessageDetails | undefined,
-): UnreadChannelMessage | undefined | null {
+): UnreadPlace | null {
     const detail = details?.[String(message_id)];
     if (detail !== undefined) {
         return detail.type === "stream"
             ? {stream_id: detail.stream_id, topic: detail.topic}
-            : undefined;
+            : {conversation: direct_message_key(detail.user_ids, draft.current_user_id)};
     }
     const message = draft.messages[message_id];
-    return message === undefined ? null : unread_channel_of(message);
+    return message === undefined ? null : unread_place_of(message, draft.current_user_id);
 }
 
 function apply_update_message_flags(draft: AppState, event: EventOf<"update_message_flags">): void {
@@ -216,13 +217,13 @@ function apply_update_message_flags(draft: AppState, event: EventOf<"update_mess
             return;
         }
         for (const message_id of event.messages) {
-            const channel = unread_channel_from_details(draft, message_id, event.message_details);
-            if (channel === null) {
+            const place = unread_place_from_details(draft, message_id, event.message_details);
+            if (place === null) {
                 continue;
             }
-            add_unread(draft, message_id, channel);
-            if (channel !== undefined) {
-                note_topic_message(draft, channel.stream_id, channel.topic, message_id);
+            add_unread(draft, message_id, place);
+            if ("stream_id" in place) {
+                note_topic_message(draft, place.stream_id, place.topic, message_id);
             }
         }
     } else if (event.flag === "starred") {

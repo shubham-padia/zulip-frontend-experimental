@@ -142,6 +142,25 @@ describe("build_initial_state", () => {
         });
         expect(state.unread_topic_counts).toEqual({9: {lunch: 1, dinner: 2}});
         expect(state.unread_direct_message_count).toBe(3);
+        // A group's conversation leaves out the current user.
+        expect(state.unread_direct_messages).toEqual({31: "8", 35: "8", 36: "8,12"});
+        expect(state.unread_direct_message_counts).toEqual({"8": 2, "8,12": 1});
+    });
+
+    it("names the current user's conversation with themselves by their id", () => {
+        const state = build({
+            unread_msgs: {
+                pms: [
+                    {other_user_id: 11, unread_message_ids: [5]},
+                    {other_user_id: 8, unread_message_ids: []},
+                ],
+                streams: [],
+                huddles: [],
+                mentions: [],
+                old_unreads_missing: false,
+            },
+        });
+        expect(state.unread_direct_message_counts).toEqual({"11": 1});
     });
 
     it("lists no topics for channels that are not subscribed", () => {

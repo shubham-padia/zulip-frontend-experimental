@@ -146,6 +146,13 @@ export type AppState = {
     // that are not in unread_channel_messages. Kept as a number, since
     // counting the keys of a store record tracks every key.
     unread_direct_message_count: number;
+    // The conversation of each unread direct message, as
+    // direct_message_key() names it.
+    unread_direct_messages: Record<number, string>;
+    // The number of unread_direct_messages in each conversation, by
+    // direct_message_key(), such as the unread count of a user in the
+    // user list.
+    unread_direct_message_counts: Record<string, number>;
     // The current user's settings that the client uses.
     user_settings: UserSettings;
     // The current user's visibility policy for topics that have one,
