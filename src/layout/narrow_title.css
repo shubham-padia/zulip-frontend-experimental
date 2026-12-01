@@ -96,6 +96,39 @@
     }
 }
 
+/* With too little room for a channel and topic on one line, the
+   channel's name sits small above the topic, so that both stay
+   readable. */
+@container navbar-title (width < 320px) {
+    .narrow-title-conversation {
+        flex-direction: column;
+        align-items: flex-start;
+        max-width: 100%;
+        line-height: 1.2;
+    }
+
+    .narrow-title-conversation .narrow-title-channel-name {
+        max-width: 100%;
+        font-size: calc(var(--base-font-size-px) - 3px);
+        font-weight: 600;
+        letter-spacing: 0;
+        color: var(--color-text-muted);
+    }
+
+    .narrow-title-conversation .narrow-title-separator {
+        display: none;
+    }
+
+    .narrow-title-conversation
+        :is(.narrow-title-topic, .narrow-title-empty-topic) {
+        max-width: 100%;
+    }
+
+    .narrow-title-conversation ~ .narrow-title-description {
+        display: none;
+    }
+}
+
 /* As in Zulip, the description is hidden at its sm breakpoint, and
    Frosted gives the name the whole width there. */
 @media (width <= 576px) {

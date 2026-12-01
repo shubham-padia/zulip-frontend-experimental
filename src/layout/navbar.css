@@ -36,6 +36,8 @@
 }
 
 .app-navbar-middle {
+    /* The title lays itself out by the room it gets. */
+    container: navbar-title / inline-size;
     flex: 1;
     min-width: 0;
     padding-left: 6px;
