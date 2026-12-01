@@ -1,0 +1,106 @@
+import {afterEach, describe, expect, it} from "vitest";
+
+import {TopicsSection} from "../../../src/settings/sections/topics.tsx";
+import {make_app_state} from "../../fixtures/app_state.ts";
+import {stub_fetch_routes, success_response} from "../../fixtures/fetch.ts";
+import type {RenderedApp} from "../../fixtures/render_with_app.tsx";
+import {render_with_app} from "../../fixtures/render_with_app.tsx";
+
+import {
+    cell_texts,
+    click,
+    request_body,
+    select_value,
+    settle,
+    type_into,
+} from "./section_helpers.ts";
+
+let rendered: RenderedApp | undefined;
+
+afterEach(() => {
+    rendered?.dispose();
+    rendered = undefined;
+});
+
+function render_section(): RenderedApp {
+    rendered = render_with_app(() => <TopicsSection />, {
+        state: make_app_state({
+            settings_data: {
+                user_topics: [
+                    {
+                        stream_id: 9,
+                        topic_name: "Lunch",
+                        last_updated: 1_600_000_000,
+                        visibility_policy: 1,
+                    },
+                    {
+                        stream_id: 10,
+                        topic_name: "",
+                        last_updated: 1_700_040_000,
+                        visibility_policy: 3,
+                    },
+                    {
+                        stream_id: 77,
+                        topic_name: "secret",
+                        last_updated: 1_650_000_000,
+                        visibility_policy: 2,
+                    },
+                ],
+            },
+        }),
+    });
+    return rendered;
+}
+
+describe("TopicsSection", () => {
+    it("lists topics, newest first, with their policy", () => {
+        const {container} = render_section();
+        expect(cell_texts(container, 1)).toEqual(["Verona", "Unknown channel", "Denmark"]);
+        expect(cell_texts(container, 2)).toEqual(["general chat", "secret", "Lunch"]);
+        expect(container.querySelector(":scope tbody td.settings-empty-topic")!.textContent).toBe(
+            "general chat",
+        );
+        expect(Array.from(container.querySelectorAll("select"), (select) => select.value)).toEqual([
+            "3",
+            "2",
+            "1",
+        ]);
+        expect(container.querySelector("a[href*=automatically-follow]")!.textContent).toBe(
+            "automatically follow",
+        );
+
+        click(container.querySelector<HTMLButtonElement>(":scope th button")!);
+        expect(cell_texts(container, 1)).toEqual(["Denmark", "Unknown channel", "Verona"]);
+        click(container.querySelectorAll<HTMLButtonElement>(":scope th button")[1]!);
+        click(container.querySelectorAll<HTMLButtonElement>(":scope th button")[2]!);
+        expect(cell_texts(container, 2)).toEqual(["Lunch", "secret", "general chat"]);
+
+        type_into(container.querySelector<HTMLInputElement>("input[type=search]")!, "GENERAL");
+        expect(cell_texts(container, 2)).toEqual(["general chat"]);
+        type_into(container.querySelector<HTMLInputElement>("input[type=search]")!, "zzz");
+        expect(container.querySelector(".settings-empty-state")!.textContent).toBe(
+            "No topics match your current filter.",
+        );
+    });
+
+    it("saves a new policy, and updates from events", async () => {
+        const fetch_mock = stub_fetch_routes({
+            "/api/v1/user_topics": () => success_response({}),
+        });
+        const {container, update} = render_section();
+        select_value(container.querySelectorAll("select")[2]!, "0");
+        await settle();
+        expect(request_body(fetch_mock.mock.calls[0]![1]!)).toEqual({
+            stream_id: "9",
+            topic: "Lunch",
+            visibility_policy: "0",
+        });
+
+        update((draft) => {
+            draft.settings_data["user_topics"] = [];
+        });
+        expect(container.querySelector(".settings-empty-state")!.textContent).toBe(
+            "You have not configured any topics yet.",
+        );
+    });
+});

@@ -1,0 +1,197 @@
+// The topics the user followed, muted or unmuted, as zulip/zulip's
+// web/src/settings_user_topics.ts and
+// templates/settings/user_topics_settings.hbs (Apache-2.0). A change
+// of policy saves at once; the list updates live from user_topic
+// events, and a topic set back to the channel's default leaves it.
+
+import "./personal_lists.css";
+
+import type {JSX} from "@solidjs/web";
+import {For, createMemo, createSignal} from "solid-js";
+import * as z from "zod/mini";
+
+import {$t} from "../../i18n.ts";
+import {use_app} from "../../state/app_context.ts";
+import {update_user_topic} from "../api/personal_lists.ts";
+import {SettingsListIntro} from "../controls/settings_list.tsx";
+import {$t_jsx} from "../controls/t_jsx.tsx";
+import {
+    HelpLink,
+    SaveStatusIndicator,
+    SettingsFilterInput,
+    SettingsSelect,
+    create_save_status,
+} from "../settings_controls.tsx";
+import {read_setting} from "../settings_data.ts";
+import {SettingsTable} from "../settings_table.tsx";
+
+import {format_settings_date} from "./settings_date.ts";
+import {compare_numbers, compare_text, create_table_sort} from "./table_sort.ts";
+
+const user_topics_schema = z.array(
+    z.object({
+        stream_id: z.number(),
+        topic_name: z.string(),
+        last_updated: z.number(),
+        visibility_policy: z.number(),
+    }),
+);
+
+type UserTopicRow = {
+    stream_id: number;
+    channel: string;
+    topic: string;
+    visibility_policy: number;
+    date_updated: number;
+};
+
+// As settings_config.user_topic_visibility_policy_values.
+function visibility_policy_options(): {value: string; label: string}[] {
+    return [
+        {value: "3", label: $t({defaultMessage: "Followed"})},
+        {value: "1", label: $t({defaultMessage: "Muted"})},
+        {value: "2", label: $t({defaultMessage: "Unmuted"})},
+        {value: "0", label: $t({defaultMessage: "Default for channel"})},
+    ];
+}
+
+export function TopicsSection(): JSX.Element {
+    const {state, account} = use_app();
+    const [filter, set_filter] = createSignal("");
+    const save_status = create_save_status();
+    const sort = create_table_sort<"channel" | "topic" | "visibility_policy" | "date_updated">(
+        "date_updated",
+        "descending",
+    );
+    const now = new Date();
+    const topic_display_name = (topic: string): string =>
+        topic === "" ? state.realm.realm_empty_topic_display_name : topic;
+
+    const rows = createMemo((): UserTopicRow[] =>
+        (read_setting(state.settings_data, "user_topics", user_topics_schema) ?? []).map(
+            (user_topic) => ({
+                stream_id: user_topic.stream_id,
+                channel:
+                    state.channels[user_topic.stream_id]?.name ??
+                    $t({defaultMessage: "Unknown channel"}),
+                topic: user_topic.topic_name,
+                visibility_policy: user_topic.visibility_policy,
+                date_updated: user_topic.last_updated,
+            }),
+        ),
+    );
+    const shown_rows = createMemo(() => {
+        const query = filter().trim().toLocaleLowerCase();
+        const matching = rows().filter((row) =>
+            topic_display_name(row.topic).toLocaleLowerCase().includes(query),
+        );
+        return sort.sort(matching, {
+            channel: (a, b) => compare_text(a.channel, b.channel),
+            topic: (a, b) => compare_text(a.topic, b.topic),
+            visibility_policy: (a, b) => compare_numbers(a.visibility_policy, b.visibility_policy),
+            date_updated: (a, b) => compare_numbers(a.date_updated, b.date_updated),
+        });
+    });
+
+    return (
+        <div class="settings-personal-list">
+            <SettingsListIntro>
+                {$t_jsx(
+                    {
+                        defaultMessage:
+                            "Zulip lets you follow topics you are interested in, and mute topics you want to ignore. You can also <z-automatically-follow>automatically follow</z-automatically-follow> topics you start or participate in, and topics where you're mentioned.",
+                    },
+                    {
+                        "z-automatically-follow": (chunks) => (
+                            <a
+                                class="settings-personal-list-link"
+                                href="/help/follow-a-topic#automatically-follow-topics"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                {chunks}
+                            </a>
+                        ),
+                    },
+                )}
+            </SettingsListIntro>
+            {/* As SettingsListHeader, with the title's (?) and save status. */}
+            <div class="settings-list-header">
+                <div class="settings-personal-list-title-row">
+                    <h3 class="settings-list-title">{$t({defaultMessage: "Topic settings"})}</h3>
+                    <HelpLink url="/help/topic-notifications" />
+                    <SaveStatusIndicator status={save_status.status()} />
+                </div>
+                <div class="settings-list-header-controls">
+                    <SettingsFilterInput
+                        value={filter()}
+                        on_input={set_filter}
+                        placeholder={$t({defaultMessage: "Filter"})}
+                    />
+                </div>
+            </div>
+            <SettingsTable
+                label={$t({defaultMessage: "Topic settings"})}
+                columns={[
+                    {label: $t({defaultMessage: "Channel"}), sort: sort.column("channel")},
+                    {label: $t({defaultMessage: "Topic"}), sort: sort.column("topic")},
+                    {
+                        label: $t({defaultMessage: "Status"}),
+                        sort: sort.column("visibility_policy"),
+                    },
+                    {
+                        label: $t({defaultMessage: "Date updated"}),
+                        sort: sort.column("date_updated"),
+                    },
+                ]}
+                has_rows={shown_rows().length > 0}
+                empty_message={
+                    rows().length === 0
+                        ? $t({defaultMessage: "You have not configured any topics yet."})
+                        : $t({defaultMessage: "No topics match your current filter."})
+                }
+            >
+                <For each={shown_rows()}>
+                    {(row) => (
+                        <tr class="settings-table-row">
+                            <td class="settings-table-cell settings-table-cell-wrap settings-user-topic-channel">
+                                {row.channel}
+                            </td>
+                            <td
+                                class={[
+                                    "settings-table-cell settings-table-cell-wrap settings-user-topic-name",
+                                    {"settings-empty-topic": row.topic === ""},
+                                ]}
+                            >
+                                {topic_display_name(row.topic)}
+                            </td>
+                            <td class="settings-table-cell">
+                                <SettingsSelect
+                                    class="settings-user-topic-select"
+                                    value={String(row.visibility_policy)}
+                                    options={visibility_policy_options()}
+                                    label={$t(
+                                        {defaultMessage: "Visibility of {topic}"},
+                                        {topic: topic_display_name(row.topic)},
+                                    )}
+                                    on_change={(value) => {
+                                        void save_status.run(async () =>
+                                            update_user_topic(account, {
+                                                stream_id: row.stream_id,
+                                                topic: row.topic,
+                                                visibility_policy: Number(value),
+                                            }),
+                                        );
+                                    }}
+                                />
+                            </td>
+                            <td class="settings-table-cell">
+                                {format_settings_date(row.date_updated, now)}
+                            </td>
+                        </tr>
+                    )}
+                </For>
+            </SettingsTable>
+        </div>
+    );
+}
