@@ -53,6 +53,7 @@ export const fetch_event_types = [
     "recent_private_conversations",
     // From feature level 399.
     "reminders",
+    "saved_snippets",
     "scheduled_messages",
     "starred_messages",
     "subscription",
@@ -96,6 +97,7 @@ export const event_types = [
     "realm_user",
     "reminders",
     "restart",
+    "saved_snippets",
     "scheduled_messages",
     "stream",
     "submessage",
@@ -321,6 +323,13 @@ export const realm_linkifier_schema = z.object({
     id: z.number(),
     pattern: z.string(),
     url_template: z.string(),
+});
+
+export const saved_snippet_schema = z.object({
+    id: z.number(),
+    title: z.string(),
+    content: z.string(),
+    date_created: z.number(),
 });
 
 export const user_group_schema = z.object({
@@ -549,6 +558,8 @@ export const register_response_schema = z.object({
     realm_emoji: z.record(z.string(), realm_emoji_schema),
     // From "realm_linkifiers".
     realm_linkifiers: z.array(realm_linkifier_schema),
+    // From "saved_snippets".
+    saved_snippets: z.array(saved_snippet_schema),
     // From "realm_user_groups", with the include_deactivated_groups
     // capability.
     realm_user_groups: z.array(user_group_schema),

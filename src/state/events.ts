@@ -1337,6 +1337,13 @@ function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects)
         case "default_streams":
             draft.realm.realm_default_streams = event.default_streams;
             return;
+        case "saved_snippets":
+            if (event.op === "remove") {
+                Reflect.deleteProperty(draft.saved_snippets, event.saved_snippet_id);
+            } else {
+                draft.saved_snippets[event.saved_snippet.id] = event.saved_snippet;
+            }
+            return;
         case "user_group":
             apply_user_group(draft, event);
             return;

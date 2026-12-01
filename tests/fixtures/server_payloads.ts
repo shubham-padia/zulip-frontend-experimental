@@ -214,6 +214,9 @@ export function register_payload(fields: Record<string, unknown> = {}): Record<s
                 alternative_url_templates: [],
             },
         ],
+        saved_snippets: [
+            {id: 3, title: "Welcome", content: "Welcome to the team!", date_created: 1_764_000_000},
+        ],
         realm_user_groups: [
             {
                 id: 15,

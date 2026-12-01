@@ -286,6 +286,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
         one_time_notices: {},
         realm_emoji: {},
         realm_linkifiers: [],
+        saved_snippets: {},
         user_groups: {},
         recent_dm_conversations: {},
         recent_view_history: {

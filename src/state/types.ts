@@ -479,6 +479,16 @@ export type RealmEmoji = {
     author_id: number | null;
 };
 
+// A message the user saved to insert again, as the web app's
+// saved_snippets.SavedSnippet.
+export type SavedSnippet = {
+    id: number;
+    title: string;
+    content: string;
+    // In seconds since the epoch.
+    date_created: number;
+};
+
 // A rule of the organization that links text matching a pattern,
 // such as "#123" to an issue.
 export type Linkifier = {
@@ -587,6 +597,8 @@ export type AppState = {
     // The organization's linkifiers, in the order the server applies
     // them.
     realm_linkifiers: Linkifier[];
+    // The current user's saved snippets, by id.
+    saved_snippets: Record<number, SavedSnippet>;
     // The organization's user groups, by id, including deactivated
     // ones.
     user_groups: Record<number, UserGroup>;

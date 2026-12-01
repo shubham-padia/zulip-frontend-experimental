@@ -1905,6 +1905,24 @@ describe("onboarding_steps events", () => {
     });
 });
 
+describe("saved_snippets events", () => {
+    const welcome = {id: 3, title: "Welcome", content: "Hi!", date_created: 1_764_000_000};
+
+    it("adds, updates and removes snippets", () => {
+        const state = make_app_state();
+        apply(state, {type: "saved_snippets", op: "add", saved_snippet: welcome});
+        expect(state.saved_snippets).toEqual({3: welcome});
+        apply(state, {
+            type: "saved_snippets",
+            op: "update",
+            saved_snippet: {...welcome, content: "Hello!"},
+        });
+        expect(state.saved_snippets[3]?.content).toBe("Hello!");
+        apply(state, {type: "saved_snippets", op: "remove", saved_snippet_id: 3});
+        expect(state.saved_snippets).toEqual({});
+    });
+});
+
 describe("presence events", () => {
     it("updates users' presence, keeping their server time", () => {
         const state = make_app_state({
