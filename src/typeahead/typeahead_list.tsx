@@ -1,0 +1,185 @@
+// The list of suggestions under (or over) a text field, with the
+// keyboard and mouse behavior of zulip/zulip's web/src/
+// bootstrap_typeahead.ts (Apache-2.0): the first item is highlighted;
+// the arrow keys move the highlight, wrapping around; Enter and Tab
+// pick it; Escape closes the list. The mouse highlights an item only
+// once it moves, so a pointer resting where the list opens does not
+// take over from the keyboard.
+//
+// The field is an ARIA combobox and the list its listbox: the field
+// keeps the focus, and aria-activedescendant names the highlighted
+// option.
+
+import "./typeahead_list.css";
+
+import type {JSX} from "@solidjs/web";
+import {For, Show, createEffect, createSignal} from "solid-js";
+
+export type TypeaheadNavigation = {
+    // The highlighted item.
+    active_index: () => number;
+    set_active_index: (index: number) => void;
+    // Handles a key in the field. "select" asks to pick the
+    // highlighted item, and "close" to close the list; "moved" means
+    // the key moved the highlight. undefined leaves the key alone.
+    handle_key: (event: KeyboardEvent) => "select" | "close" | "moved" | undefined;
+    // Whether the pointer moved since the list last changed.
+    mouse_moved: () => boolean;
+    set_mouse_moved: (moved: boolean) => void;
+};
+
+// Navigation over a list that is shown while it has items. The
+// highlight returns to the first item when the items change.
+export function create_typeahead_navigation(items: () => readonly unknown[]): TypeaheadNavigation {
+    const [active_index, set_active_index] = createSignal(0);
+    const [mouse_moved, set_mouse_moved] = createSignal(false);
+    createEffect(items, () => {
+        set_active_index(0);
+        set_mouse_moved(false);
+    });
+    return {
+        active_index,
+        set_active_index,
+        mouse_moved,
+        set_mouse_moved,
+        handle_key(event) {
+            set_mouse_moved(false);
+            const n = items().length;
+            if (n === 0 || event.isComposing) {
+                return undefined;
+            }
+            switch (event.key) {
+                case "ArrowDown":
+                    set_active_index((active_index() + 1) % n);
+                    return "moved";
+                case "ArrowUp":
+                    set_active_index((active_index() - 1 + n) % n);
+                    return "moved";
+                case "Enter":
+                    return event.shiftKey || event.ctrlKey || event.metaKey || event.altKey
+                        ? undefined
+                        : "select";
+                case "Tab":
+                    return event.shiftKey ? undefined : "select";
+                case "Escape":
+                    return "close";
+            }
+            return undefined;
+        },
+    };
+}
+
+// The id of an option, for aria-activedescendant.
+export function typeahead_option_id(list_id: string, index: number): string {
+    return `${list_id}-option-${index}`;
+}
+
+export function TypeaheadList<T>(props: {
+    id: string;
+    label: string;
+    items: readonly T[];
+    navigation: TypeaheadNavigation;
+    on_select: (item: T, index: number) => void;
+    render_item: (item: T) => JSX.Element;
+    // A note after the item, such as "New".
+    option_label?: (item: T) => string | undefined;
+    footer?: string | undefined;
+    // Above the field, as the compose box's typeaheads open, or
+    // under it.
+    placement?: "above" | "below";
+    class?: string;
+}): JSX.Element {
+    // Keeps the highlighted item in view as the arrow keys move it.
+    createEffect(
+        () => props.navigation.active_index(),
+        (index) => {
+            document
+                .querySelector(`#${CSS.escape(typeahead_option_id(props.id, index))}`)
+                ?.scrollIntoView({block: "nearest"});
+        },
+    );
+    return (
+        <Show when={props.items.length > 0}>
+            <div
+                class={[
+                    "typeahead-menu",
+                    props.placement === "below" ? "typeahead-below" : "typeahead-above",
+                    props.class,
+                ]}
+            >
+                <ul id={props.id} class="typeahead-list" role="listbox" aria-label={props.label}>
+                    {/* Rows are kept by position: suggestions are rebuilt on
+                        each keystroke, as fresh objects for the same items. */}
+                    <For each={props.items} keyed={false}>
+                        {(item, index) => (
+                            <li
+                                id={typeahead_option_id(props.id, index)}
+                                class="typeahead-item"
+                                role="option"
+                                aria-selected={
+                                    props.navigation.active_index() === index ? "true" : "false"
+                                }
+                                onMouseMove={() => {
+                                    if (!props.navigation.mouse_moved()) {
+                                        props.navigation.set_mouse_moved(true);
+                                        props.navigation.set_active_index(index);
+                                    }
+                                }}
+                                onMouseEnter={() => {
+                                    if (props.navigation.mouse_moved()) {
+                                        props.navigation.set_active_index(index);
+                                    }
+                                }}
+                                // Keep the focus in the field.
+                                onMouseDown={(event) => {
+                                    event.preventDefault();
+                                }}
+                                onClick={() => {
+                                    props.on_select(item(), index);
+                                }}
+                            >
+                                {props.render_item(item())}
+                                <Show when={props.option_label?.(item())}>
+                                    {(option_label) => (
+                                        <em class="typeahead-option-label">{option_label()}</em>
+                                    )}
+                                </Show>
+                            </li>
+                        )}
+                    </For>
+                </ul>
+                <Show when={props.footer}>
+                    {(footer) => <p class="typeahead-footer">{footer()}</p>}
+                </Show>
+            </div>
+        </Show>
+    );
+}
+
+// One suggestion: an optional image or icon, the name, and a
+// secondary text, as Zulip's typeahead_list_item template.
+export function TypeaheadItem(props: {
+    image?: JSX.Element;
+    primary: JSX.Element;
+    secondary?: string | undefined;
+    // Server-rendered HTML, such as a channel's description.
+    secondary_html?: string | undefined;
+    primary_class?: string;
+}): JSX.Element {
+    return (
+        <span class="typeahead-item-content">
+            {props.image}
+            <span class="typeahead-item-text">
+                <strong class={["typeahead-item-primary", props.primary_class]}>
+                    {props.primary}
+                </strong>
+                <Show when={props.secondary_html}>
+                    {(html) => <span class="typeahead-item-secondary" innerHTML={html()} />}
+                </Show>
+                <Show when={props.secondary}>
+                    {(secondary) => <span class="typeahead-item-secondary">{secondary()}</span>}
+                </Show>
+            </span>
+        </span>
+    );
+}
