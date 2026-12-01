@@ -1,0 +1,297 @@
+import {flush} from "solid-js";
+import {afterEach, beforeAll, describe, expect, it, vi} from "vitest";
+
+import {RECENT_VIEW_FILTERS_KEY, RecentView} from "../../src/recent_view/recent_view_ui.tsx";
+import type {AppState} from "../../src/state/types.ts";
+import {add_unread} from "../../src/state/unread.ts";
+import {
+    make_app_state,
+    make_channel,
+    make_channel_message,
+    make_direct_message,
+    make_user,
+} from "../fixtures/app_state.ts";
+import {stub_popover_api} from "../fixtures/popover.ts";
+import type {RenderedApp} from "../fixtures/render_with_app.tsx";
+import {render_with_app} from "../fixtures/render_with_app.tsx";
+
+let rendered: RenderedApp | undefined;
+
+beforeAll(() => {
+    stub_popover_api();
+    // jsdom does not lay out, so it has no scrollIntoView.
+    Element.prototype.scrollIntoView = vi.fn();
+});
+
+afterEach(() => {
+    rendered?.dispose();
+    rendered = undefined;
+    localStorage.clear();
+    vi.useRealTimers();
+});
+
+const now = 1_764_500_000;
+
+function make_state(fields: Partial<AppState> = {}): AppState {
+    return make_app_state({
+        users: {
+            8: make_user({user_id: 8, full_name: "King Hamlet", avatar_url: "/hamlet.png"}),
+            11: make_user({user_id: 11, full_name: "Iago"}),
+            12: make_user({user_id: 12, full_name: "Othello"}),
+        },
+        channels: {
+            9: make_channel({stream_id: 9, name: "Denmark", color: "#76ce90"}),
+            10: make_channel({stream_id: 10, name: "Verona", is_muted: true}),
+        },
+        messages: {
+            1: make_channel_message({
+                id: 1,
+                stream_id: 9,
+                topic: "lunch",
+                sender_id: 8,
+                timestamp: now - 3600,
+            }),
+            2: make_channel_message({
+                id: 2,
+                stream_id: 9,
+                topic: "lunch",
+                sender_id: 11,
+                timestamp: now - 600,
+            }),
+            3: make_channel_message({
+                id: 3,
+                stream_id: 10,
+                topic: "plays",
+                sender_id: 12,
+                timestamp: now - 300,
+            }),
+            4: make_direct_message({
+                id: 4,
+                recipient_ids: [11, 12],
+                sender_id: 12,
+                timestamp: now - 60,
+            }),
+        },
+        unread_message_ids: {2: true, 4: true},
+        unread_channel_messages: {2: {stream_id: 9, topic: "lunch"}},
+        unread_direct_messages: {4: "12"},
+        unread_mention_ids: {2: true},
+        recent_view_history: {status: "loaded", oldest_message_id: 1, found_oldest: false},
+        ...fields,
+    });
+}
+
+function render_recent(state = make_state()): RenderedApp {
+    vi.useFakeTimers({now: now * 1000, toFake: ["Date", "setInterval", "clearInterval"]});
+    rendered = render_with_app(() => <RecentView />, {state});
+    return rendered;
+}
+
+function names(container: HTMLElement): string[] {
+    return [...container.querySelectorAll(".recent-conversation-name")].map(
+        (element) => element.textContent,
+    );
+}
+
+function click(element: Element | null): void {
+    if (!(element instanceof HTMLElement)) {
+        throw new TypeError("No element to click.");
+    }
+    element.click();
+    flush();
+}
+
+function chip(container: HTMLElement, label: string): HTMLButtonElement {
+    const found = [...container.querySelectorAll<HTMLButtonElement>(".recent-filter-chip")].find(
+        (button) => button.textContent === label,
+    );
+    if (found === undefined) {
+        throw new Error(`No ${label} chip.`);
+    }
+    return found;
+}
+
+function press(target: Element, key: string, init: KeyboardEventInit = {}): void {
+    target.dispatchEvent(
+        new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true, ...init}),
+    );
+    flush();
+}
+
+describe("RecentView", () => {
+    it("lists conversations, newest first", () => {
+        const {container} = render_recent();
+        // The muted channel is left out of the standard view.
+        expect(names(container)).toEqual(["Othello", "lunch"]);
+        const [dm, lunch] = container.querySelectorAll<HTMLElement>(".recent-row");
+        expect(dm!.querySelector(".recent-channel-name")!.textContent).toBe("Direct messages");
+        expect(dm!.querySelector(".recent-cell-time")!.textContent).toBe("Just now");
+        expect(lunch!.classList.contains("recent-row-unread")).toBe(true);
+        expect(lunch!.querySelector(".recent-channel-link")!.getAttribute("href")).toBe(
+            "#narrow/channel/9-Denmark",
+        );
+        expect(lunch!.querySelector(".recent-conversation-link")!.getAttribute("href")).toBe(
+            "#narrow/channel/9-Denmark/topic/lunch",
+        );
+        expect(lunch!.querySelector(".view-unread-count")!.textContent).toBe("1");
+        expect(lunch!.querySelector(".view-unread-mention")).not.toBeNull();
+        expect(lunch!.querySelector(".recent-cell-time")!.textContent).toBe("10 min ago");
+        expect(
+            [...lunch!.querySelectorAll<HTMLImageElement>(".recent-avatar")].map((img) => img.alt),
+        ).toEqual(["Iago", "King Hamlet"]);
+        expect(lunch!.querySelector<HTMLImageElement>("img[alt='King Hamlet']")!.src).toContain(
+            "/hamlet.png",
+        );
+        expect(container.querySelector(".recent-load-more-text")!.textContent).toContain(
+            "Showing messages since",
+        );
+    });
+
+    it("loads the history when it is not loaded", () => {
+        const {actions} = render_recent(
+            make_state({
+                recent_view_history: {
+                    status: "not_loaded",
+                    oldest_message_id: undefined,
+                    found_oldest: false,
+                },
+            }),
+        );
+        expect(actions.calls).toEqual([["load_recent_view_history"]]);
+    });
+
+    it("loads more history, and says when loading fails", () => {
+        const {container, actions, update} = render_recent();
+        click(container.querySelector(".recent-load-more-button"));
+        expect(actions.calls).toEqual([["load_more_recent_view_history"]]);
+        update((draft) => {
+            draft.recent_view_history.status = "loading";
+        });
+        expect(container.querySelector(".recent-load-more")!.textContent).toBe("Loading…");
+        update((draft) => {
+            draft.recent_view_history.status = "failed";
+        });
+        expect(container.querySelector(".recent-load-more-text")!.textContent).toBe(
+            "Could not load conversations.",
+        );
+        update((draft) => {
+            draft.recent_view_history = {
+                status: "loaded",
+                oldest_message_id: 1,
+                found_oldest: true,
+            };
+        });
+        expect(container.querySelector(".recent-load-more")!.textContent).toBe("");
+    });
+
+    it("filters with the chips, and remembers them", () => {
+        const {container} = render_recent();
+        expect(chip(container, "Include DMs").getAttribute("aria-pressed")).toBe("true");
+        click(chip(container, "Include DMs"));
+        expect(chip(container, "Include DMs").getAttribute("aria-pressed")).toBe("false");
+        expect(names(container)).toEqual(["lunch"]);
+        click(chip(container, "Include DMs"));
+        click(chip(container, "Participated"));
+        expect(names(container)).toEqual(["lunch"]);
+        click(chip(container, "Participated"));
+        click(chip(container, "Unread"));
+        expect(names(container)).toEqual(["Othello", "lunch"]);
+        expect(JSON.parse(localStorage.getItem(RECENT_VIEW_FILTERS_KEY)!)).toEqual({
+            include_dms: true,
+            unread: true,
+            participated: false,
+            topics: "unmuted_topics",
+        });
+        rendered?.dispose();
+        const again = render_recent();
+        expect(chip(again.container, "Unread").getAttribute("aria-pressed")).toBe("true");
+    });
+
+    it("changes the topics filter", () => {
+        const {container} = render_recent();
+        const menu = container.querySelector<HTMLElement>(".view-menu")!;
+        menu.showPopover();
+        click(menu.querySelectorAll(".view-menu-item")[2]!);
+        expect(names(container)).toEqual(["Othello", "plays", "lunch"]);
+    });
+
+    it("searches", () => {
+        const {container} = render_recent();
+        const search = container.querySelector<HTMLInputElement>(".view-search-input")!;
+        search.value = "lun den";
+        search.dispatchEvent(new Event("input", {bubbles: true}));
+        flush();
+        expect(names(container)).toEqual(["lunch"]);
+        search.value = "zzz";
+        search.dispatchEvent(new Event("input", {bubbles: true}));
+        flush();
+        expect(container.querySelector(".view-empty")!.textContent).toBe(
+            "No conversations match your filters.",
+        );
+    });
+
+    it("sorts by a column", () => {
+        const {container} = render_recent();
+        const headers = container.querySelectorAll<HTMLElement>("[role='columnheader']");
+        expect(headers[3]!.getAttribute("aria-sort")).toBe("descending");
+        click(headers[3]!.querySelector("button"));
+        expect(headers[3]!.getAttribute("aria-sort")).toBe("ascending");
+        expect(names(container)).toEqual(["lunch", "Othello"]);
+        click(headers[1]!.querySelector("button"));
+        expect(headers[1]!.getAttribute("aria-sort")).toBe("descending");
+        expect(headers[3]!.hasAttribute("aria-sort")).toBe(false);
+        expect(names(container)).toEqual(["lunch", "Othello"]);
+    });
+
+    it("marks as read and sets visibility", () => {
+        const {container, actions} = render_recent();
+        click(container.querySelector(":scope .recent-row .view-unread-count"));
+        const lunch = container.querySelector<HTMLElement>("[data-topic='lunch']")!;
+        const menu = lunch.querySelector<HTMLElement>(".view-menu")!;
+        menu.showPopover();
+        click(menu.querySelectorAll(".view-menu-item")[2]!);
+        lunch.querySelector<HTMLElement>(".recent-conversation-link")!.focus();
+        press(document.activeElement!, "M", {shiftKey: true});
+        expect(actions.calls).toEqual([
+            ["mark_narrow_as_read", {kind: "dm", user_ids: [12]}],
+            ["set_topic_visibility_policy", 9, "lunch", "muted"],
+            ["set_topic_visibility_policy", 9, "lunch", "muted"],
+        ]);
+    });
+
+    it("moves with the arrow keys", () => {
+        const {container} = render_recent();
+        chip(container, "Unread").focus();
+        press(document.activeElement!, "ArrowLeft");
+        expect(document.activeElement!.textContent).toBe("Include DMs");
+        press(document.activeElement!, "ArrowDown");
+        expect(document.activeElement!.textContent).toBe("Othello");
+        press(document.activeElement!, "ArrowDown");
+        expect(document.activeElement!.textContent).toBe("lunch");
+        press(document.activeElement!, "ArrowLeft");
+        expect(document.activeElement!.textContent).toBe("Denmark");
+        // The direct message row has no channel link.
+        press(document.activeElement!, "k");
+        expect(document.activeElement!.textContent).toBe("Othello");
+        press(document.activeElement!, "k");
+        expect(document.activeElement).toBe(container.querySelector(".view-search-input"));
+    });
+
+    it("updates live", () => {
+        const {container, update} = render_recent();
+        update((draft) => {
+            draft.messages[5] = make_channel_message({id: 5, stream_id: 9, topic: "dinner"});
+            add_unread(draft, 5, {stream_id: 9, topic: "dinner"});
+        });
+        expect(names(container)).toEqual(["dinner", "Othello", "lunch"]);
+        expect(
+            container.querySelector(".recent-row")!.classList.contains("recent-row-unread"),
+        ).toBe(true);
+        vi.setSystemTime((now + 3600) * 1000);
+        vi.advanceTimersByTime(60_000);
+        flush();
+        expect(container.querySelector(":scope .recent-row .recent-cell-time")!.textContent).toBe(
+            "An hour ago",
+        );
+    });
+});

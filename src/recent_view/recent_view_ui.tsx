@@ -1,0 +1,577 @@
+// Recent conversations: the conversations of the loaded messages,
+// newest first, as in zulip/zulip's web/src/recent_view_ui.ts and
+// web/templates/recent_view_*.hbs (Apache-2.0).
+
+import "./recent_view.css";
+
+import type {JSX} from "@solidjs/web";
+import {
+    For,
+    Match,
+    Show,
+    Switch,
+    createEffect,
+    createMemo,
+    createSignal,
+    onSettled,
+} from "solid-js";
+import * as z from "zod/mini";
+
+import {$t, intl} from "../i18n.ts";
+import {ChannelIcon, CheckIcon, DirectMessageIcon} from "../icons.tsx";
+import {format_full_time} from "../message_feed/time_format.ts";
+import type {Narrow} from "../narrow_url.ts";
+import {narrow_to_hash} from "../narrow_url.ts";
+import {get_recipient_names} from "../people.ts";
+import {use_app} from "../state/app_context.ts";
+import {make_narrow_url_context} from "../state/narrow_url_context.ts";
+import type {VisibilityPolicy} from "../state/types.ts";
+import {get_visibility_policy} from "../state/user_topics.ts";
+import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
+import {focus_first_row, grid_key_of, handle_view_keydown} from "../views/grid_navigation.ts";
+import {TopicsFilterDropdown, VisibilityPolicyButton} from "../views/view_menu.tsx";
+import {MarkAsReadCount, UnreadMentionMarker, ViewSearch} from "../views/view_parts.tsx";
+import {
+    load_saved,
+    save,
+    toggled_visibility_policy,
+    topics_filter_schema,
+} from "../views/views_util.ts";
+
+import type {
+    RecentConversation,
+    RecentDirectMessage,
+    RecentTopic,
+    RecentViewFilters,
+    RecentViewSort,
+} from "./recent_view_data.ts";
+import {
+    avatars_of,
+    conversation_passes_filters,
+    conversation_unread_count,
+    get_recent_conversations,
+    relative_time_string,
+    sort_recent_conversations,
+} from "./recent_view_data.ts";
+
+export const RECENT_VIEW_FILTERS_KEY = "zulip_new_frontend.recent_view_filters";
+
+const saved_filters_schema = z.object({
+    include_dms: z.boolean(),
+    unread: z.boolean(),
+    participated: z.boolean(),
+    topics: topics_filter_schema,
+});
+type SavedFilters = z.infer<typeof saved_filters_schema>;
+
+// As the web app's defaults: direct messages included, and the
+// standard view of topics.
+const default_filters: SavedFilters = {
+    include_dms: true,
+    unread: false,
+    participated: false,
+    topics: "unmuted_topics",
+};
+
+type ToggleFilter = "include_dms" | "unread" | "participated";
+
+function sort_label(column: RecentViewSort["column"]): string {
+    switch (column) {
+        case "channel":
+            return $t({defaultMessage: "Channel"});
+        case "conversation":
+            return $t({defaultMessage: "Conversation"});
+    }
+    return $t({defaultMessage: "Time"});
+}
+
+export function RecentView(): JSX.Element {
+    const {state, actions} = use_app();
+    const url_context = make_narrow_url_context(state);
+    const [saved, set_saved] = createSignal<SavedFilters>(
+        load_saved(RECENT_VIEW_FILTERS_KEY, saved_filters_schema) ?? default_filters,
+    );
+    const [search, set_search] = createSignal("");
+    const [sort, set_sort] = createSignal<RecentViewSort>({column: "time", descending: true});
+    // The time that relative times count from, updated each minute.
+    const [now, set_now] = createSignal(new Date());
+    const filters = (): RecentViewFilters => ({...saved(), search: search()});
+
+    const all_conversations = createMemo(() => get_recent_conversations(state));
+    const rows = createMemo(() =>
+        sort_recent_conversations(
+            all_conversations().filter((conversation) =>
+                conversation_passes_filters(conversation, filters(), state),
+            ),
+            sort(),
+            state,
+        ),
+    );
+
+    let view: HTMLDivElement | undefined;
+
+    function update_filters(change: Partial<SavedFilters>): void {
+        const next = {...saved(), ...change};
+        set_saved(next);
+        save(RECENT_VIEW_FILTERS_KEY, next);
+    }
+
+    function toggle_sort(column: RecentViewSort["column"]): void {
+        const current = sort();
+        set_sort(
+            current.column === column
+                ? {column, descending: !current.descending}
+                : {column, descending: true},
+        );
+    }
+
+    function run(action: () => Promise<void>): void {
+        void (async () => {
+            try {
+                await action();
+            } catch {
+                // The view keeps what the server has; the user can try
+                // again.
+            }
+        })();
+    }
+
+    // Loads the history when the view opens, and again after the
+    // state is rebuilt, which resets it.
+    createEffect(
+        () => state.recent_view_history.status,
+        (status) => {
+            if (status === "not_loaded") {
+                run(actions.load_recent_view_history);
+            }
+        },
+    );
+
+    onSettled(() => {
+        const timer = setInterval(() => {
+            set_now(new Date());
+        }, 60_000);
+        const on_document_keydown = (event: KeyboardEvent): void => {
+            const key = grid_key_of(event);
+            if (
+                view !== undefined &&
+                event.target === document.body &&
+                (key === "down" || key === "up")
+            ) {
+                event.preventDefault();
+                focus_first_row(view);
+            }
+        };
+        document.addEventListener("keydown", on_document_keydown);
+        return () => {
+            clearInterval(timer);
+            document.removeEventListener("keydown", on_document_keydown);
+        };
+    });
+
+    function on_keydown(event: KeyboardEvent): void {
+        if (view === undefined || handle_view_keydown(event, view)) {
+            return;
+        }
+        // Shift+M toggles the focused topic's visibility, as the web
+        // app's hotkey.
+        const target = event.target;
+        if (
+            event.key !== "M" ||
+            !event.shiftKey ||
+            event.ctrlKey ||
+            event.metaKey ||
+            event.altKey ||
+            !(target instanceof HTMLElement)
+        ) {
+            return;
+        }
+        const row = target.closest<HTMLElement>("[data-channel-id][data-topic]");
+        const channel_id = Number(row?.dataset["channelId"]);
+        const topic = row?.dataset["topic"];
+        if (topic === undefined || state.channels[channel_id] === undefined) {
+            return;
+        }
+        event.preventDefault();
+        run(async () =>
+            actions.set_topic_visibility_policy(
+                channel_id,
+                topic,
+                toggled_visibility_policy(state, channel_id, topic),
+            ),
+        );
+    }
+
+    function FilterChip(chip_props: {filter: ToggleFilter; label: string}): JSX.Element {
+        return (
+            <button
+                type="button"
+                class="recent-filter-chip"
+                data-nav-tool=""
+                aria-pressed={saved()[chip_props.filter] ? "true" : "false"}
+                onClick={() => {
+                    update_filters({[chip_props.filter]: !saved()[chip_props.filter]});
+                }}
+            >
+                <span class="recent-filter-chip-box">
+                    <CheckIcon class="recent-filter-chip-check" />
+                </span>
+                {chip_props.label}
+            </button>
+        );
+    }
+
+    function SortHeader(header_props: {column: RecentViewSort["column"]}): JSX.Element {
+        const active = (): boolean => sort().column === header_props.column;
+        return (
+            <div
+                class={["recent-cell", `recent-cell-${header_props.column}`]}
+                role="columnheader"
+                aria-sort={active() ? (sort().descending ? "descending" : "ascending") : undefined}
+            >
+                <button
+                    type="button"
+                    class={["recent-sort-button", {"recent-sort-button-active": active()}]}
+                    onClick={() => {
+                        toggle_sort(header_props.column);
+                    }}
+                >
+                    {sort_label(header_props.column)}
+                    <span class="recent-sort-arrow" aria-hidden="true">
+                        {active() && !sort().descending ? "↑" : "↓"}
+                    </span>
+                </button>
+            </div>
+        );
+    }
+
+    function Avatars(avatar_props: {sender_ids: number[]}): JSX.Element {
+        const avatars = (): ReturnType<typeof avatars_of> => avatars_of(avatar_props.sender_ids);
+        return (
+            <div class="recent-avatars">
+                <For each={avatars().shown}>
+                    {(sender_id) => (
+                        <Show when={state.users[sender_id]}>
+                            {(user) => (
+                                <img
+                                    class="recent-avatar"
+                                    src={user_avatar_url(user())}
+                                    alt={user().full_name}
+                                    title={user().full_name}
+                                    loading="lazy"
+                                />
+                            )}
+                        </Show>
+                    )}
+                </For>
+                <Show when={avatars().other_count > 0}>
+                    <span
+                        class="recent-avatar recent-avatar-others"
+                        title={$t(
+                            {
+                                defaultMessage:
+                                    "{count, plural, one {# other sender} other {# other senders}}",
+                            },
+                            {count: avatars().other_count},
+                        )}
+                    >
+                        +{avatars().other_count}
+                    </span>
+                </Show>
+            </div>
+        );
+    }
+
+    function TopicCells(cell_props: {conversation: RecentTopic}): JSX.Element {
+        const channel = createMemo(() => state.channels[cell_props.conversation.channel_id]);
+        const policy = (): VisibilityPolicy | undefined =>
+            get_visibility_policy(
+                state,
+                cell_props.conversation.channel_id,
+                cell_props.conversation.topic,
+            );
+        const narrow = (): Narrow => ({
+            kind: "topic",
+            channel_id: cell_props.conversation.channel_id,
+            topic: cell_props.conversation.topic,
+        });
+        const unread_count = (): number =>
+            conversation_unread_count(cell_props.conversation, state);
+        const has_mention = (): boolean =>
+            Object.keys(state.unread_mention_ids).some((id) => {
+                const message = state.unread_channel_messages[Number(id)];
+                return (
+                    message !== undefined &&
+                    message.stream_id === cell_props.conversation.channel_id &&
+                    message.topic.toLowerCase() === cell_props.conversation.topic.toLowerCase()
+                );
+            });
+        return (
+            <>
+                <div class="recent-cell recent-cell-channel" role="cell">
+                    <Show when={channel()}>
+                        {(found) => (
+                            <a
+                                class="recent-channel-link"
+                                data-nav-col="channel"
+                                href={narrow_to_hash(
+                                    {kind: "channel", channel_id: found().stream_id},
+                                    url_context,
+                                )}
+                                style={{"--color-recent-channel": found().color}}
+                            >
+                                <ChannelIcon class="recent-channel-icon" channel={found()} />
+                                <span class="recent-channel-name">{found().name}</span>
+                            </a>
+                        )}
+                    </Show>
+                </div>
+                <div class="recent-cell recent-cell-conversation" role="cell">
+                    <a
+                        class="recent-conversation-link"
+                        data-nav-col="conversation"
+                        data-nav-default=""
+                        href={narrow_to_hash(narrow(), url_context)}
+                    >
+                        <span
+                            class={[
+                                "recent-conversation-name",
+                                {
+                                    "recent-conversation-name-empty-topic":
+                                        cell_props.conversation.topic === "",
+                                },
+                            ]}
+                        >
+                            {cell_props.conversation.topic === ""
+                                ? state.realm.realm_empty_topic_display_name
+                                : cell_props.conversation.topic}
+                        </span>
+                    </a>
+                    <UnreadMentionMarker show={has_mention()} />
+                    <MarkAsReadCount
+                        count={unread_count()}
+                        muted={policy() === "muted" || channel()?.is_muted === true}
+                        on_mark_as_read={() => {
+                            run(async () => actions.mark_narrow_as_read(narrow()));
+                        }}
+                    />
+                    <VisibilityPolicyButton
+                        policy={policy()}
+                        channel_muted={channel()?.is_muted === true}
+                        on_change={(new_policy) => {
+                            run(async () =>
+                                actions.set_topic_visibility_policy(
+                                    cell_props.conversation.channel_id,
+                                    cell_props.conversation.topic,
+                                    new_policy,
+                                ),
+                            );
+                        }}
+                    />
+                </div>
+            </>
+        );
+    }
+
+    function DirectMessageCells(cell_props: {conversation: RecentDirectMessage}): JSX.Element {
+        const narrow = (): Narrow => ({kind: "dm", user_ids: cell_props.conversation.user_ids});
+        const has_mention = (): boolean =>
+            Object.keys(state.unread_mention_ids).some(
+                (id) =>
+                    state.unread_direct_messages[Number(id)] ===
+                    cell_props.conversation.user_ids.join(","),
+            );
+        return (
+            <>
+                <div class="recent-cell recent-cell-channel" role="cell">
+                    <span class="recent-dm-label">
+                        <DirectMessageIcon class="recent-channel-icon" />
+                        <span class="recent-channel-name">
+                            {$t({defaultMessage: "Direct messages"})}
+                        </span>
+                    </span>
+                </div>
+                <div class="recent-cell recent-cell-conversation" role="cell">
+                    <a
+                        class="recent-conversation-link"
+                        data-nav-col="conversation"
+                        data-nav-default=""
+                        href={narrow_to_hash(narrow(), url_context)}
+                    >
+                        <span class="recent-conversation-name">
+                            {intl.formatList(
+                                get_recipient_names(cell_props.conversation.user_ids, state),
+                            )}
+                        </span>
+                    </a>
+                    <UnreadMentionMarker show={has_mention()} />
+                    <MarkAsReadCount
+                        count={conversation_unread_count(cell_props.conversation, state)}
+                        on_mark_as_read={() => {
+                            run(async () => actions.mark_narrow_as_read(narrow()));
+                        }}
+                    />
+                </div>
+            </>
+        );
+    }
+
+    function Row(row_props: {conversation: RecentConversation}): JSX.Element {
+        const unread = (): boolean => conversation_unread_count(row_props.conversation, state) > 0;
+        const topic = (): RecentTopic | undefined =>
+            row_props.conversation.kind === "topic" ? row_props.conversation : undefined;
+        const dm = (): RecentDirectMessage | undefined =>
+            row_props.conversation.kind === "dm" ? row_props.conversation : undefined;
+        return (
+            <div
+                class={["recent-row", "recent-grid", {"recent-row-unread": unread()}]}
+                role="row"
+                data-nav-row=""
+                data-channel-id={topic()?.channel_id}
+                data-topic={topic()?.topic}
+            >
+                <Switch>
+                    <Match when={topic()}>
+                        {(conversation) => <TopicCells conversation={conversation()} />}
+                    </Match>
+                    <Match when={dm()}>
+                        {(conversation) => <DirectMessageCells conversation={conversation()} />}
+                    </Match>
+                </Switch>
+                <div class="recent-cell recent-cell-participants" role="cell">
+                    <Avatars sender_ids={row_props.conversation.sender_ids} />
+                </div>
+                <div
+                    class="recent-cell recent-cell-time"
+                    role="cell"
+                    title={format_full_time(
+                        row_props.conversation.last_timestamp,
+                        state.user_settings.twenty_four_hour_time,
+                    )}
+                >
+                    {relative_time_string(row_props.conversation.last_timestamp, now())}
+                </div>
+            </div>
+        );
+    }
+
+    const oldest_timestamp = (): number | undefined => {
+        const id = state.recent_view_history.oldest_message_id;
+        return id === undefined ? undefined : state.messages[id]?.timestamp;
+    };
+
+    return (
+        <div
+            ref={(element) => {
+                view = element;
+            }}
+            class="view-page recent-view"
+            onKeyDown={on_keydown}
+        >
+            <div class="view-page-content">
+                <div
+                    class="view-tools"
+                    role="group"
+                    aria-label={$t({defaultMessage: "Recent conversations filters"})}
+                >
+                    <FilterChip filter="include_dms" label={$t({defaultMessage: "Include DMs"})} />
+                    <FilterChip filter="unread" label={$t({defaultMessage: "Unread"})} />
+                    <FilterChip
+                        filter="participated"
+                        label={$t({defaultMessage: "Participated"})}
+                    />
+                    <TopicsFilterDropdown
+                        filter={saved().topics}
+                        on_change={(topics) => {
+                            update_filters({topics});
+                        }}
+                    />
+                    <ViewSearch
+                        value={search()}
+                        placeholder={$t({defaultMessage: "Filter topics (t)"})}
+                        label={$t({defaultMessage: "Filter conversations"})}
+                        on_input={set_search}
+                    />
+                </div>
+                <div
+                    class="recent-table"
+                    role="table"
+                    aria-label={$t({defaultMessage: "Recent conversations"})}
+                >
+                    <div class="recent-head recent-grid" role="row">
+                        <SortHeader column="channel" />
+                        <SortHeader column="conversation" />
+                        <div class="recent-cell recent-cell-participants" role="columnheader">
+                            {$t({defaultMessage: "Participants"})}
+                        </div>
+                        <SortHeader column="time" />
+                    </div>
+                    <For each={rows()} keyed={(conversation) => conversation.key}>
+                        {(conversation) => <Row conversation={conversation()} />}
+                    </For>
+                </div>
+                <Show when={rows().length === 0 && state.recent_view_history.status !== "loading"}>
+                    <p class="view-empty">
+                        {all_conversations().length === 0
+                            ? $t({defaultMessage: "No conversations."})
+                            : $t({defaultMessage: "No conversations match your filters."})}
+                    </p>
+                </Show>
+                <div class="recent-load-more" aria-live="polite">
+                    <Switch>
+                        <Match when={state.recent_view_history.status === "loading"}>
+                            <p class="recent-load-more-text">{$t({defaultMessage: "Loading…"})}</p>
+                        </Match>
+                        <Match when={state.recent_view_history.status === "failed"}>
+                            <p class="recent-load-more-text">
+                                {$t({defaultMessage: "Could not load conversations."})}
+                            </p>
+                            <button
+                                type="button"
+                                class="recent-load-more-button"
+                                onClick={() => {
+                                    run(actions.load_more_recent_view_history);
+                                }}
+                            >
+                                {$t({defaultMessage: "Try again"})}
+                            </button>
+                        </Match>
+                        <Match
+                            when={
+                                state.recent_view_history.status === "loaded" &&
+                                !state.recent_view_history.found_oldest
+                            }
+                        >
+                            <Show when={oldest_timestamp()}>
+                                {(timestamp) => (
+                                    <p class="recent-load-more-text">
+                                        {$t(
+                                            {defaultMessage: "Showing messages since {time}."},
+                                            {
+                                                time: intl.formatDate(
+                                                    new Date(timestamp() * 1000),
+                                                    {
+                                                        dateStyle: "medium",
+                                                    },
+                                                ),
+                                            },
+                                        )}
+                                    </p>
+                                )}
+                            </Show>
+                            <button
+                                type="button"
+                                class="recent-load-more-button"
+                                onClick={() => {
+                                    run(actions.load_more_recent_view_history);
+                                }}
+                            >
+                                {$t({defaultMessage: "Load more"})}
+                            </button>
+                        </Match>
+                    </Switch>
+                </div>
+            </div>
+        </div>
+    );
+}
