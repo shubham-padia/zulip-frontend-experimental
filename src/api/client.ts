@@ -99,13 +99,18 @@ export async function api_request<T>(options: {
     try {
         data = await response.json();
     } catch {
-        throw new ApiError({
-            msg: response.statusText,
-            code: "BAD_RESPONSE",
-            http_status: response.status,
-        });
+        data = undefined;
     }
+    return parse_api_response(response, data, options.schema);
+}
 
+// The result of a request from its status and JSON body, which is
+// undefined when the body is not JSON. Errors become ApiErrors.
+export function parse_api_response<T>(
+    response: {status: number; statusText: string},
+    data: unknown,
+    schema: z.ZodMiniType<T>,
+): T {
     const error = error_response_schema.safeParse(data);
     if (error.success) {
         throw new ApiError({
@@ -119,7 +124,7 @@ export async function api_request<T>(options: {
             }),
         });
     }
-    if (!response.ok) {
+    if (data === undefined || response.status < 200 || response.status >= 300) {
         throw new ApiError({
             msg: response.statusText,
             code: "BAD_RESPONSE",
@@ -127,5 +132,5 @@ export async function api_request<T>(options: {
         });
     }
 
-    return z.parse(options.schema, data);
+    return z.parse(schema, data);
 }
