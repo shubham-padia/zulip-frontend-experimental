@@ -345,6 +345,24 @@ export function AttachmentIcon(props: IconProps): JSX.Element {
     );
 }
 
+// The Frosted prototype's poll drawing.
+export function PollIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-poll">
+            <path d="M5 20V11M12 20V4M19 20v-6" />
+        </Icon>
+    );
+}
+
+export function TodoListIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-todo-list">
+            <rect x="3" y="5" width="6" height="6" rx="1" />
+            <path d="m3 17 2 2 4-4M13 6h8M13 12h8M13 18h8" />
+        </Icon>
+    );
+}
+
 export function RetryIcon(props: IconProps): JSX.Element {
     return (
         <Icon class={props.class} icon_class="zulip-icon-refresh-cw">

@@ -19,6 +19,7 @@ import {
     make_fake_actions,
     make_scheduled_message,
 } from "../fixtures/app_state.ts";
+import {stub_dialog_api} from "../fixtures/dialog.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -1097,6 +1098,115 @@ describe("toolbar", () => {
         expect(document.activeElement).toBe(buttons[0]);
         const other = press_key(buttons[0]!, "a");
         expect(other.defaultPrevented).toBe(false);
+    });
+});
+
+describe("poll and to-do list buttons", () => {
+    const topic_narrow: Narrow = {kind: "topic", channel_id: 9, topic: "plans"};
+
+    beforeEach(() => {
+        stub_dialog_api();
+    });
+
+    function dialog(): HTMLDialogElement | null {
+        return document.querySelector(".compose-widget-dialog");
+    }
+
+    function fill(input: HTMLInputElement, value: string): void {
+        input.value = value;
+        input.dispatchEvent(new InputEvent("input", {bubbles: true}));
+        flush();
+    }
+
+    function row_inputs(selector = ".compose-widget-row-input"): HTMLInputElement[] {
+        return [...dialog()!.querySelectorAll<HTMLInputElement>(selector)];
+    }
+
+    it("adds a poll from its dialog", () => {
+        const {container, calls} = mount(topic_narrow);
+        click(container, ".compose-add-poll-button");
+        expect(dialog()?.open).toBe(true);
+        expect(dialog()!.querySelector("h2")!.textContent).toBe("Create a poll");
+        const submit = dialog()!.querySelector<HTMLButtonElement>(".compose-widget-submit")!;
+        expect(submit.disabled).toBe(true);
+        fill(dialog()!.querySelector(".compose-widget-heading-input")!, "Lunch?");
+        expect(submit.disabled).toBe(false);
+        expect(row_inputs()).toHaveLength(3);
+        fill(row_inputs()[0]!, "Pizza");
+        // Typing in the last row adds another; the typed row keeps
+        // its field.
+        const last = row_inputs()[2]!;
+        fill(last, "Tacos");
+        expect(row_inputs()).toHaveLength(4);
+        expect(row_inputs()[2]).toBe(last);
+        submit.click();
+        flush();
+        expect(dialog()).toBeNull();
+        expect(textarea(container).value).toBe("/poll Lunch?\nPizza\nTacos ");
+        expect(document.activeElement).toBe(textarea(container));
+        expect(calls.some((call) => call[0] === "send_message")).toBe(false);
+    });
+
+    it("adds a to-do list from its dialog", () => {
+        const {container} = mount(topic_narrow);
+        click(container, ".compose-add-todo-button");
+        const title = dialog()!.querySelector<HTMLInputElement>(".compose-widget-heading-input")!;
+        expect(title.value).toBe("Task list");
+        const description = row_inputs(".compose-widget-row-description")[0]!;
+        expect(description.disabled).toBe(true);
+        fill(row_inputs()[0]!, "Write docs");
+        expect(description.disabled).toBe(false);
+        fill(description, "for users");
+        fill(row_inputs()[1]!, "Ship");
+        // A task's delete button removes it.
+        dialog()!.querySelectorAll<HTMLButtonElement>(".compose-widget-row-delete")[1]!.click();
+        flush();
+        fill(row_inputs()[1]!, "Celebrate");
+        dialog()!.querySelector<HTMLButtonElement>(".compose-widget-submit")!.click();
+        flush();
+        expect(textarea(container).value).toBe(
+            "/todo Task list\nWrite docs: for users\nCelebrate ",
+        );
+    });
+
+    it("asks for a task's title where it has only a description", () => {
+        const {container} = mount(topic_narrow);
+        click(container, ".compose-add-todo-button");
+        fill(row_inputs()[0]!, "A");
+        fill(row_inputs(".compose-widget-row-description")[0]!, "details");
+        fill(row_inputs()[0]!, "");
+        dialog()!.querySelector<HTMLButtonElement>(".compose-widget-submit")!.click();
+        flush();
+        expect(dialog()!.querySelector(".compose-widget-error")!.textContent).toBe(
+            "Please enter task title.",
+        );
+        expect(textarea(container).value).toBe("");
+    });
+
+    it("works only in an empty box", () => {
+        const {container} = mount(topic_narrow);
+        type(textarea(container), "Some text");
+        const button = container.querySelector<HTMLButtonElement>(".compose-add-poll-button")!;
+        expect(button.getAttribute("aria-disabled")).toBe("true");
+        expect(button.title).toBe("A poll must be an entire message.");
+        button.click();
+        flush();
+        expect(dialog()).toBeNull();
+    });
+
+    it("closes on Esc and Cancel, leaving the box open", () => {
+        const {container} = mount(topic_narrow);
+        click(container, ".compose-add-poll-button");
+        press_key(dialog()!.querySelector(".compose-widget-heading-input")!, "Escape");
+        expect(dialog()).toBeNull();
+        expect(is_open(container)).toBe(true);
+        click(container, ".compose-add-poll-button");
+        [...dialog()!.querySelectorAll<HTMLButtonElement>("button")]
+            .find((button) => button.textContent === "Cancel")!
+            .click();
+        flush();
+        expect(dialog()).toBeNull();
+        expect(document.activeElement).toBe(textarea(container));
     });
 });
 
