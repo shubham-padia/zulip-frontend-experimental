@@ -297,3 +297,19 @@ export async function get_direct_message_ids(
     });
     return messages.map((message) => message.id);
 }
+
+// Sends a widget event, such as a vote in a poll, as the web app
+// does when a user acts on a message's widget.
+export async function send_widget_event(
+    user: ZulipUser,
+    message_id: number,
+    data: Record<string, unknown>,
+): Promise<void> {
+    await request({
+        auth: user,
+        method: "POST",
+        path: "/submessage",
+        params: {message_id, msg_type: "widget", content: JSON.stringify(data)},
+        schema: success_schema,
+    });
+}
