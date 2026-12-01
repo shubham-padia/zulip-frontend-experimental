@@ -1063,6 +1063,8 @@ describe("subscription and stream events", () => {
             {...update, property: "can_delete_own_message_group", value: 15},
             {...update, property: "can_resolve_topics_group", value: 14},
             {...update, property: "can_send_message_group", value: 15},
+            {...update, property: "can_create_topic_group", value: 13},
+            {...update, property: "history_public_to_subscribers", value: false},
         );
         expect(state.channels[9]).toMatchObject({
             can_administer_channel_group: 11,
@@ -1071,6 +1073,9 @@ describe("subscription and stream events", () => {
             can_delete_any_message_group: 12,
             can_delete_own_message_group: 15,
             can_resolve_topics_group: 14,
+            can_send_message_group: 15,
+            can_create_topic_group: 13,
+            history_public_to_subscribers: false,
         });
         apply(state, {...update, property: "can_administer_channel_group", value: "x"});
         expect(state.channels[9]?.can_administer_channel_group).toBe(11);

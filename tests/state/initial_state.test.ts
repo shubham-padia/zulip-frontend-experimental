@@ -272,6 +272,7 @@ describe("build_initial_state", () => {
             color: "#c2726a",
             invite_only: false,
             is_web_public: false,
+            history_public_to_subscribers: true,
             is_muted: false,
             pin_to_top: false,
             folder_id: null,
@@ -286,6 +287,8 @@ describe("build_initial_state", () => {
             can_delete_any_message_group: 9,
             can_delete_own_message_group: 9,
             can_resolve_topics_group: 9,
+            can_send_message_group: undefined,
+            can_create_topic_group: undefined,
         });
     });
 
@@ -340,6 +343,7 @@ describe("build_initial_state", () => {
             rendered_description: "",
             invite_only: false,
             is_web_public: false,
+            history_public_to_subscribers: true,
             folder_id: null,
             is_recently_active: true,
             topics_policy: "inherit",
@@ -352,6 +356,8 @@ describe("build_initial_state", () => {
             can_delete_any_message_group: 9,
             can_delete_own_message_group: 9,
             can_resolve_topics_group: 9,
+            can_send_message_group: undefined,
+            can_create_topic_group: undefined,
         });
     });
 

@@ -137,6 +137,7 @@ export const server_channel_schema = z.object({
     rendered_description: z.string(),
     invite_only: z.boolean(),
     is_web_public: z.boolean(),
+    history_public_to_subscribers: z.boolean(),
     // From feature level 389.
     folder_id: z.optional(z.nullable(z.number())),
     is_recently_active: z.boolean(),
@@ -162,6 +163,11 @@ export const server_channel_schema = z.object({
     // From feature level 402; before, only the realm's setting
     // allowed resolving topics.
     can_resolve_topics_group: z.optional(group_setting_value_schema),
+    // Who may post, from feature level 333, and start new topics,
+    // from feature level 395. Before, the client offers posting and
+    // new topics to everyone, and the server decides.
+    can_send_message_group: z.optional(group_setting_value_schema),
+    can_create_topic_group: z.optional(group_setting_value_schema),
 });
 export type ServerChannel = z.infer<typeof server_channel_schema>;
 

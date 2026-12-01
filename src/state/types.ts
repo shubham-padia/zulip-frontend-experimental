@@ -61,6 +61,9 @@ export type ChannelInfo = {
     rendered_description: string;
     invite_only: boolean;
     is_web_public: boolean;
+    // Whether subscribers can read the messages from before they
+    // subscribed.
+    history_public_to_subscribers: boolean;
     // The channel folder the channel is in, if any.
     folder_id: number | null;
     // Whether the channel had messages recently, for hiding inactive
@@ -86,6 +89,10 @@ export type ChannelInfo = {
     // Who may resolve topics in the channel, in addition to whom the
     // realm's setting allows.
     can_resolve_topics_group: GroupSettingValue;
+    // Who may post in the channel, and start new topics in it, or
+    // undefined where the server does not say, which lets everyone.
+    can_send_message_group: GroupSettingValue | undefined;
+    can_create_topic_group: GroupSettingValue | undefined;
 };
 
 // A channel the current user is subscribed to, with their own

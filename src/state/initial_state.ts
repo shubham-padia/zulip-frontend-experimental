@@ -38,6 +38,7 @@ export function convert_channel(channel: ServerChannel): ChannelInfo {
         rendered_description: channel.rendered_description,
         invite_only: channel.invite_only,
         is_web_public: channel.is_web_public,
+        history_public_to_subscribers: channel.history_public_to_subscribers,
         folder_id: channel.folder_id ?? null,
         is_recently_active: channel.is_recently_active,
         topics_policy: channel.topics_policy ?? "inherit",
@@ -52,6 +53,8 @@ export function convert_channel(channel: ServerChannel): ChannelInfo {
         can_delete_any_message_group: channel.can_delete_any_message_group ?? nobody,
         can_delete_own_message_group: channel.can_delete_own_message_group ?? nobody,
         can_resolve_topics_group: channel.can_resolve_topics_group ?? nobody,
+        can_send_message_group: channel.can_send_message_group,
+        can_create_topic_group: channel.can_create_topic_group,
     };
 }
 

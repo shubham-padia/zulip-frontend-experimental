@@ -478,6 +478,9 @@ function apply_stream(draft: AppState, event: EventOf<"stream">): void {
             case "is_web_public":
                 channel.is_web_public = boolean_value.data;
                 break;
+            case "history_public_to_subscribers":
+                channel.history_public_to_subscribers = boolean_value.data;
+                break;
             case "is_recently_active":
                 channel.is_recently_active = boolean_value.data;
                 break;
@@ -496,6 +499,8 @@ function apply_stream(draft: AppState, event: EventOf<"stream">): void {
             case "can_delete_any_message_group":
             case "can_delete_own_message_group":
             case "can_resolve_topics_group":
+            case "can_send_message_group":
+            case "can_create_topic_group":
                 channel[event.property] = group_setting.data;
                 break;
         }

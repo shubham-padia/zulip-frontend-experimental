@@ -84,6 +84,7 @@ describe("register", () => {
             color: "#76ce90",
             invite_only: false,
             is_web_public: false,
+            history_public_to_subscribers: true,
             is_muted: false,
             pin_to_top: false,
             folder_id: null,

@@ -45,6 +45,7 @@ export function make_channel_info(fields: Partial<ChannelInfo> & {stream_id: num
         rendered_description: "",
         invite_only: false,
         is_web_public: false,
+        history_public_to_subscribers: true,
         folder_id: null,
         is_recently_active: true,
         topics_policy: "inherit",
@@ -57,6 +58,8 @@ export function make_channel_info(fields: Partial<ChannelInfo> & {stream_id: num
         can_delete_any_message_group: nobody_group,
         can_delete_own_message_group: nobody_group,
         can_resolve_topics_group: nobody_group,
+        can_send_message_group: undefined,
+        can_create_topic_group: undefined,
         ...fields,
     };
 }
