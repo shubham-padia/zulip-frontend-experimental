@@ -5,6 +5,7 @@ import * as z from "zod/mini";
 
 import type {Account} from "./client.ts";
 import {api_request} from "./client.ts";
+import {server_draft_schema} from "./drafts.ts";
 import {reaction_type_schema} from "./server_message.ts";
 
 // The oldest server this client supports, by API feature level:
@@ -36,6 +37,7 @@ export const fetch_event_types = [
     // From feature level 389; older servers ignore unknown types.
     "channel_folders",
     "custom_profile_fields",
+    "drafts",
     "message",
     "muted_users",
     "presence",
@@ -57,6 +59,7 @@ export const event_types = [
     "channel_folder",
     "custom_profile_fields",
     "delete_message",
+    "drafts",
     "message",
     "muted_users",
     "presence",
@@ -363,7 +366,11 @@ export const register_response_schema = z.object({
         web_left_sidebar_show_channel_folders: z.optional(z.boolean()),
         translate_emoticons: z.boolean(),
         web_escape_navigates_to_home_view: z.boolean(),
+        enable_drafts_synchronization: z.boolean(),
     }),
+    // From "drafts": the newest drafts, at most 1000, or none when
+    // enable_drafts_synchronization is off.
+    drafts: z.array(server_draft_schema),
     // From "message" with "update_message_flags".
     unread_msgs: unread_msgs_schema,
     // From "presence", in the modern format, by user id.

@@ -7,6 +7,7 @@ import * as z from "zod/mini";
 
 import type {Account} from "./client.ts";
 import {api_request} from "./client.ts";
+import {server_draft_schema} from "./drafts.ts";
 import {
     channel_folder_schema,
     custom_profile_field_schema,
@@ -349,6 +350,28 @@ const user_settings_event_schema = z.object({
     value: z.unknown(),
 });
 
+// Drafts the user added, edited or deleted, in any client.
+const drafts_event_schema = z.discriminatedUnion("op", [
+    z.object({
+        id: z.number(),
+        type: z.literal("drafts"),
+        op: z.literal("add"),
+        drafts: z.array(server_draft_schema),
+    }),
+    z.object({
+        id: z.number(),
+        type: z.literal("drafts"),
+        op: z.literal("update"),
+        draft: server_draft_schema,
+    }),
+    z.object({
+        id: z.number(),
+        type: z.literal("drafts"),
+        op: z.literal("remove"),
+        draft_id: z.number(),
+    }),
+]);
+
 const user_topic_event_schema = z.extend(server_user_topic_schema, {
     id: z.number(),
     type: z.literal("user_topic"),
@@ -438,6 +461,7 @@ export const server_event_schema = z.union([
     realm_linkifiers_event_schema,
     user_group_event_schema,
     user_settings_event_schema,
+    drafts_event_schema,
     user_topic_event_schema,
     muted_users_event_schema,
     presence_event_schema,

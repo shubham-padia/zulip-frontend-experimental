@@ -456,6 +456,9 @@ export type UserSettings = {
     translate_emoticons: boolean;
     // Whether Esc, with nothing else to close, goes to the home view.
     web_escape_navigates_to_home_view: boolean;
+    // Whether drafts are synced to the server, and so to the user's
+    // other clients.
+    enable_drafts_synchronization: boolean;
 };
 
 // Where to move messages, as PATCH /messages/{message_id} takes it.

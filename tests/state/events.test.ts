@@ -1252,6 +1252,7 @@ describe("user_settings events", () => {
             {...update, property: "web_left_sidebar_show_channel_folders", value: false},
             {...update, property: "translate_emoticons", value: true},
             {...update, property: "web_escape_navigates_to_home_view", value: false},
+            {...update, property: "enable_drafts_synchronization", value: false},
         );
         const updated = {
             enter_sends: true,
@@ -1268,6 +1269,7 @@ describe("user_settings events", () => {
             web_left_sidebar_show_channel_folders: false,
             translate_emoticons: true,
             web_escape_navigates_to_home_view: false,
+            enable_drafts_synchronization: false,
         };
         expect(state.user_settings).toEqual(updated);
         apply(

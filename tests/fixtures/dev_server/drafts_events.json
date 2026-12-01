@@ -1,0 +1,54 @@
+{
+    "events": [
+        {
+            "drafts": [
+                {
+                    "id": 6,
+                    "type": "stream",
+                    "to": [3],
+                    "topic": "draft sync",
+                    "content": "Let's sync drafts.",
+                    "timestamp": 1764590000
+                },
+                {
+                    "id": 7,
+                    "type": "private",
+                    "to": [8],
+                    "topic": "",
+                    "content": "Hi Hamlet",
+                    "timestamp": 1796136133
+                },
+                {
+                    "id": 8,
+                    "type": "",
+                    "to": [],
+                    "topic": "",
+                    "content": "No recipient yet",
+                    "timestamp": 1796136133
+                }
+            ],
+            "type": "drafts",
+            "op": "add",
+            "id": 0
+        },
+        {
+            "draft": {
+                "id": 6,
+                "type": "stream",
+                "to": [3],
+                "topic": "draft sync",
+                "content": "Let's sync drafts now.",
+                "timestamp": 1764590100
+            },
+            "type": "drafts",
+            "op": "update",
+            "id": 1
+        },
+        {
+            "draft_id": 7,
+            "type": "drafts",
+            "op": "remove",
+            "id": 2
+        }
+    ]
+}

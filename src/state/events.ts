@@ -848,6 +848,9 @@ function apply_user_settings(draft: AppState, event: EventOf<"user_settings">): 
                 draft.typing_user_ids = {};
             }
             break;
+        case "enable_drafts_synchronization":
+            draft.user_settings.enable_drafts_synchronization = value.data;
+            break;
     }
 }
 
@@ -970,6 +973,9 @@ function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects)
         case "typing":
             apply_typing(draft, event);
             return;
+        // Drafts live outside the state, in the drafts store, which
+        // the session's draft sync updates.
+        case "drafts":
         case "heartbeat":
             return;
     }

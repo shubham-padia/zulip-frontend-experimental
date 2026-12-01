@@ -205,6 +205,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             web_left_sidebar_show_channel_folders: true,
             translate_emoticons: false,
             web_escape_navigates_to_home_view: true,
+            enable_drafts_synchronization: true,
         },
         user_topics: {},
         presences: {},
