@@ -1,0 +1,87 @@
+/* Condensed and collapsed messages, as Zulip's .condensed and
+   .collapsed message content, in the look of Frosted's "Show all
+   topics" rows. */
+
+/* The inner box keeps its children's margins, so that the height the
+   condensing reads is the content's own. */
+.message-length-inner {
+    display: flow-root;
+}
+
+/* A long message shows its first lines, fading out at the cut. */
+.message-length-condensed {
+    max-height: 8.5em;
+    overflow: hidden;
+    mask-image: linear-gradient(
+        to top,
+        hsl(0deg 0% 100% / 0%) 0%,
+        hsl(0deg 0% 100%) 60px
+    );
+}
+
+.message-length-toggle,
+.message-collapsed-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    font: inherit;
+    font-size: calc(var(--base-font-size-px) - 2.5px);
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--color-accent-text);
+    background: none;
+    border: 0;
+    border-radius: var(--border-radius-button);
+    cursor: pointer;
+    transition:
+        background-color 150ms,
+        color 150ms;
+
+    &:hover {
+        background-color: var(--color-background-view-row-hover);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 0;
+    }
+}
+
+/* The text lines up with the message's. */
+.message-length-toggle {
+    margin: 0 0 0 -8px;
+}
+
+.message-length-icon {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    transition: transform 200ms var(--easing-frosted);
+
+    .message-condenser > & {
+        transform: rotate(180deg);
+    }
+}
+
+/* A collapsed message is a single bar in place of its content. */
+.message-collapsed-bar {
+    width: 100%;
+    margin: 2px 0;
+    padding: 4px 10px;
+    color: var(--color-text-muted);
+    background-color: var(--color-background-message-hover);
+    border: 1px dashed var(--color-line-strong);
+
+    &:hover {
+        color: var(--color-accent-text);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .message-length-toggle,
+    .message-collapsed-bar,
+    .message-length-icon {
+        transition: none;
+    }
+}

@@ -6,6 +6,9 @@ import {vi} from "vitest";
 import {install_fake_intersection_observer} from "./fake_intersection.ts";
 
 export const VIEWPORT_HEIGHT = 600;
+// The height of a message's content, which is short unless a test
+// reports a new size for it.
+export const CONTENT_HEIGHT = 20;
 
 // The part of a ResizeObserverEntry that the virtualizer reads.
 type FakeEntry = {target: Element; contentRect: {width: number; height: number}};
@@ -24,8 +27,11 @@ class FakeResizeObserver {
     observe(target: Element): void {
         this.targets.add(target);
         // Real observers report after the current task.
+        const height = target.classList.contains("message-length-inner")
+            ? CONTENT_HEIGHT
+            : VIEWPORT_HEIGHT;
         queueMicrotask(() => {
-            this.callback([{target, contentRect: {width: 800, height: VIEWPORT_HEIGHT}}]);
+            this.callback([{target, contentRect: {width: 800, height}}]);
         });
     }
 
