@@ -47,3 +47,37 @@ test("a search with no results says so", async ({page}) => {
     await page.goto(`/#narrow/search/nothingmatches${Date.now().toString(36)}`);
     await expect(page.locator(".message-feed-empty")).toContainText("No search results.");
 });
+
+test("the suggestions describe themselves and match names with spaces", async ({
+    page,
+    me,
+    othello,
+}) => {
+    const channel_id = await get_channel_id(me, CHANNEL);
+    const topic = unique_topic("search words");
+    await send_channel_message(othello, {channel: CHANNEL, topic}, "A topic with spaces.");
+
+    await page.goto(`/#narrow/channel/${channel_id}-${CHANNEL}`);
+    await expect(page.locator(".message-feed .message-row").first()).toBeVisible();
+    const search = page.getByRole("combobox", {name: "Search messages"});
+    const options = page.getByRole("listbox", {name: "Search suggestions"}).getByRole("option");
+
+    // The search starts empty, with the current channel first.
+    await page.keyboard.press("/");
+    await expect(search).toHaveValue("");
+    await expect(options.first()).toHaveText(`channel:${CHANNEL}Messages in ${CHANNEL}`);
+    await expect(options.filter({hasText: "Channel type"})).toHaveText("channels:Channel type");
+    await expect(options.filter({hasText: "Starred messages"})).toHaveText(
+        "is:starredStarred messages",
+    );
+
+    // Typing the whole topic, spaces and all, finds it.
+    await search.fill(`topic:${topic}`);
+    await expect(options.first()).toHaveText(`channel:${CHANNEL}topic:${topic}`);
+    await options.first().click();
+    await expect(page.locator(".search-box-pills .search-pill")).toHaveText([
+        `channel:${CHANNEL}`,
+        `topic:${topic}`,
+    ]);
+    await expect(page.locator(".message-feed .message-row")).toHaveCount(1);
+});
