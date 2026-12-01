@@ -1,6 +1,10 @@
-import {expect, it} from "vitest";
+import {describe, expect, it} from "vitest";
 
-import {get_recipient_names, is_conversation_with_self} from "../src/people.ts";
+import {
+    build_people_matcher,
+    get_recipient_names,
+    is_conversation_with_self,
+} from "../src/people.ts";
 
 import {make_app_state, make_user} from "./fixtures/app_state.ts";
 
@@ -24,4 +28,50 @@ it("names the current user in a conversation with themselves", () => {
 
 it("names users the client does not know", () => {
     expect(get_recipient_names([99, 8], state)).toEqual(["King Hamlet", "Unknown user"]);
+});
+
+describe("build_people_matcher", () => {
+    const users = [
+        make_user({user_id: 8, full_name: "King Hamlet", email: "user8@zulip.test"}),
+        make_user({
+            user_id: 12,
+            full_name: "Othello, the Moor of Venice",
+            email: "user12@zulip.test",
+            delivery_email: "othello@zulip.com",
+        }),
+        make_user({user_id: 30, full_name: "Zoë Ångström", email: "zoe@zulip.com"}),
+    ];
+
+    function matches(search_text: string): number[] {
+        const matcher = build_people_matcher(search_text);
+        return users.filter((user) => matcher(user)).map((user) => user.user_id);
+    }
+
+    it("matches the start of any word of the name, for every word typed", () => {
+        expect(matches("ham")).toEqual([8]);
+        expect(matches("  HAM  ")).toEqual([8]);
+        expect(matches("king ham")).toEqual([8]);
+        expect(matches("ham king")).toEqual([8]);
+        expect(matches("amlet")).toEqual([]);
+        expect(matches("the moor")).toEqual([12]);
+        expect(matches("")).toEqual([8, 12, 30]);
+    });
+
+    it("ignores diacritics in names unless the search has some", () => {
+        expect(matches("zoe ang")).toEqual([30]);
+        expect(matches("zoë")).toEqual([30]);
+        expect(matches("zöe")).toEqual([]);
+    });
+
+    it("matches the visible email and the user id", () => {
+        expect(matches("othello@")).toEqual([12]);
+        expect(matches("user12")).toEqual([]);
+        expect(matches("user8@")).toEqual([8]);
+        expect(matches("30")).toEqual([30]);
+    });
+
+    it("matches any of several terms", () => {
+        expect(matches("ham, zoe")).toEqual([8, 30]);
+        expect(matches("ham|moor")).toEqual([8, 12]);
+    });
 });

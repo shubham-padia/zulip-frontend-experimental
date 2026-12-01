@@ -1,8 +1,9 @@
-// The names of the people in a direct message conversation, as in
-// zulip/zulip's web/src/people.ts (Apache-2.0).
+// The names of the people in a direct message conversation, and
+// matching people by search text, as in zulip/zulip's
+// web/src/people.ts (Apache-2.0).
 
 import {$t, intl} from "./i18n.ts";
-import type {AppState} from "./state/types.ts";
+import type {AppState, User} from "./state/types.ts";
 
 type PeopleState = Pick<AppState, "users" | "current_user_id">;
 
@@ -26,4 +27,47 @@ export function get_recipient_names(user_ids: readonly number[], state: PeopleSt
     return ids
         .map((user_id) => state.users[user_id]?.full_name ?? $t({defaultMessage: "Unknown user"}))
         .toSorted(new Intl.Collator(intl.locale).compare);
+}
+
+// As typeahead.remove_diacritics.
+function remove_diacritics(text: string): string {
+    return text.normalize("NFKD").replaceAll(/\p{M}/gu, "");
+}
+
+// As people.build_termlet_matcher: a lower-case word matches a user
+// whose name has a word starting with it. Diacritics in names are
+// ignored unless the word has some.
+function build_termlet_matcher(termlet: string): (user: User) => boolean {
+    const should_remove_diacritics = remove_diacritics(termlet) === termlet;
+    return (user) => {
+        const full_name = should_remove_diacritics
+            ? remove_diacritics(user.full_name)
+            : user.full_name;
+        return full_name
+            .toLowerCase()
+            .split(" ")
+            .some((name) => name.startsWith(termlet));
+    };
+}
+
+// As people.build_person_matcher: a user whose id is the query,
+// whose visible email starts with it, or whose name matches each of
+// its words.
+function build_person_matcher(query: string): (user: User) => boolean {
+    const termlet_matchers = query.split(/\s+/).map((termlet) => build_termlet_matcher(termlet));
+    return (user) =>
+        String(user.user_id) === query ||
+        (user.delivery_email ?? user.email).toLowerCase().startsWith(query) ||
+        termlet_matchers.every((matcher) => matcher(user));
+}
+
+// As people.filter_people_by_search_terms: a matcher for search text
+// of terms separated by "," or "|", which matches users who match any
+// of them.
+export function build_people_matcher(search_text: string): (user: User) => boolean {
+    const matchers = search_text
+        .toLowerCase()
+        .split(/[,|]+/)
+        .map((term) => build_person_matcher(term.trim()));
+    return (user) => matchers.some((matcher) => matcher(user));
 }
