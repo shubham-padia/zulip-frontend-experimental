@@ -41,7 +41,9 @@ export type ComposeTrigger =
     // for the selected message, or quoting it.
     | "message_reply"
     // Going to a direct message narrow.
-    | "narrow";
+    | "narrow"
+    // Restoring a draft from the drafts view.
+    | "restore_draft";
 
 export type ComposeStartOptions = {
     message_type: "channel" | "dm";
@@ -52,6 +54,9 @@ export type ComposeStartOptions = {
     content?: string;
     // Leaves the box empty rather than restoring a draft.
     keep_composebox_empty?: boolean;
+    // The draft that `content` comes from, which the box's edits
+    // then update.
+    draft_id?: string;
 };
 
 // The field that should get focus.
@@ -72,6 +77,11 @@ export type ComposeController = {
     // snapshot.
     is_open: () => boolean;
     start: (options: ComposeStartOptions, narrow: Narrow | undefined) => ComposeFocus;
+    // Asks the compose box to focus a field once it shows, for code
+    // that opens the box from elsewhere, such as the drafts view.
+    request_focus: (field: ComposeFocus) => void;
+    // The field asked for, which only the first caller gets.
+    take_requested_focus: () => ComposeFocus | undefined;
     // Closes the box, saving its content as a draft.
     cancel: () => void;
     // Updates the box for a new narrow, as Zulip's
@@ -274,6 +284,9 @@ function create_compose_controller(state: AppState): ComposeController {
         if (new_content !== undefined) {
             content = new_content;
         }
+        if (opts.draft_id !== undefined) {
+            draft_id = opts.draft_id;
+        }
         is_content_unedited_restored_draft = restoring_draft;
         publish();
         return focus_area(opts.trigger);
@@ -334,10 +347,20 @@ function create_compose_controller(state: AppState): ComposeController {
         return undefined;
     }
 
+    let requested_focus: ComposeFocus | undefined;
+
     return {
         snapshot,
         is_open: () => open,
         start,
+        request_focus(field) {
+            requested_focus = field;
+        },
+        take_requested_focus() {
+            const field = requested_focus;
+            requested_focus = undefined;
+            return field;
+        },
         cancel,
         on_narrow,
         close_on_next_narrow() {

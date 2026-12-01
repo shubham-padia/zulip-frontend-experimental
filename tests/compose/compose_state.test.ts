@@ -114,6 +114,37 @@ describe("start", () => {
 });
 
 describe("drafts", () => {
+    it("edits the draft it was opened with", () => {
+        const {compose, drafts, snapshot} = setup();
+        const draft_id = drafts.add({
+            kind: "channel",
+            channel_id: 9,
+            topic: "lunch",
+            content: "Pizza?",
+            updated_at: 1,
+            is_sending_saving: false,
+        });
+        compose.start(
+            {
+                message_type: "channel",
+                trigger: "restore_draft",
+                channel_id: 9,
+                topic: "lunch",
+                content: "Pizza?",
+                draft_id,
+            },
+            lunch,
+        );
+        expect(snapshot().content).toBe("Pizza?");
+        compose.set_content("Pizza!");
+        expect(Object.keys(drafts.get_all())).toEqual([draft_id]);
+        expect(drafts.get(draft_id)?.content).toBe("Pizza!");
+        expect(compose.take_requested_focus()).toBeUndefined();
+        compose.request_focus("content");
+        expect(compose.take_requested_focus()).toBe("content");
+        expect(compose.take_requested_focus()).toBeUndefined();
+    });
+
     it("saves the content when the box closes, and restores it", () => {
         const {compose, drafts, snapshot} = setup();
         compose.start({message_type: "channel", trigger: "reply_button"}, lunch);

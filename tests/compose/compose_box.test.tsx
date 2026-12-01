@@ -1,11 +1,13 @@
-import {createSignal, flush} from "solid-js";
+import {Show, createSignal, flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
 import type {EmojiButtonContext} from "../../src/compose/compose_box.tsx";
 import {ComposeBox, reply_button_label, should_enter_send} from "../../src/compose/compose_box.tsx";
+import {compose_controller} from "../../src/compose/compose_state.ts";
 import {feed_selection} from "../../src/message_feed/message_selection.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
+import {use_app} from "../../src/state/app_context.ts";
 import type {AppActions, AppState, Message} from "../../src/state/types.ts";
 import {
     make_app_state,
@@ -1461,4 +1463,29 @@ describe("typing notifications", () => {
         unmount();
         expect(typing_calls.at(-1)?.[1]).toBe("stop");
     });
+});
+
+it("focuses the field that code outside the box asked for, as it shows", () => {
+    const lunch: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
+    const [visible, set_visible] = createSignal(false);
+    let app_state: AppState | undefined;
+    const app = render_with_app(
+        () => {
+            app_state = use_app().state;
+            return (
+                <Show when={visible()}>
+                    <ComposeBox narrow={lunch} />
+                </Show>
+            );
+        },
+        {state: dm_state()},
+    );
+    cleanup = app.dispose;
+    const compose = compose_controller(app_state!);
+    compose.start({message_type: "channel", trigger: "restore_draft", content: "Hi"}, lunch);
+    compose.request_focus("content");
+    set_visible(true);
+    flush();
+    expect(textarea(app.container).value).toBe("Hi");
+    expect(document.activeElement).toBe(textarea(app.container));
 });
