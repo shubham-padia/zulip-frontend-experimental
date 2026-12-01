@@ -487,3 +487,23 @@ export async function delete_scheduled_message(
         schema: z.object({}),
     });
 }
+
+export async function add_alert_words(user: ZulipUser, alert_words: string[]): Promise<void> {
+    await request({
+        auth: user,
+        method: "POST",
+        path: "/users/me/alert_words",
+        params: {alert_words},
+        schema: success_schema,
+    });
+}
+
+export async function remove_alert_words(user: ZulipUser, alert_words: string[]): Promise<void> {
+    await request({
+        auth: user,
+        method: "DELETE",
+        path: "/users/me/alert_words",
+        params: {alert_words},
+        schema: success_schema,
+    });
+}
