@@ -11,6 +11,8 @@
 
 import * as z from "zod/mini";
 
+import {apply_realm_bot_event} from "./realm_bot_events.ts";
+
 export type SettingsData = Record<string, unknown>;
 
 export type RawEvent = Record<string, unknown> & {type?: unknown};
@@ -345,6 +347,7 @@ export const settings_event_handlers: Record<
                 break;
         }
     },
+    realm_bot: apply_realm_bot_event,
 };
 
 // Applies one poll's raw events, in order, to a draft of the data.
