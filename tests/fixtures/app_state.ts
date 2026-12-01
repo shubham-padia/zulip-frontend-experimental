@@ -48,7 +48,6 @@ const message_defaults = {
     avatar_url: null,
     timestamp: 1_764_500_000,
     content: "<p>Hello</p>",
-    reactions: [],
     is_read: true,
     is_starred: false,
     is_mentioned: false,
@@ -62,11 +61,18 @@ const message_defaults = {
 export function make_channel_message(
     fields: Partial<ChannelMessage> & {id: number},
 ): ChannelMessage {
-    return {...message_defaults, type: "stream", stream_id: 9, topic: "lunch", ...fields};
+    return {
+        ...message_defaults,
+        reactions: [],
+        type: "stream",
+        stream_id: 9,
+        topic: "lunch",
+        ...fields,
+    };
 }
 
 export function make_direct_message(fields: Partial<DirectMessage> & {id: number}): DirectMessage {
-    return {...message_defaults, type: "private", recipient_ids: [8, 11], ...fields};
+    return {...message_defaults, reactions: [], type: "private", recipient_ids: [8, 11], ...fields};
 }
 
 // The unread counts follow fields.unread_message_ids,
