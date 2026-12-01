@@ -163,6 +163,8 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             realm_can_create_public_channel_group: 14,
             realm_can_create_private_channel_group: 14,
             realm_can_create_web_public_channel_group: 11,
+            realm_can_invite_users_group: 14,
+            realm_create_multiuse_invite_group: 11,
             realm_enable_spectator_access: true,
             server_web_public_streams_enabled: true,
             max_stream_name_length: 60,

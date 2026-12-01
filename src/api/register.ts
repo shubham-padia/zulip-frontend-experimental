@@ -350,6 +350,8 @@ export const register_response_schema = z.object({
     realm_can_create_public_channel_group: group_setting_value_schema,
     realm_can_create_private_channel_group: group_setting_value_schema,
     realm_can_create_web_public_channel_group: group_setting_value_schema,
+    realm_can_invite_users_group: group_setting_value_schema,
+    realm_create_multiuse_invite_group: group_setting_value_schema,
     realm_enable_spectator_access: z.boolean(),
     server_web_public_streams_enabled: z.boolean(),
     // Limits in Unicode code points.

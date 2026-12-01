@@ -1838,6 +1838,26 @@ describe("realm events for channels", () => {
     });
 });
 
+describe("realm events for invitations", () => {
+    it("updates who may invite users and create invitation links", () => {
+        const state = make_app_state();
+        apply(
+            state,
+            {type: "realm", op: "update", property: "can_invite_users_group", value: 11},
+            {
+                type: "realm",
+                op: "update_dict",
+                property: "default",
+                data: {create_multiuse_invite_group: {direct_members: [8], direct_subgroups: []}},
+            },
+        );
+        expect(state.realm).toMatchObject({
+            realm_can_invite_users_group: 11,
+            realm_create_multiuse_invite_group: {direct_members: [8], direct_subgroups: []},
+        });
+    });
+});
+
 describe("realm events for message editing", () => {
     it("updates who may edit, move and delete messages, and until when", () => {
         const state = make_app_state();

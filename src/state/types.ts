@@ -292,6 +292,10 @@ export type Realm = {
     realm_can_create_public_channel_group: GroupSettingValue;
     realm_can_create_private_channel_group: GroupSettingValue;
     realm_can_create_web_public_channel_group: GroupSettingValue;
+    // Who may invite new users by email, and who may create
+    // reusable invitation links.
+    realm_can_invite_users_group: GroupSettingValue;
+    realm_create_multiuse_invite_group: GroupSettingValue;
     realm_enable_spectator_access: boolean;
     server_web_public_streams_enabled: boolean;
     // Limits in Unicode code points.

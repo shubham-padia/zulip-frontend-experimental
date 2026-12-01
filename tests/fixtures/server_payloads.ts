@@ -163,6 +163,8 @@ export function register_payload(fields: Record<string, unknown> = {}): Record<s
         realm_can_create_public_channel_group: 15,
         realm_can_create_private_channel_group: 15,
         realm_can_create_web_public_channel_group: 11,
+        realm_can_invite_users_group: 14,
+        realm_create_multiuse_invite_group: 11,
         realm_enable_spectator_access: false,
         server_web_public_streams_enabled: true,
         max_stream_name_length: 60,

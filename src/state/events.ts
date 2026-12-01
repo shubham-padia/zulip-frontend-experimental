@@ -715,6 +715,8 @@ function apply_realm_setting(draft: AppState, property: string, value: unknown):
         case "can_move_messages_between_channels_group":
         case "can_move_messages_between_topics_group":
         case "can_resolve_topics_group":
+        case "can_invite_users_group":
+        case "create_multiuse_invite_group":
             if (group_setting.success) {
                 draft.realm[`realm_${property}`] = group_setting.data;
             }
