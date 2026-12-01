@@ -56,3 +56,16 @@
     justify-content: flex-end;
     padding: 20px 24px;
 }
+
+/* Paragraphs and field labels in a dialog's content. */
+.settings-dialog-text {
+    margin: 0 0 10px;
+}
+
+.settings-dialog-label {
+    display: block;
+    margin: 4px 0 6px;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+}

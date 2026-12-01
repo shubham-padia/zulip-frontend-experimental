@@ -114,4 +114,64 @@ describe("SettingsDialog", () => {
         dialog.click();
         expect(on_close).toHaveBeenCalledTimes(3);
     });
+    it("can stay open after submit, and hold extra footer buttons", async () => {
+        const on_submit = vi.fn(async (): Promise<void> => {
+            await Promise.resolve();
+        });
+        const on_close = vi.fn();
+        rendered = render_with_app(() => (
+            <SettingsDialog
+                title="Your API key"
+                submit_label="Get API key"
+                keep_open_on_submit={true}
+                cancel_label="Close"
+                footer_extra={<a class="extra">Download</a>}
+                on_submit={on_submit}
+                on_close={on_close}
+            >
+                <p />
+            </SettingsDialog>
+        ));
+        const dialog = rendered.container.querySelector("dialog")!;
+        const buttons = [...dialog.querySelectorAll(":scope .settings-dialog-footer > *")];
+        expect(buttons.map((element) => element.textContent)).toEqual([
+            "Download",
+            "Close",
+            "Get API key",
+        ]);
+        dialog.querySelector<HTMLButtonElement>("button[type=submit]")!.click();
+        await settle();
+        expect(on_submit).toHaveBeenCalledOnce();
+        expect(on_close).not.toHaveBeenCalled();
+    });
+
+    it("shows only a cancel button without a submit action", () => {
+        rendered = render_with_app(() => (
+            <SettingsDialog title="Preview" on_close={vi.fn()}>
+                <p />
+            </SettingsDialog>
+        ));
+        const dialog = rendered.container.querySelector("dialog")!;
+        expect(dialog.querySelector("button[type=submit]")).toBeNull();
+        expect(dialog.querySelector(".settings-dialog-footer")!.textContent).toBe("Cancel");
+    });
+
+    it("disables the submit button on request", () => {
+        rendered = render_with_app(() => (
+            <SettingsDialog
+                title="Change email"
+                submit_label="Change"
+                submit_disabled={true}
+                on_submit={async () => {
+                    await Promise.resolve();
+                }}
+                on_close={vi.fn()}
+            >
+                <p />
+            </SettingsDialog>
+        ));
+        expect(
+            rendered.container.querySelector<HTMLButtonElement>("button[type=submit]")!.disabled,
+        ).toBe(true);
+    });
 });
