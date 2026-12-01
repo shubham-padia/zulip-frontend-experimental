@@ -114,13 +114,24 @@ export const profile_field_types = {
 export type ProfileFieldValue = {
     field_id: number;
     name: string;
+    type: number;
+    // The value as text.
     text: string;
-    // For a link field, the URL to open.
+    // For a link or an external account, the URL to open.
     url: string | undefined;
+    // For a text field, the server's HTML of its Markdown.
+    rendered_value: string | undefined;
+    // For a users field, the users.
+    user_ids: number[] | undefined;
+    display_in_profile_summary: boolean;
 };
 
 const select_options_schema = z.record(z.string(), z.object({text: z.string()}));
 const user_ids_schema = z.array(z.number());
+const external_account_schema = z.object({
+    subtype: z.string(),
+    url_pattern: z.optional(z.string()),
+});
 
 function parse_json(text: string): unknown {
     try {
@@ -128,6 +139,11 @@ function parse_json(text: string): unknown {
     } catch {
         return undefined;
     }
+}
+
+function parse_user_ids(value: string): number[] | undefined {
+    const user_ids = user_ids_schema.safeParse(parse_json(value));
+    return user_ids.success ? user_ids.data : undefined;
 }
 
 function field_text(
@@ -152,12 +168,12 @@ function field_text(
                   });
         }
         case profile_field_types.user: {
-            const user_ids = user_ids_schema.safeParse(parse_json(value));
-            if (!user_ids.success) {
+            const user_ids = parse_user_ids(value);
+            if (user_ids === undefined) {
                 return value;
             }
             return intl.formatList(
-                user_ids.data.map((user_id) => state.users[user_id]?.full_name ?? String(user_id)),
+                user_ids.map((user_id) => state.users[user_id]?.full_name ?? String(user_id)),
                 {type: "conjunction"},
             );
         }
@@ -166,33 +182,80 @@ function field_text(
     }
 }
 
-// The user's values of the fields that the organization shows in
-// profile summaries, in the fields' order, as the user card filters
-// them. Long text fields are left to the full profile.
-export function profile_summary_fields(
-    state: Pick<AppState, "custom_profile_fields" | "users">,
+// As settings_profile_fields.get_external_account_link: the site's
+// URL for the account, from the field's own pattern or the site's.
+function external_account_url(
+    field: CustomProfileField,
+    value: string,
+    state: Pick<AppState, "realm">,
+): string | undefined {
+    const field_data = external_account_schema.safeParse(parse_json(field.field_data));
+    if (!field_data.success) {
+        return undefined;
+    }
+    const {subtype, url_pattern} = field_data.data;
+    const pattern =
+        subtype === "custom" ? url_pattern : state.realm.realm_default_external_accounts[subtype];
+    if (pattern === undefined || pattern === "") {
+        return undefined;
+    }
+    const url = pattern.replace("%(username)s", () => value);
+    return /^https?:\/\//i.test(url) ? url : undefined;
+}
+
+function field_url(
+    field: CustomProfileField,
+    value: string,
+    state: Pick<AppState, "realm">,
+): string | undefined {
+    if (field.type === profile_field_types.url) {
+        return /^https?:\/\//i.test(value) ? value : undefined;
+    }
+    if (field.type === profile_field_types.external_account) {
+        return external_account_url(field, value, state);
+    }
+    return undefined;
+}
+
+// The user's values of the organization's custom profile fields, in
+// the fields' order, as user_profile.get_custom_profile_field_data
+// works them out. Fields without a value are left out.
+export function profile_field_values(
+    state: Pick<AppState, "custom_profile_fields" | "users" | "realm">,
     user: User,
 ): ProfileFieldValue[] {
     const values: ProfileFieldValue[] = [];
     for (const field of state.custom_profile_fields) {
-        const value = user.profile_data[field.id];
-        if (
-            !field.display_in_profile_summary ||
-            field.type === profile_field_types.long_text ||
-            value === undefined ||
-            value === ""
-        ) {
+        const data = user.profile_data[field.id];
+        if (data === undefined || data.value === "") {
             continue;
         }
+        const is_text =
+            field.type === profile_field_types.short_text ||
+            field.type === profile_field_types.long_text;
         values.push({
             field_id: field.id,
             name: field.name,
-            text: field_text(field, value, state),
-            url:
-                field.type === profile_field_types.url && /^https?:\/\//i.test(value)
-                    ? value
-                    : undefined,
+            type: field.type,
+            text: field_text(field, data.value, state),
+            url: field_url(field, data.value, state),
+            rendered_value: is_text ? (data.rendered_value ?? undefined) : undefined,
+            user_ids:
+                field.type === profile_field_types.user ? parse_user_ids(data.value) : undefined,
+            display_in_profile_summary: field.display_in_profile_summary,
         });
     }
     return values;
+}
+
+// The values of the fields that the organization shows in profile
+// summaries, which the user card shows. Long text fields are left to
+// the full profile.
+export function profile_summary_fields(
+    state: Pick<AppState, "custom_profile_fields" | "users" | "realm">,
+    user: User,
+): ProfileFieldValue[] {
+    return profile_field_values(state, user).filter(
+        (field) => field.display_in_profile_summary && field.type !== profile_field_types.long_text,
+    );
 }

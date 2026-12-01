@@ -16,6 +16,7 @@ describe("build_initial_state", () => {
             realm_name: "Zulip Dev",
             realm_icon_url: "/static/images/logo/zulip-icon-square.svg",
             realm_url: "http://localhost:9991",
+            realm_default_external_accounts: {},
             zulip_feature_level: 527,
             max_message_length: 10_000,
             max_topic_length: 60,
@@ -85,10 +86,44 @@ describe("build_initial_state", () => {
             role: 400,
             delivery_email: null,
             timezone: "Europe/Copenhagen",
-            profile_data: {1: "+1-555-0100"},
+            profile_data: {1: {value: "+1-555-0100", rendered_value: "<p>+1-555-0100</p>"}},
+            date_joined: "2026-01-01T00:00:00+00:00",
+            bot_type: null,
+            bot_owner_id: null,
+            is_system_bot: false,
         });
         expect(state.users[20]?.is_active).toBe(false);
         expect(state.users[1]?.is_bot).toBe(true);
+    });
+
+    it("keeps bots' details and the external account sites", () => {
+        const state = build({
+            cross_realm_bots: [
+                {
+                    user_id: 1,
+                    full_name: "Notification Bot",
+                    email: "notification-bot@zulip.com",
+                    is_bot: true,
+                    is_guest: false,
+                    role: 400,
+                    bot_type: 1,
+                    bot_owner_id: null,
+                    is_system_bot: true,
+                },
+            ],
+            realm_default_external_accounts: {
+                github: {url_pattern: "https://github.com/%(username)s"},
+            },
+        });
+        expect(state.users[1]).toMatchObject({
+            bot_type: 1,
+            bot_owner_id: null,
+            is_system_bot: true,
+            date_joined: "",
+        });
+        expect(state.realm.realm_default_external_accounts).toEqual({
+            github: "https://github.com/%(username)s",
+        });
     });
 
     it("defaults a missing avatar URL and real email to null", () => {

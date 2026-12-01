@@ -6,6 +6,7 @@ import {PopoverLayer} from "../../src/popovers/popover_layer.tsx";
 import {close_popover, toggle_popover} from "../../src/popovers/popover_state.ts";
 import {
     last_seen_status,
+    profile_field_values,
     profile_summary_fields,
     user_local_time,
     user_mention_syntax,
@@ -129,24 +130,45 @@ describe("profile_summary_fields", () => {
                 field({id: 8, name: "Empty"}),
                 field({id: 9, type: 5, name: "Not a link"}),
                 field({id: 10, type: 3, name: "Broken options", field_data: "{"}),
+                field({id: 11, type: 7, name: "GitHub", field_data: '{"subtype":"github"}'}),
+                field({
+                    id: 12,
+                    type: 7,
+                    name: "Wiki",
+                    field_data:
+                        '{"subtype":"custom","url_pattern":"https://wiki.example/%(username)s"}',
+                }),
+                field({id: 13, type: 7, name: "No pattern", field_data: '{"subtype":"x"}'}),
+                field({id: 14, type: 7, name: "Broken account", field_data: "{"}),
             ],
         });
         const user = make_user({
             user_id: 40,
             profile_data: {
-                1: "+1 555",
-                2: "Long text",
-                3: "0",
-                4: "2000-01-31",
-                5: "https://zulip.com",
-                6: "[8,12]",
-                7: "secret",
-                8: "",
-                9: "ftp://example.com",
-                10: "1",
+                1: {value: "+1 555", rendered_value: null},
+                2: {value: "Long text", rendered_value: null},
+                3: {value: "0", rendered_value: null},
+                4: {value: "2000-01-31", rendered_value: null},
+                5: {value: "https://zulip.com", rendered_value: null},
+                6: {value: "[8,12]", rendered_value: null},
+                7: {value: "secret", rendered_value: null},
+                8: {value: "", rendered_value: null},
+                9: {value: "ftp://example.com", rendered_value: null},
+                10: {value: "1", rendered_value: null},
+                11: {value: "octocat", rendered_value: null},
+                12: {value: "Ada", rendered_value: null},
+                13: {value: "someone", rendered_value: null},
+                14: {value: "who", rendered_value: null},
             },
         });
-        expect(profile_summary_fields(state, user)).toEqual([
+        expect(
+            profile_summary_fields(state, user).map(({field_id, name, text, url}) => ({
+                field_id,
+                name,
+                text,
+                url,
+            })),
+        ).toEqual([
             {field_id: 1, name: "Phone", text: "+1 555", url: undefined},
             {field_id: 3, name: "Editor", text: "Vim", url: undefined},
             {field_id: 4, name: "Birthday", text: "Jan 31, 2000", url: undefined},
@@ -159,7 +181,17 @@ describe("profile_summary_fields", () => {
             },
             {field_id: 9, name: "Not a link", text: "ftp://example.com", url: undefined},
             {field_id: 10, name: "Broken options", text: "1", url: undefined},
+            {field_id: 11, name: "GitHub", text: "octocat", url: "https://github.com/octocat"},
+            {field_id: 12, name: "Wiki", text: "Ada", url: "https://wiki.example/Ada"},
+            {field_id: 13, name: "No pattern", text: "someone", url: undefined},
+            {field_id: 14, name: "Broken account", text: "who", url: undefined},
         ]);
+        const values = profile_field_values(state, user);
+        expect(values.find((value) => value.field_id === 6)?.user_ids).toEqual([8, 12]);
+        expect(values.find((value) => value.field_id === 2)).toMatchObject({
+            text: "Long text",
+            rendered_value: undefined,
+        });
     });
 });
 
@@ -227,7 +259,7 @@ describe("UserCard", () => {
             timezone: "Asia/Kolkata",
             delivery_email: "hamlet@example.com",
             avatar_url: "/user_avatars/hamlet.png",
-            profile_data: {1: "he/him"},
+            profile_data: {1: {value: "he/him", rendered_value: null}},
         };
         const {app, card} = open_card(8, {state});
         const element = card()!;
