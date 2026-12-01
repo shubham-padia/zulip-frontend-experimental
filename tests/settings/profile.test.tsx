@@ -1,0 +1,387 @@
+import {flush} from "solid-js";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
+
+import {ProfileSection} from "../../src/settings/sections/profile.tsx";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
+import type {RenderedApp} from "../fixtures/render_with_app.tsx";
+import {render_with_app} from "../fixtures/render_with_app.tsx";
+
+let rendered: RenderedApp | undefined;
+
+beforeEach(() => {
+    HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
+        this.open = true;
+    });
+    HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
+        this.open = false;
+    });
+});
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+    rendered?.dispose();
+    rendered = undefined;
+});
+
+async function settle(): Promise<void> {
+    for (let i = 0; i < 3; i += 1) {
+        await new Promise((resolve) => {
+            setTimeout(resolve, 0);
+        });
+        flush();
+    }
+}
+
+const fields = [
+    {id: 1, name: "Phone number", type: 1, hint: "", field_data: "", order: 1},
+    {id: 2, name: "Biography", type: 2, hint: "What are you known for?", field_data: "", order: 2},
+    {
+        id: 4,
+        name: "Favorite editor",
+        type: 3,
+        hint: "",
+        field_data: '{"0":{"text":"Vim","order":"1"},"1":{"text":"Emacs","order":"2"}}',
+        order: 3,
+    },
+    {id: 5, name: "Birthday", type: 4, hint: "", field_data: "", order: 4},
+    {id: 6, name: "Website", type: 5, hint: "", field_data: "", order: 5},
+    {id: 7, name: "Mentor", type: 6, hint: "", field_data: "", order: 6},
+    {id: 8, name: "GitHub", type: 7, hint: "", field_data: '{"subtype":"github"}', order: 7},
+    {id: 9, name: "Pronouns", type: 8, hint: "", field_data: "", order: 8},
+].map((field) => ({...field, required: false, editable_by_user: true}));
+
+function render_profile(
+    options: {role?: number; settings?: Record<string, unknown>} = {},
+): RenderedApp {
+    const state = make_app_state({
+        settings_data: {
+            user_id: 11,
+            avatar_source: "U",
+            avatar_url_medium: "/user_avatars/iago-medium.png",
+            date_joined: "2026-11-30T15:52+00:00",
+            max_avatar_file_size_mib: 5,
+            custom_profile_fields: fields,
+            profile_data: {
+                "1": {value: "+1 555 0100"},
+                "4": {value: "1"},
+                "5": {value: "1900-01-01"},
+                "7": {value: "[8]"},
+            },
+            user_settings: {timezone: "Asia/Kolkata", web_suggest_update_timezone: true},
+            ...options.settings,
+        },
+    });
+    state.users[11]!.role = options.role ?? 200;
+    rendered = render_with_app(() => <ProfileSection />, {state});
+    return rendered;
+}
+
+function field_control(container: HTMLElement, name: string): HTMLElement {
+    const field = [...container.querySelectorAll(".settings-field")].find(
+        (element) => element.querySelector(".settings-field-label")?.textContent === name,
+    );
+    return field!.querySelector<HTMLElement>("input, select, textarea, button")!;
+}
+
+function change(element: HTMLElement, value: string): void {
+    if (
+        element instanceof HTMLInputElement ||
+        element instanceof HTMLSelectElement ||
+        element instanceof HTMLTextAreaElement
+    ) {
+        element.value = value;
+    }
+    element.dispatchEvent(new Event("change", {bubbles: true}));
+}
+
+function form_body(init: RequestInit | undefined): Record<string, string> {
+    const body = init?.body;
+    return Object.fromEntries(
+        body instanceof URLSearchParams
+            ? body
+            : new URLSearchParams(typeof body === "string" ? body : ""),
+    );
+}
+
+describe("ProfileSection", () => {
+    it("shows the user's name, time zone, fields, role and join date", () => {
+        const {container} = render_profile();
+        expect(field_control(container, "Name")).toHaveProperty("value", "Iago");
+        expect(field_control(container, "Time zone").textContent).toMatch(
+            /^Asia\/Kolkata \(UTC\+05:30\)$/,
+        );
+        expect(field_control(container, "Phone number")).toHaveProperty("value", "+1 555 0100");
+        expect(field_control(container, "Favorite editor")).toHaveProperty("value", "1");
+        expect(field_control(container, "Birthday")).toHaveProperty("value", "1900-01-01");
+        expect(container.querySelector(".settings-user-pill-name")?.textContent).toBe(
+            "King Hamlet",
+        );
+        expect(container.querySelector(".settings-field-description")?.textContent).toBe(
+            "How your account is displayed in Zulip.",
+        );
+        expect(container.querySelector(".profile-details")?.textContent).toMatch(
+            /Role:Administrator.*Joined:.*2026/,
+        );
+        expect(
+            container.querySelector<HTMLImageElement>(".settings-image-upload-image")?.src,
+        ).toMatch(/iago-medium\.png$/);
+        expect(container.querySelector(".settings-image-upload-delete")).not.toBeNull();
+    });
+
+    it("saves the name and other settings at once", async () => {
+        const fetch_mock = stub_fetch_routes({"/api/v1/settings": () => success_response({})});
+        const {container} = render_profile();
+        change(field_control(container, "Name"), "Iago the Great");
+        await settle();
+        expect(form_body(fetch_mock.mock.calls[0]![1])).toEqual({full_name: "Iago the Great"});
+        expect(container.querySelector(".settings-save-status")?.textContent).toBe("Saved");
+
+        container.querySelector<HTMLInputElement>(":scope .profile-time-zone-offer input")!.click();
+        await settle();
+        expect(form_body(fetch_mock.mock.calls[1]![1])).toEqual({
+            web_suggest_update_timezone: "false",
+        });
+    });
+
+    it("shows the server's error", async () => {
+        stub_fetch_routes({
+            "/api/v1/settings": () =>
+                Response.json(
+                    {result: "error", msg: "Name too long!", code: "BAD_REQUEST"},
+                    {status: 400},
+                ),
+        });
+        const {container} = render_profile();
+        change(field_control(container, "Name"), "x");
+        await settle();
+        expect(container.querySelector(".settings-save-status")?.textContent).toBe(
+            "Name too long!",
+        );
+    });
+
+    it("picks a time zone from the searchable list", async () => {
+        const fetch_mock = stub_fetch_routes({"/api/v1/settings": () => success_response({})});
+        const {container} = render_profile();
+        field_control(container, "Time zone").click();
+        flush();
+        const search = container.querySelector<HTMLInputElement>(
+            ".settings-search-dropdown-search",
+        )!;
+        search.value = "paris";
+        search.dispatchEvent(new Event("input", {bubbles: true}));
+        flush();
+        const options = container.querySelectorAll(".settings-search-dropdown-option");
+        expect([...options].map((option) => option.textContent)).toEqual([
+            expect.stringMatching(/^Europe\/Paris \(UTC/),
+        ]);
+        search.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
+        await settle();
+        expect(form_body(fetch_mock.mock.calls[0]![1])).toEqual({timezone: "Europe/Paris"});
+        expect(container.querySelector(".settings-search-dropdown-menu")).toBeNull();
+
+        field_control(container, "Time zone").click();
+        flush();
+        search.value = "";
+        const open_search = container.querySelector<HTMLInputElement>(
+            ".settings-search-dropdown-search",
+        )!;
+        open_search.value = "nowhere at all";
+        open_search.dispatchEvent(new Event("input", {bubbles: true}));
+        flush();
+        expect(container.querySelector(".settings-search-dropdown-empty")?.textContent).toBe(
+            "No matching results",
+        );
+        open_search.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true}));
+        flush();
+        expect(container.querySelector(".settings-search-dropdown-menu")).toBeNull();
+    });
+
+    it("sets and clears custom profile fields", async () => {
+        const fetch_mock = stub_fetch_routes({
+            "/api/v1/users/me/profile_data": () => success_response({}),
+        });
+        const {container} = render_profile();
+        change(field_control(container, "Phone number"), "+1 555 0199");
+        await settle();
+        change(field_control(container, "Favorite editor"), "");
+        await settle();
+        container.querySelector<HTMLButtonElement>(".profile-date-clear")!.click();
+        await settle();
+        container.querySelector<HTMLButtonElement>(".settings-user-pill-remove")!.click();
+        await settle();
+        const calls = fetch_mock.mock.calls.map(([input, init]) => [
+            init?.method,
+            init?.method === "DELETE"
+                ? new URL(
+                      input instanceof Request ? input.url : input.toString(),
+                      "http://localhost",
+                  ).searchParams.get("data")
+                : form_body(init)["data"],
+        ]);
+        expect(calls).toEqual([
+            ["PATCH", '[{"id":1,"value":"+1 555 0199"}]'],
+            ["DELETE", "[4]"],
+            ["DELETE", "[5]"],
+            ["DELETE", "[7]"],
+        ]);
+    });
+
+    it("adds users to a user field from the typeahead", async () => {
+        const fetch_mock = stub_fetch_routes({
+            "/api/v1/users/me/profile_data": () => success_response({}),
+        });
+        const {container} = render_profile();
+        const input = container.querySelector<HTMLInputElement>(".settings-user-pill-input-text")!;
+        input.value = "othe";
+        input.dispatchEvent(new Event("input", {bubbles: true}));
+        flush();
+        expect(container.querySelector(".typeahead-item")?.textContent).toContain("Othello");
+        input.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
+        await settle();
+        expect(form_body(fetch_mock.mock.calls[0]![1])["data"]).toBe('[{"id":7,"value":[8,12]}]');
+    });
+
+    it("updates live from events", () => {
+        const {container, update} = render_profile();
+        update((draft) => {
+            draft.users[11]!.full_name = "Iago 2";
+            draft.settings_data["profile_data"] = {"1": {value: "+44"}};
+            draft.settings_data["avatar_source"] = "G";
+        });
+        expect(field_control(container, "Name")).toHaveProperty("value", "Iago 2");
+        expect(field_control(container, "Phone number")).toHaveProperty("value", "+44");
+        expect(container.querySelector(".settings-image-upload-delete")).toBeNull();
+        expect(container.querySelector(".profile-avatar-source")?.textContent).toBe(
+            "Avatar from Gravatar",
+        );
+    });
+
+    it("locks what the organization does not let members change", () => {
+        const {container} = render_profile({
+            role: 400,
+            settings: {
+                realm_name_changes_disabled: true,
+                realm_avatar_changes_disabled: true,
+                custom_profile_fields: fields.map((field) => ({
+                    ...field,
+                    editable_by_user: false,
+                })),
+            },
+        });
+        expect(field_control(container, "Name")).toHaveProperty("disabled", true);
+        expect(field_control(container, "Phone number")).toHaveProperty("disabled", true);
+        expect(container.querySelector(".settings-user-pill-input-text")).toBeNull();
+        expect(container.querySelector(".settings-image-upload-disabled")?.textContent).toBe(
+            "Avatar changes are disabled in this organization.",
+        );
+        expect(container.querySelector(".settings-image-upload-button")).toBeNull();
+    });
+
+    it("marks a required field without a value", () => {
+        const {container} = render_profile({
+            settings: {
+                custom_profile_fields: [{...fields[0]!, required: true}],
+                profile_data: {},
+            },
+        });
+        expect(container.querySelector(".profile-custom-field-empty-required")).not.toBeNull();
+    });
+
+    it("uploads an avatar, and checks its size and type first", async () => {
+        const fetch_mock = stub_fetch_routes({
+            "/api/v1/users/me/avatar": () => success_response({avatar_url: "/new.png"}),
+        });
+        const {container} = render_profile();
+        const file_input = container.querySelector<HTMLInputElement>(
+            ".settings-image-upload-file",
+        )!;
+        const choose = async (file: File): Promise<void> => {
+            Object.defineProperty(file_input, "files", {value: [file], configurable: true});
+            file_input.dispatchEvent(new Event("change", {bubbles: true}));
+            await settle();
+        };
+        await choose(new File(["x"], "notes.txt", {type: "text/plain"}));
+        expect(container.querySelector(".settings-image-upload-error")?.textContent).toBe(
+            "File type is not supported.",
+        );
+        await choose(new File([new Uint8Array(6 * 1024 * 1024)], "big.png", {type: "image/png"}));
+        expect(container.querySelector(".settings-image-upload-error")?.textContent).toBe(
+            "File size must be at most 5 MiB.",
+        );
+        expect(fetch_mock).not.toHaveBeenCalled();
+        await choose(new File(["png"], "me.png", {type: "image/png"}));
+        expect(fetch_mock).toHaveBeenCalledOnce();
+        expect(fetch_mock.mock.calls[0]![1]?.body).toBeInstanceOf(FormData);
+        expect(container.querySelector(".settings-image-upload-error")).toBeNull();
+    });
+
+    it("shows a failed avatar upload's error", async () => {
+        stub_fetch_routes({
+            "/api/v1/users/me/avatar": () =>
+                Response.json(
+                    {result: "error", msg: "Avatar changes are disabled", code: "BAD_REQUEST"},
+                    {status: 400},
+                ),
+        });
+        const {container} = render_profile();
+        const file_input = container.querySelector<HTMLInputElement>(
+            ".settings-image-upload-file",
+        )!;
+        Object.defineProperty(file_input, "files", {
+            value: [new File(["png"], "me.png", {type: "image/png"})],
+        });
+        file_input.dispatchEvent(new Event("change", {bubbles: true}));
+        await settle();
+        expect(container.querySelector(".settings-image-upload-error")?.textContent).toBe(
+            "Avatar changes are disabled",
+        );
+    });
+
+    it("deletes the avatar after confirmation", async () => {
+        const fetch_mock = stub_fetch_routes({
+            "/api/v1/users/me/avatar": () => success_response({}),
+        });
+        const {container} = render_profile();
+        container.querySelector<HTMLButtonElement>(".settings-image-upload-delete")!.click();
+        flush();
+        const dialog = container.querySelector("dialog")!;
+        expect(dialog.textContent).toContain(
+            "Are you sure you want to delete your profile picture?",
+        );
+        dialog.querySelector<HTMLButtonElement>("button[type=submit]")!.click();
+        await settle();
+        expect(fetch_mock.mock.calls[0]![1]?.method).toBe("DELETE");
+        expect(container.querySelector("dialog")).toBeNull();
+    });
+
+    it("previews the profile", () => {
+        const {container} = render_profile({
+            settings: {
+                profile_data: {
+                    "2": {value: "*Hi*", rendered_value: "<p><em>Hi</em></p>"},
+                    "4": {value: "1"},
+                    "5": {value: "1900-01-01"},
+                    "6": {value: "https://example.com"},
+                    "7": {value: "[8, 12]"},
+                    "9": {value: "he/him"},
+                },
+            },
+        });
+        container.querySelector<HTMLButtonElement>(".profile-preview-button")!.click();
+        flush();
+        const values: Record<string, Element> = {};
+        for (const row of container.querySelectorAll(".profile-preview-field")) {
+            values[row.querySelector(".profile-preview-label")!.textContent] =
+                row.querySelector(".profile-preview-value")!;
+        }
+        expect(values["Biography"]!.innerHTML).toBe("<p><em>Hi</em></p>");
+        expect(values["Favorite editor"]!.textContent).toBe("Emacs");
+        expect(values["Birthday"]!.textContent).toMatch(/1900/);
+        expect(values["Website"]!.querySelector("a")?.href).toBe("https://example.com/");
+        expect(values["Mentor"]!.textContent).toBe("King Hamlet and Othello, the Moor of Venice");
+        expect(values["Pronouns"]!.textContent).toBe("he/him");
+        expect(values["Local time"]).toBeDefined();
+        expect(container.querySelector(".profile-preview-name")?.textContent).toBe("Iago");
+    });
+});

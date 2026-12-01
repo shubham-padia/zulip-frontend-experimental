@@ -1,0 +1,153 @@
+/* The redesign's image_upload_widget: a 160px image with a 10px
+   radius and a hairline ring; hovering darkens it and shows the
+   action, and a round × chip at the top right deletes. */
+
+:root {
+    --color-border-settings-image-upload: light-dark(
+        hsl(0deg 0% 0% / 10%),
+        hsl(0deg 0% 100% / 10%)
+    );
+    --color-background-settings-image-upload-hover: hsl(0deg 0% 0% / 45%);
+    --color-background-settings-image-upload-chip: hsl(0deg 0% 0% / 50%);
+    --color-background-settings-image-upload-chip-hover: hsl(0deg 0% 0% / 70%);
+    --color-background-settings-image-upload-busy: hsl(0deg 0% 10% / 80%);
+    --color-text-settings-image-upload: hsl(0deg 0% 100% / 90%);
+}
+
+.settings-image-upload-frame {
+    position: relative;
+    width: 160px;
+    height: 160px;
+    overflow: hidden;
+    border-radius: 10px;
+    box-shadow: 0 0 0 1px var(--color-border-settings-image-upload);
+}
+
+.settings-image-upload-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.settings-image-upload-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: 0 10px;
+    border: 0;
+    background-color: transparent;
+    color: transparent;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: center;
+}
+
+.settings-image-upload-button {
+    cursor: pointer;
+}
+
+.settings-image-upload-disabled {
+    cursor: not-allowed;
+}
+
+.settings-image-upload-frame:hover .settings-image-upload-overlay,
+.settings-image-upload-button:focus-visible {
+    background-color: var(--color-background-settings-image-upload-hover);
+    color: var(--color-text-settings-image-upload);
+}
+
+.settings-image-upload-button:focus-visible {
+    outline: 2px solid var(--color-border-settings-field-focus);
+    outline-offset: -2px;
+}
+
+/* Over the delete chip, the text names its action instead. */
+.settings-image-upload-frame:has(.settings-image-upload-delete:hover)
+    .settings-image-upload-text {
+    visibility: hidden;
+}
+
+.settings-image-upload-delete {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background-color: var(--color-background-settings-image-upload-chip);
+    color: var(--color-text-settings-image-upload);
+    font: inherit;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0;
+}
+
+.settings-image-upload-delete:hover,
+.settings-image-upload-delete:focus-visible {
+    background-color: var(--color-background-settings-image-upload-chip-hover);
+}
+
+.settings-image-upload-delete:focus-visible {
+    opacity: 1;
+}
+
+.settings-image-upload-frame:hover .settings-image-upload-delete {
+    opacity: 1;
+}
+
+.settings-image-upload-file {
+    display: none;
+}
+
+.settings-image-upload-spinner {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--color-background-settings-image-upload-busy);
+}
+
+.settings-image-upload-spinner-ring {
+    width: 24px;
+    height: 24px;
+    box-sizing: border-box;
+    border: 3px solid var(--color-text-settings-image-upload);
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: settings-image-upload-spin 800ms linear infinite;
+}
+
+@keyframes settings-image-upload-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.settings-image-upload-error {
+    width: 160px;
+    margin: 8px 0 0;
+    color: var(--color-text-settings-failed);
+    font-size: 13px;
+    line-height: 18px;
+}
+
+.settings-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
