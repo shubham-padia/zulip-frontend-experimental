@@ -363,6 +363,9 @@ export const register_response_schema = z.object({
         web_left_sidebar_show_channel_folders: z.optional(z.boolean()),
         translate_emoticons: z.boolean(),
         web_escape_navigates_to_home_view: z.boolean(),
+        web_mark_read_on_scroll_policy: z.number(),
+        web_stream_unreads_count_display_policy: z.number(),
+        desktop_icon_count_display: z.number(),
     }),
     // From "message" with "update_message_flags".
     unread_msgs: unread_msgs_schema,

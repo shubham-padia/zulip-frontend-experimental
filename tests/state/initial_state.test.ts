@@ -220,6 +220,9 @@ describe("build_initial_state", () => {
             web_left_sidebar_show_channel_folders: true,
             translate_emoticons: false,
             web_escape_navigates_to_home_view: true,
+            web_mark_read_on_scroll_policy: "always",
+            web_stream_unreads_count_display_policy: "unmuted_channels",
+            desktop_icon_count_display: "all_messages",
         });
     });
 
@@ -242,6 +245,36 @@ describe("build_initial_state", () => {
         // Before feature level 411.
         expect(settings({web_left_sidebar_show_channel_folders: undefined})).toMatchObject({
             web_left_sidebar_show_channel_folders: false,
+        });
+    });
+
+    it("takes the unread settings, with defaults for unknown values", () => {
+        const settings = (fields: Record<string, unknown>): Record<string, unknown> => {
+            const payload = register_payload();
+            const user_settings = z.record(z.string(), z.unknown()).parse(payload["user_settings"]);
+            return build({user_settings: {...user_settings, ...fields}}).user_settings;
+        };
+        expect(
+            settings({
+                web_mark_read_on_scroll_policy: 2,
+                web_stream_unreads_count_display_policy: 3,
+                desktop_icon_count_display: 3,
+            }),
+        ).toMatchObject({
+            web_mark_read_on_scroll_policy: "conversation_only",
+            web_stream_unreads_count_display_policy: "no_channels",
+            desktop_icon_count_display: "dm_mention",
+        });
+        expect(
+            settings({
+                web_mark_read_on_scroll_policy: 9,
+                web_stream_unreads_count_display_policy: 9,
+                desktop_icon_count_display: 9,
+            }),
+        ).toMatchObject({
+            web_mark_read_on_scroll_policy: "always",
+            web_stream_unreads_count_display_policy: "unmuted_channels",
+            desktop_icon_count_display: "all_messages",
         });
     });
 

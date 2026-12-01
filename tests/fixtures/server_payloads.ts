@@ -280,6 +280,9 @@ export function register_payload(fields: Record<string, unknown> = {}): Record<s
             web_left_sidebar_show_channel_folders: true,
             translate_emoticons: false,
             web_escape_navigates_to_home_view: true,
+            web_mark_read_on_scroll_policy: 1,
+            web_stream_unreads_count_display_policy: 2,
+            desktop_icon_count_display: 1,
         },
         starred_messages: [30, 33],
         unread_msgs: {
