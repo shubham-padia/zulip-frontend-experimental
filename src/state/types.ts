@@ -618,6 +618,8 @@ export type AppActions = {
     // session, for topic suggestions. Failures are ignored; a later
     // call tries again.
     load_channel_topics: (channel_id: number) => void;
+    // Fetches a channel's topic list from the server.
+    refresh_topics: (channel_id: number) => Promise<void>;
     // Sends a message with a local echo. When the send fails, the
     // echo stays, marked failed_request; on_resent runs if a resend
     // of it succeeds.

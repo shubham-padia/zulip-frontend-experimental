@@ -120,8 +120,6 @@ export type ActionContext = {
 };
 
 export type DataActions = AppActions & {
-    // Fetches a channel's topic list from the server.
-    refresh_topics: (channel_id: number) => Promise<void>;
     // Fetches again the newest messages of these narrows, after the
     // state was replaced.
     reload_narrows: (keys: string[]) => Promise<void>;
