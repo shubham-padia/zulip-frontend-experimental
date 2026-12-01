@@ -1,7 +1,8 @@
 // Shows the open popover, if any. The app has one layer, so that the
 // feed's rows and the sidebars' rows need only open popovers, not
 // hold them. The layer also holds the dialog that the topic
-// popover's "Move topic" opens, which outlives the popover.
+// popover's "Move topic" opens, and the dialogs of the views' menus,
+// which outlive their popovers.
 
 import type {JSX} from "@solidjs/web";
 import {For} from "solid-js";
@@ -14,6 +15,8 @@ import {TopicMoveDialog} from "./topic_move_dialog.tsx";
 import {TopicPopover} from "./topic_popover.tsx";
 import {UserCard} from "./user_card.tsx";
 import {UserGroupPopover} from "./user_group_popover.tsx";
+import {ViewConfirmDialog} from "./view_confirm_dialog.tsx";
+import {ViewPopover} from "./view_popover.tsx";
 
 function render_popover(request: PopoverRequest): JSX.Element {
     if (request.kind === "channel") {
@@ -29,6 +32,16 @@ function render_popover(request: PopoverRequest): JSX.Element {
     if (request.kind === "buddy_list_menu") {
         return (
             <BuddyListPopover
+                anchor={request.anchor}
+                placement={request.placement}
+                on_close={close_popover}
+            />
+        );
+    }
+    if (request.kind === "view") {
+        return (
+            <ViewPopover
+                view={request.view}
                 anchor={request.anchor}
                 placement={request.placement}
                 on_close={close_popover}
@@ -76,6 +89,7 @@ export function PopoverLayer(): JSX.Element {
         <>
             <For each={requests()}>{(request) => render_popover(request)}</For>
             <TopicMoveDialog />
+            <ViewConfirmDialog />
         </>
     );
 }

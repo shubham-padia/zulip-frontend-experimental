@@ -1,0 +1,11 @@
+/* The view's name in "Make ... my home view", in bold as in the web
+   app. */
+.popover-menu-item-highlight {
+    font-weight: 700;
+    color: var(--color-text-default);
+}
+
+/* Wide enough for "Make recent conversations my home view" whole. */
+.popover-menu.view-popover {
+    max-width: min(400px, calc(100vw - 16px));
+}
