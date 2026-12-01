@@ -355,13 +355,6 @@
         background: var(--color-background-image-thumbnail);
     }
 
-    /* Unicode emoji are shown as text, at the size of Zulip's
-       emoji images. */
-    & span.emoji {
-        font-size: 1.25em;
-        line-height: 1;
-    }
-
     & img.emoji {
         height: 1.4em;
         width: 1.4em;

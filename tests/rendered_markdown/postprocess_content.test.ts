@@ -25,7 +25,7 @@ const context: PostprocessContext = {
     channel_color: (channel_id) => (channel_id === 9 ? "#76ce90" : undefined),
     empty_topic_display_name: "general chat",
     twenty_four_hour_time: false,
-    emoji_as_text: false,
+    emojiset: "google",
     image_previews: {
         formats: {preferred: "840x560.webp", animated: "840x560-anim.webp"},
         animate: "on_hover",
@@ -343,21 +343,38 @@ describe("postprocess_content", () => {
         expect(root.textContent).toBe("Mon, Jun 5, 2017, 13:05");
     });
 
-    it("shows Unicode emoji as text", () => {
-        const {root} = process(
-            '<p><span aria-label="smile" class="emoji emoji-1f604" role="img" title="smile">:smile:</span><span class="emoji emoji-zulip">:zulip:</span><span class="emoji">:x:</span></p>',
-        );
-        expect([...root.querySelectorAll(".emoji")].map((emoji) => emoji.textContent)).toEqual([
-            "😄",
-            ":zulip:",
-            ":x:",
+    it("shows Unicode emoji as images from the user's emoji set", () => {
+        const html =
+            '<p><span aria-label="smile" class="emoji emoji-1f604" role="img" title="smile">:smile:</span><span class="emoji emoji-zulip">:zulip:</span><span class="emoji">:x:</span><span class="emoji emoji-../x">:bad:</span></p>';
+        const emoji = (emojiset: string): string[][] =>
+            [...process(html, {emojiset}).root.querySelectorAll(".emoji")].map((element) =>
+                element instanceof HTMLImageElement
+                    ? [element.className, element.getAttribute("src")!, element.alt, element.title]
+                    : [element.className, element.textContent],
+            );
+        expect(emoji("google")).toEqual([
+            [
+                "emoji emoji-1f604",
+                "/static/generated/emoji/images-google-64/1f604.png",
+                ":smile:",
+                "smile",
+            ],
+            [
+                "emoji emoji-zulip",
+                "/static/generated/emoji/images-google-64/zulip.png",
+                ":zulip:",
+                "",
+            ],
+            ["emoji", ":x:"],
+            ["emoji emoji-../x", ":bad:"],
         ]);
+        expect(emoji("twitter")[0]![1]).toBe("/static/generated/emoji/images-twitter-64/1f604.png");
     });
 
     it("shows every emoji as its name with the text emoji set", () => {
         const {root} = process(
             '<p>Hi <span aria-label="smile" class="emoji emoji-1f604" role="img" title="smile">:smile:</span> <img alt=":green_tick:" class="emoji" src="/user_avatars/2/emoji/images/1.png" title="green tick"></p>',
-            {emoji_as_text: true},
+            {emojiset: "text"},
         );
         expect(root.textContent).toBe("Hi :smile: :green tick:");
         expect(root.querySelector(".emoji")).toBeNull();

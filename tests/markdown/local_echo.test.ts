@@ -288,14 +288,16 @@ describe("a local echo's content", () => {
             channel_name: () => undefined,
             channel_color: () => undefined,
             empty_topic_display_name: "general chat",
-            emoji_as_text: false,
+            emojiset: "google",
             twenty_four_hour_time: true,
             image_previews: {formats: undefined, animate: "on_hover", is_mobile: false},
         });
         const root = document.createElement("div");
         root.append(fragment);
         expect(root.querySelector(".user-mention")?.textContent).toBe("@Prince Hamlet");
-        expect(root.querySelector(".emoji")?.textContent).toBe("🐙");
+        expect(root.querySelector("img.emoji")?.getAttribute("src")).toBe(
+            "/static/generated/emoji/images-google-64/1f419.png",
+        );
         expect(root.querySelector(".timestamp-content-wrapper")).not.toBeNull();
     });
 });

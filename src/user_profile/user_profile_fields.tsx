@@ -46,8 +46,8 @@ function RenderedValue(props: {html: string}): JSX.Element {
             channel_color: (channel_id) => vivid_channel_color(state.channels[channel_id]?.color),
             empty_topic_display_name: state.realm.realm_empty_topic_display_name,
             twenty_four_hour_time: state.user_settings.twenty_four_hour_time,
-            emoji_as_text: state.user_settings.emojiset === "text",
             image_previews: image_preview_settings(state.settings_data),
+            emojiset: state.user_settings.emojiset,
         });
         const value = document.createElement("div");
         value.className = "user-profile-field-value rendered-markdown";

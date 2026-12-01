@@ -7,13 +7,13 @@
 // an inert <template>, so nothing in it loads or runs until it is
 // processed, and insert the result into the page.
 
+import {image_emojiset, unicode_emoji_url} from "../emoji/emoji_images.ts";
 import {$t, intl} from "../i18n.ts";
 import {decode_hash_component} from "../narrow_url.ts";
 
 import {add_copy_buttons} from "./code_blocks.ts";
 import {clock_icon} from "./dom_icons.ts";
 import {process_embeds} from "./embeds.ts";
-import {emoji_code_to_text} from "./emoji.ts";
 import {animate_spoiler} from "./spoilers.ts";
 import type {ImagePreviewSettings} from "./thumbnail.ts";
 import {with_thumbnail_name} from "./thumbnail.ts";
@@ -35,8 +35,8 @@ export type PostprocessContext = {
     channel_color: (channel_id: number) => string | undefined;
     // The realm_empty_topic_display_name, such as "general chat".
     empty_topic_display_name: string;
-    // Whether the user's emoji set is "text".
-    emoji_as_text: boolean;
+    // The user's emoji set, such as "google" or "text".
+    emojiset: string;
     // The user's twenty_four_hour_time setting.
     twenty_four_hour_time: boolean;
     // Which thumbnails image previews show.
@@ -417,23 +417,38 @@ function process_times(content: DocumentFragment, twenty_four_hour_time: boolean
     }
 }
 
-function process_emoji(content: DocumentFragment, emoji_as_text: boolean): void {
+function process_emoji(content: DocumentFragment, emojiset: string): void {
     // With the "text" emoji set, every emoji, including custom ones,
     // shows as its name, as in Zulip.
-    if (emoji_as_text) {
+    if (emojiset === "text") {
         for (const emoji of content.querySelectorAll(".emoji")) {
             emoji.replaceWith(`:${emoji.getAttribute("title") ?? ""}:`);
         }
         return;
     }
+    // Unicode emoji show as their image in the user's emoji set, as
+    // Zulip's sprite sheets show them. Their name, the span's text,
+    // stays as the image's alternative text.
     for (const emoji of content.querySelectorAll("span.emoji")) {
         const code = [...emoji.classList]
             .find((name) => name.startsWith("emoji-"))
             ?.slice("emoji-".length);
-        const text = code === undefined ? undefined : emoji_code_to_text(code);
-        if (text !== undefined) {
-            emoji.textContent = text;
+        const url =
+            code === undefined ? undefined : unicode_emoji_url(code, image_emojiset(emojiset));
+        if (url === undefined) {
+            continue;
         }
+        // The fragment's own document keeps the image from loading
+        // before it is shown.
+        const img = emoji.ownerDocument.createElement("img");
+        img.className = emoji.className;
+        img.src = url;
+        img.alt = emoji.textContent;
+        const title = emoji.getAttribute("title");
+        if (title !== null) {
+            img.title = title;
+        }
+        emoji.replaceWith(img);
     }
 }
 
@@ -472,7 +487,7 @@ export function postprocess_content(html: string, context: PostprocessContext): 
     process_mentions(content, context);
     process_channel_links(content, context);
     process_times(content, context.twenty_four_hour_time);
-    process_emoji(content, context.emoji_as_text);
+    process_emoji(content, context.emojiset);
     process_spoilers(content);
     add_copy_buttons(content);
     process_embeds(content);
