@@ -5,12 +5,18 @@ import {createEffect, createMemo} from "solid-js";
 import {vivid_channel_color} from "../channel_color.ts";
 import {open_lightbox} from "../lightbox/lightbox.tsx";
 import {clicked_lightbox_media, collect_lightbox_media} from "../lightbox/lightbox_media.ts";
+import {read_playgrounds} from "../settings/api/playgrounds.ts";
 import {use_app} from "../state/app_context.ts";
 import type {AppState, Message} from "../state/types.ts";
 import {is_user_in_group} from "../state/user_groups.ts";
 import {get_display_group_name} from "../typeahead/people_ranking.ts";
 
-import {copy_code_on_click} from "./code_blocks.ts";
+import {
+    copy_code_on_click,
+    group_playgrounds_by_language,
+    open_playground_on_click,
+    update_playground_buttons,
+} from "./code_blocks.ts";
 import {move_mention_popover, open_mention_popover} from "./mention_popovers.ts";
 import {postprocess_content, toggle_spoiler, upload_path} from "./postprocess_content.ts";
 import type {UploadMedia} from "./postprocess_content.ts";
@@ -55,6 +61,9 @@ export function RenderedContent(props: {
     class?: string;
 }): JSX.Element {
     const {state, actions} = use_app();
+    const playgrounds = createMemo(() =>
+        group_playgrounds_by_language(read_playgrounds(state.settings_data)),
+    );
 
     async function load_media(
         {element, attribute, path}: UploadMedia,
@@ -113,7 +122,10 @@ export function RenderedContent(props: {
         if (!(event.target instanceof Element)) {
             return;
         }
-        if (copy_code_on_click(event.target)) {
+        if (
+            copy_code_on_click(event.target) ||
+            open_playground_on_click(event.target, playgrounds())
+        ) {
             return;
         }
         if (toggle_spoiler(event.target)) {
@@ -195,6 +207,13 @@ export function RenderedContent(props: {
             move_mention_popover(previous, content);
         }
     });
+
+    createEffect(
+        () => ({div: element(), by_language: playgrounds()}),
+        ({div, by_language}) => {
+            update_playground_buttons(div, by_language);
+        },
+    );
 
     createEffect(
         () => processed().upload_media,

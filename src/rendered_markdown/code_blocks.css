@@ -1,11 +1,12 @@
-/* The copy button of code blocks: a small glass button in the
-   block's corner, shown while the block is hovered or focused, as in
-   Zulip. */
+/* The copy and "View in playground" buttons of code blocks: small
+   glass buttons in the block's corner, shown while the block is
+   hovered or focused, as in Zulip. */
 
 .rendered-markdown .codehilite {
     position: relative;
 
-    .copy-code-button {
+    .copy-code-button,
+    .playground-link-button {
         position: absolute;
         top: 5px;
         right: 5px;
@@ -33,7 +34,9 @@
             width: 1.1em;
             height: 1.1em;
         }
+    }
 
+    .copy-code-button {
         .zulip-icon-check {
             display: none;
         }
@@ -52,13 +55,27 @@
         }
     }
 
+    /* As in Zulip, the playground button comes after the copy
+       button. */
+    &.codehilite-with-playground .copy-code-button {
+        right: calc(5px + 1.8571em + 4px);
+    }
+
     &:hover .copy-code-button,
-    & .copy-code-button:focus-visible {
+    &:hover .playground-link-button,
+    & .copy-code-button:focus-visible,
+    & .playground-link-button:focus-visible,
+    & .playground-link-button[aria-expanded="true"] {
         opacity: 1;
     }
 
+    .playground-link-button[aria-expanded="true"] {
+        color: var(--color-text-default);
+    }
+
     @media (hover: none) {
-        .copy-code-button {
+        .copy-code-button,
+        .playground-link-button {
             opacity: 1;
         }
     }

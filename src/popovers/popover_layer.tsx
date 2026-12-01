@@ -9,6 +9,7 @@ import {For} from "solid-js";
 
 import {BuddyListPopover} from "./buddy_list_popover.tsx";
 import {ChannelPopover} from "./channel_popover.tsx";
+import {PlaygroundLinksPopover} from "./playground_links_popover.tsx";
 import type {PopoverRequest} from "./popover_state.ts";
 import {close_popover, open_popover_anchor, open_popover_request} from "./popover_state.ts";
 import {TopicLinksPopover} from "./topic_links_popover.tsx";
@@ -58,6 +59,16 @@ function render_popover(request: PopoverRequest): JSX.Element {
                 channel_id={request.channel_id}
                 topic={request.topic}
                 anchor={anchor()}
+                placement={request.placement}
+                on_close={close_popover}
+            />
+        );
+    }
+    if (request.kind === "playground_links") {
+        return (
+            <PlaygroundLinksPopover
+                links={request.links}
+                anchor={request.anchor}
                 placement={request.placement}
                 on_close={close_popover}
             />
