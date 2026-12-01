@@ -281,6 +281,7 @@ export function register_payload(fields: Record<string, unknown> = {}): Record<s
             demote_inactive_streams: 1,
             web_left_sidebar_show_channel_folders: true,
             translate_emoticons: false,
+            display_emoji_reaction_users: true,
             web_escape_navigates_to_home_view: true,
             enable_desktop_notifications: true,
             enable_sounds: true,

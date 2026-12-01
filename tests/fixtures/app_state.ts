@@ -214,6 +214,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             demote_inactive_streams: "automatic",
             web_left_sidebar_show_channel_folders: true,
             translate_emoticons: false,
+            display_emoji_reaction_users: true,
             web_escape_navigates_to_home_view: true,
             enable_desktop_notifications: true,
             enable_sounds: true,

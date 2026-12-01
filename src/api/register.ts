@@ -402,6 +402,8 @@ export const register_response_schema = z.object({
         // From feature level 411.
         web_left_sidebar_show_channel_folders: z.optional(z.boolean()),
         translate_emoticons: z.boolean(),
+        // From feature level 125, below the client's minimum.
+        display_emoji_reaction_users: z.boolean(),
         web_escape_navigates_to_home_view: z.boolean(),
         // Which messages notify, and how; see message_notifications.ts.
         enable_desktop_notifications: z.boolean(),

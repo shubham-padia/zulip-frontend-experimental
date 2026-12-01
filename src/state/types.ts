@@ -484,6 +484,9 @@ export type UserSettings = {
     // Whether emoticons such as :) in the user's messages become
     // emoji.
     translate_emoticons: boolean;
+    // Whether a message with few reactions names who reacted in its
+    // reaction pills, rather than counting them.
+    display_emoji_reaction_users: boolean;
     // Whether Esc, with nothing else to close, goes to the home view.
     web_escape_navigates_to_home_view: boolean;
     // Whether direct messages, mentions and alert words notify on
