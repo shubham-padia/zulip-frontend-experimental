@@ -20,6 +20,9 @@ export type RenderedApp = {
     dispose: () => void;
 };
 
+// An account for the requests a test's fetch stub answers.
+export const test_account = {email: "iago@zulip.com", api_key: "test-api-key"};
+
 export function render_with_app(
     ui: () => JSX.Element,
     options: {state?: AppState; actions?: Partial<AppActions>} = {},
@@ -29,7 +32,7 @@ export function render_with_app(
     const container = document.createElement("div");
     document.body.append(container);
     const dispose_render = render(
-        () => <AppContext value={{state, actions}}>{ui()}</AppContext>,
+        () => <AppContext value={{state, actions, account: test_account}}>{ui()}</AppContext>,
         container,
     );
     flush();
