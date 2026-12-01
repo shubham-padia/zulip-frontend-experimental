@@ -56,6 +56,7 @@ function is_settings_field(key: string): boolean {
             "user_id",
             "user_settings",
             "zulip_feature_level",
+            "zulip_plan_is_not_limited",
             "zulip_version",
         ].includes(key)
     );
