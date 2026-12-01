@@ -1830,6 +1830,51 @@ describe("realm events for message editing", () => {
     });
 });
 
+describe("realm events for edit history", () => {
+    it("updates the edit history visibility policy", () => {
+        const state = make_app_state();
+        apply(state, {
+            type: "realm",
+            op: "update",
+            property: "message_edit_history_visibility_policy",
+            value: "moves",
+        });
+        expect(state.realm.realm_message_edit_history_visibility_policy).toBe("moves");
+        apply(state, {
+            type: "realm",
+            op: "update_dict",
+            property: "default",
+            data: {message_edit_history_visibility_policy: "none"},
+        });
+        expect(state.realm.realm_message_edit_history_visibility_policy).toBe("none");
+        apply(state, {
+            type: "realm",
+            op: "update",
+            property: "message_edit_history_visibility_policy",
+            value: "sometimes",
+        });
+        expect(state.realm.realm_message_edit_history_visibility_policy).toBe("none");
+    });
+
+    it("follows allow_edit_history only on servers without the policy", () => {
+        const state = make_app_state();
+        state.realm.realm_message_edit_history_visibility_policy = "moves";
+        state.realm.zulip_feature_level = 358;
+        apply(state, {type: "realm", op: "update", property: "allow_edit_history", value: true});
+        expect(state.realm.realm_message_edit_history_visibility_policy).toBe("moves");
+        state.realm.zulip_feature_level = 357;
+        apply(state, {type: "realm", op: "update", property: "allow_edit_history", value: false});
+        expect(state.realm.realm_message_edit_history_visibility_policy).toBe("none");
+        apply(state, {
+            type: "realm",
+            op: "update_dict",
+            property: "default",
+            data: {allow_edit_history: true},
+        });
+        expect(state.realm.realm_message_edit_history_visibility_policy).toBe("all");
+    });
+});
+
 describe("apply_events", () => {
     it("applies a mixed batch in order", () => {
         const state = make_app_state({narrows: {"topic:9:lunch": loaded([3])}});

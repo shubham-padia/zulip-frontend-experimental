@@ -175,6 +175,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             realm_can_delete_own_message_group: 15,
             realm_can_move_messages_between_channels_group: 14,
             realm_can_move_messages_between_topics_group: 15,
+            realm_message_edit_history_visibility_policy: "all",
         },
         current_user_id: 11,
         custom_profile_fields: [],

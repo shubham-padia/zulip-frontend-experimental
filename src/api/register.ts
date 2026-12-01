@@ -352,6 +352,10 @@ export const register_response_schema = z.object({
     realm_can_delete_own_message_group: group_setting_value_schema,
     realm_can_move_messages_between_channels_group: group_setting_value_schema,
     realm_can_move_messages_between_topics_group: group_setting_value_schema,
+    // From feature level 358; before, the deprecated
+    // realm_allow_edit_history.
+    realm_message_edit_history_visibility_policy: z.optional(z.enum(["all", "moves", "none"])),
+    realm_allow_edit_history: z.optional(z.boolean()),
     event_queue_longpoll_timeout_seconds: z.number(),
     // From "custom_profile_fields".
     custom_profile_fields: z.array(custom_profile_field_schema),

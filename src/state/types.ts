@@ -294,7 +294,14 @@ export type Realm = {
     realm_can_delete_own_message_group: GroupSettingValue;
     realm_can_move_messages_between_channels_group: GroupSettingValue;
     realm_can_move_messages_between_topics_group: GroupSettingValue;
+    // Which edit history users may see: all of it, only moves, or
+    // none. Servers before feature level 358 send the deprecated
+    // realm_allow_edit_history boolean instead, where true means
+    // "all".
+    realm_message_edit_history_visibility_policy: MessageEditHistoryVisibilityPolicy;
 };
+
+export type MessageEditHistoryVisibilityPolicy = "all" | "moves" | "none";
 
 // Who has a permission: the members of one group, or some users
 // and the members of some groups.

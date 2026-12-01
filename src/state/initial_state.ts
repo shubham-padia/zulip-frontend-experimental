@@ -275,6 +275,9 @@ export function build_initial_state(response: RegisterResponse): AppState {
                 response.realm_can_move_messages_between_channels_group,
             realm_can_move_messages_between_topics_group:
                 response.realm_can_move_messages_between_topics_group,
+            realm_message_edit_history_visibility_policy:
+                response.realm_message_edit_history_visibility_policy ??
+                (response.realm_allow_edit_history === false ? "none" : "all"),
         },
         current_user_id: response.user_id,
         users,

@@ -50,6 +50,7 @@ describe("build_initial_state", () => {
             realm_can_delete_own_message_group: 15,
             realm_can_move_messages_between_channels_group: 14,
             realm_can_move_messages_between_topics_group: 15,
+            realm_message_edit_history_visibility_policy: "all",
         });
         expect(state.current_user_id).toBe(11);
         expect(state.messages).toEqual({});
@@ -69,6 +70,22 @@ describe("build_initial_state", () => {
         expect(build({realm_topics_policy: "disable_empty_topic"}).realm.realm_topics_policy).toBe(
             "disable_empty_topic",
         );
+    });
+
+    it("reads the edit history policy from realm_allow_edit_history on old servers", () => {
+        for (const allow of [true, false]) {
+            const state = build({
+                realm_message_edit_history_visibility_policy: undefined,
+                realm_allow_edit_history: allow,
+            });
+            expect(state.realm.realm_message_edit_history_visibility_policy).toBe(
+                allow ? "all" : "none",
+            );
+        }
+        expect(
+            build({realm_message_edit_history_visibility_policy: "moves"}).realm
+                .realm_message_edit_history_visibility_policy,
+        ).toBe("moves");
     });
 
     it("keeps active, deactivated and cross-realm users", () => {
