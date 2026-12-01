@@ -19,6 +19,7 @@ import {
     MessageSquareIcon,
     SendDirectMessageIcon,
     UserGroupIcon,
+    UserIcon,
 } from "../icons.tsx";
 import {user_role_label} from "../layout/personal_menu.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
@@ -26,6 +27,7 @@ import {emoji_code_to_text} from "../rendered_markdown/emoji.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {presence_status} from "../state/presence.ts";
+import {user_profile_hash} from "../user_profile/user_profile_route.ts";
 
 import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
 import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "./popover.tsx";
@@ -218,6 +220,15 @@ export function UserCard(props: {
                         role="menu"
                         aria-label={$t({defaultMessage: "User actions"})}
                     >
+                        <PopoverMenuItem
+                            icon={<UserIcon class="popover-menu-item-icon" />}
+                            label={
+                                is_me()
+                                    ? $t({defaultMessage: "View your profile"})
+                                    : $t({defaultMessage: "View profile"})
+                            }
+                            href={user_profile_hash(props.user_id)}
+                        />
                         <Show when={!is_me() && shown_user().is_active}>
                             <PopoverMenuItem
                                 icon={<SendDirectMessageIcon class="popover-menu-item-icon" />}

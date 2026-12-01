@@ -14,9 +14,9 @@ test("the user card opens from a message and from the user list", async ({page, 
     const card = page.getByRole("dialog", {name: othello.full_name});
     await expect(card).toBeVisible();
     await expect(card.locator(".user-card-role")).toHaveText("Member");
-    await expect(card.getByRole("menuitem", {name: "Send direct message"})).toBeFocused();
+    await expect(card.getByRole("menuitem", {name: "View profile"})).toBeFocused();
     await page.keyboard.press("ArrowDown");
-    await expect(card.getByRole("menuitem", {name: "View messages sent"})).toBeFocused();
+    await expect(card.getByRole("menuitem", {name: "Send direct message"})).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(card).toBeHidden();
 
