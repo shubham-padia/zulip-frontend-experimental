@@ -4,6 +4,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 import {ApiError} from "../../src/api/client.ts";
 import type {EmojiButtonContext} from "../../src/compose/compose_box.tsx";
 import {ComposeBox, reply_button_label, should_enter_send} from "../../src/compose/compose_box.tsx";
+import {global_time_syntax} from "../../src/compose/compose_time_picker.tsx";
 import {feed_selection} from "../../src/message_feed/message_selection.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {AppActions, AppState, Message} from "../../src/state/types.ts";
@@ -956,6 +957,28 @@ describe("toolbar", () => {
         contexts[0]?.insert_emoji("smile");
         flush();
         expect(textarea(container).value).toBe("hi :smile: ");
+    });
+
+    it("inserts a global time at the cursor", () => {
+        vi.useFakeTimers({toFake: ["Date"]});
+        vi.setSystemTime(new Date(2026, 11, 1, 19, 42));
+        const {container} = mount(topic_narrow);
+        type(textarea(container), "meet at");
+        select(textarea(container), 7, 7);
+        click(container, ".compose-time-button");
+        const date = document.querySelector<HTMLInputElement>(
+            ".compose-time-picker input[type=date]",
+        )!;
+        date.value = "2026-12-24";
+        date.dispatchEvent(new InputEvent("input", {bubbles: true}));
+        flush();
+        document.querySelector<HTMLButtonElement>(".compose-time-picker-confirm")!.click();
+        flush();
+        expect(textarea(container).value).toBe(
+            `meet at ${global_time_syntax(new Date(2026, 11, 24, 19, 0))}`,
+        );
+        expect(document.activeElement).toBe(textarea(container));
+        vi.useRealTimers();
     });
 
     it("moves between buttons with arrow keys", () => {

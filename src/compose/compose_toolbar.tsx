@@ -130,6 +130,8 @@ export function ComposeToolbar(props: {
     is_mac: boolean;
     on_format: (type: FormatType) => void;
     on_emoji: (anchor: HTMLButtonElement) => void;
+    // Buttons after the emoji button, such as Add global time.
+    tools?: JSX.Element;
     // Buttons before the formatting buttons, such as Preview.
     children?: JSX.Element;
 }): JSX.Element {
@@ -167,6 +169,7 @@ export function ComposeToolbar(props: {
             >
                 <SmileIcon class="compose-toolbar-icon" />
             </button>
+            {props.tools}
             <For each={format_groups}>
                 {(group) => (
                     <>
