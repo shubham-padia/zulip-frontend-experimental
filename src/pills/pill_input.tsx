@@ -5,6 +5,10 @@
 // has the focus; for an empty input, only where get_suggestions gives
 // some, as the web app's channel pills do, and then Tab moves on
 // rather than picks.
+//
+// With create_pills_from_text, as the web app's email pills, Enter
+// and pasting make pills of the text itself. What cannot become a
+// pill stays in the input, marked invalid until it is edited.
 
 import "./pill_input.css";
 
@@ -24,7 +28,7 @@ export type Pill = {
     key: string;
     name: string;
     // The pill's image or icon, before its name.
-    image: () => JSX.Element;
+    image?: () => JSX.Element;
     class?: string;
     // Data attributes, such as data-user-id.
     data?: Record<string, string>;
@@ -39,12 +43,27 @@ export function PillInput<T>(props: {
     render_suggestion: (item: T) => JSX.Element;
     suggestions_label: string;
     placeholder: string;
+    // The pills' list's name, and the input's, if not its placeholder.
     label: string;
+    input_label?: string;
     disabled?: boolean | undefined;
     id?: string | undefined;
+    // Makes pills of text, and gives back the text that could not
+    // become one.
+    create_pills_from_text?: (text: string) => string;
+    // The input's text, for a form that reads or clears it.
+    text?: string;
+    on_text_change?: (text: string) => void;
 }): JSX.Element {
     const list_id = createUniqueId();
-    const [query, set_query] = createSignal("");
+    const [own_text, set_own_text] = createSignal("");
+    const query = (): string => props.text ?? own_text();
+    function set_query(text: string): void {
+        set_own_text(text);
+        props.on_text_change?.(text);
+    }
+    const [invalid, set_invalid] = createSignal(false);
+    const [shaking, set_shaking] = createSignal(false);
     const [open, set_open] = createSignal(false);
     let input: HTMLInputElement | undefined;
 
@@ -57,6 +76,32 @@ export function PillInput<T>(props: {
         set_query("");
         input!.value = "";
         input!.focus();
+    }
+
+    function create_from_text(text: string): void {
+        if (props.create_pills_from_text === undefined || text.trim() === "") {
+            return;
+        }
+        const rest = props.create_pills_from_text(text).trim();
+        set_query(rest);
+        input!.value = rest;
+        set_invalid(rest !== "");
+        set_shaking(rest !== "");
+    }
+
+    function on_paste(event: ClipboardEvent): void {
+        const pasted = event.clipboardData?.getData("text/plain");
+        if (props.create_pills_from_text === undefined || pasted === undefined) {
+            return;
+        }
+        event.preventDefault();
+        const field = event.currentTarget;
+        if (!(field instanceof HTMLInputElement)) {
+            return;
+        }
+        const start = field.selectionStart ?? field.value.length;
+        const end = field.selectionEnd ?? start;
+        create_from_text(field.value.slice(0, start) + pasted + field.value.slice(end));
     }
 
     function on_keydown(event: KeyboardEvent): void {
@@ -81,9 +126,11 @@ export function PillInput<T>(props: {
             }
         }
         if (event.key === "Enter") {
-            // Only a suggestion makes a pill; Enter does not submit
-            // the form around the input.
+            // Enter does not submit the form around the input.
             event.preventDefault();
+            if (!event.isComposing) {
+                create_from_text(input!.value);
+            }
             return;
         }
         if (event.key === "Backspace" && input!.value === "" && props.pills.length > 0) {
@@ -93,7 +140,17 @@ export function PillInput<T>(props: {
 
     return (
         <div
-            class={["member-pill-field", {"member-pill-field-disabled": props.disabled === true}]}
+            class={[
+                "member-pill-field",
+                {
+                    "member-pill-field-disabled": props.disabled === true,
+                    "member-pill-field-invalid": invalid(),
+                    "member-pill-field-shake": shaking(),
+                },
+            ]}
+            onAnimationEnd={() => {
+                set_shaking(false);
+            }}
             onClick={(event) => {
                 if (event.target === event.currentTarget) {
                     input?.focus();
@@ -108,7 +165,7 @@ export function PillInput<T>(props: {
                             role="listitem"
                             {...pill().data}
                         >
-                            {pill().image()}
+                            {pill().image?.()}
                             <span class="member-pill-name">{pill().name}</span>
                             <Show when={props.disabled !== true}>
                                 <button
@@ -149,7 +206,9 @@ export function PillInput<T>(props: {
                     autocomplete="off"
                     spellcheck={false}
                     placeholder={props.pills.length === 0 ? props.placeholder : ""}
-                    aria-label={props.placeholder}
+                    aria-label={props.input_label ?? props.placeholder}
+                    aria-invalid={invalid() ? "true" : undefined}
+                    value={query()}
                     role="combobox"
                     aria-autocomplete="list"
                     aria-expanded={shown() ? "true" : "false"}
@@ -160,9 +219,11 @@ export function PillInput<T>(props: {
                             : undefined
                     }
                     onInput={(event) => {
+                        set_invalid(false);
                         set_query(event.currentTarget.value);
                         set_open(true);
                     }}
+                    onPaste={on_paste}
                     onFocus={() => {
                         set_open(true);
                     }}
