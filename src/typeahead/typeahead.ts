@@ -53,6 +53,57 @@ export function query_matches_string_in_order(
     );
 }
 
+// The index of the last of the sorted words that starts with prefix,
+// or undefined if none does.
+function last_prefix_match(prefix: string, words: readonly string[]): number | undefined {
+    let left = 0;
+    let right = words.length;
+    let found = false;
+    while (left < right) {
+        const mid = Math.floor((left + right) / 2);
+        const word = words[mid]!;
+        if (word.startsWith(prefix)) {
+            left = mid + 1;
+            found = true;
+        } else if (word < prefix) {
+            left = mid + 1;
+        } else {
+            right = mid;
+        }
+    }
+    return found ? left - 1 : undefined;
+}
+
+// Whether each word of the query starts a different word of the
+// source string, in any order, ignoring case and diacritics; "re
+// lun" matches "lunch recipes". Taking the search words from last to
+// first, each takes the last source word it can, which leaves the
+// best choices for the words still to match.
+export function query_matches_string_in_any_order(
+    query: string,
+    source_str: string,
+    split_char: string,
+): boolean {
+    const search_words = remove_diacritics(query.toLowerCase()).split(split_char).filter(Boolean);
+    const source_words = remove_diacritics(source_str.toLowerCase())
+        .split(split_char)
+        .filter(Boolean);
+    if (search_words.length > source_words.length) {
+        return false;
+    }
+    search_words.sort();
+    search_words.reverse();
+    source_words.sort();
+    for (const word of search_words) {
+        const match_index = last_prefix_match(word, source_words);
+        if (match_index === undefined) {
+            return false;
+        }
+        source_words.splice(match_index, 1);
+    }
+    return true;
+}
+
 // Space, hyphen, underscore and slash start a word.
 export const word_boundary_chars = " _/-";
 
