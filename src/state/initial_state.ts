@@ -25,6 +25,7 @@ import type {
     User,
     UserListStyle,
     UserSettings,
+    WebChannelDefaultView,
     WebHomeView,
 } from "./types.ts";
 import {count_unread_topics, direct_message_key} from "./unread.ts";
@@ -128,6 +129,20 @@ export function convert_user_list_style(code: number): UserListStyle {
             return "with_status";
     }
     return "with_avatar";
+}
+
+// As the web app's settings_config.web_channel_default_view_values.
+// An unknown code falls back to the default, the top topic.
+export function convert_web_channel_default_view(code: number): WebChannelDefaultView {
+    switch (code) {
+        case 2:
+            return "channel_feed";
+        case 3:
+            return "list_of_topics";
+        case 4:
+            return "top_unread_topic";
+    }
+    return "top_topic";
 }
 
 export function convert_channel_folder(folder: ServerChannelFolder): ChannelFolder {
@@ -465,6 +480,9 @@ export function build_initial_state(response: RegisterResponse): AppState {
                     response.user_settings.desktop_icon_count_display,
                 ) ?? "all_messages",
             user_list_style: convert_user_list_style(response.user_settings.user_list_style),
+            web_channel_default_view: convert_web_channel_default_view(
+                response.user_settings.web_channel_default_view,
+            ),
         },
         user_topics,
         presences: {},

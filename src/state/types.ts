@@ -614,6 +614,9 @@ export type UserSettings = {
     // How the right sidebar lists users: names only, names with
     // their status text, or with avatars too.
     user_list_style: UserListStyle;
+    // What clicking a channel opens in the web app, which decides
+    // whether its menu offers "Go to channel feed".
+    web_channel_default_view: WebChannelDefaultView;
 };
 
 export type MarkReadOnScrollPolicy = "always" | "conversation_only" | "never";
@@ -626,6 +629,9 @@ export type DesktopIconCountDisplay =
     "all_messages" | "dm_mention_followed_topic" | "dm_mention" | "none";
 
 export type UserListStyle = "compact" | "with_status" | "with_avatar";
+
+export type WebChannelDefaultView =
+    "top_topic" | "channel_feed" | "list_of_topics" | "top_unread_topic";
 
 // Where to move messages, as PATCH /messages/{message_id} takes it.
 export type MessageMove = {

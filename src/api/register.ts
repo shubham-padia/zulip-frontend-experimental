@@ -480,6 +480,9 @@ export const register_response_schema = z.object({
         desktop_icon_count_display: z.number(),
         // 1 compact, 2 with status, 3 with avatar.
         user_list_style: z.number(),
+        // From feature level 269, below the client's minimum. 1 top
+        // topic, 2 channel feed, 3 list of topics, 4 top unread topic.
+        web_channel_default_view: z.number(),
     }),
     // From "drafts": the newest drafts, at most 1000, or none when
     // enable_drafts_synchronization is off.
