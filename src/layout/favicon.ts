@@ -4,7 +4,7 @@
 
 import {createEffect} from "solid-js";
 
-import {combined_feed_unread_count, get_unread_counts} from "../left_sidebar/unread_counts.ts";
+import {combined_feed_unread_count, get_unread_counts} from "../state/unread_counts.ts";
 import type {AppState} from "../state/types.ts";
 
 const zulip_logo_path =

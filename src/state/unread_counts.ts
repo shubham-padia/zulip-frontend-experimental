@@ -1,8 +1,7 @@
-// Unread counts for the left sidebar, as in zulip/zulip's
-// web/src/unread.ts (Apache-2.0).
+// Unread counts, as in zulip/zulip's web/src/unread.ts (Apache-2.0).
 
-import type {AppState} from "../state/types.ts";
-import {is_topic_visible_in_home} from "../state/user_topics.ts";
+import type {AppState} from "./types.ts";
+import {is_topic_visible_in_home} from "./user_topics.ts";
 
 export type UnreadCounts = {
     // Keyed by channel id.

@@ -7,8 +7,8 @@ import {Match, Show, Switch} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {CalendarIcon, ClockIcon, FileTextIcon, InboxIcon} from "../icons.tsx";
-import {combined_feed_unread_count, get_unread_counts} from "../left_sidebar/unread_counts.ts";
 import type {AppState} from "../state/types.ts";
+import {combined_feed_unread_count, get_unread_counts} from "../state/unread_counts.ts";
 
 export type ViewKind = "inbox" | "recent" | "drafts" | "scheduled";
 
