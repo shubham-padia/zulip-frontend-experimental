@@ -1192,12 +1192,10 @@ describe("realm_emoji events", () => {
         deactivated: false,
         author_id: 11,
     };
-    const {author_id: _, ...stored} = emoji;
-
     it("adds and deactivates custom emoji", () => {
         const state = make_app_state();
         apply(state, {type: "realm_emoji", op: "add", emoji});
-        expect(state.realm_emoji).toEqual({"2": stored});
+        expect(state.realm_emoji).toEqual({"2": emoji});
         apply(
             state,
             {type: "realm_emoji", op: "update_one", emoji_id: "2", data: {deactivated: true}},
@@ -1208,9 +1206,9 @@ describe("realm_emoji events", () => {
     });
 
     it("replaces every custom emoji from an older server", () => {
-        const state = make_app_state({realm_emoji: {"1": {...stored, id: "1"}}});
+        const state = make_app_state({realm_emoji: {"1": {...emoji, id: "1"}}});
         apply(state, {type: "realm_emoji", op: "update", realm_emoji: {"2": emoji}});
-        expect(state.realm_emoji).toEqual({"2": stored});
+        expect(state.realm_emoji).toEqual({"2": emoji});
     });
 });
 
