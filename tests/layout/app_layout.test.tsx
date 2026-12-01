@@ -43,6 +43,9 @@ vi.mock("../../src/drafts/drafts_view.tsx", () => ({
         <div class="stub-drafts-view">{JSON.stringify(props.previous_narrow ?? null)}</div>
     ),
 }));
+vi.mock("../../src/reminders/reminders_view.tsx", () => ({
+    RemindersView: () => <div class="stub-reminders" />,
+}));
 vi.mock("../../src/scheduled_messages/scheduled_messages_view.tsx", () => ({
     ScheduledMessagesView: () => <div class="stub-scheduled-messages" />,
 }));
@@ -135,7 +138,7 @@ describe("AppLayout", () => {
         document.title = "Zulip";
         const {dispose} = await render_at("#narrow/channel/9-Denmark/topic/lunch");
         expect(document.title).toBe("#Denmark > lunch - Zulip Dev - Zulip");
-        await go_to("#reminders");
+        await go_to("#keyboard-shortcuts");
         expect(document.title).toBe("Zulip Dev - Zulip");
         dispose();
         rendered = undefined;
@@ -208,6 +211,25 @@ describe("AppLayout", () => {
         expect(document.title).toBe("Scheduled messages - Zulip Dev - Zulip");
     });
 
+    it("shows Reminders on the message sheet, except from an older server", async () => {
+        const {container, update} = await render_at("#reminders");
+        expect(container.querySelector(":scope .message-sheet > .stub-reminders")).not.toBeNull();
+        expect(container.querySelector(".stub-compose-box")).toBeNull();
+        expect(text(container, ".narrow-title-name")).toBe("Reminders");
+        expect(
+            container.querySelector(":scope .narrow-title-icon .zulip-icon-alarm-clock"),
+        ).not.toBeNull();
+        expect(container.querySelector(".narrow-title-description")).toBeNull();
+        expect(document.title).toBe("Reminders - Zulip Dev - Zulip");
+        update((draft) => {
+            draft.realm.zulip_feature_level = 398;
+        });
+        expect(container.querySelector(".stub-reminders")).toBeNull();
+        expect(text(container, ".unsupported-view-message")).toBe(
+            "This view is not available yet.",
+        );
+    });
+
     it("notes a conversation's scheduled messages above the compose box", async () => {
         const {container, update} = await render_at("#narrow/channel/9-Denmark/topic/lunch");
         expect(container.querySelector(".scheduled-messages-indicator")).toBeNull();
@@ -221,7 +243,7 @@ describe("AppLayout", () => {
     });
 
     it("says when a view is not available yet", async () => {
-        const {container} = await render_at("#reminders");
+        const {container} = await render_at("#keyboard-shortcuts");
         expect(text(container, ".unsupported-view-message")).toBe(
             "This view is not available yet.",
         );

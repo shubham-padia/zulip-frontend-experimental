@@ -40,6 +40,7 @@ describe("parse_route", () => {
 
     it("parses Scheduled messages", () => {
         expect(parse_route("#scheduled", context)).toEqual({kind: "scheduled"});
+        expect(parse_route("#reminders", context)).toEqual({kind: "reminders"});
     });
 
     it("opens links to a message at that message", () => {
@@ -80,17 +81,17 @@ describe("create_narrow_route", () => {
             expect(route()).toEqual({kind: "narrow", narrow: {kind: "dm", user_ids: [8]}});
         });
 
-        window.location.hash = "#reminders";
+        window.location.hash = "#keyboard-shortcuts";
         await vi.waitFor(() => {
             flush();
-            expect(route()).toEqual({kind: "unsupported", hash: "#reminders"});
+            expect(route()).toEqual({kind: "unsupported", hash: "#keyboard-shortcuts"});
         });
 
         dispose();
         window.location.hash = "";
         await next_task();
         flush();
-        expect(route()).toEqual({kind: "unsupported", hash: "#reminders"});
+        expect(route()).toEqual({kind: "unsupported", hash: "#keyboard-shortcuts"});
     });
 
     it("keeps the view behind the settings overlay", async () => {
