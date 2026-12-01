@@ -535,33 +535,44 @@ describe("other settings", () => {
 
     it("lists announcement channels by name, after Disabled", () => {
         const channels = [
-            make_channel({stream_id: 10, name: "Verona"}),
-            make_channel({stream_id: 9, name: "Denmark"}),
-            make_channel({stream_id: 11, name: "core team", invite_only: true}),
+            make_channel({stream_id: 10, name: "Verona", color: "red"}),
+            make_channel({stream_id: 9, name: "Denmark", color: "blue"}),
+            make_channel({stream_id: 11, name: "core team", invite_only: true, color: "green"}),
         ];
+        const disabled = {value: -1, name: "Disabled", is_setting_disabled: true};
+        const core_team = {
+            value: 11,
+            name: "core team",
+            channel: {invite_only: true, is_web_public: false, color: "green"},
+        };
         expect(announcement_channel_options(channels, 9, false)).toEqual([
-            {value: "-1", label: "Disabled"},
-            {value: "11", label: "core team"},
-            {value: "9", label: "Denmark"},
-            {value: "10", label: "Verona"},
+            disabled,
+            core_team,
+            {
+                value: 9,
+                name: "Denmark",
+                channel: {invite_only: false, is_web_public: false, color: "blue"},
+            },
+            {
+                value: 10,
+                name: "Verona",
+                channel: {invite_only: false, is_web_public: false, color: "red"},
+            },
         ]);
-        expect(announcement_channel_options(channels, -1, true)).toEqual([
-            {value: "-1", label: "Disabled"},
-            {value: "11", label: "core team"},
-        ]);
+        expect(announcement_channel_options(channels, -1, true)).toEqual([disabled, core_team]);
         expect(announcement_channel_options(channels, 40, true)).toEqual([
-            {value: "-1", label: "Disabled"},
-            {value: "40", label: "Unknown channel"},
-            {value: "11", label: "core team"},
+            disabled,
+            {value: 40, name: "Unknown channel"},
+            core_team,
         ]);
     });
 
     it("lists code block languages after none, without repeats", () => {
         expect(code_block_language_options(["Custom", "python"], ["python", "rust"])).toEqual([
-            {value: "", label: "No language set"},
-            {value: "Custom", label: "Custom"},
-            {value: "python", label: "python"},
-            {value: "rust", label: "rust"},
+            {value: "", name: "No language set", is_setting_disabled: true},
+            {value: "Custom", name: "Custom"},
+            {value: "python", name: "python"},
+            {value: "rust", name: "rust"},
         ]);
     });
 
