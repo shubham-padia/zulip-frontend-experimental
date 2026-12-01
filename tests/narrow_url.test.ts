@@ -3,6 +3,7 @@ import {describe, expect, it} from "vitest";
 import {
     decode_hash_component,
     encode_hash_component,
+    narrow_near_hash,
     narrow_to_hash,
     parse_narrow_hash,
     parse_narrow_location,
@@ -34,6 +35,21 @@ describe("hash components", () => {
             expect(decode_hash_component(encode_hash_component(text))).toBe(text);
         }
         expect(encode_hash_component("a.b c")).toBe("a.2Eb.20c");
+    });
+});
+
+describe("narrow_near_hash", () => {
+    it("opens a narrow at a message, as the web app's near links", () => {
+        expect(narrow_near_hash({kind: "combined_feed"}, 30, context)).toBe("#narrow/near/30");
+        expect(narrow_near_hash({kind: "channel", channel_id: 9}, 30, context)).toBe(
+            "#narrow/channel/9-Denmark/near/30",
+        );
+        expect(
+            parse_narrow_location(narrow_near_hash({kind: "starred"}, 30, context), context),
+        ).toEqual({narrow: {kind: "starred"}, anchor_message_id: 30});
+        expect(
+            parse_narrow_location(narrow_near_hash({kind: "combined_feed"}, 30, context), context),
+        ).toEqual({narrow: {kind: "combined_feed"}, anchor_message_id: 30});
     });
 });
 

@@ -126,6 +126,17 @@ export function narrow_to_hash(narrow: Narrow, context: NarrowUrlContext): strin
     return `#narrow/${parts.join("/")}`;
 }
 
+// The hash of a narrow opened at a message, as the web app's
+// "near" links: "#narrow/channel/9-Denmark/near/30".
+export function narrow_near_hash(
+    narrow: Narrow,
+    message_id: number,
+    context: NarrowUrlContext,
+): string {
+    const base = narrow.kind === "combined_feed" ? "#narrow" : narrow_to_hash(narrow, context);
+    return `${base}/near/${encode_hash_component(String(message_id))}`;
+}
+
 // The terms of a narrow, as the search bar shows them. The combined
 // feed has none, as in the web app.
 export function narrow_to_terms(narrow: Narrow, current_user_id: number): NarrowCanonicalTerm[] {
