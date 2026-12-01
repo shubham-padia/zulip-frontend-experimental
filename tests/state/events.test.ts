@@ -1852,6 +1852,7 @@ describe("realm events for user groups and invitations", () => {
                     can_manage_all_groups: {direct_members: [8], direct_subgroups: []},
                     can_invite_users_group: 10,
                     create_multiuse_invite_group: 12,
+                    can_add_subscribers_group: 15,
                 },
             },
             {
@@ -1870,6 +1871,7 @@ describe("realm events for user groups and invitations", () => {
             realm_can_manage_all_groups: {direct_members: [8], direct_subgroups: []},
             realm_can_invite_users_group: 10,
             realm_create_multiuse_invite_group: 12,
+            realm_can_add_subscribers_group: 15,
             realm_welcome_message_custom_text: "Welcome to Elsinore!",
             realm_default_streams: [9, 11],
         });

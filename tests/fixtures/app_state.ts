@@ -181,6 +181,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             realm_can_manage_all_groups: 10,
             realm_can_invite_users_group: 14,
             realm_create_multiuse_invite_group: 11,
+            realm_can_add_subscribers_group: 10,
             realm_welcome_message_custom_text: "",
             realm_default_streams: [],
         },

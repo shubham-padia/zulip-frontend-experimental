@@ -379,6 +379,8 @@ export const register_response_schema = z.object({
     // Who may invite users by email, and create invitation links.
     realm_can_invite_users_group: group_setting_value_schema,
     realm_create_multiuse_invite_group: group_setting_value_schema,
+    // Who may subscribe others to any channel they can read.
+    realm_can_add_subscribers_group: group_setting_value_schema,
     // From feature level 416.
     realm_welcome_message_custom_text: z.optional(z.string()),
     // From "default_streams".
