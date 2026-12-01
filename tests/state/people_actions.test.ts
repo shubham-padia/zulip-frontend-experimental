@@ -148,3 +148,104 @@ describe("user management", () => {
         ]);
     });
 });
+
+describe("load_user_presence", () => {
+    // 2025-11-30 11:00 UTC.
+    const now_seconds = 1_764_500_400;
+
+    it("keeps the presence the server has of the user", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            success({
+                server_timestamp: now_seconds,
+                presence: {
+                    active_timestamp: now_seconds - 600,
+                    idle_timestamp: now_seconds - 60,
+                    website: {status: "idle", timestamp: now_seconds - 60},
+                    aggregated: {status: "idle", timestamp: now_seconds - 60},
+                },
+            }),
+        ]);
+        const {state, actions} = setup();
+        await actions.load_user_presence(8);
+        expect(state.presences[8]).toEqual({
+            active_timestamp: now_seconds - 600,
+            idle_timestamp: now_seconds - 60,
+            server_timestamp: now_seconds,
+        });
+        expect(requests_of(fetch_mock)).toEqual([
+            {method: "GET", path: "/users/8/presence", params: {}},
+        ]);
+    });
+
+    it("reads the legacy format of servers before feature level 487", async () => {
+        vi.useFakeTimers({now: now_seconds * 1000, toFake: ["Date"]});
+        stub_fetch_sequence([
+            success({
+                presence: {
+                    website: {status: "active", timestamp: now_seconds - 600},
+                    aggregated: {status: "offline", timestamp: now_seconds - 600},
+                },
+            }),
+            success({
+                presence: {aggregated: {status: "idle", timestamp: now_seconds - 60}},
+            }),
+        ]);
+        const {state, actions} = setup();
+        await actions.load_user_presence(8);
+        await actions.load_user_presence(12);
+        vi.useRealTimers();
+        expect(state.presences[8]).toEqual({
+            active_timestamp: now_seconds - 600,
+            idle_timestamp: now_seconds - 600,
+            server_timestamp: now_seconds,
+        });
+        expect(state.presences[12]).toEqual({
+            active_timestamp: undefined,
+            idle_timestamp: now_seconds - 60,
+            server_timestamp: now_seconds,
+        });
+    });
+
+    it("counts a user without presence data as last active when they joined", async () => {
+        vi.useFakeTimers({now: now_seconds * 1000, toFake: ["Date"]});
+        stub_fetch_sequence([
+            [
+                400,
+                {
+                    result: "error",
+                    msg: "No presence data for hamlet@zulip.com",
+                    code: "BAD_REQUEST",
+                },
+            ],
+        ]);
+        const state = make_app_state();
+        state.users[8]!.date_joined = "2025-11-20T11:00:00+00:00";
+        const {actions} = setup(state);
+        await actions.load_user_presence(8);
+        vi.useRealTimers();
+        expect(state.presences[8]).toEqual({
+            active_timestamp: now_seconds - 10 * 24 * 60 * 60,
+            idle_timestamp: undefined,
+            server_timestamp: now_seconds,
+        });
+    });
+
+    it("keeps presence that an event brought during the request", async () => {
+        stub_fetch_sequence([
+            success({server_timestamp: now_seconds - 100, presence: {active_timestamp: 5}}),
+        ]);
+        const {state, actions} = setup();
+        const loading = actions.load_user_presence(8);
+        apply_events(state, [
+            {
+                id: 1,
+                type: "presence",
+                user_id: 8,
+                server_timestamp: now_seconds,
+                presences: {8: {active_timestamp: now_seconds, idle_timestamp: now_seconds}},
+            },
+        ]);
+        await loading;
+        expect(state.presences[8]?.active_timestamp).toBe(now_seconds);
+    });
+});

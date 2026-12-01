@@ -3,6 +3,8 @@
 // (Apache-2.0) do it.
 
 import type {Account} from "../api/client.ts";
+import {fetch_user_presence} from "../api/presence.ts";
+import type {ServerPresence} from "../api/register.ts";
 import {
     deactivate_user,
     get_subscription_status,
@@ -15,6 +17,7 @@ import {
 } from "../api/user_profile.ts";
 
 import {set_channel_subscribers} from "./channel_subscribers.ts";
+import {update_presences} from "./presence.ts";
 import type {AppActions, AppState} from "./types.ts";
 
 // The feature level of GET /users/{user_id}/channels.
@@ -29,6 +32,7 @@ export type PeopleActions = Pick<
     | "update_user"
     | "deactivate_user"
     | "reactivate_user"
+    | "load_user_presence"
 >;
 
 export function create_people_actions(context: {
@@ -134,6 +138,42 @@ export function create_people_actions(context: {
 
         async reactivate_user(user_id) {
             await reactivate_user(account, user_id, signal);
+        },
+
+        // As user_card_popover.fetch_presence_for_popover.
+        async load_user_presence(user_id) {
+            let presence: ServerPresence;
+            let server_timestamp: number | undefined;
+            try {
+                ({presence, server_timestamp} = await fetch_user_presence(
+                    account,
+                    user_id,
+                    signal,
+                ));
+            } catch {
+                if (signal.aborted) {
+                    return;
+                }
+                // The server has no presence data for a user who was
+                // always invisible, or whose account was imported. As
+                // the web app, they count as last active when they
+                // joined, so that the card does not ask again.
+                const joined_ms = Date.parse(state.users[user_id]?.date_joined ?? "");
+                presence = {
+                    active_timestamp: Number.isNaN(joined_ms) ? undefined : joined_ms / 1000,
+                    idle_timestamp: undefined,
+                };
+            }
+            update((draft) => {
+                // A presence event during the request is newer.
+                if (draft.presences[user_id]?.active_timestamp === undefined) {
+                    update_presences(
+                        draft,
+                        {[user_id]: presence},
+                        server_timestamp ?? Date.now() / 1000,
+                    );
+                }
+            });
         },
     };
 }

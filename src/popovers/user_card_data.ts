@@ -8,8 +8,8 @@ import {get_mention_syntax} from "../compose/compose_typeahead.ts";
 import {$t, intl} from "../i18n.ts";
 import {user_role_label} from "../layout/personal_menu.tsx";
 import {presence_status} from "../state/presence.ts";
-import {is_user_in_setting_group} from "../state/user_groups.ts";
 import type {AppState, CustomProfileField, User} from "../state/types.ts";
+import {is_user_in_setting_group} from "../state/user_groups.ts";
 
 const MINUTE_SECONDS = 60;
 // The API's role value for members.
@@ -70,6 +70,23 @@ export function last_seen_status(
         return $t({defaultMessage: "Not active in the last year"});
     }
     return last_seen_from_date(new Date(active_timestamp * 1000), now);
+}
+
+// As user_card_popover.fetch_presence_for_popover: whether the card
+// asks the server for the user's presence, because the client knows
+// of no activity of theirs. The presence the client has covers only
+// the last year.
+export function needs_presence_fetch(
+    state: Pick<AppState, "presences" | "realm" | "current_user_id" | "user_settings">,
+    user: Pick<User, "user_id" | "is_active" | "is_bot" | "is_imported_stub">,
+): boolean {
+    return (
+        user.is_active &&
+        !user.is_bot &&
+        !user.is_imported_stub &&
+        presence_status(state, user.user_id) === "offline" &&
+        state.presences[user.user_id]?.active_timestamp === undefined
+    );
 }
 
 // The role line of the card, as user_card_popover.hbs: a bot's role

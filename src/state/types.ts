@@ -767,6 +767,9 @@ export type AppActions = {
     update_user: (user_id: number, change: UserChange) => Promise<void>;
     deactivate_user: (user_id: number) => Promise<void>;
     reactivate_user: (user_id: number) => Promise<void>;
+    // Fetches the presence of a user the client has none of, as the
+    // user card does.
+    load_user_presence: (user_id: number) => Promise<void>;
     // Creates a channel. It appears in the store with the server's
     // events.
     create_channel: (channel: NewChannel) => Promise<void>;
