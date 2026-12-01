@@ -64,6 +64,7 @@ describe("build_initial_state", () => {
             is_bot: false,
             is_active: true,
             is_guest: false,
+            role: 400,
             delivery_email: null,
         });
         expect(state.users[20]?.is_active).toBe(false);
@@ -79,6 +80,7 @@ describe("build_initial_state", () => {
                     email: "hamlet@zulip.com",
                     is_bot: false,
                     is_guest: true,
+                    role: 600,
                 },
             ],
         });

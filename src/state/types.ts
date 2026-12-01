@@ -14,6 +14,9 @@ export type User = {
     is_bot: boolean;
     is_active: boolean;
     is_guest: boolean;
+    // The user's role in the organization: 100 owner, 200
+    // administrator, 300 moderator, 400 member or 600 guest.
+    role: number;
     // The real email, where the current user may see it.
     delivery_email: string | null;
 };

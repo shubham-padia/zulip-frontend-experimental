@@ -807,6 +807,7 @@ describe("realm_user events", () => {
             is_bot: false,
             is_active: true,
             is_guest: false,
+            role: 400,
             delivery_email: null,
         });
         apply(
@@ -833,6 +834,7 @@ describe("realm_user events", () => {
             avatar_url: "/avatar/8?v=2",
             is_active: false,
             is_guest: true,
+            role: 600,
             delivery_email: "hamlet@example.com",
         });
         apply(
@@ -840,7 +842,11 @@ describe("realm_user events", () => {
             {type: "realm_user", op: "update", person: {user_id: 8, role: 400}},
             {type: "realm_user", op: "update", person: {user_id: 8, delivery_email: null}},
         );
-        expect(state.users[8]).toMatchObject({is_guest: false, delivery_email: null});
+        expect(state.users[8]).toMatchObject({
+            is_guest: false,
+            role: 400,
+            delivery_email: null,
+        });
         expect(state.messages[5]).toMatchObject({
             sender_full_name: "Prince Hamlet",
             avatar_url: "/avatar/8?v=2",

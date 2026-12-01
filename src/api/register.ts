@@ -93,6 +93,9 @@ export const server_user_schema = z.object({
     avatar_url: z.nullish(z.string()),
     is_bot: z.boolean(),
     is_guest: z.boolean(),
+    // 100 owner, 200 administrator, 300 moderator, 400 member or 600
+    // guest.
+    role: z.number(),
     // The real email, where the current user may see it.
     delivery_email: z.nullish(z.string()),
 });

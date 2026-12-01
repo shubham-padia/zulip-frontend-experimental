@@ -20,6 +20,7 @@ export function make_user(fields: Partial<User> & {user_id: number}): User {
         is_bot: false,
         is_active: true,
         is_guest: false,
+        role: 400,
         delivery_email: null,
         ...fields,
     };

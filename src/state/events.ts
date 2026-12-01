@@ -416,6 +416,7 @@ function apply_realm_user(draft: AppState, event: EventOf<"realm_user">): void {
         user.is_active = person.is_active;
     }
     if (person.role !== undefined) {
+        user.role = person.role;
         user.is_guest = person.role === guest_role;
     }
     if (person.delivery_email !== undefined) {

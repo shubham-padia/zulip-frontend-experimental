@@ -33,6 +33,7 @@ export function convert_user(user: ServerUser, is_active: boolean): User {
         is_bot: user.is_bot,
         is_active,
         is_guest: user.is_guest,
+        role: user.role,
         delivery_email: user.delivery_email ?? null,
     };
 }
