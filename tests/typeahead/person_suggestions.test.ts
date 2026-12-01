@@ -7,6 +7,7 @@ import {
     broadcast_description,
     broadcast_mentions,
     get_person_suggestions,
+    get_subscriber_count,
     get_user_groups_allowed_to_mention,
     get_user_groups_for_dm,
     make_dm_permission_check,
@@ -87,19 +88,26 @@ describe("broadcast mentions", () => {
     });
 
     it("offers only @topic in a large channel, unless the user may mention many", () => {
-        const subscribers = {9: {status: "loaded" as const, subscribed: many_subscribers}};
-        expect(wildcard_names(limited({channel_subscribers: subscribers}))).toEqual(["topic"]);
-        const allowed = make_app_state({channel_subscribers: subscribers});
-        allowed.realm.realm_can_mention_many_users_group = {
+        const large = limited();
+        large.channels[9]!.subscriber_count = 16;
+        expect(wildcard_names(large)).toEqual(["topic"]);
+        large.realm.realm_can_mention_many_users_group = {
             direct_members: [11],
             direct_subgroups: [],
         };
-        expect(wildcard_names(allowed)).toHaveLength(5);
+        expect(wildcard_names(large)).toHaveLength(5);
         // A direct message keeps its wildcards.
-        expect(wildcard_names(limited({channel_subscribers: subscribers}), true)).toEqual([
-            "all",
-            "everyone",
-        ]);
+        expect(wildcard_names(limited(), true)).toEqual(["all", "everyone"]);
+    });
+
+    it("counts the loaded subscribers when the server sent no count", () => {
+        const state = limited({
+            channel_subscribers: {9: {status: "loaded", subscribed: many_subscribers}},
+        });
+        state.channels[9]!.subscriber_count = undefined;
+        expect(wildcard_names(state)).toEqual(["topic"]);
+        expect(get_subscriber_count(state, 9)).toBe(16);
+        expect(get_subscriber_count(state, 404)).toBe(0);
     });
 
     it("offers none in a large topic of a large channel", () => {
@@ -113,10 +121,8 @@ describe("broadcast mentions", () => {
                 }),
             ]),
         );
-        const state = limited({
-            messages,
-            channel_subscribers: {9: {status: "loaded", subscribed: many_subscribers}},
-        });
+        const state = limited({messages});
+        state.channels[9]!.subscriber_count = 16;
         expect(wildcard_names(state)).toEqual([]);
     });
 });
