@@ -350,6 +350,14 @@ function make_people_getter(
 
 const MAX_TOPICS = 10;
 
+type TopicEntry = {channel_id: number; topic: string};
+
+// Topics rank by their name without the resolved prefix, so that
+// "✔ lunch" ranks as "lunch" does for "lu".
+function without_resolved_prefix(entry: TopicEntry): string {
+    return display_parts(entry.topic)[1];
+}
+
 function topic_suggestions(
     state: SearchSuggestionState,
     context: NarrowTermContext,
@@ -392,7 +400,7 @@ function topic_suggestions(
                 .filter((term) => term.operator === "channel" && term.negated)
                 .map((term) => Number(term.operand)),
         );
-        const entries = (id: number): {channel_id: number; topic: string}[] =>
+        const entries = (id: number): TopicEntry[] =>
             (state.topics[id] ?? []).map((summary) => ({channel_id: id, topic: summary.topic}));
         const scoped =
             channel_id !== undefined && !excluded.has(channel_id) ? entries(channel_id) : [];
@@ -405,14 +413,14 @@ function topic_suggestions(
                   .filter((id) => id !== channel_id && !excluded.has(id))
                   .flatMap((id) => entries(id))
             : [];
-        const display = (entry: {topic: string}): string =>
-            display_parts(get_final_topic_display_name(entry.topic, state.realm))[1];
-        const pick = (candidates: {channel_id: number; topic: string}[]): typeof candidates => {
+        const pick = (candidates: TopicEntry[]): TopicEntry[] => {
             if (guess === "") {
                 return candidates
                     .slice(0, MAX_TOPICS)
                     .toSorted((a, b) =>
-                        display(a).toLowerCase().localeCompare(display(b).toLowerCase()),
+                        without_resolved_prefix(a)
+                            .toLowerCase()
+                            .localeCompare(without_resolved_prefix(b).toLowerCase()),
                     );
             }
             const matching = candidates
@@ -420,7 +428,7 @@ function topic_suggestions(
                     phrase_match(guess, get_final_topic_display_name(entry.topic, state.realm)),
                 )
                 .slice(0, MAX_TOPICS);
-            return sorter(guess, matching, display);
+            return sorter(guess, matching, without_resolved_prefix);
         };
         const negated = last.operator === "topic" && last.negated;
         return [...pick(scoped), ...pick(others)].map((entry) => {

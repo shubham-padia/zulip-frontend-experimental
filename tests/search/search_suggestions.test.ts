@@ -156,6 +156,43 @@ describe("get_search_suggestions", () => {
         ]);
     });
 
+    it("ranks topics without their resolved prefix", () => {
+        const resolved_state = {
+            ...state,
+            topics: {
+                ...state.topics,
+                9: [
+                    {topic: "lunar plans", max_message_id: 9},
+                    {topic: "✔ lunch", max_message_id: 8},
+                    {topic: "", max_message_id: 7},
+                    {topic: "a lunch", max_message_id: 6},
+                ],
+            },
+        };
+        const suggest_in = (text: string, pill_terms = [channel_9]): string[] =>
+            get_search_suggestions({
+                pill_terms,
+                text,
+                narrow: undefined,
+                state: resolved_state,
+                context,
+                load_channel_topics,
+            });
+        expect(suggest_in("lunc")).toEqual([
+            "channel:9 lunc",
+            "channel:9 topic:✔+lunch",
+            "channel:9 topic:a+lunch",
+        ]);
+        // General chat, the empty topic, sorts first.
+        expect(suggest_in("channel:Denmark", [])).toEqual([
+            "channel:9",
+            "channel:9 topic:",
+            "channel:9 topic:a+lunch",
+            "channel:9 topic:lunar+plans",
+            "channel:9 topic:✔+lunch",
+        ]);
+    });
+
     it("keeps valid terms typed before the last one", () => {
         expect(suggest("is:starred has:li")).toEqual(["is:starred has:link"]);
     });
