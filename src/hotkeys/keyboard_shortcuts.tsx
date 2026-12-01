@@ -176,6 +176,7 @@ const sections: ShortcutSection[] = [
             },
             {description: () => $t({defaultMessage: "Toggle topic mute"}), keys: [["Shift", "M"]]},
             {description: () => $t({defaultMessage: "Copy link to message"}), keys: [["L"]]},
+            {description: () => $t({defaultMessage: "Show images in thread"}), keys: [["V"]]},
         ],
     },
 ];

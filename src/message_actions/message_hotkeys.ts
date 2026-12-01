@@ -3,9 +3,11 @@
 // actions menu, m moves, Ctrl+S (Cmd+S on a Mac) stars, + reacts
 // with a thumbs up, = toggles the first reaction, : opens the
 // reaction picker, > quotes, Shift+U marks as unread from the
-// message, Shift+M toggles its topic's mute and l copies its link.
+// message, Shift+M toggles its topic's mute, l copies its link and v
+// shows its images in the lightbox.
 
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
+import {show_lightbox_near_message} from "../lightbox/lightbox_hotkey.ts";
 import {ignore_failure} from "../popovers/channel_popover.tsx";
 import {can_move_message} from "../state/message_permissions.ts";
 import type {AppActions, AppState} from "../state/types.ts";
@@ -24,7 +26,8 @@ type MessageCommand =
     | "quote"
     | "mark_unread"
     | "toggle_topic_mute"
-    | "copy_link";
+    | "copy_link"
+    | "show_lightbox";
 
 // By the hotkeys dispatcher's names for keys. The dispatcher names
 // Ctrl+S only off a Mac, and Cmd+S only on one.
@@ -41,6 +44,7 @@ const message_commands = new Map<string, MessageCommand>([
     ["Shift+U", "mark_unread"],
     ["Shift+M", "toggle_topic_mute"],
     ["L", "copy_link"],
+    ["V", "show_lightbox"],
 ]);
 
 // The command a key is a shortcut for, if any.
@@ -131,6 +135,8 @@ export function use_message_hotkeys(
                 case "copy_link":
                     message_actions.copy_link(message_id);
                     break;
+                case "show_lightbox":
+                    return show_lightbox_near_message(message_id, state, actions);
             }
             return true;
         },
