@@ -29,7 +29,10 @@ export type NarrowRoute =
     | {kind: "drafts"}
     // Zulip's scheduled messages overlay, also shown as a view.
     | {kind: "scheduled"}
-    // A hash this client has no view for yet, such as #reminders.
+    // Zulip's reminders overlay, also shown as a view.
+    | {kind: "reminders"}
+    // A hash this client has no view for yet, such as
+    // #keyboard-shortcuts.
     | {kind: "unsupported"; hash: string};
 
 export function parse_route(hash: string, context: NarrowUrlContext): NarrowRoute {
@@ -50,6 +53,9 @@ export function parse_route(hash: string, context: NarrowUrlContext): NarrowRout
     const topic_list = parse_channel_topic_list_hash(hash, context);
     if (topic_list !== undefined) {
         return {kind: "channel_topics", ...topic_list};
+    }
+    if (hash === "#reminders") {
+        return {kind: "reminders"};
     }
     const location = parse_narrow_location(hash, context);
     return location === undefined ? {kind: "unsupported", hash} : {kind: "narrow", ...location};

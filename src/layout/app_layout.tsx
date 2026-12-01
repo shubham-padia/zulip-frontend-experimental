@@ -36,6 +36,8 @@ import {use_message_notifications} from "../notifications/use_message_notificati
 import {PopoverLayer} from "../popovers/popover_layer.tsx";
 import {PopupBanners} from "../popup_banners/popup_banners.tsx";
 import {RecentView} from "../recent_view/recent_view_ui.tsx";
+import {reminders_supported} from "../reminders/reminders_data.ts";
+import {RemindersView} from "../reminders/reminders_view.tsx";
 import {RightSidebar} from "../right_sidebar/right_sidebar.tsx";
 import {create_narrow_route} from "../routing/narrow_route.ts";
 import {ScheduledMessagesIndicator} from "../scheduled_messages/scheduled_messages_indicator.tsx";
@@ -99,6 +101,10 @@ export function AppLayout(): JSX.Element {
     });
     const view = createMemo((): ViewKind | undefined => {
         const kind = route().kind;
+        if (kind === "reminders") {
+            // An older server keeps no reminders to show.
+            return reminders_supported(state) ? kind : undefined;
+        }
         return kind === "inbox" || kind === "recent" || kind === "drafts" || kind === "scheduled"
             ? kind
             : undefined;
@@ -401,6 +407,9 @@ export function AppLayout(): JSX.Element {
                                     </Match>
                                     <Match when={view() === "scheduled"}>
                                         <ScheduledMessagesView />
+                                    </Match>
+                                    <Match when={view() === "reminders"}>
+                                        <RemindersView />
                                     </Match>
                                 </Switch>
                             </div>

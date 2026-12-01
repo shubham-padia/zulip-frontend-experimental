@@ -1,16 +1,16 @@
 // The navbar title and the browser tab title of Inbox, Recent
-// conversations, Drafts and Scheduled messages, as the web app's
+// conversations, Drafts, Scheduled messages and Reminders, as the web app's
 // message_view_header for them.
 
 import type {JSX} from "@solidjs/web";
 import {Match, Show, Switch} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {CalendarIcon, ClockIcon, FileTextIcon, InboxIcon} from "../icons.tsx";
+import {AlarmClockIcon, CalendarIcon, ClockIcon, FileTextIcon, InboxIcon} from "../icons.tsx";
 import type {AppState} from "../state/types.ts";
 import {tab_title_unread_prefix} from "../state/unread_counts.ts";
 
-export type ViewKind = "inbox" | "recent" | "drafts" | "scheduled";
+export type ViewKind = "inbox" | "recent" | "drafts" | "scheduled" | "reminders";
 
 export function view_name(view: ViewKind): string {
     return {
@@ -18,17 +18,19 @@ export function view_name(view: ViewKind): string {
         recent: () => $t({defaultMessage: "Recent conversations"}),
         drafts: () => $t({defaultMessage: "Drafts"}),
         scheduled: () => $t({defaultMessage: "Scheduled messages"}),
+        reminders: () => $t({defaultMessage: "Reminders"}),
     }[view]();
 }
 
-// The web app shows scheduled messages in an overlay, which has no
-// description.
+// The web app shows scheduled messages and reminders in overlays,
+// which have no description.
 function view_description(view: ViewKind): string | undefined {
     return {
         inbox: () => $t({defaultMessage: "Overview of your conversations with unread messages."}),
         recent: () => $t({defaultMessage: "Overview of ongoing conversations."}),
         drafts: () => $t({defaultMessage: "Messages you started but have not sent yet."}),
         scheduled: () => undefined,
+        reminders: () => undefined,
     }[view]();
 }
 
@@ -56,6 +58,9 @@ export function ViewTitle(props: {view: ViewKind}): JSX.Element {
                     </Match>
                     <Match when={props.view === "scheduled"}>
                         <CalendarIcon class="app-icon" />
+                    </Match>
+                    <Match when={props.view === "reminders"}>
+                        <AlarmClockIcon class="app-icon" />
                     </Match>
                 </Switch>
             </span>

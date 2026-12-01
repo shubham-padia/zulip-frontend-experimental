@@ -8,6 +8,7 @@ import type {
     ChannelInfo,
     ChannelMessage,
     DirectMessage,
+    Reminder,
     ScheduledMessage,
     User,
     UserGroup,
@@ -524,4 +525,15 @@ export function make_scheduled_message(
         return {...base, user_ids: [8], ...fields};
     }
     return {...base, stream_id: 9, topic: "lunch", ...fields, type: "stream"};
+}
+
+export function make_reminder(fields: Partial<Reminder> & {reminder_id: number}): Reminder {
+    return {
+        content: "You requested a reminder for the following message.",
+        rendered_content: "<p>You requested a reminder for the following message.</p>",
+        scheduled_delivery_timestamp: 1_764_600_000,
+        failed: false,
+        reminder_target_message_id: 1,
+        ...fields,
+    };
 }
