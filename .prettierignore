@@ -2,5 +2,6 @@
 /dist
 /pnpm-lock.yaml
 /restyle-tools
+/third
 /wt
 /zulip-restyle
