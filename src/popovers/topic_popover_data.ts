@@ -45,6 +45,7 @@ type TopicPopoverState = Pick<
     AppState,
     | "realm"
     | "channels"
+    | "unsubscribed_channels"
     | "users"
     | "user_groups"
     | "current_user_id"

@@ -1,13 +1,17 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {
+    MOVE_LIMIT_BUFFER_SECONDS,
+    can_create_new_topics_in_channel,
     can_delete_message,
     can_delete_topic,
     can_mark_as_unread,
     can_move_message,
     can_move_topic,
+    can_post_messages_in_channel,
     can_rename_topic,
     can_resolve_topics,
+    channels_for_move,
     is_channel_editable,
     is_content_editable,
     is_topic_editable,
@@ -16,6 +20,7 @@ import type {AppState, ChannelMessage, Message} from "../../src/state/types.ts";
 import {
     make_app_state,
     make_channel,
+    make_channel_info,
     make_channel_message,
     make_direct_message,
     make_user,
@@ -127,6 +132,23 @@ describe("is_topic_editable", () => {
 
     it("lets moderators move messages at any time", () => {
         expect(is_topic_editable(as_user(make_state(), 11), sent_ago(1_000_000))).toBe(true);
+    });
+
+    it("gives the move dialog a few more seconds", () => {
+        const hamlet = as_user(make_state(), 8);
+        const message = sent_ago(604_802);
+        expect(is_topic_editable(hamlet, message)).toBe(false);
+        expect(is_topic_editable(hamlet, message, MOVE_LIMIT_BUFFER_SECONDS)).toBe(true);
+        expect(is_topic_editable(hamlet, sent_ago(604_806), MOVE_LIMIT_BUFFER_SECONDS)).toBe(false);
+        expect(is_channel_editable(hamlet, message)).toBe(false);
+        expect(is_channel_editable(hamlet, message, MOVE_LIMIT_BUFFER_SECONDS)).toBe(true);
+    });
+
+    it("moves messages of channels the user is not subscribed to", () => {
+        const state = as_user(make_state(), 8);
+        state.unsubscribed_channels[20] = make_channel_info({stream_id: 20});
+        expect(is_topic_editable(state, sent_ago(10, {stream_id: 20}))).toBe(true);
+        expect(is_channel_editable(state, sent_ago(10, {stream_id: 20}))).toBe(true);
     });
 
     it("allows the channel's groups when the realm's setting does not", () => {
@@ -320,5 +342,89 @@ describe("topic permissions", () => {
         expect(can_delete_topic(as_user(state, 11))).toBe(true);
         expect(can_delete_topic(as_user(state, 8))).toBe(false);
         expect(can_delete_topic(as_user(state, 99))).toBe(false);
+    });
+});
+
+describe("posting and starting topics", () => {
+    it("follows who may post", () => {
+        const state = as_user(make_state(), 8);
+        const channel = state.channels[9]!;
+        expect(can_post_messages_in_channel(state, channel)).toBe(true);
+        channel.can_send_message_group = 11;
+        expect(can_post_messages_in_channel(state, channel)).toBe(false);
+        expect(can_post_messages_in_channel(as_user(state, 11), channel)).toBe(true);
+    });
+
+    it("lets others post to public and web-public channels, but not guests", () => {
+        const state = as_user(make_state(), 8);
+        const public_channel = make_channel_info({stream_id: 20});
+        const private_channel = make_channel_info({stream_id: 21, invite_only: true});
+        const web_public = make_channel_info({stream_id: 22, is_web_public: true});
+        expect(can_post_messages_in_channel(state, public_channel)).toBe(true);
+        expect(can_post_messages_in_channel(state, private_channel)).toBe(false);
+        const guest = as_user(state, 13);
+        expect(can_post_messages_in_channel(guest, public_channel)).toBe(false);
+        expect(can_post_messages_in_channel(guest, web_public)).toBe(true);
+    });
+
+    it("lets those who may subscribe post to private channels with shared history", () => {
+        const state = as_user(make_state(), 8);
+        const channel = make_channel_info({stream_id: 21, invite_only: true});
+        channel.can_subscribe_group = 14;
+        expect(can_post_messages_in_channel(state, channel)).toBe(true);
+        channel.history_public_to_subscribers = false;
+        expect(can_post_messages_in_channel(state, channel)).toBe(false);
+    });
+
+    it("follows who may start topics", () => {
+        const state = as_user(make_state(), 8);
+        const channel = state.channels[9]!;
+        expect(can_create_new_topics_in_channel(state, channel)).toBe(true);
+        channel.can_create_topic_group = 11;
+        expect(can_create_new_topics_in_channel(state, channel)).toBe(false);
+        expect(can_create_new_topics_in_channel(as_user(state, 11), channel)).toBe(true);
+    });
+});
+
+describe("channels_for_move", () => {
+    function names(state: AppState, topic = "lunch"): string[] {
+        return channels_for_move(state, {stream_id: 9, topic}).map((channel) => channel.name);
+    }
+
+    function with_channels(): AppState {
+        const state = as_user(make_state(), 8);
+        state.channels = {
+            9: make_channel({stream_id: 9, name: "Denmark"}),
+            10: make_channel({stream_id: 10, name: "announce"}),
+        };
+        state.unsubscribed_channels = {
+            20: make_channel_info({stream_id: 20, name: "Rome"}),
+            21: make_channel_info({stream_id: 21, name: "Secret", invite_only: true}),
+            22: make_channel_info({stream_id: 22, name: "Lobby"}),
+        };
+        return state;
+    }
+
+    it("lists every channel the user may post to, subscribed ones first", () => {
+        expect(names(with_channels())).toEqual(["announce", "Denmark", "Lobby", "Rome"]);
+    });
+
+    it("leaves out channels the user may not post to, but never the topic's own", () => {
+        const state = with_channels();
+        state.channels[9]!.can_send_message_group = 11;
+        state.channels[10]!.can_send_message_group = 11;
+        expect(names(state)).toEqual(["Denmark", "Lobby", "Rome"]);
+    });
+
+    it("leaves out channels that need another name, where the user may not rename", () => {
+        const state = with_channels();
+        state.realm.realm_can_move_messages_between_topics_group = 9;
+        state.unsubscribed_channels[20]!.topics_policy = "empty_topic_only";
+        state.unsubscribed_channels[22]!.topics_policy = "disable_empty_topic";
+        expect(names(state)).toEqual(["announce", "Denmark", "Lobby"]);
+        expect(names(state, "")).toEqual(["announce", "Denmark", "Rome"]);
+        // Unless the user may rename topics in that channel.
+        state.unsubscribed_channels[20]!.can_move_messages_within_channel_group = 14;
+        expect(names(state)).toEqual(["announce", "Denmark", "Lobby", "Rome"]);
     });
 });

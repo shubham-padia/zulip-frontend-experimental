@@ -40,10 +40,12 @@ export function make_user(fields: Partial<User> & {user_id: number}): User {
 // role:members 14 and role:everyone 15. Tests that check
 // permissions add the groups they need to user_groups.
 const nobody_group = 9;
+const everyone_group = 15;
 
 // A channel the user is not subscribed to. Its permission groups
 // are 9, role:nobody on the development server, so that only the
-// channel's privacy decides who may subscribe.
+// channel's privacy decides who may subscribe. As on the server,
+// everyone, 15, may post and start topics.
 export function make_channel_info(fields: Partial<ChannelInfo> & {stream_id: number}): ChannelInfo {
     return {
         name: `channel ${fields.stream_id}`,
@@ -62,10 +64,10 @@ export function make_channel_info(fields: Partial<ChannelInfo> & {stream_id: num
         can_move_messages_within_channel_group: nobody_group,
         can_delete_any_message_group: nobody_group,
         can_delete_own_message_group: nobody_group,
-        can_send_message_group: nobody_group,
+        can_send_message_group: everyone_group,
         can_remove_subscribers_group: nobody_group,
         can_resolve_topics_group: nobody_group,
-        can_create_topic_group: nobody_group,
+        can_create_topic_group: everyone_group,
         history_public_to_subscribers: true,
         date_created: 1_764_000_000,
         creator_id: null,
