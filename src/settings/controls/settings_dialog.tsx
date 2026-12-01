@@ -41,6 +41,9 @@ export function SettingsDialog(props: {
     // More buttons or links, before the cancel button.
     footer_extra?: JSX.Element;
     on_close: () => void;
+    // Only the submit button, for a dialog that has nothing to
+    // cancel, such as one whose changes save at once.
+    single_button?: boolean;
     children: JSX.Element;
 }): JSX.Element {
     const title_id = createUniqueId();
@@ -119,17 +122,19 @@ export function SettingsDialog(props: {
                 </Show>
                 <div class="settings-dialog-footer">
                     {props.footer_extra}
-                    <SettingsButton
-                        variant="neutral"
-                        on_click={() => {
-                            props.on_close();
-                        }}
-                    >
-                        {props.cancel_label ??
-                            (props.hide_submit === true
-                                ? $t({defaultMessage: "Close"})
-                                : $t({defaultMessage: "Cancel"}))}
-                    </SettingsButton>
+                    <Show when={props.single_button !== true}>
+                        <SettingsButton
+                            variant="neutral"
+                            on_click={() => {
+                                props.on_close();
+                            }}
+                        >
+                            {props.cancel_label ??
+                                (props.hide_submit === true
+                                    ? $t({defaultMessage: "Close"})
+                                    : $t({defaultMessage: "Cancel"}))}
+                        </SettingsButton>
+                    </Show>
                     <Show when={props.hide_submit !== true && props.submit_label}>
                         {(label) => (
                             <SettingsButton
