@@ -97,6 +97,9 @@ function TrackedMessageRow(props: {
 
 function BlockView(props: {
     block: RecipientBlock;
+    // The feed's first block sits at the top of the sheet, with no
+    // gap above its header.
+    first: boolean;
     narrow: Narrow;
     now: Date;
     selected_id: number | undefined;
@@ -116,7 +119,10 @@ function BlockView(props: {
             }}
             class={[
                 "recipient-block",
-                {"recipient-block-dm": state.messages[props.block.key]?.type === "private"},
+                {
+                    "recipient-block-dm": state.messages[props.block.key]?.type === "private",
+                    "recipient-block-first": props.first,
+                },
             ]}
         >
             <Show when={state.messages[props.block.key]}>
@@ -584,6 +590,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                                     {(block) => (
                                         <BlockView
                                             block={block()}
+                                            first={key === block_keys()[0]}
                                             narrow={props.narrow}
                                             now={now()}
                                             selected_id={selection.selected_id()}

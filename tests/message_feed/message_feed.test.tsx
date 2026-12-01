@@ -63,6 +63,10 @@ it("shows recipient blocks of messages", async () => {
         [false, "two"],
     ]);
     expect(blocks[1]!.classList.contains("recipient-block-dm")).toBe(true);
+    expect([...blocks].map((block) => block.classList.contains("recipient-block-first"))).toEqual([
+        true,
+        false,
+    ]);
     app.dispose();
 });
 
@@ -114,7 +118,7 @@ it("shows who is typing after the last block, and in an empty narrow", async () 
     const list = app.container.querySelector(".message-feed-list")!;
     const items = [...list.querySelectorAll(".recipient-block, .typing-notifications")];
     expect(items.map((item) => item.className)).toEqual([
-        "recipient-block",
+        "recipient-block recipient-block-first",
         "typing-notifications typing-notifications-shown",
     ]);
     expect(items[1]!.textContent).toBe("King Hamlet is typing…");

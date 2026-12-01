@@ -25,6 +25,10 @@
     /* The gap between blocks. It sits inside the virtualized item,
        so it counts toward the item's measured size. */
     padding-top: 10px;
+
+    &.recipient-block-first {
+        padding-top: 0;
+    }
 }
 
 .recipient-block-messages {
