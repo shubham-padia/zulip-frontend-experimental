@@ -1,12 +1,14 @@
 // What an empty narrow says, as zulip/zulip's pick_empty_narrow_banner
 // in web/src/narrow_banner.ts (Apache-2.0).
 
+import {can_toggle_subscription} from "../channels/channel_permissions.ts";
 import {$t, $t_parts} from "../i18n.ts";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import {sorted_term_types} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_terms} from "../narrow_url.ts";
 import {get_channel_info} from "../state/channel_info.ts";
+import {narrow_key} from "../state/narrow_key.ts";
 import type {AppState} from "../state/types.ts";
 
 // A piece of a banner's text: plain text, or what Zulip's message
@@ -19,6 +21,7 @@ export type BannerPart =
     | {kind: "narrow_link"; hash: string; text: string}
     // Opens the compose box to the narrow's conversation.
     | {kind: "compose_link"; message_type: "channel" | "dm"; text: string}
+    | {kind: "bold"; text: string}
     | {kind: "star_icon"};
 
 export type EmptyNarrowBanner = {
@@ -84,6 +87,22 @@ function mentions_banner(): EmptyNarrowBanner {
             {"z-link": help_link("/help/mention-a-user-or-group")},
         ),
         icon: "mentioned",
+    };
+}
+
+function muted_topics_banner(): EmptyNarrowBanner {
+    return {
+        title: [$t({defaultMessage: "You have muted all the topics in this channel."})],
+        description: $t_parts<BannerPart>(
+            {
+                defaultMessage:
+                    "To view a muted topic, click <b>show all topics</b> in the left sidebar, and select one from the list. <z-link>Learn more</z-link>",
+            },
+            {
+                b: (chunks) => ({kind: "bold", text: text_of(chunks)}),
+                "z-link": help_link("/help/mute-a-topic"),
+            },
+        ),
     };
 }
 
@@ -216,7 +235,11 @@ function dm_banner(user_ids: readonly number[], state: AppState): EmptyNarrowBan
     };
 }
 
-function single_term_banner(term: NarrowCanonicalTerm, state: AppState): EmptyNarrowBanner {
+function single_term_banner(
+    term: NarrowCanonicalTerm,
+    state: AppState,
+    has_hidden_messages: boolean,
+): EmptyNarrowBanner {
     // The web app reads a negated term as the term itself; a view of
     // what a term leaves out gets no text of its own here.
     if (term.negated) {
@@ -259,11 +282,31 @@ function single_term_banner(term: NarrowCanonicalTerm, state: AppState): EmptyNa
                     return no_search_results();
             }
             break;
-        case "channel":
-            if (get_channel_info(state, term.operand) === undefined) {
+        case "channel": {
+            if (state.channels[term.operand] === undefined) {
+                const channel = get_channel_info(state, term.operand);
+                if (channel !== undefined) {
+                    if (can_toggle_subscription(state, channel)) {
+                        return default_banner();
+                    }
+                    if (channel.invite_only) {
+                        return {
+                            title: [
+                                $t({
+                                    defaultMessage:
+                                        "You are not allowed to view messages in this private channel.",
+                                }),
+                            ],
+                        };
+                    }
+                }
                 return channel_missing_banner();
             }
+            if (has_hidden_messages) {
+                return muted_topics_banner();
+            }
             break;
+        }
         case "channels":
             return {title: [$t({defaultMessage: "There are no messages here."})]};
         case "search":
@@ -360,5 +403,8 @@ export function empty_narrow_banner(narrow: Narrow, state: AppState): EmptyNarro
     if (terms.length !== 1) {
         return multi_term_banner(terms, state);
     }
-    return single_term_banner(first, state);
+    // The feed leaves out the messages of muted topics, so it may
+    // look empty with messages.
+    const has_hidden_messages = (state.narrows[narrow_key(narrow)]?.message_ids.length ?? 0) > 0;
+    return single_term_banner(first, state, has_hidden_messages);
 }
