@@ -233,6 +233,8 @@ export function SettingsField(props: {
     for_id?: string;
     description?: string;
     help_url?: string;
+    // After the label and help link, such as a reset button.
+    label_extra?: JSX.Element;
     class?: string;
     children: JSX.Element;
 }): JSX.Element {
@@ -243,6 +245,7 @@ export function SettingsField(props: {
                     {props.label}
                 </label>
                 <Show when={props.help_url}>{(url) => <HelpLink url={url()} />}</Show>
+                {props.label_extra}
             </div>
             <Show when={props.description}>
                 {(description) => <p class="settings-field-description">{description()}</p>}
@@ -290,6 +293,8 @@ export function SettingsCheckbox(props: {
     on_change: (checked: boolean) => void;
     disabled?: boolean;
     help_url?: string;
+    // After the label and help link, such as a reset button.
+    label_extra?: JSX.Element;
     description?: string;
     class?: string;
 }): JSX.Element {
@@ -311,6 +316,7 @@ export function SettingsCheckbox(props: {
                     {props.label}
                 </label>
                 <Show when={props.help_url}>{(url) => <HelpLink url={url()} />}</Show>
+                {props.label_extra}
                 <Show when={props.description}>
                     {(description) => <p class="settings-checkbox-description">{description()}</p>}
                 </Show>
