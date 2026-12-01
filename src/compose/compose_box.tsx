@@ -42,6 +42,8 @@ import {ChannelPicker} from "./channel_picker.tsx";
 import "./compose_box.css";
 import type {FormatType} from "./compose_format.ts";
 import {format_shortcut, format_text, insert_block, insert_inline} from "./compose_format.ts";
+import {message_length_status} from "./compose_limit.ts";
+import {ComposeLimitIndicator} from "./compose_limit_indicator.tsx";
 import type {ComposeRecipient} from "./compose_recipient.ts";
 import {narrow_compose_defaults} from "./compose_recipient.ts";
 import {reply_options} from "./compose_reply.ts";
@@ -1525,7 +1527,23 @@ export function ComposeBox(props: {
                                 },
                             }}
                         />
-                        <button type="submit" class="compose-send-button">
+                        <ComposeLimitIndicator
+                            content={content()}
+                            max_message_length={state.realm.max_message_length}
+                        />
+                        <button
+                            type="submit"
+                            class={[
+                                "compose-send-button",
+                                {
+                                    "compose-send-button-disabled":
+                                        message_length_status(
+                                            content(),
+                                            state.realm.max_message_length,
+                                        ).level === "over",
+                                },
+                            ]}
+                        >
                             <SendIcon class="compose-send-icon" />
                             <span class="compose-send-label">{$t({defaultMessage: "Send"})}</span>
                         </button>
