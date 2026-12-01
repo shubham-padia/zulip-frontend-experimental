@@ -22,6 +22,7 @@ import {
 import {use_message_hotkeys} from "../message_actions/message_hotkeys.ts";
 import {MessageNotice} from "../message_actions/message_notice.tsx";
 import {MessagePopovers} from "../message_actions/message_popovers.tsx";
+import {use_message_touch} from "../message_actions/message_touch.ts";
 import {MoveMessagesDialog} from "../message_actions/move_messages_dialog.tsx";
 import {ReadReceiptsDialog} from "../message_actions/read_receipts_dialog.tsx";
 import {ReportMessageDialog} from "../message_actions/report_message_dialog.tsx";
@@ -380,6 +381,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
     });
     use_message_hotkeys(message_actions, state, actions);
     use_user_card_hotkeys(message_actions, state);
+    use_message_touch(() => root, message_actions);
 
     // A conversation opened at a message marks nothing as read until
     // the user has seen its first unread message, so that the unread
