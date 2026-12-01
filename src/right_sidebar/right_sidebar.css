@@ -332,6 +332,19 @@
     margin-left: 4px;
 }
 
+/* As the web app's emoji tooltip: the emoji, enlarged, over its name. */
+.status-emoji-tooltip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+}
+
+.status-emoji-tooltip-emoji {
+    font-size: 28px;
+    line-height: 1.2;
+}
+
 /* For screen readers only; the circle shows it. */
 .buddy-presence-label {
     position: absolute;
