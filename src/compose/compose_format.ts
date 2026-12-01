@@ -576,3 +576,41 @@ export function insert_inline(input: TextSelection, syntax: string): TextSelecti
     const cursor = before.length + inline.length;
     return {text: before + inline + after, start: cursor, end: cursor};
 }
+
+// As the is-url package that Zulip's compose_paste.ts uses: a loose
+// check for a URL with a protocol or a leading //.
+export function is_url(text: string): boolean {
+    const match = /^(?:\w+:)?\/\/(\S+)$/.exec(text);
+    const after_protocol = match?.[1];
+    if (after_protocol === undefined) {
+        return false;
+    }
+    return (
+        /^localhost[:?\d]*(?:[^:?\d]\S*)?$/.test(after_protocol) ||
+        /^[^\s.]+\.\S{2,}$/.test(after_protocol)
+    );
+}
+
+// As Zulip's compose_paste.paste_handler for pasted text that is a
+// URL: pasted over selected text that is not a URL itself, it makes
+// the selection a Markdown link to the URL, putting the cursor after
+// it. Returns undefined to leave the paste to the browser, as right
+// after a link's "](".
+export function paste_url_as_link(
+    input: TextSelection,
+    pasted_text: string,
+): TextSelection | undefined {
+    const url = pasted_text.trim();
+    if (!is_url(url) || input.text.slice(input.start - 2, input.start) === "](") {
+        return undefined;
+    }
+    const raw = input.text.slice(input.start, input.end);
+    if (raw === "" || is_url(raw.trim())) {
+        return undefined;
+    }
+    const start = input.start + raw.length - raw.trimStart().length;
+    const end = Math.max(start, input.end - (raw.length - raw.trimEnd().length));
+    const result = wrap({text: input.text, start, end}, "[", `](${url})`);
+    const cursor = end + `[](${url})`.length;
+    return {text: result.text, start: cursor, end: cursor};
+}

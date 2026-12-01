@@ -6,6 +6,8 @@ import {
     format_text,
     insert_block,
     insert_inline,
+    is_url,
+    paste_url_as_link,
 } from "../../src/compose/compose_format.ts";
 
 // Writes a selection as text with the selection in «», or a single
@@ -150,5 +152,38 @@ describe("insert_inline", () => {
         expect(show(insert_inline(parse("a|"), ":"))).toBe("a : |");
         expect(show(insert_inline(parse("a |b"), "x"))).toBe("a x |b");
         expect(show(insert_inline(parse("|"), ":"))).toBe(": |");
+    });
+});
+
+describe("is_url", () => {
+    it("matches is-url's loose check", () => {
+        expect(is_url("https://zulip.com")).toBe(true);
+        expect(is_url("//zulip.com/help")).toBe(true);
+        expect(is_url("http://localhost:9991/#narrow")).toBe(true);
+        expect(is_url("zulip.com")).toBe(false);
+        expect(is_url("https://zulip")).toBe(false);
+        expect(is_url("https://zulip.com and more")).toBe(false);
+        expect(is_url("https://")).toBe(false);
+    });
+});
+
+describe("paste_url_as_link", () => {
+    const paste = (marked: string, text: string): string | undefined => {
+        const result = paste_url_as_link(parse(marked), text);
+        return result === undefined ? undefined : show(result);
+    };
+
+    it("links the selection to a pasted URL", () => {
+        expect(paste("See «the docs» now", " https://zulip.com/help \n")).toBe(
+            "See [the docs](https://zulip.com/help)| now",
+        );
+        expect(paste("«spaced »", "https://a.co")).toBe("[spaced](https://a.co)| ");
+    });
+
+    it("leaves other pastes to the browser", () => {
+        expect(paste("«text»", "not a url")).toBeUndefined();
+        expect(paste("text|", "https://a.co")).toBeUndefined();
+        expect(paste("«https://old.co»", "https://a.co")).toBeUndefined();
+        expect(paste("[text](«url»)", "https://a.co")).toBeUndefined();
     });
 });
