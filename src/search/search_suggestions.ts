@@ -20,7 +20,7 @@ import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_terms} from "../narrow_url.ts";
 import {display_parts} from "../resolved_topic.ts";
 import {dm_conversation_key} from "../state/dm_conversations.ts";
-import type {AppState, User} from "../state/types.ts";
+import type {AppState, Channel, User} from "../state/types.ts";
 import {MAX_ITEMS, build_recency, compare_users_for_dms} from "../typeahead/people_ranking.ts";
 import {query_matches_person} from "../typeahead/person_suggestions.ts";
 import {sorter, strcmp, triage} from "../typeahead/typeahead.ts";
@@ -282,7 +282,27 @@ function sent_by_me_suggestions(state: SearchSuggestionState): Filterer {
     };
 }
 
-function channel_suggestions(state: SearchSuggestionState): Filterer {
+function sorted_channel_matches(state: SearchSuggestionState, query: string): Channel[] {
+    const channels = Object.values(state.channels).toSorted((a, b) => strcmp(a.name, b.name));
+    return triage(query, channels, (channel) => channel.name).matches;
+}
+
+// A channel id's digits may come from a name the user typed, so they
+// match only at the start of a word: "channel:Venice", with id 7,
+// does not suggest "release-7".
+function channel_matches_for_id(state: SearchSuggestionState, query: string): Channel[] {
+    return sorted_channel_matches(state, query).filter((channel) =>
+        phrase_match(query, channel.name),
+    );
+}
+
+function channel_suggestion(channel: Channel, negated: boolean): string {
+    return unparse_search_terms([
+        {operator: "channel", operand: String(channel.stream_id), negated},
+    ]);
+}
+
+function channel_suggestions(state: SearchSuggestionState, context: NarrowTermContext): Filterer {
     return (last, terms) => {
         if (
             (last.operator !== "channel" && last.operator !== "search" && last.operator !== "") ||
@@ -290,12 +310,19 @@ function channel_suggestions(state: SearchSuggestionState): Filterer {
         ) {
             return [];
         }
-        const channels = Object.values(state.channels).toSorted((a, b) => strcmp(a.name, b.name));
-        return triage(last.operand, channels, (channel) => channel.name).matches.map((channel) =>
-            unparse_search_terms([
-                {operator: "channel", operand: String(channel.stream_id), negated: last.negated},
-            ]),
-        );
+        // For a channel named in full, its name finds its siblings,
+        // such as "core team" for "core", and its id finds a channel
+        // whose name starts with the digits, such as "7th floor".
+        const term =
+            last.operator === "channel" ? convert_suggestion_to_term(last, context) : undefined;
+        const matches =
+            term?.operator === "channel"
+                ? [
+                      ...sorted_channel_matches(state, context.channel_name(term.operand) ?? ""),
+                      ...channel_matches_for_id(state, String(term.operand)),
+                  ]
+                : sorted_channel_matches(state, last.operand);
+        return [...new Set(matches)].map((channel) => channel_suggestion(channel, last.negated));
     };
 }
 
@@ -417,6 +444,69 @@ function without_resolved_prefix(entry: TopicEntry): string {
     return display_parts(entry.topic)[1];
 }
 
+// The topics of the scoped channel, and of the other channels, newest
+// first. Each gets its own budget of matches, and the scoped channel's
+// rank first.
+function gather_topic_entries(
+    state: SearchSuggestionState,
+    scoped_channel_id: number | undefined,
+    include_other_channels: boolean,
+    excluded: ReadonlySet<number>,
+    load_channel_topics: (channel_id: number) => void,
+): {scoped: TopicEntry[]; others: TopicEntry[]} {
+    const entries = (id: number): TopicEntry[] =>
+        (state.topics[id] ?? []).map((summary) => ({channel_id: id, topic: summary.topic}));
+    let scoped: TopicEntry[] = [];
+    if (scoped_channel_id !== undefined && !excluded.has(scoped_channel_id)) {
+        load_channel_topics(scoped_channel_id);
+        scoped = entries(scoped_channel_id);
+    }
+    const others = include_other_channels
+        ? Object.values(state.channels)
+              .map((channel) => channel.stream_id)
+              .filter((id) => id !== scoped_channel_id && !excluded.has(id))
+              .flatMap((id) => entries(id))
+        : [];
+    return {scoped, others};
+}
+
+// As the web app's get_topic_suggestions_from_candidates: the newest
+// topics for no guess, otherwise the first that match it.
+function topics_matching(
+    state: SearchSuggestionState,
+    candidates: TopicEntry[],
+    guess: string,
+): TopicEntry[] {
+    if (guess === "") {
+        return candidates.slice(0, MAX_TOPICS);
+    }
+    return candidates
+        .filter((entry) =>
+            phrase_match(guess, get_final_topic_display_name(entry.topic, state.realm)),
+        )
+        .slice(0, MAX_TOPICS);
+}
+
+function negated_channel_ids(terms: readonly NarrowCanonicalTerm[]): Set<number> {
+    return new Set(
+        terms
+            .filter((term) => term.operator === "channel" && term.negated)
+            .map((term) => Number(term.operand)),
+    );
+}
+
+function topic_suggestion(entry: TopicEntry, negated: boolean, with_channel: boolean): string {
+    const suggestion: SearchTermSuggestion[] = [{operator: "topic", operand: entry.topic, negated}];
+    if (with_channel) {
+        suggestion.unshift({
+            operator: "channel",
+            operand: String(entry.channel_id),
+            negated: false,
+        });
+    }
+    return unparse_search_terms(suggestion);
+}
+
 function topic_suggestions(
     state: SearchSuggestionState,
     context: NarrowTermContext,
@@ -454,56 +544,29 @@ function topic_suggestions(
                 channel_id = current_channel_id;
             }
         }
-        const excluded = new Set(
-            terms
-                .filter((term) => term.operator === "channel" && term.negated)
-                .map((term) => Number(term.operand)),
+        const {scoped, others} = gather_topic_entries(
+            state,
+            channel_id,
+            other_channels,
+            negated_channel_ids(terms),
+            load_channel_topics,
         );
-        const entries = (id: number): TopicEntry[] =>
-            (state.topics[id] ?? []).map((summary) => ({channel_id: id, topic: summary.topic}));
-        const scoped =
-            channel_id !== undefined && !excluded.has(channel_id) ? entries(channel_id) : [];
-        if (channel_id !== undefined) {
-            load_channel_topics(channel_id);
-        }
-        const others = other_channels
-            ? Object.values(state.channels)
-                  .map((channel) => channel.stream_id)
-                  .filter((id) => id !== channel_id && !excluded.has(id))
-                  .flatMap((id) => entries(id))
-            : [];
         const pick = (candidates: TopicEntry[]): TopicEntry[] => {
+            const matching = topics_matching(state, candidates, guess);
             if (guess === "") {
-                return candidates
-                    .slice(0, MAX_TOPICS)
-                    .toSorted((a, b) =>
-                        without_resolved_prefix(a)
-                            .toLowerCase()
-                            .localeCompare(without_resolved_prefix(b).toLowerCase()),
-                    );
+                return matching.toSorted((a, b) =>
+                    without_resolved_prefix(a)
+                        .toLowerCase()
+                        .localeCompare(without_resolved_prefix(b).toLowerCase()),
+                );
             }
-            const matching = candidates
-                .filter((entry) =>
-                    phrase_match(guess, get_final_topic_display_name(entry.topic, state.realm)),
-                )
-                .slice(0, MAX_TOPICS);
             return sorter(guess, matching, without_resolved_prefix);
         };
         const negated = last.operator === "topic" && last.negated;
-        return [...pick(scoped), ...pick(others)].map((entry) => {
-            const suggestion: SearchTermSuggestion[] = [
-                {operator: "topic", operand: entry.topic, negated},
-            ];
-            // One channel pill is enough.
-            if (channel_term === undefined) {
-                suggestion.unshift({
-                    operator: "channel",
-                    operand: String(entry.channel_id),
-                    negated: false,
-                });
-            }
-            return unparse_search_terms(suggestion);
-        });
+        // One channel pill is enough.
+        return [...pick(scoped), ...pick(others)].map((entry) =>
+            topic_suggestion(entry, negated, channel_term === undefined),
+        );
     };
 }
 
@@ -543,11 +606,245 @@ export type SearchSuggestionOptions = {
     load_channel_topics: (channel_id: number) => void;
 };
 
+// The suggestion lines found so far, each a list of search strings,
+// as the web app's Attacher: a line is added once.
+type Lines = {
+    result: string[][];
+    push: (line: string[]) => void;
+    attach_many: (suggestions: string[], base: string[]) => void;
+};
+
+function make_lines(): Lines {
+    const result: string[][] = [];
+    const seen = new Set<string>();
+    const push = (line: string[]): void => {
+        const search_string = line.filter((part) => part !== "").join(" ");
+        if (!seen.has(search_string.toLowerCase())) {
+            seen.add(search_string.toLowerCase());
+            result.push(line);
+        }
+    };
+    // A suggestion that adds a person to the last DM pill replaces it.
+    const attach_many = (suggestions: string[], base: string[]): void => {
+        const last_base = base.at(-1);
+        for (const suggestion of suggestions) {
+            const replaces_last =
+                last_base !== undefined &&
+                (suggestion.startsWith("dm:") || suggestion.startsWith("dm-including:")) &&
+                suggestion.includes(last_base);
+            push([...(replaces_last ? base.slice(0, -1) : base), suggestion]);
+        }
+    };
+    return {result, push, attach_many};
+}
+
+function lines_result(lines: Lines): string[] {
+    return lines.result
+        .slice(0, MAX_ITEMS)
+        .map((line) => line.filter((part) => part !== "").join(" "));
+}
+
+function build_filterers(options: SearchSuggestionOptions, last: SearchTermSuggestion): Filterer[] {
+    const {state, context} = options;
+    const people = make_people_getter(state, last);
+    const current_channel_id =
+        options.narrow?.kind === "channel" || options.narrow?.kind === "topic"
+            ? options.narrow.channel_id
+            : undefined;
+    return [
+        // Before the people for a new pill: with a DM pill already
+        // there, the user likely wants a group conversation.
+        group_suggestions(state, "dm"),
+        group_suggestions(state, "dm-including"),
+        channels_filter_suggestions(state),
+        operator_suggestions,
+        is_filter_suggestions,
+        sent_by_me_suggestions(state),
+        channel_suggestions(state, context),
+        person_suggestions(people, "dm"),
+        person_suggestions(people, "sender"),
+        person_suggestions(people, "dm-including"),
+        person_suggestions(people, "mentions"),
+        topic_suggestions(state, context, current_channel_id, options.load_channel_topics),
+        has_filter_suggestions,
+    ];
+}
+
+// Matches for a channel or topic name with a space, such as "core
+// team", split into those that start with it and the others.
+type MultiWordMatches = {strong: string[]; weak: string[]};
+
+function split_by_prefix<T>(
+    items: T[],
+    query: string,
+    name: (item: T) => string,
+    suggestion: (item: T) => string,
+): MultiWordMatches {
+    const strong: string[] = [];
+    const weak: string[] = [];
+    for (const item of items) {
+        if (name(item).toLowerCase().startsWith(query.toLowerCase())) {
+            strong.push(suggestion(item));
+        } else {
+            weak.push(suggestion(item));
+        }
+    }
+    return {strong, weak};
+}
+
+function channel_multi_word_matches(
+    options: SearchSuggestionOptions,
+    prev: SearchTermSuggestion,
+    prev_term: NarrowCanonicalTerm | undefined,
+    words: string,
+): MultiWordMatches {
+    const {state, context} = options;
+    // A channel named in full matches by its name; its id may also be
+    // the start of a name, such as "15 test" for "channel:15 test".
+    const channel_id = prev_term?.operator === "channel" ? prev_term.operand : undefined;
+    const name = channel_id === undefined ? prev.operand : (context.channel_name(channel_id) ?? "");
+    const query = `${name} ${words}`;
+    const matches = (channels: Channel[], match_query: string): MultiWordMatches =>
+        split_by_prefix(
+            channels,
+            match_query,
+            (channel) => channel.name,
+            (channel) => channel_suggestion(channel, prev.negated),
+        );
+    const {strong, weak} = matches(sorted_channel_matches(state, query), query);
+    const literal_query = `${channel_id ?? prev.operand} ${words}`;
+    if (literal_query === query) {
+        return {strong, weak};
+    }
+    const literal = matches(channel_matches_for_id(state, literal_query), literal_query);
+    return {strong: [...strong, ...literal.strong], weak: [...weak, ...literal.weak]};
+}
+
+function topic_multi_word_matches(
+    options: SearchSuggestionOptions,
+    query: string,
+    negated: boolean,
+    terms: readonly NarrowCanonicalTerm[],
+): MultiWordMatches {
+    const {state} = options;
+    const channel_term = terms.find((term) => term.operator === "channel" && !term.negated);
+    const scoped_channel_id =
+        channel_term?.operator === "channel"
+            ? channel_term.operand
+            : options.narrow?.kind === "channel" || options.narrow?.kind === "topic"
+              ? options.narrow.channel_id
+              : undefined;
+    const {scoped, others} = gather_topic_entries(
+        state,
+        scoped_channel_id,
+        channel_term === undefined,
+        negated_channel_ids(terms),
+        options.load_channel_topics,
+    );
+    const entries = [scoped, others].flatMap((candidates) =>
+        sorter(query, topics_matching(state, candidates, query), without_resolved_prefix),
+    );
+    // Ranked by the name without the resolved prefix, as sorted.
+    return split_by_prefix(entries, query, without_resolved_prefix, (entry) =>
+        topic_suggestion(entry, negated, channel_term === undefined),
+    );
+}
+
+// Strong multi-word matches shown above the other readings of the
+// text; the rest come after them.
+const MAX_STRONG_MULTI_WORD_MATCHES_ABOVE_FREE_TEXT = 2;
+
+// For a space in a channel: or topic: operand, such as "channel:core
+// team", as the web app's
+// get_suggestions_for_multi_word_channel_or_topic, in five tiers:
+// 1. the first strong matches, names that start with all the text;
+// 2. the words after the space as a new operator, such as has:link
+//    for "channel:core h", if the operand before it is a channel;
+// 3. the operand before the space, and the rest as a text search;
+// 4. the other strong matches;
+// 5. the weak matches, names that match all the text elsewhere.
+function multi_word_suggestions(
+    options: SearchSuggestionOptions,
+    text_terms: SearchTermSuggestion[],
+): string[] {
+    const {context} = options;
+    const last = text_terms.at(-1)!;
+    const prev = text_terms.at(-2)!;
+    const terms_before_prev = [
+        ...options.pill_terms,
+        ...text_terms
+            .slice(0, -2)
+            .map((term) => convert_suggestion_to_term(term, context))
+            .filter((term) => term !== undefined),
+    ];
+    const base_before_prev = default_line(terms_before_prev);
+    const prev_term = convert_suggestion_to_term(prev, context);
+    const terms_with_prev =
+        prev_term === undefined ? terms_before_prev : [...terms_before_prev, prev_term];
+    const base_with_prev = default_line(terms_with_prev);
+
+    let matches: MultiWordMatches = {strong: [], weak: []};
+    if (!matches_pattern(terms_before_prev, incompatible_patterns[prev.operator] ?? [])) {
+        matches =
+            prev.operator === "channel"
+                ? channel_multi_word_matches(options, prev, prev_term, last.operand)
+                : topic_multi_word_matches(
+                      options,
+                      `${prev.operand} ${last.operand}`,
+                      prev.negated,
+                      terms_before_prev,
+                  );
+    }
+
+    const lines = make_lines();
+    const above = matches.strong.slice(0, MAX_STRONG_MULTI_WORD_MATCHES_ABOVE_FREE_TEXT);
+    for (const suggestion of above) {
+        lines.push([...base_before_prev, suggestion]);
+    }
+    if (prev_term !== undefined) {
+        const new_operator_filterers: Filterer[] = [
+            operator_suggestions,
+            is_filter_suggestions,
+            sent_by_me_suggestions(options.state),
+            has_filter_suggestions,
+        ];
+        for (const filterer of new_operator_filterers) {
+            for (const suggestion of filterer(last, terms_with_prev)) {
+                lines.push([...base_with_prev, suggestion]);
+            }
+        }
+    }
+    lines.push([...base_with_prev, last.operand]);
+    for (const suggestion of [
+        ...matches.strong.slice(MAX_STRONG_MULTI_WORD_MATCHES_ABOVE_FREE_TEXT),
+        ...matches.weak,
+    ]) {
+        lines.push([...base_before_prev, suggestion]);
+    }
+    // Then the rest, such as the channel's topics, for the operand
+    // before the space and a text search.
+    for (const filterer of build_filterers(options, last)) {
+        if (lines.result.length < MAX_ITEMS) {
+            lines.attach_many(filterer(last, terms_with_prev), base_with_prev);
+        }
+    }
+    return lines_result(lines);
+}
+
 // The search strings to suggest, best first.
 export function get_search_suggestions(options: SearchSuggestionOptions): string[] {
     const {state, context} = options;
     const text_terms = parse_search_string(options.text);
-    let last: SearchTermSuggestion = text_terms.at(-1) ?? {
+    const last_text_term = text_terms.at(-1);
+    const previous_text_term = text_terms.at(-2);
+    if (
+        last_text_term?.operator === "search" &&
+        (previous_text_term?.operator === "channel" || previous_text_term?.operator === "topic")
+    ) {
+        return multi_word_suggestions(options, text_terms);
+    }
+
+    let last: SearchTermSuggestion = last_text_term ?? {
         operator: "",
         operand: "",
         negated: false,
@@ -562,9 +859,7 @@ export function get_search_suggestions(options: SearchSuggestionOptions): string
         (previous.operator === "sender" ||
             previous.operator === "dm" ||
             previous.operator === "dm-including" ||
-            previous.operator === "mentions" ||
-            previous.operator === "channel" ||
-            previous.operator === "topic") &&
+            previous.operator === "mentions") &&
         convert_suggestion_to_term(previous, context) === undefined
     ) {
         last = {...previous, operand: `${previous.operand} ${last.operand}`};
@@ -577,73 +872,30 @@ export function get_search_suggestions(options: SearchSuggestionOptions): string
     const base_terms = [...options.pill_terms, ...valid_preceding];
     const base = default_line(base_terms);
 
-    const result: string[][] = [];
-    const seen = new Set<string>();
-    const push = (line: string[]): void => {
-        const search_string = line.filter((part) => part !== "").join(" ");
-        if (!seen.has(search_string.toLowerCase())) {
-            seen.add(search_string.toLowerCase());
-            result.push(line);
-        }
-    };
-
-    // A suggestion that adds a person to the last DM pill replaces it.
-    const attach_many = (suggestions: string[], line_base: string[]): void => {
-        const last_base = line_base.at(-1);
-        for (const suggestion of suggestions) {
-            const replaces_last =
-                last_base !== undefined &&
-                (suggestion.startsWith("dm:") || suggestion.startsWith("dm-including:")) &&
-                suggestion.includes(last_base);
-            push([...(replaces_last ? line_base.slice(0, -1) : line_base), suggestion]);
-        }
-    };
-
+    const lines = make_lines();
     const query_is_empty = options.pill_terms.length === 0 && text_terms.length === 0;
     if (query_is_empty) {
         for (const line of current_narrow_lines(options.narrow, state.current_user_id)) {
-            push(line);
+            lines.push(line);
         }
     }
 
     const last_term = convert_suggestion_to_term(last, context);
     if (last.operator === "search") {
-        push([...base, last.operand]);
+        lines.push([...base, last.operand]);
     } else if (
         last_term !== undefined &&
         preceding.length === valid_preceding.length &&
         text_terms.length > 0
     ) {
-        push(default_line([...base_terms, last_term]));
+        lines.push(default_line([...base_terms, last_term]));
     }
 
-    const people = make_people_getter(state, last);
-    const current_channel_id =
-        options.narrow?.kind === "channel" || options.narrow?.kind === "topic"
-            ? options.narrow.channel_id
-            : undefined;
-    const filterers: Filterer[] = [
-        // Before the people for a new pill: with a DM pill already
-        // there, the user likely wants a group conversation.
-        group_suggestions(state, "dm"),
-        group_suggestions(state, "dm-including"),
-        channels_filter_suggestions(state),
-        operator_suggestions,
-        is_filter_suggestions,
-        sent_by_me_suggestions(state),
-        channel_suggestions(state),
-        person_suggestions(people, "dm"),
-        person_suggestions(people, "sender"),
-        person_suggestions(people, "dm-including"),
-        person_suggestions(people, "mentions"),
-        topic_suggestions(state, context, current_channel_id, options.load_channel_topics),
-        has_filter_suggestions,
-    ];
-    for (const filterer of filterers) {
-        if (result.length >= MAX_ITEMS) {
+    for (const filterer of build_filterers(options, last)) {
+        if (lines.result.length >= MAX_ITEMS) {
             break;
         }
-        attach_many(filterer(last, base_terms), base);
+        lines.attach_many(filterer(last, base_terms), base);
     }
-    return result.slice(0, MAX_ITEMS).map((line) => line.filter((part) => part !== "").join(" "));
+    return lines_result(lines);
 }
