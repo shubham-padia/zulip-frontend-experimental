@@ -175,6 +175,22 @@ describe("AppHotkeys", () => {
         input.remove();
     });
 
+    it("goes to the previous and next channel with Shift+A and Shift+D", () => {
+        render({kind: "topic", channel_id: 9, topic: "lunch"});
+        expect(press("D", {shiftKey: true}).defaultPrevented).toBe(true);
+        expect(window.location.hash).toBe("#narrow/channel/10-Verona");
+        rendered?.dispose();
+        render({kind: "channel", channel_id: 9});
+        press("A", {shiftKey: true});
+        expect(window.location.hash).toBe("#narrow/channel/10-Verona");
+        rendered?.dispose();
+        window.location.hash = "";
+        // Outside a channel, they do nothing.
+        render({kind: "combined_feed"});
+        expect(press("D", {shiftKey: true}).defaultPrevented).toBe(true);
+        expect(window.location.hash).toBe("");
+    });
+
     it("goes to the inbox's search with Shift+I in the inbox", () => {
         render(undefined, make_app_state(), "inbox");
         const main = document.createElement("main");
