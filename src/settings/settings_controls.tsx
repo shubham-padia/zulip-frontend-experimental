@@ -13,7 +13,17 @@
 import "./settings_controls.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Match, Show, Switch, createMemo, createSignal, createUniqueId} from "solid-js";
+import {
+    For,
+    Match,
+    Show,
+    Switch,
+    createEffect,
+    createMemo,
+    createSignal,
+    createUniqueId,
+    untrack,
+} from "solid-js";
 import type * as z from "zod/mini";
 
 import {ApiError} from "../api/client.ts";
@@ -104,42 +114,80 @@ export function SaveStatusIndicator(props: {status: SaveStatus}): JSX.Element {
 // Changes made in a subsection of organization settings, kept until
 // the user saves or discards them, as the web app's
 // settings_components.ts does. Values are keyed by API parameter
-// name; a field shows pending.value(name, server_value, schema): the
+// name; a field shows pending.value(name, server, schema): the
 // pending value, or the server's.
+//
+// When the server's value of any field the subsection shows changes
+// while it has changes, such as from another client's edit, the
+// changes are discarded and the subsection shows the server's
+// values, as the web app's sync_realm_settings does.
 export type PendingChanges = {
-    value: <T>(name: string, server_value: T, schema: z.ZodMiniType<T>) => T;
+    value: <T>(name: string, server: () => T, schema: z.ZodMiniType<T>) => T;
     set: (name: string, value: unknown, server_value: unknown) => void;
     has_changes: () => boolean;
     changes: () => Record<string, unknown>;
     discard: () => void;
 };
 
+type PendingState = {
+    changes: Record<string, unknown>;
+    // The server's value of each field when the first change was
+    // made, as JSON.
+    server_values: Record<string, string>;
+};
+
 export function create_pending_changes(): PendingChanges {
-    const [changes, set_changes] = createSignal<Record<string, unknown>>({});
+    const [pending, set_pending] = createSignal<PendingState>({changes: {}, server_values: {}});
+    // The server's value of each field the subsection has shown.
+    const servers = new Map<string, () => unknown>();
+    const server_json = (name: string): string => JSON.stringify(servers.get(name)?.() ?? null);
+    const is_outdated = (state: PendingState): boolean =>
+        Object.entries(state.server_values).some(([name, json]) => server_json(name) !== json);
+    const outdated = createMemo(() => is_outdated(pending()));
+    const changes = (): Record<string, unknown> => (outdated() ? {} : pending().changes);
+    createEffect(outdated, (stale) => {
+        if (stale) {
+            set_pending({changes: {}, server_values: {}});
+        }
+    });
     return {
-        value<T>(name: string, server_value: T, schema: z.ZodMiniType<T>): T {
+        value<T>(name: string, server: () => T, schema: z.ZodMiniType<T>): T {
+            servers.set(name, server);
             const all = changes();
             if (!Object.hasOwn(all, name)) {
-                return server_value;
+                return server();
             }
             const parsed = schema.safeParse(all[name]);
-            return parsed.success ? parsed.data : server_value;
+            return parsed.success ? parsed.data : server();
         },
         set(name, value, server_value) {
-            set_changes((all) => {
-                const next = {...all};
-                if (JSON.stringify(value) === JSON.stringify(server_value)) {
-                    Reflect.deleteProperty(next, name);
-                } else {
-                    next[name] = value;
-                }
-                return next;
-            });
+            set_pending((current) =>
+                untrack(() => {
+                    const now: Record<string, string> = Object.fromEntries(
+                        servers.keys().map((key): [string, string] => [key, server_json(key)]),
+                    );
+                    const fresh = Object.keys(current.changes).length === 0 || is_outdated(current);
+                    // A field shown since the first change, such as one
+                    // that change revealed, is compared from now on.
+                    const next: PendingState = fresh
+                        ? {changes: {}, server_values: now}
+                        : {
+                              changes: {...current.changes},
+                              server_values: {...now, ...current.server_values},
+                          };
+                    if (JSON.stringify(value) === JSON.stringify(server_value)) {
+                        Reflect.deleteProperty(next.changes, name);
+                    } else {
+                        next.changes[name] = value;
+                    }
+                    return next;
+                }),
+            );
         },
         has_changes: () => Object.keys(changes()).length > 0,
         changes,
         discard() {
-            set_changes({});
+            set_pending({changes: {}, server_values: {}});
         },
     };
 }

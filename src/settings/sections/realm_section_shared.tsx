@@ -53,7 +53,7 @@ export function create_realm_field<T>(
     const server = (): T => read_setting(state.settings_data, `realm_${name}`, schema) ?? fallback;
     return {
         server,
-        value: () => pending.value(name, server(), schema),
+        value: () => pending.value(name, server, schema),
         set(value) {
             pending.set(name, value, server());
         },
@@ -73,7 +73,7 @@ export function create_input_field<T, I>(
     const server_input = (): I => to_input(server());
     return {
         server_input,
-        input: () => pending.value(key, server_input(), schema),
+        input: () => pending.value(key, server_input, schema),
         set(input) {
             pending.set(key, input, server_input());
         },
@@ -97,7 +97,7 @@ export function create_group_field(
     const server = (): GroupSettingValue => normalize_group_setting_value(field.server(), state);
     return {
         server,
-        value: () => pending.value(name, server(), group_setting_value_schema),
+        value: () => pending.value(name, server, group_setting_value_schema),
         set(value) {
             pending.set(name, value, server());
         },

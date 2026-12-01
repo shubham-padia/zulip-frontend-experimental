@@ -302,6 +302,24 @@ describe("OrganizationSettings", () => {
         expect(select(app.container, "id_realm_default_language").value).toBe("de");
     });
 
+    it("discards a subsection's changes when another client changes it", () => {
+        const app = render(IAGO);
+        const automated = subsection(app.container, "Automated messages and emails");
+        const compose = subsection(app.container, "Compose settings");
+        change_select(select(automated, "id_realm_default_language"), "de");
+        change_select(select(compose, "id_realm_topics_policy"), "disable_empty_topic");
+        app.update((draft) => {
+            draft.settings_data["realm_send_channel_events_messages"] = true;
+        });
+        expect(has_button(automated, "Save changes")).toBe(false);
+        expect(select(automated, "id_realm_default_language").value).toBe("en");
+        expect(checkbox(automated, "Send automated messages for channel events").checked).toBe(
+            true,
+        );
+        // Other subsections keep their changes.
+        expect(has_button(compose, "Save changes")).toBe(true);
+    });
+
     it("shows members the settings read-only", () => {
         const {container} = render(HAMLET);
         expect(
