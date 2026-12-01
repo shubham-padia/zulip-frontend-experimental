@@ -936,3 +936,25 @@ it("opens the compose box from an empty narrow's start the conversation link", a
     stop();
     app.dispose();
 });
+
+it("links an empty search to the same search in all public channels", async () => {
+    const search: Narrow = {
+        kind: "filter",
+        terms: [{operator: "search", operand: "lunch", negated: false}],
+    };
+    const app = render_with_app(() => <MessageFeed narrow={search} />, {
+        state: make_feed_state(search, []),
+    });
+    await settle();
+    const empty = app.container.querySelector(".message-feed-empty")!;
+    expect(empty.querySelector(".message-feed-empty-title")!.textContent).toBe(
+        "No search results from your message history.",
+    );
+    expect(empty.querySelector<HTMLAnchorElement>(".message-feed-empty-title a")!.href).toBe(
+        "http://localhost:9991/help/search-for-messages#search-shared-history",
+    );
+    const action = empty.querySelector<HTMLAnchorElement>(".message-feed-empty-action")!;
+    expect(action.textContent).toBe("Search all public channels");
+    expect(action.getAttribute("href")).toBe("#narrow/channels/public/search/lunch");
+    app.dispose();
+});

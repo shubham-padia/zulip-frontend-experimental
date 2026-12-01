@@ -6,9 +6,10 @@ import {$t, $t_parts} from "../i18n.ts";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import {sorted_term_types} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
-import {narrow_to_terms} from "../narrow_url.ts";
+import {narrow_to_hash, narrow_to_terms} from "../narrow_url.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 import {narrow_key} from "../state/narrow_key.ts";
+import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState} from "../state/types.ts";
 
 // A piece of a banner's text: plain text, or what Zulip's message
@@ -29,6 +30,24 @@ export type EmptyNarrowBanner = {
     description?: BannerPart[];
     // The icon above the text: the view's own, or a speech bubble.
     icon?: "starred" | "mentioned";
+    // The same search in all public channels, for a narrow whose
+    // results may leave out the history of channels the user joined
+    // late or never joined.
+    public_search_hash?: string;
+};
+
+// A banner as the web app picks it, before the narrow's search in all
+// public channels is added when it shows the action.
+type PickedBanner = Omit<EmptyNarrowBanner, "public_search_hash"> & {show_action?: boolean};
+
+type BannerContext = {
+    state: AppState;
+    // Whether the narrow's results may be incomplete, as the web
+    // app's should_show_search_shared_history_action.
+    show_search_shared_history: boolean;
+    // Whether the narrow has messages the feed leaves out, as those
+    // of muted topics.
+    has_hidden_messages: boolean;
 };
 
 type Chunks = (string | BannerPart)[];
@@ -59,7 +78,7 @@ function paragraph(chunks: Chunks): BannerPart {
     return text_of(chunks);
 }
 
-function starred_banner(): EmptyNarrowBanner {
+function starred_banner(): PickedBanner {
     return {
         title: [$t({defaultMessage: "You have no starred messages."})],
         description: $t_parts<BannerPart>(
@@ -76,7 +95,7 @@ function starred_banner(): EmptyNarrowBanner {
     };
 }
 
-function mentions_banner(): EmptyNarrowBanner {
+function mentions_banner(): PickedBanner {
     return {
         title: [$t({defaultMessage: "This view will show messages where you are mentioned."})],
         description: $t_parts<BannerPart>(
@@ -90,7 +109,7 @@ function mentions_banner(): EmptyNarrowBanner {
     };
 }
 
-function muted_topics_banner(): EmptyNarrowBanner {
+function muted_topics_banner(): PickedBanner {
     return {
         title: [$t({defaultMessage: "You have muted all the topics in this channel."})],
         description: $t_parts<BannerPart>(
@@ -106,18 +125,33 @@ function muted_topics_banner(): EmptyNarrowBanner {
     };
 }
 
-function no_search_results(): EmptyNarrowBanner {
+function no_search_results(): PickedBanner {
     return {title: [$t({defaultMessage: "No search results."})]};
 }
 
-function default_banner(): EmptyNarrowBanner {
+function no_search_results_from_history(): BannerPart[] {
+    return $t_parts<BannerPart>(
+        {defaultMessage: "No search results from <z-link>your message history</z-link>."},
+        {"z-link": help_link("/help/search-for-messages#search-shared-history")},
+    );
+}
+
+// "No search results", which links to how search treats the history
+// of channels when the results may be incomplete.
+function no_search_results_title(ctx: BannerContext): PickedBanner {
+    return ctx.show_search_shared_history
+        ? {title: no_search_results_from_history(), show_action: true}
+        : no_search_results();
+}
+
+function default_banner(): PickedBanner {
     return {
         title: [$t({defaultMessage: "There are no messages here."})],
         description: start_conversation("channel"),
     };
 }
 
-function channel_missing_banner(): EmptyNarrowBanner {
+function channel_missing_banner(): PickedBanner {
     return {
         title: [
             $t({defaultMessage: "This channel doesn't exist, or you are not allowed to view it."}),
@@ -137,8 +171,9 @@ function positive_terms<T extends NarrowCanonicalTerm["operator"]>(
 
 function multi_term_banner(
     terms: readonly NarrowCanonicalTerm[],
-    state: AppState,
-): EmptyNarrowBanner {
+    ctx: BannerContext,
+): PickedBanner {
+    const {state} = ctx;
     const channels = positive_terms(terms, "channel");
     if (positive_terms(terms, "topic").length > 1) {
         return {
@@ -164,6 +199,9 @@ function multi_term_banner(
             ),
         };
     }
+    if (positive_terms(terms, "search").length > 0) {
+        return no_search_results_title(ctx);
+    }
     const [channel] = channels;
     if (channels.length === 1 && channel !== undefined) {
         if (get_channel_info(state, channel.operand) === undefined) {
@@ -182,10 +220,10 @@ function multi_term_banner(
     ) {
         return {title: [$t({defaultMessage: "None of your messages have emoji reactions yet."})]};
     }
-    return no_search_results();
+    return no_search_results_title(ctx);
 }
 
-function dm_banner(user_ids: readonly number[], state: AppState): EmptyNarrowBanner {
+function dm_banner(user_ids: readonly number[], state: AppState): PickedBanner {
     const users = user_ids.map((user_id) => state.users[user_id]);
     if (users.length === 1 && users[0] === undefined) {
         return {title: [$t({defaultMessage: "This user does not exist!"})]};
@@ -235,15 +273,12 @@ function dm_banner(user_ids: readonly number[], state: AppState): EmptyNarrowBan
     };
 }
 
-function single_term_banner(
-    term: NarrowCanonicalTerm,
-    state: AppState,
-    has_hidden_messages: boolean,
-): EmptyNarrowBanner {
+function single_term_banner(term: NarrowCanonicalTerm, ctx: BannerContext): PickedBanner {
+    const {state} = ctx;
     // The web app reads a negated term as the term itself; a view of
     // what a term leaves out gets no text of its own here.
     if (term.negated) {
-        return no_search_results();
+        return no_search_results_title(ctx);
     }
     switch (term.operator) {
         case "is":
@@ -261,11 +296,18 @@ function single_term_banner(
                     return {title: [$t({defaultMessage: "You have no unread messages!"})]};
                 case "resolved":
                     return {
-                        title: [
-                            $t({
-                                defaultMessage: "No topics in your history are marked as resolved.",
-                            }),
-                        ],
+                        title: $t_parts<BannerPart>(
+                            {
+                                defaultMessage:
+                                    "No topics in <z-link>your history</z-link> are marked as resolved.",
+                            },
+                            {
+                                "z-link": help_link(
+                                    "/help/search-for-messages#search-shared-history",
+                                ),
+                            },
+                        ),
+                        show_action: ctx.show_search_shared_history,
                     };
                 case "followed":
                     return {title: [$t({defaultMessage: "You aren't following any topics."})]};
@@ -279,7 +321,10 @@ function single_term_banner(
                         ],
                     };
                 case "alerted":
-                    return no_search_results();
+                    return {
+                        title: no_search_results_from_history(),
+                        show_action: ctx.show_search_shared_history,
+                    };
             }
             break;
         case "channel": {
@@ -302,7 +347,7 @@ function single_term_banner(
                 }
                 return channel_missing_banner();
             }
-            if (has_hidden_messages) {
+            if (ctx.has_hidden_messages) {
                 return muted_topics_banner();
             }
             break;
@@ -310,8 +355,31 @@ function single_term_banner(
         case "channels":
             return {title: [$t({defaultMessage: "There are no messages here."})]};
         case "search":
+            return no_search_results_title(ctx);
         case "has":
-            return no_search_results();
+            return {
+                title: no_search_results_from_history(),
+                show_action: ctx.show_search_shared_history,
+            };
+        case "mentions": {
+            const user = state.users[term.operand];
+            if (user === undefined) {
+                return {title: [$t({defaultMessage: "This user does not exist!"})]};
+            }
+            return {
+                title: $t_parts<BannerPart>(
+                    {
+                        defaultMessage:
+                            "No messages in <z-link>your message history</z-link> mention {person} yet.",
+                    },
+                    {
+                        "z-link": help_link("/help/search-for-messages#search-shared-history"),
+                        person: user.full_name,
+                    },
+                ),
+                show_action: ctx.show_search_shared_history,
+            };
+        }
         case "dm":
             return dm_banner(term.operand, state);
         case "sender": {
@@ -333,6 +401,7 @@ function single_term_banner(
                         {person: sender.full_name},
                     ),
                 ],
+                show_action: ctx.show_search_shared_history,
             };
         }
         case "dm-including": {
@@ -400,11 +469,61 @@ export function empty_narrow_banner(narrow: Narrow, state: AppState): EmptyNarro
     if (first === undefined) {
         return default_banner();
     }
-    if (terms.length !== 1) {
-        return multi_term_banner(terms, state);
+    const ctx: BannerContext = {
+        state,
+        show_search_shared_history: may_have_incomplete_message_history(terms, state),
+        // The feed leaves out the messages of muted topics, so it may
+        // look empty with messages.
+        has_hidden_messages: (state.narrows[narrow_key(narrow)]?.message_ids.length ?? 0) > 0,
+    };
+    const {show_action, ...banner} =
+        terms.length === 1 ? single_term_banner(first, ctx) : multi_term_banner(terms, ctx);
+    if (show_action !== true) {
+        return banner;
     }
-    // The feed leaves out the messages of muted topics, so it may
-    // look empty with messages.
-    const has_hidden_messages = (state.narrows[narrow_key(narrow)]?.message_ids.length ?? 0) > 0;
-    return single_term_banner(first, state, has_hidden_messages);
+    const public_channels: NarrowCanonicalTerm = {
+        operator: "channels",
+        operand: "public",
+        negated: false,
+    };
+    return {
+        ...banner,
+        public_search_hash: narrow_to_hash(
+            {kind: "filter", terms: [public_channels, ...terms]},
+            make_narrow_url_context(state),
+        ),
+    };
+}
+
+// Whether the narrow's results may leave out messages the user could
+// read, as the web app's Filter.may_have_incomplete_message_history:
+// the server searches only the channel history the user received,
+// unless the narrow is of channels, direct messages, or the user's
+// own flags.
+function may_have_incomplete_message_history(
+    terms: readonly NarrowCanonicalTerm[],
+    state: AppState,
+): boolean {
+    // As Filter.has_operator, which counts negated search and has
+    // terms.
+    const has_operator = (operator: NarrowCanonicalTerm["operator"]): boolean =>
+        terms.some(
+            (term) =>
+                term.operator === operator &&
+                (!term.negated || term.operator === "search" || term.operator === "has"),
+        );
+    const is_terms = positive_terms(terms, "is");
+    const types = sorted_term_types(terms);
+    return !(
+        is_terms[0]?.operand === "dm" ||
+        has_operator("dm") ||
+        has_operator("dm-including") ||
+        has_operator("channel") ||
+        has_operator("channels") ||
+        (is_terms.length > 0 && !is_terms.some((term) => term.operand === "resolved")) ||
+        (types.length === 2 &&
+            types[0] === "sender" &&
+            types[1] === "has-reaction" &&
+            positive_terms(terms, "sender")[0]?.operand === state.current_user_id)
+    );
 }

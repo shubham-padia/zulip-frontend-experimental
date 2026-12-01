@@ -185,18 +185,17 @@ describe("views", () => {
     it.each([
         ["dm", "You have no direct messages yet!"],
         ["unread", "You have no unread messages!"],
-        ["resolved", "No topics in your history are marked as resolved."],
         ["followed", "You aren't following any topics."],
         ["muted", "You have no messages in muted topics and channels."],
-        ["alerted", "No search results."],
     ])("says what an empty is:%s view would show", (operand, expected) => {
         expect(title(filter(term("is", operand)))).toBe(expected);
     });
 
     it("gives a negated term no text of its own", () => {
-        expect(title(filter({operator: "is", operand: "starred", negated: true}))).toBe(
-            "No search results.",
-        );
+        expect(banner(filter({operator: "is", operand: "starred", negated: true}))).toEqual({
+            title: "No search results from [your message history](/help/search-for-messages#search-shared-history).",
+            public_search_hash: "#narrow/channels/public/-is/starred",
+        });
     });
 });
 
@@ -238,25 +237,72 @@ describe("direct messages", () => {
 });
 
 describe("searches", () => {
-    it("describes empty searches", () => {
-        expect(banner(filter(term("search", "x")))).toEqual({title: "No search results."});
-        expect(title(filter(term("has", "link")))).toBe("No search results.");
-        expect(title(filter(term("search", "x"), term("is", "starred")))).toBe(
-            "No search results.",
+    const history =
+        "No search results from [your message history](/help/search-for-messages#search-shared-history).";
+
+    it("offers to search all public channels when results may be incomplete", () => {
+        expect(banner(filter(term("search", "x")))).toEqual({
+            title: history,
+            public_search_hash: "#narrow/channels/public/search/x",
+        });
+        expect(banner(filter(term("has", "link")))).toEqual({
+            title: history,
+            public_search_hash: "#narrow/channels/public/has/link",
+        });
+        expect(banner(filter(term("search", "x"), term("is", "resolved")))).toEqual({
+            title: history,
+            public_search_hash: "#narrow/channels/public/search/x/is/resolved",
+        });
+        expect(banner(filter(term("is", "resolved")))).toEqual({
+            title: "No topics in [your history](/help/search-for-messages#search-shared-history) are marked as resolved.",
+            public_search_hash: "#narrow/channels/public/is/resolved",
+        });
+        expect(banner(filter({operator: "mentions", operand: 8, negated: false}))).toEqual({
+            title: "No messages in [your message history](/help/search-for-messages#search-shared-history) mention King Hamlet yet.",
+            public_search_hash: "#narrow/channels/public/mentions/8-King-Hamlet",
+        });
+        expect(title(filter({operator: "mentions", operand: 99, negated: false}))).toBe(
+            "This user does not exist!",
         );
+        expect(banner(filter({operator: "has", operand: "link", negated: true}))).toEqual({
+            title: history,
+            public_search_hash: "#narrow/channels/public/-has/link",
+        });
+    });
+
+    it("searches channel history and the user's own flags in full", () => {
+        expect(banner(filter(term("search", "x"), term("is", "starred")))).toEqual({
+            title: "No search results.",
+        });
+        expect(banner(filter(term("is", "alerted")))).toEqual({title: history});
+        expect(
+            banner(filter({operator: "channel", operand: 9, negated: false}, term("search", "x"))),
+        ).toEqual({title: "No search results."});
+        expect(banner(filter(term("channels", "public"), term("search", "x")))).toEqual({
+            title: "No search results.",
+        });
+        expect(
+            banner(
+                filter(
+                    {operator: "dm-including", operand: [8], negated: false},
+                    term("search", "x"),
+                ),
+            ),
+        ).toEqual({title: "No search results."});
         expect(title(filter(term("in", "all")))).toBe("There are no messages here.");
     });
 
     it("describes senders", () => {
-        expect(title(filter(sender(8)))).toBe(
-            "You haven't received any messages sent by King Hamlet yet.",
-        );
+        expect(banner(filter(sender(8)))).toEqual({
+            title: "You haven't received any messages sent by King Hamlet yet.",
+            public_search_hash: "#narrow/channels/public/sender/8-King-Hamlet",
+        });
         expect(title(filter(sender(99)))).toBe(
             "This user doesn't exist, or you are not allowed to view any of their messages.",
         );
-        expect(title(filter(sender(11), term("has", "reaction")))).toBe(
-            "None of your messages have emoji reactions yet.",
-        );
+        expect(banner(filter(sender(11), term("has", "reaction")))).toEqual({
+            title: "None of your messages have emoji reactions yet.",
+        });
     });
 
     it("explains impossible searches", () => {

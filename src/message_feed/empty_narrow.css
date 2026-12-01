@@ -10,3 +10,27 @@
     border: 0;
     cursor: pointer;
 }
+
+/* As the feed's "Try again" button. */
+.message-feed-empty-action {
+    display: inline-flex;
+    align-items: center;
+    height: 34px;
+    margin-top: 4px;
+    padding: 0 13px;
+    font-weight: 600;
+    color: var(--color-text-message-default);
+    text-decoration: none;
+    background: var(--color-background-input);
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--border-radius-button);
+    transition: border-color 150ms;
+
+    &:hover {
+        border-color: var(--color-message-reaction-border-hover);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+    }
+}
