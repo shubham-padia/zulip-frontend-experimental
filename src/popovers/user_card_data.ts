@@ -72,6 +72,23 @@ export function last_seen_status(
     return last_seen_from_date(new Date(active_timestamp * 1000), now);
 }
 
+// As user_card_popover.fetch_presence_for_popover: whether the card
+// asks the server for the user's presence, because the client knows
+// of no activity of theirs. The presence the client has covers only
+// the last year.
+export function needs_presence_fetch(
+    state: Pick<AppState, "presences" | "realm" | "current_user_id" | "user_settings">,
+    user: Pick<User, "user_id" | "is_active" | "is_bot" | "is_imported_stub">,
+): boolean {
+    return (
+        user.is_active &&
+        !user.is_bot &&
+        !user.is_imported_stub &&
+        presence_status(state, user.user_id) === "offline" &&
+        state.presences[user.user_id]?.active_timestamp === undefined
+    );
+}
+
 // The role line of the card, as user_card_popover.hbs: a bot's role
 // shows only when it is not a member's.
 export function user_card_role_text(user: Pick<User, "is_bot" | "is_system_bot" | "role">): string {

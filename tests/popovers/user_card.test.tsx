@@ -330,6 +330,60 @@ describe("UserCard", () => {
         expect(text_of(element, ".user-card-local-time")).toBe("11:01 local time");
     });
 
+    it("says Loading… while it fetches the presence the client lacks, as Zulip", async () => {
+        let finish_loading: (() => void) | undefined;
+        const {app, card} = open_card(8, {
+            actions: {
+                async load_user_presence(user_id) {
+                    await new Promise<void>((resolve) => {
+                        finish_loading = resolve;
+                    });
+                    app.update((draft) => {
+                        draft.presences[user_id] = {
+                            active_timestamp: now_seconds - 5 * 60,
+                            idle_timestamp: undefined,
+                            server_timestamp: now_seconds,
+                        };
+                    });
+                },
+            },
+        });
+        expect(text_of(card()!, ".user-card-last-seen")).toBe("Loading…");
+        finish_loading!();
+        await vi.waitFor(() => {
+            flush();
+            expect(text_of(card()!, ".user-card-last-seen")).toBe("Active 5 minutes ago");
+        });
+    });
+
+    it("fetches presence only for active humans the client knows no activity of", () => {
+        const state = make_app_state({
+            presences: {
+                12: {
+                    active_timestamp: now_seconds - 3600,
+                    idle_timestamp: undefined,
+                    server_timestamp: now_seconds,
+                },
+            },
+        });
+        state.users[30] = make_user({user_id: 30, is_bot: true});
+        state.users[31] = make_user({user_id: 31, is_active: false});
+        state.users[32] = make_user({user_id: 32, is_imported_stub: true});
+        const {app} = open_card(8, {state});
+        for (const user_id of [12, 30, 31, 32, 8]) {
+            close_popover();
+            flush();
+            toggle_popover({
+                kind: "user_card",
+                user_id,
+                anchor: anchor!,
+                placement: "bottom-start",
+            });
+            flush();
+        }
+        expect(app.actions.presence_calls).toEqual([8, 8]);
+    });
+
     it("notes an imported account its owner has not activated, live", () => {
         const state = make_app_state();
         state.users[12]!.is_imported_stub = true;

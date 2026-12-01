@@ -46,6 +46,7 @@ import {replace_popover} from "./popover_state.ts";
 import {
     can_direct_message,
     last_seen_status,
+    needs_presence_fetch,
     profile_long_text_fields,
     profile_summary_fields,
     user_card_role_text,
@@ -163,6 +164,25 @@ export function UserCard(props: {
         return () => {
             clearInterval(timer);
         };
+    });
+
+    // As the web app, the card shows "Loading…" while it asks the
+    // server when a user the client knows no activity of was last
+    // active.
+    const opened_user = state.users[props.user_id];
+    const fetches_presence = opened_user !== undefined && needs_presence_fetch(state, opened_user);
+    const [presence_loading, set_presence_loading] = createSignal(fetches_presence);
+    async function load_presence(): Promise<void> {
+        try {
+            await actions.load_user_presence(props.user_id);
+        } finally {
+            set_presence_loading(false);
+        }
+    }
+    onSettled(() => {
+        if (fetches_presence) {
+            void load_presence();
+        }
     });
 
     const [view, set_view] = createSignal<UserCardView>("menu");
@@ -331,7 +351,9 @@ export function UserCard(props: {
                                         aria-hidden="true"
                                     />
                                     <span class="user-card-meta-text">
-                                        {last_seen_status(state, props.user_id, now())}
+                                        {presence_loading()
+                                            ? $t({defaultMessage: "Loading…"})
+                                            : last_seen_status(state, props.user_id, now())}
                                     </span>
                                 </div>
                             </Show>

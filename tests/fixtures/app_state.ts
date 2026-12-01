@@ -292,9 +292,13 @@ export function make_fake_actions(): AppActions & {
     // Typing notifications, apart from the other calls, since every
     // keystroke may make one.
     typing_calls: unknown[][];
+    // The user ids of presence fetches, apart from the other calls,
+    // since every user card of a user without presence makes one.
+    presence_calls: number[];
 } {
     const calls: unknown[][] = [];
     const typing_calls: unknown[][] = [];
+    const presence_calls: number[] = [];
     const record =
         (name: string) =>
         async (...args: unknown[]): Promise<void> => {
@@ -304,6 +308,7 @@ export function make_fake_actions(): AppActions & {
     return {
         calls,
         typing_calls,
+        presence_calls,
         load_narrow: record("load_narrow"),
         load_older: record("load_older"),
         load_recent_view_history: record("load_recent_view_history"),
@@ -344,6 +349,10 @@ export function make_fake_actions(): AppActions & {
         update_user: record("update_user"),
         deactivate_user: record("deactivate_user"),
         reactivate_user: record("reactivate_user"),
+        async load_user_presence(user_id: number) {
+            presence_calls.push(user_id);
+            await Promise.resolve();
+        },
         create_channel: record("create_channel"),
         toggle_reaction: record("toggle_reaction"),
         send_submessage: record("send_submessage"),
