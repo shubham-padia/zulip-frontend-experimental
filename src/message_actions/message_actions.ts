@@ -1,0 +1,364 @@
+// What a message feed lets the user do to its messages: the selected
+// message, which keyboard shortcuts act on, and the message actions
+// of zulip/zulip's web/src/message_actions_popover.ts,
+// starred_messages_ui.ts, reactions.ts, message_edit.ts and
+// unread_ops.ts (Apache-2.0). Each feed has its own controller,
+// which its rows and popovers share through a context.
+
+import type {Accessor} from "solid-js";
+import {createContext, createSignal, useContext} from "solid-js";
+
+import {ApiError} from "../api/client.ts";
+import {quote_message} from "../compose/compose_reply.ts";
+import {compose_controller} from "../compose/compose_state.ts";
+import {$t} from "../i18n.ts";
+import {message_url} from "../message_link.ts";
+import type {Narrow} from "../narrow_url.ts";
+import {can_mark_as_unread, is_content_editable} from "../state/message_permissions.ts";
+import {narrow_key} from "../state/narrow_key.ts";
+import {make_narrow_url_context} from "../state/narrow_url_context.ts";
+import type {AppActions, AppState, Message, Reaction} from "../state/types.ts";
+
+// The thumbs up emoji of the + shortcut.
+const thumbs_up = {
+    emoji_name: "+1",
+    emoji_code: "1f44d",
+    reaction_type: "unicode_emoji",
+} as const;
+
+// As the web app's unread_ops: marking more messages than this as
+// unread in a view of several conversations asks first.
+const MIN_MARK_AS_UNREAD_COUNT_KNOWN = 50;
+const MIN_MARK_AS_UNREAD_COUNT_LOWER_BOUND = 10;
+const UNREAD_COUNT_STEP_SIZE = 25;
+
+export type EditMode = "edit" | "source";
+
+// What the message actions menu shows: its items, or a question to
+// confirm before deleting the message or marking many messages as
+// unread.
+export type MenuView =
+    | {kind: "items"}
+    | {kind: "confirm_delete"}
+    | {kind: "confirm_unread"; count: string | undefined};
+
+export type MessageActions = {
+    narrow: Narrow;
+    // The message keyboard shortcuts act on: the one the user last
+    // clicked or focused, else the newest one of the feed.
+    selected_id: Accessor<number | undefined>;
+    // Whether the user picked the selected message, which shows it.
+    has_selection: Accessor<boolean>;
+    select: (message_id: number) => void;
+
+    editing: Accessor<{message_id: number; mode: EditMode} | undefined>;
+    // Opens the message's editor, or its source where the user may
+    // not edit it.
+    start_edit: (message_id: number) => void;
+    stop_edit: () => void;
+
+    // The open menu, by the control it opened from, if any.
+    menu: Accessor<
+        {message_id: number; view: MenuView; anchor: HTMLElement | undefined} | undefined
+    >;
+    toggle_menu: (message_id: number, anchor?: HTMLElement) => void;
+    set_menu_view: (view: MenuView) => void;
+    close_menu: () => void;
+
+    reaction_picker: Accessor<{message_id: number; anchor: HTMLElement | undefined} | undefined>;
+    toggle_reaction_picker: (message_id: number, anchor?: HTMLElement) => void;
+    close_reaction_picker: () => void;
+
+    moving: Accessor<number | undefined>;
+    start_move: (message_id: number) => void;
+    stop_move: () => void;
+
+    // A short note for the user, such as a failure.
+    notice: Accessor<{id: number; text: string} | undefined>;
+    show_notice: (text: string) => void;
+
+    // Whether the feed stopped marking messages as read, after the
+    // user marked some as unread, as the web app's prevent_reading.
+    reading_prevented: Accessor<boolean>;
+
+    toggle_starred: (message_id: number) => void;
+    toggle_reaction: (message_id: number, reaction: Omit<Reaction, "user_id">) => void;
+    react_thumbs_up: (message_id: number) => void;
+    // Toggles the user's vote on the message's first reaction.
+    upvote_first_reaction: (message_id: number) => void;
+    quote: (message_id: number) => void;
+    copy_link: (message_id: number) => void;
+    // Marks the message and those after it as unread, asking first
+    // where the web app asks.
+    mark_as_unread: (message_id: number) => void;
+    confirm_mark_as_unread: (message_id: number) => void;
+    delete_message: (message_id: number) => void;
+};
+
+export const MessageActionsContext = createContext<MessageActions | null>(null);
+
+// The feed's message actions, or undefined outside a feed.
+export function use_message_actions(): MessageActions | undefined {
+    return useContext(MessageActionsContext) ?? undefined;
+}
+
+// The text of a failed request, for the user.
+export function error_text(error: unknown, fallback: string): string {
+    return error instanceof ApiError && error.message !== "" ? error.message : fallback;
+}
+
+// As the web app's mark_as_unread_from_here: whether marking from
+// this message asks first, and the count it names. A view of one
+// conversation never asks. Otherwise, it asks unless the client
+// knows every later message, and they are few.
+export function unread_confirmation(
+    narrow: Narrow,
+    state: Pick<AppState, "narrows" | "unread_message_ids">,
+    message_id: number,
+): {count: string | undefined} | undefined {
+    if (narrow.kind === "topic" || narrow.kind === "dm") {
+        return undefined;
+    }
+    const loaded = state.narrows[narrow_key(narrow)];
+    const count = (loaded?.message_ids ?? []).filter(
+        (id) => id >= message_id && state.unread_message_ids[id] === undefined,
+    ).length;
+    if (loaded?.found_newest === true) {
+        if (count < MIN_MARK_AS_UNREAD_COUNT_KNOWN) {
+            return undefined;
+        }
+        return {count: String(count)};
+    }
+    if (count < MIN_MARK_AS_UNREAD_COUNT_LOWER_BOUND) {
+        return {count: undefined};
+    }
+    if (count < UNREAD_COUNT_STEP_SIZE) {
+        return {count: `${count}+`};
+    }
+    return {count: `${Math.floor(count / UNREAD_COUNT_STEP_SIZE) * UNREAD_COUNT_STEP_SIZE}+`};
+}
+
+export function create_message_actions(options: {
+    narrow: Narrow;
+    state: AppState;
+    actions: AppActions;
+    // The feed's message ids, oldest first.
+    message_ids: Accessor<number[]>;
+}): MessageActions {
+    const {narrow, state, actions} = options;
+    const [picked_id, set_picked_id] = createSignal<number | undefined>(undefined);
+    const [editing, set_editing] = createSignal<{message_id: number; mode: EditMode} | undefined>(
+        undefined,
+    );
+    const [menu, set_menu] = createSignal<
+        {message_id: number; view: MenuView; anchor: HTMLElement | undefined} | undefined
+    >(undefined);
+    const [reaction_picker, set_reaction_picker] = createSignal<
+        {message_id: number; anchor: HTMLElement | undefined} | undefined
+    >(undefined);
+    const [moving, set_moving] = createSignal<number | undefined>(undefined);
+    const [notice, set_notice] = createSignal<{id: number; text: string} | undefined>(undefined);
+    const [reading_prevented, set_reading_prevented] = createSignal(false);
+    let notice_count = 0;
+
+    const has_selection = (): boolean => {
+        const id = picked_id();
+        return id !== undefined && options.message_ids().includes(id);
+    };
+    const selected_id = (): number | undefined =>
+        has_selection() ? picked_id() : options.message_ids().at(-1);
+
+    function show_notice(text: string): void {
+        notice_count += 1;
+        set_notice({id: notice_count, text});
+    }
+
+    // Runs a request, telling the user when it fails.
+    function run(request: () => Promise<void>, failure: string): void {
+        void (async () => {
+            try {
+                await request();
+            } catch (error) {
+                show_notice(error_text(error, failure));
+            }
+        })();
+    }
+
+    function message_of(message_id: number): Message | undefined {
+        const message = state.messages[message_id];
+        return message?.is_local_echo === false ? message : undefined;
+    }
+
+    function toggle_reaction(message_id: number, reaction: Omit<Reaction, "user_id">): void {
+        run(
+            async () => actions.toggle_reaction(message_id, reaction),
+            $t({defaultMessage: "Could not update the reaction."}),
+        );
+    }
+
+    function do_mark_as_unread(message_id: number): void {
+        set_reading_prevented(true);
+        run(
+            async () => actions.mark_as_unread_from(narrow, message_id),
+            $t({defaultMessage: "Could not mark the messages as unread."}),
+        );
+    }
+
+    return {
+        narrow,
+        selected_id,
+        has_selection,
+        select(message_id) {
+            set_picked_id(message_id);
+        },
+
+        editing,
+        start_edit(message_id) {
+            const message = message_of(message_id);
+            if (message === undefined) {
+                return;
+            }
+            set_picked_id(message_id);
+            set_editing({
+                message_id,
+                mode: is_content_editable(state, message) ? "edit" : "source",
+            });
+        },
+        stop_edit() {
+            set_editing(undefined);
+        },
+
+        menu,
+        toggle_menu(message_id, anchor) {
+            set_reaction_picker(undefined);
+            if (menu()?.message_id === message_id) {
+                set_menu(undefined);
+                return;
+            }
+            set_picked_id(message_id);
+            set_menu({message_id, view: {kind: "items"}, anchor});
+        },
+        set_menu_view(view) {
+            const current = menu();
+            if (current !== undefined) {
+                set_menu({...current, view});
+            }
+        },
+        close_menu() {
+            set_menu(undefined);
+        },
+
+        reaction_picker,
+        toggle_reaction_picker(message_id, anchor) {
+            set_menu(undefined);
+            if (reaction_picker()?.message_id === message_id) {
+                set_reaction_picker(undefined);
+                return;
+            }
+            set_picked_id(message_id);
+            set_reaction_picker({message_id, anchor});
+        },
+        close_reaction_picker() {
+            set_reaction_picker(undefined);
+        },
+
+        moving,
+        start_move(message_id) {
+            set_menu(undefined);
+            set_picked_id(message_id);
+            set_moving(message_id);
+        },
+        stop_move() {
+            set_moving(undefined);
+        },
+
+        notice,
+        show_notice,
+        reading_prevented,
+
+        toggle_starred(message_id) {
+            if (message_of(message_id) === undefined) {
+                return;
+            }
+            run(
+                async () => actions.toggle_starred(message_id),
+                $t({defaultMessage: "Could not star the message."}),
+            );
+        },
+        toggle_reaction,
+        react_thumbs_up(message_id) {
+            toggle_reaction(message_id, thumbs_up);
+        },
+        upvote_first_reaction(message_id) {
+            const first = message_of(message_id)?.reactions[0];
+            if (first !== undefined) {
+                toggle_reaction(message_id, {
+                    emoji_name: first.emoji_name,
+                    emoji_code: first.emoji_code,
+                    reaction_type: first.reaction_type,
+                });
+            }
+        },
+        quote(message_id) {
+            const message = message_of(message_id);
+            if (message === undefined) {
+                return;
+            }
+            set_menu(undefined);
+            void quote_message({
+                message,
+                state,
+                compose: compose_controller(state),
+                get_raw_content: actions.get_raw_content,
+            });
+        },
+        copy_link(message_id) {
+            const message = message_of(message_id);
+            if (message === undefined) {
+                return;
+            }
+            set_menu(undefined);
+            const url = message_url(message, make_narrow_url_context(state), state.realm.realm_url);
+            void (async () => {
+                try {
+                    await navigator.clipboard.writeText(url);
+                    show_notice($t({defaultMessage: "Copied link to message."}));
+                } catch {
+                    show_notice($t({defaultMessage: "Could not copy the link."}));
+                }
+            })();
+        },
+        mark_as_unread(message_id) {
+            const message = message_of(message_id);
+            if (message === undefined || !can_mark_as_unread(state, message)) {
+                return;
+            }
+            const confirmation = unread_confirmation(narrow, state, message_id);
+            if (confirmation === undefined) {
+                set_menu(undefined);
+                do_mark_as_unread(message_id);
+                return;
+            }
+            // The question replaces the message's menu, if it is open.
+            const current = menu();
+            set_picked_id(message_id);
+            set_reaction_picker(undefined);
+            set_menu({
+                message_id,
+                view: {kind: "confirm_unread", count: confirmation.count},
+                anchor: current?.message_id === message_id ? current.anchor : undefined,
+            });
+        },
+        confirm_mark_as_unread(message_id) {
+            set_menu(undefined);
+            do_mark_as_unread(message_id);
+        },
+        delete_message(message_id) {
+            set_menu(undefined);
+            run(
+                async () => actions.delete_message(message_id),
+                $t({defaultMessage: "Could not delete the message."}),
+            );
+        },
+    };
+}

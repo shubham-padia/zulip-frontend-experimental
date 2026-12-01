@@ -1,0 +1,629 @@
+// The popovers of a message: the message actions menu, as Zulip's
+// message_actions_popover.ts with the items of popover_menus_data.ts,
+// and the emoji picker for adding a reaction, as its
+// emoji_picker.ts. Each opens by the control it opened from, else by
+// the message, and closes on Escape, a press outside or a scroll of
+// the feed.
+
+import "./message_actions.css";
+
+import type {JSX} from "@solidjs/web";
+import {Portal} from "@solidjs/web";
+import {For, Match, Show, Switch, createMemo, onCleanup, onSettled} from "solid-js";
+
+import {emoji_reaction_details} from "../emoji/emoji_data.ts";
+import type {EmojiData, EmojiDict} from "../emoji/emoji_data.ts";
+import {EmojiPicker} from "../emoji/emoji_picker.tsx";
+import {use_emoji_data} from "../emoji/use_emoji_data.ts";
+import {$t} from "../i18n.ts";
+import {
+    EditIcon,
+    LinkIcon,
+    MarkAsUnreadIcon,
+    MoveIcon,
+    QuoteIcon,
+    SmilePlusIcon,
+    SourceIcon,
+    TrashIcon,
+} from "../icons.tsx";
+import {use_app} from "../state/app_context.ts";
+import {
+    can_delete_message,
+    can_mark_as_unread,
+    can_move_message,
+    is_content_editable,
+} from "../state/message_permissions.ts";
+import type {AppState, Message} from "../state/types.ts";
+
+import type {MenuView, MessageActions} from "./message_actions.ts";
+import {first_control} from "./message_controls.tsx";
+
+const GAP = 4;
+const EDGE = 8;
+
+// The element a popover of the message opens by: the control it
+// opened from, else the message's control of that kind, else the
+// message.
+function find_anchor(
+    root: HTMLElement | undefined,
+    message_id: number,
+    control: HTMLElement | undefined,
+    selector: string,
+): HTMLElement | undefined {
+    if (control?.isConnected === true) {
+        return control;
+    }
+    const row = root?.querySelector<HTMLElement>(
+        `.message-row[data-message-id="${CSS.escape(String(message_id))}"]`,
+    );
+    return row?.querySelector<HTMLElement>(selector) ?? row ?? undefined;
+}
+
+// Below the anchor, aligned to its right edge, or above it where
+// there is more room there.
+function place(element: HTMLElement, anchor: HTMLElement): void {
+    const rect = anchor.getBoundingClientRect();
+    const width = element.offsetWidth;
+    const height = element.offsetHeight;
+    const left = Math.min(rect.right - width, window.innerWidth - width - EDGE);
+    element.style.setProperty("left", `${Math.max(EDGE, left)}px`);
+    const below = window.innerHeight - rect.bottom;
+    if (below >= height + GAP + EDGE || below >= rect.top) {
+        element.style.setProperty("top", `${rect.bottom + GAP}px`);
+    } else {
+        element.style.setProperty("top", `${Math.max(EDGE, rect.top - GAP - height)}px`);
+    }
+}
+
+// Closes the popover on a press outside it and its anchor, and on a
+// scroll outside it. A press on the anchor is left to the anchor,
+// which toggles the popover.
+function close_on_outside(
+    get_popover: () => HTMLElement | undefined,
+    get_anchor: () => HTMLElement | undefined,
+    close: () => void,
+): void {
+    const outside = (target: EventTarget | null): boolean =>
+        target instanceof Node &&
+        get_popover()?.contains(target) !== true &&
+        get_anchor()?.contains(target) !== true;
+    const on_pointerdown = (event: PointerEvent): void => {
+        if (outside(event.target)) {
+            close();
+        }
+    };
+    const on_scroll = (event: Event): void => {
+        if (outside(event.target)) {
+            close();
+        }
+    };
+    window.addEventListener("pointerdown", on_pointerdown, {capture: true});
+    window.addEventListener("scroll", on_scroll, {capture: true});
+    onCleanup(() => {
+        window.removeEventListener("pointerdown", on_pointerdown, true);
+        window.removeEventListener("scroll", on_scroll, true);
+    });
+}
+
+type MenuItem = {
+    key: string;
+    label: string;
+    hotkey: string | undefined;
+    icon: (props: {class: string}) => JSX.Element;
+    danger?: boolean;
+    run: () => void;
+};
+
+// The menu's items, in groups, as Zulip's message actions popover
+// offers them to the user.
+export function menu_items(
+    message: Message,
+    state: AppState,
+    message_actions: MessageActions,
+): MenuItem[][] {
+    const id = message.id;
+    const editable = is_content_editable(state, message);
+    const groups: MenuItem[][] = [
+        [
+            {
+                key: "quote",
+                label: $t({defaultMessage: "Quote message"}),
+                hotkey: ">",
+                icon: QuoteIcon,
+                run() {
+                    message_actions.quote(id);
+                },
+            },
+        ],
+    ];
+
+    const change: MenuItem[] = [];
+    if (editable) {
+        change.push({
+            key: "edit",
+            label: $t({defaultMessage: "Edit message"}),
+            hotkey: "E",
+            icon: EditIcon,
+            run() {
+                message_actions.close_menu();
+                message_actions.start_edit(id);
+            },
+        });
+    }
+    if (can_move_message(state, message)) {
+        change.push({
+            key: "move",
+            label: $t({defaultMessage: "Move messages"}),
+            hotkey: "M",
+            icon: MoveIcon,
+            run() {
+                message_actions.start_move(id);
+            },
+        });
+    }
+    if (can_delete_message(state, message)) {
+        change.push({
+            key: "delete",
+            label: $t({defaultMessage: "Delete message"}),
+            hotkey: undefined,
+            icon: TrashIcon,
+            danger: true,
+            run() {
+                message_actions.set_menu_view({kind: "confirm_delete"});
+            },
+        });
+    }
+    groups.push(change);
+
+    // Without the pill's reaction button, the menu offers it.
+    if (!message.is_me_message && first_control(message, state) !== "react") {
+        groups.push([
+            {
+                key: "react",
+                label: $t({defaultMessage: "Add emoji reaction"}),
+                hotkey: ":",
+                icon: SmilePlusIcon,
+                run() {
+                    message_actions.toggle_reaction_picker(id);
+                },
+            },
+        ]);
+    }
+
+    if (can_mark_as_unread(state, message)) {
+        groups.push([
+            {
+                key: "unread",
+                label: $t({defaultMessage: "Mark as unread from here"}),
+                hotkey: "Shift U",
+                icon: MarkAsUnreadIcon,
+                run() {
+                    message_actions.mark_as_unread(id);
+                },
+            },
+        ]);
+    }
+
+    const last: MenuItem[] = [];
+    if (!editable) {
+        last.push({
+            key: "source",
+            label: $t({defaultMessage: "View original message"}),
+            hotkey: "E",
+            icon: SourceIcon,
+            run() {
+                message_actions.close_menu();
+                message_actions.start_edit(id);
+            },
+        });
+    }
+    last.push({
+        key: "copy_link",
+        label: $t({defaultMessage: "Copy link to message"}),
+        hotkey: "L",
+        icon: LinkIcon,
+        run() {
+            message_actions.copy_link(id);
+        },
+    });
+    groups.push(last);
+    return groups.filter((group) => group.length > 0);
+}
+
+function Hotkey(props: {keys: string}): JSX.Element {
+    return (
+        <span class="message-menu-hotkey" aria-hidden="true">
+            <For each={props.keys.split(" ")}>{(key) => <kbd>{key}</kbd>}</For>
+        </span>
+    );
+}
+
+function menu_buttons(menu: HTMLElement): HTMLElement[] {
+    return [
+        ...menu.querySelectorAll<HTMLElement>(
+            ":scope [role=menuitem], :scope .message-menu-confirm button",
+        ),
+    ];
+}
+
+function MenuContent(props: {
+    message: Message;
+    view: MenuView;
+    message_actions: MessageActions;
+}): JSX.Element {
+    const {state} = use_app();
+    const groups = createMemo(() => menu_items(props.message, state, props.message_actions));
+    return (
+        <Switch>
+            <Match when={props.view.kind === "items"}>
+                <div
+                    role="menu"
+                    aria-label={$t({defaultMessage: "Message actions"})}
+                    class="message-menu-list"
+                >
+                    <For each={groups()}>
+                        {(group, index) => (
+                            <>
+                                <Show when={index() > 0}>
+                                    <div role="separator" class="message-menu-separator" />
+                                </Show>
+                                <For each={group} keyed={(item) => item.key}>
+                                    {(item) => (
+                                        <button
+                                            type="button"
+                                            role="menuitem"
+                                            tabindex="-1"
+                                            class={[
+                                                "message-menu-item",
+                                                `message-menu-${item().key}`,
+                                                {
+                                                    "message-menu-item-danger":
+                                                        item().danger === true,
+                                                },
+                                            ]}
+                                            onClick={() => {
+                                                item().run();
+                                            }}
+                                        >
+                                            {item().icon({class: "message-menu-icon"})}
+                                            <span class="message-menu-label">{item().label}</span>
+                                            <Show when={item().hotkey}>
+                                                {(keys) => <Hotkey keys={keys()} />}
+                                            </Show>
+                                        </button>
+                                    )}
+                                </For>
+                            </>
+                        )}
+                    </For>
+                </div>
+            </Match>
+            <Match when={props.view.kind === "confirm_delete"}>
+                <div
+                    class="message-menu-confirm"
+                    role="group"
+                    aria-label={$t({defaultMessage: "Delete message?"})}
+                >
+                    <p class="message-menu-confirm-title">
+                        {$t({defaultMessage: "Delete message?"})}
+                    </p>
+                    <p class="message-menu-confirm-text">
+                        {$t({
+                            defaultMessage:
+                                "Deleting a message permanently removes it for everyone.",
+                        })}
+                    </p>
+                    <div class="message-menu-confirm-buttons">
+                        <button
+                            type="button"
+                            class="message-action-button message-action-button-plain"
+                            onClick={() => {
+                                props.message_actions.close_menu();
+                            }}
+                        >
+                            {$t({defaultMessage: "Cancel"})}
+                        </button>
+                        <button
+                            type="button"
+                            class="message-action-button message-action-button-danger message-menu-confirm-delete"
+                            onClick={() => {
+                                props.message_actions.delete_message(props.message.id);
+                            }}
+                        >
+                            {$t({defaultMessage: "Delete"})}
+                        </button>
+                    </div>
+                </div>
+            </Match>
+            <Match when={props.view.kind === "confirm_unread" ? props.view : undefined}>
+                {(view) => (
+                    <div
+                        class="message-menu-confirm"
+                        role="group"
+                        aria-label={$t({defaultMessage: "Mark messages as unread?"})}
+                    >
+                        <p class="message-menu-confirm-title">
+                            {view().count === undefined
+                                ? $t({defaultMessage: "Mark messages as unread?"})
+                                : $t(
+                                      {defaultMessage: "Mark {display_count} messages as unread?"},
+                                      {display_count: view().count},
+                                  )}
+                        </p>
+                        <p class="message-menu-confirm-text">
+                            {$t({
+                                defaultMessage:
+                                    "Messages in multiple conversations may be affected.",
+                            })}
+                        </p>
+                        <div class="message-menu-confirm-buttons">
+                            <button
+                                type="button"
+                                class="message-action-button message-action-button-plain"
+                                onClick={() => {
+                                    props.message_actions.close_menu();
+                                }}
+                            >
+                                {$t({defaultMessage: "Cancel"})}
+                            </button>
+                            <button
+                                type="button"
+                                class="message-action-button message-action-button-primary message-menu-confirm-unread"
+                                onClick={() => {
+                                    props.message_actions.confirm_mark_as_unread(props.message.id);
+                                }}
+                            >
+                                {$t({defaultMessage: "Confirm"})}
+                            </button>
+                        </div>
+                    </div>
+                )}
+            </Match>
+        </Switch>
+    );
+}
+
+function MessageMenu(props: {
+    message: Message;
+    view: MenuView;
+    anchor: HTMLElement;
+    message_actions: MessageActions;
+}): JSX.Element {
+    let popover: HTMLDivElement | undefined;
+    const close = (focus_anchor: boolean): void => {
+        props.message_actions.close_menu();
+        if (focus_anchor && props.anchor.isConnected) {
+            props.anchor.focus();
+        }
+    };
+    close_on_outside(
+        () => popover,
+        () => props.anchor,
+        () => {
+            close(false);
+        },
+    );
+
+    function focus_first(): void {
+        if (popover === undefined) {
+            return;
+        }
+        place(popover, props.anchor);
+        const buttons = menu_buttons(popover);
+        // A question focuses its answer, as Frosted's delete question.
+        (props.view.kind === "items" ? buttons[0] : buttons.at(-1))?.focus();
+    }
+
+    function on_keydown(event: KeyboardEvent): void {
+        if (popover === undefined) {
+            return;
+        }
+        if (event.key === "Escape") {
+            event.preventDefault();
+            event.stopPropagation();
+            close(true);
+            return;
+        }
+        if (event.key === "Tab") {
+            close(false);
+            return;
+        }
+        const buttons = menu_buttons(popover);
+        const index = buttons.findIndex((button) => button === document.activeElement);
+        let next: number | undefined;
+        switch (event.key) {
+            case "ArrowDown":
+                next = (index + 1) % buttons.length;
+                break;
+            case "ArrowUp":
+                next = (index <= 0 ? buttons.length : index) - 1;
+                break;
+            case "Home":
+                next = 0;
+                break;
+            case "End":
+                next = buttons.length - 1;
+                break;
+        }
+        if (next !== undefined) {
+            event.preventDefault();
+            buttons[next]?.focus();
+        }
+    }
+
+    return (
+        <Portal>
+            <div
+                ref={(element) => {
+                    popover = element;
+                }}
+                class="message-menu"
+                data-message-id={props.message.id}
+                onKeyDown={on_keydown}
+            >
+                {/* A new view, such as a question, places and
+                    focuses itself again. */}
+                <Show when={props.view} keyed>
+                    {(view) => {
+                        onSettled(focus_first);
+                        return (
+                            <MenuContent
+                                message={props.message}
+                                view={view}
+                                message_actions={props.message_actions}
+                            />
+                        );
+                    }}
+                </Show>
+            </div>
+        </Portal>
+    );
+}
+
+// The emoji the picker names, by its name or an alias.
+export function find_emoji(data: EmojiData | undefined, name: string): EmojiDict | undefined {
+    if (data === undefined) {
+        return undefined;
+    }
+    const emoji = data.emojis_by_name.get(name);
+    if (emoji !== undefined) {
+        return emoji;
+    }
+    return data.emojis_by_name.values().find((candidate) => candidate.aliases.includes(name));
+}
+
+function ReactionPicker(props: {
+    message_id: number;
+    anchor: HTMLElement;
+    message_actions: MessageActions;
+}): JSX.Element {
+    const {state} = use_app();
+    const emoji_data = use_emoji_data(state);
+    let popover: HTMLDivElement | undefined;
+    const close = (focus_anchor: boolean): void => {
+        props.message_actions.close_reaction_picker();
+        if (focus_anchor && props.anchor.isConnected) {
+            props.anchor.focus();
+        }
+    };
+    let pressing = false;
+    const on_pointerdown = (): void => {
+        pressing = true;
+        setTimeout(() => {
+            pressing = false;
+        }, 0);
+    };
+    window.addEventListener("pointerdown", on_pointerdown, {capture: true});
+    onCleanup(() => {
+        window.removeEventListener("pointerdown", on_pointerdown, true);
+    });
+    close_on_outside(
+        () => popover,
+        () => props.anchor,
+        () => {
+            close(false);
+        },
+    );
+    return (
+        <Portal>
+            <div
+                ref={(element) => {
+                    popover = element;
+                    queueMicrotask(() => {
+                        place(element, props.anchor);
+                    });
+                }}
+                class="message-reaction-picker"
+            >
+                <EmojiPicker
+                    on_select={(emoji_name) => {
+                        const emoji = find_emoji(emoji_data(), emoji_name);
+                        close(true);
+                        if (emoji !== undefined) {
+                            props.message_actions.toggle_reaction(
+                                props.message_id,
+                                emoji_reaction_details(emoji),
+                            );
+                        }
+                    }}
+                    // Escape returns to the control; a press leaves
+                    // the focus where it goes.
+                    on_close={() => {
+                        close(!pressing);
+                    }}
+                />
+            </div>
+        </Portal>
+    );
+}
+
+// The feed's open popover, if any. The root is the feed, whose rows
+// the popovers open by.
+export function MessagePopovers(props: {
+    message_actions: MessageActions;
+    root: () => HTMLElement | undefined;
+}): JSX.Element {
+    const {state} = use_app();
+    const menu = createMemo(() => {
+        const current = props.message_actions.menu();
+        const message = current === undefined ? undefined : state.messages[current.message_id];
+        const anchor =
+            current === undefined
+                ? undefined
+                : find_anchor(
+                      props.root(),
+                      current.message_id,
+                      current.anchor,
+                      ".message-control-menu",
+                  );
+        return current === undefined || message === undefined || anchor === undefined
+            ? undefined
+            : {message, view: current.view, anchor};
+    });
+    const picker = createMemo(() => {
+        const current = props.message_actions.reaction_picker();
+        const anchor =
+            current === undefined
+                ? undefined
+                : find_anchor(
+                      props.root(),
+                      current.message_id,
+                      current.anchor,
+                      ".message-control-react, .message-control-menu",
+                  );
+        return current === undefined || anchor === undefined
+            ? undefined
+            : {message_id: current.message_id, anchor};
+    });
+    return (
+        <>
+            <Show when={menu()?.message.id} keyed>
+                {(_id) => (
+                    <Show when={menu()}>
+                        {(current) => (
+                            <MessageMenu
+                                message={current().message}
+                                view={current().view}
+                                anchor={current().anchor}
+                                message_actions={props.message_actions}
+                            />
+                        )}
+                    </Show>
+                )}
+            </Show>
+            <Show when={picker()?.message_id} keyed>
+                {(_id) => (
+                    <Show when={picker()}>
+                        {(current) => (
+                            <ReactionPicker
+                                message_id={current().message_id}
+                                anchor={current().anchor}
+                                message_actions={props.message_actions}
+                            />
+                        )}
+                    </Show>
+                )}
+            </Show>
+        </>
+    );
+}

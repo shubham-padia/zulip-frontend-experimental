@@ -285,6 +285,35 @@
     --color-date: light-dark(hsl(228deg 19% 35%), hsl(225deg 16% 68%));
     --color-border-date-divider: var(--color-line);
 
+    /* Message actions: the floating pill of controls, the selected
+       message's ring, the star, notices and the dialog's scrim. */
+    --color-background-message-controls: light-dark(
+        hsl(0deg 0% 100% / 92%),
+        hsl(230deg 28% 16% / 92%)
+    );
+    --box-shadow-message-controls: 0 4px 14px
+        light-dark(hsl(233deg 47% 29% / 13%), hsl(0deg 0% 0% / 40%));
+    --color-background-message-selected: light-dark(
+        hsl(223deg 100% 59% / 3%),
+        hsl(223deg 100% 72% / 5%)
+    );
+    --color-border-message-selected: light-dark(
+        hsl(223deg 100% 59% / 20%),
+        hsl(223deg 100% 72% / 28%)
+    );
+    --color-star: light-dark(hsl(39deg 89% 52%), hsl(42deg 95% 60%));
+    --color-background-notice: light-dark(
+        hsl(222deg 47% 11% / 86%),
+        hsl(222deg 30% 88% / 92%)
+    );
+    --color-text-notice: light-dark(hsl(0deg 0% 100%), hsl(222deg 47% 11%));
+    --box-shadow-notice: 0 10px 30px
+        light-dark(hsl(222deg 47% 11% / 25%), hsl(0deg 0% 0% / 45%));
+    --color-background-scrim: light-dark(
+        hsl(232deg 40% 20% / 18%),
+        hsl(230deg 40% 4% / 45%)
+    );
+
     /* Reactions. */
     --color-message-reaction-border: var(--color-line-strong);
     --color-message-reaction-border-hover: light-dark(
