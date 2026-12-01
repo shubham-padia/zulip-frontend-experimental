@@ -259,7 +259,8 @@ export function KeyboardShortcutsDialog(props: {overlay: KeyboardShortcutsOverla
                         <CloseIcon class="keyboard-shortcuts-close-icon" />
                     </button>
                 </div>
-                <div class="keyboard-shortcuts-sections">
+                {/* Focusable, so that the keyboard scrolls the list. */}
+                <div class="keyboard-shortcuts-sections" tabindex="0">
                     <For each={sections}>
                         {(section) => (
                             <table class="keyboard-shortcuts-table">

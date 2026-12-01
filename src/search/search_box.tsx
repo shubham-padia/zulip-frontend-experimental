@@ -389,21 +389,25 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
                 }}
             >
                 <SearchIcon class="search-box-icon" />
-                <div
-                    class="search-box-pills"
-                    role="list"
-                    aria-label={$t({defaultMessage: "Search terms"})}
-                >
-                    <For each={pills()}>
-                        {(pill, index) => (
-                            <SearchPill
-                                term={pill}
-                                on_remove={() => {
-                                    remove_pill(index());
-                                }}
-                            />
-                        )}
-                    </For>
+                <div class="search-box-pills">
+                    {/* The list holds only the pills, since a list may
+                        hold only list items, not the input. */}
+                    <div
+                        class="search-box-pill-list"
+                        role="list"
+                        aria-label={$t({defaultMessage: "Search terms"})}
+                    >
+                        <For each={pills()}>
+                            {(pill, index) => (
+                                <SearchPill
+                                    term={pill}
+                                    on_remove={() => {
+                                        remove_pill(index());
+                                    }}
+                                />
+                            )}
+                        </For>
+                    </div>
                     <input
                         ref={(element) => {
                             input = element;

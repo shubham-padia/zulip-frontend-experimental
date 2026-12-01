@@ -154,7 +154,7 @@ export function SettingsOverlay(props: {route: SettingsRoute; on_close: () => vo
                     </ul>
                 </div>
                 <div class="settings-content-column">
-                    <header class="settings-header">
+                    <div class="settings-header">
                         <Show when={is_narrow()}>
                             <a
                                 class="settings-back-button"
@@ -181,7 +181,7 @@ export function SettingsOverlay(props: {route: SettingsRoute; on_close: () => vo
                         >
                             <CloseIcon class="settings-close-icon" />
                         </button>
-                    </header>
+                    </div>
                     <div
                         ref={(element) => {
                             content = element;
