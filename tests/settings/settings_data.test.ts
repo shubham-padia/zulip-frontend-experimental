@@ -7,6 +7,7 @@ import {
     read_setting,
     read_user_setting,
 } from "../../src/settings/settings_data.ts";
+import type {SettingsData} from "../../src/settings/settings_data.ts";
 
 describe("build_settings_data", () => {
     it("keeps the fields the settings overlay reads", () => {
@@ -28,6 +29,7 @@ describe("build_settings_data", () => {
             server_name_changes_disabled: false,
             alert_words: ["lunch"],
             user_settings: {enter_sends: true},
+            realm_users: [{user_id: 1}],
         });
     });
 });
@@ -299,12 +301,17 @@ describe("the current user's profile", () => {
 
     it("ignores other users and other realm_user events", () => {
         const data = build_settings_data(register);
-        const before = structuredClone(data);
+        // realm_user_events.ts keeps the user lists themselves.
+        const own_fields = (): SettingsData => {
+            const {realm_users: _users, realm_non_active_users: _non_active, ...rest} = data;
+            return rest;
+        };
+        const before = structuredClone(own_fields());
         apply_settings_events(data, [
             {type: "realm_user", op: "update", person: {user_id: 8, full_name: "Hamlet"}},
             {type: "realm_user", op: "add", person: {user_id: 9, full_name: "Again"}},
             {type: "realm_user", op: "update", person: {full_name: "No id"}},
         ]);
-        expect(data).toEqual(before);
+        expect(own_fields()).toEqual(before);
     });
 });

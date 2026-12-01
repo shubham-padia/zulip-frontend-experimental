@@ -89,9 +89,11 @@ export const event_types = [
     "alert_words",
     "attachment",
     "default_streams",
+    "invites_changed",
     "realm_bot",
     "realm_domains",
     "realm_export",
+    "realm_export_consent",
     "realm_playgrounds",
     "realm_user_settings_defaults",
 ];

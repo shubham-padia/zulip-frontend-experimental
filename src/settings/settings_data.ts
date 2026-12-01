@@ -12,6 +12,7 @@
 import * as z from "zod/mini";
 
 import {apply_realm_bot_event} from "./realm_bot_events.ts";
+import {apply_realm_user_event} from "./realm_user_events.ts";
 
 export type SettingsData = Record<string, unknown>;
 
@@ -20,12 +21,10 @@ export type RawEvent = Record<string, unknown> & {type?: unknown};
 // The register fields the overlay keeps. Everything else in the
 // response is either typed in AppState or unused.
 // Large lists the rest of the client keeps, typed, in AppState.
-const typed_lists = new Set([
-    "realm_users",
-    "realm_non_active_users",
-    "realm_user_groups",
-    "realm_emoji",
-]);
+// The organization's user settings also keep realm_users and
+// realm_non_active_users, for the fields only they read, such as
+// date_joined; see realm_user_events.ts.
+const typed_lists = new Set(["realm_user_groups", "realm_emoji"]);
 
 function is_settings_field(key: string): boolean {
     if (typed_lists.has(key)) {
@@ -43,6 +42,7 @@ function is_settings_field(key: string): boolean {
             "can_create_streams",
             "can_invite_others_to_realm",
             "channel_folders",
+            "cross_realm_bots",
             "custom_profile_field_types",
             "custom_profile_fields",
             "delivery_email",
@@ -131,6 +131,8 @@ const ROLE_OWNER = 100;
 const ROLE_ADMINISTRATOR = 200;
 const ROLE_MODERATOR = 300;
 const ROLE_GUEST = 600;
+
+const export_consent_event_schema = z.object({user_id: z.number(), consented: z.boolean()});
 
 function is_record(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -239,6 +241,7 @@ export const settings_event_handlers: Record<
         data["custom_profile_fields"] = event["fields"];
     },
     realm_user(data, event) {
+        apply_realm_user_event(data, event);
         const update = own_user_update_schema.safeParse(event["person"]);
         if (
             event["op"] !== "update" ||
@@ -348,6 +351,24 @@ export const settings_event_handlers: Record<
         }
     },
     realm_bot: apply_realm_bot_event,
+    // Register has no data exports; the event carries all of them.
+    realm_export(data, event) {
+        data["realm_exports"] = event["exports"];
+    },
+    // Consents that changed since register, by user id, over those
+    // that GET /export/realm/consents returns.
+    realm_export_consent(data, event) {
+        const consent = export_consent_event_schema.safeParse(event);
+        if (consent.success) {
+            record_of(data, "export_consent_changes")[String(consent.data.user_id)] =
+                consent.data.consented;
+        }
+    },
+    // The invitations changed; whoever shows them fetches them again.
+    invites_changed(data) {
+        const count = data["invites_changed_count"];
+        data["invites_changed_count"] = (typeof count === "number" ? count : 0) + 1;
+    },
 };
 
 // Applies one poll's raw events, in order, to a draft of the data.
