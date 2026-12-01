@@ -1,0 +1,240 @@
+import {describe, expect, it} from "vitest";
+
+import type {User} from "../../src/state/types.ts";
+import type {
+    BroadcastItem,
+    GroupItem,
+    PersonItem,
+    RankingContext,
+    Recency,
+    UserItem,
+} from "../../src/typeahead/people_ranking.ts";
+import {
+    build_recency,
+    compare_people_for_relevance,
+    compare_users_for_dms,
+    get_display_group_name,
+    group_matching_names,
+    sort_recipients,
+} from "../../src/typeahead/people_ranking.ts";
+import {
+    make_app_state,
+    make_channel_message,
+    make_direct_message,
+    make_user,
+    make_user_group,
+} from "../fixtures/app_state.ts";
+
+function empty_recency(): Recency {
+    return {latest_dm_message_id: new Map(), channel_senders: new Map(), topic_senders: new Map()};
+}
+
+function user_item(user: User): UserItem {
+    return {type: "user", user};
+}
+
+function names(items: (PersonItem | GroupItem)[]): string[] {
+    return items.map((item) => {
+        switch (item.type) {
+            case "user":
+                return item.user.full_name;
+            case "broadcast":
+                return `@${item.name}`;
+            case "user_group":
+                return `*${item.group.name}`;
+        }
+        return "";
+    });
+}
+
+const alice = make_user({user_id: 1, full_name: "Alice Smith", email: "alice@zulip.com"});
+const alfred = make_user({user_id: 2, full_name: "alfred", email: "fred@zulip.com"});
+const bob = make_user({user_id: 3, full_name: "Bob Jones", email: "albob@zulip.com"});
+const zed = make_user({user_id: 4, full_name: "Zed", email: "zed@zulip.com"});
+const al_bot = make_user({
+    user_id: 5,
+    full_name: "Al bot",
+    email: "al-bot@zulip.com",
+    is_bot: true,
+});
+const gael = make_user({user_id: 6, full_name: "Gaël", email: "gael@zulip.com"});
+const gael_plain = make_user({user_id: 7, full_name: "Gaelle", email: "gaelle@zulip.com"});
+
+describe("build_recency", () => {
+    it("collects direct message partners and channel senders", () => {
+        const recency = build_recency(
+            make_app_state({
+                recent_dm_conversations: {"1": 40, "1,3": 50, "": 60},
+                messages: {
+                    70: make_direct_message({id: 70, recipient_ids: [3, 11]}),
+                    20: make_direct_message({id: 20, recipient_ids: [3, 11]}),
+                    80: make_channel_message({id: 80, sender_id: 1, topic: "Lunch"}),
+                    81: make_channel_message({id: 81, sender_id: 1, topic: "lunch"}),
+                    90: make_channel_message({id: 90, sender_id: 2, is_local_echo: true}),
+                },
+            }),
+        );
+        expect([...recency.latest_dm_message_id]).toEqual([
+            [1, 50],
+            [3, 70],
+        ]);
+        expect([...recency.channel_senders.get(9)!]).toEqual([[1, 81]]);
+        expect([...recency.topic_senders.get("9:lunch")!]).toEqual([[1, 81]]);
+    });
+});
+
+describe("compare_users_for_dms", () => {
+    it("prefers recent conversations, then short names when typing, then names", () => {
+        const recency = empty_recency();
+        recency.latest_dm_message_id.set(alice.user_id, 10);
+        recency.latest_dm_message_id.set(bob.user_id, 20);
+        recency.latest_dm_message_id.set(gael.user_id, 20);
+        expect(compare_users_for_dms(bob, alice, recency)).toBe(-1);
+        expect(compare_users_for_dms(alice, bob, recency)).toBe(1);
+        expect(compare_users_for_dms(alice, zed, recency)).toBe(-1);
+        expect(compare_users_for_dms(zed, alice, recency)).toBe(1);
+        expect(compare_users_for_dms(bob, gael, recency)).toBeLessThan(0);
+        expect(compare_users_for_dms(zed, alfred, recency, "x")).toBe(-1);
+        expect(compare_users_for_dms(alfred, zed, recency, "x")).toBe(1);
+        expect(compare_users_for_dms(zed, alfred, recency)).toBeGreaterThan(0);
+        expect(compare_users_for_dms(zed, {...zed}, recency, "x")).toBe(0);
+    });
+});
+
+describe("compare_people_for_relevance", () => {
+    const recency = empty_recency();
+    recency.topic_senders.set("9:lunch", new Map([[zed.user_id, 30]]));
+    recency.channel_senders.set(
+        9,
+        new Map([
+            [zed.user_id, 30],
+            [bob.user_id, 25],
+            [alice.user_id, 25],
+        ]),
+    );
+    recency.latest_dm_message_id.set(alfred.user_id, 5);
+    const in_topic = {recency, stream_id: 9, topic: "Lunch"};
+    const all: BroadcastItem = {type: "broadcast", name: "all", idx: 0};
+    const topic: BroadcastItem = {type: "broadcast", name: "topic", idx: 4};
+
+    it("ranks topic senders, then channel senders, then by direct messages", () => {
+        const people = [alfred, alice, bob, zed, gael].map((user) => user_item(user));
+        expect(
+            names(people.toSorted((a, b) => compare_people_for_relevance(a, b, in_topic))),
+        ).toEqual(["Zed", "Alice Smith", "Bob Jones", "alfred", "Gaël"]);
+    });
+
+    it("ranks people with a connection above wildcards", () => {
+        const sorted = (context: RankingContext): string[] =>
+            names(
+                [topic, user_item(gael), user_item(bob), user_item(alfred), all].toSorted((a, b) =>
+                    compare_people_for_relevance(a, b, context),
+                ),
+            );
+        expect(sorted({recency, stream_id: 9})).toEqual([
+            "Bob Jones",
+            "alfred",
+            "@all",
+            "@topic",
+            "Gaël",
+        ]);
+        expect(sorted(in_topic)).toEqual(["Bob Jones", "alfred", "@all", "@topic", "Gaël"]);
+        expect(sorted({recency})).toEqual(["alfred", "@all", "@topic", "Bob Jones", "Gaël"]);
+    });
+});
+
+describe("group names", () => {
+    it("names system groups as the web app does", () => {
+        expect(get_display_group_name("role:internet")).toBe("Everyone on the internet");
+        expect(get_display_group_name("role:everyone")).toBe("Everyone including guests");
+        expect(get_display_group_name("role:fullmembers")).toBe("Full members");
+        expect(get_display_group_name("role:moderators")).toBe("Moderators");
+        expect(get_display_group_name("role:administrators")).toBe("Administrators");
+        expect(get_display_group_name("role:owners")).toBe("Owners");
+        expect(get_display_group_name("role:nobody")).toBe("Nobody");
+        expect(get_display_group_name("support")).toBe("support");
+        expect(group_matching_names(make_user_group({id: 1, name: "role:members"}))).toEqual([
+            "Everyone except guests",
+            "Members",
+        ]);
+    });
+});
+
+describe("sort_recipients", () => {
+    const state = make_app_state({
+        user_groups: {
+            20: make_user_group({id: 20, name: "albatross", members: [1]}),
+            21: make_user_group({id: 21, name: "zebras", members: [3]}),
+            22: make_user_group({id: 22, name: "almost empty", direct_subgroup_ids: [23]}),
+            23: make_user_group({id: 23, name: "empty"}),
+        },
+    });
+    const groups: GroupItem[] = Object.values(state.user_groups).map((group) => ({
+        type: "user_group",
+        group,
+    }));
+    const users = [zed, bob, al_bot, alfred, alice].map((user) => user_item(user));
+    const context = {recency: empty_recency()};
+
+    it("orders by match quality, groups after the best users", () => {
+        expect(names(sort_recipients({users, query: "al", context, groups, state}))).toEqual([
+            "alfred",
+            "Alice Smith",
+            "*albatross",
+            "Al bot",
+            "Bob Jones",
+            "Zed",
+            "*zebras",
+        ]);
+    });
+
+    it("matches emails after names", () => {
+        const helper = make_user({
+            user_id: 9,
+            full_name: "Helper",
+            email: "help-fred@zulip.com",
+            is_bot: true,
+        });
+        expect(
+            names(
+                sort_recipients({
+                    users: [...users, user_item(helper)],
+                    query: "fred",
+                    context,
+                    state,
+                }),
+            ),
+        ).toEqual(["alfred", "Helper", "Zed", "Bob Jones", "Alice Smith", "Al bot"]);
+    });
+
+    it("keeps one channel-wide wildcard", () => {
+        const items: PersonItem[] = [
+            {type: "broadcast", name: "all", idx: 0},
+            {type: "broadcast", name: "everyone", idx: 1},
+            {type: "broadcast", name: "topic", idx: 4},
+        ];
+        expect(names(sort_recipients({users: items, query: "", context, state}))).toEqual([
+            "@all",
+            "@topic",
+        ]);
+    });
+
+    it("ranks diacritic matches above stripped ones", () => {
+        expect(
+            names(
+                sort_recipients({
+                    users: [gael_plain, gael].map((user) => user_item(user)),
+                    query: "gaë",
+                    context,
+                    state,
+                }),
+            ),
+        ).toEqual(["Gaël", "Gaelle"]);
+    });
+
+    it("stops at the maximum number of items", () => {
+        expect(
+            names(sort_recipients({users, query: "", context, groups, state, max_num_items: 2})),
+        ).toEqual(["alfred", "Alice Smith"]);
+    });
+});
