@@ -1,0 +1,104 @@
+/* User pills in a field that looks like .settings-text-input. */
+
+.settings-user-pill-input {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+    box-sizing: border-box;
+    width: var(--settings-field-width);
+    max-width: 100%;
+    min-height: 34px;
+    padding: 3px 4px;
+    border: 1px solid var(--color-border-settings-field);
+    border-radius: 6px;
+    background-color: var(--color-background-settings-field);
+    box-shadow: 0 1px 2px 0 var(--color-shadow-settings-field);
+    cursor: text;
+}
+
+.settings-user-pill-input:hover {
+    border-color: var(--color-border-settings-field-hover);
+}
+
+.settings-user-pill-input:focus-within {
+    border-color: var(--color-border-settings-field-focus);
+    box-shadow: 0 0 0 3px var(--color-outline-settings-field-focus);
+}
+
+.settings-user-pill-input-disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.settings-user-pill {
+    display: inline-flex;
+    gap: 5px;
+    align-items: center;
+    box-sizing: border-box;
+    max-width: 100%;
+    height: 24px;
+    padding: 0 4px 0 2px;
+    border-radius: 99px;
+    background-color: var(--color-background-settings-button-quiet);
+    color: var(--color-text-settings);
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.settings-user-pill-image {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.settings-user-pill-name {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.settings-user-pill-deactivated .settings-user-pill-name {
+    color: var(--color-text-settings-muted);
+    text-decoration: line-through;
+}
+
+.settings-user-pill-remove {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--color-text-settings-muted);
+    cursor: pointer;
+}
+
+.settings-user-pill-remove:hover {
+    background-color: var(--color-background-settings-button-quiet-hover);
+    color: var(--color-text-settings);
+}
+
+.settings-user-pill-remove-icon {
+    width: 12px;
+    height: 12px;
+}
+
+.settings-user-pill-input-text {
+    flex: 1 1 90px;
+    min-width: 90px;
+    height: 26px;
+    padding: 0 6px;
+    border: 0;
+    background: none;
+    color: var(--color-text-settings);
+    font: inherit;
+    font-size: 15px;
+    outline: none;
+}

@@ -1,0 +1,373 @@
+// Personal settings / Profile: the user's name, time zone, custom
+// profile fields and avatar, as zulip/zulip's profile_settings.hbs,
+// settings_account.ts and custom_profile_fields_ui.ts (Apache-2.0).
+// Each change is saved at once.
+
+import "./profile.css";
+
+import type {JSX} from "@solidjs/web";
+import {For, Match, Show, Switch, createMemo, createSignal, createUniqueId} from "solid-js";
+import * as z from "zod/mini";
+
+import {$t} from "../../i18n.ts";
+import {CloseIcon} from "../../icons.tsx";
+import {use_app} from "../../state/app_context.ts";
+import {
+    clear_profile_field,
+    delete_avatar,
+    update_profile_field,
+    update_user_settings,
+    upload_avatar,
+} from "../api/account.ts";
+import {SettingsDialog} from "../controls/settings_dialog.tsx";
+import {SettingsImageUploadWidget} from "../controls/settings_image_upload_widget.tsx";
+import {SettingsSearchDropdown} from "../controls/settings_search_dropdown.tsx";
+import {SettingsUserPillInput} from "../controls/settings_user_pill_input.tsx";
+import {
+    SaveStatusIndicator,
+    SettingsButton,
+    SettingsCheckbox,
+    SettingsField,
+    SettingsSelect,
+    SettingsSubsection,
+    SettingsTextInput,
+    SettingsTextarea,
+    create_save_status,
+} from "../settings_controls.tsx";
+import {read_setting, read_user_setting} from "../settings_data.ts";
+
+import type {CustomProfileField} from "./account_data.ts";
+import {
+    PROFILE_FIELD_DATE,
+    PROFILE_FIELD_PARAGRAPH,
+    PROFILE_FIELD_PRONOUNS,
+    PROFILE_FIELD_SELECT,
+    PROFILE_FIELD_URL,
+    PROFILE_FIELD_USER,
+    can_change_avatar,
+    can_change_name,
+    can_edit_profile_field,
+    format_date_joined,
+    parse_user_ids,
+    read_custom_profile_fields,
+    read_profile_value,
+    role_name,
+    select_field_choices,
+    time_zone_options,
+} from "./account_data.ts";
+import {ExternalLinkIcon} from "./account_icons.tsx";
+import {ProfilePreviewDialog} from "./profile_preview_dialog.tsx";
+
+// As the web app's people.MAX_USER_NAME_LENGTH.
+const MAX_USER_NAME_LENGTH = 100;
+
+function ProfileFieldInput(props: {
+    field: CustomProfileField;
+    on_save: (value: string | number[] | undefined) => void;
+}): JSX.Element {
+    const {state} = use_app();
+    const id = createUniqueId();
+    const value = (): string =>
+        read_profile_value(state.settings_data, props.field.id)?.value ?? "";
+    const editable = (): boolean => can_edit_profile_field(state, props.field);
+    const save_text = (text: string): void => {
+        props.on_save(text === "" ? undefined : text);
+    };
+    const is_empty_required = (): boolean => props.field.required && value() === "";
+    const text_input = (type: "text" | "url", maxlength: number, list?: string): JSX.Element => (
+        <input
+            id={id}
+            type={type}
+            class="settings-text-input"
+            value={value()}
+            maxlength={maxlength}
+            disabled={!editable()}
+            list={list}
+            onChange={(event) => {
+                save_text(event.currentTarget.value);
+            }}
+        />
+    );
+
+    return (
+        <SettingsField
+            label={props.field.name}
+            for_id={id}
+            {...(props.field.hint !== "" && {description: props.field.hint})}
+            class={
+                is_empty_required()
+                    ? "profile-custom-field profile-custom-field-empty-required"
+                    : "profile-custom-field"
+            }
+        >
+            <Switch fallback={text_input("text", 50)}>
+                <Match when={props.field.type === PROFILE_FIELD_PARAGRAPH}>
+                    <SettingsTextarea
+                        id={id}
+                        value={value()}
+                        maxlength={500}
+                        disabled={!editable()}
+                        on_input={() => undefined}
+                        on_change={save_text}
+                    />
+                </Match>
+                <Match when={props.field.type === PROFILE_FIELD_SELECT}>
+                    <SettingsSelect
+                        id={id}
+                        value={value()}
+                        options={[
+                            {value: "", label: ""},
+                            ...select_field_choices(props.field).map((choice) => ({
+                                value: choice.value,
+                                label: choice.text,
+                            })),
+                        ]}
+                        disabled={!editable()}
+                        on_change={save_text}
+                    />
+                </Match>
+                <Match when={props.field.type === PROFILE_FIELD_DATE}>
+                    <span class="profile-date-field">
+                        <input
+                            id={id}
+                            type="date"
+                            class="settings-text-input profile-date-input"
+                            value={value()}
+                            disabled={!editable()}
+                            onChange={(event) => {
+                                save_text(event.currentTarget.value);
+                            }}
+                        />
+                        <Show when={editable() && value() !== ""}>
+                            <button
+                                type="button"
+                                class="profile-date-clear"
+                                aria-label={$t({defaultMessage: "Clear date"})}
+                                onClick={() => {
+                                    props.on_save(undefined);
+                                }}
+                            >
+                                <CloseIcon class="profile-date-clear-icon" />
+                            </button>
+                        </Show>
+                    </span>
+                </Match>
+                <Match when={props.field.type === PROFILE_FIELD_URL}>
+                    {text_input("url", 2048)}
+                </Match>
+                <Match when={props.field.type === PROFILE_FIELD_USER}>
+                    <SettingsUserPillInput
+                        id={id}
+                        label={props.field.name}
+                        user_ids={parse_user_ids(value() === "" ? undefined : value())}
+                        disabled={!editable()}
+                        on_change={(user_ids) => {
+                            props.on_save(user_ids.length === 0 ? undefined : user_ids);
+                        }}
+                    />
+                </Match>
+                <Match when={props.field.type === PROFILE_FIELD_PRONOUNS}>
+                    {text_input("text", 50, `${id}-pronouns`)}
+                    <datalist id={`${id}-pronouns`}>
+                        <option value={$t({defaultMessage: "he/him"})} />
+                        <option value={$t({defaultMessage: "she/her"})} />
+                        <option value={$t({defaultMessage: "they/them"})} />
+                    </datalist>
+                </Match>
+            </Switch>
+        </SettingsField>
+    );
+}
+
+export function ProfileSection(): JSX.Element {
+    const {state, account} = use_app();
+    const save_status = create_save_status();
+    const [confirm_delete, set_confirm_delete] = createSignal(false);
+    const [deleting, set_deleting] = createSignal(false);
+    const [previewing, set_previewing] = createSignal(false);
+    const name_id = createUniqueId();
+    const time_zone_id = createUniqueId();
+
+    const data = (): Record<string, unknown> => state.settings_data;
+    const me = (): (typeof state.users)[number] | undefined => state.users[state.current_user_id];
+    const full_name = (): string => me()?.full_name ?? "";
+    const time_zone = (): string => read_user_setting(data(), "timezone", z.string()) ?? "";
+    const time_zones = createMemo(() => time_zone_options(time_zone(), new Date()));
+    const avatar_source = (): string => read_setting(data(), "avatar_source", z.string()) ?? "";
+    const avatar_url = (): string =>
+        read_setting(data(), "avatar_url_medium", z.string()) ??
+        me()?.avatar_url ??
+        `/avatar/${state.current_user_id}/medium`;
+    const fields = createMemo(() => read_custom_profile_fields(data()));
+
+    const save_setting = (params: Record<string, string | boolean>): void => {
+        void save_status.run(async () => {
+            await update_user_settings(account, params);
+        });
+    };
+
+    const save_profile_field = (field_id: number, value: string | number[] | undefined): void => {
+        void save_status.run(async () => {
+            await (value === undefined
+                ? clear_profile_field(account, field_id)
+                : update_profile_field(account, field_id, value));
+        });
+    };
+
+    return (
+        <div class="profile-settings">
+            <div class="profile-main-panel">
+                <SettingsSubsection
+                    title={$t({defaultMessage: "Profile"})}
+                    status={<SaveStatusIndicator status={save_status.status()} />}
+                >
+                    <SettingsField
+                        label={$t({defaultMessage: "Name"})}
+                        for_id={name_id}
+                        description={$t({
+                            defaultMessage: "How your account is displayed in Zulip.",
+                        })}
+                    >
+                        <span
+                            class="profile-name-container"
+                            title={
+                                can_change_name(state)
+                                    ? undefined
+                                    : $t({
+                                          defaultMessage:
+                                              "Name changes are disabled in this organization. Contact an administrator to change your name.",
+                                      })
+                            }
+                        >
+                            <SettingsTextInput
+                                id={name_id}
+                                value={full_name()}
+                                maxlength={MAX_USER_NAME_LENGTH}
+                                disabled={!can_change_name(state)}
+                                on_input={() => undefined}
+                                on_change={(value) => {
+                                    save_setting({full_name: value});
+                                }}
+                            />
+                        </span>
+                    </SettingsField>
+                    <SettingsField label={$t({defaultMessage: "Time zone"})} for_id={time_zone_id}>
+                        <SettingsSearchDropdown
+                            id={time_zone_id}
+                            value={time_zone()}
+                            options={time_zones()}
+                            search_placeholder={$t({defaultMessage: "Your time zone"})}
+                            placeholder={$t({defaultMessage: "Select a time zone"})}
+                            on_change={(value) => {
+                                save_setting({timezone: value});
+                            }}
+                        />
+                    </SettingsField>
+                    <SettingsCheckbox
+                        class="profile-time-zone-offer"
+                        label={$t({defaultMessage: "Offer to update to my computer's time zone"})}
+                        checked={
+                            read_user_setting(data(), "web_suggest_update_timezone", z.boolean()) ??
+                            false
+                        }
+                        on_change={(checked) => {
+                            save_setting({web_suggest_update_timezone: checked});
+                        }}
+                    />
+                    <For each={fields()}>
+                        {(field) => (
+                            <ProfileFieldInput
+                                field={field}
+                                on_save={(value) => {
+                                    save_profile_field(field.id, value);
+                                }}
+                            />
+                        )}
+                    </For>
+                </SettingsSubsection>
+            </div>
+            <aside class="profile-side-panel">
+                <SettingsImageUploadWidget
+                    class="profile-avatar"
+                    image_url={avatar_url()}
+                    editable={can_change_avatar(state)}
+                    upload_text={$t({defaultMessage: "Upload new profile picture"})}
+                    delete_text={$t({defaultMessage: "Delete profile picture"})}
+                    disabled_text={$t({
+                        defaultMessage: "Avatar changes are disabled in this organization.",
+                    })}
+                    can_delete={avatar_source() === "U"}
+                    max_size_mib={read_setting(data(), "max_avatar_file_size_mib", z.number()) ?? 5}
+                    busy={deleting()}
+                    on_upload={async (file) => upload_avatar(account, file)}
+                    on_delete={() => {
+                        set_confirm_delete(true);
+                    }}
+                />
+                <Show when={avatar_source() === "G"}>
+                    <a
+                        class="profile-avatar-source"
+                        href="https://en.gravatar.com/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        {$t({defaultMessage: "Avatar from Gravatar"})}
+                    </a>
+                </Show>
+                <dl class="profile-details">
+                    <div class="profile-detail">
+                        <dt class="profile-detail-title">{$t({defaultMessage: "Role:"})}</dt>
+                        <dd class="profile-detail-value">{role_name(me()?.role)}</dd>
+                    </div>
+                    <div class="profile-detail">
+                        <dt class="profile-detail-title">{$t({defaultMessage: "Joined:"})}</dt>
+                        <dd class="profile-detail-value">
+                            {format_date_joined(read_setting(data(), "date_joined", z.string()))}
+                        </dd>
+                    </div>
+                </dl>
+                <SettingsButton
+                    variant="quiet"
+                    class="profile-preview-button"
+                    icon={<ExternalLinkIcon class="profile-preview-icon" />}
+                    on_click={() => {
+                        set_previewing(true);
+                    }}
+                >
+                    {$t({defaultMessage: "Preview profile"})}
+                </SettingsButton>
+            </aside>
+            <Show when={confirm_delete()}>
+                <SettingsDialog
+                    title={$t({defaultMessage: "Delete profile picture"})}
+                    submit_label={$t({defaultMessage: "Confirm"})}
+                    submit_variant="danger"
+                    on_submit={async () => {
+                        set_deleting(true);
+                        try {
+                            await delete_avatar(account);
+                        } finally {
+                            set_deleting(false);
+                        }
+                    }}
+                    on_close={() => {
+                        set_confirm_delete(false);
+                    }}
+                >
+                    <p class="settings-dialog-text">
+                        {$t({
+                            defaultMessage: "Are you sure you want to delete your profile picture?",
+                        })}
+                    </p>
+                </SettingsDialog>
+            </Show>
+            <Show when={previewing()}>
+                <ProfilePreviewDialog
+                    on_close={() => {
+                        set_previewing(false);
+                    }}
+                />
+            </Show>
+        </div>
+    );
+}
