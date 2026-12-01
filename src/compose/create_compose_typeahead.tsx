@@ -235,20 +235,18 @@ export function create_compose_typeahead(options: ComposeTypeaheadOptions): Comp
         }
     }
 
-    // The textarea is the combobox of the list.
+    // The textarea controls the list. It keeps its textbox role, as a
+    // multi-line field, and names the active suggestion.
     createEffect(
         () => ({
             textarea: options.get_textarea(),
-            expanded: shown(),
             active: shown() ? typeahead_option_id(list_id, navigation.active_index()) : undefined,
         }),
-        ({textarea, expanded, active}) => {
+        ({textarea, active}) => {
             if (textarea === undefined) {
                 return;
             }
-            textarea.setAttribute("role", "combobox");
             textarea.setAttribute("aria-autocomplete", "list");
-            textarea.setAttribute("aria-expanded", String(expanded));
             textarea.setAttribute("aria-controls", list_id);
             textarea.removeAttribute("aria-activedescendant");
             if (active !== undefined) {

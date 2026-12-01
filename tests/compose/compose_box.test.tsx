@@ -21,6 +21,12 @@ beforeEach(() => {
     // jsdom does not lay out, and has no popover API.
     Element.prototype.scrollIntoView = vi.fn();
     stub_popover_api();
+    // Nor execCommand, so the typeahead's insertions take the
+    // fallback.
+    Object.defineProperty(document, "execCommand", {
+        value: vi.fn(() => false),
+        configurable: true,
+    });
 });
 
 // A realm where everyone may send direct messages, so that the
@@ -765,6 +771,44 @@ describe("recipient fields", () => {
         expect(pills(container)).toEqual(["King Hamlet"]);
         expect(container.querySelector(".channel-picker-name")!.textContent).toBe("DM");
         expect(document.activeElement).toBe(textarea(container));
+    });
+});
+
+describe("typeahead", () => {
+    it("picks a mention with Enter instead of sending", () => {
+        const state = dm_state();
+        state.user_settings.enter_sends = true;
+        const {container, calls} = mount({kind: "topic", channel_id: 9, topic: "lunch"}, {state});
+        const field = textarea(container);
+        type(field, "Hi @King");
+        expect(options(container)).toEqual(["King Hamlet"]);
+        expect(field.getAttribute("aria-activedescendant")).toBe(
+            container.querySelector(':scope .compose-typeahead [role="option"]')!.id,
+        );
+        expect(press_enter(field).defaultPrevented).toBe(true);
+        expect(field.value).toBe("Hi @**King Hamlet** ");
+        const sends = (): unknown[][] => calls.filter(([name]) => name === "send_message");
+        expect(sends()).toEqual([]);
+        press_enter(field);
+        expect(sends()).toEqual([
+            [
+                "send_message",
+                {kind: "channel", channel_id: 9, topic: "lunch"},
+                "Hi @**King Hamlet**",
+            ],
+        ]);
+    });
+
+    it("closes its list on Esc, and the box on the next", () => {
+        const {container} = mount({kind: "dm", user_ids: [8]});
+        const field = textarea(container);
+        type(field, "@oth");
+        expect(options(container)).toEqual(["Othello, the Moor of Venice"]);
+        press_key(field, "Escape");
+        expect(options(container)).toEqual([]);
+        expect(is_open(container)).toBe(true);
+        press_key(field, "Escape");
+        expect(is_open(container)).toBe(false);
     });
 });
 

@@ -166,8 +166,8 @@ describe("create_compose_typeahead", () => {
         expect(options(app)).toEqual(["King Hamlet", "Hamlet bot"]);
         // The channel's subscribers rank people from the next lookup.
         expect(app.actions.calls).toContainEqual(["load_channel_subscribers", 9]);
-        expect(textarea.getAttribute("role")).toBe("combobox");
-        expect(textarea.getAttribute("aria-expanded")).toBe("true");
+        expect(textarea.hasAttribute("role")).toBe(false);
+        expect(textarea.getAttribute("aria-autocomplete")).toBe("list");
         expect(textarea.getAttribute("aria-activedescendant")).toBe(
             app.container.querySelector('[role="option"]')!.id,
         );
@@ -183,7 +183,6 @@ describe("create_compose_typeahead", () => {
         expect(textarea.selectionStart).toBe(textarea.value.length);
         expect(textarea.dataset["content"]).toBe("hi @**Hamlet bot** ");
         expect(options(app)).toEqual([]);
-        expect(textarea.getAttribute("aria-expanded")).toBe("false");
         expect(textarea.hasAttribute("aria-activedescendant")).toBe(false);
         expect(sent()).toBe(0);
         press(textarea, "Enter");

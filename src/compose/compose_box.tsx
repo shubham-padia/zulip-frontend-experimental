@@ -57,6 +57,7 @@ import {
     topic_to_send,
     validate_compose,
 } from "./compose_validate.ts";
+import {create_compose_typeahead} from "./create_compose_typeahead.tsx";
 import {DmRecipientInput} from "./dm_recipient_input.tsx";
 import {TopicInput} from "./topic_input.tsx";
 
@@ -697,6 +698,25 @@ export function ComposeBox(props: {
         }
     }
 
+    // Mentions, emoji and other suggestions for the message, as the
+    // web app's compose typeahead. It takes keys before the box.
+    const typeahead = create_compose_typeahead({
+        get_textarea: () => textarea,
+        set_content(value) {
+            compose.set_content(value);
+            clear_error("content");
+        },
+        get_context() {
+            const current = recipient();
+            if (current.kind === "dm") {
+                return {dm_user_ids: current.user_ids};
+            }
+            return current.channel_id === undefined
+                ? {}
+                : {channel_id: current.channel_id, topic: topic()};
+        },
+    });
+
     function set_recipient(new_recipient: ComposeRecipient): void {
         compose.set_recipient(new_recipient);
         clear_error("channel", "dm", "topic");
@@ -1069,6 +1089,7 @@ export function ComposeBox(props: {
                                 </div>
                             )}
                         </Show>
+                        {typeahead.view()}
                         <textarea
                             ref={(element) => {
                                 textarea = element;
@@ -1087,6 +1108,10 @@ export function ComposeBox(props: {
                                 compose.set_content(event.currentTarget.value);
                                 clear_error("content");
                                 update_typing(event.currentTarget.value);
+                                typeahead.on_input();
+                            }}
+                            onBlur={() => {
+                                typeahead.on_blur();
                             }}
                             onPaste={(event) => {
                                 const files = event.clipboardData?.files;
@@ -1097,6 +1122,11 @@ export function ComposeBox(props: {
                             }}
                             onKeyDown={(event) => {
                                 if (event.isComposing) {
+                                    return;
+                                }
+                                // The typeahead's keys do not send, and
+                                // its Esc does not close the box.
+                                if (typeahead.on_keydown(event)) {
                                     return;
                                 }
                                 const format_type = format_shortcut(event, is_mac);
