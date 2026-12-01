@@ -3,8 +3,10 @@
 // reactions.ts (Apache-2.0).
 
 import {
-    delete_subscription,
+    create_channel,
     get_channel_subscribers,
+    subscribe_to_channel,
+    unsubscribe_from_channel,
     update_subscription_property,
 } from "../api/channels.ts";
 import type {Account} from "../api/client.ts";
@@ -756,13 +758,6 @@ export function create_actions(context: ActionContext): DataActions {
             await update_subscription_property(account, channel_id, change, signal);
         },
 
-        async unsubscribe(channel_id) {
-            const channel = state.channels[channel_id];
-            if (channel !== undefined) {
-                await delete_subscription(account, channel.name, signal);
-            }
-        },
-
         async set_user_muted(user_id, muted) {
             await update_muted_user(account, user_id, muted, signal);
         },
@@ -793,6 +788,26 @@ export function create_actions(context: ActionContext): DataActions {
                 });
                 throw error;
             }
+        },
+
+        // As the web app's stream_settings_components.ts, by the
+        // channel's name, which the API takes.
+        async subscribe_to_channel(channel_id) {
+            const channel = state.unsubscribed_channels[channel_id];
+            if (channel !== undefined) {
+                await subscribe_to_channel(account, channel.name, signal);
+            }
+        },
+
+        async unsubscribe_from_channel(channel_id) {
+            const channel = state.channels[channel_id];
+            if (channel !== undefined) {
+                await unsubscribe_from_channel(account, channel.name, signal);
+            }
+        },
+
+        async create_channel(channel) {
+            await create_channel(account, channel, signal);
         },
 
         async toggle_reaction(message_id, reaction) {

@@ -81,7 +81,7 @@ export function ChannelPopover(props: {
     }
 
     function unsubscribe(): void {
-        void ignore_failure(actions.unsubscribe(props.channel_id));
+        void ignore_failure(actions.unsubscribe_from_channel(props.channel_id));
     }
 
     return (

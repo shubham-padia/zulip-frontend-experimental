@@ -5,7 +5,7 @@ import type {DataActions} from "../../src/state/actions.ts";
 import {create_actions} from "../../src/state/actions.ts";
 import {apply_events} from "../../src/state/events.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {make_app_state, make_channel_message} from "../fixtures/app_state.ts";
+import {make_app_state, make_channel_info, make_channel_message} from "../fixtures/app_state.ts";
 import {
     requests_of,
     server_stream_message,
@@ -928,6 +928,66 @@ describe("load_channel_subscribers", () => {
     });
 });
 
+describe("channel subscriptions", () => {
+    it("subscribes to and unsubscribes from channels by name", async () => {
+        const fetch_mock = stub_fetch_sequence([success(), success(), error_reply("BAD_REQUEST")]);
+        const {actions} = setup(
+            make_app_state({
+                unsubscribed_channels: {11: make_channel_info({stream_id: 11, name: "Scotland"})},
+            }),
+        );
+        await actions.subscribe_to_channel(11);
+        await actions.unsubscribe_from_channel(9);
+        // Channels the user is already in, or not in, need nothing.
+        await actions.subscribe_to_channel(9);
+        await actions.unsubscribe_from_channel(11);
+        await expect(actions.subscribe_to_channel(11)).rejects.toThrow();
+        expect(requests_of(fetch_mock)).toEqual([
+            {
+                method: "POST",
+                path: "/users/me/subscriptions",
+                params: {subscriptions: '[{"name":"Scotland"}]'},
+            },
+            {
+                method: "DELETE",
+                path: "/users/me/subscriptions",
+                params: {subscriptions: '["Denmark"]'},
+            },
+            {
+                method: "POST",
+                path: "/users/me/subscriptions",
+                params: {subscriptions: '[{"name":"Scotland"}]'},
+            },
+        ]);
+    });
+
+    it("creates a channel", async () => {
+        const fetch_mock = stub_fetch_sequence([success({subscribed: {"11": ["Rome"]}})]);
+        const {actions} = setup();
+        await actions.create_channel({
+            name: "Rome",
+            description: "The eternal city",
+            invite_only: true,
+            is_web_public: false,
+            history_public_to_subscribers: true,
+            principals: [11],
+        });
+        expect(requests_of(fetch_mock)).toEqual([
+            {
+                method: "POST",
+                path: "/users/me/subscriptions",
+                params: {
+                    subscriptions: '[{"name":"Rome","description":"The eternal city"}]',
+                    invite_only: "true",
+                    is_web_public: "false",
+                    history_public_to_subscribers: "true",
+                    principals: "[11]",
+                },
+            },
+        ]);
+    });
+});
+
 describe("mark_as_read", () => {
     function unread_state(): AppState {
         return make_app_state({
@@ -1424,23 +1484,6 @@ describe("set_subscription_property", () => {
         );
         // The server's subscription event changes the state.
         expect(state.channels[9]?.pin_to_top).toBe(false);
-    });
-});
-
-describe("unsubscribe", () => {
-    it("unsubscribes from a channel by its name", async () => {
-        const fetch_mock = stub_fetch_sequence([success({removed: ["Denmark"], not_removed: []})]);
-        const {actions} = setup();
-        await actions.unsubscribe(9);
-        await actions.unsubscribe(404);
-        const requests = requests_of(fetch_mock);
-        expect(requests).toEqual([
-            {
-                method: "DELETE",
-                path: "/users/me/subscriptions",
-                params: {subscriptions: JSON.stringify(["Denmark"])},
-            },
-        ]);
     });
 });
 

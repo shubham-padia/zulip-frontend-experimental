@@ -130,7 +130,7 @@ describe("ChannelPopover", () => {
     it("unsubscribes from a public channel at once", () => {
         const app = render_layer();
         click(item(open_channel(app), "Unsubscribe"));
-        expect(app.actions.calls).toEqual([["unsubscribe", 9]]);
+        expect(app.actions.calls).toEqual([["unsubscribe_from_channel", 9]]);
         expect(popover(app)).toBeNull();
     });
 
@@ -155,7 +155,7 @@ describe("ChannelPopover", () => {
         flush();
         const confirm = element.querySelector<HTMLElement>(".popover-menu-confirm-button-danger")!;
         click(confirm);
-        expect(app.actions.calls).toEqual([["unsubscribe", 9]]);
+        expect(app.actions.calls).toEqual([["unsubscribe_from_channel", 9]]);
         expect(popover(app)).toBeNull();
     });
 
