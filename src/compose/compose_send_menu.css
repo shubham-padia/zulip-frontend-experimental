@@ -14,7 +14,7 @@
     margin: 0;
     padding: 0 6px;
     font: inherit;
-    font-size: calc(var(--base-font-size-px) - 2.5px);
+    font-size: calc(var(--base-font-size-px) - 3.5px);
     white-space: nowrap;
     color: var(--color-text-muted);
     background: none;

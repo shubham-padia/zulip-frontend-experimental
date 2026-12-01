@@ -176,14 +176,15 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: 32px;
-    height: 32px;
-    margin: 0 0 0 4px;
+    width: 26px;
+    height: 26px;
+    /* Centered on the 32px fields. */
+    margin: 3px 0 0 4px;
     padding: 0;
     color: var(--color-text-muted);
     background: none;
     border: 0;
-    border-radius: 8px;
+    border-radius: 7px;
     cursor: pointer;
 
     &:hover {
@@ -240,8 +241,8 @@
     flex: 1 1 auto;
     box-sizing: border-box;
     min-width: 0;
-    /* 9px + 9px of padding around one line of text. */
-    min-height: calc(var(--line-height-px) + 18px);
+    /* 9px + 9px of padding around three lines of text. */
+    min-height: calc(var(--line-height-px) * 3 + 18px);
     max-height: 38vh;
     margin: 0;
     padding: 9px 12px;
@@ -294,8 +295,9 @@
 }
 
 .compose-send-icon {
-    width: 18px;
-    height: 18px;
+    flex: none;
+    width: 16px;
+    height: 16px;
     transition: transform 250ms var(--easing-frosted);
 }
 
@@ -306,11 +308,13 @@
     justify-content: center;
     gap: 6px;
     box-sizing: border-box;
-    width: 74px;
-    height: 32px;
-    margin: 0 0 0 4px;
-    padding: 0;
+    height: 34px;
+    margin: 0 0 0 8px;
+    padding: 0 13px;
     font: inherit;
+    font-size: calc(var(--base-font-size-px) - 2px);
+    font-weight: 600;
+    white-space: nowrap;
     color: var(--color-on-accent);
     background-color: var(--color-accent);
     border: 0;
@@ -333,8 +337,22 @@
         transform: scale(0.97);
     }
 
-    @media (width < 849px) {
+    /* On narrow screens, only the icon shows; the label stays for
+       screen readers. */
+    @media (width < 600px) {
         width: 40px;
+        padding: 0;
+    }
+}
+
+@media (width < 600px) {
+    .compose-send-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
     }
 }
 
@@ -368,8 +386,8 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: 28px;
-    height: 28px;
+    width: 26px;
+    height: 26px;
     margin: 0;
     padding: 0;
     color: var(--color-text-muted);
