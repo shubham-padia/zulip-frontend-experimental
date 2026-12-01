@@ -12,7 +12,11 @@ import "./rendered_markdown.css";
 // client inserts HTML it did not build itself. `content` replaces the
 // message's own HTML, such as the status of a /me message.
 export function RenderedContent(props: {
-    message: Message;
+    // The message, or a preview's stand-in for one.
+    message: Pick<
+        Message,
+        "content" | "is_stream_wildcard_mentioned" | "is_topic_wildcard_mentioned"
+    >;
     content?: string;
     class?: string;
 }): JSX.Element {

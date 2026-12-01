@@ -260,7 +260,12 @@
         border-color 150ms,
         box-shadow 150ms;
 
-    &:has(.compose-textarea:focus) {
+    &:has(.compose-preview) {
+        border-style: dashed;
+    }
+
+    &:has(.compose-textarea:focus),
+    &:has(.compose-preview:focus-visible) {
         border-color: var(--color-border-input-focus);
         box-shadow: var(--box-shadow-input-focus);
     }
@@ -444,4 +449,23 @@
     height: 18px;
     margin: 0 4px;
     background-color: var(--color-line-strong);
+}
+
+/* The message as it will look, in place of the textarea. */
+.compose-preview {
+    flex: 1 1 auto;
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: calc(var(--line-height-px) + 18px);
+    max-height: 38vh;
+    padding: 9px 12px;
+    overflow-y: auto;
+    border-radius: 9px;
+    outline: 0;
+    scrollbar-width: thin;
+}
+
+.compose-preview-message {
+    margin: 0;
+    color: var(--color-text-muted);
 }

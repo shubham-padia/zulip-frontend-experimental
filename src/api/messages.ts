@@ -74,6 +74,23 @@ export async function send_message(options: {
     });
 }
 
+// Renders Markdown as the server would render a message with it.
+export async function render_message(
+    account: Account,
+    content: string,
+    signal?: AbortSignal,
+): Promise<string> {
+    const response = await api_request({
+        account,
+        method: "POST",
+        path: "/messages/render",
+        params: {content},
+        schema: z.object({rendered: z.string()}),
+        ...(signal !== undefined && {signal}),
+    });
+    return response.rendered;
+}
+
 export async function add_read_flag(
     account: Account,
     message_ids: number[],
