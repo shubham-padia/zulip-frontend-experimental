@@ -34,3 +34,9 @@
         }
     }
 }
+
+.topic-popover-confirm-text {
+    max-width: 260px;
+    margin: 0 0 10px;
+    color: var(--color-text-muted);
+}

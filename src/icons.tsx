@@ -695,3 +695,13 @@ export function SourceIcon(props: IconProps): JSX.Element {
         </Icon>
     );
 }
+
+// Marking a resolved topic as unresolved.
+export function CheckXIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-check-x">
+            <circle cx="12" cy="12" r="10" />
+            <path d="m15 9-6 6M9 9l6 6" />
+        </Icon>
+    );
+}
