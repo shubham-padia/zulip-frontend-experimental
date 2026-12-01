@@ -1,5 +1,6 @@
 import type {JSX} from "@solidjs/web";
-import {afterEach, expect, it} from "vitest";
+import {flush} from "solid-js";
+import {afterEach, expect, it, vi} from "vitest";
 
 import {MessageReactions} from "../../src/message_feed/message_reactions.tsx";
 import {use_app} from "../../src/state/app_context.ts";
@@ -39,13 +40,17 @@ it("shows one pill per emoji with its count, tinting mine", () => {
     expect(thumbs!.textContent).toBe("👍2");
     expect(thumbs!.classList.contains("message-reaction-reacted")).toBe(true);
     expect(thumbs!.getAttribute("aria-pressed")).toBe("true");
-    expect(thumbs!.title).toBe("You (click to remove) and King Hamlet reacted with :+1:");
+    expect(thumbs!.getAttribute("aria-label")).toBe(
+        "You (click to remove) and King Hamlet reacted with :+1:",
+    );
     expect(zulip!.querySelector("img")!.getAttribute("src")).toBe(
         "/static/generated/emoji/images/emoji/unicode/zulip.png",
     );
     expect(zulip!.classList.contains("message-reaction-reacted")).toBe(false);
     expect(octopus!.textContent).toBe(":octopus:1");
-    expect(octopus!.title).toBe("Othello, the Moor of Venice reacted with :octopus:");
+    expect(octopus!.getAttribute("aria-label")).toBe(
+        "Othello, the Moor of Venice reacted with :octopus:",
+    );
     app.dispose();
 });
 
@@ -157,4 +162,45 @@ it("pops only reactions added while shown", () => {
     expect(thumbs!.classList.contains("message-reaction-new")).toBe(false);
     expect(tada!.classList.contains("message-reaction-new")).toBe(true);
     app.dispose();
+});
+
+it("shows who reacted in a tooltip after a hover, live", () => {
+    vi.useFakeTimers();
+    const app = render_reactions([{...thumbs_up, user_id: 8}]);
+    const [pill] = pills(app.container);
+    pill!.dispatchEvent(new PointerEvent("pointerenter", {bubbles: true}));
+    expect(document.querySelector(".hover-tooltip")).toBeNull();
+    vi.advanceTimersByTime(380);
+    flush();
+    const tooltip = (): Element | null => document.querySelector(".hover-tooltip");
+    expect(tooltip()!.textContent).toBe("King Hamlet reacted with :+1:");
+    app.update((state) => {
+        state.messages[1]!.reactions.push({...thumbs_up, user_id: 11});
+    });
+    expect(tooltip()!.textContent).toBe("You (click to remove) and King Hamlet reacted with :+1:");
+    pill!.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true}));
+    flush();
+    expect(tooltip()).toBeNull();
+    pill!.dispatchEvent(new PointerEvent("pointerenter", {bubbles: true}));
+    pill!.dispatchEvent(new PointerEvent("pointerleave"));
+    vi.advanceTimersByTime(1000);
+    flush();
+    expect(tooltip()).toBeNull();
+    app.dispose();
+    vi.useRealTimers();
+});
+
+it("removes the tooltip with its pill", () => {
+    vi.useFakeTimers();
+    const app = render_reactions([{...thumbs_up, user_id: 8}]);
+    pills(app.container)[0]!.dispatchEvent(new PointerEvent("pointerenter", {bubbles: true}));
+    vi.advanceTimersByTime(380);
+    flush();
+    expect(document.querySelector(".hover-tooltip")).not.toBeNull();
+    app.update((state) => {
+        state.messages[1]!.reactions = [];
+    });
+    expect(document.querySelector(".hover-tooltip")).toBeNull();
+    app.dispose();
+    vi.useRealTimers();
 });

@@ -7,6 +7,7 @@ import {emoji_code_to_text} from "../rendered_markdown/emoji.ts";
 import {use_app} from "../state/app_context.ts";
 import type {Message} from "../state/types.ts";
 
+import {create_hover_tooltip} from "./hover_tooltip.tsx";
 import {
     group_reactions,
     reaction_title,
@@ -98,8 +99,10 @@ export function MessageReactions(props: {message: Message}): JSX.Element {
                     const vote_list = createMemo(() =>
                         reaction_vote_list(group(), display_reactors(), state),
                     );
+                    const tooltip = create_hover_tooltip();
                     return (
                         <button
+                            {...tooltip.anchor_props}
                             type="button"
                             class={[
                                 "message-reaction",
@@ -109,7 +112,6 @@ export function MessageReactions(props: {message: Message}): JSX.Element {
                                 },
                             ]}
                             aria-pressed={reacted() ? "true" : "false"}
-                            title={title()}
                             aria-label={title()}
                             onClick={() => {
                                 void toggle(group());
@@ -124,6 +126,7 @@ export function MessageReactions(props: {message: Message}): JSX.Element {
                                     </span>
                                 ))}
                             </span>
+                            <tooltip.Tooltip>{title()}</tooltip.Tooltip>
                         </button>
                     );
                 }}
