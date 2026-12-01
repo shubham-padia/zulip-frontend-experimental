@@ -136,3 +136,22 @@
     font-family: var(--font-family-mono);
     font-size: 14px;
 }
+
+/* A channel's name with its privacy icon. */
+.org-list-channel {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    max-width: 100%;
+}
+
+.org-list-channel-icon {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+}
+
+.org-list-channel-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

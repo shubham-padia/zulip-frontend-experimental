@@ -2,6 +2,7 @@ import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {AppLayout} from "../../src/layout/app_layout.tsx";
+import {settings_section_views} from "../../src/settings/section_views.tsx";
 import {stub_media_queries} from "../fixtures/media_query.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -147,7 +148,17 @@ describe("the settings overlay", () => {
     });
 
     it("shows a placeholder for a section without a view", async () => {
-        const {container} = await render_at("#organization/default-channels-list");
-        expect(text(container, ".settings-placeholder")).toBe("This section is not available yet.");
+        // Every section has a view now, so this removes one.
+        const key = "organization/data-exports-admin";
+        const view = settings_section_views[key];
+        settings_section_views[key] = undefined;
+        try {
+            const {container} = await render_at(`#${key}`);
+            expect(text(container, ".settings-placeholder")).toBe(
+                "This section is not available yet.",
+            );
+        } finally {
+            settings_section_views[key] = view;
+        }
     });
 });
