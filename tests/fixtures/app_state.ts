@@ -87,6 +87,8 @@ const message_defaults = {
     is_mentioned: false,
     is_stream_wildcard_mentioned: false,
     is_topic_wildcard_mentioned: false,
+    is_mentioned_directly: false,
+    has_alert_word: false,
     is_me_message: false,
     is_local_echo: false,
     last_edit_timestamp: undefined,
