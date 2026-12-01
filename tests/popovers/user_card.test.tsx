@@ -236,6 +236,7 @@ afterEach(() => {
     anchor?.remove();
     vi.useRealTimers();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
 });
 
 function open_card(
@@ -519,6 +520,89 @@ describe("UserCard", () => {
         });
         expect(card()).toBeNull();
         expect(document.activeElement).toBe(anchor);
+    });
+
+    it("copies a long email, as Zulip, with Copied! feedback, and stays open", async () => {
+        const write_text = vi.fn(async () => {
+            await Promise.resolve();
+        });
+        vi.stubGlobal("navigator", {...navigator, clipboard: {writeText: write_text}});
+        const observed: (() => void)[] = [];
+        vi.stubGlobal(
+            "ResizeObserver",
+            class {
+                constructor(callback: () => void) {
+                    observed.push(callback);
+                }
+                observe(): void {}
+                disconnect(): void {}
+            },
+        );
+        let scroll_width = 0;
+        vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockImplementation(
+            () => scroll_width,
+        );
+        vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(200);
+        const state = make_app_state();
+        state.users[8]!.delivery_email = "hamlet.prince.of.denmark@elsinore.example.com";
+        const {card} = open_card(8, {state});
+        const button = (): HTMLButtonElement | null =>
+            card()!.querySelector<HTMLButtonElement>(".user-card-email .user-card-copy-button");
+        expect(button()).toBeNull();
+
+        scroll_width = 300;
+        for (const callback of observed) {
+            callback();
+        }
+        flush();
+        expect(button()!.getAttribute("aria-label")).toBe("Copy email");
+        expect(card()!.querySelector(".user-card-email-text")!.getAttribute("title")).toBe(
+            "hamlet.prince.of.denmark@elsinore.example.com",
+        );
+        vi.useFakeTimers({toFake: ["Date", "setInterval", "clearInterval", "setTimeout"]});
+        button()!.click();
+        await vi.waitFor(() => {
+            flush();
+            expect(text_of(card()!, ".user-card-copied")).toBe("Copied!");
+        });
+        expect(write_text).toHaveBeenCalledWith("hamlet.prince.of.denmark@elsinore.example.com");
+        expect(card()).not.toBeNull();
+        vi.advanceTimersByTime(1000);
+        flush();
+        expect(card()!.querySelector(".user-card-copied")).toBeNull();
+    });
+
+    it("copies the URL of a link field, as Zulip", async () => {
+        const write_text = vi.fn(async () => {
+            await Promise.resolve();
+        });
+        vi.stubGlobal("navigator", {...navigator, clipboard: {writeText: write_text}});
+        const state = make_app_state({
+            custom_profile_fields: [
+                field({id: 1, type: 5, name: "Website"}),
+                field({
+                    id: 2,
+                    type: 7,
+                    name: "GitHub",
+                    field_data: JSON.stringify({subtype: "github"}),
+                }),
+            ],
+        });
+        state.users[8]!.profile_data = {
+            1: {value: "https://hamlet.example", rendered_value: null},
+            2: {value: "hamlet", rendered_value: null},
+        };
+        const {card} = open_card(8, {state});
+        const buttons = card()!.querySelectorAll<HTMLButtonElement>(
+            ".user-card-profile-field .user-card-copy-button",
+        );
+        expect(buttons.length).toBe(1);
+        expect(buttons[0]!.getAttribute("aria-label")).toBe("Copy URL");
+        buttons[0]!.click();
+        await vi.waitFor(() => {
+            expect(write_text).toHaveBeenCalledWith("https://hamlet.example");
+        });
+        expect(card()).not.toBeNull();
     });
 
     it("asks before muting the user, and unmutes at once, following the server's events", () => {
