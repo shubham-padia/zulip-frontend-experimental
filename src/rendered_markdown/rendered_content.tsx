@@ -5,6 +5,7 @@ import {createEffect, createMemo} from "solid-js";
 import {vivid_channel_color} from "../channel_color.ts";
 import {open_lightbox} from "../lightbox/lightbox.tsx";
 import {clicked_lightbox_media, collect_lightbox_media} from "../lightbox/lightbox_media.ts";
+import {toggle_popover} from "../popovers/popover_state.ts";
 import {use_app} from "../state/app_context.ts";
 import type {AppState, Message} from "../state/types.ts";
 import {is_user_in_group} from "../state/user_groups.ts";
@@ -108,6 +109,23 @@ export function RenderedContent(props: {
         }
         if (toggle_spoiler(event.target)) {
             event.preventDefault();
+            return;
+        }
+        // As the web app, a mention of a user opens their card, and
+        // a mention of everyone opens nothing.
+        const mention = event.target.closest<HTMLElement>(".user-mention[data-user-id]");
+        const mentioned_id = mention?.dataset["userId"];
+        if (mention !== null && mentioned_id !== undefined && /^\d+$/.test(mentioned_id)) {
+            event.preventDefault();
+            const message_id =
+                mention.closest<HTMLElement>("[data-message-id]")?.dataset["messageId"];
+            toggle_popover({
+                kind: "user_card",
+                user_id: Number(mentioned_id),
+                message_id: message_id === undefined ? undefined : Number(message_id),
+                anchor: mention,
+                placement: "bottom-start",
+            });
             return;
         }
         const media = clicked_lightbox_media(event.target);
