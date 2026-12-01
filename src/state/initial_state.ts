@@ -237,6 +237,9 @@ export function build_initial_state(response: RegisterResponse): AppState {
             realm_empty_topic_display_name: response.realm_empty_topic_display_name,
             realm_enable_guest_user_indicator: response.realm_enable_guest_user_indicator,
             realm_presence_disabled: response.realm_presence_disabled,
+            demo_organization_scheduled_deletion_date:
+                response.demo_organization_scheduled_deletion_date,
+            server_needs_upgrade: response.server_needs_upgrade,
             server_presence_ping_interval_seconds: response.server_presence_ping_interval_seconds,
             server_presence_offline_threshold_seconds:
                 response.server_presence_offline_threshold_seconds,

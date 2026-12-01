@@ -20,6 +20,7 @@ import {$t} from "../i18n.ts";
 import {InboxView} from "../inbox/inbox_ui.tsx";
 import {LeftSidebar} from "../left_sidebar/left_sidebar.tsx";
 import {MessageFeed} from "../message_feed/message_feed.tsx";
+import {NavbarAlerts} from "../navbar_alerts/navbar_alerts.tsx";
 import {PopoverLayer} from "../popovers/popover_layer.tsx";
 import {PopupBanners} from "../popup_banners/popup_banners.tsx";
 import {RecentView} from "../recent_view/recent_view_ui.tsx";
@@ -177,6 +178,7 @@ export function AppLayout(): JSX.Element {
                 },
             ]}
         >
+            <NavbarAlerts />
             <Navbar
                 narrow={narrow()}
                 view_title={

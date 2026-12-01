@@ -294,6 +294,9 @@ export const register_response_schema = z.object({
     realm_empty_topic_display_name: z.string(),
     realm_enable_guest_user_indicator: z.boolean(),
     realm_presence_disabled: z.boolean(),
+    // Only for demo organizations, as a UNIX timestamp.
+    demo_organization_scheduled_deletion_date: z.optional(z.number()),
+    server_needs_upgrade: z.boolean(),
     server_presence_ping_interval_seconds: z.number(),
     server_presence_offline_threshold_seconds: z.number(),
     server_emoji_data_url: z.string(),

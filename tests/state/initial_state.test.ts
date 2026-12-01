@@ -27,6 +27,8 @@ describe("build_initial_state", () => {
             realm_empty_topic_display_name: "general chat",
             realm_enable_guest_user_indicator: true,
             realm_presence_disabled: false,
+            demo_organization_scheduled_deletion_date: undefined,
+            server_needs_upgrade: false,
             server_presence_ping_interval_seconds: 60,
             server_presence_offline_threshold_seconds: 140,
             server_emoji_data_url: "http://localhost:9991/static/generated/emoji/emoji_api.json",

@@ -706,6 +706,16 @@ function apply_realm(draft: AppState, event: EventOf<"realm">): void {
     if (icon_url.success) {
         draft.realm.realm_icon_url = icon_url.data;
     }
+    // Converting a demo organization to a permanent one clears its
+    // deletion date.
+    if ("demo_organization_scheduled_deletion_date" in event.data) {
+        const deletion_date = z
+            .nullable(z.number())
+            .safeParse(event.data["demo_organization_scheduled_deletion_date"]);
+        if (deletion_date.success) {
+            draft.realm.demo_organization_scheduled_deletion_date = deletion_date.data ?? undefined;
+        }
+    }
     // From feature level 306.
     const max_file_upload_size_mib = z.number().safeParse(event.data["max_file_upload_size_mib"]);
     if (max_file_upload_size_mib.success) {

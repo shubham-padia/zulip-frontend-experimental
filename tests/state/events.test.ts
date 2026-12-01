@@ -1558,6 +1558,24 @@ describe("realm events", () => {
     });
 });
 
+describe("demo organization events", () => {
+    it("updates and clears the deletion date", () => {
+        const state = make_app_state();
+        const update = (value: unknown): Record<string, unknown> => ({
+            type: "realm",
+            op: "update_dict",
+            property: "default",
+            data: {demo_organization_scheduled_deletion_date: value},
+        });
+        apply(state, update(1_800_000_000));
+        expect(state.realm.demo_organization_scheduled_deletion_date).toBe(1_800_000_000);
+        apply(state, update("soon"));
+        expect(state.realm.demo_organization_scheduled_deletion_date).toBe(1_800_000_000);
+        apply(state, update(null));
+        expect(state.realm.demo_organization_scheduled_deletion_date).toBeUndefined();
+    });
+});
+
 describe("realm events for compose", () => {
     it("updates the code block language and the mention and DM permissions", () => {
         const state = make_app_state();

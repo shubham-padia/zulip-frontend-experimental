@@ -1,0 +1,100 @@
+/* A bar across the window, above the navbar, as the web app's
+   navbar alerts. */
+.navbar-alert {
+    --color-navbar-alert-intent: var(--color-accent-text);
+
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px 6px 16px;
+    font-size: calc(var(--base-font-size-px) - 1px);
+    line-height: 1.35;
+    color: var(--color-text-default);
+    background-color: color-mix(
+        in srgb,
+        var(--color-navbar-alert-intent) 12%,
+        var(--color-background-navbar)
+    );
+    backdrop-filter: var(--backdrop-filter-glass);
+    border-bottom: 1px solid
+        color-mix(in srgb, var(--color-navbar-alert-intent) 30%, transparent);
+}
+
+.navbar-alert-danger {
+    --color-navbar-alert-intent: var(--color-danger);
+}
+
+.navbar-alert-content {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    text-align: center;
+}
+
+.navbar-alert-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    justify-content: center;
+}
+
+.navbar-alert-button {
+    display: inline-flex;
+    align-items: center;
+    height: 28px;
+    padding: 0 11px;
+    font: inherit;
+    font-weight: 600;
+    color: var(--color-navbar-alert-intent);
+    text-decoration: none;
+    background-color: color-mix(
+        in srgb,
+        var(--color-navbar-alert-intent) 12%,
+        transparent
+    );
+    border: none;
+    border-radius: var(--border-radius-button);
+    cursor: pointer;
+    transition: background-color 150ms;
+
+    &:hover {
+        background-color: color-mix(
+            in srgb,
+            var(--color-navbar-alert-intent) 20%,
+            transparent
+        );
+    }
+}
+
+.navbar-alert-button-quiet {
+    background: none;
+}
+
+.navbar-alert-close {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    color: var(--color-text-muted);
+    background: none;
+    border: none;
+    border-radius: var(--border-radius-button);
+    cursor: pointer;
+
+    &:hover {
+        color: var(--color-text-default);
+        background-color: var(--color-background-hover-glass);
+    }
+}
+
+.navbar-alert-close-icon {
+    width: 16px;
+    height: 16px;
+}
