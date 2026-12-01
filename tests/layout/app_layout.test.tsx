@@ -37,6 +37,11 @@ vi.mock("../../src/inbox/inbox_ui.tsx", () => ({
 vi.mock("../../src/recent_view/recent_view_ui.tsx", () => ({
     RecentView: () => <div class="stub-recent-view" />,
 }));
+vi.mock("../../src/drafts/drafts_view.tsx", () => ({
+    DraftsView: (props: {previous_narrow: unknown}) => (
+        <div class="stub-drafts-view">{JSON.stringify(props.previous_narrow ?? null)}</div>
+    ),
+}));
 vi.mock("../../src/compose/compose_box.tsx", () => ({
     ComposeBox: (props: {narrow: unknown}) => (
         <div class="stub-compose-box">{JSON.stringify(props.narrow)}</div>
@@ -126,7 +131,7 @@ describe("AppLayout", () => {
         document.title = "Zulip";
         const {dispose} = await render_at("#narrow/channel/9-Denmark/topic/lunch");
         expect(document.title).toBe("#Denmark > lunch - Zulip Dev - Zulip");
-        await go_to("#drafts");
+        await go_to("#reminders");
         expect(document.title).toBe("Zulip Dev - Zulip");
         dispose();
         rendered = undefined;
@@ -171,8 +176,22 @@ describe("AppLayout", () => {
         expect(document.title).toBe("(1) Recent conversations - Zulip Dev - Zulip");
     });
 
+    it("shows the drafts on the message sheet, with the narrow before them", async () => {
+        const {container} = await render_at("#narrow/channel/9-Denmark");
+        await go_to("#drafts");
+        expect(text(container, ":scope .message-sheet > .stub-drafts-view")).toBe(
+            JSON.stringify({kind: "channel", channel_id: 9}),
+        );
+        expect(container.querySelector(".stub-compose-box")).toBeNull();
+        expect(text(container, ".narrow-title-name")).toBe("Drafts");
+        expect(text(container, ".narrow-title-description")).toBe(
+            "Messages you started but have not sent yet.",
+        );
+        expect(document.title).toBe("Drafts - Zulip Dev - Zulip");
+    });
+
     it("says when a view is not available yet", async () => {
-        const {container} = await render_at("#drafts");
+        const {container} = await render_at("#reminders");
         expect(text(container, ".unsupported-view-message")).toBe(
             "This view is not available yet.",
         );

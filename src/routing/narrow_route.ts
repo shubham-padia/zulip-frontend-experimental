@@ -14,7 +14,9 @@ export type NarrowRoute =
     | {kind: "narrow"; narrow: Narrow; anchor_message_id?: number}
     | {kind: "inbox"}
     | {kind: "recent"}
-    // A hash this client has no view for yet, such as #drafts.
+    // Zulip's drafts overlay, which this client shows as a view.
+    | {kind: "drafts"}
+    // A hash this client has no view for yet, such as #reminders.
     | {kind: "unsupported"; hash: string};
 
 export function parse_route(hash: string, context: NarrowUrlContext): NarrowRoute {
@@ -25,6 +27,9 @@ export function parse_route(hash: string, context: NarrowUrlContext): NarrowRout
     }
     if (hash === "#recent" || hash === "#recent_topics") {
         return {kind: "recent"};
+    }
+    if (hash === "#drafts") {
+        return {kind: "drafts"};
     }
     const location = parse_narrow_location(hash, context);
     return location === undefined ? {kind: "unsupported", hash} : {kind: "narrow", ...location};

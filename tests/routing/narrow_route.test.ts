@@ -31,10 +31,11 @@ describe("parse_route", () => {
         });
     });
 
-    it("parses Inbox and Recent conversations", () => {
+    it("parses Inbox, Recent conversations and Drafts", () => {
         expect(parse_route("#inbox", context)).toEqual({kind: "inbox"});
         expect(parse_route("#recent", context)).toEqual({kind: "recent"});
         expect(parse_route("#recent_topics", context)).toEqual({kind: "recent"});
+        expect(parse_route("#drafts", context)).toEqual({kind: "drafts"});
     });
 
     it("opens links to a message at that message", () => {
@@ -75,17 +76,17 @@ describe("create_narrow_route", () => {
             expect(route()).toEqual({kind: "narrow", narrow: {kind: "dm", user_ids: [8]}});
         });
 
-        window.location.hash = "#drafts";
+        window.location.hash = "#reminders";
         await vi.waitFor(() => {
             flush();
-            expect(route()).toEqual({kind: "unsupported", hash: "#drafts"});
+            expect(route()).toEqual({kind: "unsupported", hash: "#reminders"});
         });
 
         dispose();
         window.location.hash = "";
         await next_task();
         flush();
-        expect(route()).toEqual({kind: "unsupported", hash: "#drafts"});
+        expect(route()).toEqual({kind: "unsupported", hash: "#reminders"});
     });
 
     it("keeps the view behind the settings overlay", async () => {

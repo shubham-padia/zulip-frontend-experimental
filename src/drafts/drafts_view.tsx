@@ -1,0 +1,620 @@
+// The drafts view at #drafts, as zulip/zulip's drafts overlay
+// (web/src/drafts_overlay_ui.ts, Apache-2.0): the drafts of the
+// current conversation, then the others, each with Restore and
+// Delete, and a selection to delete many. Frosted draws it on the
+// message sheet, as a card per draft.
+
+import "./drafts_view.css";
+import "../message_feed/recipient_header.css";
+
+import type {JSX} from "@solidjs/web";
+import {For, Show, createEffect, createMemo, createSignal, onSettled, untrack} from "solid-js";
+
+import type {Draft} from "../compose/compose_drafts.ts";
+import {compose_drafts} from "../compose/compose_drafts.ts";
+import type {ComposeStartOptions} from "../compose/compose_state.ts";
+import {compose_controller} from "../compose/compose_state.ts";
+import {can_use_empty_topic} from "../compose/compose_validate.ts";
+import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
+import {$t, intl} from "../i18n.ts";
+import {
+    ChannelIcon,
+    CheckIcon,
+    CloseIcon,
+    DirectMessageIcon,
+    FileTextIcon,
+    HashtagIcon,
+} from "../icons.tsx";
+import {
+    calendar_days_between,
+    format_full_time,
+    format_message_time,
+    format_recipient_date,
+} from "../message_feed/time_format.ts";
+import type {Narrow} from "../narrow_url.ts";
+import {narrow_to_hash} from "../narrow_url.ts";
+import {get_recipient_names, is_conversation_with_self} from "../people.ts";
+import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
+import {use_app} from "../state/app_context.ts";
+import {make_narrow_url_context} from "../state/narrow_url_context.ts";
+
+import {render_draft_preview} from "./draft_preview.ts";
+import type {DraftEntry, DraftsConversation} from "./drafts_data.ts";
+import {
+    drafts_conversation,
+    group_drafts,
+    restorable_user_ids,
+    restore_narrow,
+} from "./drafts_data.ts";
+
+// As Zulip's format_draft: the time for a draft of today, else the
+// day.
+function draft_time(updated_at: number, twenty_four_hour_time: boolean): string {
+    const seconds = updated_at / 1000;
+    if (calendar_days_between(new Date(updated_at), new Date()) === 0) {
+        return format_message_time(seconds, twenty_four_hour_time);
+    }
+    return format_recipient_date(seconds, new Date(), false).text;
+}
+
+function DraftHeader(props: {draft: Draft}): JSX.Element {
+    const {state} = use_app();
+    const time = (): JSX.Element => (
+        <span
+            class="recipient-header-date"
+            title={format_full_time(
+                props.draft.updated_at / 1000,
+                state.user_settings.twenty_four_hour_time,
+            )}
+        >
+            {draft_time(props.draft.updated_at, state.user_settings.twenty_four_hour_time)}
+        </span>
+    );
+    const channel_draft = (): (Draft & {kind: "channel"}) | undefined =>
+        props.draft.kind === "channel" ? props.draft : undefined;
+    const dm_label = createMemo(() => {
+        const draft = props.draft;
+        if (draft.kind !== "dm") {
+            return "";
+        }
+        if (draft.user_ids.length === 0) {
+            return $t({defaultMessage: "No DM recipients"});
+        }
+        if (is_conversation_with_self(draft.user_ids, state)) {
+            return $t({defaultMessage: "You"});
+        }
+        const names = intl.formatList(get_recipient_names(draft.user_ids, state), {
+            style: "long",
+            type: "unit",
+        });
+        return $t({defaultMessage: "You and {recipients}"}, {recipients: names});
+    });
+    return (
+        <Show
+            when={channel_draft()}
+            fallback={
+                <div class="recipient-header recipient-header-dm draft-card-header">
+                    <DirectMessageIcon class="recipient-header-dm-icon" />
+                    <span
+                        class={[
+                            "recipient-header-dm-label",
+                            {
+                                "draft-card-unknown":
+                                    props.draft.kind === "dm" && props.draft.user_ids.length === 0,
+                            },
+                        ]}
+                    >
+                        {dm_label()}
+                    </span>
+                    {time()}
+                </div>
+            }
+        >
+            {(draft) => {
+                const channel = createMemo(() => {
+                    const channel_id = draft().channel_id;
+                    return channel_id === undefined ? undefined : state.channels[channel_id];
+                });
+                const topic = createMemo(() => {
+                    if (draft().topic !== "") {
+                        return {text: draft().topic, empty: false};
+                    }
+                    // As Zulip, which can name the empty topic only
+                    // in a channel that allows it.
+                    return can_use_empty_topic(channel(), state.realm)
+                        ? {text: state.realm.realm_empty_topic_display_name, empty: true}
+                        : {text: $t({defaultMessage: "No topic entered"}), empty: true};
+                });
+                return (
+                    <div
+                        class="recipient-header recipient-header-channel draft-card-header"
+                        style={{"--color-recipient-channel": channel()?.color}}
+                    >
+                        <span class="recipient-header-channel-name">
+                            <Show
+                                when={channel()}
+                                fallback={<HashtagIcon class="recipient-header-channel-icon" />}
+                            >
+                                {(known) => (
+                                    <ChannelIcon
+                                        class="recipient-header-channel-icon"
+                                        channel={known()}
+                                    />
+                                )}
+                            </Show>
+                            <span
+                                class={[
+                                    "recipient-header-channel-label",
+                                    {"draft-card-unknown": channel() === undefined},
+                                ]}
+                            >
+                                {channel()?.name ?? $t({defaultMessage: "No channel selected"})}
+                            </span>
+                        </span>
+                        <span class="recipient-header-divider" aria-hidden="true" />
+                        <span
+                            class={[
+                                "recipient-header-topic",
+                                {"recipient-header-topic-empty": topic().empty},
+                            ]}
+                        >
+                            {topic().text}
+                        </span>
+                        {time()}
+                    </div>
+                );
+            }}
+        </Show>
+    );
+}
+
+// The draft's content as a message would show it, rendered once the
+// card scrolls into view.
+function DraftContent(props: {content: string}): JSX.Element {
+    const {actions} = use_app();
+    const [rendered, set_rendered] = createSignal<{content: string; html: string} | undefined>(
+        undefined,
+    );
+    const [visible, set_visible] = createSignal(false);
+    let element: HTMLDivElement | undefined;
+    onSettled(() => {
+        if (element === undefined || typeof IntersectionObserver === "undefined") {
+            set_visible(true);
+            return undefined;
+        }
+        const observer = new IntersectionObserver((entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) {
+                set_visible(true);
+                observer.disconnect();
+            }
+        });
+        observer.observe(element);
+        return () => {
+            observer.disconnect();
+        };
+    });
+    createEffect(
+        () => (visible() ? props.content : undefined),
+        (content) => {
+            if (content === undefined) {
+                return undefined;
+            }
+            const status = {current: true};
+            void (async () => {
+                try {
+                    const html = await render_draft_preview(actions.render_message, content);
+                    if (status.current) {
+                        set_rendered({content, html});
+                    }
+                } catch {
+                    // The plain text stays.
+                }
+            })();
+            return () => {
+                status.current = false;
+            };
+        },
+    );
+    const html = (): string | undefined => {
+        const current = rendered();
+        return current?.content === props.content ? current.html : undefined;
+    };
+    return (
+        <div
+            ref={(div) => {
+                element = div;
+            }}
+            class="draft-card-content"
+        >
+            <Show when={html()} fallback={<p class="draft-card-plain-text">{props.content}</p>}>
+                {(content) => (
+                    <RenderedContent
+                        message={{
+                            content: content(),
+                            is_stream_wildcard_mentioned: false,
+                            is_topic_wildcard_mentioned: false,
+                        }}
+                    />
+                )}
+            </Show>
+        </div>
+    );
+}
+
+function SelectBox(props: {checked: boolean}): JSX.Element {
+    return (
+        <span class="drafts-select-box" aria-hidden="true">
+            <Show when={props.checked}>
+                <CheckIcon class="drafts-select-check" />
+            </Show>
+        </span>
+    );
+}
+
+function DraftCard(props: {
+    entry: DraftEntry;
+    selected: boolean;
+    on_restore: () => void;
+    on_delete: () => void;
+    on_toggle_selected: () => void;
+}): JSX.Element {
+    return (
+        <article
+            class={["draft-card", {"draft-card-selected": props.selected}]}
+            tabindex="0"
+            data-draft-id={props.entry.draft_id}
+            aria-label={$t({defaultMessage: "Draft"})}
+        >
+            {/* As in Zulip, clicking the draft restores it. */}
+            <div
+                class="draft-card-restore-area"
+                onClick={(event) => {
+                    if (event.target instanceof Element && event.target.closest("a") !== null) {
+                        return;
+                    }
+                    props.on_restore();
+                }}
+            >
+                <DraftHeader draft={props.entry.draft} />
+                <DraftContent content={props.entry.draft.content} />
+            </div>
+            <div class="draft-card-actions">
+                <button
+                    type="button"
+                    class="drafts-button drafts-button-line draft-restore-button"
+                    onClick={() => {
+                        props.on_restore();
+                    }}
+                >
+                    {$t({defaultMessage: "Restore"})}
+                </button>
+                <button
+                    type="button"
+                    class="drafts-button drafts-button-ghost draft-delete-button"
+                    onClick={() => {
+                        props.on_delete();
+                    }}
+                >
+                    {$t({defaultMessage: "Delete"})}
+                </button>
+                <button
+                    type="button"
+                    role="checkbox"
+                    class="draft-select-button"
+                    aria-checked={props.selected ? "true" : "false"}
+                    aria-label={$t({defaultMessage: "Select draft"})}
+                    onClick={() => {
+                        props.on_toggle_selected();
+                    }}
+                >
+                    <SelectBox checked={props.selected} />
+                </button>
+            </div>
+        </article>
+    );
+}
+
+// The heading of the current conversation's drafts, as Zulip's.
+function conversation_heading(
+    conversation: DraftsConversation,
+    state: ReturnType<typeof use_app>["state"],
+): string {
+    if (conversation.kind === "dm") {
+        if (is_conversation_with_self(conversation.user_ids, state)) {
+            return $t({defaultMessage: "Drafts from conversation with yourself"});
+        }
+        return $t(
+            {defaultMessage: "Drafts from conversation with {recipients}"},
+            {recipients: intl.formatList(get_recipient_names(conversation.user_ids, state))},
+        );
+    }
+    const channel = state.channels[conversation.channel_id]?.name ?? "";
+    if (conversation.topic === undefined) {
+        return $t({defaultMessage: "Drafts from #{channel}"}, {channel});
+    }
+    const topic =
+        conversation.topic === "" ? state.realm.realm_empty_topic_display_name : conversation.topic;
+    return $t({defaultMessage: "Drafts from #{channel} > {topic}"}, {channel, topic});
+}
+
+export function DraftsView(props: {
+    // The narrow the user came from, whose drafts come first.
+    previous_narrow: Narrow | undefined;
+}): JSX.Element {
+    const {state} = use_app();
+    const drafts = compose_drafts(state);
+    const compose = compose_controller(state);
+    let list_element: HTMLDivElement | undefined;
+
+    const conversation = createMemo(() =>
+        drafts_conversation(compose.snapshot(), props.previous_narrow),
+    );
+    const groups = createMemo(() => group_drafts(drafts.watch_all(), conversation()));
+    const all_ids = createMemo(() =>
+        [...groups().conversation, ...groups().other].map((entry) => entry.draft_id),
+    );
+
+    const [selected, set_selected] = createSignal<ReadonlySet<string>>(new Set());
+    // Drafts that are gone, such as deleted in another tab, are no
+    // longer selected.
+    const selected_ids = createMemo(() => all_ids().filter((draft_id) => selected().has(draft_id)));
+    const all_selected = (): boolean =>
+        all_ids().length > 0 && selected_ids().length === all_ids().length;
+
+    // What the last deletions removed, for Undo, as Zulip's
+    // draft_undo_delete_list.
+    const [deleted, set_deleted] = createSignal<Record<string, Draft>>({});
+    const deleted_count = (): number => Object.keys(deleted()).length;
+
+    function delete_drafts(draft_ids: string[]): void {
+        const removed: Record<string, Draft> = {};
+        for (const draft_id of draft_ids) {
+            const draft = drafts.get(draft_id);
+            if (draft !== undefined) {
+                removed[draft_id] = draft;
+            }
+        }
+        if (Object.keys(removed).length === 0) {
+            return;
+        }
+        drafts.delete(Object.keys(removed));
+        set_deleted((previous) => ({...previous, ...removed}));
+        set_selected(
+            (previous) => new Set([...previous].filter((id) => removed[id] === undefined)),
+        );
+    }
+
+    function undo_delete(): void {
+        drafts.undelete(deleted());
+        set_deleted({});
+    }
+
+    function exit_hash(narrow: Narrow | undefined): string {
+        return narrow === undefined ? "#" : narrow_to_hash(narrow, make_narrow_url_context(state));
+    }
+
+    // As Zulip's restore_draft: goes to the draft's conversation and
+    // opens the compose box with it.
+    function restore(draft_id: string): void {
+        const draft = drafts.get(draft_id);
+        if (draft === undefined) {
+            return;
+        }
+        const narrow =
+            restore_narrow(draft, (channel_id) =>
+                can_use_empty_topic(state.channels[channel_id], state.realm),
+            ) ?? props.previous_narrow;
+        const options: ComposeStartOptions =
+            draft.kind === "channel"
+                ? {
+                      message_type: "channel",
+                      trigger: "restore_draft",
+                      channel_id: draft.channel_id,
+                      topic: draft.topic,
+                      content: draft.content,
+                      draft_id,
+                  }
+                : {
+                      message_type: "dm",
+                      trigger: "restore_draft",
+                      user_ids: restorable_user_ids(draft.user_ids, state),
+                      content: draft.content,
+                      draft_id,
+                  };
+        compose.request_focus(compose.start(options, narrow));
+        window.location.hash = exit_hash(narrow);
+    }
+
+    function cards(): HTMLElement[] {
+        return [...(list_element?.querySelectorAll<HTMLElement>(".draft-card") ?? [])];
+    }
+
+    // As Zulip's messages_overlay_ui: on a focused draft, arrows
+    // move between drafts, Enter restores it, and Backspace or Delete
+    // deletes it.
+    use_hotkeys({
+        keys: ["ArrowDown", "ArrowUp", "Enter", "Backspace", "Delete"],
+        priority: hotkey_priority.overlay,
+        overlay: () => list_element,
+        run(key, event) {
+            if (!(event.target instanceof HTMLElement) || !event.target.matches(".draft-card")) {
+                return false;
+            }
+            const card = event.target;
+            const draft_id = card.dataset["draftId"];
+            if (draft_id === undefined) {
+                return false;
+            }
+            const all = cards();
+            const index = all.indexOf(card);
+            switch (key) {
+                case "ArrowDown":
+                case "ArrowUp":
+                    all[index + (key === "ArrowDown" ? 1 : -1)]?.focus();
+                    return true;
+                case "Enter":
+                    restore(draft_id);
+                    return true;
+                default: {
+                    const sibling = all[index + 1] ?? all[index - 1];
+                    delete_drafts([draft_id]);
+                    sibling?.focus();
+                    return true;
+                }
+            }
+        },
+    });
+
+    // Esc closes the drafts, as Zulip's overlay, back to the view
+    // before them, before the compose box or the home view sees it.
+    use_hotkeys({
+        keys: ["Escape"],
+        priority: hotkey_priority.overlay,
+        run() {
+            window.location.hash = exit_hash(untrack(() => props.previous_narrow));
+            return true;
+        },
+    });
+
+    onSettled(() => {
+        // As Zulip, the first draft has focus, for the keyboard.
+        cards()[0]?.focus({preventScroll: true});
+    });
+
+    function DraftList(list_props: {entries: DraftEntry[]}): JSX.Element {
+        return (
+            <For each={list_props.entries} keyed={(entry) => entry.draft_id}>
+                {(entry) => (
+                    <DraftCard
+                        entry={entry()}
+                        selected={selected().has(entry().draft_id)}
+                        on_restore={() => {
+                            restore(entry().draft_id);
+                        }}
+                        on_delete={() => {
+                            delete_drafts([entry().draft_id]);
+                        }}
+                        on_toggle_selected={() => {
+                            const draft_id = entry().draft_id;
+                            set_selected((previous) => {
+                                const next = new Set(previous);
+                                if (next.has(draft_id)) {
+                                    next.delete(draft_id);
+                                } else {
+                                    next.add(draft_id);
+                                }
+                                return next;
+                            });
+                        }}
+                    />
+                )}
+            </For>
+        );
+    }
+
+    return (
+        <div class="drafts-view">
+            <Show
+                when={all_ids().length > 0}
+                fallback={
+                    <div class="drafts-empty">
+                        <span class="drafts-empty-icon-tile">
+                            <FileTextIcon class="drafts-empty-icon" />
+                        </span>
+                        <p class="drafts-empty-title">{$t({defaultMessage: "No drafts"})}</p>
+                        <p class="drafts-empty-description">
+                            {$t({
+                                defaultMessage:
+                                    "Drafts are saved when you close the compose box with unsent text.",
+                            })}
+                        </p>
+                    </div>
+                }
+            >
+                <div
+                    ref={(element) => {
+                        list_element = element;
+                    }}
+                    class="drafts-list"
+                >
+                    <div class="drafts-tools">
+                        <button
+                            type="button"
+                            role="checkbox"
+                            class="drafts-select-all-button"
+                            aria-checked={all_selected() ? "true" : "false"}
+                            onClick={() => {
+                                set_selected(
+                                    all_selected() ? new Set<string>() : new Set(all_ids()),
+                                );
+                            }}
+                        >
+                            <SelectBox checked={all_selected()} />
+                            {$t({defaultMessage: "Select all drafts"})}
+                        </button>
+                        <button
+                            type="button"
+                            class="drafts-button drafts-button-danger drafts-delete-selected-button"
+                            disabled={selected_ids().length === 0}
+                            onClick={() => {
+                                delete_drafts(selected_ids());
+                            }}
+                        >
+                            <Show
+                                when={selected_ids().length > 0}
+                                fallback={$t({defaultMessage: "Delete selected"})}
+                            >
+                                {$t(
+                                    {defaultMessage: "Delete {count} selected"},
+                                    {count: selected_ids().length},
+                                )}
+                            </Show>
+                        </button>
+                    </div>
+                    <Show when={groups().conversation.length > 0 ? conversation() : undefined}>
+                        {(current) => (
+                            <h2 class="drafts-group-heading">
+                                {conversation_heading(current(), state)}
+                            </h2>
+                        )}
+                    </Show>
+                    <Show when={groups().conversation.length > 0}>
+                        <DraftList entries={groups().conversation} />
+                        <Show when={groups().other.length > 0}>
+                            <h2 class="drafts-group-heading">
+                                {$t({defaultMessage: "Other drafts"})}
+                            </h2>
+                        </Show>
+                    </Show>
+                    <DraftList entries={groups().other} />
+                </div>
+            </Show>
+            <Show when={deleted_count() > 0}>
+                <div class="drafts-toast" role="status">
+                    <span class="drafts-toast-message">
+                        {$t(
+                            {
+                                defaultMessage:
+                                    "{count, plural, one {# draft was deleted.} other {# drafts were deleted.}}",
+                            },
+                            {count: deleted_count()},
+                        )}
+                    </span>
+                    <button type="button" class="drafts-toast-undo-button" onClick={undo_delete}>
+                        {$t({defaultMessage: "Undo"})}
+                    </button>
+                    <button
+                        type="button"
+                        class="drafts-toast-close-button"
+                        aria-label={$t({defaultMessage: "Close"})}
+                        onClick={() => {
+                            set_deleted({});
+                        }}
+                    >
+                        <CloseIcon class="drafts-toast-close-icon" />
+                    </button>
+                </div>
+            </Show>
+        </div>
+    );
+}
