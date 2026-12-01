@@ -944,6 +944,83 @@ describe("mark_as_read", () => {
     });
 });
 
+describe("load_recent_view_history", () => {
+    it("fetches the newest messages over all conversations", async () => {
+        const fetch_mock = stub_fetch_sequence([messages_reply([10, 20])]);
+        const {state, actions} = setup();
+        await actions.load_recent_view_history();
+        expect(requests_of(fetch_mock)[0]!.params).toMatchObject({
+            narrow: "[]",
+            anchor: "newest",
+            num_before: "1000",
+            num_after: "0",
+        });
+        expect(state.recent_view_history).toEqual({
+            status: "loaded",
+            oldest_message_id: 10,
+            found_oldest: false,
+        });
+        expect(state.messages[20]?.id).toBe(20);
+        expect(state.narrows).toEqual({});
+    });
+
+    it("fetches only once", async () => {
+        const fetch_mock = stub_fetch_sequence([messages_reply([10])]);
+        const {actions} = setup();
+        await Promise.all([actions.load_recent_view_history(), actions.load_recent_view_history()]);
+        await actions.load_recent_view_history();
+        expect(fetch_mock).toHaveBeenCalledTimes(1);
+    });
+
+    it("records a failure, and tries again on the next call", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            error_reply("BAD_REQUEST", 500),
+            messages_reply([10]),
+        ]);
+        const {state, actions} = setup();
+        await expect(actions.load_recent_view_history()).rejects.toThrow();
+        expect(state.recent_view_history.status).toBe("failed");
+        await actions.load_recent_view_history();
+        expect(fetch_mock).toHaveBeenCalledTimes(2);
+        expect(state.recent_view_history.status).toBe("loaded");
+    });
+});
+
+describe("load_more_recent_view_history", () => {
+    it("fetches older messages from the oldest one fetched", async () => {
+        const fetch_mock = stub_fetch_sequence([messages_reply([3, 5], {found_oldest: true})]);
+        const {state, actions} = setup(
+            make_app_state({
+                recent_view_history: {status: "loaded", oldest_message_id: 10, found_oldest: false},
+            }),
+        );
+        await actions.load_more_recent_view_history();
+        expect(requests_of(fetch_mock)[0]!.params).toMatchObject({
+            narrow: "[]",
+            anchor: "10",
+            num_before: "2000",
+        });
+        expect(state.recent_view_history).toEqual({
+            status: "loaded",
+            oldest_message_id: 3,
+            found_oldest: true,
+        });
+    });
+
+    it("does nothing when there is nothing older or a fetch is running", async () => {
+        const fetch_mock = stub_fetch_sequence([]);
+        for (const history of [
+            {status: "loaded", oldest_message_id: 10, found_oldest: true},
+            {status: "loading", oldest_message_id: undefined, found_oldest: false},
+        ] satisfies AppState["recent_view_history"][]) {
+            await setup(
+                make_app_state({recent_view_history: history}),
+            ).actions.load_more_recent_view_history();
+        }
+        expect(fetch_mock).not.toHaveBeenCalled();
+    });
+});
+
 describe("mark_narrow_as_read", () => {
     function flags_reply(
         last_processed_id: number | null,
