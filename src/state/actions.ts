@@ -27,6 +27,12 @@ import {
     update_message_flags_for_narrow,
     update_reaction,
 } from "../api/messages.ts";
+import type {ScheduledMessageFields} from "../api/scheduled_messages.ts";
+import {
+    create_scheduled_message,
+    delete_scheduled_message,
+    update_scheduled_message,
+} from "../api/scheduled_messages.ts";
 import {update_settings} from "../api/settings.ts";
 import {set_typing_status} from "../api/typing.ts";
 import {get_upload, upload_file} from "../api/uploads.ts";
@@ -49,7 +55,14 @@ import {
 } from "./messages.ts";
 import {message_matches_narrow, narrow_from_key, narrow_terms} from "./narrow_filter.ts";
 import {narrow_key} from "./narrow_key.ts";
-import type {AppActions, AppState, Message, NarrowMessages, Reaction} from "./types.ts";
+import type {
+    AppActions,
+    AppState,
+    Message,
+    MessageRecipient,
+    NarrowMessages,
+    Reaction,
+} from "./types.ts";
 import type {UnreadPlace} from "./unread.ts";
 import {add_unread, remove_unread, set_unread_mention, unread_place_of} from "./unread.ts";
 import {visibility_policy_number} from "./user_topics.ts";
@@ -113,6 +126,12 @@ export type DataActions = AppActions & {
     // search, and adds or removes them.
     check_narrow_matches: (key: string, message_ids: number[]) => Promise<void>;
 };
+
+function scheduled_message_to(to: MessageRecipient): ScheduledMessageFields["to"] {
+    return to.kind === "channel"
+        ? {type: "stream", stream_id: to.channel_id, topic: to.topic}
+        : {type: "private", user_ids: to.user_ids};
+}
 
 function same_reaction(a: Omit<Reaction, "user_id">, b: Omit<Reaction, "user_id">): boolean {
     return a.reaction_type === b.reaction_type && a.emoji_code === b.emoji_code;
@@ -826,6 +845,27 @@ export function create_actions(context: ActionContext): DataActions {
             });
             await transmit(local_id);
             pending_sends.delete(local_id);
+        },
+
+        async schedule_message(to, content, scheduled_delivery_timestamp) {
+            return create_scheduled_message(
+                account,
+                {to: scheduled_message_to(to), content, scheduled_delivery_timestamp},
+                signal,
+            );
+        },
+
+        async update_scheduled_message(id, to, content, scheduled_delivery_timestamp) {
+            await update_scheduled_message(
+                account,
+                id,
+                {to: scheduled_message_to(to), content, scheduled_delivery_timestamp},
+                signal,
+            );
+        },
+
+        async delete_scheduled_message(id) {
+            await delete_scheduled_message(account, id, signal);
         },
 
         async resend_message(message_id) {

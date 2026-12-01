@@ -14,6 +14,7 @@ import {
     convert_channel_folder,
     convert_custom_profile_fields,
     convert_demote_inactive_streams,
+    convert_scheduled_message,
     convert_subscription,
     convert_user,
     convert_web_home_view,
@@ -938,6 +939,28 @@ function apply_presence(draft: AppState, event: EventOf<"presence">): void {
     );
 }
 
+function apply_scheduled_messages(draft: AppState, event: EventOf<"scheduled_messages">): void {
+    switch (event.op) {
+        case "add":
+            for (const scheduled_message of event.scheduled_messages) {
+                draft.scheduled_messages[scheduled_message.scheduled_message_id] =
+                    convert_scheduled_message(scheduled_message);
+            }
+            return;
+        case "update": {
+            const id = event.scheduled_message.scheduled_message_id;
+            // As the web app, only a message the client knows of.
+            if (draft.scheduled_messages[id] !== undefined) {
+                draft.scheduled_messages[id] = convert_scheduled_message(event.scheduled_message);
+            }
+            return;
+        }
+        case "remove":
+            Reflect.deleteProperty(draft.scheduled_messages, event.scheduled_message_id);
+            return;
+    }
+}
+
 function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects): void {
     switch (event.type) {
         case "message":
@@ -1002,6 +1025,9 @@ function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects)
             return;
         case "typing":
             apply_typing(draft, event);
+            return;
+        case "scheduled_messages":
+            apply_scheduled_messages(draft, event);
             return;
         case "heartbeat":
             return;
