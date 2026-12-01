@@ -4,6 +4,7 @@ import {
     add_read_flag,
     delete_message,
     get_channel_topics,
+    get_message_history,
     get_messages,
     get_raw_message_content,
     render_message,
@@ -320,6 +321,52 @@ describe("message actions", () => {
                     flag: "read",
                 },
             },
+        ]);
+    });
+});
+
+describe("get_message_history", () => {
+    it("fetches the versions of a message", async () => {
+        const message_history = [
+            {
+                content: "Hello!",
+                topic: "party",
+                rendered_content: "<p>Hello!</p>",
+                timestamp: 1_530_129_122,
+                user_id: 5,
+            },
+            {
+                topic: "party",
+                content: "Howdy!",
+                prev_content: "Hello!",
+                rendered_content: "<p>Howdy!</p>",
+                prev_rendered_content: "<p>Hello!</p>",
+                content_html_diff: '<p><span class="highlight_text_inserted">Howdy!</span></p>',
+                user_id: null,
+                timestamp: 1_530_129_134,
+            },
+        ];
+        const fetch_mock = stub_fetch_sequence([
+            success({message_history}),
+            success({message_history: []}),
+        ]);
+        expect(
+            await get_message_history({account, message_id: 30, allow_empty_topic_name: true}),
+        ).toEqual(
+            message_history.map(
+                ({content: _content, prev_rendered_content: _prev, ...entry}) => entry,
+            ),
+        );
+        expect(
+            await get_message_history({account, message_id: 31, allow_empty_topic_name: false}),
+        ).toEqual([]);
+        expect(requests_of(fetch_mock)).toEqual([
+            {
+                method: "GET",
+                path: "/messages/30/history",
+                params: {allow_empty_topic_name: "true"},
+            },
+            {method: "GET", path: "/messages/31/history", params: {}},
         ]);
     });
 });

@@ -326,6 +326,11 @@ export function make_fake_actions(): AppActions & {
         },
         edit_message: record("edit_message"),
         move_messages: record("move_messages"),
+        async get_message_history(message_id: number) {
+            calls.push(["get_message_history", message_id]);
+            await Promise.resolve();
+            return [];
+        },
         delete_message: record("delete_message"),
         mark_as_unread_from: record("mark_as_unread_from"),
         set_enter_sends: record("set_enter_sends"),
