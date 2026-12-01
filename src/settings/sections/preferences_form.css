@@ -1,0 +1,240 @@
+/* The preferences form, in the look of the "Tidy" settings redesign
+   (zulip/zulip branch settings-tidy, web/styles/settings.css). */
+
+.preferences-theme-icon {
+    width: 16px;
+    height: 16px;
+}
+
+.preferences-kbd {
+    position: relative;
+    top: -1px;
+    display: inline-block;
+    margin: 0 2px;
+    padding: 1px 5px;
+    border: 1px solid var(--color-border-settings-field);
+    border-radius: 4px;
+    background-color: var(--color-background-settings-field);
+    color: var(--color-text-settings-muted);
+    font-family: var(--font-family-mono);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+}
+
+.preferences-code {
+    font-family: var(--font-family-mono);
+}
+
+.preferences-reload-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-accent-settings);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.information-density-settings {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 32px;
+    margin-bottom: 20px;
+}
+
+.info-density-title {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.info-density-buttons {
+    display: flex;
+    align-items: stretch;
+    height: 34px;
+    box-sizing: border-box;
+    border: 1px solid var(--color-border-settings-field);
+    border-radius: 6px;
+    background-color: var(--color-background-settings-field);
+    box-shadow: 0 1px 2px 0 var(--color-shadow-settings-field);
+}
+
+.info-density-buttons-disabled {
+    opacity: 0.6;
+}
+
+.info-density-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 35px;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    background: none;
+    color: var(--color-text-settings);
+    cursor: pointer;
+}
+
+.info-density-button:focus-visible {
+    outline: 2px solid var(--color-border-settings-field-focus);
+    outline-offset: -2px;
+}
+
+.info-density-button:disabled {
+    color: var(--color-text-settings-muted);
+    cursor: default;
+    opacity: 0.6;
+}
+
+.info-density-default-button:disabled {
+    opacity: 1;
+}
+
+.info-density-button:hover:not(:disabled) {
+    background-color: var(--color-background-settings-close-hover);
+}
+
+.info-density-icon {
+    width: 18px;
+    height: 18px;
+}
+
+.info-density-value {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    font-size: 17px;
+    font-variant-numeric: tabular-nums;
+}
+
+.preferences-emoji-preview {
+    width: 22px;
+    height: 22px;
+}
+
+.preferences-emoji-text {
+    color: var(--color-text-settings);
+}
+
+.preferences-user-list-style .settings-radio-list {
+    width: 100%;
+}
+
+.preferences-user-list-style .settings-radio-list-row {
+    min-height: 40px;
+    padding-block: 8px;
+}
+
+.preferences-user-list-style .settings-radio-list-label {
+    flex: 0 0 150px;
+}
+
+.preferences-user-list-style .settings-radio-list-extra {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-weight: 400;
+}
+
+.preferences-user-list-preview {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    min-width: 0;
+}
+
+.preferences-user-list-avatar {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 4px;
+    object-fit: cover;
+}
+
+.preferences-user-list-preview-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.preferences-user-list-name {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    line-height: 22px;
+}
+
+.preferences-user-list-status-emoji {
+    font-size: 15px;
+}
+
+.preferences-user-list-status-text {
+    margin-top: -3px;
+    color: var(--color-text-settings-muted);
+    font-size: 13px;
+    line-height: 20px;
+}
+
+/* Beside a field's label: "Reset users to default". */
+.settings-reset-users-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--color-text-settings-muted);
+    cursor: pointer;
+}
+
+.settings-reset-users-button:hover {
+    background-color: var(--color-background-settings-close-hover);
+    color: var(--color-text-settings);
+}
+
+.settings-reset-users-button:focus-visible {
+    outline: 2px solid var(--color-border-settings-field-focus);
+}
+
+.settings-reset-users-icon {
+    width: 15px;
+    height: 15px;
+}
+
+.settings-select-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.organization-level-user-defaults-intro {
+    max-width: 480px;
+    margin: 0 0 24px;
+    font-size: 15px;
+    line-height: 25px;
+}
+
+.organization-level-user-defaults-intro a,
+.settings-subsection-description a {
+    color: var(--color-accent-settings);
+    text-decoration: none;
+}
+
+.organization-level-user-defaults-intro a:hover,
+.settings-subsection-description a:hover {
+    text-decoration: underline;
+}
+
+/* The forms on the default user settings page are one list of
+   subsections. */
+.preferences-form + .notifications-form > .settings-subsection:first-child {
+    margin-top: 32px;
+    padding-top: 36px;
+    border-top: 1px solid var(--color-border-settings-subsection);
+}
