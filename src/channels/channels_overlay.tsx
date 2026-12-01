@@ -18,6 +18,7 @@ import {
 } from "solid-js";
 
 import {ApiError} from "../api/client.ts";
+import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, CloseIcon, PlusIcon, UsersIcon} from "../icons.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
@@ -370,6 +371,18 @@ function ChannelsDialog(props: {route: ChannelsRoute; on_close: () => void}): JS
     const can_create = (): boolean => can_create_channels(state);
     const is_creating = (): boolean => props.route.kind === "new" && can_create();
     let dialog: HTMLDialogElement | undefined;
+    // Esc closes the overlay, even from its filter or form, before the
+    // compose box or a sidebar under it sees the key.
+    use_hotkeys({
+        keys: ["Escape"],
+        priority: hotkey_priority.overlay,
+        while_typing: true,
+        overlay: () => dialog,
+        run() {
+            props.on_close();
+            return true;
+        },
+    });
     onSettled(() => {
         const element = dialog!;
         const opener = document.activeElement;
@@ -380,16 +393,7 @@ function ChannelsDialog(props: {route: ChannelsRoute; on_close: () => void}): JS
             // in place.
             element.open = true;
         }
-        // Esc closes the overlay only, not the compose box or a
-        // sidebar under it.
-        const on_keydown = (event: KeyboardEvent): void => {
-            if (event.key === "Escape") {
-                event.stopPropagation();
-            }
-        };
-        element.addEventListener("keydown", on_keydown);
         return () => {
-            element.removeEventListener("keydown", on_keydown);
             if (opener instanceof HTMLElement && opener.isConnected) {
                 opener.focus();
             }

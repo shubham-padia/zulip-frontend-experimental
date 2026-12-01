@@ -3,6 +3,7 @@ import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
 import {ChannelsOverlay} from "../../src/channels/channels_overlay.tsx";
+import {hotkey_priority, register_hotkeys} from "../../src/hotkeys/hotkey_dispatcher.ts";
 import type {AppActions, AppState} from "../../src/state/types.ts";
 import {
     make_app_state,
@@ -108,16 +109,34 @@ describe("ChannelsOverlay", () => {
 
     it("closes on Esc and on a click outside the panel", async () => {
         const {container} = await render_overlay("#channels/all");
-        const dialog = container.querySelector("dialog")!;
-        const escape = new KeyboardEvent("keydown", {key: "Escape", bubbles: true});
-        const on_document_keydown = vi.fn();
-        document.addEventListener("keydown", on_document_keydown);
-        dialog.dispatchEvent(escape);
-        document.removeEventListener("keydown", on_document_keydown);
-        // The compose box and sidebars do not see it.
-        expect(on_document_keydown).not.toHaveBeenCalled();
+        // The compose box's Esc, at a lower priority, does not run.
+        const compose_escape = vi.fn(() => true);
+        const remove = register_hotkeys({
+            keys: ["Escape"],
+            priority: hotkey_priority.compose,
+            while_typing: true,
+            run: compose_escape,
+        });
+        const filter = container.querySelector<HTMLInputElement>(".channels-overlay-filter")!;
+        filter.focus();
+        const escape = new KeyboardEvent("keydown", {
+            key: "Escape",
+            code: "Escape",
+            bubbles: true,
+            cancelable: true,
+        });
+        filter.dispatchEvent(escape);
+        remove();
+        expect(escape.defaultPrevented).toBe(true);
+        expect(compose_escape).not.toHaveBeenCalled();
+        await next_task();
+        flush();
+        expect(window.location.hash).toBe("#narrow/channel/9-Denmark");
+
+        // The dialog's own cancel event closes it too.
+        await go_to("#channels/all");
         const cancel = new Event("cancel", {cancelable: true});
-        dialog.dispatchEvent(cancel);
+        container.querySelector("dialog")!.dispatchEvent(cancel);
         expect(cancel.defaultPrevented).toBe(true);
         await next_task();
         flush();
