@@ -10,6 +10,7 @@
 import {$t, intl} from "../i18n.ts";
 
 import {add_copy_buttons} from "./code_blocks.ts";
+import {process_embeds} from "./embeds.ts";
 import {emoji_code_to_text} from "./emoji.ts";
 import {animate_spoiler} from "./spoilers.ts";
 
@@ -343,6 +344,7 @@ export function postprocess_content(html: string, context: PostprocessContext): 
     process_emoji(content);
     process_spoilers(content);
     add_copy_buttons(content);
+    process_embeds(content);
 
     return {fragment: content, upload_media};
 }

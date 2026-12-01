@@ -291,7 +291,10 @@
     /* A play button over videos and still animated images, as in
        Zulip. */
     .message-media-preview-video,
-    .message-media-animated-still {
+    .message-media-animated-still,
+    .youtube-video,
+    .vimeo-video,
+    .embed-video {
         position: relative;
 
         &::after {
@@ -399,6 +402,9 @@
         .message-media-preview-video,
         .message-media-preview-video::after,
         .message-media-animated-still::after,
+        .youtube-video::after,
+        .vimeo-video::after,
+        .embed-video::after,
         .spoiler-block .spoiler-arrow {
             transition: none;
         }
