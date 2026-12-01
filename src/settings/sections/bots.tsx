@@ -17,6 +17,7 @@ import type {User} from "../../state/types.ts";
 import {get_bot_api_key, update_bot} from "../api/users.ts";
 import {SettingsIconButton} from "../controls/settings_action_icons.tsx";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
+import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {SettingsTabSwitcher} from "../controls/settings_tab_switcher.tsx";
 import {SettingsUserPill} from "../controls/settings_user_pill.tsx";
@@ -87,6 +88,13 @@ function EditBotDialog(props: {
     const role_id = createUniqueId();
     const type_id = createUniqueId();
     const owner_select_id = createUniqueId();
+    // A deactivated owner is not an option, but stays shown by name.
+    const owner_name = (): string => {
+        const owner = owner_id();
+        return owner === null
+            ? $t({defaultMessage: "No owner"})
+            : (state.users[owner]?.full_name ?? "");
+    };
     return (
         <SettingsDialog
             title={$t({defaultMessage: "Manage bot"})}
@@ -155,22 +163,16 @@ function EditBotDialog(props: {
                     />
                 </SettingsField>
                 <SettingsField label={$t({defaultMessage: "Owner"})} for_id={owner_select_id}>
-                    <SettingsSelect
+                    <SettingsDropdown
                         id={owner_select_id}
-                        value={owner_id() === null ? "" : String(owner_id())}
+                        value={owner_id() ?? undefined}
                         disabled={!is_organization_admin(state)}
-                        options={[
-                            ...(owner_id() === null
-                                ? [{value: "", label: $t({defaultMessage: "No owner"})}]
-                                : []),
-                            ...owners().map((user) => ({
-                                value: String(user.user_id),
-                                label: user.full_name,
-                            })),
-                        ]}
-                        on_change={(value) => {
-                            set_owner_id(value === "" ? null : Number(value));
-                        }}
+                        text_if_value_not_in_options={owner_name()}
+                        options={owners().map((user) => ({
+                            value: user.user_id,
+                            name: user.full_name,
+                        }))}
+                        on_change={set_owner_id}
                     />
                 </SettingsField>
                 <div class="edit-bot-active">
