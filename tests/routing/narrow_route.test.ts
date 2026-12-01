@@ -31,10 +31,11 @@ describe("parse_route", () => {
         });
     });
 
-    it("parses Inbox and Recent conversations", () => {
+    it("parses Inbox, Recent conversations and Drafts", () => {
         expect(parse_route("#inbox", context)).toEqual({kind: "inbox"});
         expect(parse_route("#recent", context)).toEqual({kind: "recent"});
         expect(parse_route("#recent_topics", context)).toEqual({kind: "recent"});
+        expect(parse_route("#drafts", context)).toEqual({kind: "drafts"});
     });
 
     it("opens links to a message at that message", () => {

@@ -1,0 +1,345 @@
+/* The drafts view, on the message sheet, with the Frosted
+   prototype's values: its draft cards, the filter chips of its
+   Recent view for the selection, its view labels for the group
+   headings, and its toast for Undo. */
+
+:root {
+    --color-background-draft-card: var(--color-background-input);
+    --color-border-draft-card-selected: light-dark(
+        hsl(223deg 100% 59% / 45%),
+        hsl(223deg 100% 72% / 45%)
+    );
+    --color-background-drafts-chip-checked: light-dark(
+        hsl(223deg 100% 59% / 10%),
+        hsl(223deg 100% 72% / 14%)
+    );
+    --color-border-drafts-chip-checked: light-dark(
+        hsl(223deg 100% 59% / 50%),
+        hsl(223deg 100% 72% / 50%)
+    );
+    --color-background-drafts-ghost-hover: light-dark(
+        hsl(223deg 100% 59% / 8%),
+        hsl(223deg 100% 72% / 12%)
+    );
+    --color-background-toast: light-dark(
+        hsl(222deg 47% 11% / 86%),
+        hsl(230deg 28% 22% / 92%)
+    );
+    --color-border-toast: light-dark(
+        hsl(222deg 47% 11% / 0%),
+        hsl(222deg 40% 94% / 10%)
+    );
+    --color-text-toast: hsl(0deg 0% 100%);
+    --color-text-toast-button: hsl(221deg 100% 80%);
+    --box-shadow-toast: 0 10px 30px
+        light-dark(hsl(222deg 47% 11% / 25%), hsl(0deg 0% 0% / 45%));
+}
+
+.drafts-view {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+.drafts-list {
+    max-width: 900px;
+    padding: 14px 16px 20px;
+}
+
+.drafts-select-all-button,
+.drafts-button,
+.draft-select-button,
+.drafts-toast-undo-button,
+.drafts-toast-close-button {
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+
+.drafts-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+/* As the prototype's filter chips. */
+.drafts-select-all-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    font-size: calc(var(--base-font-size-px) - 2px);
+    font-weight: 500;
+    color: var(--color-text-message-default);
+    background-color: var(--color-background-input);
+    border: 1px solid var(--color-line-strong);
+    border-radius: 99px;
+    transition:
+        background-color 150ms,
+        border-color 150ms,
+        color 150ms;
+
+    &[aria-checked="true"] {
+        color: var(--color-accent-text);
+        background-color: var(--color-background-drafts-chip-checked);
+        border-color: var(--color-border-drafts-chip-checked);
+    }
+}
+
+.drafts-select-box {
+    display: grid;
+    flex: none;
+    place-items: center;
+    box-sizing: border-box;
+    width: 14px;
+    height: 14px;
+    border: 1.5px solid currentcolor;
+    border-radius: 4px;
+
+    [aria-checked="true"] > & {
+        color: var(--color-on-accent);
+        background-color: var(--color-accent);
+        border-color: var(--color-accent);
+    }
+}
+
+.drafts-select-check {
+    width: 10px;
+    height: 10px;
+    stroke-width: 3;
+}
+
+/* As the prototype's small buttons. */
+.drafts-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    border-radius: var(--border-radius-button);
+    transition:
+        background-color 150ms,
+        border-color 150ms,
+        color 150ms,
+        transform 100ms;
+
+    &:active:not(:disabled) {
+        transform: scale(0.97);
+    }
+}
+
+.drafts-button-line {
+    color: var(--color-text-message-default);
+    background-color: var(--color-background-input);
+    border: 1px solid var(--color-line-strong);
+
+    &:hover {
+        border-color: var(--color-border-draft-card-selected);
+    }
+}
+
+.drafts-button-ghost {
+    color: var(--color-accent-text);
+
+    &:hover {
+        background-color: var(--color-background-drafts-ghost-hover);
+    }
+}
+
+.drafts-button-danger {
+    color: var(--color-on-accent);
+    background-color: var(--color-danger);
+
+    &:disabled {
+        opacity: 0.45;
+        cursor: default;
+    }
+}
+
+/* As the prototype's view labels. */
+.drafts-group-heading {
+    margin: 16px 4px 6px;
+    font-size: calc(var(--base-font-size-px) - 2.5px);
+    font-weight: 600;
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+
+    .drafts-tools + & {
+        margin-top: 4px;
+    }
+}
+
+.draft-card {
+    margin-bottom: 10px;
+    overflow: hidden;
+    background-color: var(--color-background-draft-card);
+    border: 1px solid var(--color-line-strong);
+    border-radius: 12px;
+    transition: border-color 150ms;
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: var(--focus-ring-outline-offset);
+    }
+
+    &.draft-card-selected {
+        border-color: var(--color-border-draft-card-selected);
+    }
+}
+
+.draft-card-restore-area {
+    cursor: pointer;
+}
+
+/* The recipient header of the feed, but in place, without a top
+   border. */
+.recipient-header.draft-card-header {
+    position: static;
+    backdrop-filter: none;
+    border-top: 0;
+}
+
+.draft-card-unknown {
+    font-style: italic;
+}
+
+.draft-card-content {
+    padding: 10px 16px;
+    font-size: var(--base-font-size-px);
+    line-height: var(--base-line-height-unitless);
+    color: var(--color-text-message-default);
+    overflow-wrap: anywhere;
+}
+
+.draft-card-plain-text {
+    margin: 0;
+    white-space: pre-wrap;
+}
+
+.draft-card-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 16px 12px;
+}
+
+.draft-select-button {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    margin-left: auto;
+    color: var(--color-text-muted);
+    border-radius: 7px;
+    transition:
+        background-color 150ms,
+        color 150ms;
+
+    &:hover {
+        color: var(--color-text-default);
+        background-color: var(--color-background-message-hover);
+    }
+}
+
+/* As the prototype's empty views. */
+.drafts-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 72px 24px;
+    text-align: center;
+    color: var(--color-text-muted);
+
+    & p {
+        margin: 0;
+    }
+}
+
+.drafts-empty-icon-tile {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    margin-bottom: 12px;
+    color: var(--color-accent-text);
+    background-color: color-mix(in srgb, var(--color-accent) 8%, transparent);
+    border-radius: 16px;
+}
+
+.drafts-empty-icon {
+    width: 18px;
+    height: 18px;
+}
+
+.drafts-empty-title {
+    margin-bottom: 4px;
+    font-size: calc(var(--base-font-size-px) + 2px);
+    font-weight: 700;
+    color: var(--color-text-default);
+}
+
+/* As the prototype's toasts. */
+.drafts-toast {
+    position: fixed;
+    bottom: 22px;
+    left: 50%;
+    z-index: 300;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: calc(100vw - 32px);
+    box-sizing: border-box;
+    padding: 10px 14px;
+    font-size: 14px;
+    color: var(--color-text-toast);
+    background-color: var(--color-background-toast);
+    border: 1px solid var(--color-border-toast);
+    border-radius: 12px;
+    box-shadow: var(--box-shadow-toast);
+    backdrop-filter: blur(12px);
+    transform: translateX(-50%);
+    animation: drafts-toast-in 300ms var(--easing-frosted);
+}
+
+@keyframes drafts-toast-in {
+    from {
+        opacity: 0;
+        transform: translate(-50%, 10px) scale(0.97);
+    }
+}
+
+.drafts-toast-undo-button {
+    font-weight: 600;
+    color: var(--color-text-toast-button);
+}
+
+.drafts-toast-close-button {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    margin-right: -4px;
+    color: var(--color-text-toast);
+    border-radius: 6px;
+    opacity: 0.7;
+
+    &:hover {
+        opacity: 1;
+    }
+}
+
+.drafts-toast-close-icon {
+    width: 14px;
+    height: 14px;
+}
