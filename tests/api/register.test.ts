@@ -38,11 +38,14 @@ describe("register", () => {
             "alert_words",
             "custom_profile_fields",
             "default_streams",
+            "giphy",
+            "klipy",
             "realm_bot",
             "realm_domains",
             "realm_linkifiers",
             "realm_playgrounds",
             "realm_user_settings_defaults",
+            "tenor",
         ]);
         expect(JSON.parse(params["event_types"]!)).toEqual([
             "delete_message",

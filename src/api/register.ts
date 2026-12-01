@@ -50,11 +50,16 @@ export const fetch_event_types = [
     "alert_words",
     "custom_profile_fields",
     "default_streams",
+    // Whether the server has a GIF service, for the GIF picker
+    // setting.
+    "giphy",
+    "klipy",
     "realm_bot",
     "realm_domains",
     "realm_linkifiers",
     "realm_playgrounds",
     "realm_user_settings_defaults",
+    "tenor",
 ];
 
 export const event_types = [
