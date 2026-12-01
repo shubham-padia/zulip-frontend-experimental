@@ -58,12 +58,18 @@ it("marks mentions of guests while the organization asks to", () => {
     app.dispose();
 });
 
-it("opens the user card of a mentioned user, but not for a wildcard", () => {
+it("opens the user card of a mentioned user, known or not, but not for a wildcard", () => {
     const app = render_content(
         '<p><span class="user-mention" data-user-id="8">@King Hamlet</span> <span class="user-mention" data-user-id="*">@all</span> <span class="user-mention" data-user-id="404">@Gone</span></p>',
     );
     const mentions = app.container.querySelectorAll<HTMLElement>(".user-mention");
     mentions[1]!.click();
+    flush();
+    expect(open_popover()).toBeUndefined();
+    // A user the client does not know gets the "Unknown user" card.
+    mentions[2]!.click();
+    flush();
+    expect(open_popover()).toMatchObject({kind: "user_card", user_id: 404});
     mentions[2]!.click();
     flush();
     expect(open_popover()).toBeUndefined();

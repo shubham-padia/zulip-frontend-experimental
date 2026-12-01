@@ -221,3 +221,8 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+
+/* Mentions of users in messages open their cards. */
+.rendered-markdown .user-mention[data-user-id]:not([data-user-id="*"]) {
+    cursor: pointer;
+}

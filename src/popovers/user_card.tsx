@@ -101,6 +101,48 @@ function UserCardConfirm(props: {
     );
 }
 
+// The card of a user the client does not know, such as one that the
+// organization's settings keep the current user from seeing, as
+// user_card_popover_for_unknown_user.hbs.
+function UnknownUserCard(props: {
+    user_id: number;
+    sent_by_hash: string;
+    anchor: PopoverAnchor;
+    placement: PopoverPlacement;
+    on_close: (reason: PopoverCloseReason) => void;
+}): JSX.Element {
+    return (
+        <Popover
+            anchor={props.anchor}
+            placement={props.placement}
+            label={$t({defaultMessage: "Unknown user"})}
+            role="dialog"
+            class="user-card user-card-unknown"
+            on_close={props.on_close}
+        >
+            <div class="user-card-header">
+                <span class="user-card-avatar-container">
+                    <img class="user-card-avatar" src={`/avatar/${props.user_id}`} alt="" />
+                </span>
+                <div class="user-card-header-text">
+                    <div class="user-card-name">{$t({defaultMessage: "Unknown user"})}</div>
+                </div>
+            </div>
+            <div
+                class="user-card-actions"
+                role="menu"
+                aria-label={$t({defaultMessage: "User actions"})}
+            >
+                <PopoverMenuItem
+                    icon={<MessageSquareIcon class="popover-menu-item-icon" />}
+                    label={$t({defaultMessage: "View messages sent"})}
+                    href={props.sent_by_hash}
+                />
+            </div>
+        </Popover>
+    );
+}
+
 export function UserCard(props: {
     user_id: number;
     // The message the card opened from, if any.
@@ -208,7 +250,18 @@ export function UserCard(props: {
     }
 
     return (
-        <Show when={user()}>
+        <Show
+            when={user()}
+            fallback={
+                <UnknownUserCard
+                    user_id={props.user_id}
+                    sent_by_hash={sent_by_hash()}
+                    anchor={props.anchor}
+                    placement={props.placement}
+                    on_close={props.on_close}
+                />
+            }
+        >
             {(shown_user) => (
                 <Popover
                     anchor={props.anchor}

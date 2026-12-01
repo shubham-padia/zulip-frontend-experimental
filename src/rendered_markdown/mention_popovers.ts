@@ -19,12 +19,15 @@ export function open_mention_popover(
     const user_mention = target.closest<HTMLElement>(".user-mention");
     const user_id = user_mention?.dataset["userId"];
     if (user_mention !== null && user_id !== undefined && /^\d+$/.test(user_id)) {
-        if (state.users[Number(user_id)] === undefined) {
-            return false;
-        }
+        // A user the client does not know gets the "Unknown user"
+        // card. The message is the card's context, for "Reply
+        // mentioning user".
+        const message_id =
+            user_mention.closest<HTMLElement>("[data-message-id]")?.dataset["messageId"];
         toggle_popover({
             kind: "user_card",
             user_id: Number(user_id),
+            message_id: message_id === undefined ? undefined : Number(message_id),
             anchor: user_mention,
             placement: "right-start",
         });

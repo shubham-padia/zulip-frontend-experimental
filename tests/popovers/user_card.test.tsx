@@ -606,7 +606,7 @@ describe("UserCard", () => {
         expect(app.actions.calls).toEqual([]);
     });
 
-    it("closes when opened again from the same anchor, or when the user goes", () => {
+    it("closes when opened again from the same anchor", () => {
         const {app, card} = open_card(8);
         toggle_popover({kind: "user_card", user_id: 8, anchor: anchor!, placement: "bottom-start"});
         flush();
@@ -617,7 +617,19 @@ describe("UserCard", () => {
         app.update((draft) => {
             Reflect.deleteProperty(draft.users, 8);
         });
-        expect(card()).toBeNull();
+        expect(card()!.getAttribute("aria-label")).toBe("Unknown user");
+    });
+
+    it("shows a user the client does not know as an unknown user", () => {
+        const {card} = open_card(99);
+        const element = card()!;
+        expect(element.classList).toContain("user-card-unknown");
+        expect(text_of(element, ".user-card-name")).toBe("Unknown user");
+        expect(element.querySelector("img")!.getAttribute("src")).toBe("/avatar/99");
+        expect(labels(element)).toEqual(["View messages sent"]);
+        expect(
+            element.querySelector<HTMLAnchorElement>("a.popover-menu-item")!.getAttribute("href"),
+        ).toBe("#narrow/sender/99");
     });
 });
 
@@ -696,6 +708,46 @@ describe("user card triggers", () => {
             {kind: "insert_inline", text: "@**King Hamlet**"},
         ]);
         expect(app.container.querySelector(".user-card")).toBeNull();
+    });
+
+    it("opens from a mention in a message, but not a mention of everyone", () => {
+        const message = make_channel_message({
+            id: 5,
+            sender_id: 8,
+            content:
+                '<p><span class="user-mention" data-user-id="12">@Othello</span> ' +
+                '<span class="user-mention silent" data-user-id="99">Someone</span> ' +
+                '<span class="user-mention" data-user-id="*">@all</span></p>',
+        });
+        const app = render_with_app(
+            () => (
+                <>
+                    <MessageRow message={message} include_sender />
+                    <PopoverLayer />
+                </>
+            ),
+            {state: make_app_state({messages: {5: message}})},
+        );
+        rendered = app;
+        const [othello, unknown, everyone] = app.container.querySelectorAll<HTMLElement>(
+            ".message-content .user-mention",
+        );
+        const card = (): HTMLElement | null => app.container.querySelector(".user-card");
+        everyone!.click();
+        flush();
+        expect(card()).toBeNull();
+        othello!.click();
+        flush();
+        expect(card()!.getAttribute("aria-label")).toBe("Othello, the Moor of Venice");
+        // A mention is not the sender, so no sender shortcuts show.
+        expect(labels(card()!)).toContain("Reply mentioning user");
+        expect(card()!.querySelector(".popover-menu-hotkey")).toBeNull();
+        unknown!.click();
+        flush();
+        expect(card()!.getAttribute("aria-label")).toBe("Unknown user");
+        unknown!.click();
+        flush();
+        expect(card()).toBeNull();
     });
 
     it("opens from a user in the user list", () => {
