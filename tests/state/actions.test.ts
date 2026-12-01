@@ -1783,6 +1783,37 @@ describe("set_user_muted", () => {
     });
 });
 
+describe("saved snippets", () => {
+    it("creates, edits and deletes saved snippets", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            success({saved_snippet_id: 4}),
+            success(),
+            success(),
+        ]);
+        const {actions} = setup();
+        await actions.create_saved_snippet({title: "Hi", content: "Hello!"});
+        await actions.edit_saved_snippet(4, {title: "Hi", content: "Hello again!"});
+        await actions.delete_saved_snippet(4);
+        expect(
+            requests_of(fetch_mock).map((request) => [
+                request.method,
+                request.path,
+                request.params,
+            ]),
+        ).toEqual([
+            ["POST", "/saved_snippets", {title: "Hi", content: "Hello!"}],
+            ["PATCH", "/saved_snippets/4", {title: "Hi", content: "Hello again!"}],
+            ["DELETE", "/saved_snippets/4", {}],
+        ]);
+    });
+
+    it("rejects with the server's error", async () => {
+        stub_fetch_sequence([error_reply("BAD_REQUEST")]);
+        const {actions} = setup();
+        await expect(actions.delete_saved_snippet(4)).rejects.toThrow();
+    });
+});
+
 describe("search narrows", () => {
     const narrow: Narrow = {
         kind: "filter",

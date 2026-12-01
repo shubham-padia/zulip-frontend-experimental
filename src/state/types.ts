@@ -540,6 +540,15 @@ export type AppActions = {
     // update the state.
     set_subscription_property: (channel_id: number, change: SubscriptionProperty) => Promise<void>;
     set_user_muted: (user_id: number, muted: boolean) => Promise<void>;
+    // Creates, edits or deletes one of the current user's saved
+    // snippets. The store changes when the server's saved_snippets
+    // event arrives.
+    create_saved_snippet: (snippet: {title: string; content: string}) => Promise<void>;
+    edit_saved_snippet: (
+        saved_snippet_id: number,
+        snippet: {title: string; content: string},
+    ) => Promise<void>;
+    delete_saved_snippet: (saved_snippet_id: number) => Promise<void>;
     // Fetches a channel's subscribers, unless they are loaded or
     // loading.
     load_channel_subscribers: (channel_id: number) => Promise<void>;

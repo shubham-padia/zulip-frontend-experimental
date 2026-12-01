@@ -27,6 +27,7 @@ import {
     update_message_flags_for_narrow,
     update_reaction,
 } from "../api/messages.ts";
+import * as saved_snippets_api from "../api/saved_snippets.ts";
 import {update_settings} from "../api/settings.ts";
 import {set_typing_status} from "../api/typing.ts";
 import {get_upload, upload_file} from "../api/uploads.ts";
@@ -957,6 +958,18 @@ export function create_actions(context: ActionContext): DataActions {
 
         async set_user_muted(user_id, muted) {
             await update_muted_user(account, user_id, muted, signal);
+        },
+
+        async create_saved_snippet(snippet) {
+            await saved_snippets_api.create_saved_snippet(account, snippet, signal);
+        },
+
+        async edit_saved_snippet(saved_snippet_id, snippet) {
+            await saved_snippets_api.edit_saved_snippet(account, saved_snippet_id, snippet, signal);
+        },
+
+        async delete_saved_snippet(saved_snippet_id) {
+            await saved_snippets_api.delete_saved_snippet(account, saved_snippet_id, signal);
         },
 
         async load_channel_subscribers(channel_id) {
