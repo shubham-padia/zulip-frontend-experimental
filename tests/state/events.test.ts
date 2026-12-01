@@ -1260,6 +1260,7 @@ describe("user_settings events", () => {
             fluid_layout_width: true,
             send_private_typing_notifications: false,
             send_stream_typing_notifications: false,
+            receives_typing_notifications: true,
             emojiset: "text",
             starred_message_counts: false,
             web_home_view: "recent_topics",
@@ -1279,6 +1280,69 @@ describe("user_settings events", () => {
             {...update, property: "default_language", value: "de", language_name: "Deutsch"},
         );
         expect(state.user_settings).toEqual(updated);
+    });
+});
+
+describe("typing events", () => {
+    const hamlet = {user_id: 8, email: "hamlet@zulip.com"};
+    const iago = {user_id: 11, email: "iago@zulip.com"};
+    const othello = {user_id: 12, email: "othello@zulip.com"};
+    const topic_typing = {type: "typing", message_type: "stream", stream_id: 9, topic: "Lunch"};
+    const direct_typing = {
+        type: "typing",
+        message_type: "direct",
+        recipients: [iago, othello, hamlet],
+    };
+
+    it("tracks the typists of each topic and conversation, sorted", () => {
+        const state = make_app_state();
+        apply(
+            state,
+            {...topic_typing, op: "start", sender: othello},
+            {...topic_typing, topic: "lunch", op: "start", sender: hamlet},
+            // A repeated start.
+            {...topic_typing, op: "start", sender: hamlet},
+            {...direct_typing, op: "start", sender: hamlet},
+            {...direct_typing, recipients: [iago, othello], op: "start", sender: othello},
+        );
+        expect(state.typing_user_ids).toEqual({
+            "topic:9:lunch": [8, 12],
+            "dm:8,12": [8],
+            "dm:12": [12],
+        });
+        apply(
+            state,
+            {...topic_typing, op: "stop", sender: othello},
+            {...direct_typing, op: "stop", sender: hamlet},
+            // Not typing there.
+            {...direct_typing, recipients: [iago, othello], op: "stop", sender: hamlet},
+            {...topic_typing, stream_id: 10, op: "stop", sender: hamlet},
+        );
+        expect(state.typing_user_ids).toEqual({"topic:9:lunch": [8], "dm:12": [12]});
+    });
+
+    it("ignores the current user's own typing", () => {
+        const state = make_app_state();
+        apply(
+            state,
+            {...topic_typing, op: "start", sender: iago},
+            {...direct_typing, op: "start", sender: iago},
+        );
+        expect(state.typing_user_ids).toEqual({});
+    });
+
+    it("forgets the typists when the user turns off typing notifications", () => {
+        const state = make_app_state();
+        const setting = {type: "user_settings", op: "update"};
+        apply(
+            state,
+            {...topic_typing, op: "start", sender: othello},
+            {...setting, property: "receives_typing_notifications", value: true},
+        );
+        expect(state.typing_user_ids).toEqual({"topic:9:lunch": [12]});
+        apply(state, {...setting, property: "receives_typing_notifications", value: false});
+        expect(state.user_settings.receives_typing_notifications).toBe(false);
+        expect(state.typing_user_ids).toEqual({});
     });
 });
 

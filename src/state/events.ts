@@ -32,6 +32,7 @@ import {
 } from "./messages.ts";
 import {update_presences} from "./presence.ts";
 import type {AppState, Channel} from "./types.ts";
+import {apply_typing} from "./typing.ts";
 import type {UnreadPlace} from "./unread.ts";
 import {
     add_unread,
@@ -839,6 +840,14 @@ function apply_user_settings(draft: AppState, event: EventOf<"user_settings">): 
         case "web_escape_navigates_to_home_view":
             draft.user_settings.web_escape_navigates_to_home_view = value.data;
             break;
+        case "receives_typing_notifications":
+            draft.user_settings.receives_typing_notifications = value.data;
+            // The server stops sending typing events, so no "stop"
+            // would come for the users shown as typing.
+            if (!value.data) {
+                draft.typing_user_ids = {};
+            }
+            break;
     }
 }
 
@@ -957,6 +966,9 @@ function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects)
             return;
         case "custom_profile_fields":
             draft.custom_profile_fields = convert_custom_profile_fields(event.fields);
+            return;
+        case "typing":
+            apply_typing(draft, event);
             return;
         case "heartbeat":
             return;

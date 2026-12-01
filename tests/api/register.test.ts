@@ -55,6 +55,7 @@ describe("register", () => {
             "stream",
             "submessage",
             "subscription",
+            "typing",
             "update_message",
             "update_message_flags",
             "user_group",

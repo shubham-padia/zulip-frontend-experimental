@@ -1,0 +1,167 @@
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
+
+import type {TypingEvent} from "../../src/api/server_events.ts";
+import {server_event_schema} from "../../src/api/server_events.ts";
+import {apply_events} from "../../src/state/events.ts";
+import type {AppState} from "../../src/state/types.ts";
+import {create_typing_expiry, narrow_typists} from "../../src/state/typing.ts";
+import {make_app_state, make_user} from "../fixtures/app_state.ts";
+
+const hamlet = {user_id: 8, email: "hamlet@zulip.com"};
+const iago = {user_id: 11, email: "iago@zulip.com"};
+const othello = {user_id: 12, email: "othello@zulip.com"};
+const cordelia = {user_id: 13, email: "cordelia@zulip.com"};
+
+function typing_event(fields: Record<string, unknown>): TypingEvent {
+    const event = server_event_schema.parse({
+        id: 0,
+        type: "typing",
+        message_type: "stream",
+        stream_id: 9,
+        topic: "lunch",
+        ...fields,
+    });
+    if (event.type !== "typing") {
+        throw new Error("Expected a typing event");
+    }
+    return event;
+}
+
+describe("narrow_typists", () => {
+    function state_with(typing_user_ids: AppState["typing_user_ids"]): AppState {
+        return make_app_state({
+            users: {
+                ...make_app_state().users,
+                13: make_user({user_id: 13, full_name: "Cordelia, Lear's daughter"}),
+            },
+            typing_user_ids,
+        });
+    }
+
+    it("lists the typists of a topic, whatever the topic's case", () => {
+        const state = state_with({"topic:9:lunch": [8, 12]});
+        expect(narrow_typists(state, {kind: "topic", channel_id: 9, topic: "Lunch"})).toEqual([
+            8, 12,
+        ]);
+        expect(narrow_typists(state, {kind: "topic", channel_id: 9, topic: "dinner"})).toEqual([]);
+        expect(narrow_typists(state, {kind: "topic", channel_id: 10, topic: "lunch"})).toEqual([]);
+    });
+
+    it("lists the typists of a direct message conversation", () => {
+        const state = state_with({"dm:8,12": [8, 12], "dm:12": [12]});
+        expect(narrow_typists(state, {kind: "dm", user_ids: [8, 12]})).toEqual([8, 12]);
+        expect(narrow_typists(state, {kind: "dm", user_ids: [12]})).toEqual([12]);
+        expect(narrow_typists(state, {kind: "dm", user_ids: [8]})).toEqual([]);
+        expect(narrow_typists(state, {kind: "dm", user_ids: [11]})).toEqual([]);
+    });
+
+    it("lists nobody in a channel or the combined feed, as the web app", () => {
+        const state = state_with({"topic:9:lunch": [8]});
+        expect(narrow_typists(state, {kind: "channel", channel_id: 9})).toEqual([]);
+        expect(narrow_typists(state, {kind: "combined_feed"})).toEqual([]);
+    });
+
+    it("leaves out muted users and users the client does not know", () => {
+        const state = state_with({"topic:9:lunch": [8, 12, 13, 99]});
+        state.muted_user_ids = {12: true};
+        expect(narrow_typists(state, {kind: "topic", channel_id: 9, topic: "lunch"})).toEqual([
+            8, 13,
+        ]);
+    });
+});
+
+describe("create_typing_expiry", () => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+    });
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    // Applies events as the session does: to the state, then to the
+    // expiry timers.
+    function setup(): {state: AppState; receive: (...events: TypingEvent[]) => void} {
+        const state = make_app_state();
+        const expiry = create_typing_expiry({
+            state,
+            update(change) {
+                change(state);
+            },
+        });
+        return {
+            state,
+            receive(...events) {
+                apply_events(state, events);
+                expiry.note_events(events);
+            },
+        };
+    }
+
+    it("removes a typist when no start comes for the expiry period", () => {
+        const {state, receive} = setup();
+        receive(typing_event({op: "start", sender: hamlet}));
+        vi.advanceTimersByTime(14_999);
+        expect(state.typing_user_ids).toEqual({"topic:9:lunch": [8]});
+        vi.advanceTimersByTime(1);
+        expect(state.typing_user_ids).toEqual({});
+    });
+
+    it("restarts a typist's timer on each start, and only theirs", () => {
+        const {state, receive} = setup();
+        receive(typing_event({op: "start", sender: hamlet}));
+        vi.advanceTimersByTime(10_000);
+        receive(
+            typing_event({op: "start", sender: hamlet}),
+            typing_event({op: "start", sender: othello}),
+        );
+        vi.advanceTimersByTime(10_000);
+        expect(state.typing_user_ids).toEqual({"topic:9:lunch": [8, 12]});
+        receive(typing_event({op: "start", sender: othello}));
+        vi.advanceTimersByTime(5000);
+        expect(state.typing_user_ids).toEqual({"topic:9:lunch": [12]});
+        vi.advanceTimersByTime(10_000);
+        expect(state.typing_user_ids).toEqual({});
+    });
+
+    it("cancels the timer on stop, so a later start gets a full period", () => {
+        const {state, receive} = setup();
+        receive(typing_event({op: "start", sender: hamlet}));
+        vi.advanceTimersByTime(10_000);
+        receive(typing_event({op: "stop", sender: hamlet}));
+        expect(state.typing_user_ids).toEqual({});
+        receive(typing_event({op: "start", sender: hamlet}));
+        vi.advanceTimersByTime(10_000);
+        expect(state.typing_user_ids).toEqual({"topic:9:lunch": [8]});
+        expect(vi.getTimerCount()).toBe(1);
+    });
+
+    it("keeps separate timers for each conversation", () => {
+        const {state, receive} = setup();
+        const direct = {message_type: "direct", recipients: [hamlet, iago]};
+        receive(typing_event({op: "start", sender: hamlet}));
+        vi.advanceTimersByTime(10_000);
+        receive(typing_event({...direct, op: "start", sender: hamlet}));
+        vi.advanceTimersByTime(5000);
+        expect(state.typing_user_ids).toEqual({"dm:8": [8]});
+    });
+
+    it("sets no timer for the current user's own typing", () => {
+        const {receive} = setup();
+        receive(typing_event({op: "start", sender: iago}));
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it("cancels every timer when stopped", () => {
+        const state = make_app_state();
+        const update = vi.fn<(change: (draft: AppState) => void) => void>();
+        const expiry = create_typing_expiry({state, update});
+        expiry.note_events([
+            typing_event({op: "start", sender: hamlet}),
+            typing_event({op: "start", sender: cordelia}),
+        ]);
+        expect(vi.getTimerCount()).toBe(2);
+        expiry.stop();
+        vi.advanceTimersByTime(20_000);
+        expect(update).not.toHaveBeenCalled();
+    });
+});

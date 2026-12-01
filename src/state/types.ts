@@ -216,6 +216,9 @@ export type Realm = {
     // long after the last keystroke to send "stop".
     server_typing_started_wait_period_milliseconds: number;
     server_typing_stopped_wait_period_milliseconds: number;
+    // How long another user shows as typing after their last "start"
+    // notification, unless a "stop" comes first.
+    server_typing_started_expiry_period_milliseconds: number;
     // Whether channel messages may go to the empty "general chat"
     // topic. Servers before feature level 392 send the deprecated
     // realm_mandatory_topics boolean instead, where true means
@@ -395,6 +398,9 @@ export type AppState = {
     // conversation, by dm_conversation_key(), from register and new
     // messages.
     recent_dm_conversations: Record<string, number>;
+    // The users typing in each conversation, sorted, by typing_key().
+    // Conversations without typists may be missing or empty.
+    typing_user_ids: Record<string, number[]>;
     // The history that Recent conversations fetched, over all
     // channels and direct messages, as the web app's
     // recent_view_message_list_data.
@@ -427,6 +433,9 @@ export type UserSettings = {
     // Whether others see when the user types to them.
     send_private_typing_notifications: boolean;
     send_stream_typing_notifications: boolean;
+    // Whether the user sees when others type to them; the server
+    // sends typing events only then.
+    receives_typing_notifications: boolean;
     // How to show emoji, such as "google" or "text". The client shows
     // Unicode emoji with the system's emoji font, unless "text" asks
     // for their names, as zulip-flutter does.

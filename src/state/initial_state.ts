@@ -227,6 +227,8 @@ export function build_initial_state(response: RegisterResponse): AppState {
                 response.server_typing_started_wait_period_milliseconds,
             server_typing_stopped_wait_period_milliseconds:
                 response.server_typing_stopped_wait_period_milliseconds,
+            server_typing_started_expiry_period_milliseconds:
+                response.server_typing_started_expiry_period_milliseconds,
             realm_topics_policy:
                 response.realm_topics_policy ??
                 (response.realm_mandatory_topics === true
@@ -305,6 +307,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
                 response.user_settings.send_private_typing_notifications,
             send_stream_typing_notifications:
                 response.user_settings.send_stream_typing_notifications,
+            receives_typing_notifications: response.user_settings.receives_typing_notifications,
             emojiset: response.user_settings.emojiset,
             starred_message_counts: response.user_settings.starred_message_counts,
             web_home_view: convert_web_home_view(response.user_settings.web_home_view),
@@ -341,6 +344,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
             oldest_message_id: undefined,
             found_oldest: false,
         },
+        typing_user_ids: {},
     };
     set_presences(
         state,

@@ -394,6 +394,32 @@ const custom_profile_fields_event_schema = z.object({
     fields: z.array(custom_profile_field_schema),
 });
 
+// Another user started or stopped typing to the current user. The
+// server also sends the typist their own events.
+const typing_user_schema = z.object({user_id: z.number(), email: z.string()});
+const typing_event_schema = z.union([
+    z.object({
+        id: z.number(),
+        type: z.literal("typing"),
+        op: z.enum(["start", "stop"]),
+        message_type: z.literal("stream"),
+        sender: typing_user_schema,
+        stream_id: z.number(),
+        topic: z.string(),
+    }),
+    z.object({
+        id: z.number(),
+        type: z.literal("typing"),
+        op: z.enum(["start", "stop"]),
+        message_type: z.literal("direct"),
+        sender: typing_user_schema,
+        // All participants, including the typist and the current
+        // user.
+        recipients: z.array(typing_user_schema),
+    }),
+]);
+export type TypingEvent = z.infer<typeof typing_event_schema>;
+
 const heartbeat_event_schema = z.object({id: z.number(), type: z.literal("heartbeat")});
 
 export const server_event_schema = z.union([
@@ -417,6 +443,7 @@ export const server_event_schema = z.union([
     presence_event_schema,
     user_status_event_schema,
     custom_profile_fields_event_schema,
+    typing_event_schema,
     heartbeat_event_schema,
 ]);
 export type ServerEvent = z.infer<typeof server_event_schema>;

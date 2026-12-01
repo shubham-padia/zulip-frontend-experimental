@@ -156,6 +156,34 @@ describe("start_session", () => {
         session.stop();
     });
 
+    it("shows a typist until their typing expires", async () => {
+        stub_server({
+            "POST /register": [
+                [200, register_payload({server_typing_started_expiry_period_milliseconds: 50})],
+            ],
+            "GET /events": [
+                events({
+                    type: "typing",
+                    op: "start",
+                    message_type: "stream",
+                    sender: {user_id: 8, email: "hamlet@zulip.com"},
+                    stream_id: 9,
+                    topic: "lunch",
+                    id: 0,
+                }),
+            ],
+        });
+        const session = await start_session(account, {on_end: vi.fn()});
+        const {state} = session.context;
+        await vi.waitFor(() => {
+            expect(state.typing_user_ids).toEqual({"topic:9:lunch": [8]});
+        });
+        await vi.waitFor(() => {
+            expect(state.typing_user_ids).toEqual({});
+        });
+        session.stop();
+    });
+
     it("lets a component call actions where Solid forbids flush()", async () => {
         stub_server({
             "POST /register": [[200, register_payload()]],
