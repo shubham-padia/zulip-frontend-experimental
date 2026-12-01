@@ -1,17 +1,31 @@
 import type {JSX} from "@solidjs/web";
 import {flush} from "solid-js";
-import {afterEach, expect, it} from "vitest";
+import {afterEach, beforeEach, expect, it, vi} from "vitest";
 
+import {MessageFeed} from "../../src/message_feed/message_feed.tsx";
 import {MessageRow} from "../../src/message_feed/message_row.tsx";
 import {create_revealed_messages} from "../../src/message_feed/muted_messages.tsx";
+import type {Narrow} from "../../src/narrow_url.ts";
 import {use_app} from "../../src/state/app_context.ts";
 import type {Message} from "../../src/state/types.ts";
-import {make_app_state, make_channel_message} from "../fixtures/app_state.ts";
+import {make_app_state, make_channel_message, make_direct_message} from "../fixtures/app_state.ts";
+import {install_fake_layout} from "../fixtures/fake_layout.ts";
+import {make_feed_state} from "../fixtures/feed_state.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
+beforeEach(() => {
+    install_fake_layout();
+});
+
 afterEach(() => {
+    vi.unstubAllGlobals();
     document.body.replaceChildren();
 });
+
+async function settle(): Promise<void> {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    flush();
+}
 
 function render_row(message: Message, include_sender = true): ReturnType<typeof render_with_app> {
     function Row(): JSX.Element {
@@ -127,4 +141,39 @@ it("shows a muted sender's /me message as hidden", () => {
     expect(row.classList.contains("message-row-status")).toBe(false);
     expect(row.textContent).not.toContain("waves");
     app.dispose();
+});
+
+it("leaves direct messages with only muted users out of views of many conversations", async () => {
+    const messages = [
+        make_channel_message({id: 1, content: "<p>channel</p>"}),
+        make_direct_message({id: 2, content: "<p>muted dm</p>", recipient_ids: [8, 11]}),
+        make_direct_message({id: 3, content: "<p>group</p>", recipient_ids: [8, 11, 12]}),
+    ];
+    const combined: Narrow = {kind: "combined_feed"};
+    const app = render_with_app(() => <MessageFeed narrow={combined} />, {
+        state: make_feed_state(combined, messages),
+    });
+    await settle();
+    const ids = (): string[] =>
+        [...app.container.querySelectorAll<HTMLElement>(".message-row")].map(
+            (row) => row.dataset["messageId"]!,
+        );
+    expect(ids()).toEqual(["1", "2", "3"]);
+
+    app.update((draft) => {
+        draft.muted_user_ids[8] = true;
+    });
+    expect(ids()).toEqual(["1", "3"]);
+    app.dispose();
+
+    const dm: Narrow = {kind: "dm", user_ids: [8]};
+    const dm_app = render_with_app(() => <MessageFeed narrow={dm} />, {
+        state: make_feed_state(dm, [messages[1]!], {
+            state: make_app_state({muted_user_ids: {8: true}}),
+        }),
+    });
+    await settle();
+    const row = dm_app.container.querySelector(".message-row")!;
+    expect(row.classList.contains("message-row-muted-sender")).toBe(true);
+    dm_app.dispose();
 });

@@ -59,4 +59,22 @@ describe("visible_message_ids", () => {
         const topic: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
         expect(visible_message_ids(topic, [1], state)).toEqual([1]);
     });
+
+    it("leaves out direct messages with only muted users where Zulip does", () => {
+        const state = make_app_state({
+            messages: {
+                1: make_channel_message({id: 1, sender_id: 8, topic: "Lunch"}),
+                2: make_direct_message({id: 2, recipient_ids: [8, 11]}),
+                3: make_direct_message({id: 3, recipient_ids: [8, 11, 12]}),
+            },
+            muted_user_ids: {8: true},
+            user_topics: {9: {lunch: "muted"}},
+        });
+        // Message 99 is not loaded, so stays.
+        expect(visible_message_ids({kind: "combined_feed"}, [1, 2, 3, 99], state)).toEqual([3, 99]);
+        // A topic shows muted topics, but not muted users' direct messages.
+        const topic: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
+        expect(visible_message_ids(topic, [1, 2], state)).toEqual([1]);
+        expect(visible_message_ids({kind: "dm", user_ids: [8]}, [2], state)).toEqual([2]);
+    });
 });
