@@ -1,0 +1,29 @@
+/* The selected message, as Frosted's .msg.sel: a faint accent wash
+   inside a thin accent ring. A message that mentions the user keeps
+   its own tint. */
+.message-row.message-row-selected {
+    box-shadow: inset 0 0 0 1px
+        color-mix(in oklch, var(--color-accent) 20%, transparent);
+    transition:
+        background-color 180ms,
+        box-shadow 180ms;
+
+    &:not(.message-row-direct-mention, .message-row-group-mention) {
+        background-color: color-mix(
+            in oklch,
+            var(--color-accent) 3%,
+            transparent
+        );
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+    }
+}
+
+/* As on hover, the selected message shows its time even when it
+   does not start a sender run. */
+.message-row.message-row-selected:not(.message-row-includes-sender)
+    .message-time {
+    opacity: 1;
+}

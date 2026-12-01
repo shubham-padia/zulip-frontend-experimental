@@ -78,6 +78,8 @@ export function MessageRow(props: {
     // Whether this message starts a sender run, and so shows the
     // sender's avatar, name and the time.
     include_sender: boolean;
+    // Whether this is the feed's selected message.
+    selected?: boolean;
     ref?: (element: HTMLDivElement) => void;
 }): JSX.Element {
     const {state} = use_app();
@@ -101,6 +103,7 @@ export function MessageRow(props: {
                 "message-row",
                 {
                     "message-row-includes-sender": props.include_sender,
+                    "message-row-selected": props.selected === true,
                     "message-row-local-echo": props.message.is_local_echo,
                     "message-row-unread": state.unread_message_ids[props.message.id] !== undefined,
                     "message-row-failed": props.message.failed_request === true,
