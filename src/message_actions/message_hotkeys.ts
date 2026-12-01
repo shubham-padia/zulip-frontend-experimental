@@ -3,9 +3,11 @@
 // actions menu, m moves, Ctrl+S (Cmd+S on a Mac) stars, + reacts
 // with a thumbs up, = toggles the first reaction, : opens the
 // reaction picker, > quotes, Shift+U marks as unread from the
-// message, Shift+M toggles its topic's mute and l copies its link.
+// message, Shift+M toggles its topic's mute, l copies its link and -
+// collapses or expands it.
 
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
+import {message_condense} from "../message_feed/condense.ts";
 import {ignore_failure} from "../popovers/channel_popover.tsx";
 import {can_move_message} from "../state/message_permissions.ts";
 import type {AppActions, AppState} from "../state/types.ts";
@@ -24,7 +26,8 @@ type MessageCommand =
     | "quote"
     | "mark_unread"
     | "toggle_topic_mute"
-    | "copy_link";
+    | "copy_link"
+    | "toggle_collapse";
 
 // By the hotkeys dispatcher's names for keys. The dispatcher names
 // Ctrl+S only off a Mac, and Cmd+S only on one.
@@ -41,6 +44,7 @@ const message_commands = new Map<string, MessageCommand>([
     ["Shift+U", "mark_unread"],
     ["Shift+M", "toggle_topic_mute"],
     ["L", "copy_link"],
+    ["-", "toggle_collapse"],
 ]);
 
 // The command a key is a shortcut for, if any.
@@ -67,6 +71,7 @@ export function use_message_hotkeys(
     state: AppState,
     actions: AppActions,
 ): void {
+    const condense = message_condense({state, actions});
     use_hotkeys({
         keys: message_commands.keys().toArray(),
         priority: hotkey_priority.feed,
@@ -130,6 +135,12 @@ export function use_message_hotkeys(
                     break;
                 case "copy_link":
                     message_actions.copy_link(message_id);
+                    break;
+                case "toggle_collapse":
+                    if (message.is_me_message) {
+                        return false;
+                    }
+                    condense.toggle_collapse(message);
                     break;
             }
             return true;

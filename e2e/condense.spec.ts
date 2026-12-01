@@ -1,5 +1,5 @@
 import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
-import {send_channel_message} from "./zulip_api.ts";
+import {get_message_flags, send_channel_message, update_message_flags} from "./zulip_api.ts";
 
 test.use({user_email: "cordelia@zulip.com"});
 
@@ -18,4 +18,42 @@ test("condenses a long message, with Show more and Show less", async ({page, me,
     await expect(clip).not.toHaveClass(/message-length-condensed/);
     await row.getByRole("button", {name: "Show less"}).click();
     await expect(clip).toHaveClass(/message-length-condensed/);
+});
+
+test("collapses a message from its menu and with -, saved on the server", async ({
+    page,
+    me,
+    othello,
+}) => {
+    const topic = unique_topic("collapse");
+    const message_id = await send_channel_message(othello, {channel: CHANNEL, topic}, "Fold me.");
+    await open_topic(page, me, topic);
+    const row = page.locator(`.message-feed .message-row[data-message-id="${message_id}"]`);
+    await expect(row.getByText("Fold me.")).toBeVisible();
+
+    await row.hover();
+    await row.getByRole("button", {name: "Message actions"}).click();
+    await page.getByRole("menuitem", {name: "Collapse message"}).click();
+    const bar = row.locator(".message-collapsed-bar");
+    await expect(bar).toBeVisible();
+    await expect(row.getByText("Fold me.")).toHaveCount(0);
+    await expect.poll(async () => get_message_flags(me, message_id)).toContain("collapsed");
+
+    await bar.click();
+    await expect(row.getByText("Fold me.")).toBeVisible();
+    await expect.poll(async () => get_message_flags(me, message_id)).not.toContain("collapsed");
+
+    await page.keyboard.press("-");
+    await expect(bar).toBeVisible();
+    await expect.poll(async () => get_message_flags(me, message_id)).toContain("collapsed");
+
+    // The flag lasts.
+    await page.reload();
+    await expect(bar).toBeVisible();
+
+    // Another client's change shows live.
+    await update_message_flags(me, [message_id], "remove", "collapsed");
+    await expect(row.getByText("Fold me.")).toBeVisible();
+    await update_message_flags(me, [message_id], "add", "collapsed");
+    await expect(bar).toBeVisible();
 });

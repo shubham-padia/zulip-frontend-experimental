@@ -205,6 +205,23 @@ export async function get_message_flags(user: ZulipUser, message_id: number): Pr
     return message.flags;
 }
 
+// Adds or removes a flag of messages for the user, as another of
+// their clients would.
+export async function update_message_flags(
+    user: ZulipUser,
+    message_ids: number[],
+    op: "add" | "remove",
+    flag: string,
+): Promise<void> {
+    await request({
+        auth: user,
+        method: "POST",
+        path: "/messages/flags",
+        params: {messages: message_ids, op, flag},
+        schema: success_schema,
+    });
+}
+
 // The Markdown source of a message, as the server stored it.
 export async function get_raw_content(user: ZulipUser, message_id: number): Promise<string> {
     const result = await request({

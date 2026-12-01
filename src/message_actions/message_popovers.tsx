@@ -17,7 +17,9 @@ import {EmojiPicker} from "../emoji/emoji_picker.tsx";
 import {use_emoji_data} from "../emoji/use_emoji_data.ts";
 import {$t} from "../i18n.ts";
 import {
+    CollapseIcon,
     EditIcon,
+    ExpandIcon,
     LinkIcon,
     MarkAsUnreadIcon,
     MoveIcon,
@@ -26,6 +28,8 @@ import {
     SourceIcon,
     TrashIcon,
 } from "../icons.tsx";
+import {message_condense} from "../message_feed/condense.ts";
+import type {MessageCondense} from "../message_feed/condense.ts";
 import {use_app} from "../state/app_context.ts";
 import {
     can_delete_message,
@@ -120,6 +124,7 @@ export function menu_items(
     message: Message,
     state: AppState,
     message_actions: MessageActions,
+    condense: MessageCondense,
 ): MenuItem[][] {
     const id = message.id;
     const editable = is_content_editable(state, message);
@@ -190,19 +195,38 @@ export function menu_items(
         ]);
     }
 
+    const view: MenuItem[] = [];
     if (can_mark_as_unread(state, message)) {
-        groups.push([
-            {
-                key: "unread",
-                label: $t({defaultMessage: "Mark as unread from here"}),
-                hotkey: "Shift U",
-                icon: MarkAsUnreadIcon,
-                run() {
-                    message_actions.mark_as_unread(id);
-                },
+        view.push({
+            key: "unread",
+            label: $t({defaultMessage: "Mark as unread from here"}),
+            hotkey: "Shift U",
+            icon: MarkAsUnreadIcon,
+            run() {
+                message_actions.mark_as_unread(id);
             },
-        ]);
+        });
     }
+    // As Zulip's popover_menus_data, a collapsed or condensed message
+    // offers to expand it, and other messages to collapse them; /me
+    // messages have no collapsed look.
+    if (!message.is_me_message) {
+        const length = condense.length(message);
+        const expand = length === "collapsed" || length === "condensed";
+        view.push({
+            key: expand ? "expand" : "collapse",
+            label: expand
+                ? $t({defaultMessage: "Expand message"})
+                : $t({defaultMessage: "Collapse message"}),
+            hotkey: "-",
+            icon: expand ? ExpandIcon : CollapseIcon,
+            run() {
+                message_actions.close_menu();
+                condense.toggle_collapse(message);
+            },
+        });
+    }
+    groups.push(view);
 
     const last: MenuItem[] = [];
     if (!editable) {
@@ -251,8 +275,11 @@ function MenuContent(props: {
     view: MenuView;
     message_actions: MessageActions;
 }): JSX.Element {
-    const {state} = use_app();
-    const groups = createMemo(() => menu_items(props.message, state, props.message_actions));
+    const app = use_app();
+    const condense = message_condense(app);
+    const groups = createMemo(() =>
+        menu_items(props.message, app.state, props.message_actions, condense),
+    );
     return (
         <Switch>
             <Match when={props.view.kind === "items"}>
