@@ -784,6 +784,17 @@ describe("mark_as_read", () => {
     });
 });
 
+describe("send_submessage", () => {
+    it("posts the widget's event", async () => {
+        const fetch_mock = stub_fetch_sequence([success()]);
+        const {actions} = setup();
+        await actions.send_submessage(30, '{"type":"vote","key":"canned,0","vote":1}');
+        expect(requests_of(fetch_mock)).toMatchObject([
+            {method: "POST", path: "/submessage", params: {message_id: "30"}},
+        ]);
+    });
+});
+
 describe("toggle_reaction", () => {
     const tada = {emoji_name: "tada", emoji_code: "1f389", reaction_type: "unicode_emoji"} as const;
 

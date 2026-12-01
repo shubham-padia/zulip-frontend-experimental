@@ -355,6 +355,9 @@ export type AppActions = {
     set_presence_enabled: (presence_enabled: boolean) => Promise<void>;
     // Toggles the current user's reaction.
     toggle_reaction: (message_id: number, reaction: Omit<Reaction, "user_id">) => Promise<void>;
+    // Sends an event of a message's widget, such as a poll vote, as
+    // JSON. The widget updates when the server sends the event back.
+    send_submessage: (message_id: number, content: string) => Promise<void>;
     // An object URL (blob:) with the contents of a file under
     // /user_uploads/, such as "/user_uploads/2/4e/m2A3MSq/zulip.txt"
     // or a thumbnail under "/user_uploads/thumbnail/". The file is

@@ -6,6 +6,7 @@ import {
     get_messages,
     render_message,
     send_message,
+    send_submessage,
     update_reaction,
 } from "../../src/api/messages.ts";
 import {
@@ -164,6 +165,18 @@ describe("flags, reactions and topics", () => {
         expect(requests_of(fetch_mock)).toEqual([
             {method: "POST", path: "/messages/30/reactions", params},
             {method: "DELETE", path: "/messages/30/reactions", params},
+        ]);
+    });
+
+    it("sends a widget's event as a submessage", async () => {
+        const fetch_mock = stub_fetch_sequence([success()]);
+        await send_submessage({account, message_id: 30, content: '{"type":"vote"}'});
+        expect(requests_of(fetch_mock)).toEqual([
+            {
+                method: "POST",
+                path: "/submessage",
+                params: {message_id: "30", msg_type: "widget", content: '{"type":"vote"}'},
+            },
         ]);
     });
 

@@ -12,6 +12,7 @@ import {
     get_messages,
     render_message,
     send_message,
+    send_submessage,
     update_reaction,
 } from "../api/messages.ts";
 import {update_settings} from "../api/settings.ts";
@@ -681,6 +682,10 @@ export function create_actions(context: ActionContext): DataActions {
                 });
                 throw error;
             }
+        },
+
+        async send_submessage(message_id, content) {
+            await send_submessage({account, message_id, content, signal});
         },
 
         async get_upload_url(path) {
