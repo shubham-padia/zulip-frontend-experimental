@@ -3,7 +3,8 @@
 // app's #private_message_recipient with its input_pill.ts and
 // composebox_typeahead.ts. Backspace in the empty input, as the Left
 // key at its start, focuses the last pill; the Left and Right keys
-// move between pills, and Backspace removes the focused one.
+// move between pills, and Backspace removes the focused one. Enter,
+// a comma or pasting makes pills of the user ids or emails typed.
 
 import "./dm_recipient_input.css";
 
@@ -22,7 +23,11 @@ import {
 } from "../typeahead/typeahead_list.tsx";
 
 import type {DmRecipientSuggestion} from "./dm_recipients.ts";
-import {add_dm_recipient, get_dm_recipient_suggestions} from "./dm_recipients.ts";
+import {
+    add_dm_recipient,
+    add_dm_recipients_from_text,
+    get_dm_recipient_suggestions,
+} from "./dm_recipients.ts";
 
 export function DmRecipientInput(props: {
     user_ids: number[];
@@ -73,6 +78,18 @@ export function DmRecipientInput(props: {
         input!.focus();
     }
 
+    // Makes pills of what text names, leaving the rest in the input.
+    // Returns whether all of it became pills.
+    function add_from_text(text: string): boolean {
+        const {user_ids, rest} = add_dm_recipients_from_text(props.user_ids, text, state);
+        if (user_ids.some((user_id, index) => user_id !== props.user_ids[index])) {
+            props.on_change(user_ids);
+        }
+        input!.value = rest;
+        set_query(rest);
+        return rest === "";
+    }
+
     function remove(user_id: number): void {
         props.on_change(props.user_ids.filter((id) => id !== user_id));
         input!.focus();
@@ -104,9 +121,8 @@ export function DmRecipientInput(props: {
         if ((event.key === "Enter" && !event.isComposing) || event.key === ",") {
             event.preventDefault();
             if (field.value.trim() !== "") {
-                // Only a suggestion makes a pill; the text stays, to
-                // be fixed.
-                set_invalid(true);
+                // Text that names no one stays, to be fixed.
+                set_invalid(!add_from_text(field.value));
             } else if (event.key === "Enter") {
                 props.on_enter?.();
             }
@@ -232,6 +248,22 @@ export function DmRecipientInput(props: {
                     set_query(event.currentTarget.value);
                 }}
                 onKeyDown={on_input_keydown}
+                onPaste={(event) => {
+                    const text = event.clipboardData?.getData("text/plain");
+                    if (text === undefined) {
+                        return;
+                    }
+                    event.preventDefault();
+                    const field = event.currentTarget;
+                    const value =
+                        field.value.slice(0, field.selectionStart ?? field.value.length) +
+                        text +
+                        field.value.slice(field.selectionEnd ?? field.value.length);
+                    // As input_pill, pasted text that is not a pill is
+                    // left for the user to finish, without flagging it.
+                    set_invalid(false);
+                    add_from_text(value);
+                }}
                 onBlur={() => {
                     set_query("");
                 }}

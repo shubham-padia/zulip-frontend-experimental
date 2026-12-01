@@ -1,7 +1,11 @@
 import {describe, expect, it} from "vitest";
 
 import type {DmRecipientSuggestion} from "../../src/compose/dm_recipients.ts";
-import {add_dm_recipient, get_dm_recipient_suggestions} from "../../src/compose/dm_recipients.ts";
+import {
+    add_dm_recipient,
+    add_dm_recipients_from_text,
+    get_dm_recipient_suggestions,
+} from "../../src/compose/dm_recipients.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {build_recency} from "../../src/typeahead/people_ranking.ts";
 import {make_app_state, make_user, make_user_group} from "../fixtures/app_state.ts";
@@ -88,5 +92,20 @@ describe("add_dm_recipient", () => {
         const group: DmRecipientSuggestion = {type: "user_group", group: state.user_groups[1]!};
         expect(add_dm_recipient([14], group, state)).toEqual([14, 8]);
         expect(add_dm_recipient([], group, state).toSorted((a, b) => a - b)).toEqual([8, 14]);
+    });
+});
+
+describe("add_dm_recipients_from_text", () => {
+    const state = make_state();
+    state.users[14]!.delivery_email = "cordelia@example.com";
+
+    it("takes user ids and emails, and leaves the rest", () => {
+        expect(
+            add_dm_recipients_from_text([8], " 12 ,\nCORDELIA@example.com, 8, 99, x@y,,", state),
+        ).toEqual({user_ids: [8, 12, 14], rest: "8, 99, x@y"});
+        expect(add_dm_recipients_from_text([], "hamlet@zulip.com", state)).toEqual({
+            user_ids: [8],
+            rest: "",
+        });
     });
 });

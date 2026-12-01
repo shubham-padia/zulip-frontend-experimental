@@ -194,6 +194,47 @@ describe("DmRecipientInput", () => {
         app.dispose();
     });
 
+    it("makes pills of typed user ids and emails, keeping the rest", () => {
+        const {app, input, user_ids} = setup([]);
+        // Typed text that names someone with no suggestion shown,
+        // such as a user id.
+        type(input, "14");
+        press(input, "Enter");
+        expect(user_ids()).toEqual([14]);
+        expect(input.value).toBe("");
+        type(input, "HAMLET@zulip.com, nobody@zulip.com");
+        press(input, ",");
+        expect(user_ids()).toEqual([14, 8]);
+        expect(input.value).toBe("nobody@zulip.com");
+        expect(input.getAttribute("aria-invalid")).toBe("true");
+        app.dispose();
+    });
+
+    it("makes pills of pasted user ids and emails", () => {
+        const {app, input, user_ids} = setup([]);
+        input.focus();
+        const paste = new Event("paste", {bubbles: true, cancelable: true});
+        Object.defineProperty(paste, "clipboardData", {
+            value: {getData: () => "hamlet@zulip.com\n12, 8, someone"},
+        });
+        input.dispatchEvent(paste);
+        flush();
+        expect(paste.defaultPrevented).toBe(true);
+        expect(user_ids()).toEqual([8, 12]);
+        // A duplicate and unknown text stay, unflagged.
+        expect(input.value).toBe("8, someone");
+        expect(input.hasAttribute("aria-invalid")).toBe(false);
+        app.dispose();
+    });
+
+    it("replaces the user when someone else is added", () => {
+        const {app, input, user_ids} = setup([11]);
+        type(input, "12");
+        press(input, "Enter");
+        expect(user_ids()).toEqual([12]);
+        app.dispose();
+    });
+
     it("closes the suggestions on Escape and blur", () => {
         const {app, input} = setup([], false);
         type(input, "cord");
