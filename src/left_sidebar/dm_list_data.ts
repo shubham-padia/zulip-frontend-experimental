@@ -1,11 +1,13 @@
 // The direct message conversations in the left sidebar, adapted from
 // zulip/zulip's web/src/pm_list_data.ts (Apache-2.0).
 
+import type {EmojiDict} from "../emoji/emoji_data.ts";
 import {intl} from "../i18n.ts";
 import {dm_matches_search_string, get_recipient_names} from "../people.ts";
 import type {PresenceStatus} from "../state/presence.ts";
 import {presence_status} from "../state/presence.ts";
 import type {AppState, User} from "../state/types.ts";
+import {get_status_emoji} from "../typeahead/person_typeahead_item.tsx";
 
 // The most recent conversations are shown even when read.
 const MAX_CONVERSATIONS = 8;
@@ -30,6 +32,9 @@ export type DmListItem = {
     is_bot: boolean;
     // The other participant's presence, in a one-on-one conversation.
     presence: PresenceStatus | "deactivated" | undefined;
+    // The other participant's status emoji, in a one-on-one
+    // conversation with a person.
+    status_emoji: EmojiDict | undefined;
 };
 
 export type DmList = {
@@ -51,6 +56,8 @@ type DmListState = Pick<
     | "presences"
     | "realm"
     | "user_settings"
+    | "user_status_emoji"
+    | "realm_emoji"
 >;
 
 function user_ids_of(key: string, current_user_id: number): number[] {
@@ -145,6 +152,10 @@ export function get_dm_list(
                     : user.is_active
                       ? presence_status(state, user.user_id)
                       : "deactivated",
+            status_emoji:
+                user === undefined || user.is_bot
+                    ? undefined
+                    : get_status_emoji(state, user.user_id),
         });
     }
     return {items, has_more: items.length < possible_count, more_unread_count};

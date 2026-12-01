@@ -33,6 +33,7 @@ it("lists conversations newest first, with their unread counts", () => {
             is_group: true,
             is_bot: false,
             presence: undefined,
+            status_emoji: undefined,
         },
         {
             key: "",
@@ -45,6 +46,7 @@ it("lists conversations newest first, with their unread counts", () => {
             is_group: false,
             is_bot: false,
             presence: "active",
+            status_emoji: undefined,
         },
         {
             key: "8",
@@ -57,6 +59,7 @@ it("lists conversations newest first, with their unread counts", () => {
             is_group: false,
             is_bot: false,
             presence: "offline",
+            status_emoji: undefined,
         },
     ]);
     expect(list.has_more).toBe(false);
@@ -139,6 +142,7 @@ it("names users the client does not know", () => {
     expect(get_dm_list(state, no_options).items[0]).toMatchObject({
         name: "Unknown user",
         presence: undefined,
+        status_emoji: undefined,
     });
 });
 
@@ -171,4 +175,26 @@ it("hides conversations whose participants are all muted, unless current", () =>
     expect(
         get_dm_list(state, {...no_options, active_key: "8"}).items.map((item) => item.key),
     ).toEqual(["8", "8,12", "12", "20"]);
+});
+
+it("shows the status emoji of the other person, as Zulip", () => {
+    const state = make_state({
+        recent_dm_conversations: {"8": 4, "8,12": 3, "": 2, "20": 1},
+        user_status_emoji: {
+            8: {emoji_name: "smile", emoji_code: "1f642", reaction_type: "unicode_emoji"},
+            11: {emoji_name: "zulip", emoji_code: "zulip", reaction_type: "zulip_extra_emoji"},
+            12: {emoji_name: "car", emoji_code: "1f697", reaction_type: "unicode_emoji"},
+            20: {emoji_name: "car", emoji_code: "1f697", reaction_type: "unicode_emoji"},
+        },
+    });
+    state.users[20]!.is_bot = true;
+    const emoji = (): [string, string | undefined][] =>
+        get_dm_list(state, no_options).items.map((item) => [item.key, item.status_emoji?.name]);
+    // Not for groups or bots.
+    expect(emoji()).toEqual([
+        ["8", "smile"],
+        ["8,12", undefined],
+        ["", "zulip"],
+        ["20", undefined],
+    ]);
 });

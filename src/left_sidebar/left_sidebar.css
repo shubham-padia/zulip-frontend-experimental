@@ -475,6 +475,12 @@
     font-weight: 650;
 }
 
+/* As in Zulip, a person's status emoji follows their name. */
+.dm-status-emoji {
+    font-size: calc(var(--base-font-size-px) + 0.5px);
+    line-height: 1;
+}
+
 .dm-bot-icon {
     display: inline-block;
     width: 13px;

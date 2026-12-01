@@ -20,6 +20,7 @@ import * as z from "zod/mini";
 import {vivid_channel_color} from "../channel_color.ts";
 import {BrowseChannelsButton, BrowseChannelsLink} from "../channels/browse_channels_link.tsx";
 import {compose_drafts} from "../compose/compose_drafts.ts";
+import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {$t} from "../i18n.ts";
 import {
     AllMessagesIcon,
@@ -667,6 +668,14 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
                         <Show when={item().is_current_user}>
                             {" "}
                             <span class="dm-you">{$t({defaultMessage: "(you)"})}</span>
+                        </Show>
+                        <Show when={item().status_emoji}>
+                            {(emoji) => (
+                                <>
+                                    {" "}
+                                    <EmojiGlyph emoji={emoji()} class="dm-status-emoji" />
+                                </>
+                            )}
                         </Show>
                         <Show when={item().is_bot}>
                             {" "}

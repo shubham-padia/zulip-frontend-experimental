@@ -7,6 +7,7 @@ import {DM_SECTION_COLLAPSED_KEY, LeftSidebar} from "../../src/left_sidebar/left
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {add_unread, count_unread_topics, remove_unread} from "../../src/state/unread.ts";
+import {set_user_status} from "../../src/state/user_status.ts";
 import {
     make_app_state,
     make_channel,
@@ -248,6 +249,27 @@ it("marks bots in the direct message list", () => {
     state.users[8]!.is_bot = true;
     const {container} = render_sidebar(undefined, state);
     expect(container.querySelectorAll(":scope .dm-row .dm-bot-icon")).toHaveLength(1);
+});
+
+it("shows the status emoji of direct message partners, live", () => {
+    const {container, set_state} = render_sidebar(undefined);
+    expect(container.querySelector(".dm-status-emoji")).toBeNull();
+    set_state((draft) => {
+        set_user_status(draft, 8, {
+            emoji_name: "smile",
+            emoji_code: "1f642",
+            reaction_type: "unicode_emoji",
+        });
+    });
+    const emoji = container.querySelectorAll(".dm-status-emoji");
+    // Not in the group conversation.
+    expect(emoji).toHaveLength(1);
+    expect(emoji[0]?.closest(".dm-row")?.getAttribute("href")).toBe("#narrow/dm/8-King-Hamlet");
+    expect(emoji[0]?.textContent).toBe("🙂");
+    set_state((draft) => {
+        set_user_status(draft, 8, {emoji_name: ""});
+    });
+    expect(container.querySelector(".dm-status-emoji")).toBeNull();
 });
 
 it("shows more conversations on request", () => {
