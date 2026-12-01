@@ -4,6 +4,7 @@ import {
     can_use_empty_topic,
     content_to_send,
     dm_permission_error,
+    dm_recipient_error,
     is_empty_topic_only_channel,
     is_topic_considered_empty,
     topic_to_send,
@@ -366,5 +367,28 @@ describe("dm_permission_error", () => {
                 realm: realm(),
             }),
         ).toEqual({field: "dm", message: "Direct messages are disabled in this organization."});
+    });
+});
+
+describe("dm_recipient_error", () => {
+    it("finds what Zulip shows as soon as the recipients change", () => {
+        const state = make_app_state();
+        state.user_groups[5] = make_user_group({id: 5, members: [11]});
+        state.realm.realm_direct_message_permission_group = 5;
+        state.users[8]!.is_active = false;
+        // No recipients is an error only on sending.
+        expect(dm_recipient_error([], state)).toBeUndefined();
+        expect(dm_recipient_error([12], state)).toBeUndefined();
+        expect(dm_recipient_error([8, 12], state)).toBe(
+            "You cannot send messages to deactivated users.",
+        );
+        // Including users the client does not know.
+        expect(dm_recipient_error([99], state)).toBe(
+            "You cannot send messages to deactivated users.",
+        );
+        state.user_groups[5]!.members = [];
+        expect(dm_recipient_error([8, 12], state)).toBe(
+            "Direct messages are disabled in this organization.",
+        );
     });
 });
