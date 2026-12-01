@@ -113,6 +113,8 @@ export function convert_user(user: ServerUser, is_active: boolean): User {
         profile_data: Object.fromEntries(
             Object.entries(user.profile_data ?? {}).map(([id, {value}]) => [Number(id), value]),
         ),
+        bot_type: user.bot_type ?? null,
+        bot_owner_id: user.bot_owner_id ?? null,
     };
 }
 

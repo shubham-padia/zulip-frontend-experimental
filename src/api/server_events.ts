@@ -238,6 +238,7 @@ const realm_user_event_schema = z.discriminatedUnion("op", [
             custom_profile_field: z.optional(
                 z.object({id: z.number(), value: z.nullable(z.string())}),
             ),
+            bot_owner_id: z.nullish(z.number()),
         }),
     }),
     z.object({

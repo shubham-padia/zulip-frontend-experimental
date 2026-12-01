@@ -131,6 +131,9 @@ export const server_user_schema = z.object({
     timezone: z.optional(z.string()),
     // Values of custom profile fields, by field id. Bots have none.
     profile_data: z.optional(z.record(z.string(), z.object({value: z.string()}))),
+    // Only for bots.
+    bot_type: z.nullish(z.number()),
+    bot_owner_id: z.nullish(z.number()),
 });
 export type ServerUser = z.infer<typeof server_user_schema>;
 
