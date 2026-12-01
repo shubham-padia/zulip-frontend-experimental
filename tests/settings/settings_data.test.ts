@@ -99,6 +99,50 @@ describe("apply_settings_events", () => {
         });
     });
 
+    it("keeps the subscriptions' notification settings", () => {
+        const data = build_settings_data({
+            subscriptions: [
+                {stream_id: 9, desktop_notifications: null},
+                {stream_id: 10, desktop_notifications: true},
+            ],
+        });
+        apply_settings_events(data, [
+            {
+                id: 1,
+                type: "subscription",
+                op: "update",
+                stream_id: 9,
+                property: "desktop_notifications",
+                value: false,
+            },
+            {
+                id: 2,
+                type: "subscription",
+                op: "add",
+                subscriptions: [
+                    {stream_id: 10, desktop_notifications: false},
+                    {stream_id: 11, push_notifications: true},
+                ],
+            },
+            {id: 3, type: "subscription", op: "remove", subscriptions: [{stream_id: 9}]},
+            {id: 4, type: "subscription", op: "peer_add", stream_ids: [10], user_ids: [8]},
+        ]);
+        expect(data).toEqual({
+            subscriptions: [
+                {stream_id: 10, desktop_notifications: false},
+                {stream_id: 11, push_notifications: true},
+            ],
+        });
+    });
+
+    it("starts a list of subscriptions if the register had none", () => {
+        const data = build_settings_data({});
+        apply_settings_events(data, [
+            {id: 1, type: "subscription", op: "add", subscriptions: [{stream_id: 9}]},
+        ]);
+        expect(data).toEqual({subscriptions: [{stream_id: 9}]});
+    });
+
     it("skips events it has no handler for", () => {
         const data = build_settings_data({realm_name: "Zulip"});
         apply_settings_events(data, [{id: 1, type: "heartbeat"}, {id: 2}]);
