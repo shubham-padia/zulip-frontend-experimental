@@ -1,0 +1,65 @@
+import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
+import {send_channel_message, send_widget_event} from "./zulip_api.ts";
+
+test.use({user_email: "hamlet@zulip.com"});
+
+test("a poll shows votes from the user and from others live", async ({page, me, othello}) => {
+    const topic = unique_topic("poll");
+    const message_id = await send_channel_message(
+        othello,
+        {channel: CHANNEL, topic},
+        "/poll Lunch?\nPizza\nTacos",
+    );
+    await open_topic(page, me, topic);
+
+    const poll = page.locator(`.message-row[data-message-id="${message_id}"] .poll-widget`);
+    await expect(poll.locator(".widget-title")).toHaveText("Lunch?");
+    const pizza = poll.getByRole("button", {name: "0 votes for Pizza"});
+    await pizza.click();
+    const my_vote = poll.getByRole("button", {name: "1 vote for Pizza"});
+    await expect(my_vote).toHaveAttribute("aria-pressed", "true");
+    await expect(poll.locator(".poll-voters")).toHaveText(`(${me.full_name})`);
+
+    // Othello's vote arrives as an event.
+    await send_widget_event(othello, message_id, {type: "vote", key: "canned,1", vote: 1});
+    await expect(poll.getByRole("button", {name: "1 vote for Tacos"})).toHaveAttribute(
+        "aria-pressed",
+        "false",
+    );
+
+    await poll.getByRole("textbox", {name: "New option"}).fill("Soup");
+    await poll.getByRole("button", {name: "Add option"}).click();
+    await expect(poll.getByRole("button", {name: "0 votes for Soup"})).toBeVisible();
+});
+
+test("a todo list checks off tasks through the server", async ({page, me, othello}) => {
+    const topic = unique_topic("todo");
+    const message_id = await send_channel_message(
+        othello,
+        {channel: CHANNEL, topic},
+        "/todo Chores\nDishes: after lunch\nLaundry",
+    );
+    await open_topic(page, me, topic);
+
+    const todo = page.locator(`.message-row[data-message-id="${message_id}"] .todo-widget`);
+    const dishes = todo.getByRole("checkbox", {name: "Dishes: after lunch"});
+    await expect(dishes).not.toBeChecked();
+    await dishes.click();
+    await expect(dishes).toBeChecked();
+    await expect(todo.locator(".todo-task-completed")).toHaveText("Dishes: after lunch");
+});
+
+test("a code block's copy button copies its code", async ({page, context, me}) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    const topic = unique_topic("code");
+    await send_channel_message(me, {channel: CHANNEL, topic}, "```py\nprint('hello')\n```");
+    await open_topic(page, me, topic);
+
+    const code = page.locator(".message-feed .codehilite").first();
+    await code.hover();
+    await code.getByRole("button", {name: "Copy code"}).click();
+    await expect(code.getByRole("button", {name: "Copied!"})).toBeVisible();
+    expect(await page.evaluate(async () => navigator.clipboard.readText())).toBe(
+        "print('hello')\n",
+    );
+});
