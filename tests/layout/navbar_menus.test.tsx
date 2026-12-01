@@ -3,6 +3,7 @@ import {afterEach, beforeEach, describe, expect, it} from "vitest";
 
 import {info_overlay} from "../../src/help/info_overlay.tsx";
 import {GearMenu, HelpMenu} from "../../src/layout/navbar_menus.tsx";
+import {stub_dialog_api} from "../fixtures/dialog.ts";
 import {is_popover_open, stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -73,6 +74,27 @@ describe("HelpMenu", () => {
         flush();
         expect(info_overlay(app.state).tab()).toBe(tab);
         expect(is_popover_open(menu)).toBe(false);
+    });
+});
+
+describe("HelpMenu's About Zulip", () => {
+    it("opens the About Zulip dialog, until it closes", () => {
+        stub_dialog_api();
+        const app = render_with_app(() => <HelpMenu />);
+        rendered = app;
+        const menu = open_menu(app, "help-menu");
+        expect(app.container.querySelector(".about-zulip")).toBeNull();
+        const item = [...menu.querySelectorAll<HTMLButtonElement>("button.navbar-menu-item")].find(
+            (button) => button.textContent === "About Zulip",
+        )!;
+        item.click();
+        flush();
+        const dialog = app.container.querySelector<HTMLDialogElement>(".about-zulip")!;
+        expect(dialog.open).toBe(true);
+        expect(is_popover_open(menu)).toBe(false);
+        dialog.close();
+        flush();
+        expect(app.container.querySelector(".about-zulip")).toBeNull();
     });
 });
 

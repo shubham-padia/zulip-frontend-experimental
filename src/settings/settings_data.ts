@@ -70,6 +70,7 @@ function is_settings_field(key: string): boolean {
             "user_settings",
             "user_topics",
             "zulip_feature_level",
+            "zulip_merge_base",
             "zulip_plan_is_not_limited",
             "zulip_version",
         ].includes(key)
