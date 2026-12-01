@@ -425,6 +425,16 @@ export function make_fake_actions(): AppActions & {
             await Promise.resolve();
             return 1;
         },
+        async get_topic_placement(channel_id: number, topic: string, message_id: number) {
+            calls.push(["get_topic_placement", channel_id, topic, message_id]);
+            await Promise.resolve();
+            return {is_oldest: false, is_newest: false};
+        },
+        async fetch_channel_topic_names(channel_id: number) {
+            calls.push(["fetch_channel_topic_names", channel_id]);
+            await Promise.resolve();
+            return ["lunch", "dinner"];
+        },
         toggle_topic_resolved: record("toggle_topic_resolved"),
         delete_topic: record("delete_topic"),
         unstar_all_messages_in_topic: record("unstar_all_messages_in_topic"),

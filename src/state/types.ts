@@ -904,6 +904,17 @@ export type AppActions = {
     // has any, as the web app's message_edit.with_first_message_id.
     // Moving or resolving a topic takes one of its messages.
     get_topic_message_id: (channel_id: number, topic: string) => Promise<number | undefined>;
+    // Whether a message is the oldest and the newest of its topic on
+    // the server, as the web app's
+    // message_edit.is_message_oldest_or_newest.
+    get_topic_placement: (
+        channel_id: number,
+        topic: string,
+        message_id: number,
+    ) => Promise<{is_oldest: boolean; is_newest: boolean}>;
+    // The names of a channel's topics, newest first, fetched from the
+    // server, for a channel whose topics the state does not keep.
+    fetch_channel_topic_names: (channel_id: number) => Promise<string[]>;
     // Resolves the topic of the message, or unresolves it, by moving
     // all of the topic's messages to the toggled name. The server
     // sends its notice to the topic, and update_message events.

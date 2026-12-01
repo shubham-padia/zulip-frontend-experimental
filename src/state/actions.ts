@@ -1384,6 +1384,26 @@ export function create_actions(context: ActionContext): DataActions {
             return response.messages[0]?.id;
         },
 
+        async get_topic_placement(channel_id, topic, message_id) {
+            const response = await get_messages({
+                account,
+                narrow: narrow_terms({kind: "topic", channel_id, topic}, state.current_user_id),
+                anchor: message_id,
+                num_before: 1,
+                num_after: 1,
+                signal,
+            });
+            return {
+                is_oldest: response.messages.every((message) => message.id >= message_id),
+                is_newest: response.messages.every((message) => message.id <= message_id),
+            };
+        },
+
+        async fetch_channel_topic_names(channel_id) {
+            const topics = await get_channel_topics(account, channel_id, signal);
+            return topics.map((topic) => topic.name);
+        },
+
         // As the web app's message_edit.toggle_resolve_topic: the
         // notice goes to the topic under its new name only.
         async toggle_topic_resolved(message_id, topic) {
