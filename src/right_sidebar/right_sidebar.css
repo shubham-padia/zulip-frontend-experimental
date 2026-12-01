@@ -224,6 +224,58 @@
     text-overflow: ellipsis;
 }
 
+/* Without avatars, the "compact" and "with status" styles show
+   presence as the left sidebar's conversations do, as Frosted's
+   .pdw: an offline user's dot is a faint ring, an idle user's a ring
+   in the idle color, an active user's filled. */
+.buddy-presence-slot {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    /* As tall as the name's line, so that the dot stays by the name
+       above a status text. */
+    height: calc(1em * var(--base-line-height-unitless));
+}
+
+.buddy-presence-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1.6px var(--color-text-faint);
+}
+
+.buddy-presence-dot-active {
+    background-color: var(--color-presence-active);
+    box-shadow: none;
+}
+
+.buddy-presence-dot-idle {
+    box-shadow: inset 0 0 0 2.4px var(--color-presence-idle);
+}
+
+.buddy-presence-dot-deactivated {
+    opacity: 0.5;
+}
+
+/* A status text's row keeps the dot and the unread count by the
+   name, on the first line. */
+.buddy-row-with-status-text {
+    align-items: flex-start;
+}
+
+/* The "with status" style's second line, as the web app's
+   .status-text, in the size of Frosted's secondary text. */
+.buddy-status-text {
+    display: block;
+    overflow: hidden;
+    color: var(--color-text-muted);
+    font-size: max(11px, calc(var(--base-font-size-px) - 3px));
+    line-height: 1.3;
+    text-overflow: ellipsis;
+}
+
 .buddy-row-offline .buddy-label {
     color: var(--color-text-muted);
 }
