@@ -63,6 +63,7 @@ import {
 import {create_compose_typeahead} from "./create_compose_typeahead.tsx";
 import {DmRecipientInput} from "./dm_recipient_input.tsx";
 import {TopicInput} from "./topic_input.tsx";
+import {WildcardWarningBanner} from "./wildcard_warning_banner.tsx";
 
 // The preview of the message: its HTML once the server rendered it.
 type ComposePreview = {
@@ -178,7 +179,9 @@ export function ComposeBox(props: {
     const [error, set_error] = createSignal<ComposeError | undefined>(undefined);
     const field_error = (...fields: ComposeField[]): string | undefined => {
         const current = error();
-        return current !== undefined && fields.includes(current.field)
+        return current !== undefined &&
+            current.wildcard_warning === undefined &&
+            fields.includes(current.field)
             ? current.message
             : undefined;
     };
@@ -625,7 +628,9 @@ export function ComposeBox(props: {
         set_shaking(true);
     }
 
-    async function send(): Promise<void> {
+    // wildcard_acknowledged: the user confirmed the warning about a
+    // wildcard mention in a large channel.
+    async function send(wildcard_acknowledged = false): Promise<void> {
         const current = recipient();
         const typed = content();
         const invalid = validate_compose({
@@ -638,9 +643,14 @@ export function ComposeBox(props: {
             content: typed,
             realm: state.realm,
             upload_in_progress: uploads().length > 0,
+            mention_state: state,
+            wildcard_acknowledged,
         });
         if (invalid !== undefined) {
             set_error(invalid);
+            if (invalid.wildcard_warning !== undefined) {
+                return;
+            }
             if (invalid.field !== "content") {
                 shake();
             }
@@ -999,6 +1009,16 @@ export function ComposeBox(props: {
                             <p id={recipient_hint_id} class="compose-field-hint" role="alert">
                                 {message()}
                             </p>
+                        )}
+                    </Show>
+                    <Show when={error()?.wildcard_warning}>
+                        {(warning) => (
+                            <WildcardWarningBanner
+                                warning={warning()}
+                                on_confirm={() => {
+                                    void send(true);
+                                }}
+                            />
                         )}
                     </Show>
                     <Show when={uploads().length > 0 || upload_errors().length > 0}>

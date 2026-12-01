@@ -439,6 +439,33 @@ describe("sending", () => {
 });
 
 describe("validation", () => {
+    it("warns before a wildcard mention notifies a large channel", () => {
+        const state = make_app_state();
+        state.channels[9]!.subscriber_count = 40;
+        state.realm.realm_can_mention_many_users_group = {
+            direct_members: [11],
+            direct_subgroups: [],
+        };
+        const {container, calls} = mount({kind: "topic", channel_id: 9, topic: "lunch"}, {state});
+        type(textarea(container), "@**all** lunch is here");
+        press_enter(textarea(container), {ctrlKey: true});
+        expect(calls).toEqual([]);
+        expect(hints(container)).toEqual([]);
+        const banner = container.querySelector(".compose-banner-warning");
+        expect(banner?.textContent).toBe(
+            "Are you sure you want to send @-mention notifications to the 40 users subscribed to #Denmark? If not, please edit your message to remove the @all mention.Yes, send",
+        );
+        click(container, ".compose-banner-button");
+        expect(calls).toEqual([
+            [
+                "send_message",
+                {kind: "channel", channel_id: 9, topic: "lunch"},
+                "@**all** lunch is here",
+            ],
+        ]);
+        expect(container.querySelector(".compose-banner-warning")).toBeNull();
+    });
+
     it("asks for a message when it is empty", () => {
         const {container, calls} = mount({kind: "dm", user_ids: [8]});
         type(textarea(container), " ".repeat(3));
