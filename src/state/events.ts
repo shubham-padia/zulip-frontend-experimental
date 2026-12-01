@@ -395,7 +395,15 @@ function apply_subscription(
             for (const stream_id of stream_ids) {
                 const channel = draft.channels[stream_id];
                 if (channel !== undefined) {
-                    const {color, is_muted, pin_to_top, ...info} = channel;
+                    const {
+                        color,
+                        is_muted,
+                        pin_to_top,
+                        desktop_notifications,
+                        audible_notifications,
+                        wildcard_mentions_notify,
+                        ...info
+                    } = channel;
                     draft.unsubscribed_channels[stream_id] = info;
                 }
                 Reflect.deleteProperty(draft.channels, stream_id);
@@ -422,8 +430,16 @@ function apply_subscription(
     }
     const string_value = z.string().safeParse(event.value);
     const boolean_value = z.boolean().safeParse(event.value);
+    const notification_value = z.nullable(z.boolean()).safeParse(event.value);
     if (event.property === "color" && string_value.success) {
         channel.color = string_value.data;
+    } else if (
+        (event.property === "desktop_notifications" ||
+            event.property === "audible_notifications" ||
+            event.property === "wildcard_mentions_notify") &&
+        notification_value.success
+    ) {
+        channel[event.property] = notification_value.data;
     } else if (boolean_value.success) {
         switch (event.property) {
             case "is_muted":

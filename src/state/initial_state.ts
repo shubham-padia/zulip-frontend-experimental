@@ -61,6 +61,9 @@ export function convert_subscription(subscription: ServerSubscription): Channel 
         color: subscription.color,
         is_muted: subscription.is_muted,
         pin_to_top: subscription.pin_to_top,
+        desktop_notifications: subscription.desktop_notifications,
+        audible_notifications: subscription.audible_notifications,
+        wildcard_mentions_notify: subscription.wildcard_mentions_notify,
     };
 }
 
