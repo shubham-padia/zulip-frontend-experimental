@@ -2,6 +2,7 @@ import {createSignal, flush} from "solid-js";
 import {afterEach, expect, it} from "vitest";
 
 import {compose_drafts} from "../../src/compose/compose_drafts.ts";
+import {compose_controller} from "../../src/compose/compose_state.ts";
 import {LeftSidebar} from "../../src/left_sidebar/left_sidebar.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {AppState} from "../../src/state/types.ts";
@@ -269,14 +270,16 @@ it("shows more conversations on request", () => {
     expect(more?.getAttribute("aria-expanded")).toBe("true");
 });
 
-it("hides the direct messages section without conversations", () => {
+it("shows the direct messages heading without conversations, unless filtering", () => {
     const state = make_state();
     state.recent_dm_conversations = {};
     const {container} = render_sidebar(undefined, state);
+    const titles = (): string[] =>
+        [...container.querySelectorAll(".left-sidebar-title")].map((title) => title.textContent);
     expect(container.querySelector(".dm-row")).toBeNull();
-    expect(
-        [...container.querySelectorAll(".left-sidebar-title")].map((title) => title.textContent),
-    ).toEqual(["Views", "Pinned channels", "Other"]);
+    expect(titles()).toEqual(["Views", "Direct messages", "Pinned channels", "Other"]);
+    filter(container, "den");
+    expect(titles()).toEqual(["Other"]);
 });
 
 it("marks the conversation with oneself and unread mentions", () => {
@@ -291,6 +294,51 @@ it("marks the conversation with oneself and unread mentions", () => {
         remove_unread(draft, 5);
     });
     expect(container.querySelector(".dm-unread-mention")).toBeNull();
+});
+
+it("links to the direct message feed and starts a new direct message", () => {
+    const {container, state, set_narrow} = render_sidebar({kind: "dm", user_ids: [8]});
+    const feed = container.querySelector<HTMLAnchorElement>(".dm-section-action[href]")!;
+    expect(feed.getAttribute("href")).toBe("#narrow/is/dm");
+    expect(feed.getAttribute("aria-label")).toBe("Direct message feed");
+    expect(feed.getAttribute("aria-current")).toBeNull();
+    set_narrow({kind: "filter", terms: [{operator: "is", operand: "dm", negated: false}]});
+    expect(feed.getAttribute("aria-current")).toBe("page");
+
+    const requests: unknown[] = [];
+    compose_controller(state).handle_requests((request) => requests.push(request));
+    container.querySelector<HTMLButtonElement>(".dm-section-new-dm")!.click();
+    expect(requests).toEqual([
+        {
+            kind: "start",
+            options: {
+                message_type: "dm",
+                trigger: "new_direct_message",
+                keep_composebox_empty: true,
+            },
+        },
+    ]);
+});
+
+it("starts a new direct message from a view without a compose box in the feed", async () => {
+    window.location.hash = "#inbox";
+    const {container, state} = render_sidebar(undefined, make_state(), "#inbox");
+    container.querySelector<HTMLButtonElement>(".dm-section-new-dm")!.click();
+    expect(window.location.hash).toBe("#narrow/is/dm");
+    const requests: unknown[] = [];
+    compose_controller(state).handle_requests((request) => requests.push(request));
+    await Promise.resolve();
+    expect(requests).toHaveLength(1);
+    window.location.hash = "";
+});
+
+it("shows the conversations when the filter matches the heading", () => {
+    const {container} = render_sidebar(undefined);
+    filter(container, "direct");
+    expect([...container.querySelectorAll(".dm-row")].map((row) => row_text(row).name)).toEqual([
+        "King Hamlet",
+        "King Hamlet, Othello, the Moor of Venice",
+    ]);
 });
 
 it("lists channels in sidebar order, with muted ones on request", () => {
