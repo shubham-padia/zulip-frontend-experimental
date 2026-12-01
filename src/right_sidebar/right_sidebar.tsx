@@ -31,6 +31,8 @@ import "./right_sidebar.css";
 
 type SectionKey = keyof BuddyListData["counts"];
 
+const section_keys: readonly SectionKey[] = ["participants", "users_matching_view", "others"];
+
 // Rows are drawn in chunks as the list scrolls, as the web app's
 // buddy_list.fill_screen_with_content does, so that a list of
 // thousands of users stays fast.
@@ -74,7 +76,12 @@ function StatusEmoji(props: {user_id: number}): JSX.Element {
     );
 }
 
-function BuddyRow(props: {user_id: number; dm_user_ids: readonly number[]}): JSX.Element {
+function BuddyRow(props: {
+    user_id: number;
+    dm_user_ids: readonly number[];
+    is_highlighted: boolean;
+    on_open: () => void;
+}): JSX.Element {
     const {state} = use_app();
     const url_context = make_narrow_url_context(state);
     const user = (): NonNullable<(typeof state.users)[number]> => state.users[props.user_id]!;
@@ -96,11 +103,17 @@ function BuddyRow(props: {user_id: number; dm_user_ids: readonly number[]}): JSX
             <a
                 class={[
                     "buddy-row",
-                    {"buddy-row-offline": status() === "offline" || is_deactivated()},
+                    {
+                        "buddy-row-offline": status() === "offline" || is_deactivated(),
+                        "buddy-row-highlighted": props.is_highlighted,
+                    },
                 ]}
                 href={narrow_to_hash({kind: "dm", user_ids: [props.user_id]}, url_context)}
                 title={title()}
                 data-user-id={props.user_id}
+                onClick={() => {
+                    props.on_open();
+                }}
             >
                 <span class="buddy-avatar-container">
                     <img
@@ -151,6 +164,8 @@ function BuddySection(props: {
     user_ids: number[];
     empty_message: string | undefined;
     dm_user_ids: readonly number[];
+    highlighted_user_id: number | undefined;
+    on_open: () => void;
 }): JSX.Element {
     const list_id = createUniqueId();
     return (
@@ -185,7 +200,12 @@ function BuddySection(props: {
                 <ul id={list_id} class="buddy-list-users">
                     <For each={props.user_ids}>
                         {(user_id) => (
-                            <BuddyRow user_id={user_id} dm_user_ids={props.dm_user_ids} />
+                            <BuddyRow
+                                user_id={user_id}
+                                dm_user_ids={props.dm_user_ids}
+                                is_highlighted={user_id === props.highlighted_user_id}
+                                on_open={props.on_open}
+                            />
                         )}
                     </For>
                 </ul>
@@ -212,6 +232,7 @@ export function RightSidebar(props: {
     });
     const [render_limit, set_render_limit] = createSignal(buddy_list_chunk_size);
     let scroll_container: HTMLDivElement | undefined;
+    let filter_input: HTMLInputElement | undefined;
 
     const channel_id = createMemo(() =>
         props.narrow?.kind === "channel" || props.narrow?.kind === "topic"
@@ -254,6 +275,10 @@ export function RightSidebar(props: {
             if (scroll_container !== undefined) {
                 scroll_container.scrollTop = 0;
             }
+            // A new search starts the cursor again at the top.
+            if (document.activeElement === filter_input) {
+                reset_cursor();
+            }
         },
         {defer: true},
     );
@@ -279,6 +304,115 @@ export function RightSidebar(props: {
             others: take("others"),
         };
     });
+
+    // The arrow keys in the filter move a cursor through the users
+    // of the expanded sections, as the web app's user_cursor. It
+    // shows once the user types or presses an arrow key.
+    const navigable_ids = createMemo(() =>
+        section_keys.flatMap((key) => (is_collapsed(key) ? [] : data()[key])),
+    );
+    const [cursor, set_cursor] = createSignal<number | undefined>(undefined);
+    const [is_highlight_visible, set_is_highlight_visible] = createSignal(false);
+    const highlighted_user_id = (): number | undefined =>
+        is_highlight_visible() ? cursor() : undefined;
+
+    function move_cursor_to(user_id: number | undefined): void {
+        set_cursor(user_id);
+        // The rows drawn are the first render_limit users the cursor
+        // moves through, so the cursor's row is drawn too.
+        const index = user_id === undefined ? -1 : navigable_ids().indexOf(user_id);
+        if (index >= render_limit()) {
+            set_render_limit(index + buddy_list_chunk_size);
+        }
+    }
+
+    function reset_cursor(): void {
+        move_cursor_to(navigable_ids()[0]);
+    }
+
+    function step_cursor(step: 1 | -1): void {
+        const ids = navigable_ids();
+        const current = cursor();
+        if (current === undefined || !ids.includes(current)) {
+            reset_cursor();
+            set_is_highlight_visible(true);
+            return;
+        }
+        // The first press shows the cursor where it is.
+        if (!is_highlight_visible()) {
+            set_is_highlight_visible(true);
+            return;
+        }
+        const next = ids[ids.indexOf(current) + step];
+        if (next !== undefined) {
+            move_cursor_to(next);
+        }
+    }
+
+    function row_element(user_id: number): HTMLElement | undefined {
+        return (
+            scroll_container?.querySelector<HTMLElement>(
+                `.buddy-row[data-user-id="${CSS.escape(String(user_id))}"]`,
+            ) ?? undefined
+        );
+    }
+
+    createEffect(
+        () => highlighted_user_id(),
+        (user_id) => {
+            if (user_id !== undefined) {
+                row_element(user_id)?.scrollIntoView({block: "nearest"});
+            }
+        },
+    );
+
+    // As the web app's clear_search, after the user opens a
+    // conversation from the list.
+    function clear_filter(): void {
+        set_filter_text("");
+        set_is_highlight_visible(false);
+        filter_input?.blur();
+    }
+
+    // As the web app's handle_buddy_list_arrow_navigation: with the
+    // focus in the list, the arrow keys move it between user rows.
+    function move_focus_with_arrow_key(event: KeyboardEvent & {currentTarget: HTMLElement}): void {
+        if (
+            (event.key !== "ArrowDown" && event.key !== "ArrowUp") ||
+            event.altKey ||
+            event.ctrlKey ||
+            event.metaKey ||
+            event.shiftKey
+        ) {
+            return;
+        }
+        const active = document.activeElement;
+        if (!(active instanceof HTMLElement) || !event.currentTarget.contains(active)) {
+            return;
+        }
+        const rows = [...event.currentTarget.querySelectorAll<HTMLElement>(".buddy-row")];
+        const is_down = event.key === "ArrowDown";
+        const current_row = active
+            .closest(".buddy-list-item")
+            ?.querySelector<HTMLElement>(".buddy-row");
+        let target: HTMLElement | undefined;
+        // Rows before the focused element compare as -1, after as 1.
+        const active_range = document.createRange();
+        active_range.selectNode(active);
+        if (current_row !== null && current_row !== undefined) {
+            target = rows[rows.indexOf(current_row) + (is_down ? 1 : -1)];
+        } else if (is_down) {
+            // From a section header or a link, to the next row.
+            target = rows.find((row) => active_range.comparePoint(row, 0) > 0);
+        } else {
+            target = rows.findLast((row) => active_range.comparePoint(row, 0) < 0);
+        }
+        if (target !== undefined) {
+            event.preventDefault();
+            event.stopPropagation();
+            target.focus();
+        }
+    }
 
     function render_more_if_needed(list: HTMLElement): void {
         const {scrollTop, scrollHeight, clientHeight} = list;
@@ -312,6 +446,7 @@ export function RightSidebar(props: {
                     <SearchIcon class="user-filter-icon" />
                     <input
                         ref={(element) => {
+                            filter_input = element;
                             props.filter_input_ref?.(element);
                         }}
                         class="user-filter-input"
@@ -320,16 +455,58 @@ export function RightSidebar(props: {
                         aria-label={$t({defaultMessage: "Filter users"})}
                         autocomplete="off"
                         value={filter_text()}
+                        onFocus={() => {
+                            reset_cursor();
+                        }}
+                        onBlur={() => {
+                            set_cursor(undefined);
+                        }}
                         onInput={(event) => {
-                            set_filter_text(event.currentTarget.value);
+                            const text = event.currentTarget.value;
+                            set_filter_text(text);
+                            set_is_highlight_visible(text.trim() !== "");
                         }}
                         onKeyDown={(event) => {
-                            // Escape clears the filter first, as in the
-                            // web app; with no filter it closes the
-                            // sidebar overlay.
-                            if (event.key === "Escape" && filter_text() !== "") {
-                                event.stopPropagation();
-                                set_filter_text("");
+                            switch (event.key) {
+                                case "Escape":
+                                    // Escape clears the filter first, as in
+                                    // the web app; with no filter it closes
+                                    // the sidebar overlay.
+                                    if (filter_text() !== "") {
+                                        event.stopPropagation();
+                                        set_filter_text("");
+                                        set_is_highlight_visible(false);
+                                    }
+                                    return;
+                                case "ArrowDown":
+                                case "ArrowUp":
+                                    event.preventDefault();
+                                    step_cursor(event.key === "ArrowDown" ? 1 : -1);
+                                    return;
+                                case "Enter": {
+                                    event.preventDefault();
+                                    const user_id = cursor();
+                                    if (user_id !== undefined) {
+                                        window.location.hash = narrow_to_hash(
+                                            {kind: "dm", user_ids: [user_id]},
+                                            make_narrow_url_context(state),
+                                        );
+                                        clear_filter();
+                                    }
+                                    return;
+                                }
+                                case "Tab": {
+                                    // After the arrow keys, Tab goes to the
+                                    // cursor's row.
+                                    const user_id = highlighted_user_id();
+                                    const row =
+                                        user_id === undefined ? undefined : row_element(user_id);
+                                    if (row !== undefined && !event.shiftKey) {
+                                        event.preventDefault();
+                                        row.focus();
+                                    }
+                                    return;
+                                }
                             }
                         }}
                     />
@@ -343,6 +520,9 @@ export function RightSidebar(props: {
                 onScroll={(event) => {
                     render_more_if_needed(event.currentTarget);
                 }}
+                onKeyDown={(event) => {
+                    move_focus_with_arrow_key(event);
+                }}
             >
                 <Switch>
                     <Match when={subscribers_status() === "loading"}>
@@ -354,6 +534,8 @@ export function RightSidebar(props: {
                             user_ids={shown().others}
                             empty_message={search_empty_message()}
                             dm_user_ids={dm_user_ids()}
+                            highlighted_user_id={highlighted_user_id()}
+                            on_open={clear_filter}
                         />
                     </Match>
                     <Match when={true}>
@@ -370,6 +552,8 @@ export function RightSidebar(props: {
                                 user_ids={shown().participants}
                                 empty_message={search_empty_message()}
                                 dm_user_ids={dm_user_ids()}
+                                highlighted_user_id={highlighted_user_id()}
+                                on_open={clear_filter}
                             />
                         </Show>
                         <BuddySection
@@ -386,6 +570,8 @@ export function RightSidebar(props: {
                             user_ids={shown().users_matching_view}
                             empty_message={matching_view_empty_message()}
                             dm_user_ids={dm_user_ids()}
+                            highlighted_user_id={highlighted_user_id()}
+                            on_open={clear_filter}
                         />
                         <Show when={data().counts.others > 0}>
                             <BuddySection
@@ -400,6 +586,8 @@ export function RightSidebar(props: {
                                 user_ids={shown().others}
                                 empty_message={search_empty_message()}
                                 dm_user_ids={dm_user_ids()}
+                                highlighted_user_id={highlighted_user_id()}
+                                on_open={clear_filter}
                             />
                         </Show>
                     </Match>
