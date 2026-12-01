@@ -4,7 +4,7 @@
 // labels.
 
 import type {JSX} from "@solidjs/web";
-import {Show} from "solid-js";
+import {Match, Show, Switch} from "solid-js";
 
 import type {Channel} from "./state/types.ts";
 
@@ -159,6 +159,65 @@ export function CloseIcon(props: IconProps): JSX.Element {
     return (
         <Icon class={props.class} icon_class="zulip-icon-close">
             <path d="M18 6 6 18M6 6l12 12" />
+        </Icon>
+    );
+}
+
+export function SearchIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-search">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+        </Icon>
+    );
+}
+
+// The icons of the emoji picker's categories, as Zulip's: a star for
+// frequently used emoji, and a cog for custom emoji.
+export function EmojiCategoryIcon(props: IconProps & {category: string}): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-emoji-category">
+            <Switch>
+                <Match when={props.category === "Frequently used"}>
+                    <path d="M11.5 2.3a.5.5 0 0 1 1 0l2.3 4.7a2.1 2.1 0 0 0 1.6 1.2l5.2.7a.5.5 0 0 1 .3.9l-3.8 3.7a2.1 2.1 0 0 0-.6 1.9l.9 5.1a.5.5 0 0 1-.8.6l-4.6-2.4a2.1 2.1 0 0 0-2 0L6.4 21a.5.5 0 0 1-.8-.6l.9-5.1a2.1 2.1 0 0 0-.6-1.9L2.2 9.8a.5.5 0 0 1 .3-.9l5.1-.7a2.1 2.1 0 0 0 1.6-1.2z" />
+                </Match>
+                <Match when={props.category === "Smileys & Emotion"}>
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01" />
+                </Match>
+                <Match when={props.category === "People & Body"}>
+                    <path d="M7 10v12M15 5.9 14 10h5.8a2 2 0 0 1 1.9 2.6l-2.3 8a2 2 0 0 1-1.9 1.4H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.8a2 2 0 0 0 1.8-1.1L12 2a3.1 3.1 0 0 1 3 3.9" />
+                </Match>
+                <Match when={props.category === "Animals & Nature"}>
+                    <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10" />
+                    <path d="M2 21c0-3 1.9-5.4 5.1-6C9.5 14.5 12 13 13 12" />
+                </Match>
+                <Match when={props.category === "Food & Drink"}>
+                    <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3m0 0v7" />
+                </Match>
+                <Match when={props.category === "Activities"}>
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="m4.9 4.9 14.2 14.2M2 12h20M12 2a15 15 0 0 1 0 20" />
+                </Match>
+                <Match when={props.category === "Travel & Places"}>
+                    <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2M9 17h6" />
+                    <circle cx="7" cy="17" r="2" />
+                    <circle cx="17" cy="17" r="2" />
+                </Match>
+                <Match when={props.category === "Objects"}>
+                    <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5M9 18h6M10 22h4" />
+                </Match>
+                <Match when={props.category === "Symbols"}>
+                    <path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18" />
+                </Match>
+                <Match when={props.category === "Flags"}>
+                    <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7" />
+                </Match>
+                <Match when={props.category === "Custom"}>
+                    <circle cx="12" cy="12" r="3" />
+                    <path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1" />
+                </Match>
+            </Switch>
         </Icon>
     );
 }
