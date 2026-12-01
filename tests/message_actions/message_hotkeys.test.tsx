@@ -26,6 +26,7 @@ describe("message_hotkey", () => {
         expect(message_hotkey(":")).toBe("react");
         expect(message_hotkey(">")).toBe("quote");
         expect(message_hotkey("Shift+U")).toBe("mark_unread");
+        expect(message_hotkey("Shift+M")).toBe("toggle_topic_mute");
         expect(message_hotkey("L")).toBe("copy_link");
         expect(message_hotkey("Ctrl+S")).toBe("star");
         expect(message_hotkey("Cmd+S")).toBe("star");
@@ -108,6 +109,43 @@ describe("keyboard shortcuts", () => {
         press("U", {shiftKey: true});
         await settle();
         expect(app.actions.calls).toContainEqual(["mark_as_unread_from", narrow, 2]);
+        app.dispose();
+    });
+
+    it("toggle the mute of the selected message's topic, as in Zulip", async () => {
+        const app = await render_feed();
+        press("M", {shiftKey: true});
+        await settle();
+        expect(app.actions.calls).toContainEqual([
+            "set_topic_visibility_policy",
+            9,
+            "lunch",
+            "muted",
+        ]);
+        app.update((draft) => {
+            draft.user_topics[9] = {lunch: "muted"};
+        });
+        press("M", {shiftKey: true});
+        await settle();
+        expect(app.actions.calls.at(-1)).toEqual([
+            "set_topic_visibility_policy",
+            9,
+            "lunch",
+            undefined,
+        ]);
+        // In a muted channel, the key unmutes the topic.
+        app.update((draft) => {
+            draft.user_topics[9] = {};
+            draft.channels[9]!.is_muted = true;
+        });
+        press("M", {shiftKey: true});
+        await settle();
+        expect(app.actions.calls.at(-1)).toEqual([
+            "set_topic_visibility_policy",
+            9,
+            "lunch",
+            "unmuted",
+        ]);
         app.dispose();
     });
 });
