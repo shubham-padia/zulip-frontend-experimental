@@ -21,6 +21,9 @@ export type PostprocessContext = {
     is_stream_wildcard_mentioned: boolean;
     is_topic_wildcard_mentioned: boolean;
     user_full_name: (user_id: number) => string | undefined;
+    // A user group's display name, and whether the current user is
+    // in it, directly or through a subgroup.
+    user_group: (group_id: number) => {name: string; has_current_user: boolean} | undefined;
     channel_color: (channel_id: number) => string | undefined;
     // The user's twenty_four_hour_time setting.
     twenty_four_hour_time: boolean;
@@ -248,9 +251,21 @@ function process_mentions(content: DocumentFragment, context: PostprocessContext
             mention.classList.add("user-mention-me");
         }
     }
-    // A .user-group-mention never gets user-mention-me here: Zulip
-    // highlights it when the current user is in the group, and stage
-    // one does not load group membership.
+    for (const mention of content.querySelectorAll<HTMLElement>(".user-group-mention")) {
+        const group_id = mention.dataset["userGroupId"];
+        const group =
+            group_id === undefined || !/^\d+$/.test(group_id)
+                ? undefined
+                : context.user_group(Number(group_id));
+        if (group === undefined) {
+            continue;
+        }
+        if (group.has_current_user) {
+            mention.classList.add("user-mention-me");
+        }
+        // Show the group's current name.
+        mention.textContent = mention.classList.contains("silent") ? group.name : `@${group.name}`;
+    }
 }
 
 function process_channel_links(content: DocumentFragment, context: PostprocessContext): void {
