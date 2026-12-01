@@ -468,6 +468,25 @@ export type UserSettings = {
     translate_emoticons: boolean;
     // Whether Esc, with nothing else to close, goes to the home view.
     web_escape_navigates_to_home_view: boolean;
+    // Whether direct messages, mentions and alert words notify on
+    // the desktop, and play a sound.
+    enable_desktop_notifications: boolean;
+    enable_sounds: boolean;
+    // The defaults of channels' desktop_notifications,
+    // audible_notifications and wildcard_mentions_notify.
+    enable_stream_desktop_notifications: boolean;
+    enable_stream_audible_notifications: boolean;
+    wildcard_mentions_notify: boolean;
+    // Whether every message in a followed topic notifies, and
+    // whether wildcard mentions in one do.
+    enable_followed_topic_desktop_notifications: boolean;
+    enable_followed_topic_audible_notifications: boolean;
+    enable_followed_topic_wildcard_mentions_notify: boolean;
+    // Whether a direct message's notification shows its content,
+    // rather than only who sent it.
+    pm_content_in_desktop_notifications: boolean;
+    // The notification sound's name, such as "zulip", or "none".
+    notification_sound: string;
 };
 
 // Where to move messages, as PATCH /messages/{message_id} takes it.

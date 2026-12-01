@@ -784,10 +784,11 @@ function apply_user_group(draft: AppState, event: EventOf<"user_group">): void {
 
 function apply_user_settings(draft: AppState, event: EventOf<"user_settings">): void {
     switch (event.property) {
-        case "emojiset": {
-            const emojiset = z.string().safeParse(event.value);
-            if (emojiset.success) {
-                draft.user_settings.emojiset = emojiset.data;
+        case "emojiset":
+        case "notification_sound": {
+            const string_value = z.string().safeParse(event.value);
+            if (string_value.success) {
+                draft.user_settings[event.property] = string_value.data;
             }
             return;
         }
@@ -850,6 +851,17 @@ function apply_user_settings(draft: AppState, event: EventOf<"user_settings">): 
             if (!value.data) {
                 draft.typing_user_ids = {};
             }
+            break;
+        case "enable_desktop_notifications":
+        case "enable_sounds":
+        case "enable_stream_desktop_notifications":
+        case "enable_stream_audible_notifications":
+        case "wildcard_mentions_notify":
+        case "enable_followed_topic_desktop_notifications":
+        case "enable_followed_topic_audible_notifications":
+        case "enable_followed_topic_wildcard_mentions_notify":
+        case "pm_content_in_desktop_notifications":
+            draft.user_settings[event.property] = value.data;
             break;
     }
 }

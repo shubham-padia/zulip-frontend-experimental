@@ -1256,6 +1256,20 @@ describe("user_settings events", () => {
             {...update, property: "web_left_sidebar_show_channel_folders", value: false},
             {...update, property: "translate_emoticons", value: true},
             {...update, property: "web_escape_navigates_to_home_view", value: false},
+            {...update, property: "enable_desktop_notifications", value: false},
+            {...update, property: "enable_sounds", value: false},
+            {...update, property: "enable_stream_desktop_notifications", value: true},
+            {...update, property: "enable_stream_audible_notifications", value: true},
+            {...update, property: "wildcard_mentions_notify", value: false},
+            {...update, property: "enable_followed_topic_desktop_notifications", value: false},
+            {...update, property: "enable_followed_topic_audible_notifications", value: false},
+            {
+                ...update,
+                property: "enable_followed_topic_wildcard_mentions_notify",
+                value: false,
+            },
+            {...update, property: "pm_content_in_desktop_notifications", value: false},
+            {...update, property: "notification_sound", value: "chime"},
         );
         const updated = {
             enter_sends: true,
@@ -1272,6 +1286,16 @@ describe("user_settings events", () => {
             web_left_sidebar_show_channel_folders: false,
             translate_emoticons: true,
             web_escape_navigates_to_home_view: false,
+            enable_desktop_notifications: false,
+            enable_sounds: false,
+            enable_stream_desktop_notifications: true,
+            enable_stream_audible_notifications: true,
+            wildcard_mentions_notify: false,
+            enable_followed_topic_desktop_notifications: false,
+            enable_followed_topic_audible_notifications: false,
+            enable_followed_topic_wildcard_mentions_notify: false,
+            pm_content_in_desktop_notifications: false,
+            notification_sound: "chime",
         };
         expect(state.user_settings).toEqual(updated);
         apply(
@@ -1280,6 +1304,7 @@ describe("user_settings events", () => {
             {...update, property: "emojiset", value: 1},
             {...update, property: "web_home_view", value: 1},
             {...update, property: "demote_inactive_streams", value: "never"},
+            {...update, property: "notification_sound", value: null},
             {...update, property: "left_side_userlist", value: false},
             {...update, property: "default_language", value: "de", language_name: "Deutsch"},
         );

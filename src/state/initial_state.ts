@@ -325,6 +325,22 @@ export function build_initial_state(response: RegisterResponse): AppState {
             translate_emoticons: response.user_settings.translate_emoticons,
             web_escape_navigates_to_home_view:
                 response.user_settings.web_escape_navigates_to_home_view,
+            enable_desktop_notifications: response.user_settings.enable_desktop_notifications,
+            enable_sounds: response.user_settings.enable_sounds,
+            enable_stream_desktop_notifications:
+                response.user_settings.enable_stream_desktop_notifications,
+            enable_stream_audible_notifications:
+                response.user_settings.enable_stream_audible_notifications,
+            wildcard_mentions_notify: response.user_settings.wildcard_mentions_notify,
+            enable_followed_topic_desktop_notifications:
+                response.user_settings.enable_followed_topic_desktop_notifications,
+            enable_followed_topic_audible_notifications:
+                response.user_settings.enable_followed_topic_audible_notifications,
+            enable_followed_topic_wildcard_mentions_notify:
+                response.user_settings.enable_followed_topic_wildcard_mentions_notify,
+            pm_content_in_desktop_notifications:
+                response.user_settings.pm_content_in_desktop_notifications,
+            notification_sound: response.user_settings.notification_sound,
         },
         user_topics,
         presences: {},
