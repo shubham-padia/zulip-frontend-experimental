@@ -48,6 +48,26 @@
         background-color: var(--color-background-group-mention);
     }
 
+    /* Zulip's unread marker: a bar on the left edge, which fades
+       slowly once the message is read. */
+    &::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 4px;
+        width: 2px;
+        background-color: var(--color-unread-marker);
+        opacity: 0;
+        transition: opacity 2s ease-out;
+        pointer-events: none;
+    }
+
+    &.message-row-unread::before {
+        opacity: 1;
+        transition-duration: 300ms;
+    }
+
     /* A message sent from here, not yet confirmed by the server. */
     &.message-row-local-echo {
         opacity: 0.55;

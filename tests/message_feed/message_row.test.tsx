@@ -116,6 +116,21 @@ it("shows a local echo as pending until the server confirms it", () => {
     app.dispose();
 });
 
+it("marks unread messages until they are read", () => {
+    const app = render_row(make_channel_message({id: 1}));
+    const row = app.container.querySelector(".message-row")!;
+    expect(row.classList.contains("message-row-unread")).toBe(false);
+    app.update((state) => {
+        state.unread_message_ids[1] = true;
+    });
+    expect(row.classList.contains("message-row-unread")).toBe(true);
+    app.update((state) => {
+        Reflect.deleteProperty(state.unread_message_ids, 1);
+    });
+    expect(row.classList.contains("message-row-unread")).toBe(false);
+    app.dispose();
+});
+
 it("offers to retry or dismiss a message that failed to send", async () => {
     const app = render_row(
         make_channel_message({id: 1.01, is_local_echo: true, failed_request: true}),
