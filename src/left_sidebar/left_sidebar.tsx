@@ -45,6 +45,7 @@ import {dm_conversation_key} from "../state/dm_conversations.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Channel, WebHomeView} from "../state/types.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
+import {UserStatusEmoji} from "../user_status/user_status_emoji.tsx";
 
 import type {ChannelSection} from "./channel_sort.ts";
 import {name_matches_search_term, sort_channel_sections} from "./channel_sort.ts";
@@ -643,6 +644,14 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
                     <DmIcon item={item()} />
                     <span class="row-name">
                         {item().name}
+                        <Show when={item().is_group ? undefined : item().user_ids[0]}>
+                            {(user_id) => (
+                                <UserStatusEmoji
+                                    user_id={user_id()}
+                                    class="user-status-emoji-spaced"
+                                />
+                            )}
+                        </Show>
                         <Show when={item().is_bot}>
                             {" "}
                             <BotIcon class="dm-bot-icon" />
