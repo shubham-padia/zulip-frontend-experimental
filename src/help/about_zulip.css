@@ -1,0 +1,69 @@
+/* The About Zulip dialog, in the info overlay's look but narrower. */
+
+.about-zulip {
+    width: min(420px, calc(100vw - 32px));
+}
+
+.about-zulip-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+.about-zulip-body {
+    & p {
+        margin: 12px 0 0;
+        color: var(--color-text-muted);
+    }
+
+    & a {
+        color: var(--color-markdown-link);
+    }
+}
+
+.about-zulip-server {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.about-zulip-version {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    overflow-wrap: anywhere;
+}
+
+.about-zulip-feature-level {
+    color: var(--color-text-muted);
+}
+
+.about-zulip-copy {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    border-radius: var(--border-radius-button);
+    cursor: pointer;
+
+    &:hover {
+        color: var(--color-text-default);
+        background-color: var(--color-background-hover-popover-menu);
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: var(--focus-ring-outline-offset);
+    }
+}
+
+.about-zulip-copy-icon {
+    width: 15px;
+    height: 15px;
+}

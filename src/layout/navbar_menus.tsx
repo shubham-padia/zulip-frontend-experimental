@@ -7,9 +7,10 @@
 import "./navbar_menus.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show} from "solid-js";
+import {Show, createSignal} from "solid-js";
 
 import {groups_tab_hash} from "../groups/groups_route.ts";
+import {AboutZulipDialog} from "../help/about_zulip.tsx";
 import {info_overlay} from "../help/info_overlay.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
@@ -19,6 +20,7 @@ import {
     GearIcon,
     GitPullRequestIcon,
     HelpIcon,
+    InfoIcon,
     KeyboardIcon,
     MonitorIcon,
     SearchIcon,
@@ -46,41 +48,58 @@ export function HelpMenu(): JSX.Element {
     const {state} = use_app();
     const server_page_url = use_server_page_url();
     const overlay = info_overlay(state);
+    const [about_open, set_about_open] = createSignal(false);
     return (
-        <NavbarMenu
-            label={$t({defaultMessage: "Help menu"})}
-            button_class="navbar-icon-button help-menu-button"
-            menu_class="help-menu"
-            button={<HelpIcon class="app-icon" />}
-        >
-            <NavbarMenuLink
-                href={server_page_url("/help/")}
-                external
-                icon={<HelpIcon class="navbar-menu-item-icon" />}
-                label={$t({defaultMessage: "Help center"})}
-            />
-            <NavbarMenuButton
-                icon={<KeyboardIcon class="navbar-menu-item-icon" />}
-                label={$t({defaultMessage: "Keyboard shortcuts"})}
-                on_click={() => {
-                    overlay.open("keyboard-shortcuts");
-                }}
-            />
-            <NavbarMenuButton
-                icon={<EditIcon class="navbar-menu-item-icon" />}
-                label={$t({defaultMessage: "Message formatting"})}
-                on_click={() => {
-                    overlay.open("message-formatting");
-                }}
-            />
-            <NavbarMenuButton
-                icon={<SearchIcon class="navbar-menu-item-icon" />}
-                label={$t({defaultMessage: "Search filters"})}
-                on_click={() => {
-                    overlay.open("search-filters");
-                }}
-            />
-        </NavbarMenu>
+        <>
+            <NavbarMenu
+                label={$t({defaultMessage: "Help menu"})}
+                button_class="navbar-icon-button help-menu-button"
+                menu_class="help-menu"
+                button={<HelpIcon class="app-icon" />}
+            >
+                <NavbarMenuLink
+                    href={server_page_url("/help/")}
+                    external
+                    icon={<HelpIcon class="navbar-menu-item-icon" />}
+                    label={$t({defaultMessage: "Help center"})}
+                />
+                <NavbarMenuButton
+                    icon={<KeyboardIcon class="navbar-menu-item-icon" />}
+                    label={$t({defaultMessage: "Keyboard shortcuts"})}
+                    on_click={() => {
+                        overlay.open("keyboard-shortcuts");
+                    }}
+                />
+                <NavbarMenuButton
+                    icon={<EditIcon class="navbar-menu-item-icon" />}
+                    label={$t({defaultMessage: "Message formatting"})}
+                    on_click={() => {
+                        overlay.open("message-formatting");
+                    }}
+                />
+                <NavbarMenuButton
+                    icon={<SearchIcon class="navbar-menu-item-icon" />}
+                    label={$t({defaultMessage: "Search filters"})}
+                    on_click={() => {
+                        overlay.open("search-filters");
+                    }}
+                />
+                <NavbarMenuButton
+                    icon={<InfoIcon class="navbar-menu-item-icon" />}
+                    label={$t({defaultMessage: "About Zulip"})}
+                    on_click={() => {
+                        set_about_open(true);
+                    }}
+                />
+            </NavbarMenu>
+            <Show when={about_open()}>
+                <AboutZulipDialog
+                    on_close={() => {
+                        set_about_open(false);
+                    }}
+                />
+            </Show>
+        </>
     );
 }
 
