@@ -252,3 +252,14 @@ export async function get_topic_message_ids(
     });
     return messages.map((message) => message.id);
 }
+
+// Reports the user's presence, as their client would.
+export async function set_presence(user: ZulipUser, status: "active" | "idle"): Promise<void> {
+    await request({
+        auth: user,
+        method: "POST",
+        path: "/users/me/presence",
+        params: {status, ping_only: true},
+        schema: success_schema,
+    });
+}
