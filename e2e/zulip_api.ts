@@ -652,6 +652,16 @@ export async function deactivate_user_group(user: ZulipUser, group_id: number): 
     });
 }
 
+export async function add_alert_words(user: ZulipUser, alert_words: string[]): Promise<void> {
+    await request({
+        auth: user,
+        method: "POST",
+        path: "/users/me/alert_words",
+        params: {alert_words},
+        schema: success_schema,
+    });
+}
+
 const invites_schema = z.object({
     invites: z.array(
         z.object({id: z.number(), email: z.optional(z.string()), is_multiuse: z.boolean()}),
@@ -679,6 +689,16 @@ export async function revoke_invite(
         auth: user,
         method: "DELETE",
         path: invite.is_multiuse ? `/invites/multiuse/${invite.id}` : `/invites/${invite.id}`,
+        schema: success_schema,
+    });
+}
+
+export async function remove_alert_words(user: ZulipUser, alert_words: string[]): Promise<void> {
+    await request({
+        auth: user,
+        method: "DELETE",
+        path: "/users/me/alert_words",
+        params: {alert_words},
         schema: success_schema,
     });
 }
