@@ -291,8 +291,11 @@
 }
 
 /* As the Frosted look on narrow screens: a button, which opens the
-   field over the navbar. */
-@media (width < 768px) {
+   field over the navbar. Frosted does this below 760px. Here the
+   left sidebar keeps its width down to 768px, so the button takes
+   over from 1000px, where the field would leave the title too
+   little room. */
+@media (width < 1000px) {
     .search-box .search-box-open-button {
         display: grid;
     }
