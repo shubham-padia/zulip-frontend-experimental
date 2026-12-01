@@ -2,9 +2,12 @@
 // web/templates/empty_feed_notice.hbs (Apache-2.0), with links to the
 // help center of the user's server.
 
+import "./empty_narrow.css";
+
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch} from "solid-js";
 
+import {compose_controller} from "../compose/compose_state.ts";
 import {AtSignIcon, DirectMessageIcon, StarIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
@@ -26,6 +29,24 @@ function HelpLink(props: {path: string; children: JSX.Element}): JSX.Element {
     );
 }
 
+function ComposeLink(props: {message_type: "channel" | "dm"; children: JSX.Element}): JSX.Element {
+    const {state} = use_app();
+    return (
+        <button
+            type="button"
+            class="message-feed-empty-link message-feed-empty-compose-link"
+            onClick={() => {
+                compose_controller(state).request({
+                    kind: "start",
+                    options: {message_type: props.message_type, trigger: "empty_feed_message"},
+                });
+            }}
+        >
+            {props.children}
+        </button>
+    );
+}
+
 // The banner is recomputed as a whole when the state changes, so a
 // part renders once.
 function render_part(part: BannerPart): JSX.Element {
@@ -35,6 +56,14 @@ function render_part(part: BannerPart): JSX.Element {
     switch (part.kind) {
         case "help_link":
             return <HelpLink path={part.path}>{part.text}</HelpLink>;
+        case "narrow_link":
+            return (
+                <a class="message-feed-empty-link" href={part.hash}>
+                    {part.text}
+                </a>
+            );
+        case "compose_link":
+            return <ComposeLink message_type={part.message_type}>{part.text}</ComposeLink>;
         case "star_icon":
             return <StarIcon class="message-feed-empty-inline-icon" />;
     }

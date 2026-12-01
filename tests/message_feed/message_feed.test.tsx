@@ -1,6 +1,8 @@
 import {createSignal, flush} from "solid-js";
 import {afterEach, beforeEach, expect, it, vi} from "vitest";
 
+import type {ComposeRequest} from "../../src/compose/compose_state.ts";
+import {compose_controller} from "../../src/compose/compose_state.ts";
 import {MessageFeed} from "../../src/message_feed/message_feed.tsx";
 import {format_recipient_date} from "../../src/message_feed/time_format.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
@@ -766,4 +768,26 @@ it("leaves keys alone in an empty feed, and while typing", async () => {
     await settle();
     expect(press("j").defaultPrevented).toBe(false);
     empty.dispose();
+});
+
+it("opens the compose box from an empty narrow's start the conversation link", async () => {
+    const topic: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
+    const app = render_with_app(() => <MessageFeed narrow={topic} />, {
+        state: make_feed_state(topic, []),
+    });
+    await settle();
+    const requests: ComposeRequest[] = [];
+    const stop = compose_controller(app.state).handle_requests((request) => {
+        requests.push(request);
+    });
+    const empty = app.container.querySelector(".message-feed-empty")!;
+    expect(empty.querySelector(".message-feed-empty-description")!.textContent).toBe(
+        "Why not start the conversation?",
+    );
+    empty.querySelector<HTMLButtonElement>(".message-feed-empty-compose-link")!.click();
+    expect(requests).toEqual([
+        {kind: "start", options: {message_type: "channel", trigger: "empty_feed_message"}},
+    ]);
+    stop();
+    app.dispose();
 });

@@ -21,7 +21,11 @@ function text(parts: BannerPart[]): string {
                 ? part
                 : part.kind === "star_icon"
                   ? "<star>"
-                  : `[${part.text}](${part.path})`,
+                  : part.kind === "help_link"
+                    ? `[${part.text}](${part.path})`
+                    : part.kind === "narrow_link"
+                      ? `[${part.text}](${part.hash})`
+                      : `[${part.text}](compose:${part.message_type})`,
         )
         .join("");
 }
@@ -56,10 +60,20 @@ const title = (narrow: Narrow, app_state: AppState = state): string | undefined 
 
 describe("channel narrows and the combined feed", () => {
     it("describes empty channels and topics", () => {
-        expect(banner({kind: "combined_feed"})).toEqual({
+        const combined_feed = {
             title: "There are no messages in your combined feed.",
+            description:
+                "Would you like to [view messages in all public channels](#narrow/channels/public)?",
+        };
+        expect(banner({kind: "combined_feed"})).toEqual(combined_feed);
+        expect(banner(filter(term("in", "home")))).toEqual(combined_feed);
+        expect(banner(filter({operator: "is", operand: "muted", negated: true}))).toEqual(
+            combined_feed,
+        );
+        expect(banner({kind: "channel", channel_id: 9})).toEqual({
+            title: "There are no messages here.",
+            description: "Why not [start the conversation](compose:channel)?",
         });
-        expect(title({kind: "channel", channel_id: 9})).toBe("There are no messages here.");
         expect(title({kind: "topic", channel_id: 9, topic: "x"})).toBe(
             "There are no messages here.",
         );
@@ -75,7 +89,9 @@ describe("channel narrows and the combined feed", () => {
         expect(title({kind: "topic", channel_id: 99, topic: "x"})).toBe(
             "This channel doesn't exist, or you are not allowed to view it.",
         );
-        expect(title(filter(term("channels", "public")))).toBe("There are no messages here.");
+        expect(banner(filter(term("channels", "public")))).toEqual({
+            title: "There are no messages here.",
+        });
     });
 });
 
@@ -98,6 +114,13 @@ describe("views", () => {
         );
         expect(banner(filter(term("is", "starred")))).toEqual(banner({kind: "starred"}));
         expect(banner(filter(term("is", "mentioned")))).toEqual(banner({kind: "mentions"}));
+    });
+
+    it("offers to start a direct message conversation in an empty is:dm view", () => {
+        expect(banner(filter(term("is", "dm")))).toEqual({
+            title: "You have no direct messages yet!",
+            description: "Why not [start the conversation](compose:dm)?",
+        });
     });
 
     it.each([
@@ -125,12 +148,22 @@ describe("direct messages", () => {
             title: "You haven't sent yourself any notes yet!",
             description: "Use this space for personal notes, or to test out Zulip features.",
         });
-        expect(dm_title([8])).toBe("You have no direct messages with King Hamlet yet.");
-        expect(dm_title([13])).toBe("You have no direct messages with Former employee.");
+        expect(banner({kind: "dm", user_ids: [8]})).toEqual({
+            title: "You have no direct messages with King Hamlet yet.",
+            description: "Why not [start the conversation](compose:dm)?",
+        });
+        expect(banner({kind: "dm", user_ids: [13]})).toEqual({
+            title: "You have no direct messages with Former employee.",
+        });
         expect(dm_title([99])).toBe("This user does not exist!");
         expect(dm_title([8, 99])).toBe("One or more of these users do not exist!");
-        expect(dm_title([8, 12])).toBe("You have no direct messages with these users yet.");
-        expect(dm_title([8, 13])).toBe("You have no direct messages with these users.");
+        expect(banner({kind: "dm", user_ids: [8, 12]})).toEqual({
+            title: "You have no direct messages with these users yet.",
+            description: "Why not [start the conversation](compose:dm)?",
+        });
+        expect(banner({kind: "dm", user_ids: [8, 13]})).toEqual({
+            title: "You have no direct messages with these users.",
+        });
     });
 
     it("describes empty dm-including narrows", () => {

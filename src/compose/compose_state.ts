@@ -45,7 +45,9 @@ export type ComposeTrigger =
     // Restoring a draft from the drafts view.
     | "restore_draft"
     // Taking a scheduled message back to the box.
-    | "scheduled_message";
+    | "scheduled_message"
+    // The "start the conversation" link of an empty narrow.
+    | "empty_feed_message";
 
 export type ComposeStartOptions = {
     message_type: "channel" | "dm";

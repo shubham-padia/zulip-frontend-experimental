@@ -15,6 +15,10 @@ export type BannerPart =
     | string
     // A page of the help center.
     | {kind: "help_link"; path: string; text: string}
+    // Another narrow of the app.
+    | {kind: "narrow_link"; hash: string; text: string}
+    // Opens the compose box to the narrow's conversation.
+    | {kind: "compose_link"; message_type: "channel" | "dm"; text: string}
     | {kind: "star_icon"};
 
 export type EmptyNarrowBanner = {
@@ -34,6 +38,17 @@ function text_of(chunks: Chunks): string {
 
 function help_link(path: string): (chunks: Chunks) => BannerPart {
     return (chunks) => ({kind: "help_link", path, text: text_of(chunks)});
+}
+
+function compose_link(message_type: "channel" | "dm"): (chunks: Chunks) => BannerPart {
+    return (chunks) => ({kind: "compose_link", message_type, text: text_of(chunks)});
+}
+
+function start_conversation(message_type: "channel" | "dm"): BannerPart[] {
+    return $t_parts<BannerPart>(
+        {defaultMessage: "Why not <z-link>start the conversation</z-link>?"},
+        {"z-link": compose_link(message_type)},
+    );
 }
 
 // A paragraph tag, which the feed's own paragraph replaces.
@@ -77,7 +92,10 @@ function no_search_results(): EmptyNarrowBanner {
 }
 
 function default_banner(): EmptyNarrowBanner {
-    return {title: [$t({defaultMessage: "There are no messages here."})]};
+    return {
+        title: [$t({defaultMessage: "There are no messages here."})],
+        description: start_conversation("channel"),
+    };
 }
 
 function channel_missing_banner(): EmptyNarrowBanner {
@@ -186,12 +204,16 @@ function dm_banner(user_ids: readonly number[], state: AppState): EmptyNarrowBan
                     {person: user.full_name},
                 ),
             ],
+            description: start_conversation("dm"),
         };
     }
     if (users.some((other) => other?.is_active === false)) {
         return {title: [$t({defaultMessage: "You have no direct messages with these users."})]};
     }
-    return {title: [$t({defaultMessage: "You have no direct messages with these users yet."})]};
+    return {
+        title: [$t({defaultMessage: "You have no direct messages with these users yet."})],
+        description: start_conversation("dm"),
+    };
 }
 
 function single_term_banner(term: NarrowCanonicalTerm, state: AppState): EmptyNarrowBanner {
@@ -208,7 +230,10 @@ function single_term_banner(term: NarrowCanonicalTerm, state: AppState): EmptyNa
                 case "mentioned":
                     return mentions_banner();
                 case "dm":
-                    return {title: [$t({defaultMessage: "You have no direct messages yet!"})]};
+                    return {
+                        title: [$t({defaultMessage: "You have no direct messages yet!"})],
+                        description: start_conversation("dm"),
+                    };
                 case "unread":
                     return {title: [$t({defaultMessage: "You have no unread messages!"})]};
                 case "resolved":
@@ -240,7 +265,7 @@ function single_term_banner(term: NarrowCanonicalTerm, state: AppState): EmptyNa
             }
             break;
         case "channels":
-            return default_banner();
+            return {title: [$t({defaultMessage: "There are no messages here."})]};
         case "search":
         case "has":
             return no_search_results();
@@ -299,8 +324,33 @@ function single_term_banner(term: NarrowCanonicalTerm, state: AppState): EmptyNa
 }
 
 export function empty_narrow_banner(narrow: Narrow, state: AppState): EmptyNarrowBanner {
-    if (narrow.kind === "combined_feed") {
-        return {title: [$t({defaultMessage: "There are no messages in your combined feed."})]};
+    const [only_term, second_term] = narrow.kind === "filter" ? narrow.terms : [];
+    // "-is:muted" is the new name of "in:home".
+    const is_in_home =
+        narrow.kind === "combined_feed" ||
+        (only_term !== undefined &&
+            second_term === undefined &&
+            ((only_term.operator === "in" && only_term.operand === "home" && !only_term.negated) ||
+                (only_term.operator === "is" &&
+                    only_term.operand === "muted" &&
+                    only_term.negated)));
+    if (is_in_home) {
+        return {
+            title: [$t({defaultMessage: "There are no messages in your combined feed."})],
+            description: $t_parts<BannerPart>(
+                {
+                    defaultMessage:
+                        "Would you like to <z-link>view messages in all public channels</z-link>?",
+                },
+                {
+                    "z-link": (chunks) => ({
+                        kind: "narrow_link",
+                        hash: "#narrow/channels/public",
+                        text: text_of(chunks),
+                    }),
+                },
+            ),
+        };
     }
     const terms = narrow_to_terms(narrow, state.current_user_id);
     const [first] = terms;
