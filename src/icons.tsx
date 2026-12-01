@@ -328,6 +328,42 @@ export function AttachmentIcon(props: IconProps): JSX.Element {
     );
 }
 
+// The Frosted prototype's video drawing.
+export function VideoCallIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-video-call">
+            <rect x="2.5" y="6" width="13.5" height="12" rx="2.5" />
+            <path d="m16 10.5 5.5-3v9l-5.5-3z" />
+        </Icon>
+    );
+}
+
+export function VoiceCallIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-voice-call">
+            <path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384" />
+        </Icon>
+    );
+}
+
+// The Frosted prototype's poll drawing.
+export function PollIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-poll">
+            <path d="M5 20V11M12 20V4M19 20v-6" />
+        </Icon>
+    );
+}
+
+export function TodoListIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-todo-list">
+            <rect x="3" y="5" width="6" height="6" rx="1" />
+            <path d="m3 17 2 2 4-4M13 6h8M13 12h8M13 18h8" />
+        </Icon>
+    );
+}
+
 export function RetryIcon(props: IconProps): JSX.Element {
     return (
         <Icon class={props.class} icon_class="zulip-icon-refresh-cw">
