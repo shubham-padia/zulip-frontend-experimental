@@ -398,7 +398,11 @@ describe("ChannelsOverlay", () => {
                 );
                 flush();
             }
-            expect(subscribers()).toEqual(["Iago (you)", "King Hamlet", "Othello, the Moor of Venice"]);
+            expect(subscribers()).toEqual([
+                "Iago (you)",
+                "King Hamlet",
+                "Othello, the Moor of Venice",
+            ]);
             container
                 .querySelector<HTMLButtonElement>('[aria-label="Remove King Hamlet"]')!
                 .click();
@@ -438,6 +442,38 @@ describe("ChannelsOverlay", () => {
             flush();
             expect(window.location.hash).toBe("#narrow/channel/30-Elsinore");
             expect(container.querySelector("dialog")).toBeNull();
+        });
+
+        it("lets a private channel hide its history from new subscribers", async () => {
+            const {container, actions} = await render_overlay("#channels/new", {
+                state: creator_state(),
+            });
+            const history = (): HTMLInputElement | null =>
+                container.querySelector<HTMLInputElement>("input[type='checkbox']");
+            const radios = [...container.querySelectorAll<HTMLInputElement>("input[type='radio']")];
+            // A public channel's history is always public.
+            expect(history()).toBeNull();
+            radios[1]!.click();
+            flush();
+            expect(history()?.checked).toBe(true);
+            expect(history()?.closest(".settings-checkbox")?.textContent).toContain(
+                "Subscribers can view messages sent before they joined",
+            );
+            history()!.click();
+            flush();
+
+            type(inputs(container)[0]!, "Elsinore");
+            submit(container);
+            submit(container);
+            expect(actions.calls).toEqual([
+                [
+                    "create_channel",
+                    expect.objectContaining({
+                        invite_only: true,
+                        history_public_to_subscribers: false,
+                    }),
+                ],
+            ]);
         });
 
         it("checks the name before asking the server", async () => {
