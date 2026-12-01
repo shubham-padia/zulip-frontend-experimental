@@ -155,7 +155,8 @@ export type EmojiButtonContext = {
 // The compose box: a bar with buttons to start a message while
 // closed, and the message form while open, as in Zulip.
 export function ComposeBox(props: {
-    narrow: Narrow;
+    // Undefined in a view that is not a narrow, such as Inbox.
+    narrow: Narrow | undefined;
     // Opens an emoji picker. Without one, the emoji button types
     // the colon that starts emoji syntax.
     on_emoji_button?: (context: EmojiButtonContext) => void;
@@ -644,6 +645,11 @@ export function ComposeBox(props: {
         keys: ["R", "Enter", "Shift+R", "@"],
         priority: hotkey_priority.compose,
         run(key, event) {
+            // A view that is not a narrow has its own Enter, and no
+            // messages to reply to.
+            if (props.narrow === undefined) {
+                return false;
+            }
             // Enter on a link or button is the browser's.
             if (
                 key === "Enter" &&
@@ -659,7 +665,7 @@ export function ComposeBox(props: {
                     return false;
                 }
                 start({
-                    message_type: props.narrow.kind === "dm" ? "dm" : "channel",
+                    message_type: props.narrow?.kind === "dm" ? "dm" : "channel",
                     trigger: "reply_button",
                 });
                 return true;
@@ -1062,7 +1068,10 @@ export function ComposeBox(props: {
     // app's narrow participants, for the topic field to offer.
     const participant_ids = (): number[] => {
         const ids = new Set<number>();
-        const message_ids = state.narrows[narrow_key(props.narrow)]?.message_ids ?? [];
+        const message_ids =
+            props.narrow === undefined
+                ? []
+                : (state.narrows[narrow_key(props.narrow)]?.message_ids ?? []);
         for (const message_id of message_ids) {
             const sender_id = state.messages[message_id]?.sender_id;
             if (sender_id !== undefined && state.users[sender_id]?.is_bot !== true) {
@@ -1103,7 +1112,7 @@ export function ComposeBox(props: {
                         class="compose-reply-button"
                         onClick={() => {
                             start({
-                                message_type: props.narrow.kind === "dm" ? "dm" : "channel",
+                                message_type: props.narrow?.kind === "dm" ? "dm" : "channel",
                                 trigger: "reply_button",
                             });
                         }}

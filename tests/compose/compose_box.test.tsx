@@ -55,7 +55,7 @@ afterEach(() => {
 });
 
 function mount(
-    narrow: Narrow,
+    narrow: Narrow | undefined,
     options: {
         state?: AppState;
         actions?: AppActions & {calls: unknown[][]};
@@ -66,11 +66,11 @@ function mount(
     container: HTMLElement;
     calls: unknown[][];
     typing_calls: unknown[][];
-    set_narrow: (narrow: Narrow) => void;
+    set_narrow: (narrow: Narrow | undefined) => void;
     // The store that the box reads, and a way to change it.
     app: RenderedApp;
 } {
-    const [current_narrow, set_current_narrow] = createSignal<Narrow>(narrow);
+    const [current_narrow, set_current_narrow] = createSignal<Narrow | undefined>(narrow);
     const app = render_with_app(
         () => (
             <ComposeBox
@@ -831,6 +831,20 @@ describe("keyboard shortcuts", () => {
         button.focus();
         expect(press_key(button, "Enter").defaultPrevented).toBe(false);
         expect(is_open(container)).toBe(false);
+    });
+
+    it("leaves r and Enter to a view that is not a narrow", () => {
+        const {container, app} = mount(undefined, {open: false});
+        select_message(app, make_channel_message({id: 5}));
+        expect(press_key(document.body, "r").defaultPrevented).toBe(false);
+        expect(press_key(document.body, "Enter").defaultPrevented).toBe(false);
+        expect(is_open(container)).toBe(false);
+        expect(container.querySelector(".compose-reply-button")!.textContent).toBe(
+            "Compose message",
+        );
+        click(container, ".compose-reply-button");
+        expect(container.querySelector(".channel-picker-name")).toBeNull();
+        expect(topic_input(container).value).toBe("");
     });
 });
 

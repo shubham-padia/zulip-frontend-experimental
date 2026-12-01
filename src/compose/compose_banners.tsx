@@ -141,7 +141,8 @@ export type ComposeBanners = {
 
 export function create_compose_banners(options: {
     open: () => boolean;
-    narrow: () => Narrow;
+    // Undefined in a view that is not a narrow, such as Inbox.
+    narrow: () => Narrow | undefined;
     // Where the message goes, with the topic it would be sent to.
     recipient: () => ComposeRecipient;
     content: () => string;
@@ -823,7 +824,12 @@ export function create_compose_banners(options: {
                 }
             }
             const message = state.messages[sent.message_id];
-            if (message !== undefined && is_outside_narrow(message, options.narrow(), state)) {
+            const narrow = options.narrow();
+            // A view that is not a narrow shows no messages.
+            if (
+                message !== undefined &&
+                (narrow === undefined || is_outside_narrow(message, narrow, state))
+            ) {
                 show_sent_toast(message);
             }
         },
