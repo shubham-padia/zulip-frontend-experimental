@@ -19,13 +19,25 @@ type Setup = {
     input: HTMLInputElement;
     value: () => string;
     enters: () => number;
+    people: () => number[];
     set_channel_id: (id: number | undefined) => void;
 };
 
-function setup(options: {channel_id: number | undefined; invalid?: boolean}): Setup {
-    const {channel_id, invalid} = options;
+function setup(options: {
+    channel_id: number | undefined;
+    error_id?: string;
+    participant_ids?: number[];
+}): Setup {
+    const {channel_id, error_id} = options;
     const base = make_app_state();
+    const everyone = {direct_members: [8, 11, 12], direct_subgroups: []};
     const state = make_app_state({
+        realm: {
+            ...base.realm,
+            realm_direct_message_permission_group: everyone,
+            realm_direct_message_initiator_group: everyone,
+        },
+        recent_dm_conversations: {"12": 40},
         channels: {
             ...base.channels,
             30: make_channel({stream_id: 30, name: "chat", topics_policy: "empty_topic_only"}),
@@ -35,12 +47,14 @@ function setup(options: {channel_id: number | undefined; invalid?: boolean}): Se
                 {topic: "lunch plans", max_message_id: 9},
                 {topic: "release", max_message_id: 8},
                 {topic: "", max_message_id: 7},
+                {topic: "othello lines", max_message_id: 6},
             ],
         },
     });
     const [value, set_value] = createSignal("");
     const [current_channel_id, set_channel_id] = createSignal(channel_id);
     let enters = 0;
+    const people: number[] = [];
     let ref: HTMLInputElement | undefined;
     const app = render_with_app(
         () => (
@@ -54,7 +68,11 @@ function setup(options: {channel_id: number | undefined; invalid?: boolean}): Se
                 ref={(element) => {
                     ref = element;
                 }}
-                {...(invalid === undefined ? {} : {invalid})}
+                participant_ids={options.participant_ids ?? []}
+                on_select_person={(user_id) => {
+                    people.push(user_id);
+                }}
+                {...(error_id === undefined ? {} : {error_id})}
             />
         ),
         {state},
@@ -65,6 +83,7 @@ function setup(options: {channel_id: number | undefined; invalid?: boolean}): Se
         input: ref!,
         value,
         enters: () => enters,
+        people: () => people,
         set_channel_id(id) {
             set_channel_id(id);
             flush();
@@ -153,8 +172,9 @@ describe("TopicInput", () => {
     });
 
     it("has no topics without a channel", () => {
-        const {app, input, set_channel_id} = setup({channel_id: undefined, invalid: true});
+        const {app, input, set_channel_id} = setup({channel_id: undefined, error_id: "hint"});
         expect(input.getAttribute("aria-invalid")).toBe("true");
+        expect(input.getAttribute("aria-describedby")).toBe("hint");
         expect(input.classList.contains("topic-input-invalid")).toBe(true);
         type(input, "lun");
         expect(options(app)).toEqual([]);
@@ -172,6 +192,43 @@ describe("TopicInput", () => {
         expect(input.getAttribute("placeholder")).toBe("general chat");
         expect(input.hasAttribute("aria-invalid")).toBe(false);
         expect(options(app)).toEqual([]);
+        app.dispose();
+    });
+
+    it("offers people of the view, then of direct messages, to switch to a DM", () => {
+        const {app, input, people, enters} = setup({channel_id: 9, participant_ids: [8, 11]});
+        // People come only for queries of more than 3 characters.
+        type(input, "kin");
+        expect(options(app)).toEqual([]);
+        type(input, "king");
+        expect(options(app)).toEqual(["King HamletDM"]);
+        expect(app.container.querySelector(".typeahead-footer")!.textContent).toBe(
+            "Start a new topic or switch to DM.",
+        );
+        press(input, "Enter");
+        expect(people()).toEqual([8]);
+        expect(enters()).toBe(0);
+
+        // Othello is a recent direct message partner; the user is
+        // never offered.
+        type(input, "othe");
+        expect(options(app)).toEqual(["otheNew", "othello lines", "Othello, the Moor of VeniceDM"]);
+        type(input, "iago");
+        expect(options(app)).toEqual([]);
+        app.dispose();
+    });
+
+    it("puts people after the topics", () => {
+        const {app, input} = setup({channel_id: 9, participant_ids: [12]});
+        type(input, "othello");
+        expect(options(app)).toEqual([
+            "othelloNew",
+            "othello lines",
+            "Othello, the Moor of VeniceDM",
+        ]);
+        expect(app.container.querySelector(".typeahead-footer")!.textContent).toBe(
+            "Start or continue a topic, or switch to DM.",
+        );
         app.dispose();
     });
 });

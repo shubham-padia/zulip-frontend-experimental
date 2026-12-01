@@ -1,9 +1,8 @@
 // The compose box's topic field, with the channel's topics as
 // suggestions, as the web app's topic typeahead in
 // composebox_typeahead.ts. A topic picked from the list, as Enter
-// without the list, moves on with on_enter. The web app also offers
-// people to switch to a direct message from this field; this one
-// offers topics only.
+// without the list, moves on with on_enter. As in the web app, it
+// also offers people, to switch to a direct message with one.
 
 import "./topic_input.css";
 
@@ -14,6 +13,8 @@ import {$t} from "../i18n.ts";
 import {CornerDownRightIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {Channel} from "../state/types.ts";
+import {build_recency} from "../typeahead/people_ranking.ts";
+import {PersonTypeaheadItem} from "../typeahead/person_typeahead_item.tsx";
 import {get_final_topic_display_name} from "../typeahead/typeahead_helper.ts";
 import {
     TypeaheadItem,
@@ -24,14 +25,26 @@ import {
 
 import {is_empty_topic_only_channel} from "./compose_validate.ts";
 import type {TopicOption} from "./topic_suggestions.ts";
-import {get_topic_suggestions} from "./topic_suggestions.ts";
+import {
+    get_topic_person_suggestions,
+    get_topic_suggestions,
+    wants_people,
+} from "./topic_suggestions.ts";
 
 export function TopicInput(props: {
     channel_id: number | undefined;
     value: string;
     on_input: (value: string) => void;
     on_enter: () => void;
-    invalid?: boolean;
+    // The people of the current view, offered first.
+    participant_ids?: readonly number[];
+    // Offers people, to switch to a direct message with the one
+    // picked.
+    on_select_person?: (user_id: number) => void;
+    // The id of the field's error, if it has one.
+    error_id?: string | undefined;
+    shaking?: boolean;
+    on_shake_end?: () => void;
     // For the compose box to focus the field.
     ref?: (element: HTMLInputElement) => void;
 }): JSX.Element {
@@ -50,9 +63,22 @@ export function TopicInput(props: {
         }
         return (state.topics[props.channel_id] ?? []).map((summary) => summary.topic);
     };
-    const options = createMemo((): TopicOption[] =>
-        open() ? get_topic_suggestions(props.value, topics(), state.realm) : [],
-    );
+    const recency = createMemo(() => build_recency(state));
+    const options = createMemo((): TopicOption[] => {
+        if (!open()) {
+            return [];
+        }
+        const people =
+            props.on_select_person !== undefined && wants_people(props.value)
+                ? get_topic_person_suggestions(props.value, state, {
+                      participant_ids: props.participant_ids ?? [],
+                      recency: recency(),
+                      stream_id: props.channel_id,
+                      topic: props.value,
+                  })
+                : [];
+        return get_topic_suggestions(props.value, topics(), state.realm, people);
+    });
     const navigation = create_typeahead_navigation(options);
     const shown = (): boolean => options().length > 0;
 
@@ -69,8 +95,25 @@ export function TopicInput(props: {
 
     function choose(option: TopicOption): void {
         set_open(false);
+        if (option.type === "user") {
+            props.on_select_person?.(option.user.user_id);
+            return;
+        }
         props.on_input(option.topic);
         props.on_enter();
+    }
+
+    // As the web app's topic_typeahead_hint template, where topics
+    // can be created.
+    function footer(): string {
+        const topic_count = options().filter((option) => option.type === "topic").length;
+        if (topic_count === 0) {
+            return $t({defaultMessage: "Start a new topic or switch to DM."});
+        }
+        if (topic_count < options().length) {
+            return $t({defaultMessage: "Start or continue a topic, or switch to DM."});
+        }
+        return $t({defaultMessage: "Start a new topic or continue a conversation."});
     }
 
     function on_keydown(event: KeyboardEvent): void {
@@ -105,15 +148,24 @@ export function TopicInput(props: {
                 items={options()}
                 navigation={navigation}
                 on_select={choose}
-                render_item={(option) => (
-                    <TypeaheadItem
-                        image={<CornerDownRightIcon class="typeahead-item-icon" />}
-                        primary={get_final_topic_display_name(option.topic, state.realm)}
-                        primary_class={option.topic === "" ? "typeahead-empty-topic" : ""}
-                    />
-                )}
-                option_label={(option) => (option.is_new ? $t({defaultMessage: "New"}) : undefined)}
-                footer={$t({defaultMessage: "Start a new topic or continue a conversation."})}
+                render_item={(option) =>
+                    option.type === "user" ? (
+                        <PersonTypeaheadItem item={option} is_dm={true} />
+                    ) : (
+                        <TypeaheadItem
+                            image={<CornerDownRightIcon class="typeahead-item-icon" />}
+                            primary={get_final_topic_display_name(option.topic, state.realm)}
+                            primary_class={option.topic === "" ? "typeahead-empty-topic" : ""}
+                        />
+                    )
+                }
+                option_label={(option) => {
+                    if (option.type === "user") {
+                        return $t({defaultMessage: "DM"});
+                    }
+                    return option.is_new ? $t({defaultMessage: "New"}) : undefined;
+                }}
+                footer={footer()}
             />
             <input
                 ref={(element) => {
@@ -122,8 +174,9 @@ export function TopicInput(props: {
                 class={[
                     "topic-input",
                     {
-                        "topic-input-invalid": props.invalid === true,
+                        "topic-input-invalid": props.error_id !== undefined,
                         "topic-input-empty-topic": empty_topic_only(),
+                        "compose-shake": props.shaking === true,
                     },
                 ]}
                 type="text"
@@ -135,7 +188,9 @@ export function TopicInput(props: {
                         : $t({defaultMessage: "Topic"})
                 }
                 aria-label={$t({defaultMessage: "Topic"})}
-                aria-invalid={props.invalid === true ? "true" : undefined}
+                aria-invalid={props.error_id === undefined ? undefined : "true"}
+                aria-describedby={props.error_id}
+                onAnimationEnd={() => props.on_shake_end?.()}
                 maxlength={state.realm.max_topic_length}
                 autocomplete="off"
                 role="combobox"

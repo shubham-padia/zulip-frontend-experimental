@@ -1,16 +1,26 @@
 import {describe, expect, it} from "vitest";
 
+import type {TopicOption} from "../../src/compose/topic_suggestions.ts";
 import {
+    get_topic_person_suggestions,
     get_topic_suggestions,
     should_suppress_topic_suggestions,
+    wants_people,
 } from "../../src/compose/topic_suggestions.ts";
+import type {UserItem} from "../../src/typeahead/people_ranking.ts";
+import {make_app_state, make_user} from "../fixtures/app_state.ts";
 
 const realm = {realm_empty_topic_display_name: "general chat"};
 
-function names(query: string, topics: string[]): string[] {
-    return get_topic_suggestions(query, topics, realm).map(
-        (option) => `${option.topic}${option.is_new ? " (new)" : ""}`,
-    );
+function label(option: TopicOption): string {
+    if (option.type === "user") {
+        return `@${option.user.full_name}`;
+    }
+    return `${option.topic}${option.is_new ? " (new)" : ""}`;
+}
+
+function names(query: string, topics: string[], people: UserItem[] = []): string[] {
+    return get_topic_suggestions(query, topics, realm, people).map((option) => label(option));
 }
 
 describe("get_topic_suggestions", () => {
@@ -37,6 +47,22 @@ describe("get_topic_suggestions", () => {
         const many = Array.from({length: 60}, (_, i) => `topic ${i}`);
         expect(get_topic_suggestions("topic", many, realm)).toHaveLength(50);
     });
+
+    it("puts people last, in places taken from the topics", () => {
+        const hamlet: UserItem = {type: "user", user: make_user({user_id: 8, full_name: "Ham"})};
+        expect(names("lun", topics, [hamlet])).toEqual([
+            "lun (new)",
+            "lunch plans",
+            "Lunch",
+            "@Ham",
+        ]);
+        const many = Array.from({length: 60}, (_, i) => `topic ${i}`);
+        const options = get_topic_suggestions("topic", many, realm, [hamlet]);
+        expect(options).toHaveLength(50);
+        expect(label(options.at(-1)!)).toBe("@Ham");
+        // A typed topic does not hide people.
+        expect(names("release", ["release"], [hamlet])).toEqual(["release", "@Ham"]);
+    });
 });
 
 describe("should_suppress_topic_suggestions", () => {
@@ -54,5 +80,51 @@ describe("should_suppress_topic_suggestions", () => {
     });
     it("suppresses through get_topic_suggestions", () => {
         expect(get_topic_suggestions("release", ["release"], realm)).toEqual([]);
+    });
+});
+
+describe("get_topic_person_suggestions", () => {
+    const base = make_app_state();
+    const everyone = {direct_members: [8, 11, 12, 13, 14, 15], direct_subgroups: []};
+    const state = make_app_state({
+        realm: {
+            ...base.realm,
+            realm_direct_message_permission_group: everyone,
+            realm_direct_message_initiator_group: everyone,
+        },
+        users: {
+            ...base.users,
+            13: make_user({user_id: 13, full_name: "Ophelia"}),
+            14: make_user({user_id: 14, full_name: "Old Ophelia", is_active: false}),
+            15: make_user({user_id: 15, full_name: "Ophelia Muted"}),
+            16: make_user({user_id: 16, full_name: "Ophelia Partner"}),
+        },
+        muted_user_ids: {15: true},
+        recent_dm_conversations: {"12,13": 30, "16": 20},
+    });
+    const recency = {
+        latest_dm_message_id: new Map(),
+        channel_senders: new Map(),
+        topic_senders: new Map(),
+    };
+    const suggest = (query: string, participant_ids: number[]): string[] =>
+        get_topic_person_suggestions(query, state, {
+            participant_ids,
+            recency,
+            stream_id: 9,
+            topic: "lunch",
+        }).map((item) => item.user.full_name);
+
+    it("offers active people the user may message, by name prefix", () => {
+        expect(suggest("ophe", [13, 14, 15, 11])).toEqual(["Ophelia", "Ophelia Partner"]);
+        expect(suggest("phel", [13])).toEqual([]);
+        // The partners of recent direct messages fill in.
+        expect(suggest("othe", [])).toEqual(["Othello, the Moor of Venice"]);
+        expect(suggest("iago", [11])).toEqual([]);
+    });
+
+    it("needs more than 3 characters", () => {
+        expect(wants_people("oth")).toBe(false);
+        expect(wants_people("othe")).toBe(true);
     });
 });
