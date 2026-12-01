@@ -9,6 +9,7 @@ import {MessageActionsContext, create_message_actions} from "../message_actions/
 import {use_message_hotkeys} from "../message_actions/message_hotkeys.ts";
 import {MessageNotice} from "../message_actions/message_notice.tsx";
 import {MessagePopovers} from "../message_actions/message_popovers.tsx";
+import {use_message_touch} from "../message_actions/message_touch.ts";
 import {MoveMessagesDialog} from "../message_actions/move_messages_dialog.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
@@ -316,6 +317,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
         selection,
     });
     use_message_hotkeys(message_actions, state);
+    use_message_touch(() => root, message_actions);
     const navigation = create_feed_navigation({
         selection,
         message_ids,

@@ -1,6 +1,7 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
+import {LONG_PRESS_MS} from "../../src/message_actions/long_press.ts";
 import {server_emoji_data} from "../fixtures/emoji_data.ts";
 import {
     clean_up_feed_environment,
@@ -55,6 +56,38 @@ describe("message controls", () => {
         row(app, 1).click();
         flush();
         expect(row(app, 1).classList.contains("message-row-selected")).toBe(true);
+        app.dispose();
+    });
+});
+
+describe("touch", () => {
+    function touch(target: Element, type: string): void {
+        target.dispatchEvent(
+            new PointerEvent(type, {
+                bubbles: true,
+                cancelable: true,
+                pointerType: "touch",
+                isPrimary: true,
+            }),
+        );
+    }
+
+    it("opens the message actions menu on a long press", async () => {
+        const app = await render_feed();
+        vi.useFakeTimers();
+        touch(row(app, 1), "pointerdown");
+        vi.advanceTimersByTime(LONG_PRESS_MS);
+        vi.useRealTimers();
+        await settle();
+        expect(menu()).not.toBeNull();
+        expect(row(app, 1).classList.contains("message-row-selected")).toBe(true);
+        // Lifting the finger neither closes the menu nor clicks.
+        touch(row(app, 1), "pointerup");
+        row(app, 1).dispatchEvent(
+            new MouseEvent("click", {bubbles: true, cancelable: true, detail: 1}),
+        );
+        await settle();
+        expect(menu()).not.toBeNull();
         app.dispose();
     });
 });
