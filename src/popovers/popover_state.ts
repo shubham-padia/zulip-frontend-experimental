@@ -24,6 +24,10 @@ export type PopoverRequest = {anchor: PopoverAnchor; placement: PopoverPlacement
     | {kind: "view"; view: SidebarMenuView}
     | {kind: "playground_links"; links: PlaygroundLink[]}
     | {kind: "scroll_to_time"; narrow: Narrow; timestamp: number}
+    // The left sidebar's menu beside its filter. Its sections'
+    // collapsed state is the sidebar's own.
+    | {kind: "left_sidebar_menu"; set_all_collapsed: (collapsed: boolean) => void}
+    | {kind: "channel_folder"; folder_id: number}
 );
 
 // The left sidebar's views that have a menu, as in the web app.

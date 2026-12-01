@@ -5,6 +5,7 @@ import {compose_drafts} from "../../src/compose/compose_drafts.ts";
 import {compose_controller} from "../../src/compose/compose_state.ts";
 import {DM_SECTION_COLLAPSED_KEY, LeftSidebar} from "../../src/left_sidebar/left_sidebar.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
+import {close_popover, open_popover} from "../../src/popovers/popover_state.ts";
 import type {AppState, WebChannelDefaultView} from "../../src/state/types.ts";
 import {add_unread, count_unread_topics, remove_unread} from "../../src/state/unread.ts";
 import {set_user_status} from "../../src/state/user_status.ts";
@@ -25,6 +26,7 @@ beforeAll(() => {
 });
 
 afterEach(() => {
+    close_popover();
     dispose?.();
     dispose = undefined;
     localStorage.clear();
@@ -1033,6 +1035,50 @@ it("groups channels into folders when the user shows them", () => {
         draft.user_settings.web_left_sidebar_show_channel_folders = false;
     });
     expect(titles()).toEqual(["Views", "Direct messages", "Pinned channels", "Other"]);
+});
+
+it("expands and collapses all sections from its menu", () => {
+    const state = make_state();
+    state.channel_folders = {1: {id: 1, name: "Engineering", order: 1, is_archived: false}};
+    state.channels[11]!.folder_id = 1;
+    const {container} = render_sidebar(undefined, state);
+    const button = container.querySelector<HTMLButtonElement>(
+        ":scope .left-sidebar-top .left-sidebar-menu-button",
+    )!;
+    expect(button.getAttribute("aria-label")).toBe("Show channel folders");
+    button.click();
+    flush();
+    const request = open_popover();
+    if (request?.kind !== "left_sidebar_menu") {
+        throw new Error("No left sidebar menu");
+    }
+    const expanded = (): (string | null)[] =>
+        [...container.querySelectorAll(".left-sidebar-section-toggle")].map((toggle) =>
+            toggle.getAttribute("aria-expanded"),
+        );
+    request.set_all_collapsed(true);
+    flush();
+    expect(expanded()).toEqual(["false", "false", "false", "false", "false"]);
+    expect(localStorage.getItem(DM_SECTION_COLLAPSED_KEY)).toBe("true");
+    request.set_all_collapsed(false);
+    flush();
+    expect(expanded()).toEqual(["true", "true", "true", "true", "true"]);
+    expect(localStorage.getItem(DM_SECTION_COLLAPSED_KEY)).toBe("false");
+});
+
+it("has a menu for each channel folder", () => {
+    const state = make_state();
+    state.channel_folders = {1: {id: 1, name: "Engineering", order: 1, is_archived: false}};
+    state.channels[11]!.folder_id = 1;
+    const {container} = render_sidebar(undefined, state);
+    const buttons = [
+        ...container.querySelectorAll<HTMLButtonElement>(".left-sidebar-folder-menu-button"),
+    ];
+    expect(buttons.map((button) => button.closest("h2")?.textContent)).toEqual(["Engineering"]);
+    buttons[0]!.click();
+    flush();
+    expect(open_popover()).toMatchObject({kind: "channel_folder", folder_id: 1});
+    expect(buttons[0]!.getAttribute("aria-expanded")).toBe("true");
 });
 
 it("filters views, conversations, channels and topics", () => {
