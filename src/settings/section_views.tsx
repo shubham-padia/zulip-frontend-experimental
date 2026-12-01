@@ -24,6 +24,7 @@ import {PreferencesSection} from "./sections/preferences.tsx";
 import {ProfileSection} from "./sections/profile.tsx";
 import {ProfileFieldsSection} from "./sections/profile_fields.tsx";
 import {TopicsSection} from "./sections/topics.tsx";
+import {UploadedFilesSection} from "./sections/uploaded_files.tsx";
 import {UsersSection} from "./sections/users.tsx";
 
 export const settings_section_views: Record<string, (() => JSX.Element) | undefined> = {
@@ -46,6 +47,7 @@ export const settings_section_views: Record<string, (() => JSX.Element) | undefi
     "organization/linkifier-settings": LinkifierSettings,
     "organization/playground-settings": PlaygroundSettings,
     "settings/alert-words": AlertWordsSection,
+    "settings/uploaded-files": UploadedFilesSection,
     "settings/topics": TopicsSection,
     "settings/muted-users": MutedUsersSection,
 };
