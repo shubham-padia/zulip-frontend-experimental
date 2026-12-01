@@ -147,6 +147,16 @@ describe("build_initial_state", () => {
         expect(build().muted_user_ids).toEqual({12: true});
     });
 
+    it("takes the linkifiers", () => {
+        expect(build().realm_linkifiers).toEqual([
+            {
+                id: 1,
+                pattern: "#D(?P<id>[0-9]{2,8})",
+                url_template: "https://github.com/zulip/zulip-desktop/pull/{id}",
+            },
+        ]);
+    });
+
     it("takes the custom emoji", () => {
         const state = build();
         expect(state.realm_emoji).toEqual({

@@ -168,6 +168,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
         user_status_emoji: {},
         muted_user_ids: {},
         realm_emoji: {},
+        realm_linkifiers: [],
         user_groups: {},
         recent_dm_conversations: {},
         recent_view_history: {

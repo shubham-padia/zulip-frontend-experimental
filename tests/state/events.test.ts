@@ -1462,6 +1462,26 @@ describe("realm_emoji events", () => {
     });
 });
 
+describe("realm_linkifiers events", () => {
+    it("replaces every linkifier", () => {
+        const state = make_app_state({
+            realm_linkifiers: [{id: 1, pattern: "#(?P<id>[0-9]+)", url_template: "/{id}"}],
+        });
+        const linkifier = {
+            id: 2,
+            pattern: "PR(?P<id>[0-9]+)",
+            url_template: "https://example.com/{id}",
+            example_input: null,
+            reverse_template: null,
+            alternative_url_templates: [],
+        };
+        apply(state, {type: "realm_linkifiers", realm_linkifiers: [linkifier]});
+        expect(state.realm_linkifiers).toEqual([
+            {id: 2, pattern: "PR(?P<id>[0-9]+)", url_template: "https://example.com/{id}"},
+        ]);
+    });
+});
+
 describe("user_group events", () => {
     const group = {
         id: 30,
