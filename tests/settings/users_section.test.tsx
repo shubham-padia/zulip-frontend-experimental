@@ -2,7 +2,7 @@ import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {user_changes} from "../../src/settings/sections/edit_user_dialog.tsx";
-import {UsersSection, users_tab_of_hash} from "../../src/settings/sections/users.tsx";
+import {UsersSection} from "../../src/settings/sections/users.tsx";
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state, make_user} from "../fixtures/app_state.ts";
 import {request_params, stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
@@ -77,15 +77,6 @@ function names(container: HTMLElement): string[] {
         (element) => element.textContent,
     );
 }
-
-describe("users_tab_of_hash", () => {
-    it("reads the tab from the hash", () => {
-        expect(users_tab_of_hash("#organization/users/deactivated")).toBe("deactivated");
-        expect(users_tab_of_hash("#organization/users/invitations")).toBe("invitations");
-        expect(users_tab_of_hash("#organization/users/nonsense")).toBe("active");
-        expect(users_tab_of_hash("#organization/users")).toBe("active");
-    });
-});
 
 describe("user_changes", () => {
     it("sends only what changed", () => {

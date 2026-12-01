@@ -31,6 +31,7 @@ import {
 } from "../settings_controls.tsx";
 import {read_setting} from "../settings_data.ts";
 import {is_organization_admin, is_organization_owner} from "../settings_permissions.ts";
+import {section_tab_of_hash} from "../settings_sections.ts";
 import {SettingsTable} from "../settings_table.tsx";
 
 import {EditUserDialog} from "./edit_user_dialog.tsx";
@@ -55,8 +56,8 @@ type UsersTab = "active" | "imported" | "deactivated" | "invitations";
 
 const users_tab_keys: readonly UsersTab[] = ["active", "imported", "deactivated", "invitations"];
 
-export function users_tab_of_hash(hash: string): UsersTab {
-    const key = /^#organization\/users\/([^/]+)/.exec(hash)?.[1];
+function users_tab_of_hash(hash: string): UsersTab {
+    const key = section_tab_of_hash(hash);
     return users_tab_keys.find((tab) => tab === key) ?? "active";
 }
 

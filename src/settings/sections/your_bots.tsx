@@ -2,7 +2,8 @@
 // web/src/settings_bots.ts and templates/settings/bot_list.hbs
 // (Apache-2.0): the user's bots, or all of the organization's, active
 // or deactivated, with the actions the user may take on each. Bots
-// come from the user list, live from realm_user events.
+// come from the user list, live from realm_user events. The tab is in
+// the hash, as "#settings/bots/all-bots".
 
 import "./personal_lists.css";
 
@@ -11,6 +12,7 @@ import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
 
 import {$t} from "../../i18n.ts";
 import {user_role_label} from "../../layout/personal_menu.tsx";
+import {create_location_hash} from "../../routing/narrow_route.ts";
 import {use_app} from "../../state/app_context.ts";
 import type {User} from "../../state/types.ts";
 import {INCOMING_WEBHOOK_BOT_TYPE} from "../api/bots.ts";
@@ -23,6 +25,7 @@ import {
     SettingsSelect,
     error_message,
 } from "../settings_controls.tsx";
+import {section_tab_of_hash} from "../settings_sections.ts";
 import {SettingsTable} from "../settings_table.tsx";
 
 import {
@@ -65,7 +68,10 @@ function UserPill(props: {user_id: number; name: string; avatar_url: string | nu
 
 export function YourBotsSection(): JSX.Element {
     const {state, account} = use_app();
-    const [scope, set_scope] = createSignal<"your" | "all">("your");
+    const hash = create_location_hash();
+    const scope = createMemo((): "your" | "all" =>
+        section_tab_of_hash(hash()) === "all-bots" ? "all" : "your",
+    );
     const [active, set_active] = createSignal(true);
     const [filter, set_filter] = createSignal("");
     const [dialog, set_dialog] = createSignal<Dialog | undefined>(undefined);
@@ -144,7 +150,10 @@ export function YourBotsSection(): JSX.Element {
                         {value: "your", label: $t({defaultMessage: "Your bots"})},
                     ]}
                     on_change={(value) => {
-                        set_scope(value === "all" ? "all" : "your");
+                        window.location.hash =
+                            value === "all"
+                                ? "#settings/bots/all-bots"
+                                : "#settings/bots/your-bots";
                     }}
                 />
                 <Show when={bot_types().length > 0}>
