@@ -31,6 +31,8 @@ export async function get_messages(options: {
     anchor: "newest" | number;
     num_before: number;
     num_after: number;
+    // Whether the response includes the anchor message itself.
+    include_anchor?: boolean;
     signal?: AbortSignal;
 }): Promise<GetMessagesResponse> {
     return api_request({
@@ -40,7 +42,7 @@ export async function get_messages(options: {
         params: {
             narrow: options.narrow,
             anchor: options.anchor,
-            include_anchor: false,
+            include_anchor: options.include_anchor ?? false,
             num_before: options.num_before,
             num_after: options.num_after,
             apply_markdown: true,

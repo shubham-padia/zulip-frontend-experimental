@@ -32,6 +32,10 @@ export function AppLayout(): JSX.Element {
         const current = route();
         return current.kind === "narrow" ? current.narrow : undefined;
     });
+    const anchor_message_id = createMemo(() => {
+        const current = route();
+        return current.kind === "narrow" ? current.anchor_message_id : undefined;
+    });
     const emoji_picker = create_compose_emoji_picker();
     const left_sidebar_id = createUniqueId();
     const right_sidebar_id = createUniqueId();
@@ -217,7 +221,10 @@ export function AppLayout(): JSX.Element {
                         {(current_narrow) => (
                             <>
                                 <div class="message-sheet">
-                                    <MessageFeed narrow={current_narrow()} />
+                                    <MessageFeed
+                                        narrow={current_narrow()}
+                                        anchor_message_id={anchor_message_id()}
+                                    />
                                 </div>
                                 <div class="compose-area">
                                     <ComposeBox

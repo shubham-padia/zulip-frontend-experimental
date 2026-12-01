@@ -96,3 +96,30 @@ test("an unsupported view says it is not available yet", async ({page}) => {
         "combined_feed",
     );
 });
+
+test("a link to a message opens its topic at that message", async ({page, me, othello}) => {
+    const channel_id = await get_channel_id(me, CHANNEL);
+    const topic = unique_topic("near");
+    const ids: number[] = [];
+    for (let index = 1; index <= 20; index += 1) {
+        ids.push(
+            await send_channel_message(
+                othello,
+                {channel: CHANNEL, topic},
+                `Message ${index}.\n\nSecond line.\n\nThird line.`,
+            ),
+        );
+    }
+    const target = ids[2]!;
+
+    await page.goto(
+        `/#narrow/channel/${channel_id}-${CHANNEL}/topic/${encodeURIComponent(topic)}/near/${target}`,
+    );
+    const feed = page.locator(".message-feed");
+    await expect(feed).toHaveAttribute("data-narrow-kind", "topic");
+    const selected = feed.locator(".message-row-selected");
+    await expect(selected).toHaveAttribute("data-message-id", String(target));
+    await expect(selected).toBeInViewport();
+    await expect(selected).toContainText("Message 3.");
+    await expect(feed.getByText("Message 20.")).not.toBeInViewport();
+});

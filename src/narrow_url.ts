@@ -134,9 +134,9 @@ export function narrow_to_terms(narrow: Narrow): NarrowCanonicalTerm[] {
 }
 
 // The narrow for search terms: one of the conversation narrows where
-// the terms are just those of one, else a filter. Links to a message
-// in a view open the whole view for now, so "near" and "with" are
-// dropped.
+// the terms are just those of one, else a filter. "near" and "with"
+// pick the message the view opens at, not the view, so they are
+// left out.
 export function narrow_from_terms(all_terms: readonly NarrowCanonicalTerm[]): Narrow {
     const terms = all_terms.filter((term) => term.operator !== "near" && term.operator !== "with");
     if (terms.some((term) => term.negated)) {
@@ -243,12 +243,23 @@ function decode_term(
     );
 }
 
+// A view, and the message it opens at for "near" and "with", as
+// links to a message have.
+export type NarrowLocation = {narrow: Narrow; anchor_message_id?: number};
+
 // Returns undefined for a hash that is not a narrow this client
 // supports yet.
 export function parse_narrow_hash(hash: string, context: NarrowUrlContext): Narrow | undefined {
+    return parse_narrow_location(hash, context)?.narrow;
+}
+
+export function parse_narrow_location(
+    hash: string,
+    context: NarrowUrlContext,
+): NarrowLocation | undefined {
     const path = hash.startsWith("#") ? hash.slice(1) : hash;
     if (path === "" || path === "feed" || path === "all_messages") {
-        return {kind: "combined_feed"};
+        return {narrow: {kind: "combined_feed"}};
     }
 
     const parts = path.split("/");
@@ -284,5 +295,9 @@ export function parse_narrow_hash(hash: string, context: NarrowUrlContext): Narr
     if (terms.length === 0) {
         return undefined;
     }
-    return narrow_from_terms(terms);
+    const narrow = narrow_from_terms(terms);
+    const anchor = terms.findLast((term) => term.operator === "near" || term.operator === "with");
+    return anchor?.operator === "near" || anchor?.operator === "with"
+        ? {narrow, anchor_message_id: anchor.operand}
+        : {narrow};
 }

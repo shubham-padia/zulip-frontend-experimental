@@ -81,6 +81,8 @@ export function MessageRow(props: {
     // For a search, the content with the server's highlights of the
     // matches.
     match_content?: string | undefined;
+    // The message a link to it opened the view at.
+    selected?: boolean;
     ref?: (element: HTMLDivElement) => void;
 }): JSX.Element {
     const {state} = use_app();
@@ -107,6 +109,7 @@ export function MessageRow(props: {
                     "message-row-local-echo": props.message.is_local_echo,
                     "message-row-unread": state.unread_message_ids[props.message.id] !== undefined,
                     "message-row-failed": props.message.failed_request === true,
+                    "message-row-selected": props.selected === true,
                     "message-row-status": status_message() !== undefined,
                     "message-row-direct-mention": mention() === "direct",
                     "message-row-group-mention": mention() === "group",

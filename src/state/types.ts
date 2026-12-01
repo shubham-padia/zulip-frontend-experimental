@@ -317,10 +317,13 @@ export type Account = {
 // ApiError where the server answered.
 export type AppActions = {
     // Loads messages for a narrow if they are not loaded or loading
-    // yet, or if loading them failed.
-    load_narrow: (narrow: Narrow) => Promise<void>;
+    // yet, or if loading them failed. With an anchor, loads the
+    // messages around that message, unless they are loaded already.
+    load_narrow: (narrow: Narrow, anchor_message_id?: number) => Promise<void>;
     // Loads older messages for a narrow.
     load_older: (narrow: Narrow) => Promise<void>;
+    // Loads newer messages for a narrow opened at an older message.
+    load_newer: (narrow: Narrow) => Promise<void>;
     // Fetches a channel's topic list from the server, once per
     // session, for topic suggestions. Failures are ignored; a later
     // call tries again.

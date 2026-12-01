@@ -183,6 +183,7 @@ export function make_fake_actions(): AppActions & {
         typing_calls,
         load_narrow: record("load_narrow"),
         load_older: record("load_older"),
+        load_newer: record("load_newer"),
         // Records the message, not the options.
         async send_message(to: unknown, content: string) {
             calls.push(["send_message", to, content]);

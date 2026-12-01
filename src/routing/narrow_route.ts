@@ -3,19 +3,20 @@
 
 import {type Accessor, createMemo, createSignal, onSettled} from "solid-js";
 
-import {type Narrow, type NarrowUrlContext, parse_narrow_hash} from "../narrow_url.ts";
+import {type Narrow, type NarrowUrlContext, parse_narrow_location} from "../narrow_url.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState} from "../state/types.ts";
 
 export type NarrowRoute =
-    | {kind: "narrow"; narrow: Narrow}
+    // The view, and the message to open it at, if the link names one.
+    | {kind: "narrow"; narrow: Narrow; anchor_message_id?: number}
     // A hash this client has no view for yet, such as #inbox or
     // #settings.
     | {kind: "unsupported"; hash: string};
 
 export function parse_route(hash: string, context: NarrowUrlContext): NarrowRoute {
-    const narrow = parse_narrow_hash(hash, context);
-    return narrow === undefined ? {kind: "unsupported", hash} : {kind: "narrow", narrow};
+    const location = parse_narrow_location(hash, context);
+    return location === undefined ? {kind: "unsupported", hash} : {kind: "narrow", ...location};
 }
 
 // location.hash, updated on each hashchange. Must be called in a

@@ -184,6 +184,65 @@ it("loads older messages while the top of a short feed is in view", async () => 
     app.dispose();
 });
 
+it("opens at the message a link names, selected", async () => {
+    const topic: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
+    const app = render_with_app(() => <MessageFeed narrow={topic} anchor_message_id={6} />, {
+        state: make_feed_state(
+            topic,
+            [5, 7, 9].map((id) => make_channel_message({id})),
+            {fields: {found_newest: false}},
+        ),
+    });
+    await settle();
+    expect(app.actions.calls).toContainEqual(["load_narrow", topic, 6]);
+    await next_frame();
+    // Message 6 is not in the view, so the next one is selected.
+    const selected = app.container.querySelectorAll(".message-row-selected");
+    expect([...selected].map((row) => row.getAttribute("data-message-id"))).toEqual(["7"]);
+    // A short feed below an older message loads the newer ones,
+    // once the feed is at the message.
+    expect(app.actions.calls.filter(([name]) => name === "load_newer")).toEqual([]);
+    for (let frame = 0; frame < 70; frame += 1) {
+        await next_frame();
+    }
+    expect(app.actions.calls).toContainEqual(["load_newer", topic]);
+    app.dispose();
+});
+
+it("waits for the messages around the anchor before selecting", async () => {
+    const topic: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
+    const app = render_with_app(() => <MessageFeed narrow={topic} anchor_message_id={30} />, {
+        state: make_feed_state(topic, [make_channel_message({id: 5})], {
+            fields: {loading: true},
+        }),
+    });
+    await settle();
+    expect(app.container.querySelector(".message-row-selected")).toBeNull();
+    app.update((draft) => {
+        const narrow_messages = draft.narrows["topic:9:lunch"]!;
+        narrow_messages.message_ids.splice(0, 1, 29, 30, 31);
+        draft.messages[29] = make_channel_message({id: 29});
+        draft.messages[30] = make_channel_message({id: 30});
+        draft.messages[31] = make_channel_message({id: 31});
+        narrow_messages.loading = false;
+    });
+    await settle();
+    expect(
+        app.container.querySelector(".message-row-selected")!.getAttribute("data-message-id"),
+    ).toBe("30");
+    app.dispose();
+});
+
+it("does not load newer messages when it has the newest", async () => {
+    const app = render_with_app(() => <MessageFeed narrow={combined_feed} />, {
+        state: make_feed_state(combined_feed, [make_channel_message({id: 5})]),
+    });
+    await settle();
+    expect(app.actions.calls.filter(([name]) => name === "load_newer")).toEqual([]);
+    expect(app.container.querySelector(".message-row-selected")).toBeNull();
+    app.dispose();
+});
+
 it("does not load older messages when it has the oldest", async () => {
     const app = render_with_app(() => <MessageFeed narrow={combined_feed} />, {
         state: make_feed_state(combined_feed, [make_channel_message({id: 5})]),

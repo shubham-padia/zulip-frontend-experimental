@@ -237,6 +237,128 @@ describe("load_narrow", () => {
     });
 });
 
+describe("load_narrow with an anchor", () => {
+    const topic: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
+
+    it("fetches the messages around the anchor", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            success({topics: []}),
+            messages_reply([20, 25, 30], {found_newest: false}),
+        ]);
+        const {state, actions} = setup();
+        await actions.load_narrow(topic, 25);
+        const messages_request = requests_of(fetch_mock).find(
+            (request) => request.path === "/messages",
+        );
+        expect(messages_request?.params).toMatchObject({
+            anchor: "25",
+            include_anchor: "true",
+            num_before: "50",
+            num_after: "50",
+        });
+        expect(state.narrows["topic:9:lunch"]).toEqual({
+            message_ids: [20, 25, 30],
+            found_oldest: false,
+            found_newest: false,
+            loading: false,
+            failed: false,
+        });
+    });
+
+    it("keeps a loaded narrow that has the anchor, and replaces one that does not", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            success({topics: []}),
+            messages_reply([3, 4], {found_newest: false}),
+        ]);
+        const state = make_app_state({
+            narrows: {
+                "topic:9:lunch": {
+                    message_ids: [30, 40],
+                    found_oldest: false,
+                    found_newest: true,
+                    loading: false,
+                    failed: false,
+                },
+            },
+        });
+        const {actions} = setup(state);
+        await actions.load_narrow(topic, 40);
+        await actions.load_narrow(topic, 35);
+        expect(requests_of(fetch_mock).filter((request) => request.path === "/messages")).toEqual(
+            [],
+        );
+        await actions.load_narrow(topic, 4);
+        expect(state.narrows["topic:9:lunch"]?.message_ids).toEqual([3, 4]);
+    });
+
+    it("records a failure", async () => {
+        stub_fetch_sequence([success({topics: []}), error_reply("BAD_REQUEST", 500)]);
+        const {state, actions} = setup();
+        await expect(actions.load_narrow(topic, 25)).rejects.toThrow();
+        expect(state.narrows["topic:9:lunch"]).toMatchObject({loading: false, failed: true});
+    });
+});
+
+describe("load_newer", () => {
+    const narrow = {kind: "topic", channel_id: 9, topic: "lunch"} as const;
+
+    function with_narrow(fields: Partial<AppState["narrows"][string]> = {}): AppState {
+        return make_app_state({
+            narrows: {
+                "topic:9:lunch": {
+                    message_ids: [30, 31],
+                    found_oldest: true,
+                    found_newest: false,
+                    loading: false,
+                    failed: false,
+                    ...fields,
+                },
+            },
+        });
+    }
+
+    it("fetches the messages after the newest loaded one", async () => {
+        const fetch_mock = stub_fetch_sequence([messages_reply([40, 41], {found_newest: true})]);
+        const {state, actions} = setup(with_narrow());
+        await actions.load_newer(narrow);
+        expect(requests_of(fetch_mock)[0]!.params).toMatchObject({
+            anchor: "31",
+            include_anchor: "false",
+            num_before: "0",
+            num_after: "100",
+        });
+        expect(state.narrows["topic:9:lunch"]).toEqual({
+            message_ids: [30, 31, 40, 41],
+            found_oldest: true,
+            found_newest: true,
+            loading: false,
+            failed: false,
+        });
+    });
+
+    it("does nothing when there is nothing newer to load", async () => {
+        const fetch_mock = stub_fetch_sequence([]);
+        await setup(with_narrow({found_newest: true})).actions.load_newer(narrow);
+        await setup(with_narrow({loading: true})).actions.load_newer(narrow);
+        await setup(with_narrow({message_ids: []})).actions.load_newer(narrow);
+        await setup().actions.load_newer(narrow);
+        expect(fetch_mock).not.toHaveBeenCalled();
+    });
+
+    it("stops loading after a failure, and drops a replaced narrow's response", async () => {
+        stub_fetch_sequence([error_reply("BAD_REQUEST", 500), messages_reply([40])]);
+        const failing = setup(with_narrow());
+        await expect(failing.actions.load_newer(narrow)).rejects.toThrow();
+        expect(failing.state.narrows["topic:9:lunch"]?.loading).toBe(false);
+        const state = with_narrow();
+        const {actions} = setup(state);
+        const loading = actions.load_newer(narrow);
+        state.narrows = {};
+        await loading;
+        expect(state.narrows).toEqual({});
+    });
+});
+
 describe("load_older", () => {
     const narrow = {kind: "topic", channel_id: 9, topic: "lunch"} as const;
 
@@ -442,6 +564,38 @@ describe("refresh_narrow", () => {
             message_ids: [30, 31],
             found_oldest: false,
             found_newest: true,
+            loading: false,
+            failed: false,
+        });
+    });
+
+    it("fetches the messages again from where a narrow below the newest starts", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            messages_reply([5, 7, 8], {found_oldest: false, found_newest: false}),
+        ]);
+        const state = make_app_state({
+            messages: {5: make_channel_message({id: 5}), 6: make_channel_message({id: 6})},
+            narrows: {
+                "channel:9": {
+                    message_ids: [5, 6],
+                    found_oldest: true,
+                    found_newest: false,
+                    loading: false,
+                    failed: false,
+                },
+            },
+        });
+        const {actions} = setup(state);
+        await actions.refresh_narrow("channel:9");
+        expect(requests_of(fetch_mock)[0]?.params).toMatchObject({
+            anchor: "5",
+            include_anchor: "true",
+            num_before: "0",
+        });
+        expect(state.narrows["channel:9"]).toEqual({
+            message_ids: [5, 7, 8],
+            found_oldest: true,
+            found_newest: false,
             loading: false,
             failed: false,
         });
