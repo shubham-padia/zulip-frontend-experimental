@@ -1,10 +1,11 @@
 import {createSignal, flush} from "solid-js";
 import {afterEach, expect, it} from "vitest";
 
+import {compose_drafts} from "../../src/compose/compose_drafts.ts";
 import {LeftSidebar} from "../../src/left_sidebar/left_sidebar.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {add_unread, remove_unread} from "../../src/state/unread.ts";
+import {add_unread, count_unread_topics, remove_unread} from "../../src/state/unread.ts";
 import {make_app_state, make_channel} from "../fixtures/app_state.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -13,6 +14,7 @@ let dispose: (() => void) | undefined;
 afterEach(() => {
     dispose?.();
     dispose = undefined;
+    localStorage.clear();
 });
 
 function unread(...message_ids: number[]): Record<number, true> {
@@ -43,25 +45,35 @@ function make_state(): AppState {
             3: {stream_id: 10, topic: "plays"},
             4: {stream_id: 11, topic: "secrets"},
         },
+        unread_direct_messages: {5: "8"},
+        recent_dm_conversations: {"8": 5, "8,12": 4},
     });
 }
 
 function render_sidebar(
     narrow: Narrow | undefined,
     state: AppState = make_state(),
+    hash = "",
 ): {
     container: HTMLElement;
+    state: AppState;
     set_state: (update: (draft: AppState) => void) => void;
-    set_narrow: (narrow: Narrow | undefined) => void;
+    set_narrow: (narrow: Narrow | undefined, hash?: string) => void;
 } {
     const [current_narrow, set_current_narrow] = createSignal(narrow);
-    const app = render_with_app(() => <LeftSidebar narrow={current_narrow()} />, {state});
+    const [current_hash, set_current_hash] = createSignal(hash);
+    const app = render_with_app(
+        () => <LeftSidebar narrow={current_narrow()} hash={current_hash()} />,
+        {state},
+    );
     dispose = app.dispose;
     return {
         container: app.container,
+        state: app.state,
         set_state: app.update,
-        set_narrow(new_narrow) {
+        set_narrow(new_narrow, new_hash = "") {
             set_current_narrow(new_narrow);
+            set_current_hash(new_hash);
             flush();
         },
     };
@@ -78,23 +90,230 @@ function row_text(row: Element): {name: string; count: string} {
     };
 }
 
+function view_rows(container: HTMLElement): HTMLAnchorElement[] {
+    return [...container.querySelectorAll<HTMLAnchorElement>(".view-row")];
+}
+
+function view_row(container: HTMLElement, name: string): HTMLAnchorElement {
+    const row = view_rows(container).find((view) => row_text(view).name === name);
+    expect(row).toBeDefined();
+    return row!;
+}
+
 function section_toggle(container: HTMLElement, title: string): HTMLButtonElement {
     const toggle = [
         ...container.querySelectorAll<HTMLButtonElement>(".left-sidebar-section-toggle"),
-    ].find((button) => button.textContent === title);
+    ].find((button) => button.querySelector(".left-sidebar-title")?.textContent === title);
     expect(toggle).toBeDefined();
     return toggle!;
 }
 
-it("lists channels in sidebar order with their unread counts", () => {
+function hidden_channels_toggle(container: HTMLElement): HTMLButtonElement | null {
+    return container.querySelector(".left-sidebar-hidden-channels-toggle");
+}
+
+function filter(container: HTMLElement, text: string): HTMLInputElement {
+    const input = container.querySelector<HTMLInputElement>(".left-sidebar-filter-input")!;
+    input.value = text;
+    input.dispatchEvent(new InputEvent("input", {bubbles: true}));
+    flush();
+    return input;
+}
+
+it("lists the views in Zulip's order, with their links and counts", () => {
+    const state = make_state();
+    state.unread_mention_count = 2;
+    state.starred_message_count = 7;
+    const {container} = render_sidebar({kind: "combined_feed"}, state);
+    expect(view_rows(container).map((row) => [row_text(row), row.getAttribute("href")])).toEqual([
+        // The home view shows the unreads outside muted channels.
+        [{name: "Inbox", count: "4"}, "#inbox"],
+        [{name: "Recent conversations", count: ""}, "#recent"],
+        [{name: "Combined feed", count: ""}, "#feed"],
+        [{name: "Mentions", count: "2"}, "#narrow/is/mentioned"],
+        [{name: "Reactions", count: ""}, "#narrow/has/reaction/sender/me"],
+        [{name: "Starred messages", count: "7"}, "#narrow/is/starred"],
+        [{name: "Drafts", count: ""}, "#drafts"],
+    ]);
+    expect(
+        view_rows(container).map((row) => row.querySelector(".view-icon")?.classList[1]),
+    ).toEqual([
+        "zulip-icon-inbox",
+        "zulip-icon-recent",
+        "zulip-icon-all-messages",
+        "zulip-icon-at-sign",
+        "zulip-icon-smile-bigger",
+        "zulip-icon-star",
+        "zulip-icon-drafts",
+    ]);
+    // Starred messages and drafts are not unread, and read quieter.
+    expect(
+        view_row(container, "Starred messages")
+            .querySelector(".unread-count")
+            ?.classList.contains("unread-count-quiet"),
+    ).toBe(true);
+    expect(
+        view_row(container, "Mentions")
+            .querySelector(".unread-count")
+            ?.classList.contains("unread-count-quiet"),
+    ).toBe(false);
+});
+
+it("puts the unread count on the user's home view", () => {
+    const state = make_state();
+    state.user_settings.web_home_view = "recent_topics";
+    const {container, set_state} = render_sidebar({kind: "combined_feed"}, state);
+    expect(row_text(view_row(container, "Recent conversations")).count).toBe("4");
+    expect(row_text(view_row(container, "Inbox")).count).toBe("");
+    set_state((draft) => {
+        draft.user_settings.web_home_view = "all_messages";
+    });
+    expect(row_text(view_row(container, "Combined feed")).count).toBe("4");
+});
+
+it("hides the starred count unless the user shows it", () => {
+    const state = make_state();
+    state.starred_message_count = 7;
+    state.user_settings.starred_message_counts = false;
+    const {container} = render_sidebar(undefined, state);
+    expect(row_text(view_row(container, "Starred messages")).count).toBe("");
+});
+
+it("counts the drafts live", () => {
+    const {container, state} = render_sidebar(undefined);
+    compose_drafts(state).add({
+        kind: "channel",
+        channel_id: 9,
+        topic: "lunch",
+        content: "Pizza?",
+        updated_at: 1000,
+        is_sending_saving: false,
+    });
+    flush();
+    expect(row_text(view_row(container, "Drafts")).count).toBe("1");
+});
+
+it("highlights the current view", () => {
+    const {container, set_narrow} = render_sidebar({kind: "combined_feed"});
+    const current = (): string[] =>
+        [...container.querySelectorAll("[aria-current='page']")].map((row) => row_text(row).name);
+    expect(current()).toEqual(["Combined feed"]);
+    expect(
+        view_row(container, "Combined feed")
+            .closest(".left-sidebar-item")
+            ?.classList.contains("is-active"),
+    ).toBe(true);
+    for (const [narrow, name] of [
+        [{kind: "mentions"}, "Mentions"],
+        [{kind: "starred"}, "Starred messages"],
+        [{kind: "my_reactions"}, "Reactions"],
+    ] as const) {
+        set_narrow(narrow);
+        expect(current()).toEqual([name]);
+    }
+    for (const [hash, name] of [
+        ["#inbox", "Inbox"],
+        ["#recent", "Recent conversations"],
+        ["#recent_topics", "Recent conversations"],
+        ["#drafts", "Drafts"],
+    ] as const) {
+        set_narrow(undefined, hash);
+        expect(current()).toEqual([name]);
+    }
+    set_narrow(undefined, "#settings");
+    expect(current()).toEqual([]);
+});
+
+it("lists direct message conversations with presence and unread counts", () => {
+    const {container} = render_sidebar({kind: "dm", user_ids: [8]});
+    const rows = [...container.querySelectorAll<HTMLAnchorElement>(".dm-row")];
+    expect(rows.map((row) => [row_text(row), row.getAttribute("href")])).toEqual([
+        [{name: "King Hamlet", count: "1"}, "#narrow/dm/8-King-Hamlet"],
+        [{name: "King Hamlet, Othello, the Moor of Venice", count: ""}, "#narrow/dm/8,12-group"],
+    ]);
+    expect(rows[0]?.getAttribute("aria-current")).toBe("page");
+    expect(rows[0]?.querySelector(".dm-presence-offline")).not.toBeNull();
+    expect(rows[1]?.querySelector(".dm-group-icon")).not.toBeNull();
+    expect(section_toggle(container, "Direct messages")).toBeDefined();
+});
+
+it("marks bots in the direct message list", () => {
+    const state = make_state();
+    state.users[8]!.is_bot = true;
+    const {container} = render_sidebar(undefined, state);
+    expect(container.querySelectorAll(":scope .dm-row .dm-bot-icon")).toHaveLength(1);
+});
+
+it("shows more conversations on request", () => {
+    const state = make_state();
+    for (let user_id = 20; user_id < 30; user_id += 1) {
+        state.users[user_id] = {...state.users[8]!, user_id, full_name: `User ${user_id}`};
+        state.recent_dm_conversations[String(user_id)] = 100 - user_id;
+    }
+    const {container} = render_sidebar(undefined, state);
+    // The eight newest, and the older one with unread messages.
+    expect(container.querySelectorAll(".dm-row")).toHaveLength(9);
+    const more = [...container.querySelectorAll<HTMLButtonElement>(".left-sidebar-more-row")].find(
+        (button) => button.textContent.startsWith("More conversations"),
+    );
+    expect(more?.textContent).toBe("More conversations");
+    more?.click();
+    flush();
+    expect(container.querySelectorAll(".dm-row")).toHaveLength(12);
+    expect(more?.textContent).toBe("Show fewer conversations");
+    expect(more?.getAttribute("aria-expanded")).toBe("true");
+});
+
+it("hides the direct messages section without conversations", () => {
+    const state = make_state();
+    state.recent_dm_conversations = {};
+    const {container} = render_sidebar(undefined, state);
+    expect(container.querySelector(".dm-row")).toBeNull();
+    expect(
+        [...container.querySelectorAll(".left-sidebar-title")].map((title) => title.textContent),
+    ).toEqual(["Views", "Pinned channels", "Other"]);
+});
+
+it("lists channels in sidebar order, with muted ones on request", () => {
     const {container} = render_sidebar({kind: "combined_feed"});
     expect(channel_rows(container).map((row) => row_text(row))).toEqual([
         {name: "Scotland", count: ""},
         {name: "announce", count: ""},
         {name: "core team", count: "1"},
         {name: "Denmark", count: "2"},
-        {name: "Verona", count: "1"},
     ]);
+    const toggle = hidden_channels_toggle(container);
+    expect(toggle?.textContent).toBe("1 muted");
+    expect(toggle?.getAttribute("aria-expanded")).toBe("false");
+    toggle?.click();
+    flush();
+    expect(toggle?.getAttribute("aria-expanded")).toBe("true");
+    expect(channel_rows(container).map((row) => row_text(row))).toContainEqual({
+        name: "Verona",
+        count: "1",
+    });
+    const muted = [...container.querySelectorAll(":scope .channel-item.is-muted .row-name")];
+    expect(muted.map((name) => name.textContent)).toEqual(["Verona"]);
+});
+
+it("names the channels it keeps behind the toggle", () => {
+    const state = make_state();
+    state.user_settings.demote_inactive_streams = "always";
+    state.channels[12]!.is_recently_active = false;
+    const {container, set_state} = render_sidebar(undefined, state);
+    expect(hidden_channels_toggle(container)?.textContent).toBe("2 inactive or muted");
+    set_state((draft) => {
+        draft.channels[10]!.is_muted = false;
+        draft.channels[10]!.is_recently_active = true;
+    });
+    expect(hidden_channels_toggle(container)?.textContent).toBe("1 inactive");
+});
+
+it("shows a hidden channel while it is the current one", () => {
+    const {container} = render_sidebar({kind: "channel", channel_id: 10});
+    expect(hidden_channels_toggle(container)?.getAttribute("aria-expanded")).toBe("false");
+    expect(channel_rows(container).map((row) => row_text(row).name)).toContain("Verona");
+    expect(container.querySelector(".topic-row")?.textContent).toBe("plays1");
 });
 
 it("links channels to their narrows", () => {
@@ -104,7 +323,6 @@ it("links channels to their narrows", () => {
         "#narrow/channel/12-announce",
         "#narrow/channel/11-core-team",
         "#narrow/channel/9-Denmark",
-        "#narrow/channel/10-Verona",
     ]);
 });
 
@@ -118,32 +336,14 @@ it("shows each channel's privacy icon in its color", () => {
         "zulip-icon-globe",
         "zulip-icon-lock",
         "zulip-icon-hashtag",
-        "zulip-icon-hashtag",
     ]);
     const denmark = channel_rows(container)[3]?.closest<HTMLElement>(".channel-item");
     expect(denmark?.style.getPropertyValue("--color-sidebar-channel")).toBe("#76ce90");
 });
 
-it("marks muted channels", () => {
-    const {container} = render_sidebar({kind: "combined_feed"});
-    const muted = [...container.querySelectorAll(":scope .channel-item.is-muted .row-name")];
-    expect(muted.map((name) => name.textContent)).toEqual(["Verona"]);
-});
-
-it("shows Combined feed with unreads outside muted channels", () => {
-    const {container} = render_sidebar({kind: "combined_feed"});
-    const row = container.querySelector(".view-row");
-    expect(row?.getAttribute("href")).toBe("#feed");
-    expect(row?.getAttribute("aria-current")).toBe("page");
-    expect(row?.textContent).toBe("Combined feed4");
-    expect(row?.closest(".left-sidebar-item")?.classList.contains("is-active")).toBe(true);
-    expect(container.querySelectorAll(".topic-list")).toHaveLength(0);
-});
-
 it("highlights the current channel and shows its topics", () => {
     const {container} = render_sidebar({kind: "channel", channel_id: 9});
-    const view_row = container.querySelector(".view-row");
-    expect(view_row?.hasAttribute("aria-current")).toBe(false);
+    expect(container.querySelectorAll(".view-row[aria-current]")).toHaveLength(0);
 
     const active = container.querySelectorAll(".channel-item.is-active");
     expect(active).toHaveLength(1);
@@ -153,7 +353,7 @@ it("highlights the current channel and shows its topics", () => {
     const topic_rows = [...container.querySelectorAll(".topic-row")];
     expect(topic_rows.map((row) => [row_text(row), row.getAttribute("href")])).toEqual([
         [{name: "lunch", count: "2"}, "#narrow/channel/9-Denmark/topic/lunch"],
-        [{name: "plans", count: ""}, "#narrow/channel/9-Denmark/topic/.E2.9C.94.20plans"],
+        [{name: "✔ plans", count: ""}, "#narrow/channel/9-Denmark/topic/.E2.9C.94.20plans"],
         [{name: "general chat", count: ""}, "#narrow/channel/9-Denmark/topic/"],
     ]);
     expect(topic_rows[1]?.querySelector(".topic-resolved-check")).not.toBeNull();
@@ -188,6 +388,30 @@ it("shows no topic list for a channel without topics", () => {
     expect(container.querySelectorAll(".topic-list")).toHaveLength(0);
 });
 
+it("shows all topics on request, until the channel changes", () => {
+    const state = make_state();
+    state.topics[9] = Array.from({length: 8}, (_, i) => ({
+        topic: `topic ${i}`,
+        max_message_id: 100 - i,
+    }));
+    state.unread_channel_messages = {1: {stream_id: 9, topic: "topic 7"}};
+    state.unread_topic_counts = count_unread_topics(state.unread_channel_messages);
+    const {container, set_narrow} = render_sidebar({kind: "channel", channel_id: 9}, state);
+    const more = (): HTMLButtonElement | null =>
+        container.querySelector(":scope .topic-list .left-sidebar-more-row");
+    // The unread topic 7 is shown with the six newest.
+    expect(container.querySelectorAll(".topic-row:not(.left-sidebar-more-row)")).toHaveLength(7);
+    expect(more()?.textContent).toBe("Show all topics");
+    more()?.click();
+    flush();
+    expect(container.querySelectorAll(".topic-row:not(.left-sidebar-more-row)")).toHaveLength(8);
+    expect(more()?.textContent).toBe("Show fewer topics");
+
+    set_narrow({kind: "channel", channel_id: 10});
+    set_narrow({kind: "channel", channel_id: 9});
+    expect(more()?.textContent).toBe("Show all topics");
+});
+
 it("collapses and expands sections", () => {
     const {container} = render_sidebar({kind: "channel", channel_id: 9});
     const views = section_toggle(container, "Views");
@@ -207,68 +431,105 @@ it("collapses and expands sections", () => {
     expect(views.getAttribute("aria-expanded")).toBe("true");
     expect(views_list?.hidden).toBe(false);
 
-    // A collapsed channel section keeps the current channel.
+    // A collapsed channel section keeps the current channel, and
+    // shows its unread count.
     const channels = section_toggle(container, "Other");
-    expect(container.querySelector(`#${channels.getAttribute("aria-controls")}`)).not.toBeNull();
+    expect(channels.querySelector(".left-sidebar-section-count")).toBeNull();
     channels.click();
     flush();
     expect(channels.getAttribute("aria-expanded")).toBe("false");
-    expect(channel_rows(container).map((row) => row_text(row).name)).toEqual([
-        "Scotland",
-        "Denmark",
-    ]);
-    expect(container.querySelectorAll(".topic-row")).toHaveLength(3);
+    expect(channels.querySelector(".left-sidebar-section-count")?.textContent).toBe("3");
+    const shown = channel_rows(container).filter((row) => row.closest("[hidden]") === null);
+    expect(shown.map((row) => row_text(row).name)).toEqual(["Scotland", "Denmark"]);
+    expect(
+        [...container.querySelectorAll(".topic-row")].filter(
+            (row) => row.closest("[hidden]") === null,
+        ),
+    ).toHaveLength(3);
 
     channels.click();
     flush();
-    expect(channel_rows(container)).toHaveLength(5);
+    expect(channel_rows(container).filter((row) => row.closest("[hidden]") === null)).toHaveLength(
+        4,
+    );
 });
 
-it("collapses channel sections entirely outside a channel", () => {
-    const {container} = render_sidebar({kind: "combined_feed"});
-    section_toggle(container, "Pinned channels").click();
+it("keeps the current conversation in collapsed direct messages", () => {
+    const {container} = render_sidebar({kind: "dm", user_ids: [8, 12]});
+    const toggle = section_toggle(container, "Direct messages");
+    toggle.click();
+    flush();
+    expect(toggle.querySelector(".left-sidebar-section-count")?.textContent).toBe("1");
+    const shown = [...container.querySelectorAll(".dm-row")].filter(
+        (row) => row.closest("[hidden]") === null,
+    );
+    expect(shown.map((row) => row_text(row).name)).toEqual([
+        "King Hamlet, Othello, the Moor of Venice",
+    ]);
+});
+
+it("groups channels into folders when the user shows them", () => {
+    const state = make_state();
+    state.channel_folders = {1: {id: 1, name: "Engineering", order: 1, is_archived: false}};
+    state.channels[11]!.folder_id = 1;
+    const {container, set_state} = render_sidebar(undefined, state);
+    const titles = (): string[] =>
+        [...container.querySelectorAll(".left-sidebar-title")].map((title) => title.textContent);
+    expect(titles()).toEqual([
+        "Views",
+        "Direct messages",
+        "Pinned channels",
+        "Engineering",
+        "Other",
+    ]);
+    set_state((draft) => {
+        draft.user_settings.web_left_sidebar_show_channel_folders = false;
+    });
+    expect(titles()).toEqual(["Views", "Direct messages", "Pinned channels", "Other"]);
+});
+
+it("filters views, conversations, channels and topics", () => {
+    const {container} = render_sidebar({kind: "channel", channel_id: 9});
+    const shown_names = (): string[] =>
+        [...container.querySelectorAll(".left-sidebar-row")].map((row) => row_text(row).name);
+
+    const input = filter(container, "den");
+    expect(shown_names()).toEqual(["Denmark", "lunch", "✔ plans", "general chat"]);
+
+    filter(container, "lunch");
+    expect(shown_names()).toEqual(["Denmark", "lunch"]);
+
+    filter(container, "hamlet");
+    expect(shown_names()).toEqual(["King Hamlet", "King Hamlet, Othello, the Moor of Venice"]);
+
+    filter(container, "star");
+    expect(shown_names()).toEqual(["Starred messages"]);
+
+    // Muted channels are found too, without the toggle.
+    filter(container, "ver");
+    expect(shown_names()).toEqual(["Verona"]);
+    expect(hidden_channels_toggle(container)).toBeNull();
+
+    filter(container, "zzz");
+    expect(shown_names()).toEqual([]);
+    expect(container.querySelector(".left-sidebar-empty")?.textContent).toBe("No matches.");
+
+    // Esc clears the filter.
+    input.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true}));
+    flush();
+    expect(input.value).toBe("");
+    expect(container.querySelector(".left-sidebar-empty")).toBeNull();
+    expect(shown_names()).toContain("Scotland");
+});
+
+it("shows collapsed sections while filtering", () => {
+    const {container} = render_sidebar(undefined);
     section_toggle(container, "Other").click();
     flush();
-    expect(channel_rows(container)).toHaveLength(0);
-});
-
-it("puts pinned channels in their own section, as Zulip does", () => {
-    const {container, set_state} = render_sidebar({kind: "combined_feed"});
-    function section_names(): string[][] {
-        return [...container.querySelectorAll(".left-sidebar-section")].map((section) => [
-            section.querySelector(".left-sidebar-title")?.textContent ?? "",
-            ...[...section.querySelectorAll(":scope .channel-row .row-name")].map(
-                (name) => name.textContent,
-            ),
-        ]);
-    }
-    expect(section_names()).toEqual([
-        ["Views"],
-        ["Pinned channels", "Scotland"],
-        ["Other", "announce", "core team", "Denmark", "Verona"],
-    ]);
-
-    // Without pinned channels, the other channels are just "Channels".
-    set_state((draft) => {
-        draft.channels[13]!.pin_to_top = false;
-    });
-    expect(section_names()).toEqual([
-        ["Views"],
-        ["Channels", "announce", "core team", "Denmark", "Scotland", "Verona"],
-    ]);
-
-    // An empty section is not shown.
-    set_state((draft) => {
-        draft.channels = {};
-    });
-    expect(section_names()).toEqual([["Views"]]);
-});
-
-it("highlights nothing in a view that is not a narrow", () => {
-    const {container} = render_sidebar(undefined);
-    expect(container.querySelectorAll(".is-active, [aria-current]")).toHaveLength(0);
-    expect(container.querySelectorAll(".topic-list")).toHaveLength(0);
-    expect(channel_rows(container)).toHaveLength(5);
+    filter(container, "den");
+    expect(section_toggle(container, "Other").getAttribute("aria-expanded")).toBe("true");
+    filter(container, "");
+    expect(section_toggle(container, "Other").getAttribute("aria-expanded")).toBe("false");
 });
 
 it("renders no landmark of its own", () => {
@@ -276,6 +537,7 @@ it("renders no landmark of its own", () => {
     expect(container.querySelector("nav, [role]")).toBeNull();
     expect([...container.querySelectorAll("h2")].map((heading) => heading.textContent)).toEqual([
         "Views",
+        "Direct messages",
         "Pinned channels",
         "Other",
     ]);
@@ -292,11 +554,11 @@ it("updates counts live and pops changed counts", () => {
     });
     expect(denmark_count()?.textContent).toBe("3");
     expect(denmark_count()?.classList.contains("unread-count-pop")).toBe(true);
-    expect(container.querySelector(":scope .view-row .unread-count")?.textContent).toBe("5");
+    expect(row_text(view_row(container, "Inbox")).count).toBe("5");
     // Counts that did not change do not pop.
-    const verona_count = channel_rows(container)[4]?.querySelector(".unread-count");
-    expect(verona_count?.textContent).toBe("1");
-    expect(verona_count?.classList.contains("unread-count-pop")).toBe(false);
+    const core_count = channel_rows(container)[2]?.querySelector(".unread-count");
+    expect(core_count?.textContent).toBe("1");
+    expect(core_count?.classList.contains("unread-count-pop")).toBe(false);
 
     denmark_count()?.dispatchEvent(new Event("animationend"));
     expect(denmark_count()?.classList.contains("unread-count-pop")).toBe(false);
@@ -329,23 +591,21 @@ it("keeps topic rows across updates, so their counts pop", () => {
 
 it("follows narrow and channel changes", () => {
     const {container, set_state, set_narrow} = render_sidebar({kind: "combined_feed"});
-    set_narrow({kind: "channel", channel_id: 10});
+    set_narrow({kind: "channel", channel_id: 9});
     expect(container.querySelector(":scope .channel-item.is-active .row-name")?.textContent).toBe(
-        "Verona",
+        "Denmark",
     );
-    expect(container.querySelector(".topic-row")?.textContent).toBe("plays1");
 
     set_state((draft) => {
-        draft.channels[10]!.name = "Agincourt";
+        draft.channels[9]!.name = "Agincourt";
     });
     expect(channel_rows(container).map((row) => row_text(row).name)).toEqual([
         "Scotland",
+        "Agincourt",
         "announce",
         "core team",
-        "Denmark",
-        "Agincourt",
     ]);
     expect(container.querySelector(".topic-row")?.getAttribute("href")).toBe(
-        "#narrow/channel/10-Agincourt/topic/plays",
+        "#narrow/channel/9-Agincourt/topic/lunch",
     );
 });

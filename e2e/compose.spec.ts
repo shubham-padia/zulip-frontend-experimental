@@ -241,7 +241,7 @@ test("switches to a direct message and sends to a recipient pill", async ({page,
     await open_new_topic(page, me, unique_topic("to dm"));
     await page.getByRole("button", {name: `Channel: ${CHANNEL}`}).click();
     await page.getByRole("option", {name: "Direct message"}).click();
-    await expect(page.getByRole("button", {name: "Direct message"})).toBeVisible();
+    await expect(page.getByRole("button", {name: "Direct message", exact: true})).toBeVisible();
     const recipients = page.getByRole("combobox", {name: "Add recipients"});
     await expect(recipients).toBeFocused();
     await recipients.pressSequentially("othello");

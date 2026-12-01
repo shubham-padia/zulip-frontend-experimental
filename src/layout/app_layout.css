@@ -43,19 +43,16 @@
     --app-max-width: none;
 }
 
+/* The left sidebar scrolls its own list, under its filter field. */
 .app-left-column {
+    display: flex;
+    flex-direction: column;
     box-sizing: border-box;
     min-height: 0;
-    overflow: hidden auto;
+    overflow: hidden;
     background-color: var(--color-background-sidebar);
     backdrop-filter: var(--backdrop-filter-glass);
     border-right: 1px solid var(--color-border-sidebar);
-    scrollbar-width: thin;
-    scrollbar-color: light-dark(
-            hsl(222deg 47% 11% / 18%),
-            hsl(222deg 40% 94% / 18%)
-        )
-        transparent;
 
     &:focus {
         outline: none;

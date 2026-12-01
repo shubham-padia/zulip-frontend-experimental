@@ -237,9 +237,21 @@
     /* Unread counts are plain numbers, with no fill behind them. */
     --color-unread-count: var(--color-accent-text);
     --color-unread-count-muted: var(--color-text-muted);
-    /* Channel colors are picked from a pastel palette; a little ink
-       keeps a channel's icon readable on the glass. */
-    --channel-icon-ink-mix: 15%;
+    /* A collapsed section's unread count sits on a faint pill. */
+    --color-background-section-count: light-dark(
+        hsl(222deg 47% 11% / 8%),
+        hsl(222deg 40% 94% / 10%)
+    );
+    --color-sidebar-separator: light-dark(
+        hsl(222deg 47% 11% / 7%),
+        hsl(222deg 40% 94% / 8%)
+    );
+    /* Presence dots in the direct message list. */
+    --color-presence-active: light-dark(
+        hsl(142deg 76% 36%),
+        hsl(142deg 69% 58%)
+    );
+    --color-presence-idle: light-dark(hsl(43deg 95% 45%), hsl(43deg 96% 56%));
     --opacity-left-sidebar-muted: 0.55;
     --opacity-left-sidebar-muted-hover: 0.75;
 
