@@ -32,7 +32,7 @@
     opacity: 0.6;
 }
 
-.settings-user-pill {
+.settings-input-pill {
     display: inline-flex;
     gap: 5px;
     align-items: center;
@@ -47,7 +47,7 @@
     font-weight: 500;
 }
 
-.settings-user-pill-image {
+.settings-input-pill-image {
     flex: none;
     width: 20px;
     height: 20px;
@@ -55,18 +55,18 @@
     object-fit: cover;
 }
 
-.settings-user-pill-name {
+.settings-input-pill-name {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
 }
 
-.settings-user-pill-deactivated .settings-user-pill-name {
+.settings-input-pill-deactivated .settings-input-pill-name {
     color: var(--color-text-settings-muted);
     text-decoration: line-through;
 }
 
-.settings-user-pill-remove {
+.settings-input-pill-remove {
     display: grid;
     flex: none;
     place-items: center;
@@ -80,12 +80,12 @@
     cursor: pointer;
 }
 
-.settings-user-pill-remove:hover {
+.settings-input-pill-remove:hover {
     background-color: var(--color-background-settings-button-quiet-hover);
     color: var(--color-text-settings);
 }
 
-.settings-user-pill-remove-icon {
+.settings-input-pill-remove-icon {
     width: 12px;
     height: 12px;
 }

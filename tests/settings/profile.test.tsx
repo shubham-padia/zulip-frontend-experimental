@@ -114,7 +114,7 @@ describe("ProfileSection", () => {
         expect(field_control(container, "Phone number")).toHaveProperty("value", "+1 555 0100");
         expect(field_control(container, "Favorite editor")).toHaveProperty("value", "1");
         expect(field_control(container, "Birthday")).toHaveProperty("value", "1900-01-01");
-        expect(container.querySelector(".settings-user-pill-name")?.textContent).toBe(
+        expect(container.querySelector(".settings-input-pill-name")?.textContent).toBe(
             "King Hamlet",
         );
         expect(container.querySelector(".settings-field-description")?.textContent).toBe(
@@ -208,7 +208,7 @@ describe("ProfileSection", () => {
         await settle();
         container.querySelector<HTMLButtonElement>(".profile-date-clear")!.click();
         await settle();
-        container.querySelector<HTMLButtonElement>(".settings-user-pill-remove")!.click();
+        container.querySelector<HTMLButtonElement>(".settings-input-pill-remove")!.click();
         await settle();
         const calls = fetch_mock.mock.calls.map(([input, init]) => [
             init?.method,
