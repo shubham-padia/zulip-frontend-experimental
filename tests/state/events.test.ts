@@ -1330,6 +1330,7 @@ describe("user_settings events", () => {
             },
             {...update, property: "pm_content_in_desktop_notifications", value: false},
             {...update, property: "notification_sound", value: "chime"},
+            {...update, property: "enable_drafts_synchronization", value: false},
         );
         const updated = {
             enter_sends: true,
@@ -1356,6 +1357,7 @@ describe("user_settings events", () => {
             enable_followed_topic_wildcard_mentions_notify: false,
             pm_content_in_desktop_notifications: false,
             notification_sound: "chime",
+            enable_drafts_synchronization: false,
         };
         expect(state.user_settings).toEqual(updated);
         apply(

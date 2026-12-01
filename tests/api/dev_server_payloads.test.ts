@@ -22,6 +22,7 @@ describe("payloads from the development server", () => {
         expect(Object.keys(state.channels)).toHaveLength(10);
         expect(Object.keys(state.unsubscribed_channels)).toHaveLength(7);
         expect(state.user_topics[3]?.["smoke test"]).toBe("followed");
+        expect(response.drafts.map((draft) => draft.type)).toEqual(["", "", "", "stream"]);
     });
 
     it("parse and apply every captured event", () => {

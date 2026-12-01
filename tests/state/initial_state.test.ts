@@ -251,6 +251,7 @@ describe("build_initial_state", () => {
             enable_followed_topic_wildcard_mentions_notify: true,
             pm_content_in_desktop_notifications: false,
             notification_sound: "ding",
+            enable_drafts_synchronization: true,
         });
     });
 

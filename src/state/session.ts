@@ -1,8 +1,11 @@
 import {createStore, flush, reconcile} from "solid-js";
 
+import {create_drafts, delete_draft, edit_draft} from "../api/drafts.ts";
 import type {RegisterResponse} from "../api/register.ts";
 import {UnsupportedServerError, register} from "../api/register.ts";
 import {delete_queue} from "../api/server_events.ts";
+import {compose_drafts, drafts_storage_key} from "../compose/compose_drafts.ts";
+import {start_draft_sync} from "../drafts/draft_sync.ts";
 import {apply_settings_events} from "../settings/settings_data.ts";
 
 import {create_actions} from "./actions.ts";
@@ -95,6 +98,7 @@ export async function start_session(account: Account, options: SessionOptions): 
         }
         stopped = true;
         loop.stop();
+        draft_sync.stop();
         controller.abort();
         typing_expiry.stop();
         // Free the server's queue now rather than at its timeout.
@@ -124,6 +128,18 @@ export async function start_session(account: Account, options: SessionOptions): 
 
     const typing_expiry = create_typing_expiry({state, update});
 
+    const draft_sync = start_draft_sync({
+        drafts: compose_drafts(state),
+        api: {
+            create: async (drafts) => create_drafts(account, drafts, controller.signal),
+            edit: async (server_id, draft) =>
+                edit_draft(account, server_id, draft, controller.signal),
+            delete: async (server_id) => delete_draft(account, server_id, controller.signal),
+        },
+        lock_name: `${drafts_storage_key(state.current_user_id)}.sync`,
+    });
+    draft_sync.on_register(response.user_settings.enable_drafts_synchronization, response.drafts);
+
     const loop = start_event_loop({
         account,
         queue: queue_of(response),
@@ -141,6 +157,7 @@ export async function start_session(account: Account, options: SessionOptions): 
             // Each poll is applied as one batch, readable at once.
             flush();
             typing_expiry.note_events(events.filter((event) => event.type === "typing"));
+            draft_sync.on_events(events, state.user_settings.enable_drafts_synchronization);
             for (const channel_id of effects.stale_topic_channel_ids) {
                 run_in_background(async () => actions.refresh_topics(channel_id));
             }
@@ -191,10 +208,15 @@ export async function start_session(account: Account, options: SessionOptions): 
                     await actions.preload_messages();
                 }
             });
+            draft_sync.on_register(
+                new_response.user_settings.enable_drafts_synchronization,
+                new_response.drafts,
+            );
             return queue_of(new_response);
         },
         on_unauthorized() {
             stopped = true;
+            draft_sync.stop();
             controller.abort();
             typing_expiry.stop();
             options.on_end("unauthorized");

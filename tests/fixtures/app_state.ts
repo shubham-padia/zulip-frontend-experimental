@@ -223,6 +223,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             enable_followed_topic_wildcard_mentions_notify: true,
             pm_content_in_desktop_notifications: true,
             notification_sound: "zulip",
+            enable_drafts_synchronization: true,
         },
         user_topics: {},
         presences: {},

@@ -344,6 +344,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
             pm_content_in_desktop_notifications:
                 response.user_settings.pm_content_in_desktop_notifications,
             notification_sound: response.user_settings.notification_sound,
+            enable_drafts_synchronization: response.user_settings.enable_drafts_synchronization,
         },
         user_topics,
         presences: {},

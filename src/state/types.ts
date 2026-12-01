@@ -499,6 +499,9 @@ export type UserSettings = {
     pm_content_in_desktop_notifications: boolean;
     // The notification sound's name, such as "zulip", or "none".
     notification_sound: string;
+    // Whether drafts are synced to the server, and so to the user's
+    // other clients.
+    enable_drafts_synchronization: boolean;
 };
 
 // Where to move messages, as PATCH /messages/{message_id} takes it.

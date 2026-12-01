@@ -1694,6 +1694,40 @@
             "zulip"
         ]
     },
+    "drafts": [
+        {
+            "id": 8,
+            "type": "",
+            "to": [],
+            "topic": "",
+            "content": "No recipient yet",
+            "timestamp": 1796136133
+        },
+        {
+            "id": 2,
+            "type": "",
+            "to": [],
+            "topic": "Release Notes",
+            "content": "Release 4.0 will contain many new features such as ... ",
+            "timestamp": 1796053968
+        },
+        {
+            "id": 1,
+            "type": "",
+            "to": [],
+            "topic": "Release Notes",
+            "content": "Release 4.0 will contain ...",
+            "timestamp": 1796053968
+        },
+        {
+            "id": 6,
+            "type": "stream",
+            "to": [3],
+            "topic": "draft sync",
+            "content": "Let's sync drafts now.",
+            "timestamp": 1764590100
+        }
+    ],
     "user_status": {},
     "user_topics": [
         {
