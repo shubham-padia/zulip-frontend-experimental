@@ -9,6 +9,7 @@ import {For, Show, createEffect, createMemo, createSignal, createUniqueId} from 
 import {ApiError} from "../api/client.ts";
 import {$t} from "../i18n.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
+import {SettingsCheckbox} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
@@ -70,6 +71,9 @@ export function CreateChannelForm(): JSX.Element {
         }
         return privacies().includes("public") ? "public" : privacies()[0];
     };
+    // As in the web app, only a private channel may hide its history
+    // from new subscribers.
+    const [history_public, set_history_public] = createSignal(true);
     const [step, set_step] = createSignal<Step>("settings");
     // The creator to start with, as in the web app.
     const [subscriber_ids, set_subscriber_ids] = createSignal<number[]>([state.current_user_id]);
@@ -160,7 +164,7 @@ export function CreateChannelForm(): JSX.Element {
                 description: description().trim(),
                 invite_only: chosen === "private",
                 is_web_public: chosen === "web_public",
-                history_public_to_subscribers: true,
+                history_public_to_subscribers: chosen !== "private" || history_public(),
                 principals: subscriber_ids(),
             });
         } catch (error) {
@@ -255,6 +259,16 @@ export function CreateChannelForm(): JSX.Element {
                         )}
                     </For>
                 </fieldset>
+                <Show when={privacy() === "private"}>
+                    <SettingsCheckbox
+                        label={$t({
+                            defaultMessage: "Subscribers can view messages sent before they joined",
+                        })}
+                        help_url="/help/channel-permissions#private-channels"
+                        checked={history_public()}
+                        on_change={set_history_public}
+                    />
+                </Show>
             </div>
             <Show when={step() === "subscribers"}>
                 <div class="create-channel-fields">
