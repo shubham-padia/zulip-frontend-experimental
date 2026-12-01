@@ -9,6 +9,7 @@ import {
     createMemo,
     createSignal,
     createUniqueId,
+    flush,
 } from "solid-js";
 
 import {ChannelsOverlay} from "../channels/channels_overlay.tsx";
@@ -163,6 +164,27 @@ export function AppLayout(): JSX.Element {
     // As in the web app, an organization that turned off presence
     // has no user list.
     const show_user_list = (): boolean => !state.realm.realm_presence_disabled;
+    // W filters the user list, as the web app's query_users. It shows
+    // the list first if it is hidden.
+    use_hotkeys({
+        keys: ["W"],
+        priority: hotkey_priority.app,
+        run() {
+            if (!show_user_list()) {
+                return false;
+            }
+            if (!right_sidebar_is_column() && open_overlay() !== "right") {
+                set_open_overlay("right");
+                return true;
+            }
+            if (right_sidebar_is_column() && hidden_sidebars().right) {
+                toggle_hidden_sidebar("right");
+                flush();
+            }
+            user_filter_input?.focus();
+            return true;
+        },
+    });
 
     return (
         <div

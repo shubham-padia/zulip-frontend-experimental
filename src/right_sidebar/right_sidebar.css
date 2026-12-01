@@ -152,6 +152,20 @@
     }
 }
 
+/* The filter's keyboard cursor, as the typeahead's selected item. */
+.buddy-row-highlighted {
+    color: var(--color-text-default);
+    background-color: color-mix(in srgb, var(--color-accent) 10%, transparent);
+
+    &:hover {
+        background-color: color-mix(
+            in srgb,
+            var(--color-accent) 10%,
+            transparent
+        );
+    }
+}
+
 .buddy-avatar-container {
     position: relative;
     flex: none;

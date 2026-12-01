@@ -284,6 +284,32 @@ describe("AppLayout", () => {
         expect(open_overlay()).toEqual([]);
     });
 
+    it("filters users on W, showing the user list first", async () => {
+        const press_w = (): void => {
+            document.body.dispatchEvent(
+                new KeyboardEvent("keydown", {key: "w", code: "KeyW", bubbles: true}),
+            );
+            flush();
+        };
+        const {container} = await render_at("");
+        const column = container.querySelector<HTMLElement>(".app-right-column")!;
+        press_w();
+        expect(column.classList.contains("app-right-column-open")).toBe(true);
+        expect(document.activeElement).toBe(column.querySelector("input"));
+        rendered!.dispose();
+
+        stub_media_queries(1440);
+        localStorage.setItem(SIDEBARS_STORAGE_KEY, JSON.stringify({left: false, right: true}));
+        const wide = await render_at("");
+        const layout = wide.container.querySelector(".app-layout")!;
+        expect(layout.classList.contains("app-layout-right-sidebar-hidden")).toBe(true);
+        press_w();
+        expect(layout.classList.contains("app-layout-right-sidebar-hidden")).toBe(false);
+        expect(document.activeElement).toBe(
+            wide.container.querySelector(".app-right-column input"),
+        );
+    });
+
     it("hides the user list when the organization turns off presence", async () => {
         const {container, update} = await render_at("");
         const layout = container.querySelector(".app-layout")!;

@@ -1,5 +1,5 @@
 import {createSignal, flush} from "solid-js";
-import {afterEach, describe, expect, it} from "vitest";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import type {Narrow} from "../../src/narrow_url.ts";
 import {RightSidebar, buddy_list_chunk_size} from "../../src/right_sidebar/right_sidebar.tsx";
@@ -14,6 +14,11 @@ const active: UserPresence = {active_timestamp: 990, idle_timestamp: 990, server
 const idle: UserPresence = {active_timestamp: 100, idle_timestamp: 990, server_timestamp: 1000};
 
 let rendered: RenderedApp | undefined;
+
+beforeEach(() => {
+    // jsdom does not lay out, so it has no scrollIntoView.
+    Element.prototype.scrollIntoView = vi.fn();
+});
 
 afterEach(() => {
     rendered?.dispose();
@@ -233,6 +238,64 @@ describe("RightSidebar", () => {
         filter.dispatchEvent(new KeyboardEvent("keydown", {key: "a", bubbles: true}));
         expect(escaped).toBe(true);
         document.removeEventListener("keydown", on_keydown);
+    });
+
+    it("moves a cursor through the list with the arrow keys, and opens on Enter", () => {
+        const {container, filter} = render_sidebar({kind: "channel", channel_id: 9});
+        const press = (key: string, target: Element = filter): KeyboardEvent => {
+            const event = new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true});
+            target.dispatchEvent(event);
+            flush();
+            return event;
+        };
+        const highlighted = (): string | undefined =>
+            container.querySelector(".buddy-row-highlighted")?.getAttribute("data-user-id") ??
+            undefined;
+        filter.focus();
+        flush();
+        // The cursor shows on the first arrow key, where it is.
+        expect(highlighted()).toBeUndefined();
+        expect(press("ArrowDown").defaultPrevented).toBe(true);
+        expect(highlighted()).toBe("11");
+        press("ArrowDown");
+        expect(highlighted()).toBe("8");
+        // The others are collapsed, so the cursor stays.
+        press("ArrowDown");
+        expect(highlighted()).toBe("8");
+        press("ArrowUp");
+        expect(highlighted()).toBe("11");
+        press("ArrowUp");
+        expect(highlighted()).toBe("11");
+
+        // Typing shows the cursor on the first match.
+        type_filter(filter, "oth");
+        expect(highlighted()).toBe("12");
+        press("Enter");
+        expect(window.location.hash).toBe("#narrow/dm/12-Othello");
+        expect(filter.value).toBe("");
+        expect(highlighted()).toBeUndefined();
+        window.location.hash = "";
+    });
+
+    it("moves the focus between rows with the arrow keys", () => {
+        const {container} = render_sidebar({kind: "channel", channel_id: 9});
+        const press = (key: string): void => {
+            document.activeElement!.dispatchEvent(
+                new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true}),
+            );
+            flush();
+        };
+        const focused_user = (): string | null | undefined =>
+            document.activeElement?.closest(".buddy-row")?.getAttribute("data-user-id");
+        container.querySelector<HTMLElement>(".buddy-list-section-toggle")!.focus();
+        press("ArrowDown");
+        expect(focused_user()).toBe("11");
+        press("ArrowDown");
+        expect(focused_user()).toBe("8");
+        press("ArrowDown");
+        expect(focused_user()).toBe("8");
+        press("ArrowUp");
+        expect(focused_user()).toBe("11");
     });
 
     it("loads a channel's subscribers before splitting the list", () => {
