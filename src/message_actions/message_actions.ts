@@ -15,6 +15,7 @@ import {$t} from "../i18n.ts";
 import type {FeedSelection} from "../message_feed/message_selection.ts";
 import {message_url} from "../message_link.ts";
 import type {Narrow} from "../narrow_url.ts";
+import {format_send_at_time} from "../scheduled_messages/scheduled_messages_data.ts";
 import {can_mark_as_unread, is_content_editable} from "../state/message_permissions.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
@@ -35,11 +36,12 @@ const UNREAD_COUNT_STEP_SIZE = 25;
 
 export type EditMode = "edit" | "source";
 
-// What the message actions menu shows: its items, or a question to
+// What the message actions menu shows: its items, a question to
 // confirm before deleting the message or marking many messages as
-// unread.
+// unread, or the times to be reminded of the message at.
 export type MenuView =
     | {kind: "items"}
+    | {kind: "remind"}
     | {kind: "confirm_delete"}
     | {kind: "confirm_unread"; count: string | undefined};
 
@@ -102,6 +104,9 @@ export type MessageActions = {
     mark_as_unread: (message_id: number) => void;
     confirm_mark_as_unread: (message_id: number) => void;
     delete_message: (message_id: number) => void;
+    // Schedules a reminder about the message, confirming it in a
+    // notice, as the web app's set_message_reminder.
+    schedule_reminder: (message_id: number, timestamp: number, note: string) => void;
 };
 
 export const MessageActionsContext = createContext<MessageActions | null>(null);
@@ -389,6 +394,29 @@ export function create_message_actions(options: {
             run(
                 async () => actions.delete_message(message_id),
                 $t({defaultMessage: "Could not delete the message."}),
+            );
+        },
+        schedule_reminder(message_id, timestamp, note) {
+            set_menu(undefined);
+            run(
+                async () => {
+                    await actions.create_reminder(message_id, timestamp, note);
+                    show_notice(
+                        $t(
+                            {
+                                defaultMessage:
+                                    "Your reminder has been scheduled for {translated_time}.",
+                            },
+                            {
+                                translated_time: format_send_at_time(
+                                    timestamp,
+                                    state.user_settings.twenty_four_hour_time,
+                                ),
+                            },
+                        ),
+                    );
+                },
+                $t({defaultMessage: "Could not schedule the reminder."}),
             );
         },
     };

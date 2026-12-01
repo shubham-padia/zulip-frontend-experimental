@@ -1,0 +1,80 @@
+/* The message actions menu's reminder page, in the menu's frosted
+   glass: its header as the compose send menu's, and its fields as
+   the Frosted look's inputs. */
+
+.remind-menu {
+    display: flex;
+    flex-direction: column;
+    width: 240px;
+}
+
+.remind-menu-header,
+.remind-menu-label {
+    display: block;
+    padding: 4px 10px 2px;
+    font-size: calc(var(--base-font-size-px) - 2px);
+    font-weight: 600;
+    color: var(--color-text-muted);
+}
+
+.remind-menu-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.remind-menu-note,
+.remind-menu-time-input {
+    box-sizing: border-box;
+    width: calc(100% - 8px);
+    margin: 6px 4px 2px;
+    padding: 7px 9px;
+    font: inherit;
+    color: var(--color-text-default);
+    background-color: var(--color-background-input);
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--border-radius-field);
+    outline: 0;
+    transition:
+        border-color 150ms,
+        box-shadow 150ms;
+
+    &:focus {
+        border-color: var(--color-border-input-focus);
+        box-shadow: var(--box-shadow-input-focus);
+    }
+}
+
+.remind-menu-note {
+    min-height: 52px;
+    max-height: 30vh;
+    resize: vertical;
+}
+
+.remind-menu-time-input {
+    height: 34px;
+    padding-block: 0;
+}
+
+.remind-menu-custom-time {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 4px;
+}
+
+.remind-menu-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    margin: 8px 4px 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .remind-menu-note,
+    .remind-menu-time-input {
+        transition: none;
+    }
+}
