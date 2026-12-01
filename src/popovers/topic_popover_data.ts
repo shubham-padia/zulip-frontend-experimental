@@ -3,6 +3,7 @@
 // left_sidebar_topic_actions_popover.hbs (Apache-2.0), with the
 // items this client supports.
 
+import type {Narrow} from "../narrow_url.ts";
 import {is_resolved} from "../resolved_topic.ts";
 import {
     can_delete_topic,
@@ -10,12 +11,14 @@ import {
     can_rename_topic,
     can_resolve_topics,
 } from "../state/message_permissions.ts";
+import {narrow_key} from "../state/narrow_key.ts";
 import type {AppState, VisibilityPolicy} from "../state/types.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
 
 import {topic_links_from, topic_links_to} from "./topic_links_data.ts";
 
 export type TopicPopoverItem =
+    | "unstar_all"
     | "mark_as_read"
     | "mark_as_unread"
     | "view_links"
@@ -31,16 +34,73 @@ export type TopicPopoverData = {
     // The policies the picker offers, in order; undefined is the
     // channel's default.
     visibility_options: (VisibilityPolicy | undefined)[];
+    // Whether the topic is known to have no messages, so that the
+    // menu says so in place of its items.
+    is_topic_empty: boolean;
     // The items, in groups.
     groups: TopicPopoverItem[][];
 };
 
+type TopicPopoverState = Pick<
+    AppState,
+    | "realm"
+    | "channels"
+    | "users"
+    | "user_groups"
+    | "current_user_id"
+    | "user_topics"
+    | "unread_topic_counts"
+    | "starred_message_ids"
+    | "messages"
+    | "narrows"
+>;
+
+// As starred_messages.get_count_in_topic, from the starred messages
+// the client has; the menu may miss one it has not fetched.
+function has_starred_messages(
+    state: TopicPopoverState,
+    channel_id: number,
+    topic: string,
+): boolean {
+    const key = topic.toLowerCase();
+    return Object.keys(state.starred_message_ids).some((id) => {
+        const message = state.messages[Number(id)];
+        return (
+            message?.type === "stream" &&
+            message.stream_id === channel_id &&
+            message.topic.toLowerCase() === key
+        );
+    });
+}
+
+// As popover_menus_data.is_topic_definitely_empty: only the view of
+// the topic itself, once it found the oldest message, knows that the
+// topic is empty, such as after its messages were moved away.
+function is_topic_definitely_empty(
+    state: TopicPopoverState,
+    channel_id: number,
+    topic: string,
+    current_narrow: Narrow | undefined,
+): boolean {
+    if (
+        current_narrow?.kind !== "topic" ||
+        current_narrow.channel_id !== channel_id ||
+        current_narrow.topic !== topic
+    ) {
+        return false;
+    }
+    const messages = state.narrows[narrow_key(current_narrow)];
+    return messages !== undefined && messages.message_ids.length === 0 && messages.found_oldest;
+}
+
 // The menu of a topic of a subscribed channel, or undefined for a
-// channel the user is not subscribed to.
+// channel the user is not subscribed to. The narrow on screen tells
+// whether the topic is empty.
 export function topic_popover_data(
     state: AppState,
     channel_id: number,
     topic: string,
+    current_narrow: Narrow | undefined,
 ): TopicPopoverData | undefined {
     const channel = state.channels[channel_id];
     if (channel === undefined) {
@@ -53,6 +113,10 @@ export function topic_popover_data(
     const visibility_options: (VisibilityPolicy | undefined)[] = offers_unmute
         ? ["muted", undefined, "unmuted", "followed"]
         : ["muted", undefined, "followed"];
+
+    if (is_topic_definitely_empty(state, channel_id, topic, current_narrow)) {
+        return {visibility_policy, visibility_options, is_topic_empty: true, groups: []};
+    }
 
     const has_unread = (state.unread_topic_counts[channel_id]?.[topic.toLowerCase()] ?? 0) > 0;
     const change: TopicPopoverItem[] = [];
@@ -73,15 +137,17 @@ export function topic_popover_data(
     const has_links =
         topic_links_from(state, channel_id, topic).length > 0 ||
         topic_links_to(state, channel_id, topic).length > 0;
-    const groups: TopicPopoverItem[][] = [
-        [
-            has_unread ? "mark_as_read" : "mark_as_unread",
-            ...(has_links ? (["view_links"] satisfies TopicPopoverItem[]) : []),
-            "copy_link",
-        ],
-    ];
+    const read: TopicPopoverItem[] = has_starred_messages(state, channel_id, topic)
+        ? ["unstar_all"]
+        : [];
+    read.push(has_unread ? "mark_as_read" : "mark_as_unread");
+    if (has_links) {
+        read.push("view_links");
+    }
+    read.push("copy_link");
+    const groups: TopicPopoverItem[][] = [read];
     if (change.length > 0) {
         groups.push(change);
     }
-    return {visibility_policy, visibility_options, groups};
+    return {visibility_policy, visibility_options, is_topic_empty: false, groups};
 }

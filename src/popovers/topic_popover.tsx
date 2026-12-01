@@ -20,6 +20,7 @@ import {
     MarkAsUnreadIcon,
     MoveIcon,
     MuteIcon,
+    StarIcon,
     TrashIcon,
     UnmuteIcon,
 } from "../icons.tsx";
@@ -34,12 +35,12 @@ import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
 import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "./popover.tsx";
 import type {PopoverPlacement} from "./popover_position.ts";
 import {toggle_popover} from "./popover_state.ts";
-import {start_topic_move, toggle_topic_resolved} from "./topic_actions.ts";
+import {current_narrow, start_topic_move, toggle_topic_resolved} from "./topic_actions.ts";
 import type {TopicPopoverItem} from "./topic_popover_data.ts";
 import {topic_popover_data} from "./topic_popover_data.ts";
 import "./topic_popover.css";
 
-type TopicPopoverView = "menu" | "confirm_delete";
+type TopicPopoverView = "menu" | "confirm_unstar" | "confirm_delete";
 
 type IconComponent = (props: {class: string}) => JSX.Element;
 
@@ -69,6 +70,8 @@ function visibility_icon(policy: VisibilityPolicy | undefined): IconComponent {
 
 function item_label(item: TopicPopoverItem): string {
     switch (item) {
+        case "unstar_all":
+            return $t({defaultMessage: "Unstar all messages in topic"});
         case "mark_as_read":
             return $t({defaultMessage: "Mark all messages as read"});
         case "mark_as_unread":
@@ -91,6 +94,8 @@ function item_label(item: TopicPopoverItem): string {
 
 function item_icon(item: TopicPopoverItem): IconComponent {
     switch (item) {
+        case "unstar_all":
+            return StarIcon;
         case "mark_as_read":
             return MarkAsReadIcon;
         case "mark_as_unread":
@@ -121,7 +126,11 @@ export function TopicPopover(props: {
     const {state, actions} = use_app();
     const url_context = make_narrow_url_context(state);
     const [view, set_view] = createSignal<TopicPopoverView>("menu");
-    const data = createMemo(() => topic_popover_data(state, props.channel_id, props.topic));
+    // The popover closes before the view changes.
+    const narrow_on_screen = current_narrow(state);
+    const data = createMemo(() =>
+        topic_popover_data(state, props.channel_id, props.topic, narrow_on_screen),
+    );
     const display_name = (): string =>
         props.topic === "" ? state.realm.realm_empty_topic_display_name : props.topic;
     const topic_narrow = (): Narrow => ({
@@ -145,6 +154,9 @@ export function TopicPopover(props: {
     function run(item: TopicPopoverItem): void {
         const topic = {channel_id: props.channel_id, topic: props.topic};
         switch (item) {
+            case "unstar_all":
+                show_view("confirm_unstar");
+                return;
             case "mark_as_read":
                 void ignore_failure(actions.mark_narrow_as_read(topic_narrow()));
                 return;
@@ -242,6 +254,12 @@ export function TopicPopover(props: {
                                     }}
                                 </For>
                             </div>
+                            <Show when={shown().is_topic_empty}>
+                                <PopoverMenuSeparator />
+                                <p class="topic-popover-empty">
+                                    {$t({defaultMessage: "There are no messages in this topic."})}
+                                </p>
+                            </Show>
                             <For each={shown().groups}>
                                 {(group) => (
                                     <>
@@ -258,7 +276,8 @@ export function TopicPopover(props: {
                                                         danger={item === "delete"}
                                                         keep_open={
                                                             item === "delete" ||
-                                                            item === "view_links"
+                                                            item === "view_links" ||
+                                                            item === "unstar_all"
                                                         }
                                                         on_click={() => {
                                                             run(item);
@@ -270,6 +289,58 @@ export function TopicPopover(props: {
                                     </>
                                 )}
                             </For>
+                        </Match>
+                        <Match when={view() === "confirm_unstar"}>
+                            <div
+                                class="popover-menu-confirm"
+                                role="group"
+                                aria-label={$t({defaultMessage: "Unstar messages in topic"})}
+                            >
+                                <p class="popover-menu-confirm-question">
+                                    {$t(
+                                        {
+                                            defaultMessage:
+                                                "Are you sure you want to unstar all messages in #{channel_name} > {topic}?",
+                                        },
+                                        {
+                                            channel_name:
+                                                state.channels[props.channel_id]?.name ?? "",
+                                            topic: display_name(),
+                                        },
+                                    )}
+                                </p>
+                                <p class="topic-popover-confirm-text">
+                                    {$t({defaultMessage: "This action cannot be undone."})}
+                                </p>
+                                <div class="popover-menu-confirm-buttons">
+                                    <button
+                                        type="button"
+                                        class="popover-menu-item popover-menu-confirm-button"
+                                        role="menuitem"
+                                        data-keep-open=""
+                                        onClick={() => {
+                                            show_view("menu");
+                                        }}
+                                    >
+                                        {$t({defaultMessage: "Cancel"})}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="popover-menu-item popover-menu-confirm-button popover-menu-confirm-button-primary"
+                                        role="menuitem"
+                                        onClick={() => {
+                                            void ignore_failure(
+                                                actions.unstar_all_messages_in_topic(
+                                                    props.channel_id,
+                                                    props.topic,
+                                                ),
+                                            );
+                                        }}
+                                    >
+                                        {$t({defaultMessage: "Confirm"})}
+                                    </button>
+                                </div>
+                            </div>
                         </Match>
                         <Match when={view() === "confirm_delete"}>
                             <div
