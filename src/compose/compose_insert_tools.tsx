@@ -6,6 +6,7 @@ import type {JSX} from "@solidjs/web";
 
 import {use_app} from "../state/app_context.ts";
 
+import {ComposeSavedSnippetsButton} from "./compose_saved_snippets.tsx";
 import {ComposeTimeButton} from "./compose_time_picker.tsx";
 
 export function ComposeInsertTools(props: {
@@ -14,13 +15,26 @@ export function ComposeInsertTools(props: {
     // Inserts syntax at the cursor, with a space around it where
     // there is none.
     insert_inline: (syntax: string) => void;
+    // The message being written.
+    content: () => string;
+    focus: () => void;
+    is_mac: boolean;
 }): JSX.Element {
     const {state} = use_app();
     return (
-        <ComposeTimeButton
-            disabled={props.preview_mode}
-            twenty_four_hour_time={state.user_settings.twenty_four_hour_time}
-            on_insert={props.insert_inline}
-        />
+        <>
+            <ComposeTimeButton
+                disabled={props.preview_mode}
+                twenty_four_hour_time={state.user_settings.twenty_four_hour_time}
+                on_insert={props.insert_inline}
+            />
+            <ComposeSavedSnippetsButton
+                disabled={props.preview_mode}
+                is_mac={props.is_mac}
+                content={props.content}
+                insert_inline={props.insert_inline}
+                focus={props.focus}
+            />
+        </>
     );
 }

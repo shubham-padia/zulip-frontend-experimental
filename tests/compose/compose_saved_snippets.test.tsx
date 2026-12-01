@@ -1,0 +1,300 @@
+import {flush} from "solid-js";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
+
+import {ApiError} from "../../src/api/client.ts";
+import {
+    ComposeSavedSnippetsButton,
+    sorted_saved_snippets,
+} from "../../src/compose/compose_saved_snippets.tsx";
+import type {AppActions, SavedSnippet} from "../../src/state/types.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {stub_popover_api} from "../fixtures/popover.ts";
+import type {RenderedApp} from "../fixtures/render_with_app.tsx";
+import {render_with_app} from "../fixtures/render_with_app.tsx";
+
+const welcome: SavedSnippet = {
+    id: 3,
+    title: "Welcome",
+    content: "Welcome to the team!",
+    date_created: 1_764_000_000,
+};
+const agenda: SavedSnippet = {
+    id: 5,
+    title: "agenda",
+    content: "1. Updates\n2. Questions",
+    date_created: 1_764_000_100,
+};
+
+let rendered: RenderedApp | undefined;
+
+beforeEach(() => {
+    stub_popover_api();
+    HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
+        this.open = true;
+    });
+    HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
+        this.open = false;
+    });
+});
+
+afterEach(() => {
+    rendered?.dispose();
+    rendered = undefined;
+    document.body.replaceChildren();
+});
+
+async function settle(): Promise<void> {
+    for (let step = 0; step < 3; step += 1) {
+        await new Promise((resolve) => {
+            setTimeout(resolve, 0);
+        });
+        flush();
+    }
+}
+
+function mount(
+    options: {
+        snippets?: SavedSnippet[];
+        disabled?: boolean;
+        actions?: Partial<AppActions>;
+    } = {},
+): {inserted: string[]; focused: () => number; textarea: HTMLTextAreaElement} {
+    const inserted: string[] = [];
+    let focus_count = 0;
+    const state = make_app_state({
+        saved_snippets: Object.fromEntries(
+            (options.snippets ?? [welcome, agenda]).map((snippet) => [snippet.id, snippet]),
+        ),
+    });
+    let textarea: HTMLTextAreaElement | undefined;
+    rendered = render_with_app(
+        () => (
+            <form>
+                <textarea
+                    ref={(element) => {
+                        textarea = element;
+                    }}
+                    value="Draft message"
+                />
+                <ComposeSavedSnippetsButton
+                    disabled={options.disabled ?? false}
+                    is_mac={false}
+                    content={() => "Draft message"}
+                    insert_inline={(syntax) => {
+                        inserted.push(syntax);
+                    }}
+                    focus={() => {
+                        focus_count += 1;
+                    }}
+                />
+            </form>
+        ),
+        {state, ...(options.actions !== undefined && {actions: options.actions})},
+    );
+    return {inserted, focused: () => focus_count, textarea: textarea!};
+}
+
+function button(): HTMLButtonElement {
+    return document.querySelector<HTMLButtonElement>(".compose-saved-snippets-button")!;
+}
+
+function titles(): string[] {
+    return [...document.querySelectorAll(".saved-snippet-item-title")].map(
+        (title) => title.textContent ?? "",
+    );
+}
+
+function row_button(id: number, selector: string): HTMLButtonElement {
+    return document.querySelector<HTMLButtonElement>(
+        `[data-saved-snippet-id="${CSS.escape(String(id))}"] ${selector}`,
+    )!;
+}
+
+function dialog(): HTMLDialogElement | null {
+    return document.querySelector("dialog.saved-snippet-dialog");
+}
+
+function type_into(element: HTMLInputElement | HTMLTextAreaElement, value: string): void {
+    element.value = value;
+    element.dispatchEvent(new InputEvent("input", {bubbles: true}));
+    flush();
+}
+
+function submit_button(): HTMLButtonElement {
+    return document.querySelector<HTMLButtonElement>(".saved-snippet-dialog-submit")!;
+}
+
+describe("sorted_saved_snippets", () => {
+    it("sorts by title, ignoring case", () => {
+        expect(sorted_saved_snippets({3: welcome, 5: agenda}).map(({id}) => id)).toEqual([5, 3]);
+    });
+});
+
+describe("ComposeSavedSnippetsButton", () => {
+    it("lists the snippets by title and inserts the chosen one", async () => {
+        const {inserted} = mount();
+        expect(button().getAttribute("aria-label")).toBe("Add saved snippet");
+        expect(button().getAttribute("aria-keyshortcuts")).toBe("Control+'");
+        button().click();
+        flush();
+        expect(titles()).toEqual(["agenda", "Welcome"]);
+        expect(document.querySelector(".saved-snippet-item-content")?.textContent).toBe(
+            "1. Updates\n2. Questions",
+        );
+        // Opened with the mouse, the filter takes focus.
+        await settle();
+        expect(document.activeElement).toBe(document.querySelector(".saved-snippets-filter"));
+
+        row_button(3, ".saved-snippet-item").click();
+        flush();
+        expect(inserted).toEqual(["Welcome to the team!"]);
+        expect(document.querySelector(".saved-snippets-popover")).toBeNull();
+    });
+
+    it("filters by title", () => {
+        mount();
+        button().click();
+        flush();
+        type_into(document.querySelector<HTMLInputElement>(".saved-snippets-filter")!, "WEL");
+        expect(titles()).toEqual(["Welcome"]);
+        type_into(document.querySelector<HTMLInputElement>(".saved-snippets-filter")!, "zzz");
+        expect(titles()).toEqual([]);
+        expect(document.querySelector(".saved-snippets-empty")?.textContent).toBe(
+            "No matching results",
+        );
+    });
+
+    it("says when there are no snippets", () => {
+        mount({snippets: []});
+        button().click();
+        flush();
+        expect(document.querySelector(".saved-snippets-empty")?.textContent).toBe(
+            "No saved snippets",
+        );
+    });
+
+    it("updates live from the store", () => {
+        mount();
+        button().click();
+        flush();
+        rendered!.update((draft) => {
+            draft.saved_snippets[7] = {...welcome, id: 7, title: "Bye"};
+            Reflect.deleteProperty(draft.saved_snippets, 5);
+        });
+        expect(titles()).toEqual(["Bye", "Welcome"]);
+    });
+
+    it("opens with Ctrl+' from the message field, focusing the first snippet", async () => {
+        const {textarea} = mount();
+        textarea.focus();
+        textarea.dispatchEvent(
+            new KeyboardEvent("keydown", {key: "'", ctrlKey: true, bubbles: true}),
+        );
+        flush();
+        expect(document.querySelector(".saved-snippets-popover")).not.toBeNull();
+        await settle();
+        expect(document.activeElement).toBe(row_button(5, ".saved-snippet-item"));
+    });
+
+    it("ignores Ctrl+' elsewhere and when disabled", () => {
+        mount({disabled: true});
+        expect(button().disabled).toBe(true);
+        document.querySelector("textarea")!.focus();
+        document
+            .querySelector("textarea")!
+            .dispatchEvent(new KeyboardEvent("keydown", {key: "'", ctrlKey: true, bubbles: true}));
+        flush();
+        expect(document.querySelector(".saved-snippets-popover")).toBeNull();
+    });
+
+    it("creates a snippet from the message being written", async () => {
+        const {focused} = mount();
+        button().click();
+        flush();
+        document.querySelector<HTMLButtonElement>(".saved-snippets-create")!.click();
+        flush();
+        expect(document.querySelector(".saved-snippets-popover")).toBeNull();
+        expect(dialog()?.open).toBe(true);
+        expect(dialog()?.textContent).toContain("Create a new saved snippet");
+        const title = document.querySelector<HTMLInputElement>(".saved-snippet-title")!;
+        const content = document.querySelector<HTMLTextAreaElement>(".saved-snippet-content")!;
+        expect(content.value).toBe("Draft message");
+        expect(submit_button().disabled).toBe(true);
+        type_into(title, "  Draft  ");
+        expect(submit_button().disabled).toBe(false);
+        type_into(content, "\n\t");
+        expect(submit_button().disabled).toBe(true);
+        type_into(content, " Hello ");
+        submit_button().click();
+        await settle();
+        expect(rendered!.actions.calls).toContainEqual([
+            "create_saved_snippet",
+            {title: "Draft", content: "Hello"},
+        ]);
+        expect(dialog()).toBeNull();
+        expect(focused()).toBe(1);
+    });
+
+    it("edits a snippet once it changes", async () => {
+        mount();
+        button().click();
+        flush();
+        row_button(3, ".saved-snippet-icon-button:not(.saved-snippet-delete)").click();
+        flush();
+        expect(dialog()?.textContent).toContain("Edit saved snippet");
+        const title = document.querySelector<HTMLInputElement>(".saved-snippet-title")!;
+        expect(title.value).toBe("Welcome");
+        expect(submit_button().disabled).toBe(true);
+        type_into(title, "Welcome!");
+        submit_button().click();
+        await settle();
+        expect(rendered!.actions.calls).toContainEqual([
+            "edit_saved_snippet",
+            3,
+            {title: "Welcome!", content: "Welcome to the team!"},
+        ]);
+        expect(dialog()).toBeNull();
+    });
+
+    it("deletes a snippet after confirming, and shows the server's error", async () => {
+        const delete_saved_snippet = vi
+            .fn<(id: number) => Promise<void>>()
+            .mockRejectedValueOnce(
+                new ApiError({
+                    msg: "Saved snippet does not exist.",
+                    code: "BAD_REQUEST",
+                    http_status: 400,
+                }),
+            )
+            .mockResolvedValueOnce();
+        const {focused} = mount({actions: {delete_saved_snippet}});
+        button().click();
+        flush();
+        row_button(5, ".saved-snippet-delete").click();
+        flush();
+        expect(dialog()?.textContent).toContain("Delete saved snippet?");
+        expect(dialog()?.textContent).toContain("This action cannot be undone.");
+        submit_button().click();
+        await settle();
+        expect(dialog()?.querySelector("[role=alert]")?.textContent).toBe(
+            "Saved snippet does not exist.",
+        );
+        submit_button().click();
+        await settle();
+        expect(delete_saved_snippet.mock.calls).toEqual([[5], [5]]);
+        expect(dialog()).toBeNull();
+        expect(focused()).toBe(1);
+    });
+
+    it("closes a dialog on Cancel without a request", () => {
+        mount();
+        button().click();
+        flush();
+        row_button(5, ".saved-snippet-delete").click();
+        flush();
+        document.querySelector<HTMLButtonElement>(".saved-snippet-dialog-cancel")!.click();
+        flush();
+        expect(dialog()).toBeNull();
+        expect(rendered!.actions.calls).toEqual([]);
+    });
+});
