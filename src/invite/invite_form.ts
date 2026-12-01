@@ -1,7 +1,7 @@
 // What the invite dialog offers and sends, as zulip/zulip's web/src/
 // invite.ts, settings_config.ts and settings_data.ts (Apache-2.0).
 
-import {can_subscribe_others} from "../channels/channel_permissions.ts";
+import {can_invite_subscribers} from "../channels/channel_permissions.ts";
 import {can_add_members_to_user_group, has_group_permission} from "../groups/group_permissions.ts";
 import type {GroupPermissionState} from "../groups/group_permissions.ts";
 import {$t} from "../i18n.ts";
@@ -59,7 +59,7 @@ export function role_options(state: GroupPermissionState): {code: number; label:
 // others to, as the web app's get_invite_stream_data.
 export function invite_channel_options(state: InviteState): ChannelInfo[] {
     return [...Object.values(state.channels), ...Object.values(state.unsubscribed_channels)]
-        .filter((channel) => can_subscribe_others(state, channel))
+        .filter((channel) => can_invite_subscribers(state, channel))
         .toSorted((a, b) => a.name.localeCompare(b.name));
 }
 
