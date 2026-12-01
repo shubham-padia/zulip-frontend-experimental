@@ -1398,8 +1398,10 @@ describe("realm_user events", () => {
             delivery_email: null,
             timezone: "",
             profile_data: {},
+            date_joined: "2026-01-01T00:00:00+00:00",
             bot_type: null,
             bot_owner_id: null,
+            is_system_bot: false,
         });
         apply(
             state,
@@ -1466,13 +1468,20 @@ describe("realm_user events", () => {
                 },
             },
             {...update, person: {user_id: 8, custom_profile_field: {id: 4, value: "x"}}},
+            {...update, person: {user_id: 8, bot_owner_id: 11}},
         );
         expect(state.users[8]).toMatchObject({
             timezone: "Asia/Kolkata",
-            profile_data: {3: "vim", 4: "x"},
+            bot_owner_id: 11,
+            profile_data: {
+                3: {value: "vim", rendered_value: "<p>vim</p>"},
+                4: {value: "x", rendered_value: null},
+            },
         });
         apply(state, {...update, person: {user_id: 8, custom_profile_field: {id: 4, value: null}}});
-        expect(state.users[8]?.profile_data).toEqual({3: "vim"});
+        expect(state.users[8]?.profile_data).toEqual({
+            3: {value: "vim", rendered_value: "<p>vim</p>"},
+        });
     });
 });
 

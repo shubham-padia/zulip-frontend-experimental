@@ -28,6 +28,8 @@ export function make_user(fields: Partial<User> & {user_id: number}): User {
         bot_owner_id: null,
         timezone: "",
         profile_data: {},
+        date_joined: "",
+        is_system_bot: false,
         ...fields,
     };
 }
@@ -144,6 +146,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             realm_name: "Zulip Dev",
             realm_icon_url: "/static/images/logo/zulip-icon-square.svg",
             realm_url: "http://localhost:9991",
+            realm_default_external_accounts: {github: "https://github.com/%(username)s"},
             zulip_feature_level: 527,
             max_message_length: 10_000,
             max_topic_length: 60,
