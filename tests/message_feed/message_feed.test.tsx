@@ -503,6 +503,57 @@ it("stays at the bottom when the last rows grow, unless scrolled up", async () =
     vi.restoreAllMocks();
 });
 
+it("offers to scroll to the bottom after the user scrolls up", async () => {
+    const app = render_with_app(() => <MessageFeed narrow={combined_feed} />, {
+        state: make_feed_state(
+            combined_feed,
+            Array.from({length: 40}, (_, index) =>
+                index % 2 === 0
+                    ? make_channel_message({id: index + 1})
+                    : make_direct_message({id: index + 1}),
+            ),
+        ),
+    });
+    await settle();
+    await next_frame();
+    const list = app.container.querySelector(".message-feed-list")!;
+    const button = app.container.querySelector<HTMLButtonElement>(".scroll-to-bottom-button")!;
+    expect(button.getAttribute("aria-hidden")).toBe("true");
+    expect(button.title).toBe("Scroll to bottom");
+    let offset = 100;
+    const scroll_up = async (): Promise<void> => {
+        list.dispatchEvent(new Event("wheel", {bubbles: true}));
+        offset -= 10;
+        list.scrollTop = offset;
+        list.dispatchEvent(new Event("scroll"));
+        await settle();
+    };
+    // A scroll the user did not make, such as by the keyboard, shows
+    // nothing.
+    list.scrollTop = 200;
+    list.dispatchEvent(new Event("scroll"));
+    await settle();
+    expect(button.classList.contains("scroll-to-bottom-button-shown")).toBe(false);
+
+    await scroll_up();
+    expect(button.classList.contains("scroll-to-bottom-button-shown")).toBe(true);
+    document.dispatchEvent(new KeyboardEvent("keydown", {key: "Shift", shiftKey: true}));
+    flush();
+    expect(button.classList.contains("scroll-to-bottom-button-shown")).toBe(true);
+    document.dispatchEvent(new KeyboardEvent("keydown", {key: "j"}));
+    flush();
+    expect(button.classList.contains("scroll-to-bottom-button-shown")).toBe(false);
+
+    await scroll_up();
+    button.click();
+    flush();
+    expect(button.classList.contains("scroll-to-bottom-button-shown")).toBe(false);
+    await settle();
+    expect(list.scrollTop).toBeGreaterThan(offset);
+    app.dispose();
+    vi.restoreAllMocks();
+});
+
 it("marks unread messages on screen as read", async () => {
     vi.spyOn(document, "hasFocus").mockReturnValue(true);
     const narrow: Narrow = {kind: "channel", channel_id: 1};

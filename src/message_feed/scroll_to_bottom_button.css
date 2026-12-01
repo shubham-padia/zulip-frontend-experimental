@@ -1,0 +1,53 @@
+/* Floats at the bottom right of the sheet, as the web app's button
+   just above the compose box. */
+.scroll-to-bottom-button {
+    position: absolute;
+    right: 14px;
+    bottom: 14px;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    color: var(--color-accent-text);
+    visibility: hidden;
+    background-color: var(--color-background-popover-menu);
+    backdrop-filter: var(--backdrop-filter-glass);
+    border: 1px solid var(--color-border-popover-menu);
+    border-radius: 50%;
+    box-shadow: var(--box-shadow-popover-menu);
+    cursor: pointer;
+    opacity: 0;
+    transform: translateY(6px);
+    transition:
+        visibility 300ms,
+        opacity 300ms var(--easing-frosted),
+        transform 300ms var(--easing-frosted),
+        background-color 150ms;
+
+    &:hover {
+        background-color: color-mix(
+            in srgb,
+            var(--color-accent) 10%,
+            var(--color-background-popover-menu)
+        );
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transform: none;
+        transition: none;
+    }
+}
+
+.scroll-to-bottom-button-shown {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+}
+
+.scroll-to-bottom-button-icon {
+    width: 22px;
+    height: 22px;
+}

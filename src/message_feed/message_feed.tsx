@@ -58,6 +58,8 @@ import {is_conversation_view, not_marking_reason} from "./read_policy.ts";
 import {create_read_tracker} from "./read_tracker.ts";
 import type {ReadTracker} from "./read_tracker.ts";
 import {RecipientHeader} from "./recipient_header.tsx";
+import {create_scroll_to_bottom_button} from "./scroll_to_bottom_button.ts";
+import {ScrollToBottomButtonView} from "./scroll_to_bottom_button.tsx";
 import {TrailingBookend} from "./trailing_bookend.tsx";
 import {TypingNotifications} from "./typing_notifications.tsx";
 import "./message_feed.css";
@@ -68,6 +70,9 @@ const LOAD_OLDER_THRESHOLD_PX = 600;
 // The feed counts as scrolled to the bottom within this distance,
 // to absorb subpixel rounding.
 const AT_BOTTOM_TOLERANCE_PX = 2;
+// Scrolling this soon after a wheel, touch or pointer event counts as
+// the user's own, rather than the keyboard's or the feed's.
+const USER_SCROLL_WINDOW_MS = 300;
 
 // The list's last item, after the blocks, whose keys are message
 // ids: the typing line, which scrolls with the messages, as in
@@ -572,6 +577,37 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
         }
     }
 
+    let scroll_button_element: HTMLButtonElement | undefined;
+    const scroll_button = create_scroll_to_bottom_button({
+        is_hovered: () => scroll_button_element?.matches(":hover") === true,
+    });
+    let user_scroll_until = 0;
+    function note_user_input(): void {
+        user_scroll_until = performance.now() + USER_SCROLL_WINDOW_MS;
+    }
+    // As in the web app, keyboard users scroll with keys, so any key
+    // but a modifier combination hides the button.
+    function on_keydown(event: KeyboardEvent): void {
+        if (!event.shiftKey && !event.ctrlKey && !event.metaKey) {
+            scroll_button.hide();
+        }
+    }
+    const user_input_events = ["wheel", "touchmove", "pointerdown"] as const;
+    onSettled(() => {
+        const feed = root;
+        document.addEventListener("keydown", on_keydown);
+        for (const type of user_input_events) {
+            feed?.addEventListener(type, note_user_input, {passive: true});
+        }
+        return () => {
+            document.removeEventListener("keydown", on_keydown);
+            for (const type of user_input_events) {
+                feed?.removeEventListener(type, note_user_input);
+            }
+            scroll_button.dispose();
+        };
+    });
+
     function on_scroll(offset: number): void {
         if (list === undefined) {
             return;
@@ -581,6 +617,12 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
         if (!positioning) {
             navigation.on_scroll();
             at_bottom = offset >= list.scrollSize - list.viewportSize - AT_BOTTOM_TOLERANCE_PX;
+            const above_bottom = !at_bottom || !is_newest_loaded();
+            if (performance.now() < user_scroll_until) {
+                scroll_button.note_user_scroll(above_bottom);
+            } else {
+                scroll_button.update(above_bottom);
+            }
         }
         void load_older_near_top(can_load_older());
         void load_newer_near_bottom(can_load_newer());
@@ -827,6 +869,16 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                             )
                         }
                     </VList>
+                    <ScrollToBottomButtonView
+                        shown={scroll_button.shown()}
+                        ref={(element) => {
+                            scroll_button_element = element;
+                        }}
+                        on_click={() => {
+                            scroll_button.hide();
+                            navigation.to_bottom();
+                        }}
+                    />
                     <Show when={loading_older()}>
                         <div class="message-feed-loading-older" role="status">
                             {$t({defaultMessage: "Loading older messages…"})}
