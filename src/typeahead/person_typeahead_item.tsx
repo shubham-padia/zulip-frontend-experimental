@@ -1,0 +1,78 @@
+// How a typeahead shows a person, a user group or a wildcard
+// mention, as Zulip's typeahead_helper.render_person_or_user_group.
+
+import type {JSX} from "@solidjs/web";
+import {Match, Show, Switch} from "solid-js";
+
+import {$t} from "../i18n.ts";
+import {BotIcon, UserGroupIcon} from "../icons.tsx";
+import type {User} from "../state/types.ts";
+
+import type {GroupItem, PersonItem} from "./people_ranking.ts";
+import {get_display_group_name} from "./people_ranking.ts";
+import {broadcast_description} from "./person_suggestions.ts";
+import {TypeaheadItem} from "./typeahead_list.tsx";
+
+// As Zulip's people.small_avatar_url_for_person: without an avatar
+// URL, the server's /avatar/{user_id} redirects to the avatar.
+export function user_avatar_url(user: User): string {
+    return user.avatar_url ?? `/avatar/${user.user_id}`;
+}
+
+export function PersonTypeaheadItem(props: {
+    item: PersonItem | GroupItem;
+    // Whether the message is a direct message, for the hint of a
+    // wildcard mention.
+    is_dm: boolean;
+}): JSX.Element {
+    return (
+        <Switch>
+            <Match when={props.item.type === "user" ? props.item.user : undefined}>
+                {(user) => (
+                    <TypeaheadItem
+                        image={
+                            <img
+                                class="typeahead-item-image"
+                                src={user_avatar_url(user())}
+                                alt=""
+                                loading="lazy"
+                            />
+                        }
+                        primary={
+                            <>
+                                {user().full_name}
+                                <Show when={user().is_bot}>
+                                    <span
+                                        class="typeahead-item-bot"
+                                        role="img"
+                                        aria-label={$t({defaultMessage: "Bot"})}
+                                    >
+                                        <BotIcon class="typeahead-item-bot-icon" />
+                                    </span>
+                                </Show>
+                            </>
+                        }
+                    />
+                )}
+            </Match>
+            <Match when={props.item.type === "user_group" ? props.item.group : undefined}>
+                {(group) => (
+                    <TypeaheadItem
+                        image={<UserGroupIcon class="typeahead-item-icon" />}
+                        primary={get_display_group_name(group().name)}
+                        secondary={group().description}
+                    />
+                )}
+            </Match>
+            <Match when={props.item.type === "broadcast" ? props.item : undefined}>
+                {(broadcast) => (
+                    <TypeaheadItem
+                        image={<UserGroupIcon class="typeahead-item-icon" />}
+                        primary={broadcast().name}
+                        secondary={broadcast_description(broadcast(), props.is_dm)}
+                    />
+                )}
+            </Match>
+        </Switch>
+    );
+}

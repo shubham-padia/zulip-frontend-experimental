@@ -1,0 +1,110 @@
+import {createSignal, flush} from "solid-js";
+import {afterEach, beforeEach, expect, it, vi} from "vitest";
+
+import type {GroupItem, PersonItem} from "../../src/typeahead/people_ranking.ts";
+import {PersonTypeaheadItem, user_avatar_url} from "../../src/typeahead/person_typeahead_item.tsx";
+import type {TypeaheadNavigation} from "../../src/typeahead/typeahead_list.tsx";
+import {TypeaheadList, create_typeahead_navigation} from "../../src/typeahead/typeahead_list.tsx";
+import {make_user, make_user_group} from "../fixtures/app_state.ts";
+import {render_with_app} from "../fixtures/render_with_app.tsx";
+
+const scroll_into_view = vi.fn();
+
+beforeEach(() => {
+    Element.prototype.scrollIntoView = scroll_into_view;
+});
+
+afterEach(() => {
+    document.body.replaceChildren();
+});
+
+function key(init: KeyboardEventInit): KeyboardEvent {
+    return new KeyboardEvent("keydown", init);
+}
+
+it("moves the highlight with wrapping, and resets it when the items change", () => {
+    const [items, set_items] = createSignal(["a", "b", "c"]);
+    const picked: string[] = [];
+    let navigation: TypeaheadNavigation | undefined;
+    const app = render_with_app(() => {
+        navigation = create_typeahead_navigation(items);
+        return (
+            <TypeaheadList
+                id="list"
+                label="Letters"
+                items={items()}
+                navigation={navigation}
+                on_select={(item) => {
+                    picked.push(item);
+                }}
+                render_item={(item) => <span>{item}</span>}
+                option_label={(item) => (item === "b" ? "New" : undefined)}
+                footer="Hint"
+                placement="below"
+            />
+        );
+    });
+    const nav = navigation!;
+    const listbox = app.container.querySelector('[role="listbox"]')!;
+    expect(listbox.getAttribute("aria-label")).toBe("Letters");
+    expect(app.container.querySelector(".typeahead-below")).not.toBeNull();
+    expect(app.container.querySelector(".typeahead-option-label")!.textContent).toBe("New");
+    expect(app.container.querySelector(".typeahead-footer")!.textContent).toBe("Hint");
+
+    expect(nav.handle_key(key({key: "ArrowUp"}))).toBe("moved");
+    flush();
+    expect(nav.active_index()).toBe(2);
+    expect(scroll_into_view).toHaveBeenCalled();
+    expect(nav.handle_key(key({key: "ArrowDown"}))).toBe("moved");
+    flush();
+    expect(nav.active_index()).toBe(0);
+    expect(nav.handle_key(key({key: "Tab"}))).toBe("select");
+    expect(nav.handle_key(key({key: "Tab", shiftKey: true}))).toBeUndefined();
+    expect(nav.handle_key(key({key: "Enter", ctrlKey: true}))).toBeUndefined();
+    expect(nav.handle_key(key({key: "Enter", isComposing: true}))).toBeUndefined();
+    expect(nav.handle_key(key({key: "Escape"}))).toBe("close");
+    expect(nav.handle_key(key({key: "x"}))).toBeUndefined();
+
+    nav.set_active_index(1);
+    flush();
+    set_items(["d", "e"]);
+    flush();
+    expect(nav.active_index()).toBe(0);
+    app.container.querySelectorAll<HTMLElement>('[role="option"]')[1]!.click();
+    expect(picked).toEqual(["e"]);
+
+    set_items([]);
+    flush();
+    expect(app.container.querySelector('[role="listbox"]')).toBeNull();
+    expect(nav.handle_key(key({key: "ArrowDown"}))).toBeUndefined();
+    app.dispose();
+});
+
+it("shows people, groups and wildcards", () => {
+    const user = make_user({user_id: 5, full_name: "Polonius"});
+    const items: (PersonItem | GroupItem)[] = [
+        {type: "user", user},
+        {type: "user_group", group: make_user_group({id: 1, name: "role:members"})},
+        {
+            type: "user_group",
+            group: make_user_group({id: 2, name: "support", description: "Helpers"}),
+        },
+        {type: "broadcast", name: "everyone", idx: 1},
+    ];
+    const app = render_with_app(() =>
+        items.map((item) => <PersonTypeaheadItem item={item} is_dm={false} />),
+    );
+    expect(
+        [...app.container.querySelectorAll(".typeahead-item-content")].map(
+            (element) => element.textContent,
+        ),
+    ).toEqual([
+        "Polonius",
+        "Everyone except guests",
+        "supportHelpers",
+        "everyoneNotify all channel subscribers",
+    ]);
+    expect(app.container.querySelector("img")!.getAttribute("src")).toBe("/avatar/5");
+    expect(user_avatar_url({...user, avatar_url: "/a.png"})).toBe("/a.png");
+    app.dispose();
+});
