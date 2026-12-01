@@ -1619,6 +1619,43 @@ describe("topic actions", () => {
         expect(await actions.get_topic_message_id(9, "empty")).toBeUndefined();
     });
 
+    it("asks the server where a message is among its topic's messages", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            messages_reply([30, 31]),
+            messages_reply([29, 30]),
+            messages_reply([29, 30, 31]),
+        ]);
+        const {actions} = setup();
+        expect(await actions.get_topic_placement(9, "lunch", 30)).toEqual({
+            is_oldest: true,
+            is_newest: false,
+        });
+        expect(await actions.get_topic_placement(9, "lunch", 30)).toEqual({
+            is_oldest: false,
+            is_newest: true,
+        });
+        expect(await actions.get_topic_placement(9, "lunch", 30)).toEqual({
+            is_oldest: false,
+            is_newest: false,
+        });
+        expect(requests_of(fetch_mock)[0]).toMatchObject({
+            params: {anchor: "30", num_before: "1", num_after: "1"},
+        });
+    });
+
+    it("fetches the topic names of a channel", async () => {
+        stub_fetch_sequence([
+            success({
+                topics: [
+                    {name: "lunch", max_id: 31},
+                    {name: "", max_id: 30},
+                ],
+            }),
+        ]);
+        const {actions} = setup();
+        expect(await actions.fetch_channel_topic_names(20)).toEqual(["lunch", ""]);
+    });
+
     it("resolves and unresolves a topic, with a notice to the new topic only", async () => {
         const fetch_mock = stub_fetch_sequence([success(), success()]);
         const {actions} = setup();
