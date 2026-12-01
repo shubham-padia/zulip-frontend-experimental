@@ -1,7 +1,8 @@
 // A popover next to what opened it, in the Frosted glass look, as
 // Zulip's popover_menus.ts opens its tippy.js popovers. It shows in
 // the browser's top layer, placed by compute_popover_position, and
-// moves with its anchor when the window scrolls or resizes. It
+// moves with its anchor when the window scrolls or resizes; on a
+// narrow screen, it is a sheet along the bottom instead. It
 // closes on Esc and on a press outside it, keeps Tab inside it, and
 // moves between its items with the arrow keys. Closing with the
 // keyboard, or by choosing an item, returns focus to the anchor.
@@ -13,6 +14,7 @@ import {For, Show, createEffect, onSettled} from "solid-js";
 
 import type {PopoverPlacement, Rect} from "./popover_position.ts";
 import {compute_popover_position} from "./popover_position.ts";
+import {end_popover, focus_popover, place_popover} from "./popover_sheet.ts";
 
 // What a popover opens next to: an element, or a point, for a menu
 // opened with a right click.
@@ -105,8 +107,8 @@ export function Popover(props: {
     let popover: HTMLDivElement | undefined;
     let shown = false;
 
-    function place(): void {
-        if (popover === undefined || !shown) {
+    function place_anchored(): void {
+        if (popover === undefined) {
             return;
         }
         const position = compute_popover_position(
@@ -121,6 +123,12 @@ export function Popover(props: {
             "transform-origin",
             `${position.origin_x}px ${position.origin_y}px`,
         );
+    }
+
+    function place(): void {
+        if (popover !== undefined && shown) {
+            place_popover(popover, place_anchored);
+        }
     }
 
     function close(reason: PopoverCloseReason): void {
@@ -154,7 +162,7 @@ export function Popover(props: {
         element.showPopover();
         shown = true;
         place();
-        (popover_menu_items(element)[0] ?? element).focus({preventScroll: true});
+        focus_popover(element, popover_menu_items(element)[0]);
 
         // A press on the anchor is left to the anchor, which toggles
         // the popover.
@@ -185,6 +193,7 @@ export function Popover(props: {
             document.removeEventListener("pointerdown", on_pointerdown, true);
             window.removeEventListener("scroll", on_layout_change, true);
             window.removeEventListener("resize", on_layout_change);
+            end_popover(element);
             if (element.isConnected) {
                 element.hidePopover();
             }
