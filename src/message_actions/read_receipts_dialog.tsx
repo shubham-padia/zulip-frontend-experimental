@@ -19,6 +19,7 @@ import {
 } from "solid-js";
 
 import {ApiError} from "../api/client.ts";
+import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
 import {UserCard} from "../popovers/user_card.tsx";
@@ -81,6 +82,17 @@ function ReadReceiptsContent(props: {
     const close = (): void => {
         props.message_actions.close_read_receipts();
     };
+
+    // As in the web app, Shift+V closes the dialog it opens.
+    use_hotkeys({
+        keys: ["Shift+V"],
+        priority: hotkey_priority.overlay,
+        overlay: () => dialog,
+        run() {
+            close();
+            return true;
+        },
+    });
 
     onSettled(() => {
         const element = dialog!;

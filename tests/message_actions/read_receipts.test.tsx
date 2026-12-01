@@ -10,6 +10,7 @@ import {
     menu_labels,
     press,
     render_feed,
+    row,
     settle,
     setup_feed_environment,
 } from "../fixtures/message_actions_feed.tsx";
@@ -202,6 +203,37 @@ describe("read receipts dialog", () => {
         open_from_menu(app, 1);
         await settle();
         expect(info()).toBe("Read receipts are not available for Notification Bot messages.");
+        expect(app.actions.calls).not.toContainEqual(["get_read_receipts", 1]);
+        app.dispose();
+    });
+
+    it("toggles with Shift+V", async () => {
+        const app = await render_feed();
+        press("V", {shiftKey: true});
+        await settle();
+        expect(dialog()!.dataset["messageId"]).toBe("2");
+        expect(app.actions.calls).toContainEqual(["get_read_receipts", 2]);
+        // The feed's shortcuts wait while it is open.
+        press("i");
+        expect(document.querySelector(".message-menu")).toBeNull();
+        press("V", {shiftKey: true}, dialog()!.querySelector(".read-receipts-close")!);
+        await settle();
+        expect(dialog()).toBeNull();
+        app.dispose();
+    });
+
+    it("opens with Shift+V while the organization disables them, to say so", async () => {
+        const app = await render_feed();
+        app.update((draft) => {
+            draft.realm.realm_enable_read_receipts = false;
+        });
+        row(app, 1).click();
+        flush();
+        press("V", {shiftKey: true});
+        await settle();
+        expect(dialog()!.querySelector(".read-receipts-error")!.textContent).toBe(
+            "Read receipts are disabled for this organization.",
+        );
         expect(app.actions.calls).not.toContainEqual(["get_read_receipts", 1]);
         app.dispose();
     });
