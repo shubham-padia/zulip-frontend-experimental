@@ -1,8 +1,10 @@
 import type {JSX} from "@solidjs/web";
 import "katex/dist/katex.css";
 import {createEffect, createMemo} from "solid-js";
+import * as z from "zod/mini";
 
 import {vivid_channel_color} from "../channel_color.ts";
+import {read_setting} from "../settings/settings_data.ts";
 import {open_lightbox} from "../lightbox/lightbox.tsx";
 import {clicked_lightbox_media, collect_lightbox_media} from "../lightbox/lightbox_media.ts";
 import {use_app} from "../state/app_context.ts";
@@ -10,6 +12,7 @@ import type {AppState, Message} from "../state/types.ts";
 import {is_user_in_group} from "../state/user_groups.ts";
 import {get_display_group_name} from "../typeahead/people_ranking.ts";
 
+import {alert_words_to_highlight} from "./alert_words.ts";
 import {copy_code_on_click} from "./code_blocks.ts";
 import {open_mention_popover} from "./mention_popovers.ts";
 import {postprocess_content, toggle_spoiler, upload_path} from "./postprocess_content.ts";
@@ -49,7 +52,8 @@ export function RenderedContent(props: {
     message: Pick<
         Message,
         "content" | "is_stream_wildcard_mentioned" | "is_topic_wildcard_mentioned"
-    >;
+    > &
+        Partial<Pick<Message, "has_alert_word">>;
     content?: string;
     class?: string;
 }): JSX.Element {
@@ -154,6 +158,16 @@ export function RenderedContent(props: {
         }
     }
 
+    // As Zulip's alert_words.process_message, only a message the
+    // server flags has alert words to look for.
+    const alert_words = createMemo(() =>
+        props.message.has_alert_word === true
+            ? alert_words_to_highlight(
+                  read_setting(state.settings_data, "alert_words", z.array(z.string())) ?? [],
+              )
+            : [],
+    );
+
     const processed = createMemo(() =>
         postprocess_content(props.content ?? props.message.content, {
             current_user_id: state.current_user_id,
@@ -167,6 +181,7 @@ export function RenderedContent(props: {
             empty_topic_display_name: state.realm.realm_empty_topic_display_name,
             twenty_four_hour_time: state.user_settings.twenty_four_hour_time,
             emoji_as_text: state.user_settings.emojiset === "text",
+            alert_words: alert_words(),
         }),
     );
 

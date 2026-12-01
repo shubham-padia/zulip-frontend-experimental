@@ -10,6 +10,7 @@
 import {$t, intl} from "../i18n.ts";
 import {decode_hash_component} from "../narrow_url.ts";
 
+import {highlight_alert_words} from "./alert_words.ts";
 import {add_copy_buttons} from "./code_blocks.ts";
 import {clock_icon} from "./dom_icons.ts";
 import {process_embeds} from "./embeds.ts";
@@ -37,6 +38,9 @@ export type PostprocessContext = {
     emoji_as_text: boolean;
     // The user's twenty_four_hour_time setting.
     twenty_four_hour_time: boolean;
+    // The alert words to highlight, longest first: the user's alert
+    // words if the server says the message has one, else none.
+    alert_words?: readonly string[];
 };
 
 // An image or video of an uploaded file, waiting for its URL.
@@ -446,7 +450,7 @@ function process_spoilers(content: DocumentFragment): void {
 
 export function postprocess_content(html: string, context: PostprocessContext): ProcessedContent {
     const template = document.createElement("template");
-    template.innerHTML = html;
+    template.innerHTML = highlight_alert_words(html, context.alert_words ?? []);
     const content = template.content;
 
     remove_scripts(content);

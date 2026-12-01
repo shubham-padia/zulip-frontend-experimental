@@ -74,6 +74,47 @@ it("updates channel links when a channel is renamed", () => {
     app.dispose();
 });
 
+it("highlights alert words in a message the server flags, live", () => {
+    const content =
+        '<p>Lunch at <a href="https://example.com/lunch">the lunch place</a>, LUNCH!</p>';
+    const app = render_with_app(() => <FirstMessage />, {
+        state: {
+            ...make_app_state(),
+            settings_data: {alert_words: ["lunch"]},
+            messages: {1: make_channel_message({id: 1, content, has_alert_word: true})},
+        },
+    });
+    const highlighted = (): string[] =>
+        [...app.container.querySelectorAll(".alert-word")].map((word) => word.textContent);
+    expect(highlighted()).toEqual(["Lunch", "lunch", "LUNCH"]);
+    expect(app.container.querySelector("a")!.getAttribute("href")).toBe(
+        "https://example.com/lunch",
+    );
+
+    app.update((state) => {
+        state.settings_data["alert_words"] = ["place", "at"];
+    });
+    expect(highlighted()).toEqual(["at", "place"]);
+
+    app.update((state) => {
+        state.messages[1]!.has_alert_word = false;
+    });
+    expect(highlighted()).toEqual([]);
+    app.dispose();
+});
+
+it("does not look for alert words in a message the server does not flag", () => {
+    const app = render_with_app(() => <FirstMessage />, {
+        state: {
+            ...make_app_state(),
+            settings_data: {alert_words: ["lunch"]},
+            messages: {1: make_channel_message({id: 1, content: "<p>lunch</p>"})},
+        },
+    });
+    expect(app.container.querySelector(".alert-word")).toBeNull();
+    app.dispose();
+});
+
 it("loads the thumbnails of uploaded images through blob URLs", async () => {
     const app = render_message(
         '<div class="message_inline_image"><a href="/user_uploads/2/ab/photo.png"><img src="/user_uploads/thumbnail/2/ab/photo.png/840x560.webp"></a></div>',
