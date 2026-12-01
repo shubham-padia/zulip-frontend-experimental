@@ -128,6 +128,16 @@ function apply_message(draft: AppState, event: EventOf<"message">, effects: Even
     effects.received_message_ids.push(message.id);
 }
 
+const RESOLVED_TOPIC_PREFIX = "✔ ";
+
+// Whether a topic change only resolved or unresolved the topic.
+function topic_resolve_toggled(new_topic: string, orig_topic: string): boolean {
+    return (
+        new_topic === RESOLVED_TOPIC_PREFIX + orig_topic ||
+        orig_topic === RESOLVED_TOPIC_PREFIX + new_topic
+    );
+}
+
 function apply_move(draft: AppState, event: UpdateMessageEvent, effects: EventEffects): void {
     const old_stream_id = event.stream_id;
     const orig_topic = event.orig_subject;
@@ -136,9 +146,17 @@ function apply_move(draft: AppState, event: UpdateMessageEvent, effects: EventEf
     }
     const new_stream_id = event.new_stream_id ?? old_stream_id;
     const new_topic = event.subject ?? orig_topic;
+    // As the web app's message_events, resolving or unresolving a
+    // topic does not mark its messages as moved.
+    const moved =
+        new_stream_id !== old_stream_id ||
+        (new_topic !== orig_topic && !topic_resolve_toggled(new_topic, orig_topic));
     for (const message_id of event.message_ids) {
         const message = draft.messages[message_id];
         if (message?.type === "stream") {
+            if (moved) {
+                message.last_moved_timestamp = event.edit_timestamp;
+            }
             message.stream_id = new_stream_id;
             message.topic = new_topic;
         }

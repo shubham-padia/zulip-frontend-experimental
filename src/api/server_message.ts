@@ -44,7 +44,12 @@ const server_message_base_schema = {
     is_me_message: z.boolean(),
     reactions: z.array(server_reaction_schema),
     submessages: z.array(submessage_schema),
+    // When the content was last edited, and when the message last
+    // moved to another channel or topic. From feature level 365;
+    // before, last_edit_timestamp was also set by moves, and
+    // last_moved_timestamp was not sent.
     last_edit_timestamp: z.optional(z.number()),
+    last_moved_timestamp: z.optional(z.number()),
 };
 
 export const server_message_schema = z.discriminatedUnion("type", [
