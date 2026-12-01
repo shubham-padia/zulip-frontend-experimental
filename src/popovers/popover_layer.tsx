@@ -38,6 +38,7 @@ function render_popover(request: PopoverRequest): JSX.Element {
     return (
         <UserCard
             user_id={request.user_id}
+            message_id={request.message_id}
             anchor={request.anchor}
             placement={request.placement}
             on_close={close_popover}

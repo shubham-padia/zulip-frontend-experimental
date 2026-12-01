@@ -109,6 +109,7 @@ export function MessageRow(props: {
         toggle_popover({
             kind: "user_card",
             user_id: props.message.sender_id,
+            message_id: props.message.id,
             anchor: event.currentTarget,
             placement: "bottom-start",
         });
