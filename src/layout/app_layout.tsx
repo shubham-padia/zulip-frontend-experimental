@@ -218,7 +218,7 @@ export function AppLayout(): JSX.Element {
                         : undefined
                 }
             />
-            <AppHotkeys narrow={narrow()} />
+            <AppHotkeys narrow={narrow()} view={view()} />
             <div class="app-body">
                 <Show when={open_overlay()}>
                     {(overlay) => (
