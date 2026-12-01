@@ -14,6 +14,7 @@ import {
 import {ChannelsOverlay} from "../channels/channels_overlay.tsx";
 import {ComposeBox} from "../compose/compose_box.tsx";
 import {create_compose_emoji_picker} from "../compose/compose_emoji_picker.tsx";
+import {GroupsOverlay} from "../groups/groups_overlay.tsx";
 import {AppHotkeys} from "../hotkeys/app_hotkeys.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
@@ -309,6 +310,7 @@ export function AppLayout(): JSX.Element {
                 </Show>
             </div>
             <ChannelsOverlay />
+            <GroupsOverlay />
             <PopoverLayer />
         </div>
     );
