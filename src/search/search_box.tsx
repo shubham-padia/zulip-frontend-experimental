@@ -1,6 +1,6 @@
 // The navbar's search bar, with the behavior of zulip/zulip's
 // web/src/search.ts and search_pill.ts (Apache-2.0): "/" opens it
-// with the current view's terms as pills; a typeahead suggests
+// empty, suggesting the current view first; a typeahead suggests
 // operators, channels, topics and people; picking a suggestion turns
 // its terms into pills and narrows; Enter narrows to the pills and
 // the text; Backspace in the empty field removes the last pill; and
@@ -33,7 +33,7 @@ import {
     unparse_search_terms,
 } from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
-import {narrow_from_terms, narrow_to_hash, narrow_to_terms} from "../narrow_url.ts";
+import {narrow_from_terms, narrow_to_hash} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {TypeaheadNavigation} from "../typeahead/typeahead_list.tsx";
@@ -321,17 +321,10 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
 
     function open(): void {
         set_expanded(true);
+        // As in the web app, the search starts empty, and the
+        // suggestions offer the current view first.
         if (!focused()) {
-            set_contents(
-                props.narrow === undefined
-                    ? empty_contents
-                    : contents_from_suggestions(
-                          narrow_to_terms(props.narrow, state.current_user_id).map((term) =>
-                              term_to_suggestion(term),
-                          ),
-                          to_term,
-                      ),
-            );
+            set_contents(empty_contents);
             changed = false;
         }
         set_list_open(true);
