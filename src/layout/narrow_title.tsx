@@ -3,6 +3,7 @@ import "./narrow_title.css";
 import type {JSX} from "@solidjs/web";
 import {Match, Show, Switch, createMemo} from "solid-js";
 
+import {channel_settings_hash} from "../channels/channels_route.ts";
 import {$t, intl} from "../i18n.ts";
 import {
     AllMessagesIcon,
@@ -113,7 +114,15 @@ function ChannelTitle(props: {channel_id: number; topic: string | undefined}): J
                         when={props.topic !== undefined}
                         fallback={
                             <h1 class="narrow-title-name narrow-title-channel-name">
-                                {channel().name}
+                                {/* As the web app's navbar, the name
+                                    goes to the channel's settings. */}
+                                <a
+                                    class="narrow-title-settings-link"
+                                    href={channel_settings_hash(channel(), "general")}
+                                    title={$t({defaultMessage: "Go to channel settings"})}
+                                >
+                                    {channel().name}
+                                </a>
                             </h1>
                         }
                     >
