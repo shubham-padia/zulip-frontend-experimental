@@ -11,12 +11,12 @@
     );
     --color-text-settings: light-dark(hsl(0deg 0% 20%), hsl(0deg 0% 85%));
     --color-text-settings-muted: light-dark(
-        hsl(240deg 4% 42%),
+        hsl(240deg 4% 38%),
         hsl(240deg 4% 66%)
     );
     --color-accent-settings: light-dark(
         hsl(264deg 95% 34%),
-        hsl(254deg 100% 82%)
+        hsl(254deg 100% 86%)
     );
     --color-border-settings-page: light-dark(
         hsl(0deg 0% 0% / 10%),
