@@ -417,6 +417,107 @@ it("shows all topics on request, until the channel changes", () => {
     expect(more()?.textContent).toBe("Show all topics");
 });
 
+it("marks mentioned, followed and muted topics, live", () => {
+    const state = make_state();
+    state.unread_mention_ids = unread(1);
+    state.unread_mention_count = 1;
+    state.user_topics = {9: {"✔ plans": "followed", "": "muted"}};
+    const {container, set_state} = render_sidebar({kind: "topic", channel_id: 9, topic: ""}, state);
+    const items = (): Element[] => [
+        ...container.querySelectorAll(":scope .topic-list .topic-item"),
+    ];
+    const markers = (): string[] =>
+        items().map((item) =>
+            item.querySelector(".unread-mention-marker") === null
+                ? item.querySelector(".topic-followed-marker") === null
+                    ? ""
+                    : "followed"
+                : "@",
+        );
+    expect(markers()).toEqual(["@", "followed", ""]);
+    // The current topic is shown though muted, faded.
+    expect(items().map((item) => item.classList.contains("is-muted"))).toEqual([
+        false,
+        false,
+        true,
+    ]);
+
+    set_state((draft) => {
+        remove_unread(draft, 1);
+        draft.user_topics[9] = {lunch: "followed"};
+    });
+    expect(markers()).toEqual(["followed", "", ""]);
+    expect(items().some((item) => item.classList.contains("is-muted"))).toBe(false);
+});
+
+it("fades the topics of a muted channel that are not unmuted", () => {
+    const state = make_state();
+    state.topics[10] = [
+        {topic: "plays", max_message_id: 40},
+        {topic: "poems", max_message_id: 30},
+    ];
+    state.user_topics = {10: {poems: "unmuted"}};
+    const {container} = render_sidebar({kind: "channel", channel_id: 10}, state);
+    const items = [...container.querySelectorAll(":scope .topic-list .topic-item")];
+    // The unmuted topic comes first.
+    expect(items.map((item) => [row_text(item).name, item.classList.contains("is-muted")])).toEqual(
+        [
+            ["poems", false],
+            ["plays", true],
+        ],
+    );
+});
+
+it("marks a mention among the topics left out", () => {
+    const state = make_state();
+    state.topics[9] = Array.from({length: 12}, (_, i) => ({
+        topic: `topic ${i}`,
+        max_message_id: 100 - i,
+    }));
+    state.unread_channel_messages = Object.fromEntries(
+        Array.from({length: 6}, (_, i) => [i + 1, {stream_id: 9, topic: `topic ${i + 6}`}]),
+    );
+    state.unread_message_ids = unread(1, 2, 3, 4, 5, 6);
+    state.unread_topic_counts = count_unread_topics(state.unread_channel_messages);
+    state.unread_mention_ids = unread(6);
+    state.unread_mention_count = 1;
+    const {container} = render_sidebar({kind: "channel", channel_id: 9}, state);
+    const more = container.querySelector(":scope .topic-list .left-sidebar-more-row");
+    expect(more?.querySelector(".unread-mention-marker")).not.toBeNull();
+    expect(more?.querySelector(".unread-count")?.textContent).toBe("2");
+});
+
+it("lets the topic menu be replaced", () => {
+    const opened: string[] = [];
+    const app = render_with_app(
+        () => (
+            <LeftSidebar
+                narrow={{kind: "channel", channel_id: 9}}
+                hash=""
+                topic_menu={{
+                    Button: (props) => (
+                        <button type="button" class="test-topic-menu">
+                            {props.target.topic}
+                        </button>
+                    ),
+                    open_at_pointer(target) {
+                        opened.push(target.topic);
+                    },
+                }}
+            />
+        ),
+        {state: make_state()},
+    );
+    dispose = app.dispose;
+    expect(
+        [...app.container.querySelectorAll(".test-topic-menu")].map((button) => button.textContent),
+    ).toEqual(["lunch", "✔ plans", ""]);
+    app.container
+        .querySelector(".topic-row")
+        ?.dispatchEvent(new MouseEvent("contextmenu", {bubbles: true, cancelable: true}));
+    expect(opened).toEqual(["lunch"]);
+});
+
 it("collapses and expands sections", () => {
     const {container} = render_sidebar({kind: "channel", channel_id: 9});
     const views = section_toggle(container, "Views");

@@ -341,9 +341,48 @@
     }
 }
 
-.channel-item.is-muted > .channel-row {
+/* The "@" of unread mentions, beside the count. */
+.unread-mention-marker {
+    flex: none;
+    margin-left: auto;
+    color: var(--color-unread-count);
+    font-size: max(11px, calc(var(--base-font-size-px) - 3px));
+    font-weight: 650;
+    line-height: 1;
+
+    & + .unread-count {
+        margin-left: -6px;
+    }
+}
+
+.unread-mention-marker-muted {
+    color: var(--color-unread-count-muted);
+    opacity: var(--opacity-left-sidebar-muted);
+}
+
+.topic-followed-marker {
+    display: flex;
+    flex: none;
+    margin-left: auto;
+    color: var(--color-text-muted);
+
+    & + .unread-count {
+        margin-left: -4px;
+    }
+}
+
+.topic-followed-icon {
+    width: 13px;
+    height: 13px;
+}
+
+/* Muted channels read faded, as do muted topics and, in a muted
+   channel, the topics that are not unmuted or followed, as in Zulip. */
+:is(.channel-item.is-muted > .channel-row, .topic-item.is-muted > .topic-row) {
     .channel-icon,
     .row-name,
+    .topic-name,
+    .topic-followed-marker,
     .unread-count {
         opacity: var(--opacity-left-sidebar-muted);
     }
@@ -356,6 +395,8 @@
     &:hover {
         .channel-icon,
         .row-name,
+        .topic-name,
+        .topic-followed-marker,
         .unread-count {
             opacity: var(--opacity-left-sidebar-muted-hover);
         }
@@ -474,4 +515,20 @@
     color: var(--color-text-muted);
     font-size: calc(var(--base-font-size-px) - 1px);
     text-align: center;
+}
+
+/* The row's menu button covers its end, so the markers beside the
+   unread count hide with the count while it shows. */
+.left-sidebar-row:is(
+        :hover,
+        :has(
+            + .sidebar-popover-trigger:is(
+                    :hover,
+                    :focus-visible,
+                    [aria-expanded="true"]
+                )
+        )
+    ):has(+ .sidebar-popover-trigger)
+    > :is(.unread-mention-marker, .topic-followed-marker) {
+    visibility: hidden;
 }
