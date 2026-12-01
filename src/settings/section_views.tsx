@@ -7,6 +7,7 @@ import type {JSX} from "@solidjs/web";
 import {AccountAndPrivacySection} from "./sections/account_and_privacy.tsx";
 import {AuthMethodsSection} from "./sections/auth_methods.tsx";
 import {BotsSection} from "./sections/bots.tsx";
+import {ChannelFoldersSection} from "./sections/channel_folders.tsx";
 import {DataExportsSection} from "./sections/data_exports.tsx";
 import {DefaultChannelsSettings} from "./sections/default_channels.tsx";
 import {EmojiSettings} from "./sections/emoji_settings.tsx";
@@ -37,6 +38,7 @@ export const settings_section_views: Record<string, (() => JSX.Element) | undefi
     "organization/organization-profile": OrganizationProfile,
     "organization/organization-settings": OrganizationSettings,
     "organization/organization-permissions": OrganizationPermissions,
+    "organization/channel-folders": ChannelFoldersSection,
     "organization/default-channels-list": DefaultChannelsSettings,
     "organization/linkifier-settings": LinkifierSettings,
     "organization/playground-settings": PlaygroundSettings,
