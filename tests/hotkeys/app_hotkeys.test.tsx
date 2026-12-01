@@ -149,6 +149,25 @@ describe("AppHotkeys", () => {
         expect(window.location.hash).toBe("#narrow/channel/10-Verona/topic/plays");
     });
 
+    it("goes to the list of topics of the current channel with y", () => {
+        const state = make_app_state();
+        state.messages[4] = make_channel_message({id: 4, stream_id: 10, topic: "plays"});
+        state.messages[5] = make_direct_message({id: 5, recipient_ids: [8, 11]});
+        expect(render(undefined, state) && press("y").defaultPrevented).toBe(false);
+        rendered?.dispose();
+        const app = render({kind: "topic", channel_id: 9, topic: "lunch"}, state);
+        press("y");
+        expect(window.location.hash).toBe("#topics/channel/9-Denmark");
+        feed_selection(app.state).set_selected_id(4);
+        press("y");
+        expect(window.location.hash).toBe("#topics/channel/10-Verona");
+        feed_selection(app.state).set_selected_id(5);
+        expect(press("y").defaultPrevented).toBe(false);
+        rendered?.dispose();
+        render({kind: "combined_feed"}, state);
+        expect(press("y").defaultPrevented).toBe(false);
+    });
+
     it("goes to the direct message feed with Shift+P", () => {
         render({kind: "channel", channel_id: 9});
         press("P", {shiftKey: true, code: "KeyP"});

@@ -276,6 +276,16 @@ describe("RecentView", () => {
         ]);
     });
 
+    it("goes to a topic's channel's list of topics with y", () => {
+        const {container} = render_recent();
+        press(
+            container.querySelector(":scope [data-topic='lunch'] .recent-conversation-link")!,
+            "y",
+        );
+        expect(window.location.hash).toBe("#topics/channel/9-Denmark");
+        window.location.hash = "";
+    });
+
     it("moves with the arrow keys", () => {
         const {container} = render_recent();
         chip(container, "Unread").focus();

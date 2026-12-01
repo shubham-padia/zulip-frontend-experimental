@@ -142,6 +142,26 @@ describe("InboxChannelView", () => {
         });
     });
 
+    it("focuses its search with y, and keeps Shift+M on its rows", async () => {
+        const {container, actions} = render_view(9);
+        await settle();
+        const row = container.querySelector<HTMLElement>(".inbox-row-link")!;
+        row.focus();
+        row.dispatchEvent(new KeyboardEvent("keydown", {key: "y", bubbles: true}));
+        flush();
+        expect(document.activeElement).toBe(container.querySelector(".view-search-input"));
+        expect(window.location.hash).toBe("");
+        row.dispatchEvent(new KeyboardEvent("keydown", {key: "M", shiftKey: true, bubbles: true}));
+        await vi.waitFor(() => {
+            expect(actions.calls).toContainEqual([
+                "set_topic_visibility_policy",
+                9,
+                "lunch",
+                "muted",
+            ]);
+        });
+    });
+
     it("fetches the topics of a channel the user is not subscribed to", async () => {
         stub_fetch_routes({
             "/api/v1/users/me/20/topics": () =>

@@ -4,6 +4,8 @@
 import * as z from "zod/mini";
 
 import {$t} from "../i18n.ts";
+import {channel_topic_list_hash} from "../narrow_url.ts";
+import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState, VisibilityPolicy} from "../state/types.ts";
 import {get_visibility_policy, is_topic_visible_in_home} from "../state/user_topics.ts";
 
@@ -92,4 +94,29 @@ export function save(key: string, value: unknown): void {
     } catch {
         // Storage can be blocked; the choice lasts until a reload.
     }
+}
+
+// Y on a topic's row goes to its channel's list of topics, as the
+// web app's list_of_channel_topics hotkey in Inbox and Recent
+// conversations. Returns whether it did.
+export function go_to_focused_channel_topics(event: KeyboardEvent, state: AppState): boolean {
+    const target = event.target;
+    if (
+        event.key !== "y" ||
+        event.shiftKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        !(target instanceof HTMLElement)
+    ) {
+        return false;
+    }
+    const row = target.closest<HTMLElement>("[data-channel-id]");
+    const channel_id = Number(row?.dataset["channelId"]);
+    if (state.channels[channel_id] === undefined) {
+        return false;
+    }
+    event.preventDefault();
+    window.location.hash = channel_topic_list_hash(channel_id, make_narrow_url_context(state));
+    return true;
 }

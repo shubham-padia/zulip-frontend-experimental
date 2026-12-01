@@ -137,6 +137,11 @@ const sections: ShortcutSection[] = [
                 keys: [["Shift", "P"]],
             },
             {
+                description: () =>
+                    $t({defaultMessage: "Go to list of topics for the current channel"}),
+                keys: [["Y"]],
+            },
+            {
                 description: () => $t({defaultMessage: "Zoom to message in conversation context"}),
                 keys: [["Z"]],
             },

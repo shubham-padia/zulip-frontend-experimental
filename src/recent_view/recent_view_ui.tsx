@@ -35,6 +35,7 @@ import {focus_first_row, grid_key_of, handle_view_keydown} from "../views/grid_n
 import {TopicsFilterDropdown, VisibilityPolicyButton} from "../views/view_menu.tsx";
 import {MarkAsReadCount, UnreadMentionMarker, ViewSearch} from "../views/view_parts.tsx";
 import {
+    go_to_focused_channel_topics,
     load_saved,
     save,
     toggled_visibility_policy,
@@ -173,7 +174,11 @@ export function RecentView(): JSX.Element {
     });
 
     function on_keydown(event: KeyboardEvent): void {
-        if (view === undefined || handle_view_keydown(event, view)) {
+        if (
+            view === undefined ||
+            handle_view_keydown(event, view) ||
+            go_to_focused_channel_topics(event, state)
+        ) {
             return;
         }
         // Shift+M toggles the focused topic's visibility, as the web
