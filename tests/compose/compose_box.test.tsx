@@ -682,7 +682,9 @@ describe("keyboard shortcuts", () => {
         const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"}, {open: false});
         const input = document.createElement("input");
         document.body.append(input);
+        input.focus();
         expect(press_key(input, "c").defaultPrevented).toBe(false);
+        input.blur();
         expect(press_key(document.body, "c", {ctrlKey: true}).defaultPrevented).toBe(false);
         expect(press_key(document.body, "r").defaultPrevented).toBe(false);
         expect(is_open(container)).toBe(false);
