@@ -1,5 +1,5 @@
 import {createSignal, flush} from "solid-js";
-import {afterEach, expect, it} from "vitest";
+import {afterEach, beforeAll, expect, it, vi} from "vitest";
 
 import {compose_drafts} from "../../src/compose/compose_drafts.ts";
 import {LeftSidebar} from "../../src/left_sidebar/left_sidebar.tsx";
@@ -15,6 +15,11 @@ import {
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
 let dispose: (() => void) | undefined;
+
+beforeAll(() => {
+    // jsdom does not lay out, so it has no scrollIntoView.
+    Element.prototype.scrollIntoView = vi.fn();
+});
 
 afterEach(() => {
     dispose?.();
@@ -486,6 +491,51 @@ it("filters the zoomed-in topics, and goes back to the channels", () => {
     container.querySelector<HTMLButtonElement>(".left-sidebar-zoom-back")?.click();
     flush();
     expect(container.querySelector(".left-sidebar-zoomed")).toBeNull();
+});
+
+it("filters the zoomed-in topics by whether they are resolved", () => {
+    const state = make_state();
+    state.user_topics = {9: {lunch: "followed"}};
+    const {container} = render_sidebar({kind: "channel", channel_id: 9}, state);
+    container
+        .querySelector<HTMLButtonElement>(
+            ":scope .channel-item.is-active > .channel-search-topics-button",
+        )
+        ?.click();
+    flush();
+    const input = container.querySelector<HTMLInputElement>(".left-sidebar-topic-filter-input")!;
+    const type = (text: string): void => {
+        input.value = text;
+        input.dispatchEvent(new InputEvent("input", {bubbles: true}));
+        flush();
+    };
+    const options = (): string[] =>
+        [...container.querySelectorAll("[role='option']")].map((option) => option.textContent);
+    type("is");
+    expect(options()).toEqual([]);
+    type("is:");
+    expect(options()).toEqual(["unresolved", "resolved", "followed"]);
+    input.dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowDown", bubbles: true}));
+    flush();
+    input.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
+    flush();
+    expect(container.querySelector(".topic-filter-pill")?.textContent).toBe("resolved");
+    expect(input.value).toBe("");
+    expect(topic_names(container)).toEqual(["✔ plans"]);
+
+    // Picking another filter replaces it.
+    type("is:f");
+    container.querySelector<HTMLElement>("[role='option']")?.click();
+    flush();
+    expect(container.querySelector(".topic-filter-pill")?.textContent).toBe("followed");
+    expect(topic_names(container)).toEqual(["lunch"]);
+
+    // Backspace in the empty field removes it.
+    input.setSelectionRange(0, 0);
+    input.dispatchEvent(new KeyboardEvent("keydown", {key: "Backspace", bubbles: true}));
+    flush();
+    expect(container.querySelector(".topic-filter-pill")).toBeNull();
+    expect(topic_names(container)).toHaveLength(3);
 });
 
 it("zooms in from a channel's search button", () => {

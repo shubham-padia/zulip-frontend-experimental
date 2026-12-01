@@ -56,8 +56,8 @@ import "./left_sidebar.css";
 import {UnreadCount} from "./sidebar_row_parts.tsx";
 import type {TopicMenuHook} from "./topic_list.tsx";
 import {TopicList, sidebar_topic_menu} from "./topic_list.tsx";
-import type {TopicList as TopicListData} from "./topic_list_data.ts";
-import {get_topic_list, topic_matches_search_term} from "./topic_list_data.ts";
+import type {TopicList as TopicListData, TopicStateFilter} from "./topic_list_data.ts";
+import {get_topic_list, is_resolved_topic, topic_matches_search_term} from "./topic_list_data.ts";
 import type {UnreadCounts} from "./unread_counts.ts";
 import {
     channel_unread_count,
@@ -188,6 +188,9 @@ export function LeftSidebar(props: {
     // "Show all topics", and the zoomed-in list's filter.
     const [zoomed_channel_id, set_zoomed_channel_id] = createSignal<number | undefined>(undefined);
     const [topic_search_text, set_topic_search_text] = createSignal("");
+    const [topic_state_filter, set_topic_state_filter] = createSignal<TopicStateFilter | undefined>(
+        undefined,
+    );
     let topic_filter_input: HTMLInputElement | undefined;
 
     const counts = createMemo((): UnreadCounts => get_unread_counts(state));
@@ -261,6 +264,7 @@ export function LeftSidebar(props: {
                         ? ""
                         : search_term()
                     : topic_search_text().trim(),
+            topic_state_filter: zoomed === undefined ? undefined : topic_state_filter(),
             empty_topic_display_name: state.realm.realm_empty_topic_display_name,
         });
         return list.items.length > 0 || list.has_more ? list : undefined;
@@ -273,6 +277,7 @@ export function LeftSidebar(props: {
             window.location.hash = narrow_to_hash({kind: "channel", channel_id}, url_context);
         }
         set_topic_search_text("");
+        set_topic_state_filter(undefined);
         set_zoomed_channel_id(channel_id);
         // As in Zulip, the topic filter takes focus.
         requestAnimationFrame(() => {
@@ -283,6 +288,7 @@ export function LeftSidebar(props: {
     function zoom_out(): void {
         set_zoomed_channel_id(undefined);
         set_topic_search_text("");
+        set_topic_state_filter(undefined);
         requestAnimationFrame(() => {
             place_glide(true);
         });
@@ -705,6 +711,11 @@ export function LeftSidebar(props: {
                 <ZoomedTopicsHeader
                     search_text={topic_search_text()}
                     on_search_input={set_topic_search_text}
+                    state_filter={topic_state_filter()}
+                    on_state_filter={set_topic_state_filter}
+                    allow_resolved_filters={(state.topics[zoomed_channel_id() ?? -1] ?? []).some(
+                        (summary) => is_resolved_topic(summary.topic),
+                    )}
                     on_back={zoom_out}
                     input_ref={(element) => {
                         topic_filter_input = element;
@@ -880,7 +891,8 @@ export function LeftSidebar(props: {
                                 <Show
                                     when={
                                         topic_list() === undefined &&
-                                        topic_search_text().trim() !== ""
+                                        (topic_search_text().trim() !== "" ||
+                                            topic_state_filter() !== undefined)
                                     }
                                 >
                                     <p class="left-sidebar-empty">

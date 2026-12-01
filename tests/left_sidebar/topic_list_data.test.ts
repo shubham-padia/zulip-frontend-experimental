@@ -4,6 +4,7 @@ import type {TopicListOptions} from "../../src/left_sidebar/topic_list_data.ts";
 import {
     get_topic_list,
     is_resolved_topic,
+    matching_topic_state_filters,
     topic_matches_search_term,
 } from "../../src/left_sidebar/topic_list_data.ts";
 import type {TopicSummary, VisibilityPolicy} from "../../src/state/types.ts";
@@ -237,4 +238,21 @@ it("shows nothing for a channel with no topics", () => {
         more_unread_count_muted: false,
         more_has_unread_mention: false,
     });
+});
+
+it("suggests topic filters once the filter has a colon", () => {
+    expect(matching_topic_state_filters("is", undefined, true)).toEqual([]);
+    expect(matching_topic_state_filters("is:", undefined, true)).toEqual([
+        "-is:resolved",
+        "is:resolved",
+        "is:followed",
+    ]);
+    expect(matching_topic_state_filters("IS:F", undefined, true)).toEqual(["is:followed"]);
+    expect(matching_topic_state_filters("-is:", undefined, true)).toEqual([
+        "-is:resolved",
+        "-is:followed",
+    ]);
+    // Without resolved topics, and without the current filter.
+    expect(matching_topic_state_filters("is:", "is:followed", false)).toEqual([]);
+    expect(matching_topic_state_filters("is:r", "is:resolved", true)).toEqual(["-is:resolved"]);
 });
