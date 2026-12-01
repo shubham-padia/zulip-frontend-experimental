@@ -81,3 +81,42 @@ export function add_dm_recipient(
     }
     return result;
 }
+
+function find_user_id(text: string, state: Pick<AppState, "users">): number | undefined {
+    if (/^\d+$/.test(text)) {
+        return state.users[Number(text)]?.user_id;
+    }
+    const key = text.toLowerCase();
+    return Object.values(state.users).find(
+        (user) => user.email.toLowerCase() === key || user.delivery_email?.toLowerCase() === key,
+    )?.user_id;
+}
+
+// The recipients after the user typed or pasted text, and what is
+// left of it: as input_pill's insertManyPills, each item of a comma
+// or line separated list that names a person who is not chosen yet
+// becomes a pill, and the others stay as text to fix. The web app
+// takes user ids, as its pills copy; emails are taken too, since
+// people paste them.
+export function add_dm_recipients_from_text(
+    user_ids: readonly number[],
+    text: string,
+    state: Pick<AppState, "users" | "user_groups" | "current_user_id">,
+): {user_ids: number[]; rest: string} {
+    let result = [...user_ids];
+    const rest: string[] = [];
+    for (const item of text.split(/[,\n]/)) {
+        const trimmed = item.trim();
+        if (trimmed === "") {
+            continue;
+        }
+        const user_id = find_user_id(trimmed, state);
+        const user = user_id === undefined ? undefined : state.users[user_id];
+        if (user === undefined || result.includes(user.user_id)) {
+            rest.push(trimmed);
+        } else {
+            result = add_dm_recipient(result, {type: "user", user}, state);
+        }
+    }
+    return {user_ids: result, rest: rest.join(", ")};
+}
