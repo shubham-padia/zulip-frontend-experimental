@@ -99,6 +99,105 @@ describe("apply_settings_events", () => {
         });
     });
 
+    it("keeps every channel the user can see from stream events", () => {
+        const data = build_settings_data({
+            streams: [
+                {stream_id: 1, name: "Denmark", description: "", folder_id: null},
+                {stream_id: 2, name: "Verona", description: "", folder_id: null},
+            ],
+        });
+        apply_settings_events(data, [
+            {id: 1, type: "stream", op: "create", streams: [{stream_id: 3, name: "Rome"}]},
+            {id: 2, type: "stream", op: "create", streams: [{stream_id: 3, name: "Rome"}]},
+            {
+                id: 3,
+                type: "stream",
+                op: "update",
+                stream_id: 1,
+                name: "Denmark",
+                property: "description",
+                value: "Fish",
+                rendered_description: "<p>Fish</p>",
+            },
+            {
+                id: 4,
+                type: "stream",
+                op: "update",
+                stream_id: 2,
+                name: "Verona",
+                property: "invite_only",
+                value: false,
+                history_public_to_subscribers: true,
+                is_web_public: true,
+            },
+            {
+                id: 5,
+                type: "stream",
+                op: "update",
+                stream_id: 99,
+                name: "Gone",
+                property: "folder_id",
+                value: 1,
+            },
+            {id: 6, type: "stream", op: "delete", stream_ids: [2]},
+            {id: 7, type: "stream", op: "delete", streams: [{stream_id: 3}]},
+            {id: 8, type: "stream", op: "delete"},
+            {id: 9, type: "stream", op: "unknown"},
+        ]);
+        expect(data["streams"]).toEqual([
+            {
+                stream_id: 1,
+                name: "Denmark",
+                description: "Fish",
+                rendered_description: "<p>Fish</p>",
+                folder_id: null,
+            },
+        ]);
+    });
+
+    it("starts the channel list from a stream event if it is missing", () => {
+        const data = build_settings_data({});
+        apply_settings_events(data, [
+            {id: 1, type: "stream", op: "create", streams: [{stream_id: 3, name: "Rome"}]},
+        ]);
+        expect(data["streams"]).toEqual([{stream_id: 3, name: "Rome"}]);
+    });
+
+    it("applies channel folder events", () => {
+        const data = build_settings_data({
+            channel_folders: [{id: 1, name: "Engineering", order: 0, is_archived: false}],
+        });
+        apply_settings_events(data, [
+            {
+                id: 1,
+                type: "channel_folder",
+                op: "add",
+                channel_folder: {id: 2, name: "Design", order: 1, is_archived: false},
+            },
+            {
+                id: 2,
+                type: "channel_folder",
+                op: "update",
+                channel_folder_id: 1,
+                data: {name: "Eng", description: "d", rendered_description: "<p>d</p>"},
+            },
+            {id: 3, type: "channel_folder", op: "update", channel_folder_id: 9, data: {}},
+            {id: 4, type: "channel_folder", op: "reorder", order: [2, 1]},
+            {id: 5, type: "channel_folder", op: "unknown"},
+        ]);
+        expect(data["channel_folders"]).toEqual([
+            {
+                id: 1,
+                name: "Eng",
+                order: 1,
+                is_archived: false,
+                description: "d",
+                rendered_description: "<p>d</p>",
+            },
+            {id: 2, name: "Design", order: 0, is_archived: false},
+        ]);
+    });
+
     it("skips events it has no handler for", () => {
         const data = build_settings_data({realm_name: "Zulip"});
         apply_settings_events(data, [{id: 1, type: "heartbeat"}, {id: 2}]);

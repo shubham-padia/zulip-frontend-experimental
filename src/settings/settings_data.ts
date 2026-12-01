@@ -29,6 +29,7 @@ function is_settings_field(key: string): boolean {
             "avatar_url_medium",
             "can_create_streams",
             "can_invite_others_to_realm",
+            "channel_folders",
             "custom_profile_field_types",
             "custom_profile_fields",
             "delivery_email",
@@ -41,6 +42,7 @@ function is_settings_field(key: string): boolean {
             "password_min_guesses",
             "password_min_length",
             "plan_includes_wide_organization_logo",
+            "streams",
             "upgrade_text_for_wide_organization_logo",
             "user_id",
             "user_settings",
@@ -70,6 +72,47 @@ const dict_event_schema = z.object({
 function is_record(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
 }
+
+// The records in data[key], an array of objects, to change in
+// place; a new array if missing or of another shape.
+function records_of(data: SettingsData, key: string): Record<string, unknown>[] {
+    const value: unknown = data[key];
+    if (Array.isArray(value) && value.every((item) => is_record(item))) {
+        return value;
+    }
+    const records: Record<string, unknown>[] = [];
+    data[key] = records;
+    return records;
+}
+
+const stream_event_schema = z.discriminatedUnion("op", [
+    z.object({op: z.literal("create"), streams: z.array(z.looseObject({stream_id: z.number()}))}),
+    z.object({
+        op: z.literal("delete"),
+        // From feature level 343; before, only streams.
+        stream_ids: z.optional(z.array(z.number())),
+        streams: z.optional(z.array(z.looseObject({stream_id: z.number()}))),
+    }),
+    z.object({
+        op: z.literal("update"),
+        stream_id: z.number(),
+        property: z.string(),
+        value: z.unknown(),
+        rendered_description: z.optional(z.string()),
+        history_public_to_subscribers: z.optional(z.boolean()),
+        is_web_public: z.optional(z.boolean()),
+    }),
+]);
+
+const channel_folder_event_schema = z.discriminatedUnion("op", [
+    z.object({op: z.literal("add"), channel_folder: z.looseObject({id: z.number()})}),
+    z.object({
+        op: z.literal("update"),
+        channel_folder_id: z.number(),
+        data: z.record(z.string(), z.unknown()),
+    }),
+    z.object({op: z.literal("reorder"), order: z.array(z.number())}),
+]);
 
 // The record in data[key], to change in place; a new one if missing.
 function record_of(data: SettingsData, key: string): Record<string, unknown> {
@@ -131,6 +174,79 @@ export const settings_event_handlers: Record<
     },
     custom_profile_fields(data, event) {
         data["custom_profile_fields"] = event["fields"];
+    },
+    // Keeps "streams", every channel the user can see, as the
+    // server's apply_event does.
+    stream(data, event) {
+        const parsed = stream_event_schema.safeParse(event);
+        if (!parsed.success) {
+            return;
+        }
+        const streams = records_of(data, "streams");
+        const update = parsed.data;
+        switch (update.op) {
+            case "create": {
+                const known = new Set(streams.map((stream) => stream["stream_id"]));
+                streams.push(...update.streams.filter((stream) => !known.has(stream.stream_id)));
+                break;
+            }
+            case "delete": {
+                const deleted = new Set(
+                    update.stream_ids ?? (update.streams ?? []).map((stream) => stream.stream_id),
+                );
+                data["streams"] = streams.filter(
+                    (stream) =>
+                        typeof stream["stream_id"] !== "number" ||
+                        !deleted.has(stream["stream_id"]),
+                );
+                break;
+            }
+            case "update": {
+                const stream = streams.find((item) => item["stream_id"] === update.stream_id);
+                if (stream === undefined) {
+                    return;
+                }
+                stream[update.property] = update.value;
+                if (update.rendered_description !== undefined) {
+                    stream["rendered_description"] = update.rendered_description;
+                }
+                if (update.history_public_to_subscribers !== undefined) {
+                    stream["history_public_to_subscribers"] = update.history_public_to_subscribers;
+                }
+                if (update.is_web_public !== undefined) {
+                    stream["is_web_public"] = update.is_web_public;
+                }
+                break;
+            }
+        }
+    },
+    channel_folder(data, event) {
+        const parsed = channel_folder_event_schema.safeParse(event);
+        if (!parsed.success) {
+            return;
+        }
+        const folders = records_of(data, "channel_folders");
+        const update = parsed.data;
+        switch (update.op) {
+            case "add":
+                folders.push(update.channel_folder);
+                break;
+            case "update": {
+                const folder = folders.find((item) => item["id"] === update.channel_folder_id);
+                if (folder !== undefined) {
+                    Object.assign(folder, update.data);
+                }
+                break;
+            }
+            case "reorder":
+                for (const folder of folders) {
+                    const index = update.order.findIndex((id) => id === folder["id"]);
+                    if (index !== -1) {
+                        folder["order"] = index;
+                    }
+                }
+                break;
+        }
     },
 };
 

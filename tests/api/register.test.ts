@@ -36,6 +36,7 @@ describe("register", () => {
             "user_status",
             "user_topic",
             "alert_words",
+            "channel_folders",
             "custom_profile_fields",
             "default_streams",
             "realm_bot",
@@ -43,6 +44,7 @@ describe("register", () => {
             "realm_linkifiers",
             "realm_playgrounds",
             "realm_user_settings_defaults",
+            "stream",
         ]);
         expect(JSON.parse(params["event_types"]!)).toEqual([
             "delete_message",
@@ -63,6 +65,7 @@ describe("register", () => {
             "user_topic",
             "alert_words",
             "attachment",
+            "channel_folder",
             "custom_profile_fields",
             "default_streams",
             "realm_bot",

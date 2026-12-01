@@ -48,6 +48,7 @@ export const fetch_event_types = [
     "user_topic",
     // For the settings overlay, kept raw in AppState.settings_data.
     "alert_words",
+    "channel_folders",
     "custom_profile_fields",
     "default_streams",
     "realm_bot",
@@ -55,6 +56,9 @@ export const fetch_event_types = [
     "realm_linkifiers",
     "realm_playgrounds",
     "realm_user_settings_defaults",
+    // Every channel the user can see, subscribed or not, for the
+    // default channels and channel folders settings.
+    "stream",
 ];
 
 export const event_types = [
@@ -77,6 +81,7 @@ export const event_types = [
     // For the settings overlay; see fetch_event_types.
     "alert_words",
     "attachment",
+    "channel_folder",
     "custom_profile_fields",
     "default_streams",
     "realm_bot",
