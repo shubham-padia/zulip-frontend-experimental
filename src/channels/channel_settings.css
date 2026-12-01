@@ -186,3 +186,30 @@
 .channel-settings-reset-row {
     margin-bottom: 12px;
 }
+
+.channel-settings-add-subscribers {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+
+    & .settings-user-pill-input {
+        flex: 1;
+        min-width: 0;
+    }
+}
+
+.channel-settings-subscriber {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.channel-settings-subscriber-avatar {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+}
+
+.channel-settings-subscriber-actions-header {
+    width: 44px;
+}

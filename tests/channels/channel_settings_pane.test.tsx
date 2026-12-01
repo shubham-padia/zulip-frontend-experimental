@@ -192,6 +192,7 @@ describe("ChannelSettingsPane", () => {
         expect(tab_labels(container)).toEqual([
             {label: "General", enabled: true},
             {label: "Personal", enabled: true},
+            {label: "Subscribers", enabled: true},
         ]);
         expect(pane(container).querySelector(".settings-tab-selected")?.getAttribute("href")).toBe(
             "#channels/9/Denmark/general",
@@ -320,5 +321,65 @@ describe("ChannelSettingsPane", () => {
             {stream_id: 9, property: "email_notifications", value: false},
             {stream_id: 9, property: "wildcard_mentions_notify", value: false},
         ]);
+    });
+
+    it("lists, adds and removes subscribers", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            success({subscribed: {"12": ["Denmark"]}, already_subscribed: {}}),
+            success(),
+        ]);
+        const state = admin_state({
+            channel_subscribers: {9: {status: "loaded", subscribed: {8: true, 11: true}}},
+        });
+        const {container, actions} = await render_pane("#channels/9/Denmark/subscribers", state);
+        expect(actions.calls).toContainEqual(["load_channel_subscribers", 9]);
+        const names = (): string[] =>
+            [...pane(container).querySelectorAll(".channel-settings-subscriber")].map(
+                (row) => row.textContent,
+            );
+        // The current user first.
+        expect(names()).toEqual(["Iago(you)", "King Hamlet"]);
+
+        const input = pane(container).querySelector<HTMLInputElement>(
+            ".settings-user-pill-input-text",
+        )!;
+        input.focus();
+        input.value = "Othello";
+        input.dispatchEvent(new Event("input", {bubbles: true}));
+        flush();
+        input.dispatchEvent(
+            new KeyboardEvent("keydown", {key: "Enter", bubbles: true, cancelable: true}),
+        );
+        flush();
+        button_with_text(pane(container), "Add").click();
+        await settle();
+        expect(pane(container).querySelector(".settings-banner")?.textContent).toBe(
+            "Subscribed: Othello.",
+        );
+
+        pane(container)
+            .querySelector<HTMLButtonElement>('[aria-label="Unsubscribe King Hamlet"]')!
+            .click();
+        await settle();
+        const requests = requests_of(fetch_mock);
+        expect(requests.map(({method, path}) => [method, path])).toEqual([
+            ["POST", "/users/me/subscriptions"],
+            ["DELETE", "/users/me/subscriptions"],
+        ]);
+        expect(requests[0]?.params).toMatchObject({
+            subscriptions: JSON.stringify([{name: "Denmark"}]),
+            principals: "[12]",
+            send_new_subscription_messages: "true",
+        });
+        expect(requests[1]?.params).toEqual({
+            subscriptions: '["Denmark"]',
+            principals: "[8]",
+        });
+
+        // Peer events keep the list current.
+        rendered!.update((draft) => {
+            draft.channel_subscribers[9]!.subscribed[12] = true;
+        });
+        expect(names()).toContain("Othello");
     });
 });
