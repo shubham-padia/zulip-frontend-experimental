@@ -1,0 +1,378 @@
+// The compose box's typeahead, attached to its textarea: it suggests
+// mentions, channel and topic links, emoji, code block languages and
+// slash commands as the user types, as zulip/zulip's
+// composebox_typeahead.ts does (Apache-2.0).
+//
+// The compose box calls on_input after each input, gives on_keydown
+// every keydown first (and does not send when it returns true), calls
+// on_blur, and renders view() inside a positioned container around
+// the textarea; the list opens above it.
+
+import type {JSX} from "@solidjs/web";
+import {
+    Match,
+    Show,
+    Switch,
+    createEffect,
+    createMemo,
+    createSignal,
+    createUniqueId,
+} from "solid-js";
+
+import {get_frequently_used_emojis} from "../emoji/emoji_frequency.ts";
+import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
+import {use_emoji_data} from "../emoji/use_emoji_data.ts";
+import {$t} from "../i18n.ts";
+import {ChannelIcon, CornerDownRightIcon} from "../icons.tsx";
+import {use_app} from "../state/app_context.ts";
+import {make_narrow_url_context} from "../state/narrow_url_context.ts";
+import type {Channel} from "../state/types.ts";
+import {build_recency} from "../typeahead/people_ranking.ts";
+import {PersonTypeaheadItem} from "../typeahead/person_typeahead_item.tsx";
+import {get_final_topic_display_name} from "../typeahead/typeahead_helper.ts";
+import {
+    TypeaheadItem,
+    TypeaheadList,
+    create_typeahead_navigation,
+    typeahead_option_id,
+} from "../typeahead/typeahead_list.tsx";
+
+import type {Completion, ComposeSuggestion, ComposeTypeaheadContext} from "./compose_typeahead.ts";
+import {apply_suggestion, get_candidates} from "./compose_typeahead.ts";
+
+export type ComposeTypeaheadOptions = {
+    get_textarea: () => HTMLTextAreaElement | undefined;
+    // Called with the new text after a suggestion is picked.
+    set_content: (value: string) => void;
+    // Where the message goes. dm_user_ids, an extension of the
+    // compose box's interface, marks a direct message: it offers
+    // only the wildcards of direct messages, and makes a mention of
+    // the only recipient silent, as in the web app.
+    get_context: () => {channel_id?: number; topic?: string; dm_user_ids?: number[]};
+};
+
+export type ComposeTypeahead = {
+    on_input: () => void;
+    // True when the typeahead used the key, so that it must not also
+    // send the message or move the focus.
+    on_keydown: (event: KeyboardEvent) => boolean;
+    on_blur: () => void;
+    view: () => JSX.Element;
+};
+
+// Keys that move the cursor without input; the suggestions follow
+// the cursor, as the web app looks up on every keyup.
+const cursor_keys = new Set(["ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"]);
+
+function ChannelTypeaheadItem(props: {channel: Channel}): JSX.Element {
+    return (
+        <TypeaheadItem
+            image={
+                <span
+                    class="typeahead-item-channel-icon"
+                    style={{"--typeahead-icon-color": props.channel.color}}
+                >
+                    <ChannelIcon channel={props.channel} class="typeahead-item-icon" />
+                </span>
+            }
+            primary={props.channel.name}
+            secondary_html={props.channel.rendered_description}
+        />
+    );
+}
+
+// Replaces the field's text as typing would, so that the browser's
+// undo can take the insertion back, as the web app does with
+// text-field-edit. Only the part that changed is replaced.
+function replace_text(field: HTMLTextAreaElement, text: string): void {
+    const old_text = field.value;
+    let from = 0;
+    while (from < old_text.length && from < text.length && old_text[from] === text[from]) {
+        from += 1;
+    }
+    let to_old = old_text.length;
+    let to_new = text.length;
+    while (to_old > from && to_new > from && old_text[to_old - 1] === text[to_new - 1]) {
+        to_old -= 1;
+        to_new -= 1;
+    }
+    field.focus();
+    field.setSelectionRange(from, to_old);
+    const replacement = text.slice(from, to_new);
+    // execCommand is deprecated, but it is still the only way to
+    // edit a field with undo; setRangeText is the fallback.
+    // eslint-disable-next-line @typescript-eslint/no-deprecated
+    if (!document.execCommand("insertText", false, replacement)) {
+        field.setRangeText(replacement, from, to_old, "end");
+    }
+}
+
+export function create_compose_typeahead(options: ComposeTypeaheadOptions): ComposeTypeahead {
+    const {state, actions} = use_app();
+    const emoji_data = use_emoji_data(state);
+    const frequently_used_emojis = createMemo(() => get_frequently_used_emojis(state));
+    const recency = createMemo(() => build_recency(state));
+    const url_context = make_narrow_url_context(state);
+    const list_id = createUniqueId();
+
+    const [completion, set_completion] = createSignal<Completion | undefined>(undefined);
+    const items = (): ComposeSuggestion[] => completion()?.items ?? [];
+    const shown = (): boolean => items().length > 0;
+    const navigation = create_typeahead_navigation(items);
+
+    function make_context(): ComposeTypeaheadContext {
+        const target = options.get_context();
+        return {
+            state,
+            emoji_data: emoji_data(),
+            frequently_used_emojis: frequently_used_emojis(),
+            recency: recency(),
+            url_context,
+            channel_id: target.channel_id,
+            topic: target.topic,
+            dm_user_ids: target.dm_user_ids,
+            shown: shown(),
+        };
+    }
+
+    function split_at_cursor(textarea: HTMLTextAreaElement): [string, string] {
+        const cursor = textarea.selectionStart;
+        return [textarea.value.slice(0, cursor), textarea.value.slice(cursor)];
+    }
+
+    // Set while a suggestion is inserted, whose input event is not
+    // the user's typing.
+    let selecting = false;
+
+    function hide(): void {
+        set_completion(undefined);
+    }
+
+    function lookup(): void {
+        const textarea = options.get_textarea();
+        if (textarea === undefined) {
+            hide();
+            return;
+        }
+        const [before, after] = split_at_cursor(textarea);
+        const context = make_context();
+        const result = get_candidates(before, after, context);
+        if (result?.completing === "topic_list") {
+            const channel_id = result.items.find((item) => item.type === "topic_list")?.channel
+                .stream_id;
+            if (channel_id !== undefined) {
+                actions.load_channel_topics(channel_id);
+            }
+        }
+        if (result?.completing === "topic_jump") {
+            // Typing ">" after a channel link starts a topic link at
+            // once.
+            select(result, result.items[0]!, {});
+            return;
+        }
+        set_completion(result);
+    }
+
+    function select(
+        current: Completion,
+        item: ComposeSuggestion,
+        select_options: {escape?: boolean; key?: string},
+    ): void {
+        const textarea = options.get_textarea();
+        if (textarea === undefined) {
+            return;
+        }
+        const [before, after] = split_at_cursor(textarea);
+        const insertion = apply_suggestion(
+            before,
+            after,
+            current,
+            item,
+            make_context(),
+            select_options,
+        );
+        selecting = true;
+        replace_text(textarea, insertion.text);
+        selecting = false;
+        textarea.setSelectionRange(insertion.selection_start, insertion.selection_end);
+        options.set_content(insertion.text);
+        if (
+            (current.completing === "stream" || current.completing === "topic_jump") &&
+            select_options.escape !== true
+        ) {
+            // After a channel, the typeahead goes on with its topics.
+            lookup();
+        } else {
+            hide();
+        }
+    }
+
+    function select_active(select_options: {escape?: boolean; key?: string} = {}): void {
+        const current = completion();
+        const item = items()[navigation.active_index()];
+        if (current !== undefined && item !== undefined) {
+            select(current, item, select_options);
+        }
+    }
+
+    // The textarea is the combobox of the list.
+    createEffect(
+        () => ({
+            textarea: options.get_textarea(),
+            expanded: shown(),
+            active: shown() ? typeahead_option_id(list_id, navigation.active_index()) : undefined,
+        }),
+        ({textarea, expanded, active}) => {
+            if (textarea === undefined) {
+                return;
+            }
+            textarea.setAttribute("role", "combobox");
+            textarea.setAttribute("aria-autocomplete", "list");
+            textarea.setAttribute("aria-expanded", String(expanded));
+            textarea.setAttribute("aria-controls", list_id);
+            textarea.removeAttribute("aria-activedescendant");
+            if (active !== undefined) {
+                textarea.setAttribute("aria-activedescendant", active);
+            }
+        },
+    );
+
+    function on_keydown(event: KeyboardEvent): boolean {
+        if (cursor_keys.has(event.key)) {
+            setTimeout(lookup, 0);
+            return false;
+        }
+        const current = completion();
+        if (current === undefined || !shown()) {
+            return false;
+        }
+        if (current.completing === "stream" && event.key === ">") {
+            event.preventDefault();
+            select_active({key: ">"});
+            return true;
+        }
+        switch (navigation.handle_key(event)) {
+            case "moved":
+                event.preventDefault();
+                return true;
+            case "select":
+                event.preventDefault();
+                select_active({key: event.key});
+                return true;
+            case "close":
+                event.preventDefault();
+                if (current.completing === "topic_list") {
+                    select_active({escape: true});
+                }
+                hide();
+                return true;
+            case undefined:
+                return false;
+        }
+        return false;
+    }
+
+    function option_label(item: ComposeSuggestion): string | undefined {
+        if (item.type === "topic_list") {
+            if (item.is_channel_link) {
+                return $t({defaultMessage: "(link to channel)"});
+            }
+            if (item.is_new_topic) {
+                return $t({defaultMessage: "New"});
+            }
+        } else if (item.type === "syntax") {
+            if (
+                item.language !== "" &&
+                item.language === state.realm.realm_default_code_block_language
+            ) {
+                return $t({defaultMessage: "(default)"});
+            }
+            if (item.language === "text") {
+                return $t({defaultMessage: "(no highlighting)"});
+            }
+        }
+        return undefined;
+    }
+
+    function render_item(item: ComposeSuggestion): JSX.Element {
+        return (
+            <Switch>
+                <Match when={item.type === "emoji" ? item.emoji : undefined}>
+                    {(emoji) => (
+                        <TypeaheadItem
+                            image={
+                                <EmojiGlyph emoji={emoji().emoji} class="typeahead-item-emoji" />
+                            }
+                            primary={emoji().emoji_name.replaceAll("_", " ")}
+                        />
+                    )}
+                </Match>
+                <Match when={item.type === "mention" ? item.item : undefined}>
+                    {(person) => (
+                        <PersonTypeaheadItem
+                            item={person()}
+                            is_dm={options.get_context().dm_user_ids !== undefined}
+                        />
+                    )}
+                </Match>
+                <Match when={item.type === "slash" ? item.command : undefined}>
+                    {(command) => (
+                        <TypeaheadItem primary={`/${command().name}`} secondary={command().info} />
+                    )}
+                </Match>
+                <Match when={item.type === "stream" ? item.channel : undefined}>
+                    {(channel) => <ChannelTypeaheadItem channel={channel()} />}
+                </Match>
+                <Match when={item.type === "syntax" ? item.language : undefined}>
+                    {(language) => <TypeaheadItem primary={language()} />}
+                </Match>
+                <Match when={item.type === "topic_list" ? item : undefined}>
+                    {(topic) => (
+                        <Show
+                            when={!topic().is_channel_link}
+                            fallback={<ChannelTypeaheadItem channel={topic().channel} />}
+                        >
+                            <TypeaheadItem
+                                image={<CornerDownRightIcon class="typeahead-item-icon" />}
+                                primary={get_final_topic_display_name(topic().topic, state.realm)}
+                                primary_class={topic().topic === "" ? "typeahead-empty-topic" : ""}
+                            />
+                        </Show>
+                    )}
+                </Match>
+            </Switch>
+        );
+    }
+
+    return {
+        on_input() {
+            if (!selecting) {
+                lookup();
+            }
+        },
+        on_keydown,
+        on_blur: hide,
+        view: () => (
+            <TypeaheadList
+                id={list_id}
+                label={$t({defaultMessage: "Suggestions"})}
+                items={items()}
+                navigation={navigation}
+                on_select={(item) => {
+                    const current = completion();
+                    if (current !== undefined) {
+                        select(current, item, {});
+                    }
+                }}
+                render_item={render_item}
+                option_label={option_label}
+                footer={
+                    completion()?.completing === "silent_mention"
+                        ? $t({defaultMessage: "This silent mention won't trigger notifications."})
+                        : undefined
+                }
+                class="compose-typeahead"
+            />
+        ),
+    };
+}
