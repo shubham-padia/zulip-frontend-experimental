@@ -1,5 +1,6 @@
 /* A typeahead is a frosted popover menu, as the Frosted look's
-   .tyah, placed against its field's positioned container. */
+   .tyah: a .pop of .mi rows, placed against its field's positioned
+   container. */
 
 .typeahead-menu {
     position: absolute;
@@ -7,7 +8,7 @@
     z-index: 30;
     box-sizing: border-box;
     min-width: min(240px, 100%);
-    max-width: min(360px, calc(100vw - 16px));
+    max-width: min(320px, calc(100vw - 16px));
     padding: 6px;
     font-size: calc(var(--base-font-size-px) - 1.5px);
     line-height: 1.35;
@@ -17,7 +18,11 @@
     border: 1px solid var(--color-border-popover-menu);
     border-radius: var(--border-radius-popover-menu);
     box-shadow: var(--box-shadow-popover-menu);
-    animation: typeahead-enter 180ms var(--easing-frosted);
+    animation: typeahead-enter 240ms var(--easing-frosted);
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
 }
 
 .typeahead-above {
@@ -46,7 +51,7 @@
 @keyframes typeahead-enter {
     from {
         opacity: 0;
-        transform: scale(0.96);
+        transform: scale(0.94);
     }
 }
 
@@ -57,6 +62,12 @@
     padding: 0;
     list-style: none;
     overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: light-dark(
+            hsl(222deg 47% 11% / 18%),
+            hsl(222deg 40% 94% / 18%)
+        )
+        transparent;
 }
 
 .typeahead-item {
@@ -65,14 +76,16 @@
     gap: 10px;
     min-width: 0;
     padding: 7px 10px;
+    color: var(--color-text-sidebar-row);
     border-radius: var(--border-radius-popover-menu-item);
     cursor: pointer;
     transition: background-color 120ms;
 
     &[aria-selected="true"] {
+        color: var(--color-text-default);
         background-color: color-mix(
             in srgb,
-            var(--color-accent) 12%,
+            var(--color-accent) 10%,
             transparent
         );
     }
@@ -100,7 +113,7 @@
     flex: none;
     max-width: 100%;
     overflow: hidden;
-    font-weight: 600;
+    font-weight: 400;
     text-overflow: ellipsis;
 }
 
@@ -118,26 +131,30 @@
     }
 }
 
+/* Frosted's .av.s26: a round avatar, 11px taller than the text. */
 .typeahead-item-image {
     flex: none;
-    width: 22px;
-    height: 22px;
+    width: calc(var(--base-font-size-px) + 11px);
+    height: calc(var(--base-font-size-px) + 11px);
     object-fit: cover;
-    border-radius: 7px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px hsl(0deg 0% 100% / 25%);
 }
 
+/* Icons and emoji take the avatar's width, so that names line up. */
 .typeahead-item-icon {
     flex: none;
     width: 16px;
     height: 16px;
-    margin-inline: 3px;
+    margin: calc((var(--base-font-size-px) + 11px - 16px) / 2);
     color: var(--typeahead-icon-color, var(--color-text-muted));
 }
 
 .typeahead-item-emoji {
     flex: none;
-    width: 22px;
-    font-size: 18px;
+    width: calc(var(--base-font-size-px) + 11px);
+    font-size: 20px;
+    line-height: calc(var(--base-font-size-px) + 11px);
     text-align: center;
 }
 
@@ -153,13 +170,15 @@
     color: var(--color-text-muted);
 }
 
+/* Under a separator, as Frosted's .msep, in the muted 12px of its
+   .pop-h. */
 .typeahead-footer {
-    margin: 4px 0 0;
+    margin: 5px 0 0;
     padding: 6px 10px 2px;
-    font-size: calc(var(--base-font-size-px) - 2.5px);
+    font-size: calc(var(--base-font-size-px) - 3px);
     font-style: italic;
     color: var(--color-text-muted);
-    border-top: 1px solid var(--color-line);
+    border-top: 1px solid var(--color-line-strong);
 }
 
 .typeahead-item-bot {
