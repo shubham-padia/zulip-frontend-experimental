@@ -51,6 +51,7 @@ import {
 } from "./messages.ts";
 import {message_matches_narrow, narrow_from_key, narrow_terms} from "./narrow_filter.ts";
 import {narrow_key} from "./narrow_key.ts";
+import {send_reaction_request} from "./reaction_request.ts";
 import type {AppActions, AppState, Message, NarrowMessages, Reaction} from "./types.ts";
 import type {UnreadPlace} from "./unread.ts";
 import {add_unread, remove_unread, set_unread_mention, unread_place_of} from "./unread.ts";
@@ -1058,12 +1059,18 @@ export function create_actions(context: ActionContext): DataActions {
             pending_reactions.add(request_id);
             apply(op);
             try {
-                await update_reaction({account, op, message_id, ...reaction, signal});
+                await send_reaction_request(async () => {
+                    await update_reaction({account, op, message_id, ...reaction, signal});
+                }, signal);
             } catch (error) {
-                // The server already had what the user wanted.
+                // The server already had what the user wanted, or
+                // the client stopped, which leaves nothing to undo.
                 const already_done =
-                    error instanceof ApiError &&
-                    ["REACTION_ALREADY_EXISTS", "REACTION_DOES_NOT_EXIST"].includes(error.code);
+                    signal.aborted ||
+                    (error instanceof ApiError &&
+                        ["REACTION_ALREADY_EXISTS", "REACTION_DOES_NOT_EXIST"].includes(
+                            error.code,
+                        ));
                 if (!already_done) {
                     apply(op === "add" ? "remove" : "add");
                     throw error;
