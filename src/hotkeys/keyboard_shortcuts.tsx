@@ -192,6 +192,10 @@ const sections: ShortcutSection[] = [
                 description: () => $t({defaultMessage: "View edit history"}),
                 keys: [["Shift", "H"]],
             },
+            {
+                description: () => $t({defaultMessage: "Show message sender's user card"}),
+                keys: [["U"]],
+            },
         ],
     },
 ];

@@ -97,6 +97,9 @@ export function Popover(props: {
     role: "menu" | "dialog";
     class: string;
     on_close: (reason: PopoverCloseReason) => void;
+    // Whether a key, such as the shortcut that opened the popover,
+    // closes it as Esc does.
+    closes_on_key?: (event: KeyboardEvent) => boolean;
     children: JSX.Element;
 }): JSX.Element {
     let popover: HTMLDivElement | undefined;
@@ -131,7 +134,7 @@ export function Popover(props: {
         if (popover === undefined) {
             return;
         }
-        if (event.key === "Escape") {
+        if (event.key === "Escape" || props.closes_on_key?.(event) === true) {
             event.preventDefault();
             event.stopPropagation();
             close("escape");
