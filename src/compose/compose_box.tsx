@@ -1220,13 +1220,9 @@ export function ComposeBox(props: {
                                 void change_enter_sends(enter_sends);
                             }}
                         />
-                        <button
-                            type="submit"
-                            class="compose-send-button"
-                            aria-label={$t({defaultMessage: "Send"})}
-                            title={$t({defaultMessage: "Send"})}
-                        >
+                        <button type="submit" class="compose-send-button">
                             <SendIcon class="compose-send-icon" />
+                            <span class="compose-send-label">{$t({defaultMessage: "Send"})}</span>
                         </button>
                     </div>
                 </form>
