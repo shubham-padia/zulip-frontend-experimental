@@ -1,0 +1,117 @@
+/* The image upload widget, as the "Tidy" redesign's
+   image_upload_widget (zulip/zulip branch settings-tidy,
+   web/styles/settings.css). */
+
+:root {
+    --color-background-image-upload-hover: hsl(0deg 0% 0% / 55%);
+    --color-text-image-upload-hover: hsl(0deg 0% 100%);
+    --color-background-image-upload-delete: hsl(0deg 0% 0% / 60%);
+}
+
+.image-upload-widget {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.image-upload-frame {
+    position: relative;
+    box-sizing: border-box;
+    width: var(--image-upload-width, 102px);
+    height: var(--image-upload-height, 102px);
+    overflow: hidden;
+    border: 1px solid var(--color-border-settings-field);
+    border-radius: 6px;
+    background-color: var(
+        --image-upload-background,
+        var(--color-background-settings-field)
+    );
+}
+
+.image-upload-image {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    padding: var(--image-upload-padding, 8px);
+    object-fit: contain;
+}
+
+.image-upload-button {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+    border: 0;
+    background-color: transparent;
+    color: var(--color-text-image-upload-hover);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 18px;
+    text-align: center;
+    cursor: pointer;
+}
+
+.image-upload-text {
+    opacity: 0;
+}
+
+.image-upload-button:hover,
+.image-upload-button:focus-visible {
+    background-color: var(--color-background-image-upload-hover);
+    outline: 0;
+
+    .image-upload-text {
+        opacity: 1;
+    }
+}
+
+.image-upload-busy .image-upload-image {
+    opacity: 0.5;
+}
+
+.image-upload-delete {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background-color: var(--color-background-image-upload-delete);
+    color: var(--color-text-image-upload-hover);
+    opacity: 0;
+    cursor: pointer;
+}
+
+.image-upload-delete:focus-visible {
+    opacity: 1;
+}
+
+.image-upload-frame-editable:hover .image-upload-delete {
+    opacity: 1;
+}
+
+.image-upload-delete-icon {
+    width: 12px;
+    height: 12px;
+}
+
+.image-upload-input {
+    display: none;
+}
+
+.image-upload-error {
+    max-width: var(--settings-field-width);
+    margin: 0;
+    color: var(--color-text-settings-failed);
+    font-size: 13px;
+    line-height: 18px;
+}
