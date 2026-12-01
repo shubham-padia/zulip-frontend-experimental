@@ -70,10 +70,29 @@
     min-width: 6em;
 }
 
-.settings-user-topic-name {
+.settings-user-topic-name,
+.settings-attachment-name {
     min-width: 10em;
 }
 
 .settings-table .settings-user-topic-select {
     width: 167px;
+}
+
+.settings-attachment-messages {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 6px;
+}
+
+.settings-upload-quota {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.settings-dialog-text {
+    margin: 0 0 12px;
 }
