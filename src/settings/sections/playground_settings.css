@@ -1,0 +1,56 @@
+/* The code playgrounds section. */
+
+.playground-add-form {
+    margin-bottom: 32px;
+    overflow: hidden;
+    border: 1px solid var(--color-border-settings-table);
+    border-radius: 8px;
+}
+
+.playground-add-form-header {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--color-border-settings-table);
+    background-color: var(--color-background-settings-table-zebra);
+}
+
+.playground-add-form-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 24px;
+}
+
+.playground-add-form-body {
+    padding: 16px 20px 20px;
+}
+
+.playground-add-form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0 20px;
+}
+
+.playground-add-form-field {
+    min-width: 0;
+}
+
+.playground-add-form-row .org-list-dialog-label {
+    margin-top: 0;
+}
+
+.playground-add-form-submit.settings-button {
+    margin-top: 20px;
+}
+
+.playground-add-form-status {
+    margin: 0 0 12px;
+    color: var(--color-text-settings-saved);
+    font-size: 14px;
+}
+
+.playground-add-form-status-failed {
+    color: var(--color-text-settings-failed);
+}

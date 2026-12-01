@@ -5,6 +5,7 @@ import {
     linkify_example,
     read_linkifiers,
 } from "../../src/settings/api/linkifiers.ts";
+import {read_playgrounds} from "../../src/settings/api/playgrounds.ts";
 
 describe("linkify_example", () => {
     it("links the matches of a linkifier, as the server would", () => {
@@ -44,10 +45,18 @@ describe("expand_url_template", () => {
     });
 });
 
-describe("read_linkifiers", () => {
-    it("reads the register's linkifiers, or none", () => {
+describe("settings list readers", () => {
+    it("read the register's lists, or empty ones", () => {
         const linkifier = {id: 1, pattern: "#(?P<id>[0-9]+)", url_template: "https://x/{id}"};
+        const playground = {
+            id: 2,
+            name: "Rust playground",
+            pygments_language: "Rust",
+            url_template: "https://play.rust-lang.org/?code={code}",
+        };
         expect(read_linkifiers({realm_linkifiers: [linkifier]})).toEqual([linkifier]);
         expect(read_linkifiers({})).toEqual([]);
+        expect(read_playgrounds({realm_playgrounds: [playground]})).toEqual([playground]);
+        expect(read_playgrounds({})).toEqual([]);
     });
 });

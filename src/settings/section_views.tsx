@@ -15,6 +15,7 @@ import {OrganizationLevelUserDefaultsSection} from "./sections/organization_leve
 import {OrganizationPermissions} from "./sections/organization_permissions.tsx";
 import {OrganizationProfile} from "./sections/organization_profile.tsx";
 import {OrganizationSettings} from "./sections/organization_settings.tsx";
+import {PlaygroundSettings} from "./sections/playground_settings.tsx";
 import {PreferencesSection} from "./sections/preferences.tsx";
 import {ProfileSection} from "./sections/profile.tsx";
 import {ProfileFieldsSection} from "./sections/profile_fields.tsx";
@@ -36,4 +37,5 @@ export const settings_section_views: Record<string, (() => JSX.Element) | undefi
     "organization/organization-settings": OrganizationSettings,
     "organization/organization-permissions": OrganizationPermissions,
     "organization/linkifier-settings": LinkifierSettings,
+    "organization/playground-settings": PlaygroundSettings,
 };
