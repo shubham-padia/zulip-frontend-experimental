@@ -1,0 +1,280 @@
+// Moving the feed's selected message with the keyboard, and keeping
+// it on screen as the user scrolls, as zulip/zulip's
+// web/src/navigate.ts and message_viewport.ts (Apache-2.0). The
+// geometry lives in message_selection.ts; this reads the rows on
+// screen and scrolls the virtualized list.
+
+import type {Accessor} from "solid-js";
+import {onSettled} from "solid-js";
+import type {VListHandle} from "virtua/solid";
+
+import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
+
+import type {FeedSelection, RenderedRow, VisibleArea} from "./message_selection.ts";
+import {
+    adjacent_message_id,
+    is_long_message,
+    page_scroll_amount,
+    recenter_scroll_delta,
+    selection_in_view,
+} from "./message_selection.ts";
+
+// The list counts as scrolled to an end within this distance, to
+// absorb subpixel rounding.
+const AT_EDGE_TOLERANCE_PX = 2;
+
+export type FeedNavigationOptions = {
+    selection: FeedSelection;
+    message_ids: Accessor<readonly number[]>;
+    // The index in the list of the block that holds a message.
+    block_index: (message_id: number) => number | undefined;
+    // The feed's element, and its list while it shows messages.
+    root: () => HTMLElement | undefined;
+    list: () => VListHandle | undefined;
+};
+
+export type FeedNavigation = {
+    // Selects a message, scrolling it into view if asked to.
+    select: (message_id: number, options: {scroll: boolean}) => void;
+    // Call when the list scrolled.
+    on_scroll: () => void;
+};
+
+// Elements that Space and Enter activate.
+function is_activatable(element: Element | null): boolean {
+    return element !== null && element.closest("a, button, [role='button'], summary") !== null;
+}
+
+export function create_feed_navigation(options: FeedNavigationOptions): FeedNavigation {
+    const {selection} = options;
+
+    function scroller(): HTMLElement | undefined {
+        return options.root()?.querySelector<HTMLElement>(".message-feed-list") ?? undefined;
+    }
+
+    function row_element(message_id: number): HTMLElement | undefined {
+        return (
+            options
+                .root()
+                ?.querySelector<HTMLElement>(
+                    `.message-row[data-message-id="${CSS.escape(String(message_id))}"]`,
+                ) ?? undefined
+        );
+    }
+
+    // The scroller's area, less the recipient header stuck to its top,
+    // as Zulip's message_viewport_info.
+    function visible_area(element: HTMLElement): VisibleArea {
+        const rect = element.getBoundingClientRect();
+        let top = rect.top;
+        for (const header of element.querySelectorAll(".recipient-header")) {
+            const header_rect = header.getBoundingClientRect();
+            if (header_rect.top <= rect.top + 1 && header_rect.bottom > rect.top) {
+                top = header_rect.bottom;
+                break;
+            }
+        }
+        return {top, bottom: rect.bottom};
+    }
+
+    function at_top(list: VListHandle): boolean {
+        return list.scrollOffset <= AT_EDGE_TOLERANCE_PX;
+    }
+
+    function at_bottom(list: VListHandle): boolean {
+        return list.scrollOffset >= list.scrollSize - list.viewportSize - AT_EDGE_TOLERANCE_PX;
+    }
+
+    // Scrolls a selected row into view, as Zulip's recenter_view.
+    // Returns false when the row is not rendered.
+    function recenter(message_id: number, max_delta = Infinity): boolean {
+        const list = options.list();
+        const element = scroller();
+        const row = row_element(message_id);
+        if (list === undefined || element === undefined || row === undefined) {
+            return false;
+        }
+        const rect = row.getBoundingClientRect();
+        const delta = recenter_scroll_delta(
+            {top: rect.top, height: rect.height},
+            visible_area(element),
+        );
+        // A jump of more than a page would skip what the user wanted
+        // to read; the arrow keys then page through the message.
+        if (delta !== 0 && Math.abs(delta) <= max_delta) {
+            list.scrollBy(delta);
+        }
+        return true;
+    }
+
+    function select(message_id: number, {scroll}: {scroll: boolean}): void {
+        selection.set_selected_id(message_id);
+        if (!scroll || recenter(message_id)) {
+            return;
+        }
+        // The row is not rendered: scroll its block into view first.
+        const index = options.block_index(message_id);
+        const list = options.list();
+        if (index !== undefined && list !== undefined) {
+            list.scrollToIndex(index, {align: "center"});
+            requestAnimationFrame(() => {
+                if (selection.current_id() === message_id) {
+                    recenter(message_id);
+                }
+            });
+        }
+    }
+
+    function page(direction: 1 | -1): void {
+        const list = options.list();
+        const element = scroller();
+        if (list === undefined || element === undefined) {
+            return;
+        }
+        const ids = options.message_ids();
+        if (direction === 1 ? at_bottom(list) : at_top(list)) {
+            const edge_id = direction === 1 ? ids.at(-1) : ids[0];
+            if (edge_id !== undefined) {
+                selection.set_selected_id(edge_id);
+            }
+            return;
+        }
+        list.scrollBy(direction * page_scroll_amount(visible_area(element)));
+    }
+
+    // The arrow keys and j and k, as Zulip's navigate.up and down.
+    function move(direction: 1 | -1): void {
+        const list = options.list();
+        const element = scroller();
+        const selected_id = selection.current_id();
+        if (list === undefined || element === undefined || selected_id === undefined) {
+            return;
+        }
+        const area = visible_area(element);
+        const row = row_element(selected_id)?.getBoundingClientRect();
+        // A tall message shows its hidden part before the selection
+        // moves on.
+        if (
+            row !== undefined &&
+            is_long_message(row, area) &&
+            (direction === 1 ? row.bottom > area.bottom : row.top < area.top)
+        ) {
+            page(direction);
+            return;
+        }
+        const next_id = adjacent_message_id(options.message_ids(), selected_id, direction);
+        if (next_id === undefined) {
+            // At the newest message, the feed scrolls to its end, as
+            // Zulip's down(with_centering).
+            if (direction === 1) {
+                list.scrollTo(list.scrollSize);
+            }
+            return;
+        }
+        selection.set_selected_id(next_id);
+        if (!recenter(next_id, page_scroll_amount(area))) {
+            select(next_id, {scroll: true});
+        }
+    }
+
+    function to_end(direction: 1 | -1): void {
+        const ids = options.message_ids();
+        const list = options.list();
+        const edge_id = direction === 1 ? ids.at(-1) : ids[0];
+        if (edge_id === undefined || list === undefined) {
+            return;
+        }
+        selection.set_selected_id(edge_id);
+        list.scrollTo(direction === 1 ? list.scrollSize : 0);
+    }
+
+    use_hotkeys({
+        keys: [
+            "ArrowDown",
+            "J",
+            "ArrowUp",
+            "K",
+            "Home",
+            "End",
+            "Shift+G",
+            "PageDown",
+            "Shift+J",
+            " ",
+            "PageUp",
+            "Shift+K",
+            "Shift+ ",
+        ],
+        priority: hotkey_priority.feed,
+        run(key) {
+            if (options.list() === undefined || options.message_ids().length === 0) {
+                return false;
+            }
+            if ((key === " " || key === "Shift+ ") && is_activatable(document.activeElement)) {
+                return false;
+            }
+            switch (key) {
+                case "ArrowDown":
+                case "J":
+                    move(1);
+                    break;
+                case "ArrowUp":
+                case "K":
+                    move(-1);
+                    break;
+                case "Home":
+                    to_end(-1);
+                    break;
+                case "End":
+                case "Shift+G":
+                    to_end(1);
+                    break;
+                case "PageDown":
+                case "Shift+J":
+                case " ":
+                    page(1);
+                    break;
+                default:
+                    page(-1);
+            }
+            return true;
+        },
+    });
+
+    // Keeps the selection on screen after a scroll, once a frame.
+    let scroll_frame: number | undefined;
+    function keep_selection_in_view(): void {
+        scroll_frame = undefined;
+        const list = options.list();
+        const element = scroller();
+        const selected_id = selection.current_id();
+        if (list === undefined || element === undefined || selected_id === undefined) {
+            return;
+        }
+        const rows: RenderedRow[] = [];
+        for (const row of element.querySelectorAll<HTMLElement>(".message-row[data-message-id]")) {
+            const rect = row.getBoundingClientRect();
+            rows.push({id: Number(row.dataset["messageId"]), top: rect.top, height: rect.height});
+        }
+        rows.sort((a, b) => a.id - b.id);
+        const new_id = selection_in_view(rows, selected_id, visible_area(element), {
+            at_top: at_top(list),
+            at_bottom: at_bottom(list),
+        });
+        if (new_id !== undefined) {
+            selection.set_selected_id(new_id);
+        }
+    }
+
+    onSettled(() => () => {
+        if (scroll_frame !== undefined) {
+            cancelAnimationFrame(scroll_frame);
+        }
+    });
+
+    return {
+        select,
+        on_scroll() {
+            scroll_frame ??= requestAnimationFrame(keep_selection_in_view);
+        },
+    };
+}

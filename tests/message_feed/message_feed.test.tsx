@@ -255,10 +255,148 @@ it("shows the date where the day changes inside a block", async () => {
     expect([...block.children].map((child) => child.className)).toEqual([
         "message-row message-row-includes-sender",
         "date-divider",
-        "message-row message-row-includes-sender",
+        // The newest message starts selected.
+        "message-row message-row-includes-sender message-row-selected",
     ]);
     expect(block.querySelector(".date-divider")!.textContent).toBe(
         format_recipient_date(day_two, new Date(), false).text,
     );
     app.dispose();
+});
+
+function selected_ids(container: HTMLElement): number[] {
+    return [...container.querySelectorAll<HTMLElement>(".message-row-selected")].map((row) =>
+        Number(row.dataset["messageId"]),
+    );
+}
+
+function press(key: string, init: KeyboardEventInit = {}): KeyboardEvent {
+    const event = new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true, ...init});
+    document.body.dispatchEvent(event);
+    flush();
+    return event;
+}
+
+it("selects the newest message, and moves the selection with the keyboard", async () => {
+    const app = render_with_app(() => <MessageFeed narrow={combined_feed} />, {
+        state: make_feed_state(combined_feed, [
+            make_channel_message({id: 1}),
+            make_channel_message({id: 2}),
+            make_direct_message({id: 3}),
+        ]),
+    });
+    await settle();
+    expect(selected_ids(app.container)).toEqual([3]);
+    expect(press("k").defaultPrevented).toBe(true);
+    expect(selected_ids(app.container)).toEqual([2]);
+    press("ArrowUp");
+    press("ArrowUp");
+    expect(selected_ids(app.container)).toEqual([1]);
+    press("j");
+    press("ArrowDown");
+    expect(selected_ids(app.container)).toEqual([3]);
+    press("Home");
+    expect(selected_ids(app.container)).toEqual([1]);
+    press("G", {shiftKey: true});
+    expect(selected_ids(app.container)).toEqual([3]);
+    app.dispose();
+});
+
+it("selects a clicked message, but not for clicks on controls", async () => {
+    const app = render_with_app(() => <MessageFeed narrow={combined_feed} />, {
+        state: make_feed_state(combined_feed, [
+            make_channel_message({id: 1, content: '<p><a href="https://example.com">link</a></p>'}),
+            make_channel_message({id: 2}),
+        ]),
+    });
+    await settle();
+    const first = app.container.querySelector<HTMLElement>('[data-message-id="1"]')!;
+    first.querySelector("a")!.addEventListener("click", (event) => {
+        event.preventDefault();
+    });
+    first.querySelector("a")!.click();
+    flush();
+    expect(selected_ids(app.container)).toEqual([2]);
+    first.querySelector<HTMLElement>(".message-body")!.click();
+    flush();
+    expect(selected_ids(app.container)).toEqual([1]);
+    app.dispose();
+});
+
+it("moves the selection to the closest message when it goes", async () => {
+    const app = render_with_app(() => <MessageFeed narrow={combined_feed} />, {
+        state: make_feed_state(combined_feed, [
+            make_channel_message({id: 1}),
+            make_channel_message({id: 2}),
+            make_channel_message({id: 5}),
+        ]),
+    });
+    await settle();
+    press("k");
+    app.update((draft) => {
+        draft.narrows["combined_feed"]!.message_ids = [1, 5];
+    });
+    await settle();
+    expect(selected_ids(app.container)).toEqual([1]);
+    app.dispose();
+});
+
+it("selects the newest message once a narrow's messages arrive", async () => {
+    const app = render_with_app(() => <MessageFeed narrow={combined_feed} />, {
+        state: make_app_state({narrows: {combined_feed: make_narrow_messages()}}),
+    });
+    await settle();
+    app.update((state) => {
+        state.messages[4] = make_channel_message({id: 4});
+        state.narrows["combined_feed"]!.message_ids.push(4);
+    });
+    await settle();
+    expect(selected_ids(app.container)).toEqual([4]);
+    app.dispose();
+});
+
+it("starts the selection afresh in a new narrow", async () => {
+    const channel: Narrow = {kind: "channel", channel_id: 9};
+    const [narrow, set_narrow] = createSignal<Narrow>(combined_feed);
+    const state = make_feed_state(combined_feed, [
+        make_channel_message({id: 1, stream_id: 9}),
+        make_channel_message({id: 2, stream_id: 9}),
+        make_channel_message({id: 3}),
+    ]);
+    state.narrows["channel:9"] = make_narrow_messages({message_ids: [1, 2]});
+    const app = render_with_app(() => <MessageFeed narrow={narrow()} />, {state});
+    await settle();
+    press("Home");
+    expect(selected_ids(app.container)).toEqual([1]);
+    set_narrow(channel);
+    await settle();
+    expect(selected_ids(app.container)).toEqual([2]);
+    app.dispose();
+});
+
+it("leaves keys alone in an empty feed, and while typing", async () => {
+    const app = render_with_app(() => <MessageFeed narrow={combined_feed} />, {
+        state: make_feed_state(combined_feed, [
+            make_channel_message({id: 1}),
+            make_channel_message({id: 2}),
+        ]),
+    });
+    await settle();
+    const input = document.createElement("input");
+    document.body.append(input);
+    input.focus();
+    const event = new KeyboardEvent("keydown", {key: "k", bubbles: true, cancelable: true});
+    input.dispatchEvent(event);
+    flush();
+    expect(event.defaultPrevented).toBe(false);
+    expect(selected_ids(app.container)).toEqual([2]);
+    input.remove();
+    app.dispose();
+
+    const empty = render_with_app(() => <MessageFeed narrow={combined_feed} />, {
+        state: make_feed_state(combined_feed, []),
+    });
+    await settle();
+    expect(press("j").defaultPrevented).toBe(false);
+    empty.dispose();
 });

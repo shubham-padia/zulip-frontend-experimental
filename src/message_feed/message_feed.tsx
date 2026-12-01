@@ -13,9 +13,12 @@ import {same_ids} from "../util.ts";
 
 import {DateDivider} from "./date_divider.tsx";
 import {empty_narrow_banner} from "./empty_narrow.ts";
+import {create_feed_navigation} from "./feed_navigation.ts";
 import {group_messages} from "./message_groups.ts";
 import type {RecipientBlock} from "./message_groups.ts";
 import {MessageRow} from "./message_row.tsx";
+import "./message_selection.css";
+import {feed_selection, updated_selection} from "./message_selection.ts";
 import {create_read_tracker} from "./read_tracker.ts";
 import type {ReadTracker} from "./read_tracker.ts";
 import {RecipientHeader} from "./recipient_header.tsx";
@@ -56,6 +59,7 @@ function create_now(): () => Date {
 function TrackedMessageRow(props: {
     message: Message;
     include_sender: boolean;
+    selected: boolean;
     read_tracker: ReadTracker;
 }): JSX.Element {
     let row: HTMLDivElement | undefined;
@@ -69,6 +73,7 @@ function TrackedMessageRow(props: {
         <MessageRow
             message={props.message}
             include_sender={props.include_sender}
+            selected={props.selected}
             ref={(element) => {
                 row = element;
             }}
@@ -80,6 +85,7 @@ function BlockView(props: {
     block: RecipientBlock;
     narrow: Narrow;
     now: Date;
+    selected_id: number | undefined;
     read_tracker: ReadTracker;
     // Watches the block's size, until the returned function runs.
     observe_size: (element: Element) => () => void;
@@ -136,6 +142,7 @@ function BlockView(props: {
                                             <TrackedMessageRow
                                                 message={message()}
                                                 include_sender={index() === 0}
+                                                selected={props.selected_id === message_id}
                                                 read_tracker={props.read_tracker}
                                             />
                                         )}
@@ -208,6 +215,7 @@ function NarrowFeed(props: {narrow: Narrow}): JSX.Element {
     // list is mounted.
     // eslint-disable-next-line no-unassigned-vars
     let list!: VListHandle;
+    let root: HTMLDivElement | undefined;
     let block_count = 0;
     let at_bottom = true;
     let scrolled_to_start = false;
@@ -232,10 +240,58 @@ function NarrowFeed(props: {narrow: Narrow}): JSX.Element {
         }
     }
 
+    const selection = feed_selection(state);
+    const selection_owner = selection.take();
+    const navigation = create_feed_navigation({
+        selection,
+        message_ids,
+        block_index(message_id) {
+            const index = blocks().findIndex((block) =>
+                block.sender_runs.some((run) => run.message_ids.includes(message_id)),
+            );
+            return index === -1 ? undefined : index;
+        },
+        root: () => root,
+        list: () => list,
+    });
+    // The selection follows the narrow's messages. It starts afresh
+    // in each feed, rather than near the previous narrow's selection.
+    let selection_started = false;
+    // The narrow's list of IDs is a store array that changes in
+    // place, so the effect copies it to track its items.
+    createEffect(
+        () => [...message_ids()],
+        (ids) => {
+            const previous = selection_started ? selection.current_id() : undefined;
+            selection_started = true;
+            selection.set_selected_id(updated_selection(ids, previous));
+        },
+    );
+    onCleanup(() => {
+        selection.give_up(selection_owner);
+    });
+    // As in Zulip, clicking a message selects it, unless the click
+    // is on a control, or selects text.
+    function on_click(event: MouseEvent): void {
+        if (
+            !(event.target instanceof Element) ||
+            event.target.closest("a, button, input, textarea, summary, [role='button']") !== null ||
+            document.getSelection()?.type === "Range"
+        ) {
+            return;
+        }
+        const row = event.target.closest<HTMLElement>(".message-row[data-message-id]");
+        const message_id = Number(row?.dataset["messageId"]);
+        if (row !== null && message_ids().includes(message_id)) {
+            navigation.select(message_id, {scroll: false});
+        }
+    }
+
     function on_scroll(offset: number): void {
         if (list === undefined) {
             return;
         }
+        navigation.on_scroll();
         at_bottom = offset >= list.scrollSize - list.viewportSize - AT_BOTTOM_TOLERANCE_PX;
         void load_older_near_top(can_load_older());
     }
@@ -332,7 +388,14 @@ function NarrowFeed(props: {narrow: Narrow}): JSX.Element {
     });
 
     return (
-        <div class="message-feed" data-narrow-kind={props.narrow.kind}>
+        <div
+            ref={(element) => {
+                root = element;
+            }}
+            class="message-feed"
+            data-narrow-kind={props.narrow.kind}
+            onClick={on_click}
+        >
             <Show when={state_view() === "messages"}>
                 <VList
                     ref={list}
@@ -352,6 +415,7 @@ function NarrowFeed(props: {narrow: Narrow}): JSX.Element {
                                     block={block()}
                                     narrow={props.narrow}
                                     now={now()}
+                                    selected_id={selection.selected_id()}
                                     read_tracker={read_tracker}
                                     observe_size={observe_block_size}
                                 />
