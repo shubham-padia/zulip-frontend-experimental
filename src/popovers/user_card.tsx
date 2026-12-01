@@ -18,8 +18,10 @@ import {
     MailIcon,
     MessageSquareIcon,
     SendDirectMessageIcon,
+    UserCogIcon,
     UserGroupIcon,
     UserIcon,
+    UserPlusIcon,
 } from "../icons.tsx";
 import {user_role_label} from "../layout/personal_menu.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
@@ -27,6 +29,8 @@ import {emoji_code_to_text} from "../rendered_markdown/emoji.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {presence_status} from "../state/presence.ts";
+import {open_user_profile} from "../user_profile/user_profile.tsx";
+import {is_current_user_admin, reactivation_text} from "../user_profile/user_profile_data.ts";
 import {user_profile_hash} from "../user_profile/user_profile_route.ts";
 
 import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
@@ -43,7 +47,7 @@ import {
 // it is open.
 const CLOCK_INTERVAL_MS = 30_000;
 
-type UserCardView = "menu" | "confirm_mute";
+type UserCardView = "menu" | "confirm_mute" | "confirm_reactivate";
 
 // A question the card asks before an action, in place of the web
 // app's confirmation dialogs.
@@ -119,6 +123,10 @@ export function UserCard(props: {
     const user = createMemo(() => state.users[props.user_id]);
     const is_me = (): boolean => props.user_id === state.current_user_id;
     const is_muted = (): boolean => state.muted_user_ids[props.user_id] !== undefined;
+    // As the web app: administrators manage everyone but themselves
+    // and the server's own bots.
+    const can_manage = (): boolean =>
+        is_current_user_admin(state) && !is_me() && user()?.is_system_bot === false;
     const status = createMemo(() => presence_status(state, props.user_id));
     const status_text = (): string | undefined => state.user_status_texts[props.user_id];
     const status_emoji = (): string | undefined => {
@@ -144,6 +152,14 @@ export function UserCard(props: {
             await actions.set_user_muted(props.user_id, muted);
         } catch {
             // The card shows the server's state, from its events.
+        }
+    }
+
+    async function reactivate(): Promise<void> {
+        try {
+            await actions.reactivate_user(props.user_id);
+        } catch {
+            // The user stays deactivated, as the server's events say.
         }
     }
 
@@ -348,6 +364,50 @@ export function UserCard(props: {
                                         }}
                                     />
                                 </Show>
+                                <Show when={can_manage()}>
+                                    <PopoverMenuSeparator />
+                                    <PopoverMenuItem
+                                        icon={<UserCogIcon class="popover-menu-item-icon" />}
+                                        label={
+                                            shown_user().is_bot
+                                                ? $t({defaultMessage: "Manage this bot"})
+                                                : $t({defaultMessage: "Manage this user"})
+                                        }
+                                        on_click={() => {
+                                            open_user_profile(props.user_id, "manage");
+                                        }}
+                                    />
+                                    <Show when={!shown_user().is_active}>
+                                        <PopoverMenuItem
+                                            icon={<UserPlusIcon class="popover-menu-item-icon" />}
+                                            label={
+                                                shown_user().is_bot
+                                                    ? $t({defaultMessage: "Reactivate this bot"})
+                                                    : $t({defaultMessage: "Reactivate this user"})
+                                            }
+                                            keep_open
+                                            on_click={() => {
+                                                show_view("confirm_reactivate");
+                                            }}
+                                        />
+                                    </Show>
+                                </Show>
+                            </Match>
+                            <Match when={view() === "confirm_reactivate"}>
+                                <UserCardConfirm
+                                    question={$t(
+                                        {defaultMessage: "Reactivate {name}"},
+                                        {name: shown_user().full_name},
+                                    )}
+                                    text={reactivation_text(state, shown_user())}
+                                    confirm_label={$t({defaultMessage: "Confirm"})}
+                                    on_cancel={() => {
+                                        show_view("menu");
+                                    }}
+                                    on_confirm={() => {
+                                        void reactivate();
+                                    }}
+                                />
                             </Match>
                             <Match when={view() === "confirm_mute"}>
                                 <UserCardConfirm
