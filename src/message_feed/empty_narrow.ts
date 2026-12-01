@@ -34,6 +34,9 @@ export type EmptyNarrowBanner = {
     // results may leave out the history of channels the user joined
     // late or never joined.
     public_search_hash?: string;
+    // The words of a search the server partly ignored, marking the
+    // stop words it left out.
+    search_words?: {word: string; is_stop_word: boolean}[];
 };
 
 // A banner as the web app picks it, before the narrow's search in all
@@ -159,6 +162,21 @@ function channel_missing_banner(): PickedBanner {
     };
 }
 
+// An empty search, which names the common words the server left
+// out of it, as the web app's empty_search_query_banner.
+function empty_search_banner(
+    terms: readonly NarrowCanonicalTerm[],
+    ctx: BannerContext,
+): PickedBanner {
+    const banner = no_search_results_title(ctx);
+    const query = positive_terms(terms, "search")[0]?.operand ?? "";
+    const search_words = query.split(" ").map((word) => ({
+        word,
+        is_stop_word: ctx.state.realm.stop_words.includes(word.toLowerCase()),
+    }));
+    return search_words.some((word) => word.is_stop_word) ? {...banner, search_words} : banner;
+}
+
 function positive_terms<T extends NarrowCanonicalTerm["operator"]>(
     terms: readonly NarrowCanonicalTerm[],
     operator: T,
@@ -200,7 +218,7 @@ function multi_term_banner(
         };
     }
     if (positive_terms(terms, "search").length > 0) {
-        return no_search_results_title(ctx);
+        return empty_search_banner(terms, ctx);
     }
     const [channel] = channels;
     if (channels.length === 1 && channel !== undefined) {
@@ -355,7 +373,7 @@ function single_term_banner(term: NarrowCanonicalTerm, ctx: BannerContext): Pick
         case "channels":
             return {title: [$t({defaultMessage: "There are no messages here."})]};
         case "search":
-            return no_search_results_title(ctx);
+            return empty_search_banner([term], ctx);
         case "has":
             return {
                 title: no_search_results_from_history(),

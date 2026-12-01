@@ -34,3 +34,8 @@
         transition: none;
     }
 }
+
+.message-feed-empty-search-word,
+.message-feed-empty-stop-word {
+    overflow-wrap: break-word;
+}
