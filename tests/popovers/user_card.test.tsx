@@ -82,6 +82,12 @@ describe("last_seen_status", () => {
         expect(ago(400 * 24 * 60 * 60)).toBe("Active Oct 26, 2024");
     });
 
+    it("says an unclaimed imported account was not activated", () => {
+        const stub_state = make_app_state();
+        stub_state.users[12]!.is_imported_stub = true;
+        expect(last_seen_status(stub_state, 12, now)).toBe("Imported account not activated");
+    });
+
     it("says idle for an idle user", () => {
         const idle_state = make_app_state({
             presences: {
@@ -322,6 +328,21 @@ describe("UserCard", () => {
         vi.advanceTimersByTime(60_000);
         flush();
         expect(text_of(element, ".user-card-local-time")).toBe("11:01 local time");
+    });
+
+    it("notes an imported account its owner has not activated, live", () => {
+        const state = make_app_state();
+        state.users[12]!.is_imported_stub = true;
+        const {app, card} = open_card(12, {state});
+        expect(text_of(card()!, ".user-card-imported-stub")).toBe(
+            "This user has not activated their imported account.",
+        );
+        expect(card()!.querySelector(".user-card-last-seen")).toBeNull();
+        app.update((draft) => {
+            draft.users[12]!.is_imported_stub = false;
+        });
+        expect(card()!.querySelector(".user-card-imported-stub")).toBeNull();
+        expect(text_of(card()!, ".user-card-last-seen")).toBe("Not active in the last year");
     });
 
     it("has the web app's items, with links to the user's messages", () => {

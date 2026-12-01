@@ -100,7 +100,8 @@
     text-align: center;
 }
 
-.user-card-deactivated {
+.user-card-deactivated,
+.user-card-imported-stub {
     font-style: italic;
     color: var(--color-text-muted);
 }
