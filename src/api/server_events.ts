@@ -11,6 +11,7 @@ import {
     group_setting_value_schema,
     muted_users_schema,
     realm_emoji_schema,
+    realm_linkifier_schema,
     server_presence_schema,
     server_subscription_schema,
     server_user_schema,
@@ -222,6 +223,12 @@ const realm_emoji_event_schema = z.discriminatedUnion("op", [
     }),
 ]);
 
+const realm_linkifiers_event_schema = z.object({
+    id: z.number(),
+    type: z.literal("realm_linkifiers"),
+    realm_linkifiers: z.array(realm_linkifier_schema),
+});
+
 const user_group_members_schema = {
     id: z.number(),
     type: z.literal("user_group"),
@@ -326,6 +333,7 @@ export const server_event_schema = z.union([
     realm_user_event_schema,
     realm_event_schema,
     realm_emoji_event_schema,
+    realm_linkifiers_event_schema,
     user_group_event_schema,
     user_settings_event_schema,
     user_topic_event_schema,

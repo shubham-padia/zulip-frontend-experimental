@@ -38,6 +38,7 @@ export const fetch_event_types = [
     "presence",
     "realm",
     "realm_emoji",
+    "realm_linkifiers",
     "realm_user",
     "realm_user_groups",
     "recent_private_conversations",
@@ -56,6 +57,7 @@ export const event_types = [
     "reaction",
     "realm",
     "realm_emoji",
+    "realm_linkifiers",
     "realm_user",
     "stream",
     "subscription",
@@ -163,6 +165,14 @@ export const realm_emoji_schema = z.object({
     deactivated: z.boolean(),
 });
 
+// With the linkifier_url_template capability. Patterns use the
+// syntax of re2, which the server matches them with.
+export const realm_linkifier_schema = z.object({
+    id: z.number(),
+    pattern: z.string(),
+    url_template: z.string(),
+});
+
 export const group_setting_value_schema = z.union([
     z.number(),
     z.object({direct_members: z.array(z.number()), direct_subgroups: z.array(z.number())}),
@@ -262,6 +272,8 @@ export const register_response_schema = z.object({
     user_topics: z.array(server_user_topic_schema),
     // From "realm_emoji", by id.
     realm_emoji: z.record(z.string(), realm_emoji_schema),
+    // From "realm_linkifiers".
+    realm_linkifiers: z.array(realm_linkifier_schema),
     // From "realm_user_groups", with the include_deactivated_groups
     // capability.
     realm_user_groups: z.array(user_group_schema),
