@@ -773,6 +773,26 @@ describe("get_upload_url and log_out", () => {
 });
 
 describe("compose requests", () => {
+    it("changes enter_sends at once", async () => {
+        const fetch_mock = stub_fetch_sequence([success()]);
+        const {state, actions} = setup();
+        state.user_settings.enter_sends = false;
+        const request = actions.set_enter_sends(true);
+        expect(state.user_settings.enter_sends).toBe(true);
+        await request;
+        expect(requests_of(fetch_mock)).toEqual([
+            {method: "PATCH", path: "/settings", params: {enter_sends: "true"}},
+        ]);
+    });
+
+    it("puts enter_sends back when the request fails", async () => {
+        stub_fetch_sequence([error_reply("BAD_REQUEST")]);
+        const {state, actions} = setup();
+        state.user_settings.enter_sends = false;
+        await expect(actions.set_enter_sends(true)).rejects.toThrow();
+        expect(state.user_settings.enter_sends).toBe(false);
+    });
+
     it("renders a preview", async () => {
         const fetch_mock = stub_fetch_sequence([success({rendered: "<p>hi</p>"})]);
         const {actions} = setup();

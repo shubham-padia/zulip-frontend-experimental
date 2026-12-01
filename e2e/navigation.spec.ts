@@ -80,7 +80,7 @@ test("a direct message conversation opens from its hash", async ({page, me, othe
 
     const reply = `Reply ${unique_topic("dm")}`;
     await page.getByRole("textbox", {name: "Message"}).fill(reply);
-    await page.getByRole("button", {name: "Send"}).click();
+    await page.getByRole("button", {name: "Send", exact: true}).click();
     await expect(
         feed.locator(".message-row:not(.message-row-local-echo)", {hasText: reply}),
     ).toBeVisible();

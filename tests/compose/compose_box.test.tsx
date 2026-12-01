@@ -893,3 +893,28 @@ describe("preview", () => {
         expect(preview(container)).toBeNull();
     });
 });
+
+describe("enter_sends menu", () => {
+    it("changes the setting and returns to the message", () => {
+        const state = make_app_state();
+        state.user_settings.enter_sends = false;
+        const {container, calls} = mount({kind: "topic", channel_id: 9, topic: "lunch"}, {state});
+        click(container, ".compose-send-hint");
+        click(container, '[role="menuitemradio"]');
+        expect(calls).toContainEqual(["set_enter_sends", true]);
+        expect(document.activeElement).toBe(textarea(container));
+    });
+
+    it("keeps going when the change fails", async () => {
+        const actions = make_fake_actions();
+        actions.set_enter_sends = async () => {
+            await Promise.resolve();
+            throw new Error("offline");
+        };
+        const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"}, {actions});
+        click(container, ".compose-send-hint");
+        click(container, '[role="menuitemradio"]:last-child');
+        await settle();
+        expect(is_open(container)).toBe(true);
+    });
+});

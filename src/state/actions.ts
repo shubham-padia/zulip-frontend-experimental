@@ -13,6 +13,7 @@ import {
     send_message,
     update_reaction,
 } from "../api/messages.ts";
+import {update_settings} from "../api/settings.ts";
 import {get_upload} from "../api/uploads.ts";
 import type {Narrow} from "../narrow_url.ts";
 
@@ -525,6 +526,24 @@ export function create_actions(context: ActionContext): DataActions {
 
         async render_message(content) {
             return render_message(account, content, signal);
+        },
+
+        // As Zulip's compose_send_menu_popover, the setting changes
+        // before the server's user_settings event confirms it. A
+        // failed request puts it back.
+        async set_enter_sends(enter_sends) {
+            const previous = state.user_settings.enter_sends;
+            update((draft) => {
+                draft.user_settings.enter_sends = enter_sends;
+            });
+            try {
+                await update_settings(account, {enter_sends}, signal);
+            } catch (error) {
+                update((draft) => {
+                    draft.user_settings.enter_sends = previous;
+                });
+                throw error;
+            }
         },
 
         async get_upload_url(path) {

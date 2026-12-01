@@ -187,6 +187,8 @@ export type AppActions = {
     // The HTML the server renders for a message's Markdown, for a
     // preview.
     render_message: (content: string) => Promise<string>;
+    // Changes the enter_sends setting at once, and on the server.
+    set_enter_sends: (enter_sends: boolean) => Promise<void>;
     // Toggles the current user's reaction.
     toggle_reaction: (message_id: number, reaction: Omit<Reaction, "user_id">) => Promise<void>;
     // An object URL (blob:) with the contents of a file under

@@ -25,6 +25,7 @@ import {format_shortcut, format_text, insert_inline} from "./compose_format.ts";
 import type {ComposeRecipient} from "./compose_recipient.ts";
 import {narrow_compose_defaults} from "./compose_recipient.ts";
 import {ChannelSelect, DmRecipientInput, TopicInput} from "./compose_recipient_fields.tsx";
+import {EnterSendsMenu} from "./compose_send_menu.tsx";
 import type {ComposeFocus, ComposeStartOptions} from "./compose_state.ts";
 import {compose_controller} from "./compose_state.ts";
 import {apply_selection, has_mac_keyboard, textarea_selection} from "./compose_textarea.ts";
@@ -468,6 +469,16 @@ export function ComposeBox(props: {
 
     const is_mac = has_mac_keyboard();
 
+    async function change_enter_sends(enter_sends: boolean): Promise<void> {
+        // As in Zulip, to go on typing.
+        textarea?.focus();
+        try {
+            await actions.set_enter_sends(enter_sends);
+        } catch {
+            // The setting goes back, and the hint shows it.
+        }
+    }
+
     function format(type: FormatType): void {
         if (textarea !== undefined) {
             apply_selection(textarea, format_text(textarea_selection(textarea), type));
@@ -855,6 +866,13 @@ export function ComposeBox(props: {
                                 <PreviewIcon class="compose-toolbar-icon" />
                             </button>
                         </ComposeToolbar>
+                        <EnterSendsMenu
+                            enter_sends={state.user_settings.enter_sends}
+                            is_mac={is_mac}
+                            on_change={(enter_sends) => {
+                                void change_enter_sends(enter_sends);
+                            }}
+                        />
                         <button
                             type="submit"
                             class="compose-send-button"

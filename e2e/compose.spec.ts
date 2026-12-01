@@ -104,7 +104,7 @@ test("starts a new topic with c and sends to it", async ({page, me}) => {
     const textarea = page.getByRole("textbox", {name: "Message"});
     await expect(textarea).toBeFocused();
     await textarea.fill("First message of a new topic");
-    await page.getByRole("button", {name: "Send"}).click();
+    await page.getByRole("button", {name: "Send", exact: true}).click();
     await expect
         .poll(async () => get_topic_message_ids(me, {channel: CHANNEL, topic}))
         .toHaveLength(1);
@@ -121,7 +121,7 @@ test("sends a new direct message to a typed recipient", async ({page, me, othell
     const content = `Hello ${unique_topic("dm")}`;
     const textarea = page.getByRole("textbox", {name: "Message"});
     await textarea.fill(content);
-    await page.getByRole("button", {name: "Send"}).click();
+    await page.getByRole("button", {name: "Send", exact: true}).click();
     await expect(textarea).toHaveValue("");
     await expect
         .poll(async () => {

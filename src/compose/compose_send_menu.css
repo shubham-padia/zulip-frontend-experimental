@@ -1,0 +1,123 @@
+.compose-send-menu {
+    position: relative;
+    display: flex;
+    flex: none;
+    min-width: 0;
+    margin-left: auto;
+}
+
+.compose-send-hint {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    height: 28px;
+    margin: 0;
+    padding: 0 6px;
+    font: inherit;
+    font-size: calc(var(--base-font-size-px) - 2.5px);
+    white-space: nowrap;
+    color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    border-radius: 7px;
+    cursor: pointer;
+
+    &:hover,
+    &[aria-expanded="true"] {
+        color: var(--color-text-default);
+        background-color: var(--color-background-hover-popover-menu);
+    }
+}
+
+.compose-send-hint-icon {
+    flex: none;
+    width: 12px;
+    height: 12px;
+}
+
+/* On narrow screens, only the chevron shows; the label stays for
+   screen readers. */
+@media (width < 600px) {
+    .compose-send-hint-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
+
+.compose-send-menu-list {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 6px);
+    z-index: 10;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(320px, 90vw);
+    padding: 5px;
+    color: var(--color-text-default);
+    background-color: var(--color-background-popover-menu);
+    backdrop-filter: blur(18px) saturate(1.7);
+    border: 1px solid var(--color-border-popover-menu);
+    border-radius: var(--border-radius-popover-menu);
+    box-shadow: var(--box-shadow-popover-menu);
+    animation: compose-send-menu-enter 200ms var(--easing-frosted);
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+}
+
+@keyframes compose-send-menu-enter {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+}
+
+.compose-send-menu-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 7px 9px;
+    border-radius: var(--border-radius-popover-menu-item);
+    outline: 0;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+        background-color: var(--color-background-hover-popover-menu);
+    }
+}
+
+.compose-send-menu-radio {
+    flex: none;
+    box-sizing: border-box;
+    width: 14px;
+    height: 14px;
+    margin-top: 2px;
+    border: 1.5px solid var(--color-line-strong);
+    border-radius: 50%;
+
+    [aria-checked="true"] > & {
+        border: 4px solid var(--color-accent);
+    }
+}
+
+.compose-send-menu-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.compose-send-menu-major {
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    font-weight: 600;
+}
+
+.compose-send-menu-minor {
+    font-size: calc(var(--base-font-size-px) - 2.5px);
+    color: var(--color-text-muted);
+}
