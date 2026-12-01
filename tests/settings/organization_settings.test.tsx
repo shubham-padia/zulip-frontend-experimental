@@ -1,7 +1,8 @@
-import {afterEach, describe, expect, it, vi} from "vitest";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {OrganizationSettings} from "../../src/settings/sections/organization_settings.tsx";
 import {json_response, stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
+import {stub_popover_api} from "../fixtures/popover.ts";
 import {
     DESDEMONA,
     HAMLET,
@@ -19,8 +20,19 @@ import {
 } from "../fixtures/realm_sections.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
+import {
+    choose_dropdown_option,
+    close_dropdown,
+    dropdown_button,
+    dropdown_option_names,
+    open_dropdown,
+} from "../fixtures/settings_dropdown.ts";
 
 let rendered: RenderedApp | undefined;
+
+beforeEach(() => {
+    stub_popover_api();
+});
 
 afterEach(() => {
     rendered?.dispose();
@@ -86,30 +98,33 @@ describe("OrganizationSettings", () => {
         );
         const retention = subsection(container, "Message retention period");
         expect(retention.querySelector("select")!.disabled).toBe(true);
-        expect(select(container, "id_realm_default_language").disabled).toBe(false);
+        expect(dropdown_button(container, "id_realm_default_language").disabled).toBe(false);
     });
 
     it("saves automated message settings", async () => {
         const fetch_mock = stub_fetch_routes({"/api/v1/realm": () => success_response({})});
         const {container} = render(IAGO, {realm_digest_emails_enabled: false});
         const section = subsection(container, "Automated messages and emails");
-        expect(select(section, "id_realm_new_stream_announcements_stream_id").value).toBe("9");
         expect(
-            [
-                ...select(section, "id_realm_moderation_request_channel_id").querySelectorAll(
-                    "option",
-                ),
-            ].every(
-                (option) =>
-                    option.value === "-1" ||
-                    rendered!.state.channels[Number(option.value)]?.invite_only === true,
-            ),
-        ).toBe(true);
+            dropdown_button(section, "id_realm_new_stream_announcements_stream_id").textContent,
+        ).toBe("announce");
+        const moderation = dropdown_button(section, "id_realm_moderation_request_channel_id");
+        expect(moderation.textContent).toBe("Disabled");
+        open_dropdown(moderation);
+        const private_names = Object.values(rendered!.state.channels)
+            .filter((channel) => channel.invite_only)
+            .map((channel) => channel.name)
+            .toSorted((a, b) => a.localeCompare(b));
+        expect(dropdown_option_names(moderation)).toEqual(["Disable", ...private_names]);
+        close_dropdown(moderation);
         expect(section.querySelector("#id_realm_digest_weekday")).toBeNull();
         toggle(checkbox(section, "Send weekly digest emails"));
         change_select(select(section, "id_realm_digest_weekday"), "4");
-        change_select(select(section, "id_realm_default_language"), "de");
-        change_select(select(section, "id_realm_signup_announcements_stream_id"), "9");
+        choose_dropdown_option(dropdown_button(section, "id_realm_default_language"), "Deutsch");
+        choose_dropdown_option(
+            dropdown_button(section, "id_realm_signup_announcements_stream_id"),
+            "announce",
+        );
         toggle(checkbox(section, "Send automated messages for channel events"));
         button(section, "Save changes").click();
         await settle();
@@ -252,16 +267,16 @@ describe("OrganizationSettings", () => {
         expect(gif.disabled).toBe(false);
     });
 
-    // Its select lists every Pygments language, which jsdom draws slowly.
-    it("saves message feed settings", {timeout: 30_000}, async () => {
+    it("saves message feed settings", async () => {
         const fetch_mock = stub_fetch_routes({"/api/v1/realm": () => success_response({})});
         const {container} = render(IAGO, {realm_playgrounds: [{pygments_language: "Custom"}]});
         const section = subsection(container, "Message feed settings");
-        const language = select(section, "id_realm_default_code_block_language");
-        expect(
-            [...language.querySelectorAll("option")].slice(0, 2).map((option) => option.value),
-        ).toEqual(["", "Custom"]);
-        change_select(language, "python");
+        const language = dropdown_button(section, "id_realm_default_code_block_language");
+        expect(language.textContent).toBe("No language set");
+        open_dropdown(language);
+        expect(dropdown_option_names(language).slice(0, 2)).toEqual(["Disable", "Custom"]);
+        close_dropdown(language);
+        choose_dropdown_option(language, "python");
         change_select(select(section, "id_realm_media_preview_size"), "200");
         toggle(checkbox(section, "Enable read receipts"));
         toggle(checkbox(section, "Show previews of linked images"));
@@ -299,20 +314,24 @@ describe("OrganizationSettings", () => {
         app.update((draft) => {
             draft.settings_data["realm_default_language"] = "de";
         });
-        expect(select(app.container, "id_realm_default_language").value).toBe("de");
+        expect(dropdown_button(app.container, "id_realm_default_language").textContent).toBe(
+            "Deutsch",
+        );
     });
 
     it("discards a subsection's changes when another client changes it", () => {
         const app = render(IAGO);
         const automated = subsection(app.container, "Automated messages and emails");
         const compose = subsection(app.container, "Compose settings");
-        change_select(select(automated, "id_realm_default_language"), "de");
+        choose_dropdown_option(dropdown_button(automated, "id_realm_default_language"), "Deutsch");
         change_select(select(compose, "id_realm_topics_policy"), "disable_empty_topic");
         app.update((draft) => {
             draft.settings_data["realm_send_channel_events_messages"] = true;
         });
         expect(has_button(automated, "Save changes")).toBe(false);
-        expect(select(automated, "id_realm_default_language").value).toBe("en");
+        expect(dropdown_button(automated, "id_realm_default_language").textContent).toBe(
+            "English (United States)",
+        );
         expect(checkbox(automated, "Send automated messages for channel events").checked).toBe(
             true,
         );
@@ -323,9 +342,11 @@ describe("OrganizationSettings", () => {
     it("shows members the settings read-only", () => {
         const {container} = render(HAMLET);
         expect(
-            [...container.querySelectorAll<HTMLInputElement>("input, select, textarea")].every(
-                (element) => element.disabled,
-            ),
+            [
+                ...container.querySelectorAll<HTMLInputElement>(
+                    "input:not(.settings-dropdown-search), select, textarea, .settings-dropdown-button",
+                ),
+            ].every((element) => element.disabled),
         ).toBe(true);
         expect(has_button(container, "Save changes")).toBe(false);
     });
