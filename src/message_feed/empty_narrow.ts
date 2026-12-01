@@ -2,6 +2,7 @@
 // in web/src/narrow_banner.ts (Apache-2.0).
 
 import {can_toggle_subscription} from "../channels/channel_permissions.ts";
+import {dm_permission_error} from "../compose/compose_validate.ts";
 import {$t, $t_parts} from "../i18n.ts";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import {sorted_term_types} from "../narrow_terms.ts";
@@ -11,6 +12,7 @@ import {get_channel_info} from "../state/channel_info.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState} from "../state/types.ts";
+import {is_user_in_setting_group} from "../state/user_groups.ts";
 
 // A piece of a banner's text: plain text, or what Zulip's message
 // marks up with a tag.
@@ -241,6 +243,41 @@ function multi_term_banner(
     return no_search_results_title(ctx);
 }
 
+// Why the user may not send direct messages to user_ids, if they may
+// not, as the web app's dm_permission_error_banner. A conversation
+// known to be empty also needs the user to be allowed to start it.
+function dm_permission_error_banner(
+    user_ids: readonly number[],
+    state: AppState,
+    is_known_empty_conversation: boolean,
+): PickedBanner | undefined {
+    let error = dm_permission_error(user_ids, state);
+    if (
+        error === undefined &&
+        is_known_empty_conversation &&
+        !is_user_in_setting_group(
+            state.realm.realm_direct_message_initiator_group,
+            state.current_user_id,
+            state,
+        ) &&
+        user_ids.some(
+            (user_id) => user_id !== state.current_user_id && state.users[user_id]?.is_bot !== true,
+        )
+    ) {
+        error = $t({defaultMessage: "You are not allowed to start direct message conversations."});
+    }
+    if (error === undefined) {
+        return undefined;
+    }
+    return {
+        title: [error],
+        description: $t_parts<BannerPart>(
+            {defaultMessage: "<z-link>Learn more.</z-link>"},
+            {"z-link": help_link("/help/restrict-direct-messages")},
+        ),
+    };
+}
+
 function dm_banner(user_ids: readonly number[], state: AppState): PickedBanner {
     const users = user_ids.map((user_id) => state.users[user_id]);
     if (users.length === 1 && users[0] === undefined) {
@@ -248,6 +285,12 @@ function dm_banner(user_ids: readonly number[], state: AppState): PickedBanner {
     }
     if (users.includes(undefined)) {
         return {title: [$t({defaultMessage: "One or more of these users do not exist!"})]};
+    }
+    // The narrow's messages are all fetched, so the conversation is
+    // known to be empty.
+    const permission_error = dm_permission_error_banner(user_ids, state, true);
+    if (permission_error !== undefined) {
+        return permission_error;
     }
     const [user] = users;
     if (users.length === 1 && user !== undefined) {
@@ -430,6 +473,11 @@ function single_term_banner(term: NarrowCanonicalTerm, ctx: BannerContext): Pick
             const people = users.filter((user) => user !== undefined);
             if (people.length < users.length) {
                 return {title: [$t({defaultMessage: "One or more of these users do not exist!"})]};
+            }
+            // Other conversations with these users may have messages.
+            const permission_error = dm_permission_error_banner(term.operand, state, false);
+            if (permission_error !== undefined) {
+                return permission_error;
             }
             if (people.length === 1 && people[0]?.user_id === state.current_user_id) {
                 return {
