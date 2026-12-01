@@ -1,0 +1,293 @@
+import {flush} from "solid-js";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
+
+import {user_changes} from "../../src/settings/sections/edit_user_dialog.tsx";
+import {UsersSection, users_tab_of_hash} from "../../src/settings/sections/users.tsx";
+import type {AppState} from "../../src/state/types.ts";
+import {make_app_state, make_user} from "../fixtures/app_state.ts";
+import {request_params, stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
+import type {RenderedApp} from "../fixtures/render_with_app.tsx";
+import {render_with_app} from "../fixtures/render_with_app.tsx";
+
+let rendered: RenderedApp | undefined;
+
+beforeEach(() => {
+    HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
+        this.open = true;
+    });
+    HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
+        this.open = false;
+    });
+    window.location.hash = "#organization/users";
+});
+
+afterEach(() => {
+    rendered?.dispose();
+    rendered = undefined;
+    vi.unstubAllGlobals();
+});
+
+async function settle(): Promise<void> {
+    for (let i = 0; i < 3; i += 1) {
+        await new Promise((resolve) => {
+            setTimeout(resolve, 0);
+        });
+        flush();
+    }
+}
+
+function people_state(fields: Partial<AppState> = {}): AppState {
+    return make_app_state({
+        current_user_id: 11,
+        users: {
+            8: make_user({
+                user_id: 8,
+                full_name: "King Hamlet",
+                delivery_email: "hamlet@zulip.com",
+            }),
+            9: make_user({user_id: 9, full_name: "Polonius", role: 600}),
+            10: make_user({user_id: 10, full_name: "Old Timer", is_active: false}),
+            11: make_user({
+                user_id: 11,
+                full_name: "Iago",
+                role: 200,
+                delivery_email: "iago@zulip.com",
+            }),
+            12: make_user({user_id: 12, full_name: "Desdemona", role: 100}),
+            20: make_user({user_id: 20, full_name: "Welcome Bot", is_bot: true}),
+        },
+        settings_data: {
+            realm_users: [
+                {user_id: 8, profile_data: {"1": {value: "Rust"}}},
+                {user_id: 9},
+                {user_id: 11},
+                {user_id: 12},
+            ],
+            realm_non_active_users: [{user_id: 10}],
+            custom_profile_fields: [
+                {id: 1, type: 1, order: 1, name: "Language", hint: "", field_data: ""},
+            ],
+        },
+        ...fields,
+    });
+}
+
+function names(container: HTMLElement): string[] {
+    return [...container.querySelectorAll(":scope tbody tr .settings-user-pill-name")].map(
+        (element) => element.textContent,
+    );
+}
+
+describe("users_tab_of_hash", () => {
+    it("reads the tab from the hash", () => {
+        expect(users_tab_of_hash("#organization/users/deactivated")).toBe("deactivated");
+        expect(users_tab_of_hash("#organization/users/invitations")).toBe("invitations");
+        expect(users_tab_of_hash("#organization/users/nonsense")).toBe("active");
+        expect(users_tab_of_hash("#organization/users")).toBe("active");
+    });
+});
+
+describe("user_changes", () => {
+    it("sends only what changed", () => {
+        const before = {full_name: "Hamlet", role: 400, profile_data: {"1": "Rust", "2": "[8]"}};
+        expect(user_changes(before, before, new Set([2]))).toEqual({});
+        expect(
+            user_changes(
+                before,
+                {
+                    full_name: "King Hamlet",
+                    role: 300,
+                    profile_data: {"1": "Go", "2": "[8,9]", "3": ""},
+                },
+                new Set([2]),
+            ),
+        ).toEqual({
+            full_name: "King Hamlet",
+            role: 300,
+            profile_data: [
+                {id: 1, value: "Go"},
+                {id: 2, value: [8, 9]},
+            ],
+        });
+    });
+});
+
+describe("UsersSection", () => {
+    it("lists active humans, filters them by role and text, and sorts them", () => {
+        rendered = render_with_app(() => <UsersSection />, {state: people_state()});
+        const container = rendered.container;
+        expect(names(container)).toEqual(["Desdemona", "Iago", "King Hamlet", "Polonius"]);
+        expect(container.textContent).toContain("hamlet@zulip.com");
+        expect(container.textContent).toContain("(hidden)");
+        expect(container.querySelector("[role=tablist]")!.textContent).not.toContain("Imported");
+
+        const role_select = container.querySelector<HTMLSelectElement>(
+            "select[aria-label='Filter by role']",
+        )!;
+        expect(role_select.options[0]!.textContent).toBe("All roles (4)");
+        role_select.value = "600";
+        role_select.dispatchEvent(new Event("change", {bubbles: true}));
+        flush();
+        expect(names(container)).toEqual(["Polonius"]);
+        role_select.value = "";
+        role_select.dispatchEvent(new Event("change", {bubbles: true}));
+        flush();
+
+        const filter = container.querySelector<HTMLInputElement>("input[type=search]")!;
+        filter.value = "hamlet@";
+        filter.dispatchEvent(new Event("input", {bubbles: true}));
+        flush();
+        expect(names(container)).toEqual(["King Hamlet"]);
+        filter.value = "";
+        filter.dispatchEvent(new Event("input", {bubbles: true}));
+        flush();
+
+        const name_header = container.querySelector<HTMLButtonElement>(
+            ".settings-table-sort-button",
+        )!;
+        name_header.click();
+        flush();
+        expect(names(container)).toEqual(["Polonius", "King Hamlet", "Iago", "Desdemona"]);
+    });
+
+    it("disables deactivating an owner for an administrator", () => {
+        rendered = render_with_app(() => <UsersSection />, {state: people_state()});
+        const row = [...rendered.container.querySelectorAll(":scope tbody tr")].find((element) =>
+            element.textContent.includes("Desdemona"),
+        )!;
+        const deactivate = row.querySelector<HTMLButtonElement>("[aria-label=Deactivate]")!;
+        expect(deactivate.disabled).toBe(true);
+        expect(deactivate.parentElement!.title).toBe("This user cannot be deactivated.");
+    });
+
+    it("hides actions from members", () => {
+        rendered = render_with_app(() => <UsersSection />, {
+            state: people_state({current_user_id: 8}),
+        });
+        expect(rendered.container.querySelector("[aria-label='Manage user']")).toBeNull();
+        expect(rendered.container.textContent).not.toContain("Actions");
+    });
+
+    it("shows deactivated users and reactivates one", async () => {
+        window.location.hash = "#organization/users/deactivated";
+        const fetch_mock = stub_fetch_routes({
+            "/api/v1/users/10/reactivate": () => success_response({}),
+        });
+        rendered = render_with_app(() => <UsersSection />, {state: people_state()});
+        expect(names(rendered.container)).toEqual(["Old Timer"]);
+        expect(rendered.container.textContent).not.toContain("Last active");
+        rendered.container.querySelector<HTMLButtonElement>("[aria-label=Reactivate]")!.click();
+        flush();
+        const dialog = rendered.container.querySelector("dialog")!;
+        expect(dialog.textContent).toContain("Reactivate Old Timer");
+        dialog.querySelector<HTMLButtonElement>("button[type=submit]")!.click();
+        await settle();
+        expect(fetch_mock).toHaveBeenCalledWith(
+            "/api/v1/users/10/reactivate",
+            expect.objectContaining({method: "POST"}),
+        );
+        expect(rendered.container.querySelector("dialog")).toBeNull();
+    });
+
+    it("shows the imported tab when stub users exist", () => {
+        const state = people_state();
+        state.settings_data["realm_users"] = [{user_id: 9, is_imported_stub: true}];
+        window.location.hash = "#organization/users/imported";
+        rendered = render_with_app(() => <UsersSection />, {state});
+        expect(rendered.container.querySelector("[role=tablist]")!.textContent).toContain(
+            "Imported",
+        );
+        expect(names(rendered.container)).toEqual(["Polonius"]);
+    });
+
+    it("edits a user, sending only the changes", async () => {
+        const fetch_mock = stub_fetch_routes({
+            "/api/v1/users/8": () => success_response({}),
+        });
+        rendered = render_with_app(() => <UsersSection />, {state: people_state()});
+        const row = [...rendered.container.querySelectorAll(":scope tbody tr")].find((element) =>
+            element.textContent.includes("King Hamlet"),
+        )!;
+        row.querySelector<HTMLButtonElement>("[aria-label='Manage user']")!.click();
+        flush();
+        const dialog = rendered.container.querySelector("dialog")!;
+        const inputs = dialog.querySelectorAll<HTMLInputElement>("input[type=text]");
+        expect(inputs[0]!.value).toBe("King Hamlet");
+        const language = [...inputs].find((input) => input.value === "Rust")!;
+        language.value = "Go";
+        language.dispatchEvent(new Event("input", {bubbles: true}));
+        flush();
+        dialog.querySelector<HTMLButtonElement>("button[type=submit]")!.click();
+        await settle();
+        expect(request_params(fetch_mock.mock.calls[0]![1])).toEqual({
+            profile_data: JSON.stringify([{id: 1, value: "Go"}]),
+        });
+    });
+
+    it("sends yourself to your profile settings", () => {
+        rendered = render_with_app(() => <UsersSection />, {state: people_state()});
+        const row = [...rendered.container.querySelectorAll(":scope tbody tr")].find((element) =>
+            element.textContent.includes("Iago"),
+        )!;
+        row.querySelector<HTMLButtonElement>("[aria-label='Manage user']")!.click();
+        expect(window.location.hash).toBe("#settings/profile");
+    });
+
+    it("lists invitations, and revokes one", async () => {
+        window.location.hash = "#organization/users/invitations";
+        const invites = [
+            {
+                id: 1,
+                invited_by_user_id: 11,
+                invited: 1_700_000_000,
+                expiry_date: null,
+                invited_as: 400,
+                is_multiuse: false,
+                email: "new@zulip.com",
+            },
+            {
+                id: 2,
+                invited_by_user_id: 11,
+                invited: 1_700_000_000,
+                expiry_date: 1_800_000_000,
+                invited_as: 100,
+                is_multiuse: true,
+                link_url: "http://localhost:9991/join/abc/",
+            },
+        ];
+        const fetch_mock = stub_fetch_routes({
+            "/api/v1/invites": () => success_response({invites}),
+            "/api/v1/invites/1": () => success_response({}),
+        });
+        rendered = render_with_app(() => <UsersSection />, {state: people_state()});
+        await settle();
+        const text = rendered.container.textContent;
+        expect(text).toContain("new@zulip.com");
+        expect(text).toContain("Invite link");
+        expect(text).toContain("Never expires");
+        const revoke_of = (text: string): HTMLButtonElement =>
+            [...rendered!.container.querySelectorAll(":scope tbody tr")]
+                .find((element) => element.textContent.includes(text))!
+                .querySelector<HTMLButtonElement>("[aria-label=Revoke]")!;
+        // Only owners manage invitations to become an owner.
+        expect(revoke_of("Invite link").disabled).toBe(true);
+        revoke_of("new@zulip.com").click();
+        flush();
+        const dialog = rendered.container.querySelector("dialog")!;
+        expect(dialog.textContent).toContain("Revoke invitation to new@zulip.com");
+        dialog.querySelector<HTMLButtonElement>("button[type=submit]")!.click();
+        await settle();
+        expect(fetch_mock).toHaveBeenCalledWith(
+            "/api/v1/invites/1",
+            expect.objectContaining({method: "DELETE"}),
+        );
+        expect(rendered.container.textContent).not.toContain("new@zulip.com");
+
+        // An invites_changed event fetches them again.
+        rendered.update((draft) => {
+            draft.settings_data["invites_changed_count"] = 1;
+        });
+        await settle();
+        expect(fetch_mock.mock.calls.filter(([url]) => url === "/api/v1/invites")).toHaveLength(2);
+    });
+});

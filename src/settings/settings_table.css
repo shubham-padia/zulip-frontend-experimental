@@ -19,6 +19,22 @@
         hsl(230deg 25% 95%),
         hsl(0deg 0% 100% / 6%)
     );
+    --color-text-settings-icon-button: light-dark(
+        hsl(255deg 54% 50%),
+        hsl(254deg 100% 80%)
+    );
+    --color-text-settings-icon-button-danger: light-dark(
+        hsl(359deg 93% 39%),
+        hsl(4deg 80% 68%)
+    );
+    --color-text-settings-icon-button-success: light-dark(
+        hsl(150deg 80% 28%),
+        hsl(150deg 50% 60%)
+    );
+    --color-text-settings-icon-button-disabled: light-dark(
+        hsl(235deg 9% 37% / 50%),
+        hsl(0deg 0% 100% / 30%)
+    );
 }
 
 .settings-table-wrapper {
@@ -96,13 +112,13 @@
     border: 0;
     border-radius: 6px;
     background: none;
-    color: var(--color-text-settings-button-quiet);
+    color: var(--color-text-settings-icon-button);
     cursor: pointer;
 }
 
 .settings-icon-button:disabled {
+    color: var(--color-text-settings-icon-button-disabled);
     cursor: default;
-    opacity: 0.35;
 }
 
 .settings-icon-button:hover:not(:disabled) {
@@ -110,7 +126,15 @@
 }
 
 .settings-icon-button-danger {
-    color: var(--color-text-settings-failed);
+    color: var(--color-text-settings-icon-button-danger);
+}
+
+.settings-icon-button-success {
+    color: var(--color-text-settings-icon-button-success);
+}
+
+.settings-icon-button-wrapper {
+    display: inline-flex;
 }
 
 .settings-icon-button-danger:hover:not(:disabled) {

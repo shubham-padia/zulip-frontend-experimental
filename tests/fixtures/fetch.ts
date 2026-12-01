@@ -52,3 +52,12 @@ export const dev_list_users_payload = {
         {email: "aaron@zulip.com", realm_url: "http://localhost:9991"},
     ],
 };
+
+// The form parameters of a stubbed request's body.
+export function request_params(init: RequestInit | undefined): Record<string, string> {
+    const body = init?.body;
+    if (!(body instanceof URLSearchParams)) {
+        throw new TypeError("The request has no form body");
+    }
+    return Object.fromEntries(body);
+}

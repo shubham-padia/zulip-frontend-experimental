@@ -1,0 +1,26 @@
+.settings-dialog-list-intro {
+    margin-bottom: 4px;
+}
+
+.settings-dialog-list {
+    margin: 0 0 12px;
+    padding-left: 24px;
+}
+
+.deactivate-user-email {
+    margin: 0 0 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--color-border-settings-subsection);
+}
+
+.deactivate-user-comment {
+    width: 100%;
+}
+
+.deactivate-user-actions-label {
+    margin: 0 0 4px;
+}
+
+.deactivate-user-action {
+    margin-bottom: 4px;
+}
