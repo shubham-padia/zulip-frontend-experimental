@@ -157,6 +157,9 @@ export const server_user_schema = z.object({
     bot_owner_id: z.nullish(z.number()),
     // Only on the bots of cross_realm_bots.
     is_system_bot: z.optional(z.boolean()),
+    // An account created by an import, which its owner has not
+    // claimed yet. From feature level 433.
+    is_imported_stub: z.optional(z.boolean()),
 });
 export type ServerUser = z.infer<typeof server_user_schema>;
 

@@ -1403,6 +1403,7 @@ describe("realm_user events", () => {
             bot_type: null,
             bot_owner_id: null,
             is_system_bot: false,
+            is_imported_stub: false,
         });
         apply(
             state,
@@ -1453,6 +1454,17 @@ describe("realm_user events", () => {
         expect(state.users[99]).toBeUndefined();
         apply(state, {type: "realm_user", op: "remove", person: {user_id: 38, full_name: "Foo"}});
         expect(state.users[38]).toBeUndefined();
+    });
+
+    it("notes when the owner of an imported account claims it", () => {
+        const state = make_app_state();
+        state.users[8]!.is_imported_stub = true;
+        apply(state, {
+            type: "realm_user",
+            op: "update",
+            person: {user_id: 8, is_imported_stub: false},
+        });
+        expect(state.users[8]?.is_imported_stub).toBe(false);
     });
 
     it("updates time zones and custom profile field values", () => {
