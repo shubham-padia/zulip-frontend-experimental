@@ -14,6 +14,11 @@ Comment: The icons are Lucide's (https://lucide.dev): hash, lock,
  panel-left, send, log-out, eye, eye-off, circle-help, settings,
  monitor, git-pull-request and file-text.
 
+Files: src/rendered_markdown/dom_icons.ts
+Copyright: 2013-2022 Cole Bemis, 2022-2025 Lucide Contributors
+License: ISC License
+Comment: The icons are Lucide's (https://lucide.dev): copy and check.
+
 Files: src/rendered_markdown/rendered_markdown.css
 Copyright: 2012-2015 Dropbox, Inc., 2015-2023 Kandra Labs, Inc., and contributors
 License: Apache-2.0

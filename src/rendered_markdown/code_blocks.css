@@ -1,0 +1,65 @@
+/* The copy button of code blocks: a small glass button in the
+   block's corner, shown while the block is hovered or focused, as in
+   Zulip. */
+
+.rendered-markdown .codehilite {
+    position: relative;
+
+    .copy-code-button {
+        position: absolute;
+        top: 5px;
+        right: 5px;
+        display: grid;
+        place-items: center;
+        width: 1.8571em; /* 26px at 14px/1em */
+        height: 1.8571em;
+        padding: 0;
+        border: 1px solid var(--color-border-popover-menu);
+        border-radius: 7px;
+        color: var(--color-text-muted);
+        background: var(--color-background-popover-menu);
+        backdrop-filter: var(--backdrop-filter-glass);
+        box-shadow: 0 1px 3px
+            light-dark(hsl(233deg 50% 31% / 12%), hsl(0deg 0% 0% / 35%));
+        cursor: pointer;
+        opacity: 0;
+        transition: opacity 0.15s ease;
+
+        &:hover {
+            color: var(--color-text-default);
+        }
+
+        .content-icon {
+            width: 1.1em;
+            height: 1.1em;
+        }
+
+        .zulip-icon-check {
+            display: none;
+        }
+
+        &.copy-code-button-copied {
+            color: var(--color-accent-text);
+            opacity: 1;
+
+            .zulip-icon-copy {
+                display: none;
+            }
+
+            .zulip-icon-check {
+                display: block;
+            }
+        }
+    }
+
+    &:hover .copy-code-button,
+    & .copy-code-button:focus-visible {
+        opacity: 1;
+    }
+
+    @media (hover: none) {
+        .copy-code-button {
+            opacity: 1;
+        }
+    }
+}
