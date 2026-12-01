@@ -372,6 +372,48 @@ describe("ChannelsOverlay", () => {
             type(description!, "The castle");
             privacies[1]!.click();
             flush();
+            const button = container.querySelector<HTMLButtonElement>(".create-channel-submit")!;
+            expect(button.textContent).toBe("Continue to add subscribers");
+            submit(container);
+
+            // The subscribers, starting with the creator.
+            expect(actions.calls).toEqual([]);
+            expect(button.textContent).toBe("Create");
+            expect(name!.closest("[hidden]")).not.toBeNull();
+            const subscribers = (): string[] =>
+                [...container.querySelectorAll(".create-channel-subscriber-name")].map(
+                    (row) => row.textContent,
+                );
+            expect(subscribers()).toEqual(["Iago (you)"]);
+            const input = container.querySelector<HTMLInputElement>(
+                ".settings-user-pill-input-text",
+            )!;
+            expect(document.activeElement).toBe(input);
+            for (const query of ["Othello", "King Hamlet"]) {
+                input.value = query;
+                input.dispatchEvent(new Event("input", {bubbles: true}));
+                flush();
+                input.dispatchEvent(
+                    new KeyboardEvent("keydown", {key: "Enter", bubbles: true, cancelable: true}),
+                );
+                flush();
+            }
+            expect(subscribers()).toEqual(["Iago (you)", "King Hamlet", "Othello, the Moor of Venice"]);
+            container
+                .querySelector<HTMLButtonElement>('[aria-label="Remove King Hamlet"]')!
+                .click();
+            flush();
+            expect(subscribers()).toEqual(["Iago (you)", "Othello, the Moor of Venice"]);
+
+            // Going back keeps both steps' choices.
+            container.querySelector<HTMLButtonElement>(".create-channel-back")!.click();
+            flush();
+            expect(name!.closest("[hidden]")).toBeNull();
+            expect(name!.value).toBe(" Elsinore ");
+            expect(document.activeElement).toBe(name);
+            submit(container);
+            expect(subscribers()).toEqual(["Iago (you)", "Othello, the Moor of Venice"]);
+
             submit(container);
             expect(actions.calls).toEqual([
                 [
@@ -382,11 +424,10 @@ describe("ChannelsOverlay", () => {
                         invite_only: true,
                         is_web_public: false,
                         history_public_to_subscribers: true,
-                        principals: [11],
+                        principals: [11, 12],
                     },
                 ],
             ]);
-            const button = container.querySelector<HTMLButtonElement>(".create-channel-submit")!;
             expect(button.textContent).toBe("Creating…");
             expect(button.disabled).toBe(true);
 
@@ -436,6 +477,7 @@ describe("ChannelsOverlay", () => {
                 },
             });
             type(inputs(container)[0]!, "Elsinore");
+            submit(container);
             submit(container);
             await next_task();
             flush();

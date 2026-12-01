@@ -419,6 +419,11 @@
     overflow-y: auto;
 }
 
+/* The step not shown keeps its fields' values. */
+.create-channel-fields[hidden] {
+    display: none;
+}
+
 .create-channel-field {
     display: flex;
     flex-direction: column;
@@ -544,6 +549,110 @@
     &:hover {
         border-color: var(--color-border-input-focus);
     }
+}
+
+/* As the web app's footer, going back is at the start. */
+.create-channel-back {
+    margin-inline-end: auto;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    color: var(--color-accent-text);
+    font: inherit;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+        text-decoration: underline;
+    }
+}
+
+.create-channel-hint {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+}
+
+.create-channel-subscribers {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+
+    /* As wide as the first step's inputs. */
+    .settings-user-pill-input {
+        width: 100%;
+    }
+}
+
+.create-channel-subscriber-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--color-line);
+    border-radius: var(--border-radius-row);
+}
+
+.create-channel-subscriber {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 4px 6px 4px 10px;
+
+    & + & {
+        border-top: 1px solid var(--color-line);
+    }
+}
+
+.create-channel-subscriber-avatar {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+}
+
+.create-channel-subscriber-name {
+    flex: none;
+    font-weight: 500;
+}
+
+.create-channel-subscriber-email {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.create-channel-subscriber-muted {
+    color: var(--color-text-muted);
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    font-weight: 400;
+}
+
+.create-channel-subscriber-remove {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--border-radius-button);
+    background: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
+
+    &:hover {
+        background: var(--color-background-channels-overlay-row-hover);
+        color: var(--color-danger);
+    }
+}
+
+.create-channel-subscriber-remove-icon {
+    width: 16px;
+    height: 16px;
 }
 
 .create-channel-submit[aria-busy="true"] {

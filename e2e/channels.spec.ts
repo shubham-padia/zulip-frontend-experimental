@@ -16,6 +16,8 @@ test("creates a channel, leaves it and joins it again", async ({page, me}) => {
     await expect(form).toBeVisible();
     await form.getByLabel("Channel name").fill(name);
     await form.getByLabel("Channel description").fill("Made by the end-to-end tests.");
+    // As the web app, the subscribers are a second step.
+    await form.getByRole("button", {name: "Continue to add subscribers"}).click();
     await form.getByRole("button", {name: "Create", exact: true}).click();
 
     // It opens the new channel.
