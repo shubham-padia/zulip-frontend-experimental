@@ -94,6 +94,37 @@ export function invite_group_options(state: InviteState): UserGroup[] {
         .toSorted((a, b) => a.name.localeCompare(b.name));
 }
 
+// Whether guests may see every user, as the web app's
+// settings_data.guests_can_access_all_other_users.
+export function guests_can_access_all_users(state: GroupPermissionState): boolean {
+    const setting = state.realm.realm_can_access_all_users_group;
+    return typeof setting === "number" && state.user_groups[setting]?.name === "role:everyone";
+}
+
+// How many users guests would see in the channels, as the web app's
+// peer_data.get_unique_subscriber_count_for_streams: their
+// subscribers who are not bots. undefined while some are loading;
+// for a channel whose subscribers failed to load, those known count.
+export function guest_visible_user_count(
+    state: Pick<AppState, "channel_subscribers" | "users">,
+    channel_ids: readonly number[],
+): number | undefined {
+    const user_ids = new Set<number>();
+    for (const channel_id of channel_ids) {
+        const subscribers = state.channel_subscribers[channel_id];
+        if (subscribers === undefined || subscribers.status === "loading") {
+            return undefined;
+        }
+        for (const [user_id, is_subscribed] of Object.entries(subscribers.subscribed)) {
+            const id = Number(user_id);
+            if (is_subscribed && state.users[id]?.is_bot !== true) {
+                user_ids.add(id);
+            }
+        }
+    }
+    return user_ids.size;
+}
+
 export type ExpiryChoice = "1440" | "4320" | "14400" | "43200" | "never" | "custom";
 export type CustomTimeUnit = "minutes" | "hours" | "days" | "weeks";
 

@@ -54,6 +54,12 @@ function invite_state(role = 200): AppState {
                 direct_subgroup_ids: [11],
                 is_system_group: true,
             }),
+            15: make_user_group({
+                id: 15,
+                name: "role:everyone",
+                direct_subgroup_ids: [14],
+                is_system_group: true,
+            }),
             24: make_user_group({id: 24, name: "hamletcharacters", can_add_members_group: 14}),
         },
     });
@@ -67,6 +73,7 @@ function invite_state(role = 200): AppState {
     state.realm.realm_can_add_subscribers_group = 14;
     state.realm.realm_default_streams = [20, 21];
     state.realm.realm_welcome_message_custom_text = "";
+    state.realm.realm_can_access_all_users_group = 15;
     return state;
 }
 
@@ -280,6 +287,49 @@ describe("InviteDialog", () => {
         defaults.click();
         flush();
         expect(pill_names(channels)).toEqual(["Verona", "Denmark"]);
+    });
+
+    it("tells how many users guests will see, where they may not see everyone", async () => {
+        const state = invite_state();
+        state.realm.realm_can_access_all_users_group = 14;
+        state.users[12] = make_user({user_id: 12, full_name: "Othello"});
+        state.users[13] = make_user({user_id: 13, full_name: "Welcome Bot", is_bot: true});
+        const {container, actions, update} = await render_dialog({state});
+        const note = (): string | undefined =>
+            container.querySelector(".invite-guest-visible-users")?.textContent;
+        expect(note()).toBeUndefined();
+        choose(container.querySelector<HTMLSelectElement>(".invite-role")!, "600");
+        expect(note()).toBe("Guests will be able to see 0 users in their channels when they join.");
+        const defaults = container.querySelector<HTMLInputElement>(".invite-default-channels")!;
+        defaults.click();
+        flush();
+        // The note waits for the channels' subscribers.
+        expect(note()).toBeUndefined();
+        expect(actions.calls).toEqual([
+            ["load_channel_subscribers", 20],
+            ["load_channel_subscribers", 21],
+        ]);
+        update((draft) => {
+            draft.channel_subscribers[20] = {status: "loaded", subscribed: {11: true, 13: true}};
+            draft.channel_subscribers[21] = {
+                status: "failed",
+                subscribed: {11: true, 12: true},
+            };
+        });
+        expect(note()).toBe("Guests will be able to see 2 users in their channels when they join.");
+        const channels = container.querySelector<HTMLElement>(".invite-channels")!;
+        defaults.click();
+        flush();
+        expect(note()).toBe("Guests will be able to see 0 users in their channels when they join.");
+        const input = channels.querySelector<HTMLInputElement>(".member-pill-input")!;
+        type(input, "Verona");
+        key(input, "Enter");
+        expect(note()).toBe("Guests will be able to see 1 user in their channels when they join.");
+        // Guests who may see everyone get no note.
+        update((draft) => {
+            draft.realm.realm_can_access_all_users_group = 15;
+        });
+        expect(note()).toBeUndefined();
     });
 
     it("creates a reusable invitation link", async () => {

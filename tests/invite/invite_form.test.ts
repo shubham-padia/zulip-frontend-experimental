@@ -1,12 +1,14 @@
 import {describe, expect, it} from "vitest";
 
 import {
+    add_email_pills,
     can_invite_users,
     expiry_minutes,
+    guest_visible_user_count,
+    guests_can_access_all_users,
     invite_channel_options,
     invite_channel_suggestions,
     invite_group_options,
-    add_email_pills,
     parse_email,
     role_options,
 } from "../../src/invite/invite_form.ts";
@@ -215,5 +217,34 @@ describe("add_email_pills", () => {
             "iago@zulip.com",
         ]);
         expect(rest).toBe("nobody, hamlet@zulip.com, othello@zulip.com");
+    });
+});
+
+describe("guests_can_access_all_users", () => {
+    it("is true only for role:everyone", () => {
+        const state = invite_state();
+        state.realm.realm_can_access_all_users_group = 15;
+        expect(guests_can_access_all_users(state)).toBe(true);
+        state.realm.realm_can_access_all_users_group = 14;
+        expect(guests_can_access_all_users(state)).toBe(false);
+        state.realm.realm_can_access_all_users_group = {direct_members: [], direct_subgroups: [15]};
+        expect(guests_can_access_all_users(state)).toBe(false);
+    });
+});
+
+describe("guest_visible_user_count", () => {
+    it("counts the channels' subscribers once each, without bots", () => {
+        const state = invite_state();
+        state.users[12] = make_user({user_id: 12});
+        state.users[13] = make_user({user_id: 13, is_bot: true});
+        state.channel_subscribers = {
+            20: {status: "loaded", subscribed: {11: true, 13: true}},
+            21: {status: "failed", subscribed: {11: true, 12: true, 14: false}},
+            22: {status: "loading", subscribed: {}},
+        };
+        expect(guest_visible_user_count(state, [])).toBe(0);
+        expect(guest_visible_user_count(state, [20, 21])).toBe(2);
+        expect(guest_visible_user_count(state, [20, 22])).toBeUndefined();
+        expect(guest_visible_user_count(state, [23])).toBeUndefined();
     });
 });
