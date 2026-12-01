@@ -3,6 +3,7 @@
 import type {
     RegisterResponse,
     ServerChannelFolder,
+    ServerCustomProfileField,
     ServerSubscription,
     ServerUser,
 } from "../api/register.ts";
@@ -13,6 +14,7 @@ import type {
     AppState,
     Channel,
     ChannelFolder,
+    CustomProfileField,
     TopicSummary,
     User,
     UserSettings,
@@ -84,6 +86,10 @@ export function convert_user(user: ServerUser, is_active: boolean): User {
         is_guest: user.is_guest,
         role: user.role,
         delivery_email: user.delivery_email ?? null,
+        timezone: user.timezone ?? "",
+        profile_data: Object.fromEntries(
+            Object.entries(user.profile_data ?? {}).map(([id, {value}]) => [Number(id), value]),
+        ),
     };
 }
 
@@ -98,6 +104,21 @@ function unread_mentions(
         }
     }
     return {unread_mention_ids, unread_mention_count: Object.keys(unread_mention_ids).length};
+}
+
+export function convert_custom_profile_fields(
+    fields: ServerCustomProfileField[],
+): CustomProfileField[] {
+    return fields
+        .map((field) => ({
+            id: field.id,
+            type: field.type,
+            order: field.order,
+            name: field.name,
+            field_data: field.field_data,
+            display_in_profile_summary: field.display_in_profile_summary ?? false,
+        }))
+        .toSorted((a, b) => a.order - b.order);
 }
 
 export function build_initial_state(response: RegisterResponse): AppState {
@@ -199,6 +220,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
         },
         current_user_id: response.user_id,
         users,
+        custom_profile_fields: convert_custom_profile_fields(response.custom_profile_fields),
         channels,
         channel_folders: Object.fromEntries(
             (response.channel_folders ?? []).map((folder) => [

@@ -11,6 +11,7 @@ import {apply_peer_change} from "./channel_subscribers.ts";
 import {note_dm_conversation} from "./dm_conversations.ts";
 import {
     convert_channel_folder,
+    convert_custom_profile_fields,
     convert_demote_inactive_streams,
     convert_subscription,
     convert_user,
@@ -496,6 +497,17 @@ function apply_realm_user(draft: AppState, event: EventOf<"realm_user">): void {
     if (person.delivery_email !== undefined) {
         user.delivery_email = person.delivery_email;
     }
+    if (person.timezone !== undefined) {
+        user.timezone = person.timezone;
+    }
+    const field = person.custom_profile_field;
+    if (field !== undefined) {
+        if (field.value === null) {
+            Reflect.deleteProperty(user.profile_data, field.id);
+        } else {
+            user.profile_data[field.id] = field.value;
+        }
+    }
     // Loaded messages carry their sender's name and avatar.
     for (const message of Object.values(draft.messages)) {
         if (message.sender_id === person.user_id) {
@@ -802,6 +814,9 @@ function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects)
             return;
         case "user_status":
             set_user_status(draft, event.user_id, event);
+            return;
+        case "custom_profile_fields":
+            draft.custom_profile_fields = convert_custom_profile_fields(event.fields);
             return;
         case "heartbeat":
             return;

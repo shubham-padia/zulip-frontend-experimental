@@ -23,6 +23,7 @@ describe("register", () => {
         expect(params["presence_history_limit_days"]).toBe("365");
         expect(JSON.parse(params["fetch_event_types"]!)).toEqual([
             "channel_folders",
+            "custom_profile_fields",
             "message",
             "muted_users",
             "presence",
@@ -40,6 +41,7 @@ describe("register", () => {
         ]);
         expect(JSON.parse(params["event_types"]!)).toEqual([
             "channel_folder",
+            "custom_profile_fields",
             "delete_message",
             "message",
             "muted_users",

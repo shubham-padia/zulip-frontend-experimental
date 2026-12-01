@@ -966,6 +966,8 @@ describe("realm_user events", () => {
             is_guest: false,
             role: 400,
             delivery_email: null,
+            timezone: "",
+            profile_data: {},
         });
         apply(
             state,
@@ -1014,6 +1016,46 @@ describe("realm_user events", () => {
         expect(state.users[99]).toBeUndefined();
         apply(state, {type: "realm_user", op: "remove", person: {user_id: 38, full_name: "Foo"}});
         expect(state.users[38]).toBeUndefined();
+    });
+
+    it("updates time zones and custom profile field values", () => {
+        const state = make_app_state();
+        const update = {type: "realm_user", op: "update"};
+        apply(
+            state,
+            {...update, person: {user_id: 8, timezone: "Asia/Kolkata"}},
+            {
+                ...update,
+                person: {
+                    user_id: 8,
+                    custom_profile_field: {id: 3, value: "vim", rendered_value: "<p>vim</p>"},
+                },
+            },
+            {...update, person: {user_id: 8, custom_profile_field: {id: 4, value: "x"}}},
+        );
+        expect(state.users[8]).toMatchObject({
+            timezone: "Asia/Kolkata",
+            profile_data: {3: "vim", 4: "x"},
+        });
+        apply(state, {...update, person: {user_id: 8, custom_profile_field: {id: 4, value: null}}});
+        expect(state.users[8]?.profile_data).toEqual({3: "vim"});
+    });
+});
+
+describe("custom_profile_fields events", () => {
+    it("replaces the fields, in their order", () => {
+        const state = make_app_state();
+        const field = (id: number, order: number): Record<string, unknown> => ({
+            id,
+            type: 1,
+            order,
+            name: `Field ${id}`,
+            hint: "",
+            field_data: "",
+            display_in_profile_summary: true,
+        });
+        apply(state, {type: "custom_profile_fields", fields: [field(5, 2), field(6, 1)]});
+        expect(state.custom_profile_fields.map(({id}) => id)).toEqual([6, 5]);
     });
 });
 

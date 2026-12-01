@@ -9,6 +9,7 @@ import type {Account} from "./client.ts";
 import {api_request} from "./client.ts";
 import {
     channel_folder_schema,
+    custom_profile_field_schema,
     group_setting_value_schema,
     muted_users_schema,
     realm_emoji_schema,
@@ -208,6 +209,11 @@ const realm_user_event_schema = z.discriminatedUnion("op", [
             is_active: z.optional(z.boolean()),
             role: z.optional(z.number()),
             delivery_email: z.nullish(z.string()),
+            timezone: z.optional(z.string()),
+            // A changed custom profile field; a null value clears it.
+            custom_profile_field: z.optional(
+                z.object({id: z.number(), value: z.nullable(z.string())}),
+            ),
         }),
     }),
     z.object({
@@ -351,6 +357,13 @@ const user_status_event_schema = z.extend(server_user_status_schema, {
     user_id: z.number(),
 });
 
+// The organization's whole new list of custom profile fields.
+const custom_profile_fields_event_schema = z.object({
+    id: z.number(),
+    type: z.literal("custom_profile_fields"),
+    fields: z.array(custom_profile_field_schema),
+});
+
 const heartbeat_event_schema = z.object({id: z.number(), type: z.literal("heartbeat")});
 
 export const server_event_schema = z.union([
@@ -371,6 +384,7 @@ export const server_event_schema = z.union([
     muted_users_event_schema,
     presence_event_schema,
     user_status_event_schema,
+    custom_profile_fields_event_schema,
     heartbeat_event_schema,
 ]);
 export type ServerEvent = z.infer<typeof server_event_schema>;

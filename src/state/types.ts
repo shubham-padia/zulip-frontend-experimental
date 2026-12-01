@@ -20,6 +20,24 @@ export type User = {
     role: number;
     // The real email, where the current user may see it.
     delivery_email: string | null;
+    // An IANA time zone name, or "" if unknown.
+    timezone: string;
+    // Values of custom profile fields, by field id.
+    profile_data: Record<number, string>;
+};
+
+// A custom profile field of the organization, as the API sends it.
+export type CustomProfileField = {
+    id: number;
+    // 1 short text, 2 long text, 3 list of options, 4 date, 5 link,
+    // 6 users, 7 external account, 8 pronouns.
+    type: number;
+    order: number;
+    name: string;
+    // For a list of options, a JSON object of the options by id.
+    field_data: string;
+    // Whether the user card shows it.
+    display_in_profile_summary: boolean;
 };
 
 // A user's presence, as the server last sent it.
@@ -231,6 +249,8 @@ export type AppState = {
     realm: Realm;
     current_user_id: number;
     users: Record<number, User>;
+    // The organization's custom profile fields, in their order.
+    custom_profile_fields: CustomProfileField[];
     // Only channels the current user is subscribed to.
     channels: Record<number, Channel>;
     // The organization's channel folders, by id, including archived
