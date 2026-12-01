@@ -7,10 +7,6 @@
     margin-bottom: 12px;
 }
 
-.bots-owner-column {
-    max-width: 120px;
-}
-
 .edit-bot-form {
     display: flex;
     flex-direction: column;
@@ -45,8 +41,14 @@
     margin-bottom: 36px;
 }
 
-.settings-bots-top-row .settings-button-group {
+.settings-bots-top-row :is(.settings-button-group, .settings-tab-switcher) {
+    flex-shrink: 0;
     width: 234px;
+    margin: 0;
+}
+
+.settings-bots-top-row .settings-tab-switcher-tab {
+    min-width: 0;
 }
 
 .settings-list-header .settings-bots-status-select {
@@ -76,6 +78,23 @@
 
 .settings-bots-table .settings-bots-owner-column {
     width: 16%;
+}
+
+/* As the web app, narrow screens leave out the bots' emails and bot
+   types, so that the names, owners and actions fit. */
+@media (width < 576px) {
+    .settings-bots-table
+        :is(.settings-bots-email-column, .settings-bots-type-column) {
+        display: none;
+    }
+
+    .settings-bots-table .settings-bots-name-column {
+        width: 50%;
+    }
+
+    .settings-bots-table .settings-bots-owner-column {
+        width: 25%;
+    }
 }
 
 .settings-bot-row-inactive .settings-user-pill-avatar {
