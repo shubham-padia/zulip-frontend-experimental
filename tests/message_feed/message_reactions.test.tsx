@@ -37,14 +37,17 @@ it("shows one pill per emoji with its count, tinting mine", () => {
         {emoji_name: "octopus", emoji_code: "42", reaction_type: "realm_emoji", user_id: 12},
     ]);
     const [thumbs, zulip, octopus] = pills(app.container);
-    expect(thumbs!.textContent).toBe("👍2");
+    expect(thumbs!.textContent).toBe("2");
+    expect(thumbs!.querySelector("img")!.getAttribute("src")).toBe(
+        "/static/generated/emoji/images-google-64/1f44d.png",
+    );
     expect(thumbs!.classList.contains("message-reaction-reacted")).toBe(true);
     expect(thumbs!.getAttribute("aria-pressed")).toBe("true");
     expect(thumbs!.getAttribute("aria-label")).toBe(
         "You (click to remove) and King Hamlet reacted with :+1:",
     );
     expect(zulip!.querySelector("img")!.getAttribute("src")).toBe(
-        "/static/generated/emoji/images/emoji/unicode/zulip.png",
+        "/static/generated/emoji/images-google-64/zulip.png",
     );
     expect(zulip!.classList.contains("message-reaction-reacted")).toBe(false);
     expect(octopus!.textContent).toBe(":octopus:1");
@@ -99,23 +102,54 @@ it("names who reacted on a message with few reactions, live", () => {
         {...thumbs_up, user_id: 11},
         {...thumbs_up, user_id: 8},
     ]);
-    expect(pills(app.container)[0]!.textContent).toBe("👍You, King Hamlet");
+    expect(pills(app.container)[0]!.textContent).toBe("You, King Hamlet");
     app.update((state) => {
         state.users[8]!.full_name = "Prince Hamlet";
     });
-    expect(pills(app.container)[0]!.textContent).toBe("👍You, Prince Hamlet");
+    expect(pills(app.container)[0]!.textContent).toBe("You, Prince Hamlet");
     app.update((state) => {
         state.messages[1]!.reactions.push(
             {...thumbs_up, user_id: 12},
             {emoji_name: "tada", emoji_code: "1f389", reaction_type: "unicode_emoji", user_id: 12},
         );
     });
-    expect(pills(app.container).map((pill) => pill.textContent)).toEqual(["👍3", "🎉1"]);
+    expect(pills(app.container).map((pill) => pill.textContent)).toEqual(["3", "1"]);
     app.update((state) => {
         state.user_settings.display_emoji_reaction_users = false;
         state.messages[1]!.reactions.splice(2);
     });
-    expect(pills(app.container)[0]!.textContent).toBe("👍2");
+    expect(pills(app.container)[0]!.textContent).toBe("2");
+    app.dispose();
+});
+
+it("shows emoji in the user's emoji set, or by name, live", () => {
+    const app = render_reactions([
+        {...thumbs_up, user_id: 8},
+        {emoji_name: "zulip", emoji_code: "zulip", reaction_type: "zulip_extra_emoji", user_id: 8},
+    ]);
+    const sources = (): (string | null)[] =>
+        pills(app.container).map(
+            (pill) => pill.querySelector("img")?.getAttribute("src") ?? pill.textContent,
+        );
+    app.update((state) => {
+        state.user_settings.emojiset = "twitter";
+    });
+    expect(sources()).toEqual([
+        "/static/generated/emoji/images-twitter-64/1f44d.png",
+        "/static/generated/emoji/images-twitter-64/zulip.png",
+    ]);
+    app.update((state) => {
+        state.user_settings.emojiset = "text";
+    });
+    expect(sources()).toEqual([":+1:King Hamlet", ":zulip:King Hamlet"]);
+    app.dispose();
+});
+
+it("shows an emoji's name when its image fails", () => {
+    const app = render_reactions([{...thumbs_up, user_id: 8}]);
+    app.container.querySelector("img")!.dispatchEvent(new Event("error"));
+    flush();
+    expect(pills(app.container)[0]!.textContent).toBe(":+1:King Hamlet");
     app.dispose();
 });
 
@@ -158,7 +192,7 @@ it("pops only reactions added while shown", () => {
     });
     const [thumbs, tada] = pills(app.container);
     expect(thumbs).toBe(first_pill);
-    expect(thumbs!.textContent).toBe("👍King Hamlet, You");
+    expect(thumbs!.textContent).toBe("King Hamlet, You");
     expect(thumbs!.classList.contains("message-reaction-new")).toBe(false);
     expect(tada!.classList.contains("message-reaction-new")).toBe(true);
     app.dispose();

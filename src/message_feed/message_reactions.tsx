@@ -1,7 +1,7 @@
 import type {JSX} from "@solidjs/web";
 import {For, Match, Switch, createEffect, createMemo, createSignal} from "solid-js";
 
-import {zulip_emoji} from "../emoji/emoji_data.ts";
+import {image_emojiset, unicode_emoji_url} from "../emoji/emoji_images.ts";
 import {$t} from "../i18n.ts";
 import {use_message_actions} from "../message_actions/message_actions.ts";
 import {emoji_code_to_text} from "../rendered_markdown/emoji.ts";
@@ -20,23 +20,28 @@ import "./message_reactions.css";
 
 // The emoji of a pill, as the web app's message_reaction.hbs: its
 // name with the "text" emoji set, a custom emoji's image, which a
-// deactivated custom emoji keeps, or else the Unicode emoji.
+// deactivated custom emoji keeps, or else the emoji's image in the
+// user's emoji set, as Zulip's sprite sheets. An image that fails to
+// load falls back to the name.
 function ReactionEmoji(props: {group: ReactionGroup}): JSX.Element {
     const {state} = use_app();
+    const [failed_url, set_failed_url] = createSignal<string>();
     const as_text = (): boolean => state.user_settings.emojiset === "text";
-    const image_url = (): string | undefined => {
+    const image_url = createMemo((): string | undefined => {
         if (as_text()) {
             return undefined;
         }
-        if (props.group.reaction_type === "zulip_extra_emoji") {
-            return zulip_emoji.is_realm_emoji ? zulip_emoji.url : undefined;
+        if (props.group.reaction_type === "realm_emoji") {
+            return state.realm_emoji[props.group.emoji_code]?.source_url;
         }
-        return props.group.reaction_type === "realm_emoji"
-            ? state.realm_emoji[props.group.emoji_code]?.source_url
-            : undefined;
-    };
+        return unicode_emoji_url(
+            props.group.emoji_code,
+            image_emojiset(state.user_settings.emojiset),
+        );
+    });
+    const failed = (): boolean => image_url() !== undefined && image_url() === failed_url();
     const unicode = (): string | undefined =>
-        !as_text() && props.group.reaction_type === "unicode_emoji"
+        !as_text() && !failed() && props.group.reaction_type === "unicode_emoji"
             ? emoji_code_to_text(props.group.emoji_code)
             : undefined;
     return (
@@ -47,8 +52,15 @@ function ReactionEmoji(props: {group: ReactionGroup}): JSX.Element {
                 </span>
             }
         >
-            <Match when={image_url()}>
-                {(url) => <img class="message-reaction-emoji-image" src={url()} alt="" />}
+            <Match when={failed() ? undefined : image_url()}>
+                {(url) => (
+                    <img
+                        class="message-reaction-emoji-image"
+                        src={url()}
+                        alt=""
+                        onError={() => set_failed_url(url())}
+                    />
+                )}
             </Match>
             <Match when={unicode()}>
                 {(text) => (
