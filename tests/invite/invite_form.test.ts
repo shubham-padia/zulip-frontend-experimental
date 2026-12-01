@@ -6,7 +6,8 @@ import {
     invite_channel_options,
     invite_channel_suggestions,
     invite_group_options,
-    parse_emails,
+    add_email_pills,
+    parse_email,
     role_options,
 } from "../../src/invite/invite_form.ts";
 import type {AppState} from "../../src/state/types.ts";
@@ -170,10 +171,49 @@ describe("expiry_minutes", () => {
     });
 });
 
-describe("parse_emails", () => {
-    it("splits on lines and commas, without blanks or repeats", () => {
-        expect(
-            parse_emails("hamlet@zulip.com, othello@zulip.com\n\n hamlet@zulip.com ,\n"),
-        ).toEqual(["hamlet@zulip.com", "othello@zulip.com"]);
+describe("parse_email", () => {
+    it("reads addresses, with or without a name", () => {
+        expect(parse_email(" hamlet@zulip.com ")).toEqual({
+            email: "hamlet@zulip.com",
+            address: "hamlet@zulip.com",
+            name: undefined,
+        });
+        expect(parse_email('"King Hamlet" <hamlet@zulip.com>')).toEqual({
+            email: '"King Hamlet" <hamlet@zulip.com>',
+            address: "hamlet@zulip.com",
+            name: "King Hamlet",
+        });
+        expect(parse_email("Othello <othello@zulip.com>")?.name).toBe("Othello");
+        expect(parse_email("<iago@zulip.com>")?.name).toBeUndefined();
+    });
+
+    it("rejects what is not one address", () => {
+        for (const text of [
+            "",
+            "hamlet",
+            "hamlet@",
+            "@zulip.com",
+            "ham let@zulip.com",
+            "hamlet@zulip.com othello@zulip.com",
+            "Hamlet <hamlet@zulip.com",
+        ]) {
+            expect(parse_email(text)).toBeUndefined();
+        }
+    });
+});
+
+describe("add_email_pills", () => {
+    it("splits on lines and commas, and keeps what is not new to fix", () => {
+        const hamlet = parse_email("hamlet@zulip.com")!;
+        const {pills, rest} = add_email_pills(
+            [hamlet],
+            "othello@zulip.com, nobody\n\n hamlet@zulip.com ,iago@zulip.com,othello@zulip.com",
+        );
+        expect(pills.map((pill) => pill.address)).toEqual([
+            "hamlet@zulip.com",
+            "othello@zulip.com",
+            "iago@zulip.com",
+        ]);
+        expect(rest).toBe("nobody, hamlet@zulip.com, othello@zulip.com");
     });
 });

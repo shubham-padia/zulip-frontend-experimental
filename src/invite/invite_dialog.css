@@ -54,12 +54,20 @@
     }
 }
 
-.invite-emails,
 .invite-welcome-text {
     height: auto;
     min-height: 72px;
     padding: 8px 10px;
     resize: vertical;
+}
+
+.invite-email-field .member-pill-field {
+    align-content: flex-start;
+    min-height: 64px;
+}
+
+.invite-email-pill {
+    padding-left: 8px;
 }
 
 .invite-select {

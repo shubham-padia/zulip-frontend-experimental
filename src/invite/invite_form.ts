@@ -143,15 +143,49 @@ export function expiry_minutes(
     return value > 0 ? value * minutes_per_unit[custom.unit] : undefined;
 }
 
-// The emails in the field, one on each line or comma-separated, as
-// the web app's email pills take them.
-export function parse_emails(text: string): string[] {
-    return [
-        ...new Set(
-            text
-                .split(/[\n,]/)
-                .map((email) => email.trim())
-                .filter((email) => email !== ""),
-        ),
-    ];
+// An email to invite: the text as typed, which the server takes, and
+// the address in it, with the name, if any, as in "Name <address>".
+export type EmailPill = {email: string; address: string; name: string | undefined};
+
+const address_pattern = String.raw`[^\s"(),:;<>@[\\\]]+@[^\s"(),:;<>@[\\\]]+`;
+const bare_address = new RegExp(`^${address_pattern}$`);
+const named_address = new RegExp(`^(?:"([^"]*)"|([^"<>]*?))\\s*<(${address_pattern})>$`);
+
+// Reads one email, as the web app's email_pill.create_item_from_email
+// with parseOneAddress, or undefined for text that is not one.
+export function parse_email(text: string): EmailPill | undefined {
+    const email = text.trim();
+    if (bare_address.test(email)) {
+        return {email, address: email, name: undefined};
+    }
+    const match = named_address.exec(email);
+    if (match === null) {
+        return undefined;
+    }
+    const name = (match[1] ?? match[2] ?? "").trim();
+    return {email, address: match[3]!, name: name === "" ? undefined : name};
+}
+
+// Makes pills of the emails in text, one on each line or
+// comma-separated. Gives the new list of pills, and the text that
+// could not become one: what is not an email, or an email already
+// there, as the web app keeps it to fix.
+export function add_email_pills(
+    pills: readonly EmailPill[],
+    text: string,
+): {pills: EmailPill[]; rest: string} {
+    const result = [...pills];
+    const rest: string[] = [];
+    for (const part of text.split(/[\n,]/)) {
+        if (part.trim() === "") {
+            continue;
+        }
+        const pill = parse_email(part);
+        if (pill === undefined || result.some((existing) => existing.address === pill.address)) {
+            rest.push(part.trim());
+        } else {
+            result.push(pill);
+        }
+    }
+    return {pills: result, rest: rest.join(", ")};
 }
