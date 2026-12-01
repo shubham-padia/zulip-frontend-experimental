@@ -271,6 +271,42 @@ describe("start_session", () => {
         });
     });
 
+    it("shows a narrow whose fetch after re-registering fails as failed", async () => {
+        const {promise: first_poll, resolve: expire_queue} =
+            Promise.withResolvers<[number, unknown]>();
+        stub_server({
+            "POST /register": [
+                [200, register_payload()],
+                [200, register_payload({queue_id: "q2"})],
+            ],
+            "GET /users/me/9/topics": [ok({topics: []}), ok({topics: []})],
+            "GET /messages": [
+                ok({
+                    messages: [{...server_stream_message({id: 30}), flags: ["read"]}],
+                    found_oldest: true,
+                    found_newest: true,
+                }),
+                [500, {result: "error", msg: "", code: "BAD_REQUEST"}],
+                ok({messages: [], found_oldest: true, found_newest: true}),
+            ],
+            "GET /events": [first_poll],
+        });
+        const session = await start_session(account, {on_end: vi.fn()});
+        const {state, actions} = session.context;
+        const narrow = {kind: "channel", channel_id: 9} as const;
+        await actions.load_narrow(narrow);
+
+        expire_queue([400, {result: "error", msg: "", code: "BAD_EVENT_QUEUE_ID"}]);
+        await vi.waitFor(() => {
+            expect(state.narrows["channel:9"]).toMatchObject({loading: false, failed: true});
+        });
+        expect(state.narrows["channel:9"]?.message_ids).toEqual([]);
+        // A feed's retry loads it again.
+        await actions.load_narrow(narrow);
+        expect(state.narrows["channel:9"]).toMatchObject({found_newest: true, failed: false});
+        session.stop();
+    });
+
     it("ends the session when the API key stops working", async () => {
         stub_server({
             "POST /register": [[200, register_payload()]],

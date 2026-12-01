@@ -7,7 +7,14 @@ import type {AppState, Message, NarrowMessages} from "../../src/state/types.ts";
 import {make_app_state} from "./app_state.ts";
 
 export function make_narrow_messages(fields: Partial<NarrowMessages> = {}): NarrowMessages {
-    return {message_ids: [], found_oldest: true, found_newest: true, loading: false, ...fields};
+    return {
+        message_ids: [],
+        found_oldest: true,
+        found_newest: true,
+        loading: false,
+        failed: false,
+        ...fields,
+    };
 }
 
 // State with `messages` loaded for `narrow`, oldest first.

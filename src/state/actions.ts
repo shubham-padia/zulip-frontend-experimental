@@ -163,7 +163,13 @@ export function create_actions(context: ActionContext): DataActions {
     }
 
     function loading_narrow(): NarrowMessages {
-        return {message_ids: [], found_oldest: false, found_newest: false, loading: true};
+        return {
+            message_ids: [],
+            found_oldest: false,
+            found_newest: false,
+            loading: true,
+            failed: false,
+        };
     }
 
     // Replaces a narrow's ids with the newest ones from the server.
@@ -193,6 +199,7 @@ export function create_actions(context: ActionContext): DataActions {
         narrow_messages.found_oldest = response.found_oldest;
         narrow_messages.found_newest = response.found_newest;
         narrow_messages.loading = false;
+        narrow_messages.failed = false;
     }
 
     async function get_newest(narrow: Narrow): Promise<GetMessagesResponse> {
@@ -206,6 +213,8 @@ export function create_actions(context: ActionContext): DataActions {
         });
     }
 
+    // On failure, the narrow records it, so that every feed of the
+    // narrow shows it, not only the one whose call rejects.
     async function fetch_newest(narrow: Narrow): Promise<void> {
         try {
             const response = await get_newest(narrow);
@@ -214,7 +223,11 @@ export function create_actions(context: ActionContext): DataActions {
             });
         } catch (error) {
             update((draft) => {
-                Reflect.deleteProperty(draft.narrows, narrow_key(narrow));
+                const narrow_messages = draft.narrows[narrow_key(narrow)];
+                if (narrow_messages !== undefined) {
+                    narrow_messages.loading = false;
+                    narrow_messages.failed = true;
+                }
             });
             throw error;
         }
@@ -237,11 +250,18 @@ export function create_actions(context: ActionContext): DataActions {
     async function load_narrow(narrow: Narrow): Promise<void> {
         const key = narrow_key(narrow);
         load_topics_once(narrow);
-        if (state.narrows[key] !== undefined) {
+        const current = state.narrows[key];
+        if (current !== undefined && !current.failed) {
             return;
         }
         update((draft) => {
-            draft.narrows[key] = loading_narrow();
+            const narrow_messages = draft.narrows[key];
+            if (narrow_messages === undefined) {
+                draft.narrows[key] = loading_narrow();
+            } else {
+                narrow_messages.loading = true;
+                narrow_messages.failed = false;
+            }
         });
         await fetch_newest(narrow);
     }
@@ -257,6 +277,7 @@ export function create_actions(context: ActionContext): DataActions {
                 narrow_messages.found_oldest = false;
                 narrow_messages.found_newest = false;
                 narrow_messages.loading = true;
+                narrow_messages.failed = false;
             }
         });
         topics_fetched.clear();

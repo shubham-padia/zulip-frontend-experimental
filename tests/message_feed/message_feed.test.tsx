@@ -78,26 +78,44 @@ it("shows Zulip's message for an empty narrow", async () => {
 });
 
 it("offers to retry when loading fails", async () => {
-    let fail = true;
     const app = render_with_app(() => <MessageFeed narrow={combined_feed} />, {
-        actions: {
-            async load_narrow() {
-                await Promise.resolve();
-                if (fail) {
-                    throw new Error("network");
-                }
-            },
-        },
+        state: make_feed_state(combined_feed, [], {
+            fields: {found_oldest: false, found_newest: false, failed: true},
+        }),
     });
     await settle();
-    const retry = app.container.querySelector<HTMLButtonElement>(".message-feed-retry")!;
     expect(app.container.querySelector("[role=alert]")!.textContent).toContain(
         "Messages could not be loaded.",
     );
-    fail = false;
-    retry.click();
+    app.actions.calls.length = 0;
+    app.container.querySelector<HTMLButtonElement>(".message-feed-retry")!.click();
     await settle();
+    expect(app.actions.calls).toEqual([["load_narrow", combined_feed]]);
+    app.update((draft) => {
+        draft.narrows["combined_feed"]!.failed = false;
+        draft.narrows["combined_feed"]!.found_oldest = true;
+        draft.narrows["combined_feed"]!.found_newest = true;
+    });
     expect(app.container.querySelector(".message-feed-retry")).toBeNull();
+    app.dispose();
+});
+
+it("shows a failure of a load that another feed started", async () => {
+    // The narrow is already loading, as when the user leaves a narrow
+    // and comes back before its messages arrive, so this feed's
+    // load_narrow returns at once.
+    const app = render_with_app(() => <MessageFeed narrow={combined_feed} />, {
+        state: make_feed_state(combined_feed, [], {
+            fields: {found_oldest: false, found_newest: false, loading: true},
+        }),
+    });
+    await settle();
+    expect(app.container.querySelector("[role=status]")!.textContent).toBe("Loading messages…");
+    app.update((draft) => {
+        draft.narrows["combined_feed"]!.loading = false;
+        draft.narrows["combined_feed"]!.failed = true;
+    });
+    expect(app.container.querySelector(".message-feed-retry")).not.toBeNull();
     app.dispose();
 });
 

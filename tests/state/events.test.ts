@@ -23,7 +23,7 @@ function loaded(
     found_newest = true,
     found_oldest = false,
 ): AppState["narrows"][string] {
-    return {message_ids, found_oldest, found_newest, loading: false};
+    return {message_ids, found_oldest, found_newest, loading: false, failed: false};
 }
 
 function apply(state: AppState, ...raw_events: Record<string, unknown>[]): EventEffects {
@@ -64,6 +64,7 @@ describe("message events", () => {
                     found_oldest: false,
                     found_newest: false,
                     loading: true,
+                    failed: false,
                 },
             },
         });
@@ -89,6 +90,7 @@ describe("message events", () => {
                 found_oldest: false,
                 found_newest: false,
                 loading: true,
+                failed: false,
             },
         });
     });

@@ -36,8 +36,9 @@ function queue_of(response: RegisterResponse): EventQueue {
 
 // Runs a request nobody waits for. Its failure is harmless: a queue
 // expires on its own, topics are fetched again with the next narrow
-// of their channel, and a narrow that failed to load is loaded again
-// when shown.
+// of their channel, and a narrow that failed to load records it, so
+// its feed offers to try again, and a feed shown later loads it
+// again.
 function run_in_background(task: () => Promise<unknown>): void {
     void (async () => {
         try {
@@ -140,6 +141,7 @@ export async function start_session(account: Account, options: SessionOptions): 
                     found_oldest: false,
                     found_newest: false,
                     loading: true,
+                    failed: false,
                 };
             }
             update((draft) => {

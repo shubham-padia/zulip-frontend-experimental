@@ -99,6 +99,9 @@ export type NarrowMessages = {
     found_oldest: boolean;
     found_newest: boolean;
     loading: boolean;
+    // Whether fetching the newest messages failed. Every feed of the
+    // narrow shows the failure; load_narrow tries again.
+    failed: boolean;
 };
 
 export type Realm = {
@@ -166,7 +169,8 @@ export type Account = {
 // request is done; failures surface as rejected promises, with an
 // ApiError where the server answered.
 export type AppActions = {
-    // Loads messages for a narrow if they are not loaded yet.
+    // Loads messages for a narrow if they are not loaded or loading
+    // yet, or if loading them failed.
     load_narrow: (narrow: Narrow) => Promise<void>;
     // Loads older messages for a narrow.
     load_older: (narrow: Narrow) => Promise<void>;

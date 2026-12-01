@@ -1,5 +1,6 @@
 import {afterEach, describe, expect, it, vi} from "vitest";
 
+import type {Narrow} from "../../src/narrow_url.ts";
 import type {DataActions} from "../../src/state/actions.ts";
 import {create_actions} from "../../src/state/actions.ts";
 import {apply_events} from "../../src/state/events.ts";
@@ -95,6 +96,7 @@ describe("load_narrow", () => {
             found_oldest: false,
             found_newest: true,
             loading: false,
+            failed: false,
         });
         expect(state.messages[31]).toMatchObject({id: 31, topic: "lunch", is_read: true});
     });
@@ -215,13 +217,22 @@ describe("load_narrow", () => {
         expect(state.messages[30]?.is_read).toBe(false);
     });
 
-    it("forgets a narrow that failed to load", async () => {
-        stub_fetch_sequence([error_reply("BAD_NARROW")]);
+    it("records a failure for every caller, and tries again on the next call", async () => {
+        stub_fetch_sequence([error_reply("BAD_NARROW"), messages_reply([30])]);
         const {state, actions} = setup();
-        await expect(actions.load_narrow({kind: "dm", user_ids: [8]})).rejects.toMatchObject({
-            code: "BAD_NARROW",
+        const narrow: Narrow = {kind: "dm", user_ids: [8]};
+        const first = actions.load_narrow(narrow);
+        // A second caller, such as a feed shown again while the first
+        // request runs, waits for nothing and learns from the state.
+        await actions.load_narrow(narrow);
+        await expect(first).rejects.toMatchObject({code: "BAD_NARROW"});
+        expect(state.narrows["dm:8"]).toMatchObject({loading: false, failed: true});
+        await actions.load_narrow(narrow);
+        expect(state.narrows["dm:8"]).toMatchObject({
+            message_ids: [30],
+            loading: false,
+            failed: false,
         });
-        expect(state.narrows).toEqual({});
     });
 });
 
@@ -236,6 +247,7 @@ describe("load_older", () => {
                     found_oldest: false,
                     found_newest: true,
                     loading: false,
+                    failed: false,
                     ...fields,
                 },
             },
@@ -259,6 +271,7 @@ describe("load_older", () => {
             found_oldest: true,
             found_newest: true,
             loading: false,
+            failed: false,
         });
     });
 
@@ -359,6 +372,7 @@ describe("reload_narrows", () => {
                     found_oldest: true,
                     found_newest: true,
                     loading: false,
+                    failed: false,
                 },
             },
         });
@@ -370,6 +384,7 @@ describe("reload_narrows", () => {
             found_oldest: false,
             found_newest: false,
             loading: true,
+            failed: false,
         });
         await reloading;
         expect(state.narrows["channel:9"]?.message_ids).toBe(ids);
@@ -388,6 +403,7 @@ describe("refresh_narrow", () => {
                     found_oldest: true,
                     found_newest: true,
                     loading: false,
+                    failed: false,
                 },
             },
         });
@@ -399,6 +415,7 @@ describe("refresh_narrow", () => {
             found_oldest: false,
             found_newest: true,
             loading: false,
+            failed: false,
         });
     });
 
@@ -411,6 +428,7 @@ describe("refresh_narrow", () => {
                     found_oldest: true,
                     found_newest: true,
                     loading: false,
+                    failed: false,
                 },
             },
         });
@@ -436,6 +454,7 @@ describe("send_message", () => {
                     found_oldest: true,
                     found_newest: true,
                     loading: false,
+                    failed: false,
                 },
             },
         });

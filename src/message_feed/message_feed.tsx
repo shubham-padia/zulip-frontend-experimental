@@ -168,15 +168,15 @@ function NarrowFeed(props: {narrow: Narrow}): JSX.Element {
         return result;
     });
 
-    const [load_error, set_load_error] = createSignal(false);
     const [loading_older, set_loading_older] = createSignal(false);
 
+    // Loads the narrow, or tries again after a failure. The state
+    // records a failure, for this feed and any other of the narrow.
     async function load(): Promise<void> {
-        set_load_error(false);
         try {
             await actions.load_narrow(props.narrow);
         } catch {
-            set_load_error(true);
+            // See above.
         }
     }
 
@@ -298,7 +298,7 @@ function NarrowFeed(props: {narrow: Narrow}): JSX.Element {
         if (message_ids().length > 0) {
             return "messages";
         }
-        if (load_error()) {
+        if (narrow?.failed === true) {
             return "error";
         }
         if (
