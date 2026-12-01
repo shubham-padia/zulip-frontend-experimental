@@ -42,7 +42,13 @@ import {ChannelPicker} from "./channel_picker.tsx";
 import {create_compose_banners} from "./compose_banners.tsx";
 import "./compose_box.css";
 import type {FormatType} from "./compose_format.ts";
-import {format_shortcut, format_text, insert_block, insert_inline} from "./compose_format.ts";
+import {
+    format_shortcut,
+    format_text,
+    insert_block,
+    insert_inline,
+    paste_url_as_link,
+} from "./compose_format.ts";
 import {ComposeInsertTools} from "./compose_insert_tools.tsx";
 import {message_length_status} from "./compose_limit.ts";
 import {ComposeLimitIndicator} from "./compose_limit_indicator.tsx";
@@ -1487,10 +1493,23 @@ export function ComposeBox(props: {
                                 }}
                                 onPaste={(event) => {
                                     banners.on_paste(event, event.currentTarget);
+                                    if (event.defaultPrevented) {
+                                        return;
+                                    }
                                     const files = event.clipboardData?.files;
                                     if (files !== undefined && files.length > 0) {
                                         event.preventDefault();
                                         upload_files([...files]);
+                                        return;
+                                    }
+                                    const pasted_text = event.clipboardData?.getData("text") ?? "";
+                                    const link = paste_url_as_link(
+                                        textarea_selection(event.currentTarget),
+                                        pasted_text,
+                                    );
+                                    if (link !== undefined) {
+                                        event.preventDefault();
+                                        apply_selection(event.currentTarget, link);
                                     }
                                 }}
                                 onKeyDown={(event) => {
