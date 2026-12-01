@@ -13,8 +13,10 @@ import {GearMenu, HelpMenu} from "./navbar_menus.tsx";
 import {PersonalMenu} from "./personal_menu.tsx";
 
 export function Navbar(props: {
-    // Undefined for a view this client does not support yet.
+    // Undefined for a view that is not a narrow.
     narrow: Narrow | undefined;
+    // The title of such a view, such as Inbox.
+    view_title?: JSX.Element;
     left_sidebar_open: boolean;
     left_sidebar_id: string;
     left_toggle_button_ref: (element: HTMLButtonElement) => void;
@@ -57,7 +59,9 @@ export function Navbar(props: {
                     </a>
                 </div>
                 <div class="app-navbar-middle">
-                    <Show when={props.narrow}>{(narrow) => <NarrowTitle narrow={narrow()} />}</Show>
+                    <Show when={props.narrow} fallback={props.view_title}>
+                        {(narrow) => <NarrowTitle narrow={narrow()} />}
+                    </Show>
                 </div>
                 {/* The search box's place, for the search that is being
                     built. Until then it is only drawn, so it is hidden

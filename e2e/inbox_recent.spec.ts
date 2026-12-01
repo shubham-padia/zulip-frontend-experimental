@@ -1,0 +1,113 @@
+import {CHANNEL, expect, test, unique_topic} from "./fixtures.ts";
+import {get_message_flags, send_channel_message} from "./zulip_api.ts";
+
+test.use({user_email: "shiva@zulip.com"});
+
+test("Inbox lists unread topics live, filters, folds and opens them", async ({
+    page,
+    me,
+    othello,
+}) => {
+    const topic = unique_topic("inbox");
+    await send_channel_message(othello, {channel: CHANNEL, topic}, "One.");
+    await page.goto("/#inbox");
+    await expect(page.locator(".narrow-title-name")).toHaveText("Inbox");
+    await expect(page).toHaveTitle(/Inbox - /);
+
+    const search = page.getByRole("textbox", {name: "Filter conversations"});
+    await search.fill(topic);
+    const row = page.locator(".inbox-row", {hasText: topic});
+    await expect(row).toHaveCount(1);
+    await expect(row.locator(".view-unread-count")).toHaveText("1");
+
+    // A new message updates the count live.
+    const second_id = await send_channel_message(othello, {channel: CHANNEL, topic}, "Two.");
+    await expect(row.locator(".view-unread-count")).toHaveText("2");
+
+    // Folding the channel hides its rows, and stays after a reload.
+    const toggle = page
+        .locator(".inbox-channel-group .inbox-group-toggle")
+        .filter({hasText: CHANNEL});
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(row).toBeHidden();
+    await page.reload();
+    // The app loads again, which can take a while on a busy server.
+    await expect(toggle).toHaveAttribute("aria-expanded", "false", {timeout: 30_000});
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+
+    // The keyboard moves from the search box to the rows, and Enter
+    // opens the topic.
+    await search.fill(topic);
+    await search.press("ArrowDown");
+    await expect(page.locator(".inbox-folder-toggle")).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(toggle).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(row.locator(".inbox-row-link")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".narrow-title-topic")).toHaveText(topic);
+
+    // Back in the inbox, the count marks the topic as read.
+    await page.goto("/#inbox");
+    await search.fill(topic);
+    await expect(row).toHaveCount(1);
+    await row.locator(".view-unread-count").click();
+    await expect(row).toHaveCount(0);
+    await expect(page.locator(".view-empty")).toHaveText("No conversations match your filters.");
+    expect(await get_message_flags(me, second_id)).toContain("read");
+});
+
+test("Recent conversations lists conversations live, filters and opens them", async ({
+    page,
+    me,
+    othello,
+}) => {
+    const topic = unique_topic("recent");
+    await send_channel_message(othello, {channel: CHANNEL, topic}, "Hello.");
+    await page.goto("/#recent");
+    await expect(page.locator(".narrow-title-name")).toHaveText("Recent conversations");
+
+    const row = page.locator(".recent-row", {hasText: topic});
+    await expect(row).toHaveCount(1);
+    await expect(row).toHaveClass(/recent-row-unread/);
+    await expect(row.locator(".recent-channel-name")).toHaveText(CHANNEL);
+
+    // A message to a new topic appears live, above the older topic.
+    const new_topic = unique_topic("recent live");
+    const new_id = await send_channel_message(
+        othello,
+        {channel: CHANNEL, topic: new_topic},
+        "New.",
+    );
+    // Other tests post on the same server, so this checks the order of
+    // this test's topics rather than which row is first.
+    await expect
+        .poll(async () => {
+            const topics = await page
+                .locator(".recent-row[data-topic]")
+                .evaluateAll((rows) => rows.map((row) => row.getAttribute("data-topic")));
+            const new_index = topics.indexOf(new_topic);
+            return new_index !== -1 && new_index < topics.indexOf(topic);
+        })
+        .toBe(true);
+
+    // Filters: only conversations the user took part in.
+    const participated = page.getByRole("button", {name: "Participated"});
+    await participated.click();
+    await expect(participated).toHaveAttribute("aria-pressed", "true");
+    await expect(row).toHaveCount(0);
+    await participated.click();
+    await expect(row).toHaveCount(1);
+
+    // Search, then the keyboard opens the conversation.
+    const search = page.getByRole("textbox", {name: "Filter conversations"});
+    await search.fill(new_topic);
+    await expect(page.locator(".recent-row")).toHaveCount(1);
+    await search.press("ArrowDown");
+    await expect(page.locator(".recent-row .recent-conversation-link")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".narrow-title-topic")).toHaveText(new_topic);
+    await expect.poll(async () => get_message_flags(me, new_id)).toContain("read");
+});
