@@ -146,21 +146,14 @@ describe("group_messages", () => {
         ]);
     });
 
-    it("marks blocks that start on the same day or in a new year", () => {
+    it("marks blocks that start in a new year", () => {
         const blocks = group([
             make_channel_message({id: 1, topic: "a", timestamp: at(2025, 12, 31)}),
             make_channel_message({id: 2, topic: "b", timestamp: at(2025, 12, 31, 13)}),
             make_channel_message({id: 3, topic: "c", timestamp: at(2026, 1, 1)}),
             make_channel_message({id: 4, topic: "d", timestamp: at(2026, 1, 2)}),
         ]);
-        expect(
-            blocks.map(({date_unchanged, year_changed}) => ({date_unchanged, year_changed})),
-        ).toEqual([
-            {date_unchanged: false, year_changed: false},
-            {date_unchanged: true, year_changed: false},
-            {date_unchanged: false, year_changed: true},
-            {date_unchanged: false, year_changed: false},
-        ]);
+        expect(blocks.map(({year_changed}) => year_changed)).toEqual([false, false, true, false]);
     });
 
     it("skips message ids it has no message for", () => {
@@ -171,7 +164,6 @@ describe("group_messages", () => {
                 sender_runs: [
                     {sender_id: 8, message_ids: [1, 3], date_divider: false, year_changed: false},
                 ],
-                date_unchanged: false,
                 year_changed: false,
             },
         ]);

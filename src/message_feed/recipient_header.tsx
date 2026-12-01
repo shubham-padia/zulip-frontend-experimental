@@ -20,32 +20,18 @@ type HeaderProps = {
     message: Message;
     // The narrow the feed shows.
     narrow: Narrow;
-    // Whether the previous block ends on the same day, which hides
-    // the date.
-    date_unchanged: boolean;
     year_changed: boolean;
     now: Date;
     // For a search, the topic as HTML with the server's highlights.
     match_topic?: string | undefined;
 };
 
-function HeaderDate(props: {
-    timestamp: number;
-    date_unchanged: boolean;
-    year_changed: boolean;
-    now: Date;
-}): JSX.Element {
+function HeaderDate(props: {timestamp: number; year_changed: boolean; now: Date}): JSX.Element {
     const date = createMemo(() =>
         format_recipient_date(props.timestamp, props.now, props.year_changed),
     );
     return (
-        <span
-            class={[
-                "recipient-header-date",
-                {"recipient-header-date-unchanged": props.date_unchanged},
-            ]}
-            title={date().title}
-        >
+        <span class="recipient-header-date" title={date().title}>
             {date().text}
         </span>
     );
@@ -122,7 +108,6 @@ function ChannelHeader(
             </a>
             <HeaderDate
                 timestamp={props.message.timestamp}
-                date_unchanged={props.date_unchanged}
                 year_changed={props.year_changed}
                 now={props.now}
             />
@@ -162,7 +147,6 @@ function DirectMessageHeader(
             </a>
             <HeaderDate
                 timestamp={props.message.timestamp}
-                date_unchanged={props.date_unchanged}
                 year_changed={props.year_changed}
                 now={props.now}
             />
@@ -181,7 +165,6 @@ export function RecipientHeader(props: HeaderProps): JSX.Element {
                     <ChannelHeader
                         message={message()}
                         narrow={props.narrow}
-                        date_unchanged={props.date_unchanged}
                         year_changed={props.year_changed}
                         now={props.now}
                         match_topic={props.match_topic}
@@ -193,7 +176,6 @@ export function RecipientHeader(props: HeaderProps): JSX.Element {
                     <DirectMessageHeader
                         message={message()}
                         narrow={props.narrow}
-                        date_unchanged={props.date_unchanged}
                         year_changed={props.year_changed}
                         now={props.now}
                     />

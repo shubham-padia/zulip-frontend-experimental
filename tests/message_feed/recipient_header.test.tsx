@@ -14,19 +14,9 @@ const combined_feed: Narrow = {kind: "combined_feed"};
 const now = new Date(2026, 10, 30, 12);
 const today = new Date(2026, 10, 30, 9).getTime() / 1000;
 
-function render_header(
-    message: Message,
-    narrow: Narrow = combined_feed,
-    date_unchanged = false,
-): HTMLElement {
+function render_header(message: Message, narrow: Narrow = combined_feed): HTMLElement {
     const app = render_with_app(() => (
-        <RecipientHeader
-            message={message}
-            narrow={narrow}
-            date_unchanged={date_unchanged}
-            year_changed={false}
-            now={now}
-        />
+        <RecipientHeader message={message} narrow={narrow} year_changed={false} now={now} />
     ));
     return app.container.querySelector(".recipient-header")!;
 }
@@ -83,7 +73,6 @@ it("names the empty topic as the realm does", () => {
         <RecipientHeader
             message={make_channel_message({id: 1, topic: ""})}
             narrow={combined_feed}
-            date_unchanged={false}
             year_changed={false}
             now={now}
         />
@@ -109,13 +98,4 @@ it("says when the conversation is with yourself", () => {
     const header = render_header(make_direct_message({id: 1, recipient_ids: [11]}));
     expect(header.querySelector("a")!.textContent).toBe("Messages with yourself");
     expect(header.querySelector("a")!.getAttribute("href")).toBe("#narrow/dm/11-Iago");
-});
-
-it("hides the date when the previous block ends on the same day", () => {
-    const header = render_header(make_channel_message({id: 1}), {kind: "combined_feed"}, true);
-    expect(
-        header
-            .querySelector(".recipient-header-date")!
-            .classList.contains("recipient-header-date-unchanged"),
-    ).toBe(true);
 });

@@ -21,9 +21,6 @@ export type RecipientBlock = {
     // for as long as that message stays first.
     key: number;
     sender_runs: SenderRun[];
-    // The block starts on the same day as the previous block ends,
-    // so the header can leave out its date.
-    date_unchanged: boolean;
     // The block starts in a different year than the previous block
     // ends, so its date shows the year.
     year_changed: boolean;
@@ -78,7 +75,6 @@ export function group_messages(
             block = {
                 key: message.id,
                 sender_runs: [run],
-                date_unchanged: previous !== undefined && same_day(previous, message),
                 year_changed: previous !== undefined && !same_year(previous, message),
             };
             blocks.push(block);

@@ -124,7 +124,6 @@ function BlockView(props: {
                     <RecipientHeader
                         message={first_message()}
                         narrow={props.narrow}
-                        date_unchanged={props.block.date_unchanged}
                         year_changed={props.block.year_changed}
                         now={props.now}
                         match_topic={props.search_matches?.[props.block.key]?.match_subject}

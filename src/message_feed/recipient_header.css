@@ -132,11 +132,6 @@
         var(--color-recipient-tint) 25%,
         var(--color-date)
     );
-
-    /* The block starts on the day the previous one ends. */
-    &.recipient-header-date-unchanged {
-        visibility: hidden;
-    }
 }
 
 @media (width < 768px) {
