@@ -260,3 +260,34 @@
     gap: 6px;
     margin-top: 8px;
 }
+
+/* The length limit indicator beside Send, as Zulip's. */
+.compose-limit-indicator {
+    flex: none;
+    padding: 0 4px;
+    font-size: calc(var(--base-font-size-px) - 2.5px);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-compose-limit-approaching);
+}
+
+.compose-limit-indicator-over {
+    font-weight: 600;
+    color: var(--color-danger);
+}
+
+.compose-content-field.compose-approaching-limit {
+    border-color: var(--color-compose-limit-approaching);
+}
+
+.compose-content-field.compose-over-limit {
+    border-color: var(--color-danger);
+    box-shadow: 0 0 0 3px
+        color-mix(in srgb, var(--color-danger) 15%, transparent);
+}
+
+:root {
+    --color-compose-limit-approaching: light-dark(
+        hsl(35deg 90% 38%),
+        hsl(38deg 92% 62%)
+    );
+}

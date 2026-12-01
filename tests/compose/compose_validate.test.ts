@@ -7,6 +7,7 @@ import {
     dm_recipient_error,
     is_empty_topic_only_channel,
     is_topic_considered_empty,
+    message_length_status,
     topic_to_send,
     validate_compose,
 } from "../../src/compose/compose_validate.ts";
@@ -390,5 +391,30 @@ describe("dm_recipient_error", () => {
         expect(dm_recipient_error([8, 12], state)).toBe(
             "Direct messages are disabled in this organization.",
         );
+    });
+});
+
+describe("message_length_status", () => {
+    it("counts down within 900 characters of the limit", () => {
+        expect(message_length_status("x".repeat(99), 1000)).toEqual({
+            kind: "within",
+            remaining: 901,
+        });
+        expect(message_length_status("x".repeat(100), 1000)).toEqual({
+            kind: "approaching",
+            remaining: 900,
+        });
+        expect(message_length_status("x".repeat(1000), 1000)).toEqual({
+            kind: "approaching",
+            remaining: 0,
+        });
+        expect(message_length_status("x".repeat(1002), 1000)).toEqual({
+            kind: "over",
+            remaining: -2,
+        });
+    });
+
+    it("counts code points and leaves out trailing spaces", () => {
+        expect(message_length_status("😀😀  \n", 902).remaining).toBe(900);
     });
 });

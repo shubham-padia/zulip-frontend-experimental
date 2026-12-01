@@ -74,6 +74,7 @@ import {
     dm_permission_error,
     dm_recipient_error,
     is_empty_topic_only_channel,
+    message_length_status,
     topic_to_send,
     validate_compose,
 } from "./compose_validate.ts";
@@ -1007,6 +1008,9 @@ export function ComposeBox(props: {
         undefined,
     );
 
+    const length_status = (): ReturnType<typeof message_length_status> =>
+        message_length_status(content(), state.realm.max_message_length);
+
     function close_widget_dialog(): void {
         set_widget_dialog(undefined);
         flush();
@@ -1406,6 +1410,9 @@ export function ComposeBox(props: {
                                 "compose-content-field",
                                 {
                                     "compose-missing-field": field_error("content") !== undefined,
+                                    "compose-approaching-limit":
+                                        length_status().kind === "approaching",
+                                    "compose-over-limit": length_status().kind === "over",
                                 },
                             ]}
                         >
@@ -1650,6 +1657,26 @@ export function ComposeBox(props: {
                                     />
                                 </Portal>
                             )}
+                        </Show>
+                        <Show when={length_status().kind !== "within"}>
+                            <span
+                                class={[
+                                    "compose-limit-indicator",
+                                    {
+                                        "compose-limit-indicator-over":
+                                            length_status().kind === "over",
+                                    },
+                                ]}
+                                title={$t(
+                                    {
+                                        defaultMessage:
+                                            "Maximum message length: {max_length} characters",
+                                    },
+                                    {max_length: state.realm.max_message_length},
+                                )}
+                            >
+                                {length_status().remaining}
+                            </span>
                         </Show>
                         <button type="submit" class="compose-send-button">
                             <SendIcon class="compose-send-icon" />
