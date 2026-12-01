@@ -464,6 +464,22 @@
     color: var(--color-text-muted);
 }
 
+/* Shown only when the server is slow, so that a quick rendering
+   does not flash it. */
+.compose-preview-loading {
+    animation: compose-preview-loading 150ms 300ms both;
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+}
+
+@keyframes compose-preview-loading {
+    from {
+        opacity: 0;
+    }
+}
+
 /* Uploads in progress and upload errors, above the message, as
    Zulip's upload banners. */
 .compose-uploads {

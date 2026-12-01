@@ -16,6 +16,7 @@ import {
 
 import {ApiError} from "../api/client.ts";
 import {ComposeDraftsLink} from "../drafts/compose_drafts_link.tsx";
+import {get_loaded_server_emoji_data} from "../emoji/use_emoji_data.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t, intl} from "../i18n.ts";
 import {
@@ -26,6 +27,7 @@ import {
     PreviewIcon,
     SendIcon,
 } from "../icons.tsx";
+import {render_local_echo} from "../markdown/local_echo.ts";
 import {feed_selection} from "../message_feed/message_selection.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
@@ -90,6 +92,8 @@ import {TopicInput} from "./topic_input.tsx";
 type ComposePreview = {
     content: string;
     rendered: string | undefined;
+    // Whether the server's rendering has yet to arrive.
+    pending: boolean;
     failed: boolean;
 };
 
@@ -321,16 +325,31 @@ export function ComposeBox(props: {
         preview_count += 1;
         const count = preview_count;
         const message_content = content();
-        set_preview({content: message_content, rendered: undefined, failed: false});
+        // As Zulip, a message that this client can render shows its
+        // local rendering at once, until the server's arrives.
+        const local_rendering =
+            message_content === ""
+                ? undefined
+                : render_local_echo(
+                      message_content,
+                      state,
+                      get_loaded_server_emoji_data(state.realm.server_emoji_data_url),
+                  )?.content;
+        set_preview({
+            content: message_content,
+            rendered: local_rendering,
+            pending: message_content !== "",
+            failed: false,
+        });
         if (message_content === "") {
             return;
         }
         let result: ComposePreview;
         try {
             const rendered = await actions.render_message(message_content);
-            result = {content: message_content, rendered, failed: false};
+            result = {content: message_content, rendered, pending: false, failed: false};
         } catch {
-            result = {content: message_content, rendered: undefined, failed: true};
+            result = {content: message_content, rendered: undefined, pending: false, failed: true};
         }
         if (count === preview_count) {
             set_preview(result);
@@ -1514,13 +1533,7 @@ export function ComposeBox(props: {
                                         tabindex={0}
                                         role="region"
                                         aria-label={$t({defaultMessage: "Message preview"})}
-                                        aria-busy={
-                                            current().content !== "" &&
-                                            current().rendered === undefined &&
-                                            !current().failed
-                                                ? "true"
-                                                : undefined
-                                        }
+                                        aria-busy={current().pending ? "true" : undefined}
                                         onKeyDown={(event) => {
                                             // As Zulip's
                                             // handle_enter_key_with_preview_open.
@@ -1552,6 +1565,11 @@ export function ComposeBox(props: {
                                                         defaultMessage:
                                                             "Failed to generate preview",
                                                     })}
+                                                </p>
+                                            </Match>
+                                            <Match when={current().rendered === undefined}>
+                                                <p class="compose-preview-message compose-preview-loading">
+                                                    {$t({defaultMessage: "Loading…"})}
                                                 </p>
                                             </Match>
                                             <Match when={current().rendered}>
@@ -1692,7 +1710,11 @@ export function ComposeBox(props: {
                                 type="button"
                                 class="compose-toolbar-button compose-preview-button"
                                 aria-label={$t({defaultMessage: "Preview mode"})}
-                                title={$t({defaultMessage: "Preview mode"})}
+                                title={
+                                    preview() === undefined
+                                        ? $t({defaultMessage: "Preview mode"})
+                                        : $t({defaultMessage: "Exit preview mode"})
+                                }
                                 aria-pressed={preview() === undefined ? "false" : "true"}
                                 aria-keyshortcuts="Alt+P"
                                 onClick={toggle_preview}
