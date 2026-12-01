@@ -1,0 +1,600 @@
+// The building blocks of settings sections, in the look of the
+// "Tidy" settings redesign: subsections with a title, fields with a
+// label and description, and the controls in them. They follow
+// zulip/zulip's settings templates (Apache-2.0), such as
+// web/templates/settings/settings_checkbox.hbs and
+// dropdown_options_widget.hbs.
+//
+// Personal settings save each change at once and show its status
+// beside the subsection title. Organization settings collect changes
+// and show "Save changes" and "Discard" there instead, as the web
+// app does; see create_pending_changes.
+
+import "./settings_controls.css";
+
+import type {JSX} from "@solidjs/web";
+import {For, Match, Show, Switch, createMemo, createSignal, createUniqueId} from "solid-js";
+import type * as z from "zod/mini";
+
+import {ApiError} from "../api/client.ts";
+import {$t} from "../i18n.ts";
+import {HelpIcon} from "../icons.tsx";
+
+// The status of the last change a subsection saved.
+export type SaveStatus =
+    {kind: "idle"} | {kind: "saving"} | {kind: "saved"} | {kind: "failed"; message: string};
+
+export function error_message(error: unknown): string {
+    if (error instanceof ApiError) {
+        return error.message;
+    }
+    return $t({defaultMessage: "Could not save the change."});
+}
+
+// Runs a save and reports its status, for SaveStatusIndicator. A
+// newer save replaces the status of an older one still running.
+export function create_save_status(): {
+    status: () => SaveStatus;
+    run: (save: () => Promise<unknown>) => Promise<boolean>;
+} {
+    const [status, set_status] = createSignal<SaveStatus>({kind: "idle"});
+    let generation = 0;
+    return {
+        status,
+        async run(save) {
+            generation += 1;
+            const current = generation;
+            set_status({kind: "saving"});
+            try {
+                await save();
+                if (current === generation) {
+                    set_status({kind: "saved"});
+                }
+                return true;
+            } catch (error) {
+                if (current === generation) {
+                    set_status({kind: "failed", message: error_message(error)});
+                }
+                return false;
+            }
+        },
+    };
+}
+
+export function SaveStatusIndicator(props: {status: SaveStatus}): JSX.Element {
+    return (
+        <span class="settings-save-status" role="status">
+            <Switch>
+                <Match when={props.status.kind === "saving"}>
+                    <span class="settings-save-status-saving">
+                        {$t({defaultMessage: "Saving…"})}
+                    </span>
+                </Match>
+                <Match when={props.status.kind === "saved"}>
+                    <span class="settings-save-status-saved">{$t({defaultMessage: "Saved"})}</span>
+                </Match>
+                <Match when={props.status.kind === "failed" && props.status}>
+                    {(failed) => (
+                        <span class="settings-save-status-failed">{failed().message}</span>
+                    )}
+                </Match>
+            </Switch>
+        </span>
+    );
+}
+
+// Changes made in a subsection of organization settings, kept until
+// the user saves or discards them, as the web app's
+// settings_components.ts does. Values are keyed by API parameter
+// name; a field shows pending.value(name, server_value, schema): the
+// pending value, or the server's.
+export type PendingChanges = {
+    value: <T>(name: string, server_value: T, schema: z.ZodMiniType<T>) => T;
+    set: (name: string, value: unknown, server_value: unknown) => void;
+    has_changes: () => boolean;
+    changes: () => Record<string, unknown>;
+    discard: () => void;
+};
+
+export function create_pending_changes(): PendingChanges {
+    const [changes, set_changes] = createSignal<Record<string, unknown>>({});
+    return {
+        value<T>(name: string, server_value: T, schema: z.ZodMiniType<T>): T {
+            const all = changes();
+            if (!Object.hasOwn(all, name)) {
+                return server_value;
+            }
+            const parsed = schema.safeParse(all[name]);
+            return parsed.success ? parsed.data : server_value;
+        },
+        set(name, value, server_value) {
+            set_changes((all) => {
+                const next = {...all};
+                if (JSON.stringify(value) === JSON.stringify(server_value)) {
+                    Reflect.deleteProperty(next, name);
+                } else {
+                    next[name] = value;
+                }
+                return next;
+            });
+        },
+        has_changes: () => Object.keys(changes()).length > 0,
+        changes,
+        discard() {
+            set_changes({});
+        },
+    };
+}
+
+// Save changes / Discard, beside a subsection title.
+export function SaveDiscardButtons(props: {
+    pending: PendingChanges;
+    on_save: (changes: Record<string, unknown>) => Promise<unknown>;
+}): JSX.Element {
+    const [saving, set_saving] = createSignal(false);
+    const [failure, set_failure] = createSignal<string | undefined>(undefined);
+    const save = async (): Promise<void> => {
+        set_saving(true);
+        set_failure(undefined);
+        try {
+            await props.on_save(props.pending.changes());
+            props.pending.discard();
+        } catch (error) {
+            set_failure(error_message(error));
+        } finally {
+            set_saving(false);
+        }
+    };
+    return (
+        <>
+            <Show when={props.pending.has_changes()}>
+                <div class="settings-save-discard">
+                    <SettingsButton
+                        variant="brand"
+                        size="compact"
+                        disabled={saving()}
+                        on_click={() => {
+                            void save();
+                        }}
+                    >
+                        {saving()
+                            ? $t({defaultMessage: "Saving…"})
+                            : $t({defaultMessage: "Save changes"})}
+                    </SettingsButton>
+                    <SettingsButton
+                        variant="neutral"
+                        size="compact"
+                        disabled={saving()}
+                        on_click={() => {
+                            set_failure(undefined);
+                            props.pending.discard();
+                        }}
+                    >
+                        {$t({defaultMessage: "Discard"})}
+                    </SettingsButton>
+                </div>
+            </Show>
+            <Show when={failure()}>
+                {(message) => (
+                    <span class="settings-save-status settings-save-status-failed" role="alert">
+                        {message()}
+                    </span>
+                )}
+            </Show>
+        </>
+    );
+}
+
+// A titled group of settings. Subsections after the first are set
+// apart by a rule.
+export function SettingsSubsection(props: {
+    title?: string;
+    help_url?: string;
+    // Beside the title: a SaveStatusIndicator or SaveDiscardButtons.
+    status?: JSX.Element;
+    class?: string;
+    children: JSX.Element;
+}): JSX.Element {
+    return (
+        <section class={["settings-subsection", props.class]}>
+            <Show when={props.title !== undefined || props.status !== undefined}>
+                <div class="settings-subsection-header">
+                    <Show when={props.title}>
+                        {(title) => <h3 class="settings-subsection-title">{title()}</h3>}
+                    </Show>
+                    <Show when={props.help_url}>{(url) => <HelpLink url={url()} />}</Show>
+                    {props.status}
+                </div>
+            </Show>
+            {props.children}
+        </section>
+    );
+}
+
+// The (?) icon that opens a help center article in a new tab.
+export function HelpLink(props: {url: string}): JSX.Element {
+    return (
+        <a
+            class="settings-help-link"
+            href={props.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={$t({defaultMessage: "Help"})}
+        >
+            <HelpIcon class="settings-help-icon" />
+        </a>
+    );
+}
+
+// A labelled field. The control goes in children, with the id given
+// as for_id, so that the label names it.
+export function SettingsField(props: {
+    label: string;
+    for_id?: string;
+    description?: string;
+    help_url?: string;
+    class?: string;
+    children: JSX.Element;
+}): JSX.Element {
+    return (
+        <div class={["settings-field", props.class]}>
+            <div class="settings-field-label-row">
+                <label class="settings-field-label" for={props.for_id}>
+                    {props.label}
+                </label>
+                <Show when={props.help_url}>{(url) => <HelpLink url={url()} />}</Show>
+            </div>
+            <Show when={props.description}>
+                {(description) => <p class="settings-field-description">{description()}</p>}
+            </Show>
+            {props.children}
+        </div>
+    );
+}
+
+export type SelectOption = {value: string; label: string};
+
+export function SettingsSelect(props: {
+    id?: string;
+    value: string;
+    options: readonly SelectOption[];
+    on_change: (value: string) => void;
+    disabled?: boolean;
+    label?: string;
+    class?: string;
+}): JSX.Element {
+    return (
+        <select
+            id={props.id}
+            class={["settings-select", props.class]}
+            disabled={props.disabled}
+            aria-label={props.label}
+            onChange={(event) => {
+                props.on_change(event.currentTarget.value);
+            }}
+        >
+            <For each={props.options}>
+                {(option) => (
+                    <option value={option.value} selected={option.value === props.value}>
+                        {option.label}
+                    </option>
+                )}
+            </For>
+        </select>
+    );
+}
+
+export function SettingsCheckbox(props: {
+    label: JSX.Element;
+    checked: boolean;
+    on_change: (checked: boolean) => void;
+    disabled?: boolean;
+    help_url?: string;
+    description?: string;
+    class?: string;
+}): JSX.Element {
+    const id = createUniqueId();
+    return (
+        <div class={["settings-checkbox", props.class]}>
+            <input
+                id={id}
+                type="checkbox"
+                class="settings-checkbox-input"
+                checked={props.checked}
+                disabled={props.disabled}
+                onChange={(event) => {
+                    props.on_change(event.currentTarget.checked);
+                }}
+            />
+            <div class="settings-checkbox-text">
+                <label class="settings-checkbox-label" for={id}>
+                    {props.label}
+                </label>
+                <Show when={props.help_url}>{(url) => <HelpLink url={url()} />}</Show>
+                <Show when={props.description}>
+                    {(description) => <p class="settings-checkbox-description">{description()}</p>}
+                </Show>
+            </div>
+        </div>
+    );
+}
+
+export function SettingsTextInput(props: {
+    id?: string;
+    value: string;
+    on_input: (value: string) => void;
+    on_change?: (value: string) => void;
+    type?: "text" | "email" | "url" | "number" | "password";
+    placeholder?: string;
+    maxlength?: number;
+    disabled?: boolean;
+    label?: string;
+    class?: string;
+}): JSX.Element {
+    return (
+        <input
+            id={props.id}
+            type={props.type ?? "text"}
+            class={["settings-text-input", props.class]}
+            value={props.value}
+            placeholder={props.placeholder}
+            maxlength={props.maxlength}
+            disabled={props.disabled}
+            aria-label={props.label}
+            onInput={(event) => {
+                props.on_input(event.currentTarget.value);
+            }}
+            onChange={(event) => {
+                props.on_change?.(event.currentTarget.value);
+            }}
+        />
+    );
+}
+
+export function SettingsTextarea(props: {
+    id?: string;
+    value: string;
+    on_input: (value: string) => void;
+    on_change?: (value: string) => void;
+    maxlength?: number;
+    disabled?: boolean;
+    rows?: number;
+    class?: string;
+}): JSX.Element {
+    return (
+        <textarea
+            id={props.id}
+            class={["settings-textarea", props.class]}
+            value={props.value}
+            maxlength={props.maxlength}
+            disabled={props.disabled}
+            rows={props.rows ?? 3}
+            onInput={(event) => {
+                props.on_input(event.currentTarget.value);
+            }}
+            onChange={(event) => {
+                props.on_change?.(event.currentTarget.value);
+            }}
+        />
+    );
+}
+
+// Options side by side, one selected, as Zulip's tab picker: such as
+// the theme picker.
+export function SettingsButtonGroup(props: {
+    label: string;
+    value: string;
+    options: readonly {value: string; label: string; icon?: JSX.Element}[];
+    on_change: (value: string) => void;
+    disabled?: boolean;
+}): JSX.Element {
+    const name = createUniqueId();
+    return (
+        <div
+            class="settings-button-group"
+            role="radiogroup"
+            aria-label={props.label}
+            style={{"grid-template-columns": `repeat(${props.options.length}, minmax(0, 1fr))`}}
+        >
+            <For each={props.options}>
+                {(option) => (
+                    <label
+                        class={[
+                            "settings-button-group-option",
+                            {"settings-button-group-option-selected": option.value === props.value},
+                        ]}
+                        title={option.icon === undefined ? undefined : option.label}
+                    >
+                        <input
+                            type="radio"
+                            class="settings-button-group-input"
+                            name={name}
+                            value={option.value}
+                            checked={option.value === props.value}
+                            disabled={props.disabled}
+                            aria-label={option.label}
+                            onChange={() => {
+                                props.on_change(option.value);
+                            }}
+                        />
+                        {option.icon ?? option.label}
+                    </label>
+                )}
+            </For>
+        </div>
+    );
+}
+
+// Options in a bordered list, one selected, such as the emoji theme
+// picker. extra is drawn at a row's right.
+export function SettingsRadioList(props: {
+    label: string;
+    value: string;
+    options: readonly {value: string; label: string; extra?: JSX.Element}[];
+    on_change: (value: string) => void;
+    disabled?: boolean;
+}): JSX.Element {
+    const name = createUniqueId();
+    return (
+        <div class="settings-radio-list" role="radiogroup" aria-label={props.label}>
+            <For each={props.options}>
+                {(option) => (
+                    <label
+                        class={[
+                            "settings-radio-list-row",
+                            {"settings-radio-list-row-selected": option.value === props.value},
+                        ]}
+                    >
+                        <input
+                            type="radio"
+                            class="settings-radio-input"
+                            name={name}
+                            value={option.value}
+                            checked={option.value === props.value}
+                            disabled={props.disabled}
+                            onChange={() => {
+                                props.on_change(option.value);
+                            }}
+                        />
+                        <span class="settings-radio-list-label">{option.label}</span>
+                        <Show when={option.extra}>
+                            <span class="settings-radio-list-extra">{option.extra}</span>
+                        </Show>
+                    </label>
+                )}
+            </For>
+        </div>
+    );
+}
+
+// A number with − and + buttons, such as the font size.
+export function SettingsNumberStepper(props: {
+    label: string;
+    value: number;
+    min: number;
+    max: number;
+    on_change: (value: number) => void;
+    icon?: JSX.Element;
+    disabled?: boolean;
+}): JSX.Element {
+    const clamp = (value: number): number => Math.min(props.max, Math.max(props.min, value));
+    return (
+        <div class="settings-number-stepper">
+            <Show when={props.icon}>
+                <span class="settings-number-stepper-icon">{props.icon}</span>
+            </Show>
+            <input
+                type="number"
+                class="settings-number-stepper-input"
+                value={props.value}
+                min={props.min}
+                max={props.max}
+                disabled={props.disabled}
+                aria-label={props.label}
+                onChange={(event) => {
+                    const value = Number.parseInt(event.currentTarget.value, 10);
+                    if (Number.isNaN(value)) {
+                        event.currentTarget.value = String(props.value);
+                        return;
+                    }
+                    props.on_change(clamp(value));
+                }}
+            />
+            <button
+                type="button"
+                class="settings-number-stepper-button"
+                disabled={props.disabled === true || props.value <= props.min}
+                aria-label={$t({defaultMessage: "Decrease"})}
+                onClick={() => {
+                    props.on_change(clamp(props.value - 1));
+                }}
+            >
+                −
+            </button>
+            <button
+                type="button"
+                class="settings-number-stepper-button"
+                disabled={props.disabled === true || props.value >= props.max}
+                aria-label={$t({defaultMessage: "Increase"})}
+                onClick={() => {
+                    props.on_change(clamp(props.value + 1));
+                }}
+            >
+                +
+            </button>
+        </div>
+    );
+}
+
+// Zulip's action buttons: "brand" for the main action, "quiet" for a
+// tinted secondary one, "neutral" for a plain one and "danger" for a
+// destructive one.
+export function SettingsButton(props: {
+    variant: "brand" | "quiet" | "neutral" | "danger";
+    size?: "normal" | "compact";
+    type?: "button" | "submit";
+    disabled?: boolean;
+    on_click?: () => void;
+    icon?: JSX.Element;
+    label?: string;
+    class?: string;
+    children?: JSX.Element;
+}): JSX.Element {
+    return (
+        <button
+            type={props.type ?? "button"}
+            class={[
+                "settings-button",
+                `settings-button-${props.variant}`,
+                {"settings-button-compact": props.size === "compact"},
+                props.class,
+            ]}
+            disabled={props.disabled}
+            aria-label={props.label}
+            onClick={() => {
+                props.on_click?.();
+            }}
+        >
+            {props.icon}
+            {props.children}
+        </button>
+    );
+}
+
+// A message above a section's content, such as a permission note.
+export function SettingsBanner(props: {
+    variant: "info" | "warning" | "danger" | "success";
+    children: JSX.Element;
+}): JSX.Element {
+    return (
+        <div class={["settings-banner", `settings-banner-${props.variant}`]} role="note">
+            {props.children}
+        </div>
+    );
+}
+
+// A text filter for a list or table.
+export function SettingsFilterInput(props: {
+    value: string;
+    on_input: (value: string) => void;
+    placeholder?: string;
+}): JSX.Element {
+    const placeholder = createMemo(() => props.placeholder ?? $t({defaultMessage: "Filter"}));
+    return (
+        <input
+            type="search"
+            class="settings-filter-input"
+            value={props.value}
+            placeholder={placeholder()}
+            aria-label={placeholder()}
+            onInput={(event) => {
+                props.on_input(event.currentTarget.value);
+            }}
+        />
+    );
+}
+
+// Shown in a table or list with no rows.
+export function SettingsEmptyState(props: {children: JSX.Element}): JSX.Element {
+    return <p class="settings-empty-state">{props.children}</p>;
+}
