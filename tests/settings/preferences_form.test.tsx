@@ -1,9 +1,11 @@
+import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {OrganizationLevelUserDefaultsSection} from "../../src/settings/sections/organization_level_user_defaults.tsx";
 import {PreferencesSection} from "../../src/settings/sections/preferences.tsx";
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state, make_user} from "../fixtures/app_state.ts";
+import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -25,7 +27,14 @@ let rendered: RenderedApp | undefined;
 
 beforeEach(() => {
     stub_dialogs();
+    stub_popover_api();
 });
+
+function language_button(container: HTMLElement): HTMLButtonElement {
+    return field(container, "Language").querySelector<HTMLButtonElement>(
+        ".settings-dropdown-button",
+    )!;
+}
 
 afterEach(() => {
     vi.unstubAllGlobals();
@@ -69,7 +78,7 @@ describe("Preferences", () => {
         const {container} = render_preferences();
         expect(checkbox(container, "Enter sends when composing a message").checked).toBe(true);
         expect(select(container, "Time format").value).toBe("false");
-        expect(select(container, "Language").value).toBe("en");
+        expect(language_button(container).textContent).toBe("English (United States)");
         expect(
             container.querySelector<HTMLInputElement>(".settings-button-group-input:checked")
                 ?.value,
@@ -159,7 +168,17 @@ describe("Preferences", () => {
     it("asks for a reload once the language is saved", async () => {
         const sent = stub_settings_routes();
         const {container} = render_preferences();
-        choose(select(container, "Language"), "de");
+        language_button(container).click();
+        flush();
+        const search = field(container, "Language").querySelector<HTMLInputElement>(
+            ".settings-dropdown-search",
+        )!;
+        search.value = "deutsch";
+        search.dispatchEvent(new Event("input", {bubbles: true}));
+        flush();
+        search.dispatchEvent(
+            new KeyboardEvent("keydown", {key: "Enter", bubbles: true, cancelable: true}),
+        );
         await settle();
         expect(sent[0]?.params).toEqual({default_language: "de"});
         expect(status_text(subsection(container, "General"))).toBe(
