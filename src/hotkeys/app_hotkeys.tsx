@@ -12,6 +12,7 @@ import {Show, createSignal, onSettled} from "solid-js";
 import {compose_controller} from "../compose/compose_state.ts";
 import {$t} from "../i18n.ts";
 import {feed_selection} from "../message_feed/message_selection.ts";
+import {message_hash} from "../message_link.ts";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
@@ -102,7 +103,7 @@ export function AppHotkeys(props: {
     }
 
     use_hotkeys({
-        keys: ["N", "Shift+N", "P", "S", "A", "?"],
+        keys: ["N", "Shift+N", "P", "S", "Z", "A", "?"],
         priority: hotkey_priority.app,
         run(key) {
             switch (key) {
@@ -154,6 +155,16 @@ export function AppHotkeys(props: {
                         return false;
                     }
                     go_to(narrow, state);
+                    return true;
+                }
+                case "Z": {
+                    // As Zulip's narrow_to_message_near: the selected
+                    // message, in its conversation.
+                    const message = selected_message();
+                    if (message === undefined || message.is_local_echo) {
+                        return false;
+                    }
+                    window.location.hash = message_hash(message, make_narrow_url_context(state));
                     return true;
                 }
                 case "A":
