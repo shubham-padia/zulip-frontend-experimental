@@ -22,12 +22,13 @@ import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {is_popover_open_from, open_popover, toggle_popover} from "../popovers/popover_state.ts";
 import {UserCardButton} from "../popovers/user_card_button.tsx";
-import {last_seen_status} from "../popovers/user_card_data.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {PresenceStatus} from "../state/presence.ts";
 import {presence_status} from "../state/presence.ts";
 import type {UserListStyle} from "../state/types.ts";
+import {create_tooltip} from "../tooltips/tooltip.tsx";
+import {UserTooltipContent} from "../tooltips/user_tooltip.tsx";
 import {get_status_emoji} from "../typeahead/person_typeahead_item.tsx";
 
 import type {BuddyListData} from "./buddy_data.ts";
@@ -97,29 +98,16 @@ function BuddyRow(props: {
     // the user's status text under their name.
     const shown_status_text = (): string | undefined =>
         style() === "with_status" ? state.user_status_texts[props.user_id] : undefined;
-    // The time the tooltip's last seen time counts from. As the web
-    // app's buddy list tooltips, it is new each time the tooltip
-    // shows, on hover or focus.
-    const [now, set_now] = createSignal(new Date());
-    const refresh_now = (): void => {
-        set_now(new Date());
-    };
-    // As the web app's buddy_list_tooltip_content.
-    const title = (): string => {
-        if (is_deactivated()) {
-            return $t({defaultMessage: "This user has been deactivated."});
-        }
-        const status_text = state.user_status_texts[props.user_id];
-        return [
-            props.is_unsubscribed_participant
-                ? $t({defaultMessage: "Not subscribed to this channel."})
-                : undefined,
-            status_text,
-            last_seen_status(state, props.user_id, now()),
-        ]
-            .filter((line) => line !== undefined)
-            .join("\n");
-    };
+    // As the web app's buddy list tooltips: at once, to the left of
+    // the row.
+    const tooltip = create_tooltip({placement: "left", delay_ms: 0});
+    let status_text_element: HTMLElement | undefined;
+    // As the web app, the tooltip repeats the status text only where
+    // the row does not show all of it.
+    const should_show_status = (): boolean =>
+        status_text_element === undefined ||
+        !status_text_element.isConnected ||
+        status_text_element.scrollWidth > status_text_element.clientWidth;
     return (
         <li class="buddy-list-item">
             <a
@@ -132,10 +120,9 @@ function BuddyRow(props: {
                     },
                 ]}
                 href={narrow_to_hash({kind: "dm", user_ids: [props.user_id]}, url_context)}
-                title={title()}
+                aria-describedby={tooltip.described_by()}
                 data-user-id={props.user_id}
-                onPointerEnter={refresh_now}
-                onFocus={refresh_now}
+                {...tooltip.anchor_props}
                 onClick={() => {
                     props.on_open();
                 }}
@@ -191,13 +178,32 @@ function BuddyRow(props: {
                             : presence_label(status())}
                     </span>
                     <Show when={shown_status_text()}>
-                        {(text) => <span class="buddy-status-text">{text()}</span>}
+                        {(text) => (
+                            <span
+                                ref={(element) => {
+                                    status_text_element = element;
+                                }}
+                                class="buddy-status-text"
+                            >
+                                {text()}
+                            </span>
+                        )}
                     </Show>
                 </span>
                 <Show when={unread_count() > 0}>
                     <span class="buddy-unread-count">{unread_count()}</span>
                 </Show>
             </a>
+            <tooltip.Tooltip>
+                {(shown_at) => (
+                    <UserTooltipContent
+                        user_ids={[props.user_id]}
+                        should_show_status={should_show_status()}
+                        is_unsubscribed_participant={props.is_unsubscribed_participant}
+                        now={shown_at}
+                    />
+                )}
+            </tooltip.Tooltip>
             <UserCardButton user_id={props.user_id} />
         </li>
     );

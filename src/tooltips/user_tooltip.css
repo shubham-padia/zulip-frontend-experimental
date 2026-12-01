@@ -1,0 +1,23 @@
+/* As the web app's buddy_list_tooltip_content, in Frosted's #tip. */
+.user-tooltip {
+    text-align: left;
+}
+
+.user-tooltip-name {
+    font-weight: 600;
+}
+
+.user-tooltip-note {
+    font-weight: 500;
+    opacity: 0.7;
+}
+
+.user-tooltip-line {
+    /* The web app's tooltip-inner-content: 17px at 14px/1em. */
+    line-height: 1.2143em;
+    opacity: 0.85;
+}
+
+.user-tooltip-line-italic {
+    font-style: italic;
+}

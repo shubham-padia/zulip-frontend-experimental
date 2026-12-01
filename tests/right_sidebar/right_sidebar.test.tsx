@@ -76,6 +76,19 @@ function render_sidebar(
     };
 }
 
+// Hovers a row, and gives its tooltip's lines.
+function tooltip_lines(row: Element): string[] {
+    row.dispatchEvent(new PointerEvent("pointerenter", {pointerType: "mouse"}));
+    flush();
+    const tooltip = document.querySelector("[role='tooltip']");
+    const lines = [...(tooltip?.querySelectorAll(".user-tooltip > div") ?? [])].map(
+        (line) => line.textContent,
+    );
+    row.dispatchEvent(new PointerEvent("pointerleave", {pointerType: "mouse"}));
+    flush();
+    return lines;
+}
+
 function rows(container: HTMLElement): string[] {
     return [...container.querySelectorAll(".buddy-row")].map((row) => row.textContent);
 }
@@ -106,8 +119,10 @@ describe("RightSidebar", () => {
         const row = (user_id: number): HTMLAnchorElement =>
             container.querySelector(`.buddy-row[data-user-id="${CSS.escape(String(user_id))}"]`)!;
         expect(row(8).getAttribute("href")).toBe("#narrow/dm/8-King-Hamlet");
-        expect(row(8).title).toBe("Idle");
-        expect(row(13).title).toBe("Not active in the last year");
+        expect(row(8).hasAttribute("title")).toBe(false);
+        expect(tooltip_lines(row(8))).toEqual(["King Hamlet", "Idle"]);
+        expect(tooltip_lines(row(11))).toEqual(["Iago (you)", "Active now"]);
+        expect(tooltip_lines(row(13))).toEqual(["Polonius", "Not active in the last year"]);
         expect(row(8).querySelector(".user-circle")?.className).toBe(
             "user-circle user-circle-idle",
         );
@@ -138,7 +153,7 @@ describe("RightSidebar", () => {
         });
         const othello = container.querySelector('.buddy-row[data-user-id="12"]')!;
         expect(othello.textContent).toBe("Othello📅Active now2");
-        expect(othello.getAttribute("title")).toBe("In a meeting\nActive now");
+        expect(tooltip_lines(othello)).toEqual(["Othello", "In a meeting", "Active now"]);
         expect(othello.querySelector(".buddy-unread-count")?.textContent).toBe("2");
         // Zulip's and the organization's emoji show as images.
         const hamlet = container.querySelector('.buddy-row[data-user-id="8"]')!;
@@ -165,6 +180,10 @@ describe("RightSidebar", () => {
             "/user_avatars/2/emoji/parrot.gif",
         );
         expect(rows(container)).toContain("PoloniusOffline");
+        expect(tooltip_lines(container.querySelector('.buddy-row[data-user-id="13"]')!)).toEqual([
+            "Polonius",
+            "Not active in the last year",
+        ]);
     });
 
     it("follows the user list style live, with avatars by default", () => {
@@ -186,6 +205,9 @@ describe("RightSidebar", () => {
         );
         expect(othello().querySelector(".buddy-status-text")?.textContent).toBe("In a meeting");
         expect(othello().classList.contains("buddy-row-with-status-text")).toBe(true);
+        // The row shows all of the status text, so the tooltip leaves
+        // it out.
+        expect(tooltip_lines(othello())).toEqual(["Othello", "Active now"]);
         const hamlet = container.querySelector('.buddy-row[data-user-id="8"]')!;
         expect(hamlet.querySelector(".buddy-status-text")).toBeNull();
         expect(hamlet.classList.contains("buddy-row-with-status-text")).toBe(false);
@@ -201,7 +223,7 @@ describe("RightSidebar", () => {
         expect(othello().querySelector(".buddy-avatar")).toBeNull();
         expect(othello().querySelector(".buddy-presence-dot")).not.toBeNull();
         expect(othello().querySelector(".buddy-status-text")).toBeNull();
-        expect(othello().getAttribute("title")).toBe("In a meeting\nActive now");
+        expect(tooltip_lines(othello())).toEqual(["Othello", "In a meeting", "Active now"]);
     });
 
     it("splits a channel's subscribers from the others, which start collapsed", () => {
@@ -253,7 +275,11 @@ describe("RightSidebar", () => {
         );
         // The participant is not subscribed, as the tooltip says.
         const othello = container.querySelector('.buddy-row[data-user-id="12"]')!;
-        expect(othello.getAttribute("title")).toBe("Not subscribed to this channel.\nActive now");
+        expect(tooltip_lines(othello)).toEqual([
+            "Othello",
+            "Not subscribed to this channel.",
+            "Active now",
+        ]);
         expect(othello.querySelector(".buddy-name-unsubscribed")?.textContent).toBe("Othello");
         container.querySelector<HTMLButtonElement>(".buddy-list-section-toggle")!.click();
         flush();
@@ -265,7 +291,7 @@ describe("RightSidebar", () => {
         expect(headers(container)).toEqual(["This conversation (2) true", "Others (3) false"]);
         const former = container.querySelector('.buddy-row[data-user-id="15"]')!;
         expect(former.textContent).toBe("FormerDeactivated");
-        expect(former.getAttribute("title")).toBe("This user has been deactivated.");
+        expect(tooltip_lines(former)).toEqual(["Former", "This user has been deactivated."]);
         expect(former.classList.contains("buddy-row-offline")).toBe(true);
         expect(former.querySelector(".user-circle")?.className).toBe(
             "user-circle user-circle-deactivated",
@@ -500,17 +526,50 @@ describe("RightSidebar", () => {
         state.presences[13] = {active_timestamp: 100, idle_timestamp: 100, server_timestamp: 1000};
         const {container} = render_sidebar(undefined, {state});
         const polonius = container.querySelector<HTMLElement>('.buddy-row[data-user-id="13"]')!;
-        expect(polonius.title).toBe("Active 5 minutes ago");
+        expect(tooltip_lines(polonius)[1]).toBe("Active 5 minutes ago");
 
         vi.setSystemTime(new Date((100 + 15 * 60) * 1000));
-        polonius.dispatchEvent(new PointerEvent("pointerenter"));
-        flush();
-        expect(polonius.title).toBe("Active 15 minutes ago");
+        expect(tooltip_lines(polonius)[1]).toBe("Active 15 minutes ago");
 
+        // Keyboard focus shows it too, describing the row.
         vi.setSystemTime(new Date((100 + 25 * 60) * 1000));
-        polonius.dispatchEvent(new FocusEvent("focus"));
+        vi.spyOn(polonius, "matches").mockReturnValue(true);
+        polonius.focus();
         flush();
-        expect(polonius.title).toBe("Active 25 minutes ago");
+        const tooltip = document.querySelector("[role='tooltip']")!;
+        expect(polonius.getAttribute("aria-describedby")).toBe(tooltip.id);
+        expect(tooltip.textContent).toBe("PoloniusActive 25 minutes ago");
+        polonius.blur();
+        flush();
+        expect(document.querySelector("[role='tooltip']")).toBeNull();
+    });
+
+    it("updates a shown tooltip live", () => {
+        vi.useFakeTimers();
+        const {container, update} = render_sidebar(undefined);
+        update((draft) => {
+            draft.user_status_emoji[12] = {
+                emoji_name: "calendar",
+                emoji_code: "1f4c5",
+                reaction_type: "unicode_emoji",
+            };
+        });
+        const othello = container.querySelector<HTMLElement>('.buddy-row[data-user-id="12"]')!;
+        othello.dispatchEvent(new PointerEvent("pointerenter", {pointerType: "mouse"}));
+        flush();
+        const tooltip_text = (): string[] =>
+            [...document.querySelectorAll("[role='tooltip']")].map(
+                (tooltip) => tooltip.textContent,
+            );
+        expect(tooltip_text()).toEqual(["OthelloActive now"]);
+        update((draft) => {
+            draft.user_status_texts[12] = "In a meeting";
+        });
+        expect(tooltip_text()).toEqual(["OthelloIn a meetingActive now"]);
+
+        othello.dispatchEvent(new PointerEvent("pointerleave", {pointerType: "mouse"}));
+        flush();
+        expect(tooltip_text()).toEqual([]);
     });
 
     it("keeps the list's order while a user card from it is open", () => {
