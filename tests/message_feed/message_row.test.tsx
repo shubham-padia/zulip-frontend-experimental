@@ -105,6 +105,20 @@ it("marks edited messages, beside the sender or in the left column", () => {
     without_sender.dispose();
 });
 
+it("marks moved messages, and opens the history where allowed", () => {
+    const moved = render_row(make_channel_message({id: 1, last_moved_timestamp: 1_764_500_100}));
+    const notice = moved.container
+        .querySelector(".message-sender")!
+        .querySelector(".message-edited-notice")!;
+    expect(notice.textContent).toBe("(moved)");
+    expect(notice.tagName).toBe("BUTTON");
+    moved.update((draft) => {
+        draft.realm.realm_message_edit_history_visibility_policy = "none";
+    });
+    expect(moved.container.querySelector(".message-edited-notice")!.tagName).toBe("SPAN");
+    moved.dispose();
+});
+
 it("shows a local echo as pending until the server confirms it", () => {
     const app = render_row(make_channel_message({id: 1.01, is_local_echo: true}));
     const row = app.container.querySelector(".message-row")!;

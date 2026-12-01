@@ -7,6 +7,7 @@ import {AddReactionButton} from "../message_actions/add_reaction_button.tsx";
 import {use_message_actions} from "../message_actions/message_actions.ts";
 import {MessageControls} from "../message_actions/message_controls.tsx";
 import {MessageEditForm} from "../message_actions/message_edit_form.tsx";
+import {MessageEditNotice} from "../message_edit_history/message_edit_notice.tsx";
 import {toggle_popover} from "../popovers/popover_state.ts";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -22,10 +23,6 @@ import "./message_row.css";
 // server's /avatar/{user_id} redirects to the user's avatar.
 export function avatar_url(message: Message, sender: User | undefined): string {
     return message.avatar_url ?? sender?.avatar_url ?? `/avatar/${message.sender_id}`;
-}
-
-function EditedNotice(): JSX.Element {
-    return <span class="message-edited-notice">{$t({defaultMessage: "(edited)"})}</span>;
 }
 
 // As Zulip's _maybe_get_me_message: the HTML of a /me message
@@ -93,7 +90,12 @@ export function MessageRow(props: {
 }): JSX.Element {
     const {state} = use_app();
     const sender = createMemo(() => state.users[props.message.sender_id]);
-    const is_edited = createMemo(() => props.message.last_edit_timestamp !== undefined);
+    // As the web app's edited_notice.hbs, edited or moved.
+    const is_modified = createMemo(
+        () =>
+            props.message.last_edit_timestamp !== undefined ||
+            props.message.last_moved_timestamp !== undefined,
+    );
     const mention = createMemo(() =>
         mention_class(
             props.message,
@@ -149,9 +151,9 @@ export function MessageRow(props: {
             <Show
                 when={props.include_sender}
                 fallback={
-                    <Show when={is_edited()}>
+                    <Show when={is_modified()}>
                         <span class="message-left-column">
-                            <EditedNotice />
+                            <MessageEditNotice message={props.message} />
                         </span>
                     </Show>
                 }
@@ -178,8 +180,8 @@ export function MessageRow(props: {
                             />
                         )}
                     </Show>
-                    <Show when={is_edited()}>
-                        <EditedNotice />
+                    <Show when={is_modified()}>
+                        <MessageEditNotice message={props.message} />
                     </Show>
                 </span>
             </Show>
