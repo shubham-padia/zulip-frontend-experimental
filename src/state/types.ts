@@ -95,6 +95,8 @@ export type ChannelInfo = {
     // Who may subscribe themselves, and who may subscribe anyone.
     can_subscribe_group: GroupSettingValue;
     can_add_subscribers_group: GroupSettingValue;
+    // Who may unsubscribe others.
+    can_remove_subscribers_group: GroupSettingValue;
     // Who may administer the channel, move its messages and delete
     // them, in addition to whom the realm's settings allow. Servers
     // without a setting give no one this channel-level permission.
@@ -330,6 +332,8 @@ export type Realm = {
     // reusable invitation links.
     realm_can_invite_users_group: GroupSettingValue;
     realm_create_multiuse_invite_group: GroupSettingValue;
+    // Who may manage every user group.
+    realm_can_manage_all_groups: GroupSettingValue;
     realm_enable_spectator_access: boolean;
     server_web_public_streams_enabled: boolean;
     // Limits in Unicode code points.
@@ -377,6 +381,13 @@ export type UserGroup = {
     is_system_group: boolean;
     // Who may mention the group.
     can_mention_group: GroupSettingValue;
+    // Who may manage the group, add and remove its members, and join
+    // and leave it.
+    can_manage_group: GroupSettingValue;
+    can_add_members_group: GroupSettingValue;
+    can_remove_members_group: GroupSettingValue;
+    can_join_group: GroupSettingValue;
+    can_leave_group: GroupSettingValue;
     deactivated: boolean;
 };
 
