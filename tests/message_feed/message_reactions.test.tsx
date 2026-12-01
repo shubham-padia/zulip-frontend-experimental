@@ -49,6 +49,31 @@ it("shows one pill per emoji with its count, tinting mine", () => {
     app.dispose();
 });
 
+it("names who reacted on a message with few reactions, live", () => {
+    const app = render_reactions([
+        {...thumbs_up, user_id: 11},
+        {...thumbs_up, user_id: 8},
+    ]);
+    expect(pills(app.container)[0]!.textContent).toBe("👍You, King Hamlet");
+    app.update((state) => {
+        state.users[8]!.full_name = "Prince Hamlet";
+    });
+    expect(pills(app.container)[0]!.textContent).toBe("👍You, Prince Hamlet");
+    app.update((state) => {
+        state.messages[1]!.reactions.push(
+            {...thumbs_up, user_id: 12},
+            {emoji_name: "tada", emoji_code: "1f389", reaction_type: "unicode_emoji", user_id: 12},
+        );
+    });
+    expect(pills(app.container).map((pill) => pill.textContent)).toEqual(["👍3", "🎉1"]);
+    app.update((state) => {
+        state.user_settings.display_emoji_reaction_users = false;
+        state.messages[1]!.reactions.splice(2);
+    });
+    expect(pills(app.container)[0]!.textContent).toBe("👍2");
+    app.dispose();
+});
+
 it("toggles my reaction on click", () => {
     const app = render_reactions([{...thumbs_up, user_id: 8}]);
     pills(app.container)[0]!.click();
@@ -88,7 +113,7 @@ it("pops only reactions added while shown", () => {
     });
     const [thumbs, tada] = pills(app.container);
     expect(thumbs).toBe(first_pill);
-    expect(thumbs!.textContent).toBe("👍2");
+    expect(thumbs!.textContent).toBe("👍King Hamlet, You");
     expect(thumbs!.classList.contains("message-reaction-new")).toBe(false);
     expect(tada!.classList.contains("message-reaction-new")).toBe(true);
     app.dispose();

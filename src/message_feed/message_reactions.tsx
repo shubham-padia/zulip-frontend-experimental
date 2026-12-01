@@ -6,7 +6,12 @@ import {emoji_code_to_text} from "../rendered_markdown/emoji.ts";
 import {use_app} from "../state/app_context.ts";
 import type {Message} from "../state/types.ts";
 
-import {group_reactions, reaction_title} from "./reaction_groups.ts";
+import {
+    group_reactions,
+    reaction_title,
+    reaction_vote_list,
+    should_display_reactors,
+} from "./reaction_groups.ts";
 import type {ReactionGroup} from "./reaction_groups.ts";
 import "./message_reactions.css";
 
@@ -43,6 +48,7 @@ function ReactionEmoji(props: {group: ReactionGroup}): JSX.Element {
 export function MessageReactions(props: {message: Message}): JSX.Element {
     const {state, actions} = use_app();
     const groups = createMemo(() => group_reactions(props.message.reactions));
+    const display_reactors = createMemo(() => should_display_reactors(groups(), state));
 
     // Reactions added while the message is shown pop in; those it
     // had when it was first shown do not.
@@ -74,12 +80,9 @@ export function MessageReactions(props: {message: Message}): JSX.Element {
                     const reacted = createMemo(() =>
                         group().user_ids.includes(state.current_user_id),
                     );
-                    const title = createMemo(() =>
-                        reaction_title(
-                            group(),
-                            state.current_user_id,
-                            (user_id) => state.users[user_id]?.full_name,
-                        ),
+                    const title = createMemo(() => reaction_title(group(), state));
+                    const vote_list = createMemo(() =>
+                        reaction_vote_list(group(), display_reactors(), state),
                     );
                     return (
                         <button
@@ -99,7 +102,14 @@ export function MessageReactions(props: {message: Message}): JSX.Element {
                             }}
                         >
                             <ReactionEmoji group={group()} />
-                            <span class="message-reaction-count">{group().user_ids.length}</span>
+                            <span class="message-reaction-count">
+                                {vote_list().map((vote, index, votes) => (
+                                    <span class="message-reaction-vote">
+                                        {vote}
+                                        {index < votes.length - 1 ? ", " : ""}
+                                    </span>
+                                ))}
+                            </span>
                         </button>
                     );
                 }}
