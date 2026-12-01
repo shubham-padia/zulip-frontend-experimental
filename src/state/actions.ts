@@ -12,6 +12,7 @@ import {
 } from "../api/channels.ts";
 import type {Account} from "../api/client.ts";
 import {ApiError} from "../api/client.ts";
+import {create_invite_link, send_invites} from "../api/invites.ts";
 import type {GetMessagesResponse} from "../api/messages.ts";
 import {
     add_read_flag,
@@ -39,6 +40,12 @@ import {
 import {update_settings} from "../api/settings.ts";
 import {set_typing_status} from "../api/typing.ts";
 import {get_upload, upload_file} from "../api/uploads.ts";
+import {
+    create_user_group,
+    deactivate_user_group,
+    update_user_group,
+    update_user_group_membership,
+} from "../api/user_groups.ts";
 import {update_user_topic} from "../api/user_topics.ts";
 import {update_muted_user} from "../api/users.ts";
 import {get_loaded_server_emoji_data} from "../emoji/use_emoji_data.ts";
@@ -1171,6 +1178,30 @@ export function create_actions(context: ActionContext): DataActions {
 
         async create_channel(channel) {
             await create_channel(account, channel, signal);
+        },
+
+        async create_user_group(group) {
+            await create_user_group(account, group, signal);
+        },
+
+        async update_user_group(group_id, change) {
+            await update_user_group(account, group_id, change, signal);
+        },
+
+        async update_user_group_membership(group_id, kind, change) {
+            await update_user_group_membership(account, group_id, kind, change, signal);
+        },
+
+        async deactivate_user_group(group_id) {
+            await deactivate_user_group(account, group_id, signal);
+        },
+
+        async send_invites(invitation) {
+            await send_invites(account, invitation, signal);
+        },
+
+        async create_invite_link(invitation) {
+            return await create_invite_link(account, invitation, signal);
         },
 
         async toggle_reaction(message_id, reaction) {

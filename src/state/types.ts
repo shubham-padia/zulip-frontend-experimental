@@ -4,9 +4,11 @@
 // name for what the API calls a stream.
 
 import type {NewChannel, SubscriptionProperty} from "../api/channels.ts";
+import type {Invitation} from "../api/invites.ts";
 import type {MessageHistoryEntry} from "../api/messages.ts";
 import type {Submessage} from "../api/server_message.ts";
 import type {TypingRecipient} from "../api/typing.ts";
+import type {MembershipChange, NewUserGroup, UserGroupChange} from "../api/user_groups.ts";
 import type {UserChange} from "../api/user_profile.ts";
 import type {Narrow} from "../narrow_url.ts";
 import type {SettingsData} from "../settings/settings_data.ts";
@@ -789,6 +791,22 @@ export type AppActions = {
     // Creates a channel. It appears in the store with the server's
     // events.
     create_channel: (channel: NewChannel) => Promise<void>;
+    // Change user groups on the server, whose user_group events then
+    // update the store.
+    create_user_group: (group: NewUserGroup) => Promise<void>;
+    update_user_group: (group_id: number, change: UserGroupChange) => Promise<void>;
+    update_user_group_membership: (
+        group_id: number,
+        kind: "members" | "subgroups",
+        change: MembershipChange,
+    ) => Promise<void>;
+    deactivate_user_group: (group_id: number) => Promise<void>;
+    // Invite users by email, or create a reusable invitation link,
+    // which it returns.
+    send_invites: (
+        invitation: Invitation & {emails: string[]; notify_referrer_on_join: boolean},
+    ) => Promise<void>;
+    create_invite_link: (invitation: Invitation) => Promise<string>;
     // The HTML the server renders for a message's Markdown, for a
     // preview.
     render_message: (content: string) => Promise<string>;
