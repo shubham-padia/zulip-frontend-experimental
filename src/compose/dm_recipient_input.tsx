@@ -1,0 +1,226 @@
+// The compose box's direct message recipient field: a pill for each
+// recipient and an input that suggests people and groups, as the web
+// app's #private_message_recipient with its input_pill.ts and
+// composebox_typeahead.ts. Backspace in the empty input, as the Left
+// key at its start, focuses the last pill; the Left and Right keys
+// move between pills, and Backspace removes the focused one.
+
+import "./dm_recipient_input.css";
+
+import type {JSX} from "@solidjs/web";
+import {For, createMemo, createSignal, createUniqueId} from "solid-js";
+
+import {$t} from "../i18n.ts";
+import {CloseIcon} from "../icons.tsx";
+import {use_app} from "../state/app_context.ts";
+import {build_recency} from "../typeahead/people_ranking.ts";
+import {PersonTypeaheadItem, user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
+import {
+    TypeaheadList,
+    create_typeahead_navigation,
+    typeahead_option_id,
+} from "../typeahead/typeahead_list.tsx";
+
+import type {DmRecipientSuggestion} from "./dm_recipients.ts";
+import {add_dm_recipient, get_dm_recipient_suggestions} from "./dm_recipients.ts";
+
+export function DmRecipientInput(props: {
+    user_ids: number[];
+    on_change: (user_ids: number[]) => void;
+    // Enter in the empty input, to move on to the message.
+    on_enter?: () => void;
+}): JSX.Element {
+    const {state} = use_app();
+    const list_id = createUniqueId();
+    const [query, set_query] = createSignal("");
+    // Set when Enter or a comma could not make a pill of the text.
+    const [invalid, set_invalid] = createSignal(false);
+    let input: HTMLInputElement | undefined;
+    let pills: HTMLElement | undefined;
+
+    const recency = createMemo(() => build_recency(state));
+    const suggestions = createMemo((): DmRecipientSuggestion[] =>
+        query().trim() === ""
+            ? []
+            : get_dm_recipient_suggestions(query(), state, {
+                  user_ids: props.user_ids,
+                  recency: recency(),
+                  stream_id: undefined,
+                  topic: undefined,
+              }),
+    );
+    const navigation = create_typeahead_navigation(suggestions);
+    const shown = (): boolean => suggestions().length > 0;
+
+    function user_name(user_id: number): string {
+        return state.users[user_id]?.full_name ?? $t({defaultMessage: "Unknown user"});
+    }
+
+    function pill_elements(): HTMLElement[] {
+        return [...pills!.querySelectorAll<HTMLElement>(".dm-pill")];
+    }
+
+    function choose(item: DmRecipientSuggestion): void {
+        props.on_change(add_dm_recipient(props.user_ids, item, state));
+        set_query("");
+        input!.value = "";
+        input!.focus();
+    }
+
+    function remove(user_id: number): void {
+        props.on_change(props.user_ids.filter((id) => id !== user_id));
+        input!.focus();
+    }
+
+    function on_input_keydown(event: KeyboardEvent): void {
+        if (shown()) {
+            const action = navigation.handle_key(event);
+            if (action !== undefined) {
+                event.preventDefault();
+                if (action === "select") {
+                    choose(suggestions()[navigation.active_index()]!);
+                } else if (action === "close") {
+                    set_query("");
+                }
+                return;
+            }
+        }
+        const field = input!;
+        const at_start = field.selectionStart === 0 && field.selectionEnd === 0;
+        if ((event.key === "Backspace" && at_start) || (event.key === "ArrowLeft" && at_start)) {
+            const last = pill_elements().at(-1);
+            if (last !== undefined) {
+                event.preventDefault();
+                last.focus();
+            }
+            return;
+        }
+        if ((event.key === "Enter" && !event.isComposing) || event.key === ",") {
+            event.preventDefault();
+            if (field.value.trim() !== "") {
+                // Only a suggestion makes a pill; the text stays, to
+                // be fixed.
+                set_invalid(true);
+            } else if (event.key === "Enter") {
+                props.on_enter?.();
+            }
+        }
+    }
+
+    function on_pill_keydown(event: KeyboardEvent, pill: HTMLElement, user_id: number): void {
+        const current = pill_elements();
+        const index = current.indexOf(pill);
+        switch (event.key) {
+            case "ArrowLeft":
+                event.preventDefault();
+                current[Math.max(0, index - 1)]!.focus();
+                break;
+            case "ArrowRight":
+                event.preventDefault();
+                (current[index + 1] ?? input!).focus();
+                break;
+            case "Backspace":
+            case "Delete":
+                event.preventDefault();
+                remove(user_id);
+                break;
+        }
+    }
+
+    return (
+        <div
+            class={["dm-recipient-field", {"dm-recipient-invalid": invalid()}]}
+            onClick={(event) => {
+                if (event.target === event.currentTarget) {
+                    input!.focus();
+                }
+            }}
+        >
+            <span
+                class="dm-recipient-pills"
+                ref={(element) => {
+                    pills = element;
+                }}
+                role="list"
+                aria-label={$t({defaultMessage: "Recipients"})}
+            >
+                <For each={props.user_ids}>
+                    {(user_id) => (
+                        <span
+                            class={[
+                                "dm-pill",
+                                {"dm-pill-deactivated": state.users[user_id]?.is_active === false},
+                            ]}
+                            role="listitem"
+                            tabindex="0"
+                            aria-label={user_name(user_id)}
+                            onKeyDown={(event) => {
+                                on_pill_keydown(event, event.currentTarget, user_id);
+                            }}
+                        >
+                            <img
+                                class="dm-pill-image"
+                                src={
+                                    state.users[user_id] === undefined
+                                        ? `/avatar/${user_id}`
+                                        : user_avatar_url(state.users[user_id])
+                                }
+                                alt=""
+                            />
+                            <span class="dm-pill-name">{user_name(user_id)}</span>
+                            <button
+                                type="button"
+                                class="dm-pill-remove"
+                                tabindex="-1"
+                                aria-label={$t(
+                                    {defaultMessage: "Remove {name}"},
+                                    {name: user_name(user_id)},
+                                )}
+                                onClick={() => {
+                                    remove(user_id);
+                                }}
+                            >
+                                <CloseIcon class="dm-pill-remove-icon" />
+                            </button>
+                        </span>
+                    )}
+                </For>
+            </span>
+            <TypeaheadList
+                id={list_id}
+                label={$t({defaultMessage: "People"})}
+                items={suggestions()}
+                navigation={navigation}
+                on_select={choose}
+                render_item={(item) => <PersonTypeaheadItem item={item} is_dm={true} />}
+            />
+            <input
+                ref={(element) => {
+                    input = element;
+                }}
+                class="dm-recipient-input"
+                type="text"
+                autocomplete="off"
+                spellcheck={false}
+                placeholder={props.user_ids.length === 0 ? $t({defaultMessage: "Add users"}) : ""}
+                aria-label={$t({defaultMessage: "Add recipients"})}
+                aria-invalid={invalid() ? "true" : undefined}
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded={shown() ? "true" : "false"}
+                aria-controls={list_id}
+                aria-activedescendant={
+                    shown() ? typeahead_option_id(list_id, navigation.active_index()) : undefined
+                }
+                onInput={(event) => {
+                    set_invalid(false);
+                    set_query(event.currentTarget.value);
+                }}
+                onKeyDown={on_input_keydown}
+                onBlur={() => {
+                    set_query("");
+                }}
+            />
+        </div>
+    );
+}
