@@ -6,6 +6,7 @@ import {Match, Show, Switch} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {BotIcon, UserGroupIcon} from "../icons.tsx";
+import {use_app} from "../state/app_context.ts";
 import type {User} from "../state/types.ts";
 
 import type {GroupItem, PersonItem} from "./people_ranking.ts";
@@ -25,6 +26,7 @@ export function PersonTypeaheadItem(props: {
     // wildcard mention.
     is_dm: boolean;
 }): JSX.Element {
+    const {state} = use_app();
     return (
         <Switch>
             <Match when={props.item.type === "user" ? props.item.user : undefined}>
@@ -41,6 +43,17 @@ export function PersonTypeaheadItem(props: {
                         primary={
                             <>
                                 {user().full_name}
+                                <Show
+                                    when={
+                                        user().is_guest &&
+                                        state.realm.realm_enable_guest_user_indicator
+                                    }
+                                >
+                                    {" "}
+                                    <i class="typeahead-item-guest">
+                                        {$t({defaultMessage: "(guest)"})}
+                                    </i>
+                                </Show>
                                 <Show when={user().is_bot}>
                                     <span
                                         class="typeahead-item-bot"
@@ -52,6 +65,8 @@ export function PersonTypeaheadItem(props: {
                                 </Show>
                             </>
                         }
+                        // The email the user can see, as the web app.
+                        secondary={user().delivery_email ?? undefined}
                     />
                 )}
             </Match>

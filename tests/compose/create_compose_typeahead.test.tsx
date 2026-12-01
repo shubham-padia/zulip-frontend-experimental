@@ -164,6 +164,8 @@ describe("create_compose_typeahead", () => {
         const {app, textarea, sent} = await setup();
         type(textarea, "hi @ham");
         expect(options(app)).toEqual(["King Hamlet", "Hamlet bot"]);
+        // The channel's subscribers rank people from the next lookup.
+        expect(app.actions.calls).toContainEqual(["load_channel_subscribers", 9]);
         expect(textarea.getAttribute("role")).toBe("combobox");
         expect(textarea.getAttribute("aria-expanded")).toBe("true");
         expect(textarea.getAttribute("aria-activedescendant")).toBe(

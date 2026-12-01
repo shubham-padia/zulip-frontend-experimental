@@ -93,7 +93,13 @@ export type RankingContext = {
     recency: Recency;
     stream_id?: number | undefined;
     topic?: string | undefined;
+    // The channel's subscribers, as far as they are loaded.
+    subscribed?: Readonly<Record<number, boolean>> | undefined;
 };
+
+function is_subscriber(context: RankingContext, user_id: number): boolean {
+    return context.subscribed?.[user_id] === true;
+}
 
 function topic_sender_id(context: RankingContext, stream_id: number, user_id: number): number {
     return (
@@ -135,15 +141,18 @@ export function compare_users_for_dms(
     return user_a.full_name.localeCompare(user_b.full_name);
 }
 
-// The web app puts the channel's subscribers first. The client does
-// not keep subscribers, so users who sent to the topic, then to the
-// channel, come first.
+// The channel's subscribers first, then users who sent to the topic,
+// then to the channel, then by direct messages.
 function compare_users_for_streams(
     user_a: User,
     user_b: User,
     stream_id: number,
     context: RankingContext,
 ): number {
+    const a_is_subscribed = is_subscriber(context, user_a.user_id);
+    if (a_is_subscribed !== is_subscriber(context, user_b.user_id)) {
+        return a_is_subscribed ? -1 : 1;
+    }
     const by_topic =
         topic_sender_id(context, stream_id, user_b.user_id) -
         topic_sender_id(context, stream_id, user_a.user_id);
@@ -160,13 +169,14 @@ function compare_users_for_streams(
 }
 
 // Whether a user ranks above (-1) or below (1) a wildcard mention:
-// above if they sent to the channel, or the user has direct
-// messages with them.
+// above if they are subscribed to the channel or sent to it, or the
+// user has direct messages with them.
 function compare_user_with_wildcard(user: User, context: RankingContext): number {
     const {stream_id} = context;
     if (
         stream_id !== undefined &&
-        (topic_sender_id(context, stream_id, user.user_id) > 0 ||
+        (is_subscriber(context, user.user_id) ||
+            topic_sender_id(context, stream_id, user.user_id) > 0 ||
             channel_sender_id(context, stream_id, user.user_id) > 0)
     ) {
         return -1;

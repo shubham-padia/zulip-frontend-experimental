@@ -108,3 +108,17 @@ it("shows people, groups and wildcards", () => {
     expect(user_avatar_url({...user, avatar_url: "/a.png"})).toBe("/a.png");
     app.dispose();
 });
+
+it("shows a guest's note and the email the user can see", () => {
+    const user = make_user({
+        user_id: 5,
+        full_name: "Polonius",
+        is_guest: true,
+        delivery_email: "polonius@zulip.com",
+    });
+    const app = render_with_app(() => <PersonTypeaheadItem item={{type: "user", user}} is_dm />);
+    expect(app.container.querySelector(".typeahead-item-content")!.textContent).toBe(
+        "Polonius (guest)polonius@zulip.com",
+    );
+    app.dispose();
+});

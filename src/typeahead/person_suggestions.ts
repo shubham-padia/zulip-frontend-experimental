@@ -21,22 +21,90 @@ import {
 
 export type SuggestionState = Pick<
     AppState,
-    "users" | "user_groups" | "messages" | "current_user_id" | "muted_user_ids" | "realm"
+    | "users"
+    | "user_groups"
+    | "messages"
+    | "current_user_id"
+    | "muted_user_ids"
+    | "realm"
+    | "channel_subscribers"
 >;
 
 // The web app does not offer groups larger than this as direct
 // message recipients.
 export const MAX_GROUP_SIZE_FOR_DM = 20;
 
-// The wildcard mentions a message can use. A direct message offers
-// @all and @everyone. A channel message offers every wildcard: the
-// web app leaves out all but @topic in a channel of more than 15
-// subscribers unless the user may mention many users, but the client
-// does not keep subscriber counts, so it offers them, and the server
-// rejects a message that is not allowed.
-export function broadcast_mentions(is_dm: boolean): BroadcastItem[] {
-    const names = is_dm ? ["all", "everyone"] : ["all", "everyone", "stream", "channel", "topic"];
+// The web app counts a channel or topic as large above this many
+// subscribers or participants.
+export const WILDCARD_MENTION_THRESHOLD = 15;
+
+// The wildcard mentions a message can use, as the web app's
+// broadcast_mentions. A direct message offers @all and @everyone. A
+// channel message offers every wildcard, but in a channel of more
+// than 15 subscribers only @topic, and in a topic of more than 15
+// participants none, unless the user may mention many users. The
+// subscribers count once loaded.
+export function broadcast_mentions(
+    state: SuggestionState,
+    target: {is_dm: boolean; stream_id: number | undefined; topic: string | undefined},
+): BroadcastItem[] {
+    let names: string[] = [];
+    if (target.is_dm) {
+        names = ["all", "everyone"];
+    } else if (!is_large_channel(state, target.stream_id) || can_mention_many_users(state)) {
+        names = ["all", "everyone", "stream", "channel", "topic"];
+    } else if (!is_large_topic(state, target.stream_id, target.topic ?? "")) {
+        names = ["topic"];
+    }
     return names.map((name, idx) => ({type: "broadcast", name, idx}));
+}
+
+function can_mention_many_users(state: SuggestionState): boolean {
+    return is_user_in_setting_group(
+        state.realm.realm_can_mention_many_users_group,
+        state.current_user_id,
+        state,
+    );
+}
+
+function is_large_channel(state: SuggestionState, stream_id: number | undefined): boolean {
+    if (stream_id === undefined) {
+        return false;
+    }
+    const subscribed = state.channel_subscribers[stream_id]?.subscribed ?? {};
+    const count = Object.values(subscribed).filter(Boolean).length;
+    return count > WILDCARD_MENTION_THRESHOLD;
+}
+
+// The topic's participants are those who sent to it or reacted to
+// its messages, among the loaded messages.
+function is_large_topic(
+    state: SuggestionState,
+    stream_id: number | undefined,
+    topic: string,
+): boolean {
+    if (stream_id === undefined) {
+        return false;
+    }
+    const topic_key = topic.toLowerCase();
+    const participant_ids = new Set<number>();
+    for (const message of Object.values(state.messages)) {
+        if (
+            message.type !== "stream" ||
+            message.stream_id !== stream_id ||
+            message.topic.toLowerCase() !== topic_key
+        ) {
+            continue;
+        }
+        participant_ids.add(message.sender_id);
+        for (const reaction of message.reactions) {
+            participant_ids.add(reaction.user_id);
+        }
+        if (participant_ids.size > WILDCARD_MENTION_THRESHOLD) {
+            return true;
+        }
+    }
+    return false;
 }
 
 // The hint next to a wildcard mention in the typeahead.
@@ -58,11 +126,21 @@ export function query_matches_person(
     if (item.type === "broadcast") {
         return query_matches_string_in_order(query, item.name, " ", true);
     }
-    return query_matches_string_in_order_assume_canonicalized(
-        remove_diacritics(query.toLowerCase()),
-        remove_diacritics(item.user.full_name).toLowerCase(),
-        " ",
-        match_prefix,
+    if (
+        query_matches_string_in_order_assume_canonicalized(
+            remove_diacritics(query.toLowerCase()),
+            remove_diacritics(item.user.full_name).toLowerCase(),
+            " ",
+            match_prefix,
+        )
+    ) {
+        return true;
+    }
+    // As the web app, a user whose email the user can see also
+    // matches by it.
+    return (
+        item.user.delivery_email !== null &&
+        query_matches_string_in_order(remove_diacritics(query), item.user.delivery_email, " ", true)
     );
 }
 
@@ -211,7 +289,15 @@ export function get_person_suggestions(
     const filtered_groups: GroupItem[] = groups
         .filter((group) => query_matches_group_name(query, group))
         .map((group) => ({type: "user_group", group}));
-    const context = {recency: options.recency, stream_id: options.stream_id, topic: options.topic};
+    const context = {
+        recency: options.recency,
+        stream_id: options.stream_id,
+        topic: options.topic,
+        subscribed:
+            options.stream_id === undefined
+                ? undefined
+                : state.channel_subscribers[options.stream_id]?.subscribed,
+    };
 
     const unique_user = get_from_unique_full_name(query, state);
     if (unique_user !== undefined) {
@@ -238,7 +324,13 @@ export function get_person_suggestions(
             .filter((user) => !excluded.has(user.user_id))
             .map((user) => ({type: "user", user}));
         if (options.want_broadcast) {
-            items.push(...broadcast_mentions(options.is_dm));
+            items.push(
+                ...broadcast_mentions(state, {
+                    is_dm: options.is_dm,
+                    stream_id: options.stream_id,
+                    topic: options.topic,
+                }),
+            );
         }
         return items.filter(
             (item) =>

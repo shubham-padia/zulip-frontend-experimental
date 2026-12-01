@@ -140,6 +140,22 @@ describe("compare_people_for_relevance", () => {
         ]);
         expect(sorted(in_topic)).toEqual(["Bob Jones", "alfred", "@all", "@topic", "Gaël"]);
         expect(sorted({recency})).toEqual(["alfred", "@all", "@topic", "Bob Jones", "Gaël"]);
+        // A subscriber ranks above the wildcards too.
+        expect(sorted({recency, stream_id: 9, subscribed: {[gael.user_id]: true}})).toEqual([
+            "Gaël",
+            "Bob Jones",
+            "alfred",
+            "@all",
+            "@topic",
+        ]);
+    });
+
+    it("ranks the channel's subscribers first", () => {
+        const people = [alfred, alice, bob, zed, gael].map((user) => user_item(user));
+        const context = {...in_topic, subscribed: {[gael.user_id]: true, [bob.user_id]: true}};
+        expect(
+            names(people.toSorted((a, b) => compare_people_for_relevance(a, b, context))),
+        ).toEqual(["Bob Jones", "Gaël", "Zed", "Alice Smith", "alfred"]);
     });
 });
 

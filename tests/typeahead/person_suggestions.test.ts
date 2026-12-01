@@ -49,24 +49,75 @@ const mention_options: PersonSuggestionOptions = {
 };
 
 describe("broadcast mentions", () => {
+    const wildcard_names = (state: ReturnType<typeof make_app_state>, is_dm = false): string[] =>
+        broadcast_mentions(state, {is_dm, stream_id: 9, topic: "lunch"}).map((item) => item.name);
+    // A realm where the user may not mention many users.
+    const limited = (
+        fields: Parameters<typeof make_app_state>[0] = {},
+    ): ReturnType<typeof make_app_state> => {
+        const state = make_app_state(fields);
+        state.realm.realm_can_mention_many_users_group = {direct_members: [], direct_subgroups: []};
+        return state;
+    };
+    const many_subscribers = Object.fromEntries(
+        Array.from({length: 16}, (_, index) => [100 + index, true]),
+    );
+
     it("offers every wildcard in a channel, and two in a direct message", () => {
-        expect(broadcast_mentions(false).map((item) => item.name)).toEqual([
-            "all",
-            "everyone",
-            "stream",
-            "channel",
-            "topic",
-        ]);
-        const dm_items = broadcast_mentions(true);
+        const state = make_app_state();
+        expect(wildcard_names(state)).toEqual(["all", "everyone", "stream", "channel", "topic"]);
+        const dm_items = broadcast_mentions(state, {
+            is_dm: true,
+            stream_id: undefined,
+            topic: undefined,
+        });
         expect(dm_items.map((item) => item.name)).toEqual(["all", "everyone"]);
         expect(broadcast_description(dm_items[0]!, true)).toBe("Notify recipients");
-        const channel_items = broadcast_mentions(false);
-        const all = channel_items[0];
-        const topic = channel_items[4];
-        expect(broadcast_description(all!, false)).toBe("Notify all channel subscribers");
-        expect(broadcast_description(topic!, false)).toBe(
+        const channel_items = broadcast_mentions(state, {
+            is_dm: false,
+            stream_id: 9,
+            topic: "lunch",
+        });
+        expect(broadcast_description(channel_items[0]!, false)).toBe(
+            "Notify all channel subscribers",
+        );
+        expect(broadcast_description(channel_items[4]!, false)).toBe(
             "Notify participants in this conversation",
         );
+    });
+
+    it("offers only @topic in a large channel, unless the user may mention many", () => {
+        const subscribers = {9: {status: "loaded" as const, subscribed: many_subscribers}};
+        expect(wildcard_names(limited({channel_subscribers: subscribers}))).toEqual(["topic"]);
+        const allowed = make_app_state({channel_subscribers: subscribers});
+        allowed.realm.realm_can_mention_many_users_group = {
+            direct_members: [11],
+            direct_subgroups: [],
+        };
+        expect(wildcard_names(allowed)).toHaveLength(5);
+        // A direct message keeps its wildcards.
+        expect(wildcard_names(limited({channel_subscribers: subscribers}), true)).toEqual([
+            "all",
+            "everyone",
+        ]);
+    });
+
+    it("offers none in a large topic of a large channel", () => {
+        const messages = Object.fromEntries(
+            Array.from({length: 16}, (_, index) => [
+                index + 1,
+                make_channel_message({
+                    id: index + 1,
+                    sender_id: 100 + index,
+                    topic: index === 0 ? "Lunch" : "lunch",
+                }),
+            ]),
+        );
+        const state = limited({
+            messages,
+            channel_subscribers: {9: {status: "loaded", subscribed: many_subscribers}},
+        });
+        expect(wildcard_names(state)).toEqual([]);
     });
 });
 
@@ -79,6 +130,15 @@ describe("matchers", () => {
         expect(query_matches_person("ev", {type: "broadcast", name: "everyone", idx: 1})).toBe(
             true,
         );
+    });
+
+    it("matches people by the email the user can see", () => {
+        const hidden = make_user({user_id: 1, full_name: "Iago", email: "user1@example.com"});
+        expect(query_matches_person("user1", {type: "user", user: hidden})).toBe(false);
+        const visible = {...hidden, delivery_email: "iago@zulip.com"};
+        expect(query_matches_person("iago@z", {type: "user", user: visible})).toBe(true);
+        expect(query_matches_person("zulip", {type: "user", user: visible})).toBe(true);
+        expect(query_matches_person("example", {type: "user", user: visible})).toBe(false);
     });
 
     it("matches groups by display name", () => {

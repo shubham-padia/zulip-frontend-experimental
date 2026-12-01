@@ -135,6 +135,16 @@ export function create_compose_typeahead(options: ComposeTypeaheadOptions): Comp
         };
     }
 
+    function load_subscribers(channel_id: number): void {
+        void (async () => {
+            try {
+                await actions.load_channel_subscribers(channel_id);
+            } catch {
+                // Without them, people rank by recency alone.
+            }
+        })();
+    }
+
     function split_at_cursor(textarea: HTMLTextAreaElement): [string, string] {
         const cursor = textarea.selectionStart;
         return [textarea.value.slice(0, cursor), textarea.value.slice(cursor)];
@@ -163,6 +173,16 @@ export function create_compose_typeahead(options: ComposeTypeaheadOptions): Comp
             if (channel_id !== undefined) {
                 actions.load_channel_topics(channel_id);
             }
+        }
+        const channel_id = options.get_context().channel_id;
+        if (
+            (result?.completing === "mention" || result?.completing === "silent_mention") &&
+            channel_id !== undefined
+        ) {
+            // The channel's subscribers rank first, and decide which
+            // wildcards it offers; they arrive for a later keystroke,
+            // as in the web app.
+            load_subscribers(channel_id);
         }
         if (result?.completing === "topic_jump") {
             // Typing ">" after a channel link starts a topic link at
