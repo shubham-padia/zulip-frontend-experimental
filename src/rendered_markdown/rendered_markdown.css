@@ -1,6 +1,19 @@
 /* Adapted from the Frosted restyle of zulip/zulip's
    web/styles/rendered_markdown.css (Apache-2.0). */
 
+:root {
+    /* Alert words, shaped as Frosted's <mark>, in Zulip's alert
+       orange, so that they differ from search matches. */
+    --color-background-alert-word: light-dark(
+        hsl(18deg 100% 84%),
+        hsl(18deg 85% 50% / 40%)
+    );
+    --color-border-alert-word: light-dark(
+        hsl(18deg 100% 72%),
+        hsl(18deg 85% 60% / 60%)
+    );
+}
+
 .rendered-markdown {
     color: var(--color-text-message-default);
     overflow-wrap: break-word;
@@ -140,6 +153,14 @@
             color: var(--color-text-self-group-mention);
             font-weight: 600;
         }
+    }
+
+    .alert-word {
+        color: inherit;
+        background-color: var(--color-background-alert-word);
+        border-radius: 3px;
+        padding: 0 1px;
+        box-shadow: 0 0 0 1px var(--color-border-alert-word);
     }
 
     /* As in Zulip, these open a user card or a group's popover. */
