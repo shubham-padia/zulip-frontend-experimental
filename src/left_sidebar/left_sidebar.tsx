@@ -59,6 +59,7 @@ import {
     section_unread_count,
     topic_unread_count,
 } from "../state/unread_counts.ts";
+import {topics_with_unread_mentions} from "../state/unread_mention_topics.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
 import {load_saved, save} from "../views/views_util.ts";
 
@@ -247,8 +248,10 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
         const list = get_topic_list(state.topics[channel.stream_id] ?? [], {
             active_topic: current_topic(),
             unread_count: (topic) => topic_unread_count(counts(), channel.stream_id, topic),
-            is_muted: (topic) => is_topic_muted(channel.stream_id, topic),
-            show_all: show_all_topics(),
+            visibility_policy: (topic) => get_visibility_policy(state, channel.stream_id, topic),
+            channel_is_muted: channel.is_muted,
+            topics_with_unread_mentions: topics_with_unread_mentions(state, channel.stream_id),
+            zoomed: show_all_topics(),
             // As in Zulip, a channel found by its name shows all its
             // topics.
             search_term: name_matches_search_term(channel.name, search_term()) ? "" : search_term(),
@@ -487,12 +490,7 @@ export function LeftSidebar(props: {narrow: Narrow | undefined; hash: string}): 
                         </li>
                     )}
                 </For>
-                <Show
-                    when={
-                        search_term() === "" &&
-                        (topic_list_props.list.has_more || show_all_topics())
-                    }
-                >
+                <Show when={topic_list_props.list.has_more || show_all_topics()}>
                     <li class="left-sidebar-item topic-item">
                         <button
                             type="button"
