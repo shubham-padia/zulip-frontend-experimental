@@ -1,5 +1,7 @@
 // Line icons from Lucide (see THIRDPARTY), the style of the Frosted
-// look. They are drawn inline so that they take the text color, and
+// look. The icons of the left sidebar, and the search and users
+// icons, are the Frosted prototype's own drawings in that style, a
+// little lighter than Lucide's. They are drawn inline so that they take the text color, and
 // hidden from screen readers; the controls that hold them carry
 // labels.
 
@@ -33,7 +35,7 @@ function Icon(props: IconProps & {icon_class: string; children: JSX.Element}): J
 export function HashtagIcon(props: IconProps): JSX.Element {
     return (
         <Icon class={props.class} icon_class="zulip-icon-hashtag">
-            <path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18" />
+            <path d="M5 9h15M4 15h15M10.5 3.5 8 20.5M16 3.5l-2.5 17" />
         </Icon>
     );
 }
@@ -41,8 +43,8 @@ export function HashtagIcon(props: IconProps): JSX.Element {
 export function LockIcon(props: IconProps): JSX.Element {
     return (
         <Icon class={props.class} icon_class="zulip-icon-lock">
-            <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
-            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            <rect width="14" height="10" x="5" y="11" rx="2.5" />
+            <path d="M8 11V7.5a4 4 0 0 1 8 0V11" />
         </Icon>
     );
 }
@@ -79,7 +81,51 @@ export function ChannelIcon(props: IconProps & {channel: Channel}): JSX.Element 
 export function AllMessagesIcon(props: IconProps): JSX.Element {
     return (
         <Icon class={props.class} icon_class="zulip-icon-all-messages">
-            <path d="M17 6.1H3M21 12.1H3M15.1 18H3" />
+            <path d="M4 6h16M4 12h16M4 18h10" />
+        </Icon>
+    );
+}
+
+export function InboxIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-inbox">
+            <path d="M3 13h5l1.5 2.5h5L16 13h5" />
+            <path d="M5.6 5h12.8L21 13v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5z" />
+        </Icon>
+    );
+}
+
+export function RecentIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-recent">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3.2 2" />
+        </Icon>
+    );
+}
+
+export function AtSignIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-at-sign">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8" />
+        </Icon>
+    );
+}
+
+export function StarIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-star">
+            <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" />
+        </Icon>
+    );
+}
+
+export function DraftsIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-drafts">
+            <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+            <path d="M14 3v5h5M9 13h6M9 17h4" />
         </Icon>
     );
 }
@@ -129,8 +175,8 @@ export function SendIcon(props: IconProps): JSX.Element {
 export function SearchIcon(props: IconProps): JSX.Element {
     return (
         <Icon class={props.class} icon_class="zulip-icon-search">
-            <circle cx="11" cy="11" r="8" />
-            <path d="m21 21-4.3-4.3" />
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.6-3.6" />
         </Icon>
     );
 }
@@ -138,9 +184,9 @@ export function SearchIcon(props: IconProps): JSX.Element {
 export function UsersIcon(props: IconProps): JSX.Element {
     return (
         <Icon class={props.class} icon_class="zulip-icon-user-list">
-            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-            <circle cx="9" cy="7" r="4" />
-            <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+            <path d="M15.5 20v-1.5A3.5 3.5 0 0 0 12 15H7a3.5 3.5 0 0 0-3.5 3.5V20" />
+            <circle cx="9.5" cy="8" r="3.5" />
+            <path d="M20.5 20v-1.5a3.5 3.5 0 0 0-2.5-3.3M15 4.7a3.5 3.5 0 0 1 0 6.6" />
         </Icon>
     );
 }
@@ -248,8 +294,8 @@ export function MathIcon(props: IconProps): JSX.Element {
 export function SmileIcon(props: IconProps): JSX.Element {
     return (
         <Icon class={props.class} icon_class="zulip-icon-smile-bigger">
-            <circle cx="12" cy="12" r="10" />
-            <path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01" />
+            <circle cx="12" cy="12" r="9" />
+            <path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01" />
         </Icon>
     );
 }
@@ -353,7 +399,7 @@ export function EmojiCategoryIcon(props: IconProps & {category: string}): JSX.El
                     <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5M9 18h6M10 22h4" />
                 </Match>
                 <Match when={props.category === "Symbols"}>
-                    <path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18" />
+                    <path d="M5 9h15M4 15h15M10.5 3.5 8 20.5M16 3.5l-2.5 17" />
                 </Match>
                 <Match when={props.category === "Flags"}>
                     <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7" />
