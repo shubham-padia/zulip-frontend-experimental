@@ -37,6 +37,10 @@ describe("parse_route", () => {
         expect(parse_route("#recent_topics", context)).toEqual({kind: "recent"});
     });
 
+    it("parses Scheduled messages", () => {
+        expect(parse_route("#scheduled", context)).toEqual({kind: "scheduled"});
+    });
+
     it("opens links to a message at that message", () => {
         expect(parse_route("#narrow/channel/9-Denmark/topic/lunch/near/42", context)).toEqual({
             kind: "narrow",

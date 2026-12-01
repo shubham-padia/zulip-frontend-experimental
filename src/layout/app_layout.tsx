@@ -24,6 +24,7 @@ import {PopoverLayer} from "../popovers/popover_layer.tsx";
 import {RecentView} from "../recent_view/recent_view_ui.tsx";
 import {RightSidebar} from "../right_sidebar/right_sidebar.tsx";
 import {create_narrow_route} from "../routing/narrow_route.ts";
+import {ScheduledMessagesView} from "../scheduled_messages/scheduled_messages_view.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {HiddenSidebars} from "../storage/sidebar_storage.ts";
 import {load_hidden_sidebars, save_hidden_sidebars} from "../storage/sidebar_storage.ts";
@@ -63,7 +64,7 @@ export function AppLayout(): JSX.Element {
     });
     const view = createMemo((): ViewKind | undefined => {
         const kind = route().kind;
-        return kind === "inbox" || kind === "recent" ? kind : undefined;
+        return kind === "inbox" || kind === "recent" || kind === "scheduled" ? kind : undefined;
     });
     const emoji_picker = create_compose_emoji_picker();
     const left_sidebar_id = createUniqueId();
@@ -266,6 +267,9 @@ export function AppLayout(): JSX.Element {
                                     </Match>
                                     <Match when={view() === "recent"}>
                                         <RecentView />
+                                    </Match>
+                                    <Match when={view() === "scheduled"}>
+                                        <ScheduledMessagesView />
                                     </Match>
                                 </Switch>
                             </div>

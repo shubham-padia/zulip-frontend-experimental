@@ -1,0 +1,166 @@
+/* Scheduled messages, in the Frosted style of Inbox: each message is
+   a card under a header tinted with its channel's color, or slate
+   for direct messages. */
+
+.scheduled-messages-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.scheduled-message {
+    --color-scheduled-message-tint: var(--color-recipient-dm);
+
+    overflow: hidden;
+    border: 1px solid
+        color-mix(
+            in srgb,
+            var(--color-scheduled-message-tint) 16%,
+            var(--color-line)
+        );
+    border-radius: 10px;
+    transition: background-color 150ms;
+
+    &:hover,
+    &:focus-within {
+        background-color: var(--color-background-message-hover);
+    }
+}
+
+.scheduled-message-to-channel {
+    --color-scheduled-message-tint: var(
+        --color-scheduled-message-channel,
+        var(--color-recipient-channel-fallback)
+    );
+}
+
+.scheduled-message-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 5px 6px 5px 12px;
+    font-size: calc(var(--base-font-size-px) - 0.5px);
+    white-space: nowrap;
+    color: var(--color-text-default);
+    background-color: color-mix(
+        in srgb,
+        var(--color-scheduled-message-tint) 9%,
+        transparent
+    );
+    border-bottom: 1px solid
+        color-mix(in srgb, var(--color-scheduled-message-tint) 16%, transparent);
+}
+
+.scheduled-message-recipient {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    font-weight: 650;
+}
+
+.scheduled-message-channel,
+.scheduled-message-dm {
+    display: inline-flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+}
+
+/* Plain colored text, never a pill; the topic gives way first. */
+.scheduled-message-channel {
+    max-width: 40%;
+    flex-shrink: 0;
+    color: color-mix(
+        in srgb,
+        var(--color-scheduled-message-tint) 62%,
+        var(--color-text-default)
+    );
+}
+
+.scheduled-message-recipient-icon {
+    flex: none;
+    width: 15px;
+    height: 15px;
+}
+
+.scheduled-message-channel-name,
+.scheduled-message-topic,
+.scheduled-message-dm-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.scheduled-message-topic {
+    white-space: pre;
+}
+
+.scheduled-message-topic-empty {
+    font-style: italic;
+}
+
+.scheduled-message-chevron {
+    flex: none;
+    width: 13px;
+    height: 13px;
+    color: var(--color-text-muted);
+}
+
+.scheduled-message-failed {
+    display: inline-flex;
+    flex: none;
+    color: var(--color-danger);
+}
+
+.scheduled-message-failed-icon {
+    width: 15px;
+    height: 15px;
+}
+
+.scheduled-message-time {
+    flex: none;
+    font-size: calc(var(--base-font-size-px) - 2px);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-muted);
+}
+
+.scheduled-message-delete {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    border-radius: 7px;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+        color: var(--color-danger);
+        background-color: var(--color-background-hover-glass);
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: -2px;
+    }
+
+    .app-icon {
+        width: 15px;
+        height: 15px;
+    }
+}
+
+.scheduled-message-body {
+    display: block;
+    padding: 8px 14px 10px;
+    color: var(--color-text-default);
+    border-radius: 0 0 9px 9px;
+}

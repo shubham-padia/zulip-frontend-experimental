@@ -1,0 +1,278 @@
+// The scheduled messages view, #scheduled, as zulip/zulip's
+// scheduled_messages_overlay_ui.ts and scheduled_message.hbs
+// (Apache-2.0): the messages that the server is to send later, the
+// next one first, each under its own recipient header.
+
+import "./scheduled_messages.css";
+
+import type {JSX} from "@solidjs/web";
+import {For, Match, Show, Switch, createMemo, onSettled} from "solid-js";
+
+import {$t, intl} from "../i18n.ts";
+import {
+    ChannelIcon,
+    ChevronRightIcon,
+    CircleAlertIcon,
+    DirectMessageIcon,
+    HashtagIcon,
+    TrashIcon,
+} from "../icons.tsx";
+import {get_recipient_names, is_conversation_with_self} from "../people.ts";
+import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
+import {use_app} from "../state/app_context.ts";
+import type {ScheduledMessage} from "../state/types.ts";
+import {
+    focus_first_row,
+    focus_row,
+    grid_key_of,
+    handle_view_keydown,
+    navigable_rows,
+} from "../views/grid_navigation.ts";
+
+import {format_send_at_time, sorted_scheduled_messages} from "./scheduled_messages_data.ts";
+
+function ChannelRecipient(props: {stream_id: number; topic: string}): JSX.Element {
+    const {state} = use_app();
+    const channel = createMemo(() => state.channels[props.stream_id]);
+    return (
+        <>
+            <span class="scheduled-message-channel">
+                <Show
+                    when={channel()}
+                    fallback={<HashtagIcon class="scheduled-message-recipient-icon" />}
+                >
+                    {(found) => (
+                        <ChannelIcon class="scheduled-message-recipient-icon" channel={found()} />
+                    )}
+                </Show>
+                <span class="scheduled-message-channel-name">
+                    {channel()?.name ?? $t({defaultMessage: "Unknown channel"})}
+                </span>
+            </span>
+            <ChevronRightIcon class="scheduled-message-chevron" />
+            <span
+                class={[
+                    "scheduled-message-topic",
+                    {"scheduled-message-topic-empty": props.topic === ""},
+                ]}
+            >
+                {props.topic === "" ? state.realm.realm_empty_topic_display_name : props.topic}
+            </span>
+        </>
+    );
+}
+
+function DirectMessageRecipient(props: {user_ids: number[]}): JSX.Element {
+    const {state} = use_app();
+    const label = (): string => {
+        if (is_conversation_with_self(props.user_ids, state)) {
+            return $t({defaultMessage: "You"});
+        }
+        const recipients = intl.formatList(get_recipient_names(props.user_ids, state), {
+            style: "long",
+            type: "unit",
+        });
+        return $t({defaultMessage: "You and {recipients}"}, {recipients});
+    };
+    return (
+        <span class="scheduled-message-dm">
+            <DirectMessageIcon class="scheduled-message-recipient-icon" />
+            <span class="scheduled-message-dm-label">{label()}</span>
+        </span>
+    );
+}
+
+function ScheduledMessageCard(props: {
+    scheduled_message: ScheduledMessage;
+    on_delete: () => void;
+}): JSX.Element {
+    const {state} = use_app();
+    const channel_color = (): string | undefined =>
+        props.scheduled_message.type === "stream"
+            ? state.channels[props.scheduled_message.stream_id]?.color
+            : undefined;
+    return (
+        <article
+            class={[
+                "scheduled-message",
+                {"scheduled-message-to-channel": props.scheduled_message.type === "stream"},
+            ]}
+            style={{"--color-scheduled-message-channel": channel_color()}}
+            data-scheduled-message-id={props.scheduled_message.scheduled_message_id}
+            data-nav-row=""
+            onKeyDown={(event) => {
+                if (
+                    (event.key === "Delete" || event.key === "Backspace") &&
+                    !event.altKey &&
+                    !event.ctrlKey &&
+                    !event.metaKey
+                ) {
+                    event.preventDefault();
+                    props.on_delete();
+                }
+            }}
+        >
+            <div class="scheduled-message-header">
+                <span class="scheduled-message-recipient">
+                    <Switch>
+                        <Match
+                            when={
+                                props.scheduled_message.type === "stream"
+                                    ? props.scheduled_message
+                                    : undefined
+                            }
+                        >
+                            {(message) => (
+                                <ChannelRecipient
+                                    stream_id={message().stream_id}
+                                    topic={message().topic}
+                                />
+                            )}
+                        </Match>
+                        <Match
+                            when={
+                                props.scheduled_message.type === "private"
+                                    ? props.scheduled_message
+                                    : undefined
+                            }
+                        >
+                            {(message) => <DirectMessageRecipient user_ids={message().user_ids} />}
+                        </Match>
+                    </Switch>
+                </span>
+                <Show when={props.scheduled_message.failed}>
+                    <span
+                        class="scheduled-message-failed"
+                        role="img"
+                        title={$t({
+                            defaultMessage: "This message could not be sent at the scheduled time.",
+                        })}
+                        aria-label={$t({
+                            defaultMessage: "This message could not be sent at the scheduled time.",
+                        })}
+                    >
+                        <CircleAlertIcon class="scheduled-message-failed-icon" />
+                    </span>
+                </Show>
+                <time
+                    class="scheduled-message-time"
+                    datetime={new Date(
+                        props.scheduled_message.scheduled_delivery_timestamp * 1000,
+                    ).toISOString()}
+                >
+                    {format_send_at_time(
+                        props.scheduled_message.scheduled_delivery_timestamp,
+                        state.user_settings.twenty_four_hour_time,
+                    )}
+                </time>
+                <button
+                    type="button"
+                    class="scheduled-message-delete"
+                    data-nav-col="delete"
+                    aria-label={$t({defaultMessage: "Delete"})}
+                    title={$t({defaultMessage: "Delete scheduled message"})}
+                    onClick={() => {
+                        props.on_delete();
+                    }}
+                >
+                    <TrashIcon class="app-icon" />
+                </button>
+            </div>
+            <div class="scheduled-message-body">
+                <RenderedContent
+                    class="scheduled-message-content"
+                    message={{
+                        content: props.scheduled_message.rendered_content,
+                        is_stream_wildcard_mentioned: false,
+                        is_topic_wildcard_mentioned: false,
+                    }}
+                />
+            </div>
+        </article>
+    );
+}
+
+export function ScheduledMessagesView(): JSX.Element {
+    const {state, actions} = use_app();
+    const scheduled_messages = createMemo(() => sorted_scheduled_messages(state));
+    let view: HTMLDivElement | undefined;
+
+    function delete_scheduled_message(scheduled_message: ScheduledMessage): void {
+        // The focus moves on to the next message, or back to the one
+        // before when it was the last, as in the web app's overlay.
+        const row = view?.querySelector<HTMLElement>(
+            `[data-scheduled-message-id="${CSS.escape(String(scheduled_message.scheduled_message_id))}"]`,
+        );
+        if (row?.contains(document.activeElement) === true) {
+            const rows = view === undefined ? [] : navigable_rows(view);
+            const index = rows.indexOf(row);
+            const next = rows[index + 1] ?? rows[index - 1];
+            if (next !== undefined) {
+                focus_row(next);
+            }
+        }
+        void (async () => {
+            try {
+                await actions.delete_scheduled_message(scheduled_message.scheduled_message_id);
+            } catch {
+                // The message stays in the list, to try again.
+            }
+        })();
+    }
+
+    // As in Inbox, an arrow key with nothing focused goes to the
+    // first message.
+    onSettled(() => {
+        const on_document_keydown = (event: KeyboardEvent): void => {
+            const key = grid_key_of(event);
+            if (
+                view !== undefined &&
+                event.target === document.body &&
+                (key === "down" || key === "up")
+            ) {
+                event.preventDefault();
+                focus_first_row(view);
+            }
+        };
+        document.addEventListener("keydown", on_document_keydown);
+        return () => {
+            document.removeEventListener("keydown", on_document_keydown);
+        };
+    });
+
+    return (
+        <div
+            ref={(element) => {
+                view = element;
+            }}
+            class="view-page scheduled-messages-view"
+            onKeyDown={(event) => {
+                if (view !== undefined) {
+                    handle_view_keydown(event, view);
+                }
+            }}
+        >
+            <div class="view-page-content">
+                <Show
+                    when={scheduled_messages().length > 0}
+                    fallback={
+                        <p class="view-empty">{$t({defaultMessage: "No scheduled messages."})}</p>
+                    }
+                >
+                    <div class="scheduled-messages-list">
+                        <For each={scheduled_messages()}>
+                            {(scheduled_message) => (
+                                <ScheduledMessageCard
+                                    scheduled_message={scheduled_message}
+                                    on_delete={() => {
+                                        delete_scheduled_message(scheduled_message);
+                                    }}
+                                />
+                            )}
+                        </For>
+                    </div>
+                </Show>
+            </div>
+        </div>
+    );
+}
