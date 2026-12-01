@@ -15,6 +15,7 @@ const context: PostprocessContext = {
     is_stream_wildcard_mentioned: false,
     is_topic_wildcard_mentioned: false,
     user_full_name: (user_id) => new Map([[8, "King Hamlet"]]).get(user_id),
+    show_guest_indicator: () => false,
     user_group: (group_id) =>
         new Map([
             [3, {name: "support", has_current_user: true}],

@@ -23,6 +23,9 @@ export type PostprocessContext = {
     is_stream_wildcard_mentioned: boolean;
     is_topic_wildcard_mentioned: boolean;
     user_full_name: (user_id: number) => string | undefined;
+    // Whether to mark the user "(guest)", as the realm's
+    // enable_guest_user_indicator setting asks.
+    show_guest_indicator: (user_id: number) => boolean;
     // A user group's display name, and whether the current user is
     // in it, directly or through a subgroup.
     user_group: (group_id: number) => {name: string; has_current_user: boolean} | undefined;
@@ -247,10 +250,16 @@ function process_mentions(content: DocumentFragment, context: PostprocessContext
         }
         // Show the user's current name.
         const full_name = context.user_full_name(Number(user_id));
-        if (full_name !== undefined) {
-            mention.textContent = mention.classList.contains("silent")
-                ? full_name
-                : `@${full_name}`;
+        if (full_name === undefined) {
+            continue;
+        }
+        const silent = mention.classList.contains("silent");
+        if (context.show_guest_indicator(Number(user_id))) {
+            mention.textContent = silent
+                ? $t({defaultMessage: "{name} (guest)"}, {name: full_name})
+                : $t({defaultMessage: "@{name} (guest)"}, {name: full_name});
+        } else {
+            mention.textContent = silent ? full_name : `@${full_name}`;
         }
     }
     for (const mention of content.querySelectorAll(".topic-mention")) {

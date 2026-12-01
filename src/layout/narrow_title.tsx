@@ -20,7 +20,10 @@ import {combined_feed_unread_count, get_unread_counts} from "../left_sidebar/unr
 import type {Narrow} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
 import {postprocess_content} from "../rendered_markdown/postprocess_content.ts";
-import {content_user_group} from "../rendered_markdown/rendered_content.tsx";
+import {
+    content_show_guest_indicator,
+    content_user_group,
+} from "../rendered_markdown/rendered_content.tsx";
 import {filter_title, search_query} from "../search/filter_narrow_text.ts";
 import {use_app} from "../state/app_context.ts";
 import {get_channel_info} from "../state/channel_info.ts";
@@ -158,6 +161,7 @@ function ChannelDescription(props: {rendered_description: string}): JSX.Element 
             is_stream_wildcard_mentioned: false,
             is_topic_wildcard_mentioned: false,
             user_full_name: (user_id) => state.users[user_id]?.full_name,
+            show_guest_indicator: (user_id) => content_show_guest_indicator(user_id, state),
             user_group: (group_id) => content_user_group(group_id, state),
             channel_name: (channel_id) => state.channels[channel_id]?.name,
             channel_color: (channel_id) => vivid_channel_color(state.channels[channel_id]?.color),
