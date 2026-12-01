@@ -190,6 +190,9 @@ export function make_fake_actions(): AppActions & {
         dismiss_failed_message(message_id: number) {
             calls.push(["dismiss_failed_message", message_id]);
         },
+        load_channel_topics(channel_id: number) {
+            calls.push(["load_channel_topics", channel_id]);
+        },
         mark_as_read: record("mark_as_read"),
         load_channel_subscribers: record("load_channel_subscribers"),
         toggle_reaction: record("toggle_reaction"),
