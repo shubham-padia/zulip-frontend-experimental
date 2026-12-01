@@ -54,6 +54,7 @@ import type {Narrow} from "../narrow_url.ts";
 import {toggled_resolved_name} from "../resolved_topic.ts";
 
 import {set_channel_subscribers} from "./channel_subscribers.ts";
+import {loaded_date_anchor_message_id, narrow_anchor_date} from "./date_anchor.ts";
 import {apply_events} from "./events.ts";
 import {is_subscribed_channel, user_list_style_codes, web_home_view_code} from "./initial_state.ts";
 import {
@@ -509,13 +510,15 @@ export function create_actions(context: ActionContext): DataActions {
     }
 
     // The messages around a message, as the web app opens a link to
-    // a message.
-    async function fetch_around(narrow: Narrow, anchor_message_id: number): Promise<void> {
+    // a message, or around a narrow's day.
+    async function fetch_around(narrow: Narrow, anchor: number | Date): Promise<void> {
         try {
             const response = await get_messages({
                 account,
                 narrow: narrow_terms(narrow, state.current_user_id),
-                anchor: anchor_message_id,
+                ...(typeof anchor === "number"
+                    ? {anchor}
+                    : {anchor: "date", anchor_date: anchor.toISOString()}),
                 include_anchor: true,
                 num_before: fetch_batch_size / 2,
                 num_after: fetch_batch_size / 2,
@@ -540,15 +543,17 @@ export function create_actions(context: ActionContext): DataActions {
         const key = narrow_key(narrow);
         load_topics_once(narrow);
         const current = state.narrows[key];
-        if (anchor_message_id !== undefined) {
+        const anchor = anchor_message_id ?? narrow_anchor_date(narrow, state);
+        if (anchor !== undefined) {
             // A loaded narrow that has the message, or the place it
             // would be, already shows it.
             if (
                 current !== undefined &&
                 !current.failed &&
                 !current.loading &&
-                (current.message_ids.includes(anchor_message_id) ||
-                    in_loaded_range(current, anchor_message_id))
+                (typeof anchor === "number"
+                    ? current.message_ids.includes(anchor) || in_loaded_range(current, anchor)
+                    : loaded_date_anchor_message_id(narrow, anchor, state) !== undefined)
             ) {
                 return;
             }
@@ -560,7 +565,7 @@ export function create_actions(context: ActionContext): DataActions {
                 narrow_messages.loading = true;
                 narrow_messages.failed = false;
             });
-            await fetch_around(narrow, anchor_message_id);
+            await fetch_around(narrow, anchor);
             return;
         }
         if (current !== undefined && !current.failed) {

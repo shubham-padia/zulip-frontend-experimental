@@ -28,6 +28,7 @@ import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {use_user_card_hotkeys} from "../popovers/user_card_hotkeys.ts";
 import {use_app} from "../state/app_context.ts";
+import {loaded_date_anchor_message_id, narrow_anchor_date} from "../state/date_anchor.ts";
 import {on_messages_moved} from "../state/message_moves.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
@@ -249,9 +250,14 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
 
     // The message the feed opens at, selected: the one a link names,
     // or else the first unread one, as the web app's first_unread
-    // anchor. Neither, and the feed opens at its newest message.
+    // anchor. A "date" narrow opens at its day instead, and with
+    // neither, the feed opens at its newest message.
     const open_at_id = untrack(
-        () => props.anchor_message_id ?? first_unread_message_id(state, props.narrow),
+        () =>
+            props.anchor_message_id ??
+            (narrow_anchor_date(props.narrow, state) === undefined
+                ? first_unread_message_id(state, props.narrow)
+                : undefined),
     );
 
     // Loads the narrow, or tries again after a failure. The state
@@ -295,6 +301,9 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
     // Below an older message, the bottom loads newer ones instead.
     const is_newest_loaded = (): boolean => narrow_messages()?.found_newest === true;
 
+    // A "date" term opens the view at the day's first message.
+    const anchor_date = createMemo(() => narrow_anchor_date(props.narrow, state));
+
     // A link to a message, or the first unread one, opens the view at
     // it, selected, as in the web app. If the message is not in the
     // view, the next one is selected, or the last.
@@ -302,6 +311,12 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
         const anchor = open_at_id;
         const ids = message_ids();
         const narrow = narrow_messages();
+        const date = anchor_date();
+        if (anchor === undefined && date !== undefined) {
+            return narrow?.loading === false && ids.length > 0
+                ? (loaded_date_anchor_message_id(props.narrow, date, state) ?? ids.at(-1))
+                : undefined;
+        }
         // Ids from before the narrow loaded around the anchor may not
         // reach it.
         if (
@@ -656,15 +671,16 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
             last: message_ids().at(-1),
             can_load: can_load_older(),
             target: anchor_target(),
+            date: anchor_date(),
         }),
-        ({count, first, last, can_load, target}, previous) => {
+        ({count, first, last, can_load, target, date}, previous) => {
             block_count = count;
             if (count === 0) {
                 scrolled_to_start = false;
                 return;
             }
             if (!scrolled_to_start) {
-                if (open_at_id === undefined) {
+                if (open_at_id === undefined && date === undefined) {
                     scrolled_to_start = true;
                     at_bottom = true;
                     scroll_to_bottom(count);
