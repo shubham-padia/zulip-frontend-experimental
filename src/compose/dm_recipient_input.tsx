@@ -29,6 +29,12 @@ export function DmRecipientInput(props: {
     on_change: (user_ids: number[]) => void;
     // Enter in the empty input, to move on to the message.
     on_enter?: () => void;
+    // The id of the field's error, if it has one.
+    error_id?: string | undefined;
+    shaking?: boolean;
+    on_shake_end?: () => void;
+    // For the compose box to focus the input.
+    ref?: (element: HTMLInputElement) => void;
 }): JSX.Element {
     const {state} = use_app();
     const list_id = createUniqueId();
@@ -129,7 +135,14 @@ export function DmRecipientInput(props: {
 
     return (
         <div
-            class={["dm-recipient-field", {"dm-recipient-invalid": invalid()}]}
+            class={[
+                "dm-recipient-field",
+                {
+                    "dm-recipient-invalid": invalid() || props.error_id !== undefined,
+                    "compose-shake": props.shaking === true,
+                },
+            ]}
+            onAnimationEnd={() => props.on_shake_end?.()}
             onClick={(event) => {
                 if (event.target === event.currentTarget) {
                     input!.focus();
@@ -197,6 +210,7 @@ export function DmRecipientInput(props: {
             <input
                 ref={(element) => {
                     input = element;
+                    props.ref?.(element);
                 }}
                 class="dm-recipient-input"
                 type="text"
@@ -204,7 +218,8 @@ export function DmRecipientInput(props: {
                 spellcheck={false}
                 placeholder={props.user_ids.length === 0 ? $t({defaultMessage: "Add users"}) : ""}
                 aria-label={$t({defaultMessage: "Add recipients"})}
-                aria-invalid={invalid() ? "true" : undefined}
+                aria-invalid={invalid() || props.error_id !== undefined ? "true" : undefined}
+                aria-describedby={props.error_id}
                 role="combobox"
                 aria-autocomplete="list"
                 aria-expanded={shown() ? "true" : "false"}

@@ -1,15 +1,37 @@
 import {createSignal, flush} from "solid-js";
-import {afterEach, describe, expect, it} from "vitest";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
 import type {EmojiButtonContext} from "../../src/compose/compose_box.tsx";
 import {ComposeBox, reply_button_label, should_enter_send} from "../../src/compose/compose_box.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {AppActions, AppState} from "../../src/state/types.ts";
-import {make_app_state, make_channel, make_fake_actions} from "../fixtures/app_state.ts";
+import {
+    make_app_state,
+    make_channel,
+    make_channel_message,
+    make_fake_actions,
+} from "../fixtures/app_state.ts";
+import {stub_popover_api} from "../fixtures/popover.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
 let cleanup: (() => void) | undefined;
+
+beforeEach(() => {
+    // jsdom does not lay out, and has no popover API.
+    Element.prototype.scrollIntoView = vi.fn();
+    stub_popover_api();
+});
+
+// A realm where everyone may send direct messages, so that the
+// recipient field suggests people.
+function dm_state(): AppState {
+    const state = make_app_state();
+    const everyone = {direct_members: [8, 11, 12], direct_subgroups: []};
+    state.realm.realm_direct_message_permission_group = everyone;
+    state.realm.realm_direct_message_initiator_group = everyone;
+    return state;
+}
 
 afterEach(() => {
     cleanup?.();
@@ -42,7 +64,7 @@ function mount(
                 })}
             />
         ),
-        options,
+        {...options, state: options.state ?? dm_state()},
     );
     cleanup = app.dispose;
     const reply = app.container.querySelector<HTMLButtonElement>(".compose-reply-button");
@@ -71,7 +93,7 @@ function textarea(container: HTMLElement): HTMLTextAreaElement {
 }
 
 function topic_input(container: HTMLElement): HTMLInputElement {
-    return container.querySelector<HTMLInputElement>(".compose-topic-input")!;
+    return container.querySelector<HTMLInputElement>(".topic-input")!;
 }
 
 function type(field: HTMLInputElement | HTMLTextAreaElement, text: string): void {
@@ -96,13 +118,18 @@ function press_enter(
 }
 
 function dm_input(container: HTMLElement): HTMLInputElement {
-    return container.querySelector<HTMLInputElement>(".compose-dm-input")!;
+    return container.querySelector<HTMLInputElement>(".dm-recipient-input")!;
 }
 
 function pills(container: HTMLElement): string[] {
-    return [...container.querySelectorAll(".compose-user-pill-name")].map(
-        (pill) => pill.textContent,
-    );
+    return [...container.querySelectorAll(".dm-pill-name")].map((pill) => pill.textContent);
+}
+
+// The options shown, leaving out those of closed popovers.
+function options(container: HTMLElement): string[] {
+    return [...container.querySelectorAll('[role="option"]')]
+        .filter((option) => option.closest("[popover]") === null)
+        .map((option) => option.textContent ?? "");
 }
 
 function is_open(container: HTMLElement): boolean {
@@ -177,14 +204,14 @@ describe("should_enter_send", () => {
 describe("recipient row", () => {
     it("shows the channel and topic of a topic narrow", () => {
         const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"});
-        expect(container.querySelector(".compose-channel-name")!.textContent).toBe("Denmark");
+        expect(container.querySelector(".channel-picker-name")!.textContent).toBe("Denmark");
         expect(topic_input(container).value).toBe("lunch");
         expect(textarea(container).placeholder).toBe("Message #Denmark > lunch");
     });
 
     it("leaves the topic empty in a channel narrow", () => {
         const {container} = mount({kind: "channel", channel_id: 10});
-        expect(container.querySelector(".compose-channel-name")!.textContent).toBe("Verona");
+        expect(container.querySelector(".channel-picker-name")!.textContent).toBe("Verona");
         expect(topic_input(container).value).toBe("");
         expect(textarea(container).placeholder).toBe("Message #Verona > general chat");
     });
@@ -208,7 +235,7 @@ describe("recipient row", () => {
         expect(topic.disabled).toBe(true);
         expect(topic.value).toBe("");
         expect(topic.placeholder).toBe("general chat");
-        expect(topic.classList.contains("compose-topic-input-empty-topic")).toBe(true);
+        expect(topic.classList.contains("topic-input-empty-topic")).toBe(true);
         expect(textarea(container).placeholder).toBe("Message #Denmark > general chat");
         type(textarea(container), "Hi");
         press_enter(textarea(container), {ctrlKey: true});
@@ -222,23 +249,23 @@ describe("recipient row", () => {
         state.channels[9] = make_channel({stream_id: 9, name: "Denmark", invite_only: true});
         const {container} = mount({kind: "channel", channel_id: 9}, {state});
         expect(
-            container.querySelector(".compose-channel-icon")!.classList.contains("zulip-icon-lock"),
+            container.querySelector(".channel-picker-icon")!.classList.contains("zulip-icon-lock"),
         ).toBe(true);
     });
 
     it("asks for a channel where the narrow has none", () => {
         const {container} = mount({kind: "channel", channel_id: 99});
-        expect(container.querySelector(".compose-channel-button")!.textContent).toBe(
+        expect(container.querySelector(".channel-picker-button")!.textContent).toBe(
             "Select a channel",
         );
-        expect(document.activeElement).toBe(container.querySelector(".compose-channel-button"));
+        expect(document.activeElement).toBe(container.querySelector(".channel-picker-button"));
         expect(textarea(container).placeholder).toBe("Compose your message here");
     });
 
     it("lists the recipients of a DM narrow as pills", () => {
         const {container} = mount({kind: "dm", user_ids: [8, 12]});
         expect(pills(container)).toEqual(["King Hamlet", "Othello, the Moor of Venice"]);
-        expect(container.querySelector(".compose-topic-input")).toBeNull();
+        expect(container.querySelector(".topic-input")).toBeNull();
         expect(textarea(container).placeholder).toBe(
             "Message King Hamlet and Othello, the Moor of Venice",
         );
@@ -273,7 +300,8 @@ describe("sending", () => {
         expect(textarea(container).placeholder).toBe("Message #Verona > plans");
         type(textarea(container), "Hi");
         press_enter(textarea(container), {ctrlKey: true});
-        expect(calls).toEqual([
+        // The topic field loads the channel's topics to suggest them.
+        expect(calls.filter(([name]) => name !== "load_channel_topics")).toEqual([
             ["send_message", {kind: "channel", channel_id: 10, topic: "plans"}, "Hi"],
         ]);
     });
@@ -430,7 +458,7 @@ describe("validation", () => {
         press_enter(textarea(container), {ctrlKey: true});
         expect(calls).toEqual([]);
         const topic = topic_input(container);
-        expect(topic.classList.contains("compose-missing-field")).toBe(true);
+        expect(topic.classList.contains("topic-input-invalid")).toBe(true);
         expect(topic.classList.contains("compose-shake")).toBe(true);
         expect(topic.getAttribute("aria-invalid")).toBe("true");
         expect(document.activeElement).toBe(topic);
@@ -444,7 +472,7 @@ describe("validation", () => {
         expect(topic.classList.contains("compose-shake")).toBe(false);
 
         type(topic, "lunch");
-        expect(topic.classList.contains("compose-missing-field")).toBe(false);
+        expect(topic.classList.contains("topic-input-invalid")).toBe(false);
         expect(hints(container)).toEqual([]);
     });
 
@@ -463,7 +491,7 @@ describe("validation", () => {
         type(textarea(container), "Hi");
         press_enter(textarea(container), {ctrlKey: true});
         expect(calls).toEqual([]);
-        const button = container.querySelector<HTMLButtonElement>(".compose-channel-button")!;
+        const button = container.querySelector<HTMLButtonElement>(".channel-picker-button")!;
         expect(hints(container)).toEqual(["Please select a channel."]);
         expect(button.classList.contains("compose-shake")).toBe(true);
         expect(button.getAttribute("aria-invalid")).toBe("true");
@@ -481,9 +509,7 @@ describe("validation", () => {
         expect(calls).toEqual([]);
         expect(hints(container)).toEqual(["Please add a valid recipient."]);
         expect(document.activeElement).toBe(dm_input(container));
-        expect(
-            container.querySelector(".compose-dm-recipients.compose-missing-field"),
-        ).not.toBeNull();
+        expect(container.querySelector(".dm-recipient-field.dm-recipient-invalid")).not.toBeNull();
         type(dm_input(container), "hamlet");
         press_key(dm_input(container), "Enter");
         expect(hints(container)).toEqual([]);
@@ -575,7 +601,7 @@ describe("opening and closing", () => {
     it("starts a new topic in the narrow's channel", () => {
         const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"}, {open: false});
         click(container, ".compose-new-conversation-button");
-        expect(container.querySelector(".compose-channel-button")!.textContent).toBe("Denmark");
+        expect(container.querySelector(".channel-picker-button")!.textContent).toBe("Denmark");
         expect(topic_input(container).value).toBe("");
         expect(document.activeElement).toBe(topic_input(container));
     });
@@ -583,7 +609,7 @@ describe("opening and closing", () => {
     it("starts a new topic in no channel from the plus button", () => {
         const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"}, {open: false});
         click(container, ".compose-bar-icon-button");
-        expect(container.querySelector(".compose-channel-button")!.textContent).toBe(
+        expect(container.querySelector(".channel-picker-button")!.textContent).toBe(
             "Select a channel",
         );
     });
@@ -640,7 +666,7 @@ describe("keyboard shortcuts", () => {
         expect(document.activeElement).toBe(topic_input(container));
         // Only a closed box opens.
         press_key(document.body, "x");
-        expect(container.querySelector(".compose-dm-recipients")).toBeNull();
+        expect(container.querySelector(".dm-recipient-field")).toBeNull();
         click(container, ".compose-close-button");
         press_key(document.body, "x");
         expect(document.activeElement).toBe(dm_input(container));
@@ -658,15 +684,18 @@ describe("keyboard shortcuts", () => {
 });
 
 describe("recipient fields", () => {
-    it("picks a channel from the menu", () => {
+    function picker_popover(container: HTMLElement): HTMLElement {
+        return container.querySelector<HTMLElement>(".channel-picker-popover")!;
+    }
+
+    it("picks a channel from the picker", () => {
         const {container, calls} = mount({kind: "topic", channel_id: 9, topic: "lunch"});
-        click(container, ".compose-channel-button");
-        const filter = container.querySelector<HTMLInputElement>(".compose-recipient-menu-filter")!;
-        expect(document.activeElement).toBe(filter);
-        type(filter, "ver");
-        press_key(filter, "Enter");
-        expect(container.querySelector(".compose-recipient-menu")).toBeNull();
-        expect(container.querySelector(".compose-channel-button")!.textContent).toBe("Verona");
+        picker_popover(container).showPopover();
+        flush();
+        expect(options(container)).toEqual(["Direct message", "Denmark", "Verona"]);
+        container.querySelectorAll<HTMLElement>('[role="option"]')[2]!.click();
+        flush();
+        expect(container.querySelector(".channel-picker-name")!.textContent).toBe("Verona");
         expect(document.activeElement).toBe(topic_input(container));
         expect(topic_input(container).value).toBe("lunch");
         type(textarea(container), "Hi");
@@ -676,16 +705,66 @@ describe("recipient fields", () => {
         ]);
     });
 
+    it("switches to a direct message from the picker, and back", () => {
+        const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"});
+        picker_popover(container).showPopover();
+        flush();
+        container.querySelector<HTMLElement>('[role="option"]')!.click();
+        flush();
+        expect(container.querySelector(".channel-picker-name")!.textContent).toBe("DM");
+        expect(topic_input(container)).toBeNull();
+        expect(document.activeElement).toBe(dm_input(container));
+        expect(textarea(container).placeholder).toBe("Compose your message here");
+
+        picker_popover(container).showPopover();
+        flush();
+        container.querySelectorAll<HTMLElement>('[role="option"]')[1]!.click();
+        flush();
+        expect(container.querySelector(".channel-picker-name")!.textContent).toBe("Denmark");
+        expect(document.activeElement).toBe(topic_input(container));
+    });
+
+    it("lists direct messages last where no one may send them", () => {
+        const {container} = mount(
+            {kind: "topic", channel_id: 9, topic: "lunch"},
+            {state: make_app_state()},
+        );
+        picker_popover(container).showPopover();
+        flush();
+        expect(options(container)).toEqual(["Denmark", "Verona", "Direct message"]);
+    });
+
     it("adds and removes direct message recipients", () => {
         const {container, calls} = mount({kind: "dm", user_ids: [8]});
         type(dm_input(container), "othello");
         press_key(dm_input(container), "Enter");
         expect(pills(container)).toEqual(["King Hamlet", "Othello, the Moor of Venice"]);
         press_key(dm_input(container), "Backspace");
+        press_key(document.activeElement!, "Backspace");
         expect(pills(container)).toEqual(["King Hamlet"]);
         type(textarea(container), "Hi");
         press_enter(textarea(container), {ctrlKey: true});
         expect(calls).toEqual([["send_message", {kind: "dm", user_ids: [8]}, "Hi"]]);
+    });
+
+    it("switches to a direct message with a person from the topic field", () => {
+        const state = dm_state();
+        state.messages[5] = make_channel_message({id: 5, sender_id: 8});
+        state.narrows["topic:9:lunch"] = {
+            message_ids: [5],
+            found_oldest: true,
+            found_newest: true,
+            loading: false,
+            failed: false,
+        };
+        const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"}, {state});
+        topic_input(container).focus();
+        type(topic_input(container), "king");
+        expect(options(container)).toEqual(["King HamletDM"]);
+        press_key(topic_input(container), "Enter");
+        expect(pills(container)).toEqual(["King Hamlet"]);
+        expect(container.querySelector(".channel-picker-name")!.textContent).toBe("DM");
+        expect(document.activeElement).toBe(textarea(container));
     });
 });
 

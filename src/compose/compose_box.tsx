@@ -26,14 +26,15 @@ import type {Narrow} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
+import {narrow_key} from "../state/narrow_key.ts";
 import type {AppActions, AppState, Channel} from "../state/types.ts";
 
+import {ChannelPicker} from "./channel_picker.tsx";
 import "./compose_box.css";
 import type {FormatType} from "./compose_format.ts";
 import {format_shortcut, format_text, insert_block, insert_inline} from "./compose_format.ts";
 import type {ComposeRecipient} from "./compose_recipient.ts";
 import {narrow_compose_defaults} from "./compose_recipient.ts";
-import {ChannelSelect, DmRecipientInput, TopicInput} from "./compose_recipient_fields.tsx";
 import {EnterSendsMenu} from "./compose_send_menu.tsx";
 import type {ComposeFocus, ComposeStartOptions} from "./compose_state.ts";
 import {compose_controller} from "./compose_state.ts";
@@ -56,6 +57,8 @@ import {
     topic_to_send,
     validate_compose,
 } from "./compose_validate.ts";
+import {DmRecipientInput} from "./dm_recipient_input.tsx";
+import {TopicInput} from "./topic_input.tsx";
 
 // The preview of the message: its HTML once the server rendered it.
 type ComposePreview = {
@@ -699,6 +702,33 @@ export function ComposeBox(props: {
         clear_error("channel", "dm", "topic");
     }
 
+    // The people who sent the view's loaded messages, as the web
+    // app's narrow participants, for the topic field to offer.
+    const participant_ids = (): number[] => {
+        const ids = new Set<number>();
+        const message_ids = state.narrows[narrow_key(props.narrow)]?.message_ids ?? [];
+        for (const message_id of message_ids) {
+            const sender_id = state.messages[message_id]?.sender_id;
+            if (sender_id !== undefined && state.users[sender_id]?.is_bot !== true) {
+                ids.add(sender_id);
+            }
+        }
+        return [...ids];
+    };
+
+    // As the web app's recipient dropdown: a channel moves on to the
+    // topic; direct messages move on to the recipients while there
+    // are none, else to the message.
+    function choose_direct_message(): void {
+        const current = recipient();
+        if (current.kind === "dm") {
+            focus_field(current.user_ids.length === 0 ? "dm" : "content");
+            return;
+        }
+        set_recipient({kind: "dm", user_ids: []});
+        focus_field("dm");
+    }
+
     return (
         <section
             ref={(element) => {
@@ -809,67 +839,59 @@ export function ComposeBox(props: {
                     }}
                 >
                     <div class="compose-recipient-row">
+                        <ChannelPicker
+                            channel_id={channel()?.stream_id}
+                            is_dm={recipient().kind === "dm"}
+                            on_select={(channel_id) => {
+                                set_recipient({kind: "channel", channel_id, topic: topic()});
+                                focus_field("topic");
+                            }}
+                            on_select_dm={choose_direct_message}
+                            error_id={
+                                field_error("channel") === undefined ? undefined : recipient_hint_id
+                            }
+                            shaking={shaking() && field_error("channel") !== undefined}
+                            on_shake_end={() => {
+                                set_shaking(false);
+                            }}
+                            ref={(element) => {
+                                channel_button = element;
+                            }}
+                        />
                         <Switch>
                             <Match when={recipient().kind === "channel"}>
-                                <ChannelSelect
+                                <ChevronRightIcon class="compose-recipient-chevron" />
+                                <TopicInput
                                     channel_id={channel()?.stream_id}
+                                    value={topic()}
+                                    on_input={(value) => {
+                                        set_recipient({
+                                            kind: "channel",
+                                            channel_id: channel()?.stream_id,
+                                            topic: value,
+                                        });
+                                    }}
+                                    on_enter={() => {
+                                        textarea?.focus();
+                                    }}
+                                    participant_ids={participant_ids()}
+                                    on_select_person={(user_id) => {
+                                        set_recipient({kind: "dm", user_ids: [user_id]});
+                                        focus_field("content");
+                                    }}
                                     error_id={
-                                        field_error("channel") === undefined
+                                        field_error("topic") === undefined
                                             ? undefined
                                             : recipient_hint_id
                                     }
-                                    shaking={shaking() && field_error("channel") !== undefined}
+                                    shaking={shaking() && field_error("topic") !== undefined}
                                     on_shake_end={() => {
                                         set_shaking(false);
                                     }}
-                                    on_select={(channel_id) => {
-                                        set_recipient({
-                                            kind: "channel",
-                                            channel_id,
-                                            topic: topic(),
-                                        });
-                                        focus_field("topic");
-                                    }}
                                     ref={(element) => {
-                                        channel_button = element;
+                                        topic_input = element;
                                     }}
                                 />
-                                <ChevronRightIcon class="compose-recipient-chevron" />
-                                <div class="compose-topic-field">
-                                    <TopicInput
-                                        value={topic()}
-                                        on_input={(value) => {
-                                            set_recipient({
-                                                kind: "channel",
-                                                channel_id: channel()?.stream_id,
-                                                topic: value,
-                                            });
-                                        }}
-                                        on_enter={() => {
-                                            textarea?.focus();
-                                        }}
-                                        disabled={empty_topic_only()}
-                                        placeholder={
-                                            empty_topic_only()
-                                                ? state.realm.realm_empty_topic_display_name
-                                                : $t({defaultMessage: "Topic"})
-                                        }
-                                        placeholder_is_empty_topic={empty_topic_only()}
-                                        max_length={state.realm.max_topic_length}
-                                        error_id={
-                                            field_error("topic") === undefined
-                                                ? undefined
-                                                : recipient_hint_id
-                                        }
-                                        shaking={shaking() && field_error("topic") !== undefined}
-                                        on_shake_end={() => {
-                                            set_shaking(false);
-                                        }}
-                                        ref={(element) => {
-                                            topic_input = element;
-                                        }}
-                                    />
-                                </div>
                             </Match>
                             <Match when={recipient().kind === "dm"}>
                                 <DmRecipientInput

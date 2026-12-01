@@ -221,4 +221,33 @@ describe("DmRecipientInput", () => {
         expect(document.activeElement).toBe(input);
         app.dispose();
     });
+
+    it("shows its error, shakes, and gives the compose box its input", () => {
+        let shakes_ended = 0;
+        let ref: HTMLInputElement | undefined;
+        const app = render_with_app(() => (
+            <DmRecipientInput
+                user_ids={[]}
+                on_change={() => undefined}
+                error_id="hint"
+                shaking={true}
+                on_shake_end={() => {
+                    shakes_ended += 1;
+                }}
+                ref={(element) => {
+                    ref = element;
+                }}
+            />
+        ));
+        const input = app.container.querySelector("input")!;
+        expect(ref).toBe(input);
+        expect(input.getAttribute("aria-invalid")).toBe("true");
+        expect(input.getAttribute("aria-describedby")).toBe("hint");
+        const field = app.container.querySelector(".dm-recipient-field")!;
+        expect(field.classList.contains("dm-recipient-invalid")).toBe(true);
+        expect(field.classList.contains("compose-shake")).toBe(true);
+        field.dispatchEvent(new Event("animationend"));
+        expect(shakes_ended).toBe(1);
+        app.dispose();
+    });
 });
