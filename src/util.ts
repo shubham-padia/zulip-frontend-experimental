@@ -5,3 +5,13 @@
 export function same_ids(a: readonly number[], b: readonly number[]): boolean {
     return a.length === b.length && a.every((id, index) => id === b[index]);
 }
+
+// As lodash's _.escape, which Zulip uses to escape text in HTML.
+export function escape_html(text: string): string {
+    return text
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+}
