@@ -60,6 +60,7 @@ import {
 } from "./messages.ts";
 import {message_matches_narrow, narrow_from_key, narrow_terms} from "./narrow_filter.ts";
 import {narrow_key} from "./narrow_key.ts";
+import {create_people_actions} from "./people_actions.ts";
 import {send_reaction_request} from "./reaction_request.ts";
 import type {
     AppActions,
@@ -851,6 +852,7 @@ export function create_actions(context: ActionContext): DataActions {
     }
 
     const actions: DataActions = {
+        ...create_people_actions(context),
         load_narrow,
         load_older,
         async load_recent_view_history() {

@@ -1,0 +1,139 @@
+// What the user profile asks the data layer to do, as zulip/zulip's
+// web/src/user_profile.ts, peer_data.ts and settings_users.ts
+// (Apache-2.0) do it.
+
+import type {Account} from "../api/client.ts";
+import {
+    deactivate_user,
+    get_subscription_status,
+    get_user_channel_ids,
+    reactivate_user,
+    subscribe_user,
+    unsubscribe_user,
+    update_user,
+    update_user_group_members,
+} from "../api/user_profile.ts";
+
+import {set_channel_subscribers} from "./channel_subscribers.ts";
+import type {AppActions, AppState} from "./types.ts";
+
+// The feature level of GET /users/{user_id}/channels.
+const user_channels_feature_level = 440;
+
+export type PeopleActions = Pick<
+    AppActions,
+    | "load_user_subscriptions"
+    | "subscribe_user"
+    | "unsubscribe_user"
+    | "set_user_group_member"
+    | "update_user"
+    | "deactivate_user"
+    | "reactivate_user"
+>;
+
+export function create_people_actions(context: {
+    account: Account;
+    state: AppState;
+    update: (change: (draft: AppState) => void) => void;
+    signal: AbortSignal;
+}): PeopleActions {
+    const {account, state, update, signal} = context;
+
+    function channel_name(channel_id: number): string | undefined {
+        return (state.channels[channel_id] ?? state.unsubscribed_channels[channel_id])?.name;
+    }
+
+    // Older servers answer for one channel at a time. The client
+    // reads the channels whose subscribers it has, and asks about the
+    // others it knows of.
+    async function fetch_channel_ids(user_id: number): Promise<number[]> {
+        if (state.realm.zulip_feature_level >= user_channels_feature_level) {
+            return get_user_channel_ids(account, user_id, signal);
+        }
+        const channel_ids = [
+            ...Object.keys(state.channels),
+            ...Object.keys(state.unsubscribed_channels),
+        ].map(Number);
+        const statuses = await Promise.all(
+            channel_ids.map(async (channel_id) => {
+                const subscribers = state.channel_subscribers[channel_id];
+                if (subscribers?.status === "loaded") {
+                    return subscribers.subscribed[user_id] === true;
+                }
+                return get_subscription_status(account, user_id, channel_id, signal);
+            }),
+        );
+        return channel_ids.filter((_channel_id, index) => statuses[index] === true);
+    }
+
+    return {
+        async load_user_subscriptions(user_id) {
+            const existing = state.user_subscriptions[user_id];
+            if (existing !== undefined && existing.status !== "failed") {
+                return;
+            }
+            update((draft) => {
+                draft.user_subscriptions[user_id] = {status: "loading", subscribed: {}};
+            });
+            try {
+                const channel_ids = await fetch_channel_ids(user_id);
+                update((draft) => {
+                    // Gone if a new register replaced the state.
+                    const subscriptions = draft.user_subscriptions[user_id];
+                    if (subscriptions !== undefined) {
+                        set_channel_subscribers(subscriptions, channel_ids);
+                    }
+                });
+            } catch (error) {
+                update((draft) => {
+                    const subscriptions = draft.user_subscriptions[user_id];
+                    if (subscriptions !== undefined) {
+                        subscriptions.status = "failed";
+                    }
+                });
+                throw error;
+            }
+        },
+
+        async subscribe_user(channel_id, user_id) {
+            const name = channel_name(channel_id);
+            if (name !== undefined) {
+                await subscribe_user(account, name, user_id, signal);
+            }
+        },
+
+        async unsubscribe_user(channel_id, user_id) {
+            const name = channel_name(channel_id);
+            if (name !== undefined) {
+                await unsubscribe_user(account, name, user_id, signal);
+            }
+        },
+
+        async set_user_group_member(group_id, user_id, is_member) {
+            await update_user_group_members(
+                account,
+                group_id,
+                is_member ? {add: [user_id]} : {delete: [user_id]},
+                signal,
+            );
+        },
+
+        async update_user(user_id, change) {
+            await update_user(
+                account,
+                user_id,
+                state.users[user_id]?.is_bot === true,
+                change,
+                signal,
+            );
+        },
+
+        async deactivate_user(user_id) {
+            await deactivate_user(account, user_id, state.users[user_id]?.is_bot === true, signal);
+        },
+
+        async reactivate_user(user_id) {
+            await reactivate_user(account, user_id, signal);
+        },
+    };
+}

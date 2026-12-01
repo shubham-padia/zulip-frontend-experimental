@@ -562,6 +562,9 @@ function apply_stream(draft: AppState, event: EventOf<"stream">): void {
             Reflect.deleteProperty(draft.unsubscribed_channels, stream_id);
             Reflect.deleteProperty(draft.topics, stream_id);
             Reflect.deleteProperty(draft.channel_subscribers, stream_id);
+            for (const subscriptions of Object.values(draft.user_subscriptions)) {
+                Reflect.deleteProperty(subscriptions.subscribed, stream_id);
+            }
         }
         return;
     }
