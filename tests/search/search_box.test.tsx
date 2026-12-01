@@ -104,7 +104,7 @@ describe("SearchBox", () => {
         await settle();
         expect(pills(container)).toEqual([]);
         expect(options(container).slice(0, 2)).toEqual([
-            "channel:Denmark",
+            "channel:DenmarkMessages in Denmark",
             "channel:Denmarktopic:lunch",
         ]);
         press(input, "ArrowDown");
@@ -113,6 +113,9 @@ describe("SearchBox", () => {
         expect(pills(container)).toEqual(["channel:Denmark", "topic:lunch"]);
         press(input, "Backspace");
         expect(pills(container)).toEqual(["channel:Denmark"]);
+        type(input, "lu");
+        expect(options(container)[0]).toBe("channel:Denmarksearch for lu");
+        type(input, "");
         // With nothing typed or highlighted, Enter searches the pills.
         press(input, "Enter");
         expect(window.location.hash).toBe("#narrow/channel/9-Denmark");

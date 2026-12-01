@@ -251,6 +251,23 @@
     color: var(--color-text-muted);
 }
 
+/* A channel in a description, as decorated_channel_name shows it
+   inline with text: its icon, uncolored, and its name. */
+.search-suggestion-channel {
+    white-space: nowrap;
+}
+
+.search-suggestion-channel-icon {
+    width: 0.9em;
+    height: 0.9em;
+    margin-inline-end: 1px;
+    vertical-align: -0.1em;
+}
+
+.search-suggestion-empty-topic {
+    font-style: italic;
+}
+
 .search-box-shake {
     animation: search-box-shake 0.35s ease-in-out;
 
