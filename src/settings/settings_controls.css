@@ -1,0 +1,645 @@
+/* Settings controls, in the look of the "Tidy" settings redesign
+   (zulip/zulip branch settings-tidy, web/styles/settings.css). Sizes
+   are the redesign's at its 16px font size; text is 1px smaller,
+   since Inter is wider than its Source Sans. */
+
+:root {
+    --settings-field-width: 371px;
+    --color-border-settings-field: light-dark(
+        hsl(240deg 9% 84%),
+        hsl(0deg 0% 100% / 16%)
+    );
+    --color-border-settings-field-hover: light-dark(
+        hsl(240deg 7% 72%),
+        hsl(0deg 0% 100% / 26%)
+    );
+    --color-border-settings-field-focus: light-dark(
+        hsl(254deg 99% 68%),
+        hsl(254deg 100% 76%)
+    );
+    --color-outline-settings-field-focus: light-dark(
+        hsl(254deg 99% 68% / 25%),
+        hsl(254deg 100% 76% / 30%)
+    );
+    --color-background-settings-field: light-dark(
+        hsl(240deg 33% 98.8%),
+        hsl(0deg 0% 100% / 4%)
+    );
+    --color-shadow-settings-field: light-dark(
+        hsl(240deg 20% 20% / 7%),
+        hsl(0deg 0% 0% / 20%)
+    );
+    --color-settings-checkbox: light-dark(
+        hsl(254deg 99% 68%),
+        hsl(254deg 100% 76%)
+    );
+    --color-settings-checkbox-check: hsl(0deg 0% 100%);
+    --color-border-settings-checkbox: light-dark(
+        hsl(240deg 7% 62%),
+        hsl(0deg 0% 100% / 40%)
+    );
+    --color-border-settings-subsection: light-dark(
+        hsl(229deg 12% 88%),
+        hsl(0deg 0% 100% / 10%)
+    );
+    --color-text-settings-saved: light-dark(
+        hsl(156deg 30% 50%),
+        hsl(156deg 40% 62%)
+    );
+    --color-text-settings-failed: light-dark(
+        hsl(4deg 58% 50%),
+        hsl(4deg 80% 70%)
+    );
+    --color-background-settings-radio-selected: light-dark(
+        hsl(254deg 100% 97.5%),
+        hsl(254deg 60% 70% / 12%)
+    );
+
+    /* Buttons. */
+    --color-background-settings-button-brand: light-dark(
+        hsl(254deg 99% 68%),
+        hsl(254deg 70% 62%)
+    );
+    --color-background-settings-button-brand-hover: light-dark(
+        hsl(254deg 80% 62%),
+        hsl(254deg 70% 68%)
+    );
+    --color-text-settings-button-brand: hsl(0deg 0% 100%);
+    --color-background-settings-button-quiet: light-dark(
+        hsl(254deg 100% 97%),
+        hsl(254deg 60% 70% / 14%)
+    );
+    --color-background-settings-button-quiet-hover: light-dark(
+        hsl(254deg 100% 94%),
+        hsl(254deg 60% 70% / 22%)
+    );
+    --color-border-settings-button-quiet: light-dark(
+        hsl(254deg 80% 85%),
+        hsl(254deg 60% 70% / 35%)
+    );
+    --color-text-settings-button-quiet: light-dark(
+        hsl(264deg 95% 34%),
+        hsl(254deg 100% 82%)
+    );
+    --color-background-settings-button-neutral: light-dark(
+        hsl(0deg 0% 100%),
+        hsl(0deg 0% 100% / 6%)
+    );
+    --color-background-settings-button-neutral-hover: light-dark(
+        hsl(240deg 20% 96%),
+        hsl(0deg 0% 100% / 10%)
+    );
+    --color-background-settings-button-danger: light-dark(
+        hsl(4deg 75% 97%),
+        hsl(4deg 70% 60% / 14%)
+    );
+    --color-background-settings-button-danger-hover: light-dark(
+        hsl(4deg 75% 93%),
+        hsl(4deg 70% 60% / 22%)
+    );
+    --color-border-settings-button-danger: light-dark(
+        hsl(4deg 60% 80%),
+        hsl(4deg 70% 60% / 35%)
+    );
+
+    /* Banners. */
+    --color-background-settings-banner-info: light-dark(
+        hsl(217deg 70% 96%),
+        hsl(217deg 60% 60% / 14%)
+    );
+    --color-border-settings-banner-info: light-dark(
+        hsl(217deg 60% 82%),
+        hsl(217deg 60% 60% / 35%)
+    );
+    --color-background-settings-banner-warning: light-dark(
+        hsl(45deg 90% 94%),
+        hsl(45deg 80% 55% / 14%)
+    );
+    --color-border-settings-banner-warning: light-dark(
+        hsl(45deg 70% 72%),
+        hsl(45deg 80% 55% / 35%)
+    );
+    --color-background-settings-banner-success: light-dark(
+        hsl(156deg 45% 94%),
+        hsl(156deg 45% 50% / 14%)
+    );
+    --color-border-settings-banner-success: light-dark(
+        hsl(156deg 35% 75%),
+        hsl(156deg 45% 50% / 35%)
+    );
+}
+
+.settings-subsection + .settings-subsection {
+    margin-top: 32px;
+    padding-top: 36px;
+    border-top: 1px solid var(--color-border-settings-subsection);
+}
+
+.settings-subsection-header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    align-items: center;
+    min-height: 28px;
+    margin-bottom: 12px;
+}
+
+.settings-subsection-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 24px;
+}
+
+.settings-save-status {
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.settings-save-status-saving {
+    color: var(--color-text-settings-muted);
+}
+
+.settings-save-status-saved {
+    color: var(--color-text-settings-saved);
+}
+
+.settings-save-status-failed {
+    color: var(--color-text-settings-failed);
+}
+
+.settings-save-discard {
+    display: flex;
+    gap: 6px;
+}
+
+.settings-help-link {
+    display: inline-flex;
+    align-items: center;
+    color: var(--color-text-settings-muted);
+}
+
+.settings-help-link:hover {
+    color: var(--color-text-settings);
+}
+
+/* A help icon right after the title sits close to it. */
+.settings-subsection-title + .settings-help-link {
+    margin-left: -8px;
+}
+
+.settings-help-icon {
+    width: 14px;
+    height: 14px;
+}
+
+.settings-field {
+    margin-bottom: 20px;
+}
+
+.settings-field-label-row {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.settings-field-label {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+}
+
+.settings-field-description {
+    margin: -2px 0 6px;
+    color: var(--color-text-settings-muted);
+    font-size: 13px;
+    line-height: 18px;
+}
+
+.settings-select,
+.settings-text-input,
+.settings-textarea,
+.settings-filter-input {
+    box-sizing: border-box;
+    width: var(--settings-field-width);
+    max-width: 100%;
+    border: 1px solid var(--color-border-settings-field);
+    border-radius: 6px;
+    background-color: var(--color-background-settings-field);
+    color: var(--color-text-settings);
+    font: inherit;
+    font-size: 15px;
+    box-shadow: 0 1px 2px 0 var(--color-shadow-settings-field);
+}
+
+.settings-select,
+.settings-text-input,
+.settings-filter-input {
+    height: 34px;
+    padding: 0 11px;
+}
+
+.settings-filter-input {
+    width: 180px;
+}
+
+.settings-select {
+    padding-right: 36px;
+    appearance: none;
+    background-image:
+        linear-gradient(
+            45deg,
+            transparent 50%,
+            var(--color-text-settings-muted) 50%
+        ),
+        linear-gradient(
+            135deg,
+            var(--color-text-settings-muted) 50%,
+            transparent 50%
+        );
+    background-repeat: no-repeat;
+    background-position:
+        calc(100% - 17px) 50%,
+        calc(100% - 12px) 50%;
+    background-size: 5px 5px;
+    cursor: pointer;
+}
+
+.settings-textarea {
+    display: block;
+    width: min(500px, 100%);
+    padding: 6px 7px;
+    line-height: 1.5;
+    resize: vertical;
+}
+
+.settings-select:hover,
+.settings-text-input:hover,
+.settings-textarea:hover,
+.settings-filter-input:hover {
+    border-color: var(--color-border-settings-field-hover);
+}
+
+.settings-select:focus-visible,
+.settings-text-input:focus,
+.settings-textarea:focus,
+.settings-filter-input:focus {
+    border-color: var(--color-border-settings-field-focus);
+    outline: 0;
+    box-shadow: 0 0 0 3px var(--color-outline-settings-field-focus);
+}
+
+.settings-select:disabled,
+.settings-text-input:disabled,
+.settings-textarea:disabled {
+    border-color: var(--color-border-settings-field);
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.settings-checkbox {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    margin-bottom: 12px;
+}
+
+.settings-checkbox-input,
+.settings-radio-input {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    margin: 3px 0 0;
+    border: 1px solid var(--color-border-settings-checkbox);
+    background-color: var(--color-background-settings-page);
+    appearance: none;
+    cursor: pointer;
+}
+
+.settings-checkbox-input {
+    border-radius: 4px;
+}
+
+.settings-radio-input {
+    border-radius: 50%;
+}
+
+.settings-checkbox-input:checked {
+    border-color: var(--color-settings-checkbox);
+    background-color: var(--color-settings-checkbox);
+    background-image:
+        linear-gradient(
+            -45deg,
+            transparent 47%,
+            var(--color-settings-checkbox-check) 47% 60%,
+            transparent 60%
+        ),
+        linear-gradient(
+            45deg,
+            transparent 45%,
+            var(--color-settings-checkbox-check) 45% 60%,
+            transparent 60%
+        );
+    background-repeat: no-repeat;
+    background-position:
+        6px 3px,
+        2px 6px;
+    background-size:
+        7px 9px,
+        5px 5px;
+}
+
+.settings-radio-input:checked {
+    border: 4px solid var(--color-settings-checkbox);
+}
+
+.settings-checkbox-input:focus-visible,
+.settings-radio-input:focus-visible {
+    outline: 2px solid var(--color-border-settings-field-focus);
+    outline-offset: 2px;
+}
+
+.settings-checkbox-input:disabled,
+.settings-radio-input:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+.settings-checkbox-text {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 6px;
+    align-items: center;
+    min-width: 0;
+}
+
+.settings-checkbox-label {
+    font-size: 15px;
+    line-height: 22px;
+    cursor: pointer;
+}
+
+.settings-checkbox-description {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--color-text-settings-muted);
+    font-size: 13px;
+    line-height: 18px;
+}
+
+.settings-button-group {
+    display: grid;
+    gap: 2px;
+    width: 325px;
+    max-width: 100%;
+    padding: 2px;
+    box-sizing: border-box;
+    border-radius: 8px;
+    background-color: var(--color-background-settings-tabs);
+}
+
+.settings-button-group-option {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 30px;
+    padding: 0 7px;
+    border-radius: 6px;
+    color: var(--color-text-settings-muted);
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.settings-button-group-option:hover {
+    color: var(--color-text-settings);
+}
+
+.settings-button-group-option-selected {
+    background-color: var(--color-background-settings-raised);
+    color: var(--color-text-settings);
+    box-shadow:
+        0 0 0 1px var(--color-shadow-settings-raised-ring),
+        0 1px 3px 0 var(--color-shadow-settings-raised);
+}
+
+.settings-button-group-option:has(:focus-visible) {
+    outline: 2px solid var(--color-border-settings-field-focus);
+}
+
+/* Visually hidden: the option label is the control. */
+.settings-button-group-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+}
+
+.settings-radio-list {
+    width: 400px;
+    max-width: 100%;
+    overflow: hidden;
+    border: 1px solid var(--color-border-settings-field);
+    border-radius: 6px;
+}
+
+.settings-radio-list-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 12px;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.settings-radio-list-row + .settings-radio-list-row {
+    border-top: 1px solid var(--color-border-settings-field);
+}
+
+.settings-radio-list-row .settings-radio-input {
+    margin-top: 0;
+}
+
+.settings-radio-list-row-selected {
+    background-color: var(--color-background-settings-radio-selected);
+    font-weight: 500;
+}
+
+.settings-radio-list-label {
+    flex: 1 1 auto;
+}
+
+.settings-radio-list-extra {
+    display: flex;
+    flex-shrink: 0;
+    gap: 2px;
+    align-items: center;
+}
+
+.settings-number-stepper {
+    display: inline-flex;
+    align-items: center;
+    height: 34px;
+    padding: 0 4px 0 8px;
+    box-sizing: border-box;
+    border: 1px solid var(--color-border-settings-field);
+    border-radius: 6px;
+    background-color: var(--color-background-settings-field);
+    box-shadow: 0 1px 2px 0 var(--color-shadow-settings-field);
+}
+
+.settings-number-stepper-icon {
+    display: flex;
+    color: var(--color-text-settings-muted);
+}
+
+.settings-number-stepper-input {
+    width: 3ch;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    color: var(--color-text-settings);
+    font: inherit;
+    text-align: center;
+    appearance: textfield;
+}
+
+.settings-number-stepper-input::-webkit-inner-spin-button {
+    appearance: none;
+}
+
+.settings-number-stepper-input:focus {
+    outline: 0;
+}
+
+.settings-number-stepper-button {
+    width: 28px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--color-text-settings-muted);
+    font-size: 18px;
+    cursor: pointer;
+}
+
+.settings-number-stepper-button:disabled {
+    cursor: default;
+    opacity: 0.4;
+}
+
+.settings-number-stepper-button:hover:not(:disabled) {
+    background-color: var(--color-background-settings-close-hover);
+    color: var(--color-text-settings);
+}
+
+.settings-button {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    min-height: 32px;
+    padding: 0 12px;
+    box-sizing: border-box;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 20px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.settings-button-compact {
+    min-height: 28px;
+    padding: 0 10px;
+}
+
+.settings-button:focus-visible {
+    outline: 2px solid var(--color-border-settings-field-focus);
+    outline-offset: 1px;
+}
+
+.settings-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.settings-button-brand {
+    background-color: var(--color-background-settings-button-brand);
+    color: var(--color-text-settings-button-brand);
+}
+
+.settings-button-brand:hover:not(:disabled) {
+    background-color: var(--color-background-settings-button-brand-hover);
+}
+
+.settings-button-quiet {
+    border-color: var(--color-border-settings-button-quiet);
+    background-color: var(--color-background-settings-button-quiet);
+    color: var(--color-text-settings-button-quiet);
+}
+
+.settings-button-quiet:hover:not(:disabled) {
+    background-color: var(--color-background-settings-button-quiet-hover);
+}
+
+.settings-button-neutral {
+    border-color: var(--color-border-settings-field);
+    background-color: var(--color-background-settings-button-neutral);
+    color: var(--color-text-settings);
+}
+
+.settings-button-neutral:hover:not(:disabled) {
+    background-color: var(--color-background-settings-button-neutral-hover);
+}
+
+.settings-button-danger {
+    border-color: var(--color-border-settings-button-danger);
+    background-color: var(--color-background-settings-button-danger);
+    color: var(--color-text-settings-failed);
+}
+
+.settings-button-danger:hover:not(:disabled) {
+    background-color: var(--color-background-settings-button-danger-hover);
+}
+
+.settings-banner {
+    max-width: 760px;
+    margin-bottom: 16px;
+    padding: 10px 14px;
+    border: 1px solid var(--color-border-settings-banner-info);
+    border-radius: 6px;
+    background-color: var(--color-background-settings-banner-info);
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.settings-banner-warning,
+.settings-banner-danger {
+    border-color: var(--color-border-settings-banner-warning);
+    background-color: var(--color-background-settings-banner-warning);
+}
+
+.settings-banner-danger {
+    border-color: var(--color-border-settings-button-danger);
+    background-color: var(--color-background-settings-button-danger);
+}
+
+.settings-banner-success {
+    border-color: var(--color-border-settings-banner-success);
+    background-color: var(--color-background-settings-banner-success);
+}
+
+.settings-empty-state {
+    margin: 0;
+    padding: 24px 0;
+    color: var(--color-text-settings-muted);
+    font-size: 14px;
+    text-align: center;
+}

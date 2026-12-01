@@ -1,0 +1,123 @@
+/* Settings tables, in the redesign's "soft zebra" style: even rows
+   carry a soft tint instead of row hairlines, the header row sits
+   over a stronger rule and stays in view, and rows are 52px tall. */
+
+:root {
+    --color-border-settings-table: light-dark(
+        hsl(229deg 12% 88%),
+        hsl(0deg 0% 100% / 10%)
+    );
+    --color-border-settings-table-header: light-dark(
+        hsl(229deg 12% 80%),
+        hsl(0deg 0% 100% / 16%)
+    );
+    --color-background-settings-table-zebra: light-dark(
+        hsl(230deg 25% 97.5%),
+        hsl(0deg 0% 100% / 3%)
+    );
+    --color-background-settings-table-hover: light-dark(
+        hsl(230deg 25% 95%),
+        hsl(0deg 0% 100% / 6%)
+    );
+}
+
+.settings-table-wrapper {
+    overflow: auto;
+    border: 1px solid var(--color-border-settings-table);
+    border-radius: 6px;
+}
+
+.settings-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.settings-table-header-cell {
+    position: sticky;
+    top: 0;
+    height: 40px;
+    padding: 4px 12px;
+    border-bottom: 1px solid var(--color-border-settings-table-header);
+    background-color: var(--color-background-settings-page);
+    color: var(--color-text-settings-muted);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.settings-table-sort-button {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.settings-table-cell {
+    height: 52px;
+    padding: 12px;
+    box-sizing: border-box;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.settings-table-row:nth-child(even) > .settings-table-cell {
+    background-color: var(--color-background-settings-table-zebra);
+}
+
+.settings-table-row:hover > .settings-table-cell {
+    background-color: var(--color-background-settings-table-hover);
+}
+
+.settings-table-cell-muted {
+    color: var(--color-text-settings-muted);
+}
+
+.settings-table-actions {
+    display: flex;
+    gap: 4px;
+    justify-content: flex-end;
+}
+
+.settings-icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--color-text-settings-button-quiet);
+    cursor: pointer;
+}
+
+.settings-icon-button:disabled {
+    cursor: default;
+    opacity: 0.35;
+}
+
+.settings-icon-button:hover:not(:disabled) {
+    background-color: var(--color-background-settings-button-quiet);
+}
+
+.settings-icon-button-danger {
+    color: var(--color-text-settings-failed);
+}
+
+.settings-icon-button-danger:hover:not(:disabled) {
+    background-color: var(--color-background-settings-button-danger);
+}
+
+.settings-icon-button-icon {
+    width: 16px;
+    height: 16px;
+}
