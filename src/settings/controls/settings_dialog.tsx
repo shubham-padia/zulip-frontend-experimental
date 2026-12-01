@@ -13,11 +13,20 @@ import {SettingsButton, error_message} from "../settings_controls.tsx";
 
 export function SettingsDialog(props: {
     title: string;
-    submit_label: string;
+    // Without them, the dialog only shows information, and its
+    // footer has only the cancel button.
+    submit_label?: string;
+    // Rejects with the error to show in the dialog; resolves to
+    // close, unless keep_open_on_submit is set.
+    on_submit?: () => Promise<unknown>;
+    keep_open_on_submit?: boolean;
     // "danger" for a destructive action.
     submit_variant?: "brand" | "danger";
-    // Rejects with the error to show in the dialog; resolves to close.
-    on_submit: () => Promise<unknown>;
+    submit_disabled?: boolean;
+    // Such as "Close", for a dialog with nothing to cancel.
+    cancel_label?: string;
+    // More buttons or links, before the cancel button.
+    footer_extra?: JSX.Element;
     on_close: () => void;
     children: JSX.Element;
 }): JSX.Element {
@@ -34,11 +43,16 @@ export function SettingsDialog(props: {
     });
 
     const submit = async (): Promise<void> => {
+        if (props.on_submit === undefined) {
+            return;
+        }
         set_submitting(true);
         set_failure(undefined);
         try {
             await props.on_submit();
-            props.on_close();
+            if (props.keep_open_on_submit !== true) {
+                props.on_close();
+            }
         } catch (error) {
             set_failure(error_message(error));
         } finally {
@@ -89,21 +103,26 @@ export function SettingsDialog(props: {
                     )}
                 </Show>
                 <div class="settings-dialog-footer">
+                    {props.footer_extra}
                     <SettingsButton
                         variant="neutral"
                         on_click={() => {
                             props.on_close();
                         }}
                     >
-                        {$t({defaultMessage: "Cancel"})}
+                        {props.cancel_label ?? $t({defaultMessage: "Cancel"})}
                     </SettingsButton>
-                    <SettingsButton
-                        variant={props.submit_variant ?? "brand"}
-                        type="submit"
-                        disabled={submitting()}
-                    >
-                        {props.submit_label}
-                    </SettingsButton>
+                    <Show when={props.submit_label}>
+                        {(label) => (
+                            <SettingsButton
+                                variant={props.submit_variant ?? "brand"}
+                                type="submit"
+                                disabled={submitting() || props.submit_disabled === true}
+                            >
+                                {label()}
+                            </SettingsButton>
+                        )}
+                    </Show>
                 </div>
             </form>
         </dialog>
