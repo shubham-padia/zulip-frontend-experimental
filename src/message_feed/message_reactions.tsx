@@ -1,8 +1,8 @@
 import type {JSX} from "@solidjs/web";
-import {For, Match, Switch, createMemo} from "solid-js";
+import {For, Show, createMemo, createSignal} from "solid-js";
 
+import {image_emojiset, unicode_emoji_url} from "../emoji/emoji_images.ts";
 import {$t} from "../i18n.ts";
-import {emoji_code_to_text} from "../rendered_markdown/emoji.ts";
 import {use_app} from "../state/app_context.ts";
 import type {Message} from "../state/types.ts";
 
@@ -10,33 +10,34 @@ import {group_reactions, reaction_title} from "./reaction_groups.ts";
 import type {ReactionGroup} from "./reaction_groups.ts";
 import "./message_reactions.css";
 
-const ZULIP_EMOJI_URL = "/static/generated/emoji/images/emoji/unicode/zulip.png";
-
+// As Zulip's message_reaction.hbs: the emoji's image in the user's
+// emoji set, or its name with the "text" emoji set.
 function ReactionEmoji(props: {group: ReactionGroup}): JSX.Element {
-    const unicode = createMemo(() =>
-        props.group.reaction_type === "unicode_emoji"
-            ? emoji_code_to_text(props.group.emoji_code)
-            : undefined,
-    );
+    const {state} = use_app();
+    const [failed_url, set_failed_url] = createSignal<string>();
+    const url = createMemo(() => {
+        const emojiset = state.user_settings.emojiset;
+        // Realm emoji need the organization's emoji list for their
+        // image, which the reactions do not read yet.
+        if (emojiset === "text" || props.group.reaction_type === "realm_emoji") {
+            return undefined;
+        }
+        return unicode_emoji_url(props.group.emoji_code, image_emojiset(emojiset));
+    });
     return (
-        <Switch
-            fallback={
-                // Realm emoji need the organization's emoji list for
-                // their image, which the client does not keep yet.
-                <span class="message-reaction-emoji-name">:{props.group.emoji_name}:</span>
-            }
+        <Show
+            when={url() === failed_url() ? undefined : url()}
+            fallback={<span class="message-reaction-emoji-name">:{props.group.emoji_name}:</span>}
         >
-            <Match when={unicode()}>
-                {(text) => (
-                    <span class="message-reaction-emoji" aria-hidden="true">
-                        {text()}
-                    </span>
-                )}
-            </Match>
-            <Match when={props.group.reaction_type === "zulip_extra_emoji"}>
-                <img class="message-reaction-emoji-image" src={ZULIP_EMOJI_URL} alt="" />
-            </Match>
-        </Switch>
+            {(src) => (
+                <img
+                    class="message-reaction-emoji-image"
+                    src={src()}
+                    alt=""
+                    onError={() => set_failed_url(src())}
+                />
+            )}
+        </Show>
     );
 }
 
