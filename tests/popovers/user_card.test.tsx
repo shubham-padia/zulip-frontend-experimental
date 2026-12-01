@@ -8,6 +8,7 @@ import {
     last_seen_status,
     profile_field_values,
     profile_summary_fields,
+    user_card_role_text,
     user_local_time,
     user_mention_syntax,
 } from "../../src/popovers/user_card_data.ts";
@@ -107,6 +108,18 @@ describe("user_mention_syntax", () => {
         expect(user_mention_syntax(with_twin, twin)).toBe("@**King Hamlet|30**");
         expect(user_mention_syntax(state, {...state.users[12]!, is_active: false})).toBe(
             "@_**Othello, the Moor of Venice**",
+        );
+    });
+});
+
+describe("user_card_role_text", () => {
+    it("names the role, and a bot's only when it is not a member's", () => {
+        const user = make_user({user_id: 40});
+        expect(user_card_role_text({...user, role: 300})).toBe("Moderator");
+        expect(user_card_role_text({...user, is_bot: true})).toBe("Bot");
+        expect(user_card_role_text({...user, is_bot: true, role: 200})).toBe("Bot (administrator)");
+        expect(user_card_role_text({...user, is_bot: true, is_system_bot: true})).toBe(
+            "System bot",
         );
     });
 });
@@ -455,6 +468,41 @@ describe("UserCard", () => {
         const {card} = open_card(12, {state});
         expect(labels(card()!)).not.toContain("Manage this user");
         expect(labels(card()!)).not.toContain("Reactivate this user");
+    });
+
+    it("shows a bot's owner, whose card it opens", () => {
+        const state = make_app_state();
+        state.users[31] = make_user({
+            user_id: 31,
+            full_name: "Notify Bot",
+            is_bot: true,
+            bot_owner_id: 8,
+        });
+        state.users[32] = make_user({
+            user_id: 32,
+            full_name: "Welcome Bot",
+            is_bot: true,
+            is_system_bot: true,
+            bot_owner_id: 8,
+        });
+        const {app, card} = open_card(31, {state});
+        expect(text_of(card()!, ".user-card-bot-owner")).toBe("Bot ownerKing Hamlet");
+        card()!.querySelector<HTMLElement>(".user-card-user-chip")!.click();
+        flush();
+        expect(card()!.getAttribute("aria-label")).toBe("King Hamlet");
+        expect(card()!.querySelector(".user-card-bot-owner")).toBeNull();
+        close_popover();
+        flush();
+        toggle_popover({
+            kind: "user_card",
+            user_id: 32,
+            anchor: anchor!,
+            placement: "bottom-start",
+        });
+        flush();
+        expect(card()!.querySelector(".user-card-bot-owner")).toBeNull();
+        expect(text_of(card()!, ".user-card-role")).toBe("System bot");
+        expect(app.actions.calls).toEqual([]);
     });
 
     it("closes when opened again from the same anchor, or when the user goes", () => {
