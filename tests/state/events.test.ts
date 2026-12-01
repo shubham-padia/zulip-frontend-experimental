@@ -887,11 +887,59 @@ describe("subscription and stream events", () => {
         expect(state.channels).toEqual(before);
     });
 
+    it("moves a channel between folders, and tracks its recent activity", () => {
+        const state = make_app_state();
+        const update = {type: "stream", op: "update", stream_id: 9};
+        apply(
+            state,
+            {...update, property: "folder_id", value: 2},
+            {...update, property: "is_recently_active", value: false},
+        );
+        expect(state.channels[9]).toMatchObject({folder_id: 2, is_recently_active: false});
+        apply(state, {...update, property: "folder_id", value: null});
+        expect(state.channels[9]?.folder_id).toBeNull();
+    });
+
     it("removes deleted channels", () => {
         const state = make_app_state();
         apply(state, {type: "stream", op: "delete", streams: [{stream_id: 10}], stream_ids: [10]});
         expect(Object.keys(state.channels)).toEqual(["9"]);
         expect(Object.keys(state.topics)).toEqual(["9"]);
+    });
+});
+
+describe("channel_folder events", () => {
+    const folder = {
+        description: "",
+        rendered_description: "",
+        creator_id: 11,
+        date_created: 1_764_000_000,
+        is_archived: false,
+    };
+
+    it("adds, renames, archives and reorders folders", () => {
+        const state = make_app_state();
+        apply(
+            state,
+            {
+                type: "channel_folder",
+                op: "add",
+                channel_folder: {...folder, id: 1, name: "A", order: 0},
+            },
+            {
+                type: "channel_folder",
+                op: "add",
+                channel_folder: {...folder, id: 2, name: "B", order: 1},
+            },
+            {type: "channel_folder", op: "update", channel_folder_id: 1, data: {name: "Front"}},
+            {type: "channel_folder", op: "update", channel_folder_id: 2, data: {is_archived: true}},
+            {type: "channel_folder", op: "update", channel_folder_id: 9, data: {name: "None"}},
+            {type: "channel_folder", op: "reorder", order: [2, 1, 9]},
+        );
+        expect(state.channel_folders).toEqual({
+            1: {id: 1, name: "Front", order: 1, is_archived: false},
+            2: {id: 2, name: "B", order: 0, is_archived: true},
+        });
     });
 });
 

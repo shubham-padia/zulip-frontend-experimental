@@ -33,6 +33,8 @@ export class UnsupportedServerError extends Error {
 // The state and events this client uses. Request nothing more:
 // each type adds to the response size and the server load.
 export const fetch_event_types = [
+    // From feature level 389; older servers ignore unknown types.
+    "channel_folders",
     "message",
     "muted_users",
     "presence",
@@ -50,6 +52,7 @@ export const fetch_event_types = [
 ];
 
 export const event_types = [
+    "channel_folder",
     "delete_message",
     "message",
     "muted_users",
@@ -120,6 +123,9 @@ export const server_subscription_schema = z.object({
     is_web_public: z.boolean(),
     is_muted: z.boolean(),
     pin_to_top: z.boolean(),
+    // From feature level 389.
+    folder_id: z.optional(z.nullable(z.number())),
+    is_recently_active: z.boolean(),
     // From feature level 392; before, every channel followed the
     // realm's policy.
     topics_policy: z.optional(channel_topics_policy_schema),
@@ -180,6 +186,15 @@ export const user_group_schema = z.object({
     deactivated: z.boolean(),
 });
 
+export const channel_folder_schema = z.object({
+    id: z.number(),
+    name: z.string(),
+    // From feature level 414; before, folders came in id order.
+    order: z.optional(z.number()),
+    is_archived: z.boolean(),
+});
+export type ServerChannelFolder = z.infer<typeof channel_folder_schema>;
+
 export const unread_msgs_schema = z.object({
     pms: z.array(z.object({other_user_id: z.number(), unread_message_ids: unread_ids_schema})),
     streams: z.array(
@@ -234,6 +249,8 @@ export const register_response_schema = z.object({
     cross_realm_bots: z.array(server_user_schema),
     // From "subscription".
     subscriptions: z.array(server_subscription_schema),
+    // From "channel_folders", from feature level 389.
+    channel_folders: z.optional(z.array(channel_folder_schema)),
     // From "message".
     max_message_id: z.number(),
     // From "starred_messages".

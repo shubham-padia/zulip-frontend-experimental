@@ -44,9 +44,24 @@ export type Channel = {
     is_web_public: boolean;
     is_muted: boolean;
     pin_to_top: boolean;
+    // The channel folder the channel is in, if any.
+    folder_id: number | null;
+    // Whether the channel had messages recently, for hiding inactive
+    // channels.
+    is_recently_active: boolean;
     // Whether the channel allows messages in the empty topic
     // ("general chat"); "inherit" follows realm_topics_policy.
     topics_policy: ChannelTopicsPolicy;
+};
+
+// A folder of channels, which the organization's administrators
+// set up.
+export type ChannelFolder = {
+    id: number;
+    name: string;
+    // Folders are shown by ascending order.
+    order: number;
+    is_archived: boolean;
 };
 
 // The subscribers of a channel the client fetched them for.
@@ -217,6 +232,9 @@ export type AppState = {
     users: Record<number, User>;
     // Only channels the current user is subscribed to.
     channels: Record<number, Channel>;
+    // The organization's channel folders, by id, including archived
+    // ones.
+    channel_folders: Record<number, ChannelFolder>;
     // The subscribers of channels, by channel id, for the channels
     // whose subscribers the client fetched.
     channel_subscribers: Record<number, ChannelSubscribers>;

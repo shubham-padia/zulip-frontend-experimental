@@ -4080,5 +4080,27 @@
             "max_message_id": 1
         }
     ],
-    "starred_messages": []
+    "starred_messages": [],
+    "channel_folders": [
+        {
+            "id": 1,
+            "name": "Engineering",
+            "description": "For convenient *channel folder* testing! :octopus:",
+            "rendered_description": "<p>For convenient <em>channel folder</em> testing! <span aria-label=\"octopus\" class=\"emoji emoji-1f419\" role=\"img\" title=\"octopus\">:octopus:</span></p>",
+            "order": 1,
+            "creator_id": 11,
+            "date_created": 1796053969,
+            "is_archived": false
+        },
+        {
+            "id": 2,
+            "name": "Information",
+            "description": "For user-facing information and questions",
+            "rendered_description": "<p>For user-facing information and questions</p>",
+            "order": 2,
+            "creator_id": 11,
+            "date_created": 1796053969,
+            "is_archived": false
+        }
+    ]
 }
