@@ -6,10 +6,8 @@
 
 import {createSignal} from "solid-js";
 
-import {follow_moved_topic} from "../message_actions/move_messages_dialog.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {parse_narrow_hash} from "../narrow_url.ts";
-import {toggled_resolved_name} from "../resolved_topic.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppActions, AppState} from "../state/types.ts";
 
@@ -57,9 +55,8 @@ export function current_narrow(state: AppState): Narrow | undefined {
 
 // Resolves the topic, or unresolves it. A recipient header passes
 // a message of the topic; otherwise the server names one. A view of
-// the topic follows it to its new name, as in the web app.
+// the topic follows it to its new name, from the server's events.
 export async function toggle_topic_resolved(
-    state: AppState,
     actions: AppActions,
     topic: TopicRef,
     message_id?: number,
@@ -78,20 +75,5 @@ export async function toggle_topic_resolved(
         await actions.toggle_topic_resolved(id, topic.topic);
     } finally {
         mark_resolving(key, false);
-    }
-    const narrow = current_narrow(state);
-    if (narrow !== undefined) {
-        follow_moved_topic(
-            narrow,
-            {stream_id: topic.channel_id, topic: topic.topic},
-            {
-                topic: toggled_resolved_name(topic.topic),
-                stream_id: undefined,
-                propagate_mode: "change_all",
-                send_notification_to_old_thread: false,
-                send_notification_to_new_thread: true,
-            },
-            state,
-        );
     }
 }
