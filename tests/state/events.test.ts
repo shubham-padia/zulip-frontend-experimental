@@ -552,6 +552,63 @@ describe("update_message_flags events", () => {
         });
     }
 
+    it("counts unread mentions until they are read", () => {
+        const state = unread_state();
+        apply(
+            state,
+            message_event(server_stream_message({id: 40}), ["mentioned"]),
+            message_event(server_stream_message({id: 41}), ["read", "mentioned"]),
+            message_event(server_stream_message({id: 42}), ["stream_wildcard_mentioned"]),
+        );
+        expect(state.unread_mention_ids).toEqual({40: true, 42: true});
+        expect(state.unread_mention_count).toBe(2);
+        apply(state, {
+            type: "update_message_flags",
+            op: "add",
+            flag: "read",
+            messages: [40],
+            all: false,
+        });
+        expect(state.unread_mention_ids).toEqual({42: true});
+        // Marking a message as unread again counts its mention, as the
+        // event's details tell, or else the loaded message.
+        apply(state, {
+            type: "update_message_flags",
+            op: "remove",
+            flag: "read",
+            messages: [40, 7],
+            all: false,
+            message_details: {
+                "40": {type: "stream", stream_id: 9, topic: "lunch", mentioned: true},
+                "7": {type: "stream", stream_id: 9, topic: "tea"},
+            },
+        });
+        expect(state.unread_mention_ids).toEqual({40: true, 42: true});
+        // An edit can remove a mention.
+        apply(state, {
+            type: "update_message",
+            user_id: 8,
+            edit_timestamp: 1_764_600_000,
+            message_id: 42,
+            message_ids: [42],
+            flags: [],
+            rendering_only: false,
+            rendered_content: "<p>edited</p>",
+            content: "edited",
+        });
+        expect(state.unread_mention_ids).toEqual({40: true});
+        expect(state.unread_mention_count).toBe(1);
+        apply(state, {
+            type: "update_message_flags",
+            op: "add",
+            flag: "read",
+            messages: [],
+            all: true,
+        });
+        expect(state.unread_mention_ids).toEqual({});
+        expect(state.unread_mention_count).toBe(0);
+    });
+
     it("marks messages as read", () => {
         const state = unread_state();
         apply(state, {

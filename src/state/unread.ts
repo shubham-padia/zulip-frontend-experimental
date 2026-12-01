@@ -121,7 +121,26 @@ export function add_unread(
     }
 }
 
+// Records whether an unread message mentions the user, as
+// unread.ts's unread_mentions_counter. A read message is never
+// recorded.
+export function set_unread_mention(
+    draft: AppState,
+    message_id: number,
+    is_mentioned: boolean,
+): void {
+    const was_mentioned = draft.unread_mention_ids[message_id] !== undefined;
+    if (is_mentioned && !was_mentioned && draft.unread_message_ids[message_id] !== undefined) {
+        draft.unread_mention_ids[message_id] = true;
+        draft.unread_mention_count += 1;
+    } else if (!is_mentioned && was_mentioned) {
+        Reflect.deleteProperty(draft.unread_mention_ids, message_id);
+        draft.unread_mention_count -= 1;
+    }
+}
+
 export function remove_unread(draft: AppState, message_id: number): void {
+    set_unread_mention(draft, message_id, false);
     if (draft.unread_message_ids[message_id] !== undefined) {
         Reflect.deleteProperty(draft.unread_message_ids, message_id);
         const channel = draft.unread_channel_messages[message_id];
@@ -154,6 +173,10 @@ export function remove_all_unreads(draft: AppState): void {
         Reflect.deleteProperty(draft.unread_topic_counts, channel_id);
     }
     draft.unread_direct_message_count = 0;
+    for (const message_id of Object.keys(draft.unread_mention_ids)) {
+        Reflect.deleteProperty(draft.unread_mention_ids, message_id);
+    }
+    draft.unread_mention_count = 0;
     for (const message_id of Object.keys(draft.unread_direct_messages)) {
         Reflect.deleteProperty(draft.unread_direct_messages, message_id);
     }

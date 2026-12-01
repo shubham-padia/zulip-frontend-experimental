@@ -38,6 +38,19 @@ export function convert_user(user: ServerUser, is_active: boolean): User {
     };
 }
 
+function unread_mentions(
+    mention_ids: number[],
+    unread_message_ids: Record<number, true>,
+): Pick<AppState, "unread_mention_ids" | "unread_mention_count"> {
+    const unread_mention_ids: Record<number, true> = {};
+    for (const message_id of mention_ids) {
+        if (unread_message_ids[message_id] !== undefined) {
+            unread_mention_ids[message_id] = true;
+        }
+    }
+    return {unread_mention_ids, unread_mention_count: Object.keys(unread_mention_ids).length};
+}
+
 export function build_initial_state(response: RegisterResponse): AppState {
     const users: Record<number, User> = {};
     for (const user of response.realm_non_active_users) {
@@ -148,6 +161,9 @@ export function build_initial_state(response: RegisterResponse): AppState {
         unread_direct_message_count,
         unread_direct_messages,
         unread_direct_message_counts,
+        // As unread.ts, only the mentions among the unread messages
+        // the register response lists count.
+        ...unread_mentions(unread_msgs.mentions, unread_message_ids),
         user_settings: {
             enter_sends: response.user_settings.enter_sends,
             twenty_four_hour_time: response.user_settings.twenty_four_hour_time,
