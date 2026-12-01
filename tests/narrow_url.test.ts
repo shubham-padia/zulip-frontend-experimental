@@ -277,6 +277,22 @@ describe("parse_narrow_hash", () => {
         expect(parse_narrow_location("#narrow/near/x", context)).toBeUndefined();
     });
 
+    it("keeps a date in the view, as a filter", () => {
+        expect(parse_narrow_location("#narrow/channel/9-Denmark/date/2024-01-01", context)).toEqual(
+            {
+                narrow: {
+                    kind: "filter",
+                    terms: [
+                        {operator: "channel", operand: 9, negated: false},
+                        {operator: "date", operand: "2024-01-01", negated: false},
+                    ],
+                },
+            },
+        );
+        expect(parse_narrow_hash("#narrow/date/2024-1-1", context)).toBeUndefined();
+        expect(parse_narrow_hash("#narrow/-date/2024-01-01", context)).toBeUndefined();
+    });
+
     it("round-trips filter narrows", () => {
         for (const hash of [
             "#narrow/is/unread",
@@ -286,6 +302,7 @@ describe("parse_narrow_hash", () => {
             "#narrow/dm-including/8,12-group/is/unread",
             "#narrow/id/42",
             "#narrow/channels/public/search/x",
+            "#narrow/channel/9-Denmark/date/2024-01-01",
         ]) {
             const narrow = parse_narrow_hash(hash, context);
             expect(narrow?.kind).toBe("filter");

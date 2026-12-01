@@ -44,11 +44,14 @@ export function narrow_terms(narrow: Narrow, current_user_id: number): NarrowTer
         case "dm":
             return [{operator: "dm", operand: narrow.user_ids}];
     }
-    return narrow.terms.map((term) => ({
-        operator: term.operator,
-        operand: term.operand,
-        ...(term.negated && {negated: true}),
-    }));
+    // The server takes a date as the fetch's anchor, not a term.
+    return narrow.terms
+        .filter((term) => term.operator !== "date")
+        .map((term) => ({
+            operator: term.operator,
+            operand: term.operand,
+            ...(term.negated && {negated: true}),
+        }));
 }
 
 const negated = z.boolean();
@@ -66,7 +69,7 @@ const filter_terms_schema = z.array(
             negated,
         }),
         z.object({
-            operator: z.enum(["topic", "is", "has", "in", "channels", "search"]),
+            operator: z.enum(["topic", "is", "has", "in", "channels", "search", "date"]),
             operand: z.string(),
             negated,
         }),
@@ -235,7 +238,7 @@ function term_matches(
         case "id":
             return full_message && full_message.id === term.operand;
     }
-    // near and with pick a message to show, not the messages.
+    // near, with and date pick a message to show, not the messages.
     return true;
 }
 

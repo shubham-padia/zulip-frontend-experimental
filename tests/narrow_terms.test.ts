@@ -5,6 +5,7 @@ import {
     canonicalize_operator,
     convert_suggestion_to_term,
     encode_search_operand,
+    parse_date_operand,
     parse_search_string,
     same_terms,
     sorted_term_types,
@@ -52,7 +53,8 @@ describe("canonicalize_operator", () => {
         expect(canonicalize_operator("group-pm-with")).toBe("dm-including");
         expect(canonicalize_operator("from")).toBe("sender");
         expect(canonicalize_operator("has")).toBe("has");
-        expect(canonicalize_operator("date")).toBeUndefined();
+        expect(canonicalize_operator("Date")).toBe("date");
+        expect(canonicalize_operator("time")).toBeUndefined();
     });
 });
 
@@ -169,6 +171,30 @@ describe("convert_suggestion_to_term", () => {
         ]);
     });
 
+    it("accepts a past date, only when not negated", () => {
+        expect(convert("date:2024-01-01 -date:2024-01-01")).toEqual([
+            {operator: "date", operand: "2024-01-01", negated: false},
+            undefined,
+        ]);
+        expect(convert("DATE:2024-02-29")).toEqual([
+            {operator: "date", operand: "2024-02-29", negated: false},
+        ]);
+        for (const operand of [
+            "2024-1-1",
+            "2024-01-01abcd",
+            "2023-02-29",
+            "2024-13-01",
+            "1500-01-06",
+            "2020-",
+            `${new Date().getFullYear() + 1}-01-01`,
+            "",
+        ]) {
+            expect(
+                convert_suggestion_to_term({operator: "date", operand, negated: false}, context),
+            ).toBeUndefined();
+        }
+    });
+
     it("keeps topics and straightens curly quotes in free text", () => {
         expect(convert("topic:")).toEqual([{operator: "topic", operand: "", negated: false}]);
         expect(
@@ -215,5 +241,13 @@ describe("term types", () => {
             operand: "8,12",
             negated: false,
         });
+    });
+});
+
+describe("parse_date_operand", () => {
+    it("returns the local midnight of the day", () => {
+        expect(parse_date_operand("2024-03-10")).toEqual(new Date(2024, 2, 10));
+        expect(parse_date_operand("1970-01-01")).toEqual(new Date(1970, 0, 1));
+        expect(parse_date_operand("1969-12-31")).toBeUndefined();
     });
 });

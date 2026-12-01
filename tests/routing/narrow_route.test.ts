@@ -45,6 +45,19 @@ describe("parse_route", () => {
         });
     });
 
+    it("opens a date link as a view at that day", () => {
+        expect(parse_route("#narrow/channel/9-Denmark/date/2024-01-01", context)).toEqual({
+            kind: "narrow",
+            narrow: {
+                kind: "filter",
+                terms: [
+                    {operator: "channel", operand: 9, negated: false},
+                    {operator: "date", operand: "2024-01-01", negated: false},
+                ],
+            },
+        });
+    });
+
     it("marks other views as unsupported", () => {
         expect(parse_route("#settings", context)).toEqual({kind: "unsupported", hash: "#settings"});
     });
