@@ -204,6 +204,7 @@ describe("load_narrow", () => {
                 messages: [
                     {...server_stream_message({id: 30}), flags: []},
                     {...server_stream_message({id: 31}), flags: ["read"]},
+                    {...server_stream_message({id: 32}), flags: ["mentioned"]},
                 ],
                 found_oldest: true,
                 found_newest: true,
@@ -213,8 +214,12 @@ describe("load_narrow", () => {
         ]);
         const {state, actions} = setup();
         await actions.load_narrow({kind: "channel", channel_id: 9});
-        expect(state.unread_message_ids).toEqual({30: true});
-        expect(state.unread_channel_messages).toEqual({30: {stream_id: 9, topic: "lunch"}});
+        expect(state.unread_message_ids).toEqual({30: true, 32: true});
+        expect(state.unread_channel_messages).toEqual({
+            30: {stream_id: 9, topic: "lunch"},
+            32: {stream_id: 9, topic: "lunch"},
+        });
+        expect(state.unread_mention_ids).toEqual({32: true});
         expect(state.messages[30]?.is_read).toBe(false);
     });
 
@@ -868,6 +873,7 @@ describe("mark_as_read", () => {
             unread_message_ids: {30: true, 31: true, 32: true, 33: true},
             unread_channel_messages: {30: {stream_id: 9, topic: "lunch"}},
             unread_direct_messages: {33: "8"},
+            unread_mention_ids: {30: true},
         });
     }
 
@@ -911,12 +917,14 @@ describe("mark_as_read", () => {
         // Joins the failing batch.
         const second = actions.mark_as_read([31, 33]);
         expect(state.unread_message_ids).toEqual({32: true});
+        expect(state.unread_mention_ids).toEqual({});
         expect(state.unread_direct_message_counts).toEqual({});
         await expect(first).rejects.toThrow();
         await expect(second).rejects.toThrow();
         // The server still has them as unread, so the UI does too.
         expect(state.unread_message_ids).toEqual(before.unread_message_ids);
         expect(state.unread_channel_messages).toEqual(before.unread_channel_messages);
+        expect(state.unread_mention_ids).toEqual({30: true});
         expect(state.unread_direct_message_counts).toEqual({"8": 1});
         expect(state.messages[30]?.is_read).toBe(false);
         expect(state.messages[31]?.is_read).toBe(false);

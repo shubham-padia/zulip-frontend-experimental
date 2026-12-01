@@ -96,16 +96,31 @@ function change_conversation_count(draft: AppState, conversation: string, change
     }
 }
 
+// Records whether an unread message mentions the current user, such
+// as after an edit added or removed a mention.
+export function set_unread_mention(draft: AppState, message_id: number, mentioned: boolean): void {
+    if (mentioned) {
+        draft.unread_mention_ids[message_id] = true;
+    } else {
+        Reflect.deleteProperty(draft.unread_mention_ids, message_id);
+    }
+}
+
 // Marks a message as unread, at its place: its channel and topic, or
 // its direct message conversation; undefined for a direct message
-// whose conversation the client does not know.
+// whose conversation the client does not know. mentioned says
+// whether it mentions the current user.
 export function add_unread(
     draft: AppState,
     message_id: number,
     place: UnreadPlace | undefined,
+    mentioned = false,
 ): void {
     const was_unread = draft.unread_message_ids[message_id] !== undefined;
     draft.unread_message_ids[message_id] = true;
+    if (mentioned) {
+        draft.unread_mention_ids[message_id] = true;
+    }
     if (place !== undefined && "stream_id" in place) {
         set_unread_channel(draft, message_id, place);
     } else if (!was_unread) {
@@ -124,6 +139,7 @@ export function add_unread(
 export function remove_unread(draft: AppState, message_id: number): void {
     if (draft.unread_message_ids[message_id] !== undefined) {
         Reflect.deleteProperty(draft.unread_message_ids, message_id);
+        Reflect.deleteProperty(draft.unread_mention_ids, message_id);
         const channel = draft.unread_channel_messages[message_id];
         if (channel !== undefined) {
             change_topic_count(draft, channel, -1);
@@ -152,6 +168,9 @@ export function remove_all_unreads(draft: AppState): void {
     }
     for (const channel_id of Object.keys(draft.unread_topic_counts)) {
         Reflect.deleteProperty(draft.unread_topic_counts, channel_id);
+    }
+    for (const message_id of Object.keys(draft.unread_mention_ids)) {
+        Reflect.deleteProperty(draft.unread_mention_ids, message_id);
     }
     draft.unread_direct_message_count = 0;
     for (const message_id of Object.keys(draft.unread_direct_messages)) {

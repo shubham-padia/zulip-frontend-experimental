@@ -73,8 +73,17 @@ const reaction_event_schema = z.object({
 export const message_details_schema = z.record(
     z.string(),
     z.discriminatedUnion("type", [
-        z.object({type: z.literal("private"), user_ids: z.array(z.number())}),
-        z.object({type: z.literal("stream"), stream_id: z.number(), topic: z.string()}),
+        z.object({
+            type: z.literal("private"),
+            user_ids: z.array(z.number()),
+            mentioned: z.optional(z.boolean()),
+        }),
+        z.object({
+            type: z.literal("stream"),
+            stream_id: z.number(),
+            topic: z.string(),
+            mentioned: z.optional(z.boolean()),
+        }),
     ]),
 );
 export type MessageDetails = z.infer<typeof message_details_schema>;

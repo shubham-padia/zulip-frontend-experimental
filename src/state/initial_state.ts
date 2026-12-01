@@ -173,6 +173,9 @@ export function build_initial_state(response: RegisterResponse): AppState {
         unread_direct_message_count,
         unread_direct_messages,
         unread_direct_message_counts,
+        unread_mention_ids: Object.fromEntries(
+            unread_msgs.mentions.map((message_id) => [message_id, true]),
+        ),
         user_settings: {
             enter_sends: response.user_settings.enter_sends,
             twenty_four_hour_time: response.user_settings.twenty_four_hour_time,

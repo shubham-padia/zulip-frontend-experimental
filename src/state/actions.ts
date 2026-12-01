@@ -105,8 +105,9 @@ export function create_actions(context: ActionContext): DataActions {
     const {account, state, update, signal} = context;
     const topics_fetched = new Set<number>();
     // Messages marked as read here but not yet on the server, with
-    // their place, to restore them as unread if the request fails.
-    const read_queue = new Map<number, UnreadPlace | undefined>();
+    // their place and whether they mention the user, to restore them
+    // as unread if the request fails.
+    const read_queue = new Map<number, {place: UnreadPlace | undefined; mentioned: boolean}>();
     let read_sending: Promise<void> | undefined;
     const pending_reactions = new Set<string>();
     // Messages being sent, or whose send failed, by local id.
@@ -187,7 +188,12 @@ export function create_actions(context: ActionContext): DataActions {
                 // register's unread data has a limit, and misses
                 // older unread messages.
                 if (!message.is_read) {
-                    add_unread(draft, message.id, unread_place_of(message, draft.current_user_id));
+                    add_unread(
+                        draft,
+                        message.id,
+                        unread_place_of(message, draft.current_user_id),
+                        message.is_mentioned,
+                    );
                 }
             }
             ids.push(fetched.id);
@@ -706,11 +712,12 @@ export function create_actions(context: ActionContext): DataActions {
             if (new_ids.length > 0) {
                 for (const id of new_ids) {
                     const conversation = state.unread_direct_messages[id];
-                    read_queue.set(
-                        id,
-                        state.unread_channel_messages[id] ??
+                    read_queue.set(id, {
+                        place:
+                            state.unread_channel_messages[id] ??
                             (conversation === undefined ? undefined : {conversation}),
-                    );
+                        mentioned: state.unread_mention_ids[id] !== undefined,
+                    });
                 }
                 update((draft) => {
                     for (const id of new_ids) {
@@ -738,8 +745,8 @@ export function create_actions(context: ActionContext): DataActions {
                     const failed = [...read_queue];
                     read_queue.clear();
                     update((draft) => {
-                        for (const [id, place] of failed) {
-                            add_unread(draft, id, place);
+                        for (const [id, {place, mentioned}] of failed) {
+                            add_unread(draft, id, place, mentioned);
                         }
                     });
                     throw error;
