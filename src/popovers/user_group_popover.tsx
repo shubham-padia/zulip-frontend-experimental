@@ -9,7 +9,9 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {BotIcon, UserGroupIcon, UsersIcon} from "../icons.tsx";
+import {BotIcon, GearIcon, UserGroupIcon, UsersIcon} from "../icons.tsx";
+import {encode_hash_component} from "../narrow_url.ts";
+import {TaggedText, tag_marker} from "../settings/controls/settings_list.tsx";
 import {use_app} from "../state/app_context.ts";
 import {presence_status} from "../state/presence.ts";
 import type {AppState, User, UserGroup} from "../state/types.ts";
@@ -17,12 +19,25 @@ import {get_recursive_group_members} from "../state/user_groups.ts";
 import {get_display_group_name} from "../typeahead/people_ranking.ts";
 
 import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
-import {Popover} from "./popover.tsx";
+import {Popover, PopoverMenuItem} from "./popover.tsx";
 import type {PopoverPlacement} from "./popover_position.ts";
 
 // As the web app, the popover lists at most this many subgroups and
 // members.
 export const MAX_ROWS_IN_POPOVER = 30;
+
+// A section of the group's page in the groups overlay, such as
+// "#groups/24/hamletcharacters/members", as the web app's
+// hash_util.group_edit_url.
+//
+// A copy of group_edit_hash in src/groups/groups_route.ts, which the
+// groups overlay adds; use that one once both are in.
+export function group_edit_hash(
+    group: {id: number; name: string},
+    settings_tab: "general" | "members" | "permissions",
+): string {
+    return `#groups/${group.id}/${encode_hash_component(group.name)}/${settings_tab}`;
+}
 
 export type GroupPopoverRows = {
     subgroups: UserGroup[];
@@ -31,6 +46,9 @@ export type GroupPopoverRows = {
     hidden_count: number;
     // Everyone in the group, through subgroups too.
     members_count: number;
+    // Whether a system group has bots, which its "View all" link
+    // then names.
+    has_bots: boolean;
 };
 
 // The subgroups, then the active direct members, each by name, as
@@ -47,6 +65,7 @@ export function group_popover_rows(
         .flatMap((id) => state.users[id] ?? [])
         .filter((user) => user.is_active)
         .toSorted((a, b) => a.full_name.localeCompare(b.full_name));
+    const all_members = get_recursive_group_members(group, state);
     const shown_subgroups = subgroups.slice(0, MAX_ROWS_IN_POPOVER);
     const shown_members = members.slice(0, MAX_ROWS_IN_POPOVER - shown_subgroups.length);
     return {
@@ -54,9 +73,71 @@ export function group_popover_rows(
         members: shown_members,
         hidden_count:
             subgroups.length + members.length - shown_subgroups.length - shown_members.length,
-        members_count: get_recursive_group_members(group, state).size,
+        members_count: all_members.size,
+        has_bots:
+            group.is_system_group &&
+            [...all_members].some((user_id) => {
+                const user = state.users[user_id];
+                return user?.is_active === true && user.is_bot;
+            }),
     };
 }
+
+// The last row of a list cut at MAX_ROWS_IN_POPOVER, as the web
+// app's: a link to the group's members, or for a system group, to
+// the organization's users and bots.
+function ViewAllLinks(props: {group: UserGroup; has_bots: boolean}): JSX.Element {
+    return (
+        <Show
+            when={props.group.is_system_group}
+            fallback={
+                <a
+                    class="popover-menu-item user-group-popover-link"
+                    href={group_edit_hash(props.group, "members")}
+                >
+                    {$t({defaultMessage: "View all members"})}
+                </a>
+            }
+        >
+            <Show
+                when={props.has_bots}
+                fallback={
+                    <a class="popover-menu-item user-group-popover-link" href="#organization/users">
+                        {$t({defaultMessage: "View all users"})}
+                    </a>
+                }
+            >
+                <span class="user-group-popover-link-text">
+                    <TaggedText
+                        text={$t(
+                            {
+                                defaultMessage:
+                                    "View all <z-link-users>users</z-link-users> and <z-link-bots>bots</z-link-bots>",
+                            },
+                            {
+                                "z-link-users": (chunks) =>
+                                    tag_marker(["#organization/users", link_separator, ...chunks]),
+                                "z-link-bots": (chunks) =>
+                                    tag_marker(["#organization/bots", link_separator, ...chunks]),
+                            },
+                        )}
+                        render={(chunk) => {
+                            const [href, label] = chunk.split(link_separator);
+                            return (
+                                <a class="user-group-popover-inline-link" href={href}>
+                                    {label}
+                                </a>
+                            );
+                        }}
+                    />
+                </span>
+            </Show>
+        </Show>
+    );
+}
+
+// Between a tagged link's URL and its text.
+const link_separator = "\u{2}";
 
 export function UserGroupPopover(props: {
     group_id: number;
@@ -65,6 +146,7 @@ export function UserGroupPopover(props: {
     on_close: (reason: PopoverCloseReason) => void;
 }): JSX.Element {
     const {state} = use_app();
+    const is_guest = (): boolean => state.users[state.current_user_id]?.is_guest === true;
     const group = createMemo(() => state.user_groups[props.group_id]);
     return (
         <Show when={group()}>
@@ -162,14 +244,27 @@ export function UserGroupPopover(props: {
                                     )}
                                 </For>
                                 <Show when={rows().hidden_count > 0}>
-                                    <li class="user-group-popover-member user-group-popover-more">
-                                        {$t(
-                                            {defaultMessage: "and {count} more"},
-                                            {count: rows().hidden_count},
-                                        )}
+                                    <li class="user-group-popover-member user-group-popover-view-all">
+                                        <ViewAllLinks
+                                            group={shown_group()}
+                                            has_bots={rows().has_bots}
+                                        />
                                     </li>
                                 </Show>
                             </ul>
+                        </Show>
+                        <Show when={!is_guest()}>
+                            <div
+                                class="user-card-actions user-group-popover-actions"
+                                role="menu"
+                                aria-label={$t({defaultMessage: "Group actions"})}
+                            >
+                                <PopoverMenuItem
+                                    icon={<GearIcon class="popover-menu-item-icon" />}
+                                    label={$t({defaultMessage: "Group settings"})}
+                                    href={group_edit_hash(shown_group(), "general")}
+                                />
+                            </div>
                         </Show>
                     </Popover>
                 );
