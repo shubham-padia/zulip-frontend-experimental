@@ -160,6 +160,8 @@ export type AppState = {
     unread_direct_message_counts: Record<string, number>;
     // The current user's settings that the client uses.
     user_settings: UserSettings;
+    // The users the current user muted, whom the user list hides.
+    muted_user_ids: Record<number, true>;
     // The current user's visibility policy for topics that have one,
     // by channel id, then by topic in lower case.
     user_topics: Record<number, Record<string, VisibilityPolicy>>;

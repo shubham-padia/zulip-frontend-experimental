@@ -133,5 +133,6 @@ export function build_initial_state(response: RegisterResponse): AppState {
             twenty_four_hour_time: response.user_settings.twenty_four_hour_time,
         },
         user_topics,
+        muted_user_ids: Object.fromEntries(response.muted_users.map(({id}) => [id, true])),
     };
 }

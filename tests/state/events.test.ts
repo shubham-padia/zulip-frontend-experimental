@@ -894,6 +894,20 @@ describe("user_topic events", () => {
     });
 });
 
+describe("muted_users events", () => {
+    it("replaces the muted users", () => {
+        const state = make_app_state({muted_user_ids: {8: true, 12: true}});
+        apply(state, {
+            type: "muted_users",
+            muted_users: [
+                {id: 12, timestamp: 1_764_000_000},
+                {id: 20, timestamp: 1_764_000_001},
+            ],
+        });
+        expect(state.muted_user_ids).toEqual({12: true, 20: true});
+    });
+});
+
 describe("realm events", () => {
     it("updates the realm's name, icon, topics policy and guest indicator", () => {
         const state = make_app_state();

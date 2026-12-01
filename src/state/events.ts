@@ -465,6 +465,19 @@ function apply_user_topic(
     }
 }
 
+function apply_muted_users(draft: AppState, event: EventOf<"muted_users">): void {
+    const muted = new Set(event.muted_users.map(({id}) => id));
+    for (const key of Object.keys(draft.muted_user_ids)) {
+        const user_id = Number(key);
+        if (!muted.has(user_id)) {
+            Reflect.deleteProperty(draft.muted_user_ids, user_id);
+        }
+    }
+    for (const user_id of muted) {
+        draft.muted_user_ids[user_id] = true;
+    }
+}
+
 function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects): void {
     switch (event.type) {
         case "message":
@@ -499,6 +512,9 @@ function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects)
             return;
         case "user_topic":
             apply_user_topic(draft, event, effects);
+            return;
+        case "muted_users":
+            apply_muted_users(draft, event);
             return;
         case "heartbeat":
             return;

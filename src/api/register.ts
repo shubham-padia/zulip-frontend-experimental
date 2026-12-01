@@ -33,6 +33,7 @@ export class UnsupportedServerError extends Error {
 // each type adds to the response size and the server load.
 export const fetch_event_types = [
     "message",
+    "muted_users",
     "realm",
     "realm_user",
     "subscription",
@@ -44,6 +45,7 @@ export const fetch_event_types = [
 export const event_types = [
     "delete_message",
     "message",
+    "muted_users",
     "reaction",
     "realm",
     "realm_user",
@@ -121,6 +123,8 @@ export const server_user_topic_schema = z.object({
 
 const unread_ids_schema = z.array(z.number());
 
+export const muted_users_schema = z.array(z.object({id: z.number(), timestamp: z.number()}));
+
 export const unread_msgs_schema = z.object({
     pms: z.array(z.object({other_user_id: z.number(), unread_message_ids: unread_ids_schema})),
     streams: z.array(
@@ -170,6 +174,8 @@ export const register_response_schema = z.object({
     }),
     // From "message" with "update_message_flags".
     unread_msgs: unread_msgs_schema,
+    // From "muted_users".
+    muted_users: muted_users_schema,
     // From "user_topic": only topics with a visibility policy.
     user_topics: z.array(server_user_topic_schema),
 });

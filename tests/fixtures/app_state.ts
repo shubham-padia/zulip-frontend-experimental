@@ -109,6 +109,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
         unread_channel_messages: {},
         user_settings: {enter_sends: false, twenty_four_hour_time: false},
         user_topics: {},
+        muted_user_ids: {},
         ...fields,
     };
     const unread_direct_messages = state.unread_direct_messages ?? {};

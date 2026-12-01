@@ -1,12 +1,13 @@
 {
     "result": "success",
     "msg": "",
-    "queue_id": "b6ab4ecd-3644-4153-b800-51ee11caa080",
+    "queue_id": "165644d8-1a65-4eef-9b30-5c52b7b216c7",
     "idle_queue_timeout_secs": 600,
     "zulip_version": "14.0-dev+git",
     "zulip_feature_level": 527,
     "zulip_merge_base": "",
-    "max_message_id": 96,
+    "max_message_id": 851,
+    "muted_users": [],
     "realm_allow_message_editing": true,
     "realm_avatar_changes_disabled": false,
     "realm_default_avatar_source": "J",
@@ -78,13 +79,34 @@
     "realm_create_web_public_stream_policy": 7,
     "realm_wildcard_mention_policy": 5,
     "realm_authentication_methods": {
-        "Dev": {"enabled": true, "available": true},
-        "Email": {"enabled": true, "available": true},
-        "GitHub": {"enabled": true, "available": true},
-        "Discord": {"enabled": true, "available": true},
-        "GitLab": {"enabled": true, "available": true},
-        "Google": {"enabled": true, "available": true},
-        "Apple": {"enabled": true, "available": true},
+        "Dev": {
+            "enabled": true,
+            "available": true
+        },
+        "Email": {
+            "enabled": true,
+            "available": true
+        },
+        "GitHub": {
+            "enabled": true,
+            "available": true
+        },
+        "Discord": {
+            "enabled": true,
+            "available": true
+        },
+        "GitLab": {
+            "enabled": true,
+            "available": true
+        },
+        "Google": {
+            "enabled": true,
+            "available": true
+        },
+        "Apple": {
+            "enabled": true,
+            "available": true
+        },
         "SAML": {
             "enabled": true,
             "available": false,
@@ -112,8 +134,14 @@
     "realm_uri": "http://localhost:9991",
     "realm_bot_domain": "zulipdev.com",
     "realm_available_video_chat_providers": {
-        "disabled": {"name": "None", "id": 0},
-        "jitsi_meet": {"name": "Jitsi Meet", "id": 1}
+        "disabled": {
+            "name": "None",
+            "id": 0
+        },
+        "jitsi_meet": {
+            "name": "Jitsi Meet",
+            "id": 1
+        }
     },
     "settings_send_digest_emails": true,
     "realm_email_auth_enabled": true,
@@ -150,11 +178,26 @@
     "server_name_changes_disabled": false,
     "server_web_public_streams_enabled": true,
     "gif_rating_policy_options": {
-        "disabled": {"name": "Disabled", "id": 0},
-        "g": {"name": "Allow GIFs rated G (General audience)", "id": 1},
-        "pg": {"name": "Allow GIFs rated PG (Parental guidance)", "id": 2},
-        "pg-13": {"name": "Allow GIFs rated PG-13 (Parental guidance - under 13)", "id": 3},
-        "r": {"name": "Allow GIFs rated R (Restricted)", "id": 4}
+        "disabled": {
+            "name": "Disabled",
+            "id": 0
+        },
+        "g": {
+            "name": "Allow GIFs rated G (General audience)",
+            "id": 1
+        },
+        "pg": {
+            "name": "Allow GIFs rated PG (Parental guidance)",
+            "id": 2
+        },
+        "pg-13": {
+            "name": "Allow GIFs rated PG-13 (Parental guidance - under 13)",
+            "id": 3
+        },
+        "r": {
+            "name": "Allow GIFs rated R (Restricted)",
+            "id": 4
+        }
     },
     "server_emoji_data_url": "http://localhost:9991/static/generated/emoji/emoji_api.json",
     "server_needs_upgrade": false,
@@ -190,7 +233,12 @@
             "name": "Codeberg username",
             "hint": ""
         },
-        "discord": {"text": "Discord", "url_pattern": "", "name": "Discord tag", "hint": ""},
+        "discord": {
+            "text": "Discord",
+            "url_pattern": "",
+            "name": "Discord tag",
+            "hint": ""
+        },
         "dribbble": {
             "text": "Dribbble",
             "url_pattern": "https://dribbble.com/%(username)s",
@@ -306,11 +354,26 @@
     "max_reminder_note_length": 1000,
     "realm_date_created": 1796053967,
     "server_report_message_types": [
-        {"key": "spam", "name": "Spam"},
-        {"key": "harassment", "name": "Harassment"},
-        {"key": "inappropriate", "name": "Inappropriate content"},
-        {"key": "norms", "name": "Violates community norms"},
-        {"key": "other", "name": "Other reason"}
+        {
+            "key": "spam",
+            "name": "Spam"
+        },
+        {
+            "key": "harassment",
+            "name": "Harassment"
+        },
+        {
+            "key": "inappropriate",
+            "name": "Inappropriate content"
+        },
+        {
+            "key": "norms",
+            "name": "Violates community norms"
+        },
+        {
+            "key": "other",
+            "name": "Other reason"
+        }
     ],
     "server_presence_ping_interval_seconds": 60,
     "server_presence_offline_threshold_seconds": 200,
@@ -882,7 +945,10 @@
         {
             "audible_notifications": null,
             "can_add_subscribers_group": 9,
-            "can_administer_channel_group": {"direct_members": [10], "direct_subgroups": []},
+            "can_administer_channel_group": {
+                "direct_members": [10],
+                "direct_subgroups": []
+            },
             "can_create_topic_group": 15,
             "can_delete_any_message_group": 9,
             "can_delete_own_message_group": 9,
@@ -1140,7 +1206,10 @@
         {
             "audible_notifications": null,
             "can_add_subscribers_group": 9,
-            "can_administer_channel_group": {"direct_members": [15], "direct_subgroups": []},
+            "can_administer_channel_group": {
+                "direct_members": [15],
+                "direct_subgroups": []
+            },
             "can_create_topic_group": 15,
             "can_delete_any_message_group": 9,
             "can_delete_own_message_group": 9,
@@ -1294,7 +1363,10 @@
         },
         {
             "can_add_subscribers_group": 9,
-            "can_administer_channel_group": {"direct_members": [11], "direct_subgroups": []},
+            "can_administer_channel_group": {
+                "direct_members": [11],
+                "direct_subgroups": []
+            },
             "can_create_topic_group": 15,
             "can_delete_any_message_group": 9,
             "can_delete_own_message_group": 9,
@@ -1327,7 +1399,10 @@
         },
         {
             "can_add_subscribers_group": 9,
-            "can_administer_channel_group": {"direct_members": [13], "direct_subgroups": []},
+            "can_administer_channel_group": {
+                "direct_members": [13],
+                "direct_subgroups": []
+            },
             "can_create_topic_group": 15,
             "can_delete_any_message_group": 9,
             "can_delete_own_message_group": 9,
@@ -1393,7 +1468,10 @@
         },
         {
             "can_add_subscribers_group": 9,
-            "can_administer_channel_group": {"direct_members": [9], "direct_subgroups": []},
+            "can_administer_channel_group": {
+                "direct_members": [9],
+                "direct_subgroups": []
+            },
             "can_create_topic_group": 15,
             "can_delete_any_message_group": 9,
             "can_delete_own_message_group": 9,
@@ -1458,12 +1536,1957 @@
             "topics_policy": "inherit"
         }
     ],
+    "user_settings": {
+        "automatically_follow_topics_policy": 3,
+        "automatically_follow_topics_where_mentioned": true,
+        "automatically_unmute_topics_in_muted_streams_policy": 2,
+        "desktop_icon_count_display": 1,
+        "email_notifications_batching_period_seconds": 120,
+        "enable_desktop_notifications": true,
+        "enable_digest_emails": true,
+        "enable_followed_topic_audible_notifications": true,
+        "enable_followed_topic_desktop_notifications": true,
+        "enable_followed_topic_email_notifications": true,
+        "enable_followed_topic_push_notifications": true,
+        "enable_followed_topic_wildcard_mentions_notify": true,
+        "enable_login_emails": true,
+        "enable_marketing_emails": true,
+        "enable_offline_email_notifications": true,
+        "enable_offline_push_notifications": true,
+        "enable_online_push_notifications": true,
+        "enable_sounds": true,
+        "enable_stream_audible_notifications": false,
+        "enable_stream_desktop_notifications": false,
+        "enable_stream_email_notifications": false,
+        "enable_stream_push_notifications": false,
+        "message_content_in_email_notifications": true,
+        "notification_sound": "zulip",
+        "pm_content_in_desktop_notifications": true,
+        "presence_enabled": true,
+        "realm_name_in_email_notifications_policy": 1,
+        "wildcard_mentions_notify": true,
+        "allow_private_data_export": false,
+        "color_scheme": 1,
+        "default_language": "en",
+        "demote_inactive_streams": 1,
+        "display_emoji_reaction_users": true,
+        "email_address_visibility": 3,
+        "emojiset": "google",
+        "enable_drafts_synchronization": true,
+        "enter_sends": true,
+        "fluid_layout_width": false,
+        "hide_ai_features": false,
+        "high_contrast_mode": false,
+        "left_side_userlist": false,
+        "receives_typing_notifications": true,
+        "resolved_topic_notice_auto_read_policy": "except_followed",
+        "send_private_typing_notifications": true,
+        "send_read_receipts": true,
+        "send_stream_typing_notifications": true,
+        "starred_message_counts": true,
+        "translate_emoticons": false,
+        "twenty_four_hour_time": false,
+        "user_list_style": 3,
+        "web_animate_image_previews": "on_hover",
+        "web_channel_default_view": 1,
+        "web_escape_navigates_to_home_view": true,
+        "web_font_size_px": 16,
+        "web_home_view": "inbox",
+        "web_inbox_show_channel_folders": true,
+        "web_left_sidebar_show_channel_folders": true,
+        "web_left_sidebar_topics_order": 1,
+        "web_left_sidebar_unreads_count_summary": true,
+        "web_line_height_percent": 140,
+        "web_mark_read_on_scroll_policy": 1,
+        "web_navigate_to_sent_message": true,
+        "web_right_click_opens_message_actions_menu": false,
+        "web_stream_unreads_count_display_policy": 2,
+        "web_suggest_update_timezone": true,
+        "emojiset_choices": [
+            {
+                "key": "google",
+                "text": "Google"
+            },
+            {
+                "key": "twitter",
+                "text": "Twitter"
+            },
+            {
+                "key": "text",
+                "text": "Plain text"
+            }
+        ],
+        "timezone": "America/New_York",
+        "available_notification_sounds": [
+            "ascend",
+            "beep_boop",
+            "bink",
+            "bright",
+            "brlip",
+            "chime",
+            "deep tom",
+            "ding",
+            "double tap",
+            "down",
+            "dry bongos",
+            "dutdut",
+            "fast ascend",
+            "flute",
+            "friendly",
+            "kick roll",
+            "loud tintong",
+            "metallic snare",
+            "pan",
+            "shaker",
+            "simple",
+            "stairs",
+            "subtle",
+            "swish",
+            "tintong",
+            "up",
+            "wood block",
+            "zaping",
+            "zing",
+            "zulip"
+        ]
+    },
+    "user_topics": [
+        {
+            "stream_id": 4,
+            "topic_name": "capture moved",
+            "visibility_policy": 3,
+            "last_updated": 1796054767
+        },
+        {
+            "stream_id": 3,
+            "topic_name": "capture moved",
+            "visibility_policy": 3,
+            "last_updated": 1796054774
+        },
+        {
+            "stream_id": 3,
+            "topic_name": "smoke test",
+            "visibility_policy": 3,
+            "last_updated": 1796055105
+        },
+        {
+            "stream_id": 3,
+            "topic_name": "review test",
+            "visibility_policy": 3,
+            "last_updated": 1796055205
+        },
+        {
+            "stream_id": 3,
+            "topic_name": "review-xss",
+            "visibility_policy": 3,
+            "last_updated": 1796055377
+        },
+        {
+            "stream_id": 4,
+            "topic_name": "feed review",
+            "visibility_policy": 3,
+            "last_updated": 1796056734
+        },
+        {
+            "stream_id": 3,
+            "topic_name": "feed review",
+            "visibility_policy": 3,
+            "last_updated": 1796056761
+        },
+        {
+            "stream_id": 3,
+            "topic_name": "review",
+            "visibility_policy": 3,
+            "last_updated": 1796059935
+        }
+    ],
     "unread_msgs": {
         "pms": [],
-        "streams": [],
+        "streams": [
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3jqs2sld5r",
+                "unread_message_ids": [138, 139]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3jqyovu2lv",
+                "unread_message_ids": [140, 141]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3jr94buw1v",
+                "unread_message_ids": [142, 143]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3jr9w9sgjg",
+                "unread_message_ids": [144, 145]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3jvn8sbru4",
+                "unread_message_ids": [153, 156]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3jvqis3agx",
+                "unread_message_ids": [158, 160]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3jvxfj04oz",
+                "unread_message_ids": [165, 167]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3jw01r9hr9",
+                "unread_message_ids": [170, 172]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3jw6poz4fe",
+                "unread_message_ids": [178, 181]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3jw99wk8ck",
+                "unread_message_ids": [182, 184]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3jwj2pnbsy",
+                "unread_message_ids": [190, 193]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3jwly4sh51",
+                "unread_message_ids": [195, 197]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3jwqk9g7u7",
+                "unread_message_ids": [201, 203]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3jwsn5jan1",
+                "unread_message_ids": [206, 210]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3jwwcb6199",
+                "unread_message_ids": [211, 213]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3jwyzxh6cr",
+                "unread_message_ids": [215, 217]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3jx4a33tkx",
+                "unread_message_ids": [223, 225]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3jx6m4oufm",
+                "unread_message_ids": [228, 231]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3jxb4zskdh",
+                "unread_message_ids": [235, 236]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3jxdm5ostt",
+                "unread_message_ids": [238, 242]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3jy856i9re",
+                "unread_message_ids": [265, 267]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3jyaoskv16",
+                "unread_message_ids": [270, 271]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3jyeenorhs",
+                "unread_message_ids": [276, 277]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3jyg4gngqq",
+                "unread_message_ids": [279, 281]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3jyjuz6xs3",
+                "unread_message_ids": [285, 286]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3jyld1way2",
+                "unread_message_ids": [287, 288]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3jyqyqav9f",
+                "unread_message_ids": [298, 300]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3jys3mmhfm",
+                "unread_message_ids": [301, 303]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3jzgin6fs4",
+                "unread_message_ids": [317, 318]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3jzhiuxlae",
+                "unread_message_ids": [321, 322]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3jzo2upyf0",
+                "unread_message_ids": [324, 326]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3jzqplc5z2",
+                "unread_message_ids": [329, 331]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3jzx1e8vsl",
+                "unread_message_ids": [336, 338]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3jzz4kn90k",
+                "unread_message_ids": [340, 342]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k05v3zmdz",
+                "unread_message_ids": [349, 351]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k08lolkvp",
+                "unread_message_ids": [353, 354]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k0clmuz2z",
+                "unread_message_ids": [361, 363]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k0epkeh9d",
+                "unread_message_ids": [365, 367]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k0i4gz2il",
+                "unread_message_ids": [369, 371]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k0kpajv8d",
+                "unread_message_ids": [372, 377]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k1r8s9pow",
+                "unread_message_ids": [385, 386]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k1tx9os4f",
+                "unread_message_ids": [389, 391]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k1yeldbvn",
+                "unread_message_ids": [396, 398]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k20x6jbff",
+                "unread_message_ids": [401, 404]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k24t6zt1e",
+                "unread_message_ids": [408, 410]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k27gwlcu3",
+                "unread_message_ids": [413, 415]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k2bdt1ul5",
+                "unread_message_ids": [419, 422]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k2due5qym",
+                "unread_message_ids": [424, 427]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k2hdc55nf",
+                "unread_message_ids": [430, 431]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k2jprzx87",
+                "unread_message_ids": [433, 436]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k4k2ipmjo",
+                "unread_message_ids": [444, 446]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k4mth25dn",
+                "unread_message_ids": [449, 451]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k4rbkj2ua",
+                "unread_message_ids": [456, 459]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k4tphj9kl",
+                "unread_message_ids": [461, 464]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k545o2ahb",
+                "unread_message_ids": [475, 477]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k55aabuhf",
+                "unread_message_ids": [478, 479]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k570r1ovu",
+                "unread_message_ids": [480, 481]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k58fzdnj3",
+                "unread_message_ids": [482, 483]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k5hylm9p8",
+                "unread_message_ids": [495, 496]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k5k8b3el1",
+                "unread_message_ids": [497, 498]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k5qppvgb9",
+                "unread_message_ids": [504, 506]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k5t1c58q3",
+                "unread_message_ids": [509, 511]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k5y5z5e6g",
+                "unread_message_ids": [516, 517]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k5zdy0tif",
+                "unread_message_ids": [518, 519]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k68xxlm3x",
+                "unread_message_ids": [527, 530]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k6bq70l8j",
+                "unread_message_ids": [534, 535]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k6fi6ppu0",
+                "unread_message_ids": [540, 541]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k6hhylspn",
+                "unread_message_ids": [542, 543]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k6nbw2p2q",
+                "unread_message_ids": [552, 555]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k6pscvui6",
+                "unread_message_ids": [557, 559]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k8nc0965b",
+                "unread_message_ids": [565, 567]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k8q7tt2nf",
+                "unread_message_ids": [569, 573]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k8vrhqzmc",
+                "unread_message_ids": [576, 578]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k8xs5qmaz",
+                "unread_message_ids": [581, 582]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k93xoeedq",
+                "unread_message_ids": [588, 591]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3k967mcgrs",
+                "unread_message_ids": [593, 595]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3kb48mqaf3",
+                "unread_message_ids": [600, 602]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3kb7lbl2xc",
+                "unread_message_ids": [606, 607]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3kbdcv2vq5",
+                "unread_message_ids": [612, 616]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3kbg9nvy55",
+                "unread_message_ids": [618, 619]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3kbl9kzzsa",
+                "unread_message_ids": [625, 627]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3kbo780wzv",
+                "unread_message_ids": [629, 632]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3kbvwwd4fa",
+                "unread_message_ids": [636, 638]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3kbyun5n6g",
+                "unread_message_ids": [641, 642]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3kc23hgukb",
+                "unread_message_ids": [648, 649]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3kc3p9l37j",
+                "unread_message_ids": [650, 653]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3kc9a5or37",
+                "unread_message_ids": [661, 662]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3kcbpc9b9i",
+                "unread_message_ids": [664, 666]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3kcgmq7hc3",
+                "unread_message_ids": [671, 674]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3kciw1kqbk",
+                "unread_message_ids": [676, 678]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3kcrpjafmn",
+                "unread_message_ids": [689, 690]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3kct3li5ep",
+                "unread_message_ids": [692, 693]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3kd0d0cdvi",
+                "unread_message_ids": [696, 698]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx3ll1kcr94k",
+                "unread_message_ids": [710]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx49jgo4rksv",
+                "unread_message_ids": [721, 725]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx49jkpplp5q",
+                "unread_message_ids": [727, 731]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx49jwx60dhj",
+                "unread_message_ids": [733, 736]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx49jyuve986",
+                "unread_message_ids": [738, 740]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx49kqts3af5",
+                "unread_message_ids": [745, 747]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx49ksxbg8fe",
+                "unread_message_ids": [750, 752]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx49l8cg1d2y",
+                "unread_message_ids": [758, 760]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx49lakvb6e9",
+                "unread_message_ids": [763, 764]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx49lsn2sxgk",
+                "unread_message_ids": [769, 772]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx49lw9zppg6",
+                "unread_message_ids": [774, 777]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx49m2c89cyx",
+                "unread_message_ids": [781, 784]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx49m4zob9sy",
+                "unread_message_ids": [786, 788]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx49ocjpq5z4",
+                "unread_message_ids": [794, 797]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx49oh018fu3",
+                "unread_message_ids": [798, 803]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx49omo3c2r1",
+                "unread_message_ids": [806, 808]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx49wminr705",
+                "unread_message_ids": [818, 819]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx49wqg7kmvz",
+                "unread_message_ids": [822, 825]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx49ywgtsc6b",
+                "unread_message_ids": [830, 832]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx49yz5kfd2i",
+                "unread_message_ids": [834, 836]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e compose mx4coejwnmcv",
+                "unread_message_ids": [841]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3js9k6e3ni",
+                "unread_message_ids": [149]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3js9yegqk9",
+                "unread_message_ids": [150]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3jsgraok09",
+                "unread_message_ids": [151]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3jsh7hqgu0",
+                "unread_message_ids": [152]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3jvrztnu8u",
+                "unread_message_ids": [161]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3jvsnppoc2",
+                "unread_message_ids": [163]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3jw1ulowmb",
+                "unread_message_ids": [174]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3jw29sj37z",
+                "unread_message_ids": [176]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3jwa5fe3nk",
+                "unread_message_ids": [185]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3jwar71rgi",
+                "unread_message_ids": [188]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3jwnlvsum1",
+                "unread_message_ids": [199]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3jwoaoa97m",
+                "unread_message_ids": [200]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3jwsfgijr4",
+                "unread_message_ids": [205]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3jwtcpuv7g",
+                "unread_message_ids": [207]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3jx0u8qw8e",
+                "unread_message_ids": [218]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3jx1guf0iu",
+                "unread_message_ids": [220]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3jx7n2ghuf",
+                "unread_message_ids": [232]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3jx8pzxtpl",
+                "unread_message_ids": [233]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3jxemxn099",
+                "unread_message_ids": [241]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3jxfxactm5",
+                "unread_message_ids": [244]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3jyc3jenln",
+                "unread_message_ids": [272]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3jyci7ae70",
+                "unread_message_ids": [273]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3jyfxkazt4",
+                "unread_message_ids": [278]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3jygknb1yp",
+                "unread_message_ids": [280]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3jymifv973",
+                "unread_message_ids": [290]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3jyn63ql5e",
+                "unread_message_ids": [292]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3jz9ql9apq",
+                "unread_message_ids": [308]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3jzahmkpb7",
+                "unread_message_ids": [309]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3jzawmj7c9",
+                "unread_message_ids": [311]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3jzbx96eli",
+                "unread_message_ids": [313]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3jzsvhekkd",
+                "unread_message_ids": [334]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3jztcej74h",
+                "unread_message_ids": [335]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k010xe68z",
+                "unread_message_ids": [343]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k0253v3kk",
+                "unread_message_ids": [345]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k09lmu7mw",
+                "unread_message_ids": [355]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k0afo84rg",
+                "unread_message_ids": [357]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k0fjlf6s2",
+                "unread_message_ids": [366]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k0gg2rnhj",
+                "unread_message_ids": [368]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k0l8nx8q2",
+                "unread_message_ids": [375]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k0m0lpnnr",
+                "unread_message_ids": [379]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k1vak7kro",
+                "unread_message_ids": [393]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k1wcvikxl",
+                "unread_message_ids": [395]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k1zvz47bw",
+                "unread_message_ids": [400]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k216j1o4y",
+                "unread_message_ids": [403]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k26hakzz6",
+                "unread_message_ids": [411]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k27leqwo2",
+                "unread_message_ids": [414]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k2ed9be51",
+                "unread_message_ids": [425]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k2f0ryeoc",
+                "unread_message_ids": [428]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k2lfb230v",
+                "unread_message_ids": [438]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k2m2nwipg",
+                "unread_message_ids": [439]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k4ojxnc67",
+                "unread_message_ids": [454]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k4ojxw0eo",
+                "unread_message_ids": [452]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k4t8d9m8v",
+                "unread_message_ids": [463]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k4t8dgp0c",
+                "unread_message_ids": [460]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k535402dw",
+                "unread_message_ids": [472]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k5354vkoa",
+                "unread_message_ids": [473]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k5exvak8o",
+                "unread_message_ids": [490]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k5exvedxt",
+                "unread_message_ids": [491]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k5l1k3yjb",
+                "unread_message_ids": [499]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k5l1k9it0",
+                "unread_message_ids": [500]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k5unzngfh",
+                "unread_message_ids": [515]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k5unzrynr",
+                "unread_message_ids": [512]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k64yc3mfb",
+                "unread_message_ids": [523]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k64ycllg6",
+                "unread_message_ids": [524]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k69un0eka",
+                "unread_message_ids": [529]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k69unyljn",
+                "unread_message_ids": [532]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k6jcv0i69",
+                "unread_message_ids": [545]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k6jcvvbmn",
+                "unread_message_ids": [547]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k6q99bh16",
+                "unread_message_ids": [560]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k6q99sotv",
+                "unread_message_ids": [558]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k8r26i0bi",
+                "unread_message_ids": [571]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k8r26t292",
+                "unread_message_ids": [574]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k8zdh4qc2",
+                "unread_message_ids": [585]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k8zdhimnq",
+                "unread_message_ids": [587]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k96vc41ud",
+                "unread_message_ids": [596]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3k96vcp1s2",
+                "unread_message_ids": [598]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3kb89om08f",
+                "unread_message_ids": [610]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3kb89omjd3",
+                "unread_message_ids": [608]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3kbh1gqs9n",
+                "unread_message_ids": [620]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3kbh1grhp1",
+                "unread_message_ids": [622]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3kboxxkqt5",
+                "unread_message_ids": [631]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3kboxxo2wa",
+                "unread_message_ids": [635]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3kc0593cf0",
+                "unread_message_ids": [645]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3kc059ns4n",
+                "unread_message_ids": [647]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3kc4fhh0lw",
+                "unread_message_ids": [651]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3kc4fhob5c",
+                "unread_message_ids": [654]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3kcd22ex4w",
+                "unread_message_ids": [668]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3kcd22mh7i",
+                "unread_message_ids": [667]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3kcjy6ed6p",
+                "unread_message_ids": [681]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3kcjy6x819",
+                "unread_message_ids": [679]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3kcqaqcwfx",
+                "unread_message_ids": [687]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx3kcqaqiot3",
+                "unread_message_ids": [688]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx49jkwvkmh3",
+                "unread_message_ids": [728]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx49jkwvn81y",
+                "unread_message_ids": [730]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx49k0a4qmo2",
+                "unread_message_ids": [741]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx49k0a4r4ja",
+                "unread_message_ids": [743]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx49ku1m53cw",
+                "unread_message_ids": [753]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx49ku1me4md",
+                "unread_message_ids": [755]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx49lda784mf",
+                "unread_message_ids": [768]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx49lda7t2jp",
+                "unread_message_ids": [767]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx49lx418bu3",
+                "unread_message_ids": [779]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx49lx41ee6l",
+                "unread_message_ids": [776]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx49m5rk4jn9",
+                "unread_message_ids": [791]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx49m5rkv7md",
+                "unread_message_ids": [789]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx49ohm93r7j",
+                "unread_message_ids": [800]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx49ohm9iqve",
+                "unread_message_ids": [802]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx49wryks7yq",
+                "unread_message_ids": [827]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx49wrykxt9z",
+                "unread_message_ids": [824]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx49z0r22xx2",
+                "unread_message_ids": [838]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e motion mx49z0r240ik",
+                "unread_message_ids": [840]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3jqexzkci6",
+                "unread_message_ids": [135]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3jvq23jsea",
+                "unread_message_ids": [157]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3jvzp9u6th",
+                "unread_message_ids": [169]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3jw83444gt",
+                "unread_message_ids": [180]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3jwk1kjp8l",
+                "unread_message_ids": [191]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3jwtopddnm",
+                "unread_message_ids": [209]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3jx1f055na",
+                "unread_message_ids": [219]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3jxaffiyvh",
+                "unread_message_ids": [234]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3jxhbhp1a8",
+                "unread_message_ids": [246]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3jxvobnm6l",
+                "unread_message_ids": [249]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3jxvogwol6",
+                "unread_message_ids": [250]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3jxvrozdn6",
+                "unread_message_ids": [251]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3jxvuhobdj",
+                "unread_message_ids": [252]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3jxvxjlgjr",
+                "unread_message_ids": [253]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3jyads7rf0",
+                "unread_message_ids": [268]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3jyhuy0adv",
+                "unread_message_ids": [282]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3jyns3q8tb",
+                "unread_message_ids": [294]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3jz8gnnrjv",
+                "unread_message_ids": [306]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3jzd6w7jly",
+                "unread_message_ids": [314]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3jzq0aivv3",
+                "unread_message_ids": [328]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3k01ytfcfr",
+                "unread_message_ids": [344]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3k09z71a6y",
+                "unread_message_ids": [356]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3k0i51msy7",
+                "unread_message_ids": [370]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3k0no6ps12",
+                "unread_message_ids": [381]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3k1t2b1upd",
+                "unread_message_ids": [388]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3k21tu63xh",
+                "unread_message_ids": [405]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3k29fb9k0u",
+                "unread_message_ids": [417]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3k2h3yy3kq",
+                "unread_message_ids": [429]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3k2n2pg31z",
+                "unread_message_ids": [441]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3k4m2027j2",
+                "unread_message_ids": [448]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3k4zt4chhh",
+                "unread_message_ids": [467]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3k51rg27cq",
+                "unread_message_ids": [470]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3k5aisnl3c",
+                "unread_message_ids": [486]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3k5lnc2ypb",
+                "unread_message_ids": [501]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3k5sgf9rp7",
+                "unread_message_ids": [508]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3k66ni4euk",
+                "unread_message_ids": [525]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3k6cwrzky1",
+                "unread_message_ids": [537]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3k6k6obsxy",
+                "unread_message_ids": [548]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3k6t8b6zyg",
+                "unread_message_ids": [561]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3k8p4u9xhe",
+                "unread_message_ids": [568]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3k8xh7g4dw",
+                "unread_message_ids": [580]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3k954v455u",
+                "unread_message_ids": [590]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3kb6fby8jf",
+                "unread_message_ids": [604]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3kbf0q7onm",
+                "unread_message_ids": [615]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3kbmreazt6",
+                "unread_message_ids": [628]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3kbxn6tfh8",
+                "unread_message_ids": [640]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3kc5zzhr8c",
+                "unread_message_ids": [655]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3kcdzf57vq",
+                "unread_message_ids": [669]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3kck0mjwcr",
+                "unread_message_ids": [680]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx3kct1p2w47",
+                "unread_message_ids": [691]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx49jj1lhbtg",
+                "unread_message_ids": [723]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx49jy1bs20o",
+                "unread_message_ids": [735]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx49ks9xrhzv",
+                "unread_message_ids": [748]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx49l9ud0u7m",
+                "unread_message_ids": [761]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx49lun2ao6u",
+                "unread_message_ids": [773]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx49m3itz2k8",
+                "unread_message_ids": [785]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx49of662kdp",
+                "unread_message_ids": [795]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx49onteyv9e",
+                "unread_message_ids": [807]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx49wpa8flfm",
+                "unread_message_ids": [821]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e navigation mx49yyf1nuh1",
+                "unread_message_ids": [833]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3jrolvzrax",
+                "unread_message_ids": [146, 147]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3jvn9e01iu",
+                "unread_message_ids": [154, 155]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3jvxil2s2m",
+                "unread_message_ids": [166, 168]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3jw6kvibg9",
+                "unread_message_ids": [177, 179]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3jwiwcxprg",
+                "unread_message_ids": [189, 192]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3jwqtp8mwk",
+                "unread_message_ids": [202, 204]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3jwwcw21cd",
+                "unread_message_ids": [212, 214]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3jx4k8jffl",
+                "unread_message_ids": [224, 226]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3jxdyo7gkn",
+                "unread_message_ids": [239, 243]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3jy7qln8z2",
+                "unread_message_ids": [264, 266]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3jym0t3ahq",
+                "unread_message_ids": [289, 291]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3jyqxqlduk",
+                "unread_message_ids": [297, 299]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3jz5naddkk",
+                "unread_message_ids": [304, 305]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3jzgwe4zuo",
+                "unread_message_ids": [319, 320]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3jzo2wtpma",
+                "unread_message_ids": [325, 327]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3jzx1wkqzg",
+                "unread_message_ids": [337, 339]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3k05msujnj",
+                "unread_message_ids": [348, 350]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3k0c4g8amg",
+                "unread_message_ids": [360, 362]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3k0ks6lhp1",
+                "unread_message_ids": [374, 378]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3k1r738owq",
+                "unread_message_ids": [384, 387]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3k1yrmaqar",
+                "unread_message_ids": [397, 399]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3k25olc0qe",
+                "unread_message_ids": [409, 412]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3k2bt9t6da",
+                "unread_message_ids": [420, 423]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3k2kicip8c",
+                "unread_message_ids": [435, 437]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3k4k4pmaq4",
+                "unread_message_ids": [445, 447]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3k4rotctxl",
+                "unread_message_ids": [457, 458]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3k4xity03p",
+                "unread_message_ids": [465, 466]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3k59r35mqz",
+                "unread_message_ids": [484, 485]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3k5fpntlb5",
+                "unread_message_ids": [492, 493]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3k5qos5844",
+                "unread_message_ids": [505, 507]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3k61u9pqaj",
+                "unread_message_ids": [520, 521]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3k6aa4hmtr",
+                "unread_message_ids": [531, 533]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3k6ixvwclc",
+                "unread_message_ids": [544, 546]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3k6necq4o5",
+                "unread_message_ids": [553, 554]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3k8n8kez8f",
+                "unread_message_ids": [564, 566]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3k8vwl6svt",
+                "unread_message_ids": [577, 579]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3k93y6fe2u",
+                "unread_message_ids": [589, 592]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3kb4934xmn",
+                "unread_message_ids": [601, 603]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3kbdgv6e1v",
+                "unread_message_ids": [613, 614]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3kbl6ks5zr",
+                "unread_message_ids": [624, 626]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3kbvzsmiir",
+                "unread_message_ids": [637, 639]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3kc4ron4av",
+                "unread_message_ids": [652, 656]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3kc99mkhej",
+                "unread_message_ids": [660, 663]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3kcgs07mdc",
+                "unread_message_ids": [672, 675]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3kcna3nfol",
+                "unread_message_ids": [684, 685]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3kd0imxnmj",
+                "unread_message_ids": [697]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx3ll17doexj",
+                "unread_message_ids": [709]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx49jgp9nf96",
+                "unread_message_ids": [722, 724]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx49jwxksk1g",
+                "unread_message_ids": [734, 737]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx49kqyqx8a0",
+                "unread_message_ids": [746, 749]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx49l8c4o1h8",
+                "unread_message_ids": [757, 759]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx49lssuu9ad",
+                "unread_message_ids": [770, 771]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx49m2ch0cw5",
+                "unread_message_ids": [782, 783]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx49ocic2fpg",
+                "unread_message_ids": [793, 796]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx49omnsykvi",
+                "unread_message_ids": [805]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx49wmheoj3u",
+                "unread_message_ids": [817, 820]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx49ywegif4l",
+                "unread_message_ids": [829, 831]
+            },
+            {
+                "stream_id": 3,
+                "topic": "e2e unread mx4coejwenrg",
+                "unread_message_ids": [842]
+            },
+            {
+                "stream_id": 3,
+                "topic": "feed review",
+                "unread_message_ids": [121]
+            },
+            {
+                "stream_id": 3,
+                "topic": "FIRST MOBILE isn't quickly",
+                "unread_message_ids": [6, 17]
+            },
+            {
+                "stream_id": 9,
+                "topic": "red keurig has been skipping",
+                "unread_message_ids": [33, 34, 64, 65]
+            },
+            {
+                "stream_id": 11,
+                "topic": "blue BOTS is de-duping",
+                "unread_message_ids": [44]
+            },
+            {
+                "stream_id": 11,
+                "topic": "desktop",
+                "unread_message_ids": [18]
+            },
+            {
+                "stream_id": 12,
+                "topic": "LAST API wasn't quickly",
+                "unread_message_ids": [24]
+            },
+            {
+                "stream_id": 13,
+                "topic": "printer",
+                "unread_message_ids": [12, 22]
+            },
+            {
+                "stream_id": 13,
+                "topic": "RECENT TOPICS was de-duping quickly",
+                "unread_message_ids": [40, 41, 59]
+            },
+            {
+                "stream_id": 14,
+                "topic": "BOTS is linking erratically",
+                "unread_message_ids": [69]
+            },
+            {
+                "stream_id": 15,
+                "topic": "new laptop was de-duping erratically",
+                "unread_message_ids": [20]
+            },
+            {
+                "stream_id": 15,
+                "topic": "✔ WEB APP",
+                "unread_message_ids": [19]
+            },
+            {
+                "stream_id": 16,
+                "topic": "keurig",
+                "unread_message_ids": [21]
+            },
+            {
+                "stream_id": 17,
+                "topic": "LAST wifi isn't quickly",
+                "unread_message_ids": [72]
+            },
+            {
+                "stream_id": 17,
+                "topic": "✔ OLD PLOTS wasn't compiling",
+                "unread_message_ids": [16, 60]
+            }
+        ],
         "huddles": [],
         "mentions": [],
-        "count": 0,
+        "count": 530,
         "old_unreads_missing": false
     },
     "realm_users": [
@@ -1551,18 +3574,36 @@
             "is_imported_stub": false,
             "avatar_url": "/user_avatars/2/679af4ecae2e28611cedde7eb0bbc08039e89286.png",
             "profile_data": {
-                "1": {"value": "+0-11-23-456-7890", "rendered_value": "<p>+0-11-23-456-7890</p>"},
+                "1": {
+                    "value": "+0-11-23-456-7890",
+                    "rendered_value": "<p>+0-11-23-456-7890</p>"
+                },
                 "2": {
                     "value": "I am:\n* The prince of Denmark\n* Nephew to the usurping Claudius",
                     "rendered_value": "<p>I am:</p>\n<ul>\n<li>The prince of Denmark</li>\n<li>Nephew to the usurping Claudius</li>\n</ul>"
                 },
-                "3": {"value": "Dark chocolate", "rendered_value": "<p>Dark chocolate</p>"},
-                "4": {"value": "0"},
-                "5": {"value": "1900-01-01"},
-                "6": {"value": "https://blog.zulig.org"},
-                "7": {"value": "[11]"},
-                "8": {"value": "zulipbot"},
-                "9": {"value": "he/him"}
+                "3": {
+                    "value": "Dark chocolate",
+                    "rendered_value": "<p>Dark chocolate</p>"
+                },
+                "4": {
+                    "value": "0"
+                },
+                "5": {
+                    "value": "1900-01-01"
+                },
+                "6": {
+                    "value": "https://blog.zulig.org"
+                },
+                "7": {
+                    "value": "[11]"
+                },
+                "8": {
+                    "value": "zulipbot"
+                },
+                "9": {
+                    "value": "he/him"
+                }
             }
         },
         {
@@ -1581,18 +3622,36 @@
             "is_imported_stub": false,
             "avatar_url": "/user_avatars/2/8bd502186042d1132c31e91af76754e1ac788b6a.png",
             "profile_data": {
-                "1": {"value": "+1-234-567-8901", "rendered_value": "<p>+1-234-567-8901</p>"},
+                "1": {
+                    "value": "+1-234-567-8901",
+                    "rendered_value": "<p>+1-234-567-8901</p>"
+                },
                 "2": {
                     "value": "Betrayer of Othello.",
                     "rendered_value": "<p>Betrayer of Othello.</p>"
                 },
-                "3": {"value": "Apples", "rendered_value": "<p>Apples</p>"},
-                "4": {"value": "1"},
-                "5": {"value": "2000-01-01"},
-                "6": {"value": "https://zulip.readthedocs.io/en/latest/"},
-                "7": {"value": "[10]"},
-                "8": {"value": "zulip"},
-                "9": {"value": "he/him"}
+                "3": {
+                    "value": "Apples",
+                    "rendered_value": "<p>Apples</p>"
+                },
+                "4": {
+                    "value": "1"
+                },
+                "5": {
+                    "value": "2000-01-01"
+                },
+                "6": {
+                    "value": "https://zulip.readthedocs.io/en/latest/"
+                },
+                "7": {
+                    "value": "[10]"
+                },
+                "8": {
+                    "value": "zulip"
+                },
+                "9": {
+                    "value": "he/him"
+                }
             }
         },
         {
@@ -1790,169 +3849,5 @@
         }
     ],
     "realm_non_active_users": [],
-    "last_event_id": -1,
-    "user_settings": {
-        "automatically_follow_topics_policy": 3,
-        "automatically_follow_topics_where_mentioned": true,
-        "automatically_unmute_topics_in_muted_streams_policy": 2,
-        "desktop_icon_count_display": 1,
-        "email_notifications_batching_period_seconds": 120,
-        "enable_desktop_notifications": true,
-        "enable_digest_emails": true,
-        "enable_followed_topic_audible_notifications": true,
-        "enable_followed_topic_desktop_notifications": true,
-        "enable_followed_topic_email_notifications": true,
-        "enable_followed_topic_push_notifications": true,
-        "enable_followed_topic_wildcard_mentions_notify": true,
-        "enable_login_emails": true,
-        "enable_marketing_emails": true,
-        "enable_offline_email_notifications": true,
-        "enable_offline_push_notifications": true,
-        "enable_online_push_notifications": true,
-        "enable_sounds": true,
-        "enable_stream_audible_notifications": false,
-        "enable_stream_desktop_notifications": false,
-        "enable_stream_email_notifications": false,
-        "enable_stream_push_notifications": false,
-        "message_content_in_email_notifications": true,
-        "notification_sound": "zulip",
-        "pm_content_in_desktop_notifications": true,
-        "presence_enabled": true,
-        "realm_name_in_email_notifications_policy": 1,
-        "wildcard_mentions_notify": true,
-        "allow_private_data_export": false,
-        "color_scheme": 1,
-        "default_language": "en",
-        "demote_inactive_streams": 1,
-        "display_emoji_reaction_users": true,
-        "email_address_visibility": 3,
-        "emojiset": "google",
-        "enable_drafts_synchronization": true,
-        "enter_sends": true,
-        "fluid_layout_width": false,
-        "hide_ai_features": false,
-        "high_contrast_mode": false,
-        "left_side_userlist": false,
-        "receives_typing_notifications": true,
-        "resolved_topic_notice_auto_read_policy": "except_followed",
-        "send_private_typing_notifications": true,
-        "send_read_receipts": true,
-        "send_stream_typing_notifications": true,
-        "starred_message_counts": true,
-        "translate_emoticons": false,
-        "twenty_four_hour_time": false,
-        "user_list_style": 3,
-        "web_animate_image_previews": "on_hover",
-        "web_channel_default_view": 1,
-        "web_escape_navigates_to_home_view": true,
-        "web_font_size_px": 16,
-        "web_home_view": "inbox",
-        "web_inbox_show_channel_folders": true,
-        "web_left_sidebar_show_channel_folders": true,
-        "web_left_sidebar_topics_order": 1,
-        "web_left_sidebar_unreads_count_summary": true,
-        "web_line_height_percent": 140,
-        "web_mark_read_on_scroll_policy": 1,
-        "web_navigate_to_sent_message": true,
-        "web_right_click_opens_message_actions_menu": false,
-        "web_stream_unreads_count_display_policy": 2,
-        "web_suggest_update_timezone": true,
-        "emojiset_choices": [
-            {
-                "key": "google",
-                "text": "Google"
-            },
-            {
-                "key": "twitter",
-                "text": "Twitter"
-            },
-            {
-                "key": "text",
-                "text": "Plain text"
-            }
-        ],
-        "timezone": "America/New_York",
-        "available_notification_sounds": [
-            "ascend",
-            "beep_boop",
-            "bink",
-            "bright",
-            "brlip",
-            "chime",
-            "deep tom",
-            "ding",
-            "double tap",
-            "down",
-            "dry bongos",
-            "dutdut",
-            "fast ascend",
-            "flute",
-            "friendly",
-            "kick roll",
-            "loud tintong",
-            "metallic snare",
-            "pan",
-            "shaker",
-            "simple",
-            "stairs",
-            "subtle",
-            "swish",
-            "tintong",
-            "up",
-            "wood block",
-            "zaping",
-            "zing",
-            "zulip"
-        ]
-    },
-    "user_topics": [
-        {
-            "stream_id": 4,
-            "topic_name": "capture moved",
-            "visibility_policy": 3,
-            "last_updated": 1796054767
-        },
-        {
-            "stream_id": 3,
-            "topic_name": "capture moved",
-            "visibility_policy": 3,
-            "last_updated": 1796054774
-        },
-        {
-            "stream_id": 3,
-            "topic_name": "smoke test",
-            "visibility_policy": 3,
-            "last_updated": 1796055105
-        },
-        {
-            "stream_id": 3,
-            "topic_name": "review test",
-            "visibility_policy": 3,
-            "last_updated": 1796055205
-        },
-        {
-            "stream_id": 3,
-            "topic_name": "review-xss",
-            "visibility_policy": 3,
-            "last_updated": 1796055377
-        },
-        {
-            "stream_id": 4,
-            "topic_name": "feed review",
-            "visibility_policy": 3,
-            "last_updated": 1796056734
-        },
-        {
-            "stream_id": 3,
-            "topic_name": "feed review",
-            "visibility_policy": 3,
-            "last_updated": 1796056761
-        },
-        {
-            "stream_id": 3,
-            "topic_name": "review",
-            "visibility_policy": 3,
-            "last_updated": 1796059935
-        }
-    ]
+    "last_event_id": -1
 }

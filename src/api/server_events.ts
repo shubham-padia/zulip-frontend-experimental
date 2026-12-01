@@ -8,6 +8,7 @@ import * as z from "zod/mini";
 import type {Account} from "./client.ts";
 import {api_request} from "./client.ts";
 import {
+    muted_users_schema,
     server_subscription_schema,
     server_user_schema,
     server_user_topic_schema,
@@ -197,6 +198,13 @@ const user_topic_event_schema = z.extend(server_user_topic_schema, {
     type: z.literal("user_topic"),
 });
 
+// The whole new list of users the current user muted.
+const muted_users_event_schema = z.object({
+    id: z.number(),
+    type: z.literal("muted_users"),
+    muted_users: muted_users_schema,
+});
+
 const heartbeat_event_schema = z.object({id: z.number(), type: z.literal("heartbeat")});
 
 export const server_event_schema = z.union([
@@ -211,6 +219,7 @@ export const server_event_schema = z.union([
     realm_event_schema,
     user_settings_event_schema,
     user_topic_event_schema,
+    muted_users_event_schema,
     heartbeat_event_schema,
 ]);
 export type ServerEvent = z.infer<typeof server_event_schema>;

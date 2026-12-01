@@ -179,6 +179,7 @@ export function register_payload(fields: Record<string, unknown> = {}): Record<s
             mentions: [34],
             old_unreads_missing: false,
         },
+        muted_users: [{id: 12, timestamp: 1_764_000_000}],
         user_topics: [
             {stream_id: 9, topic_name: "Dinner", last_updated: 1_764_000_000, visibility_policy: 1},
             {stream_id: 10, topic_name: "plays", last_updated: 1_764_000_000, visibility_policy: 3},

@@ -77,6 +77,10 @@ describe("build_initial_state", () => {
         });
     });
 
+    it("takes the users the current user muted", () => {
+        expect(build().muted_user_ids).toEqual({12: true});
+    });
+
     it("takes the user settings the client uses", () => {
         expect(build().user_settings).toEqual({enter_sends: false, twenty_four_hour_time: true});
     });
