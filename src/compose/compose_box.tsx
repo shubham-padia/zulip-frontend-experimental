@@ -1222,6 +1222,9 @@ export function ComposeBox(props: {
                                 <ComposeInsertTools
                                     preview_mode={preview() !== undefined}
                                     insert_inline={insert_inline_syntax}
+                                    content={content}
+                                    focus={() => textarea?.focus()}
+                                    is_mac={is_mac}
                                 />
                             }
                         >

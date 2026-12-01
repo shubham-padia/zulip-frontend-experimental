@@ -489,6 +489,14 @@ export function MessageSquareIcon(props: IconProps): JSX.Element {
     );
 }
 
+export function MessageSquareTextIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-message-square-text">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2zM13 8H7M17 12H7" />
+        </Icon>
+    );
+}
+
 export function MarkAsReadIcon(props: IconProps): JSX.Element {
     return (
         <Icon class={props.class} icon_class="zulip-icon-mark-as-read">
