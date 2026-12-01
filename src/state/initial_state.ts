@@ -93,6 +93,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
                     ? "disable_empty_topic"
                     : "allow_empty_topic"),
             realm_empty_topic_display_name: response.realm_empty_topic_display_name,
+            server_emoji_data_url: response.server_emoji_data_url,
         },
         current_user_id: response.user_id,
         users,
@@ -110,5 +111,6 @@ export function build_initial_state(response: RegisterResponse): AppState {
             emojiset: response.user_settings.emojiset,
         },
         user_topics,
+        realm_emoji: response.realm_emoji,
     };
 }

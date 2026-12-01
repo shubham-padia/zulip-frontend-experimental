@@ -416,6 +416,24 @@ function apply_realm(draft: AppState, event: EventOf<"realm">): void {
     }
 }
 
+function apply_realm_emoji(draft: AppState, event: EventOf<"realm_emoji">): void {
+    switch (event.op) {
+        case "add":
+            draft.realm_emoji[event.emoji.id] = event.emoji;
+            break;
+        case "update_one": {
+            const emoji = draft.realm_emoji[event.emoji_id];
+            if (emoji !== undefined && event.data.deactivated !== undefined) {
+                emoji.deactivated = event.data.deactivated;
+            }
+            break;
+        }
+        case "update":
+            draft.realm_emoji = event.realm_emoji;
+            break;
+    }
+}
+
 function apply_user_settings(draft: AppState, event: EventOf<"user_settings">): void {
     if (event.property === "emojiset") {
         const emojiset = z.string().safeParse(event.value);
@@ -487,6 +505,9 @@ function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects)
             return;
         case "realm":
             apply_realm(draft, event);
+            return;
+        case "realm_emoji":
+            apply_realm_emoji(draft, event);
             return;
         case "user_settings":
             apply_user_settings(draft, event);

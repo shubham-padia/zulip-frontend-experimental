@@ -22,6 +22,7 @@ describe("register", () => {
         expect(JSON.parse(params["fetch_event_types"]!)).toEqual([
             "message",
             "realm",
+            "realm_emoji",
             "realm_user",
             "subscription",
             "update_message_flags",
@@ -33,6 +34,7 @@ describe("register", () => {
             "message",
             "reaction",
             "realm",
+            "realm_emoji",
             "realm_user",
             "stream",
             "subscription",

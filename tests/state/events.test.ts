@@ -925,3 +925,34 @@ describe("apply_events", () => {
         expect(state.narrows["combined_feed"]?.message_ids).toEqual([]);
     });
 });
+
+describe("realm_emoji events", () => {
+    const emoji = {
+        id: "2",
+        name: "my_emoji",
+        source_url: "/user_avatars/2/emoji/images/2.png",
+        still_url: null,
+        deactivated: false,
+        author_id: 11,
+    };
+    const {author_id: _, ...stored} = emoji;
+
+    it("adds and deactivates custom emoji", () => {
+        const state = make_app_state();
+        apply(state, {type: "realm_emoji", op: "add", emoji});
+        expect(state.realm_emoji).toEqual({"2": stored});
+        apply(
+            state,
+            {type: "realm_emoji", op: "update_one", emoji_id: "2", data: {deactivated: true}},
+            {type: "realm_emoji", op: "update_one", emoji_id: "3", data: {deactivated: true}},
+            {type: "realm_emoji", op: "update_one", emoji_id: "2", data: {}},
+        );
+        expect(state.realm_emoji["2"]?.deactivated).toBe(true);
+    });
+
+    it("replaces every custom emoji from an older server", () => {
+        const state = make_app_state({realm_emoji: {"1": {...stored, id: "1"}}});
+        apply(state, {type: "realm_emoji", op: "update", realm_emoji: {"2": emoji}});
+        expect(state.realm_emoji).toEqual({"2": stored});
+    });
+});

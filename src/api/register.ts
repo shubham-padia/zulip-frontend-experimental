@@ -34,6 +34,7 @@ export class UnsupportedServerError extends Error {
 export const fetch_event_types = [
     "message",
     "realm",
+    "realm_emoji",
     "realm_user",
     "subscription",
     "update_message_flags",
@@ -46,6 +47,7 @@ export const event_types = [
     "message",
     "reaction",
     "realm",
+    "realm_emoji",
     "realm_user",
     "stream",
     "subscription",
@@ -118,6 +120,14 @@ export const server_user_topic_schema = z.object({
 
 const unread_ids_schema = z.array(z.number());
 
+export const realm_emoji_schema = z.object({
+    id: z.string(),
+    name: z.string(),
+    source_url: z.string(),
+    still_url: z.nullable(z.string()),
+    deactivated: z.boolean(),
+});
+
 export const unread_msgs_schema = z.object({
     pms: z.array(z.object({other_user_id: z.number(), unread_message_ids: unread_ids_schema})),
     streams: z.array(
@@ -149,6 +159,7 @@ export const register_response_schema = z.object({
     realm_topics_policy: z.optional(z.enum(["allow_empty_topic", "disable_empty_topic"])),
     realm_mandatory_topics: z.optional(z.boolean()),
     realm_empty_topic_display_name: z.string(),
+    server_emoji_data_url: z.string(),
     event_queue_longpoll_timeout_seconds: z.number(),
     // From "realm_user".
     user_id: z.number(),
@@ -169,6 +180,8 @@ export const register_response_schema = z.object({
     unread_msgs: unread_msgs_schema,
     // From "user_topic": only topics with a visibility policy.
     user_topics: z.array(server_user_topic_schema),
+    // From "realm_emoji", by id.
+    realm_emoji: z.record(z.string(), realm_emoji_schema),
 });
 export type RegisterResponse = z.infer<typeof register_response_schema>;
 

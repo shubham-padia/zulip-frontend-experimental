@@ -78,6 +78,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             max_topic_length: 60,
             realm_topics_policy: "allow_empty_topic",
             realm_empty_topic_display_name: "general chat",
+            server_emoji_data_url: "/static/generated/emoji/emoji_api.json",
         },
         current_user_id: 11,
         users: {
@@ -99,6 +100,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
         unread_channel_messages: {},
         user_settings: {enter_sends: false, twenty_four_hour_time: false, emojiset: "google"},
         user_topics: {},
+        realm_emoji: {},
         ...fields,
     };
     return {

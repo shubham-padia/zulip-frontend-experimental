@@ -19,6 +19,7 @@ describe("build_initial_state", () => {
             max_topic_length: 60,
             realm_topics_policy: "allow_empty_topic",
             realm_empty_topic_display_name: "general chat",
+            server_emoji_data_url: "http://localhost:9991/static/generated/emoji/emoji_api.json",
         });
         expect(state.current_user_id).toBe(11);
         expect(state.messages).toEqual({});
@@ -62,6 +63,19 @@ describe("build_initial_state", () => {
             ],
         });
         expect(state.users[8]?.avatar_url).toBeNull();
+    });
+
+    it("takes the custom emoji", () => {
+        const state = build();
+        expect(state.realm_emoji).toEqual({
+            "1": {
+                id: "1",
+                name: "green_tick",
+                source_url: "/user_avatars/2/emoji/images/1.png",
+                still_url: null,
+                deactivated: false,
+            },
+        });
     });
 
     it("takes the user settings the client uses", () => {
