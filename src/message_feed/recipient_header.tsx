@@ -1,11 +1,12 @@
 import type {JSX} from "@solidjs/web";
-import {Match, Show, Switch, createMemo} from "solid-js";
+import {For, Match, Show, Switch, createMemo} from "solid-js";
 
 import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, DirectMessageIcon, HashtagIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash, sorted_other_user_ids} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
+import {highlighted_topic_parts} from "../search/search_highlight.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {ChannelMessage, DirectMessage, Message} from "../state/types.ts";
@@ -23,6 +24,8 @@ type HeaderProps = {
     date_unchanged: boolean;
     year_changed: boolean;
     now: Date;
+    // For a search, the topic as HTML with the server's highlights.
+    match_topic?: string | undefined;
 };
 
 function HeaderDate(props: {
@@ -97,9 +100,24 @@ function ChannelHeader(
                 ]}
                 href={topic_url()}
             >
-                {props.message.topic === ""
-                    ? state.realm.realm_empty_topic_display_name
-                    : props.message.topic}
+                <Show
+                    when={props.message.topic !== "" && props.match_topic}
+                    fallback={
+                        props.message.topic === ""
+                            ? state.realm.realm_empty_topic_display_name
+                            : props.message.topic
+                    }
+                >
+                    {(match_topic) => (
+                        <For each={highlighted_topic_parts(match_topic())}>
+                            {(part) => (
+                                <Show when={part.highlight} fallback={part.text}>
+                                    <span class="highlight">{part.text}</span>
+                                </Show>
+                            )}
+                        </For>
+                    )}
+                </Show>
             </a>
             <HeaderDate
                 timestamp={props.message.timestamp}
@@ -165,6 +183,7 @@ export function RecipientHeader(props: HeaderProps): JSX.Element {
                         date_unchanged={props.date_unchanged}
                         year_changed={props.year_changed}
                         now={props.now}
+                        match_topic={props.match_topic}
                     />
                 )}
             </Match>

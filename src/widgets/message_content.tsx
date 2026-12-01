@@ -16,7 +16,12 @@ import {TodoWidget} from "./todo_widget.tsx";
 import type {WidgetOutboundData} from "./widget_data.ts";
 import {compute_widget} from "./widget_data.ts";
 
-export function MessageContent(props: {message: Message}): JSX.Element {
+export function MessageContent(props: {
+    message: Message;
+    // The content to show in place of the message's, such as with a
+    // search's highlights.
+    content?: string | undefined;
+}): JSX.Element {
     const {actions} = use_app();
     // A local echo has no submessages yet; its widget shows once the
     // server has the message.
@@ -43,7 +48,14 @@ export function MessageContent(props: {message: Message}): JSX.Element {
     };
 
     return (
-        <Switch fallback={<RenderedContent message={props.message} />}>
+        <Switch
+            fallback={
+                <RenderedContent
+                    message={props.message}
+                    {...(props.content !== undefined && {content: props.content})}
+                />
+            }
+        >
             <Match when={poll()}>
                 {(current) => (
                     <div class="message-content widget-content">

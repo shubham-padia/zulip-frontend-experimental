@@ -63,9 +63,15 @@ export const server_message_schema = z.discriminatedUnion("type", [
 ]);
 export type ServerMessage = z.infer<typeof server_message_schema>;
 
-// GET /messages adds the current user's flags to each message.
+// GET /messages adds the current user's flags to each message, and
+// for a search, the content and topic as HTML with the matches
+// highlighted.
 export const fetched_message_schema = z.intersection(
     server_message_schema,
-    z.object({flags: z.array(z.string())}),
+    z.object({
+        flags: z.array(z.string()),
+        match_content: z.optional(z.string()),
+        match_subject: z.optional(z.string()),
+    }),
 );
 export type FetchedMessage = z.infer<typeof fetched_message_schema>;

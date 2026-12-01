@@ -86,6 +86,9 @@ export function MessageRow(props: {
     include_sender: boolean;
     // Whether this is the feed's selected message.
     selected?: boolean;
+    // For a search, the content with the server's highlights of the
+    // matches.
+    match_content?: string | undefined;
     ref?: (element: HTMLDivElement) => void;
 }): JSX.Element {
     const {state} = use_app();
@@ -203,7 +206,7 @@ export function MessageRow(props: {
                     when={editing() !== undefined && message_actions}
                     fallback={
                         <Show when={status_message() === undefined}>
-                            <MessageContent message={props.message} />
+                            <MessageContent message={props.message} content={props.match_content} />
                         </Show>
                     }
                 >

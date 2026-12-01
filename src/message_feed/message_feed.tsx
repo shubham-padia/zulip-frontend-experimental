@@ -13,7 +13,7 @@ import {MoveMessagesDialog} from "../message_actions/move_messages_dialog.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {narrow_key} from "../state/narrow_key.ts";
-import type {Message} from "../state/types.ts";
+import type {Message, SearchMatch} from "../state/types.ts";
 import {same_ids} from "../util.ts";
 
 import {DateDivider} from "./date_divider.tsx";
@@ -66,6 +66,7 @@ function TrackedMessageRow(props: {
     include_sender: boolean;
     selected: boolean;
     read_tracker: ReadTracker;
+    search_match: SearchMatch | undefined;
 }): JSX.Element {
     let row: HTMLDivElement | undefined;
     onSettled(() => {
@@ -79,6 +80,7 @@ function TrackedMessageRow(props: {
             message={props.message}
             include_sender={props.include_sender}
             selected={props.selected}
+            match_content={props.search_match?.match_content}
             ref={(element) => {
                 row = element;
             }}
@@ -92,6 +94,8 @@ function BlockView(props: {
     now: Date;
     selected_id: number | undefined;
     read_tracker: ReadTracker;
+    // The server's search highlights, by message id.
+    search_matches: Record<number, SearchMatch> | undefined;
     // Watches the block's size, until the returned function runs.
     observe_size: (element: Element) => () => void;
 }): JSX.Element {
@@ -116,6 +120,7 @@ function BlockView(props: {
                         date_unchanged={props.block.date_unchanged}
                         year_changed={props.block.year_changed}
                         now={props.now}
+                        match_topic={props.search_matches?.[props.block.key]?.match_subject}
                     />
                 )}
             </Show>
@@ -149,6 +154,7 @@ function BlockView(props: {
                                                 include_sender={index() === 0}
                                                 selected={props.selected_id === message_id}
                                                 read_tracker={props.read_tracker}
+                                                search_match={props.search_matches?.[message_id]}
                                             />
                                         )}
                                     </Show>
@@ -433,6 +439,7 @@ function NarrowFeed(props: {narrow: Narrow}): JSX.Element {
                                         now={now()}
                                         selected_id={selection.selected_id()}
                                         read_tracker={read_tracker}
+                                        search_matches={narrow_messages()?.search_matches}
                                         observe_size={observe_block_size}
                                     />
                                 )}
