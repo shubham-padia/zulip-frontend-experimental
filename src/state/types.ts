@@ -162,6 +162,10 @@ export type UserSettings = {
     enter_sends: boolean;
     // Whether times show as 14:30 rather than 2:30 PM.
     twenty_four_hour_time: boolean;
+    // How to show emoji, such as "google" or "text". The client shows
+    // Unicode emoji with the system's emoji font, unless "text" asks
+    // for their names, as zulip-flutter does.
+    emojiset: string;
 };
 
 export type Account = {

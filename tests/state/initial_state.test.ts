@@ -65,7 +65,11 @@ describe("build_initial_state", () => {
     });
 
     it("takes the user settings the client uses", () => {
-        expect(build().user_settings).toEqual({enter_sends: false, twenty_four_hour_time: true});
+        expect(build().user_settings).toEqual({
+            enter_sends: false,
+            twenty_four_hour_time: true,
+            emojiset: "google",
+        });
     });
 
     it("takes the topic visibility policies by lower-case topic", () => {

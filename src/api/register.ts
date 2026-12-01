@@ -163,6 +163,7 @@ export const register_response_schema = z.object({
     user_settings: z.object({
         enter_sends: z.boolean(),
         twenty_four_hour_time: z.boolean(),
+        emojiset: z.string(),
     }),
     // From "message" with "update_message_flags".
     unread_msgs: unread_msgs_schema,

@@ -107,6 +107,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
         user_settings: {
             enter_sends: response.user_settings.enter_sends,
             twenty_four_hour_time: response.user_settings.twenty_four_hour_time,
+            emojiset: response.user_settings.emojiset,
         },
         user_topics,
     };

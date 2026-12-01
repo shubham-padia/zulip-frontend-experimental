@@ -770,15 +770,18 @@ describe("user_settings events", () => {
             state,
             {...update, property: "enter_sends", value: true},
             {...update, property: "twenty_four_hour_time", value: true},
+            {...update, property: "emojiset", value: "text"},
         );
-        expect(state.user_settings).toEqual({enter_sends: true, twenty_four_hour_time: true});
+        const expected = {enter_sends: true, twenty_four_hour_time: true, emojiset: "text"};
+        expect(state.user_settings).toEqual(expected);
         apply(
             state,
             {...update, property: "enter_sends", value: "yes"},
+            {...update, property: "emojiset", value: 1},
             {...update, property: "left_side_userlist", value: false},
             {...update, property: "default_language", value: "de", language_name: "Deutsch"},
         );
-        expect(state.user_settings).toEqual({enter_sends: true, twenty_four_hour_time: true});
+        expect(state.user_settings).toEqual(expected);
     });
 });
 
