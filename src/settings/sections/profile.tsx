@@ -20,8 +20,8 @@ import {
     upload_avatar,
 } from "../api/account.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
+import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
 import {SettingsImageUploadWidget} from "../controls/settings_image_upload_widget.tsx";
-import {SettingsSearchDropdown} from "../controls/settings_search_dropdown.tsx";
 import {SettingsUserPillInput} from "../controls/settings_user_pill_input.tsx";
 import {
     SaveStatusIndicator,
@@ -192,7 +192,15 @@ export function ProfileSection(): JSX.Element {
     const me = (): (typeof state.users)[number] | undefined => state.users[state.current_user_id];
     const full_name = (): string => me()?.full_name ?? "";
     const time_zone = (): string => read_user_setting(data(), "timezone", z.string()) ?? "";
-    const time_zones = createMemo(() => time_zone_options(time_zone(), new Date()));
+    // The filter also matches a zone's name with spaces for its
+    // underscores, such as "new york".
+    const time_zones = createMemo(() =>
+        time_zone_options(time_zone(), new Date()).map((option) => ({
+            value: option.value,
+            name: option.label,
+            aliases: [option.label.replaceAll("_", " ")],
+        })),
+    );
     const avatar_source = (): string => read_setting(data(), "avatar_source", z.string()) ?? "";
     const avatar_url = (): string =>
         read_setting(data(), "avatar_url_medium", z.string()) ??
@@ -252,12 +260,14 @@ export function ProfileSection(): JSX.Element {
                         </span>
                     </SettingsField>
                     <SettingsField label={$t({defaultMessage: "Time zone"})} for_id={time_zone_id}>
-                        <SettingsSearchDropdown
+                        <SettingsDropdown
                             id={time_zone_id}
                             value={time_zone()}
                             options={time_zones()}
                             search_placeholder={$t({defaultMessage: "Your time zone"})}
-                            placeholder={$t({defaultMessage: "Select a time zone"})}
+                            text_if_value_not_in_options={$t({
+                                defaultMessage: "Select a time zone",
+                            })}
                             on_change={(value) => {
                                 save_setting({timezone: value});
                             }}
