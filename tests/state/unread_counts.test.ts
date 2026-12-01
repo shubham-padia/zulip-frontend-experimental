@@ -1,17 +1,17 @@
 import {expect, it} from "vitest";
 
 import {
-    channel_unread_count,
-    combined_feed_unread_count,
-    get_unread_counts,
-    topic_unread_count,
-} from "../../src/left_sidebar/unread_counts.ts";
-import {
     add_unread,
     remove_all_unreads,
     remove_unread,
     set_unread_channel,
 } from "../../src/state/unread.ts";
+import {
+    channel_unread_count,
+    combined_feed_unread_count,
+    get_unread_counts,
+    topic_unread_count,
+} from "../../src/state/unread_counts.ts";
 import {make_app_state, make_channel} from "../fixtures/app_state.ts";
 
 function unread(...message_ids: number[]): Record<number, true> {

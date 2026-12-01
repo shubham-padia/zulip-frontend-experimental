@@ -16,7 +16,6 @@ import {
     SmileIcon,
     StarIcon,
 } from "../icons.tsx";
-import {combined_feed_unread_count, get_unread_counts} from "../left_sidebar/unread_counts.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
 import {postprocess_content} from "../rendered_markdown/postprocess_content.ts";
@@ -25,6 +24,7 @@ import {filter_title, search_query} from "../search/filter_narrow_text.ts";
 import {use_app} from "../state/app_context.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 import type {AppState} from "../state/types.ts";
+import {combined_feed_unread_count, get_unread_counts} from "../state/unread_counts.ts";
 
 // The names of a direct message conversation's other participants,
 // as in the Zulip web app's navbar.
