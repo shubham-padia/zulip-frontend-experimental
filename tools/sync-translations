@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Copies the web app's translation catalogs from a zulip/zulip
+# checkout into locale/, replacing the ones there.
+#
+# Zulip keys each catalog by the English message, which is also the
+# defaultMessage of this client's $t calls, so the catalogs are used
+# unchanged. By default the checkout is ../zulip-server, next to this
+# repository; set ZULIP_SERVER_DIR to use another one.
+#
+# Usage: tools/sync-translations
+set -euo pipefail
+
+repo_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+server_dir=${ZULIP_SERVER_DIR:-"$repo_dir/../zulip-server"}
+
+if [ ! -d "$server_dir/locale" ]; then
+    echo "No zulip/zulip checkout with a locale directory at $server_dir." >&2
+    exit 1
+fi
+
+rm -rf "$repo_dir/locale"
+for catalog in "$server_dir"/locale/*/translations.json; do
+    locale=$(basename "$(dirname "$catalog")")
+    mkdir -p "$repo_dir/locale/$locale"
+    cp "$catalog" "$repo_dir/locale/$locale/translations.json"
+done
+
+echo "Copied the translations of zulip/zulip $(git -C "$server_dir" rev-parse --short HEAD)."

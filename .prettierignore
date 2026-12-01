@@ -3,6 +3,7 @@
 /pnpm-lock.yaml
 /restyle-tools
 # Copied from zulip/zulip as is, so that updates diff cleanly.
+/locale
 /tests/fixtures/markdown_test_cases.json
 /third
 /wt
