@@ -4,12 +4,38 @@
 
 import {$t} from "../i18n.ts";
 import type {AppState, Channel, Realm, User} from "../state/types.ts";
-import {is_setting_group_empty, is_user_in_setting_group} from "../state/user_groups.ts";
+import {
+    get_user_group_from_name,
+    is_setting_group_empty,
+    is_user_group_mention_disallowed,
+    is_user_in_setting_group,
+} from "../state/user_groups.ts";
+import type {SuggestionState} from "../typeahead/person_suggestions.ts";
+import {
+    WILDCARD_MENTION_THRESHOLD,
+    can_mention_many_users,
+    get_subscriber_count,
+} from "../typeahead/person_suggestions.ts";
 
 // The compose box's fields, named as compose_state's ComposeFocus.
 export type ComposeField = "channel" | "topic" | "dm" | "content";
 
-export type ComposeError = {field: ComposeField; message: string};
+// A wildcard mention in a large channel, which the user must
+// confirm, as the web app's stream_wildcard_warning banner.
+export type WildcardWarning = {
+    wildcard_mention: string;
+    subscriber_count: number;
+    channel_name: string;
+};
+
+export type ComposeError = {
+    field: ComposeField;
+    message: string;
+    // Set for a warning the user may send past.
+    wildcard_warning?: WildcardWarning;
+};
+
+export type MentionState = SuggestionState & Pick<AppState, "current_user_id" | "user_groups">;
 
 // As the Zulip web app sends it: without trailing whitespace or
 // leading blank lines, but keeping leading spaces, which can be
@@ -120,6 +146,77 @@ export function dm_recipient_error(
     return undefined;
 }
 
+// As the web app's util.find_stream_wildcard_mentions: the first
+// @**all**, @**everyone**, @**stream** or @**channel** mention.
+export function find_stream_wildcard_mention(content: string): string | undefined {
+    return /(?:^|[\s"'(/<[{])(@\*{2}(all|everyone|stream|channel)\*{2})/.exec(content)?.[2];
+}
+
+// As the web app's markdown.get_user_group_mentions: the names of
+// the groups that the content mentions, not silently. This may match
+// text the server does not treat as a mention, such as code.
+export function get_user_group_mentions(content: string): string[] {
+    return Array.from(content.matchAll(/(?:^|[\s"'(/<[{])(?=@\*([^*]+)\*)/g), (match) => match[1]!);
+}
+
+// The checks of the mentions in a message, as the web app's
+// validate_stream_message_mentions, and the server's check of group
+// mentions, which the web app leaves to the server.
+function validate_mentions(
+    content: string,
+    channel: Channel | undefined,
+    state: MentionState,
+    wildcard_acknowledged: boolean,
+): ComposeError | undefined {
+    const disallowed_name = get_user_group_mentions(content).find((name) =>
+        is_user_group_mention_disallowed(name, state),
+    );
+    const disallowed_group =
+        disallowed_name === undefined
+            ? undefined
+            : get_user_group_from_name(disallowed_name, state);
+    if (disallowed_group !== undefined) {
+        return {
+            field: "content",
+            message: $t(
+                {
+                    defaultMessage:
+                        "You are not allowed to mention user group ''{user_group_name}''.",
+                },
+                {user_group_name: disallowed_group.name},
+            ),
+        };
+    }
+    if (channel === undefined) {
+        return undefined;
+    }
+    const wildcard_mention = find_stream_wildcard_mention(content);
+    const subscriber_count = get_subscriber_count(state, channel.stream_id);
+    if (wildcard_mention === undefined || subscriber_count <= WILDCARD_MENTION_THRESHOLD) {
+        return undefined;
+    }
+    if (!can_mention_many_users(state)) {
+        return {
+            field: "content",
+            message: $t(
+                {
+                    defaultMessage:
+                        "You do not have permission to use @{wildcard_mention_string} mentions in this channel.",
+                },
+                {wildcard_mention_string: wildcard_mention},
+            ),
+        };
+    }
+    if (wildcard_acknowledged) {
+        return undefined;
+    }
+    return {
+        field: "content",
+        message: $t({defaultMessage: "Please acknowledge the warning to send the message."}),
+        wildcard_warning: {wildcard_mention, subscriber_count, channel_name: channel.name},
+    };
+}
+
 export function validate_compose(options: {
     kind: "channel" | "dm";
     // The channel id a channel message goes to, if one is picked.
@@ -136,6 +233,11 @@ export function validate_compose(options: {
     realm: Realm;
     // Whether files are still uploading into the message.
     upload_in_progress?: boolean;
+    // For the checks of the message's mentions.
+    mention_state?: MentionState;
+    // Whether the user confirmed a wildcard mention in a large
+    // channel.
+    wildcard_acknowledged?: boolean;
 }): ComposeError | undefined {
     const {realm} = options;
     if (options.kind === "channel") {
@@ -213,6 +315,14 @@ export function validate_compose(options: {
             field: "content",
             message: $t({defaultMessage: "Cannot send message while files are being uploaded."}),
         };
+    }
+    if (options.mention_state !== undefined) {
+        return validate_mentions(
+            content,
+            options.kind === "channel" ? options.channel : undefined,
+            options.mention_state,
+            options.wildcard_acknowledged === true,
+        );
     }
     return undefined;
 }

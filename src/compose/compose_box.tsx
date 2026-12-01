@@ -72,6 +72,7 @@ import {
 import {create_compose_typeahead} from "./create_compose_typeahead.tsx";
 import {DmRecipientInput} from "./dm_recipient_input.tsx";
 import {TopicInput} from "./topic_input.tsx";
+import {WildcardWarningBanner} from "./wildcard_warning_banner.tsx";
 
 // The preview of the message: its HTML once the server rendered it.
 type ComposePreview = {
@@ -187,7 +188,9 @@ export function ComposeBox(props: {
     const [error, set_error] = createSignal<ComposeError | undefined>(undefined);
     const field_error = (...fields: ComposeField[]): string | undefined => {
         const current = error();
-        return current !== undefined && fields.includes(current.field)
+        return current !== undefined &&
+            current.wildcard_warning === undefined &&
+            fields.includes(current.field)
             ? current.message
             : undefined;
     };
@@ -662,8 +665,10 @@ export function ComposeBox(props: {
     }
 
     // Where the message goes, once the box passes Zulip's checks,
-    // or undefined after showing what is wrong.
-    function validated_recipient(): MessageRecipient | undefined {
+    // or undefined after showing what is wrong. wildcard_acknowledged:
+    // the user confirmed the warning about a wildcard mention in a
+    // large channel.
+    function validated_recipient(wildcard_acknowledged = false): MessageRecipient | undefined {
         const current = recipient();
         const invalid = validate_compose({
             kind: current.kind,
@@ -677,9 +682,14 @@ export function ComposeBox(props: {
             content: content(),
             realm: state.realm,
             upload_in_progress: uploads().length > 0,
+            mention_state: state,
+            wildcard_acknowledged,
         });
         if (invalid !== undefined) {
             set_error(invalid);
+            if (invalid.wildcard_warning !== undefined) {
+                return undefined;
+            }
             if (invalid.field !== "content") {
                 shake();
             }
@@ -695,9 +705,9 @@ export function ComposeBox(props: {
         return {kind: "channel", channel_id: current.channel_id, topic: topic_to_send(topic())};
     }
 
-    async function send(): Promise<void> {
+    async function send(wildcard_acknowledged = false): Promise<void> {
         const typed = content();
-        const to = validated_recipient();
+        const to = validated_recipient(wildcard_acknowledged);
         if (to === undefined) {
             return;
         }
@@ -1214,6 +1224,16 @@ export function ComposeBox(props: {
                                 on_dismiss={() => {
                                     set_schedule_banner(undefined);
                                     textarea?.focus();
+                                }}
+                            />
+                        )}
+                    </Show>
+                    <Show when={error()?.wildcard_warning}>
+                        {(warning) => (
+                            <WildcardWarningBanner
+                                warning={warning()}
+                                on_confirm={() => {
+                                    void send(true);
                                 }}
                             />
                         )}

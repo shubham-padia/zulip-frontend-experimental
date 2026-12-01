@@ -5,6 +5,8 @@ import {
     content_to_send,
     dm_permission_error,
     dm_recipient_error,
+    find_stream_wildcard_mention,
+    get_user_group_mentions,
     is_empty_topic_only_channel,
     is_topic_considered_empty,
     topic_to_send,
@@ -390,5 +392,86 @@ describe("dm_recipient_error", () => {
         expect(dm_recipient_error([8, 12], state)).toBe(
             "Direct messages are disabled in this organization.",
         );
+    });
+});
+
+describe("mentions", () => {
+    it("finds wildcard and group mentions as the web app does", () => {
+        expect(find_stream_wildcard_mention("hi @**all**")).toBe("all");
+        expect(find_stream_wildcard_mention("(@**channel** and @**everyone**")).toBe("channel");
+        expect(find_stream_wildcard_mention("x@**all** @_**all** @**topic**")).toBeUndefined();
+        expect(get_user_group_mentions("@*support* `x @*y` @*z* @_*quiet*")).toEqual([
+            "support",
+            "y` @",
+            "z",
+        ]);
+    });
+
+    // User 11 sends to Denmark, which has 20 subscribers.
+    function mention_state(can_mention_many: boolean): ReturnType<typeof make_app_state> {
+        const state = make_app_state({
+            user_groups: {
+                1: make_user_group({id: 1, name: "leadership", can_mention_group: 2}),
+                2: make_user_group({id: 2, name: "role:nobody", is_system_group: true}),
+                3: make_user_group({id: 3, name: "support", can_mention_group: 4}),
+                4: make_user_group({id: 4, name: "mentioners", members: [11]}),
+            },
+        });
+        state.channels[9]!.subscriber_count = 20;
+        state.realm.realm_can_mention_many_users_group = can_mention_many ? 4 : 2;
+        return state;
+    }
+    const check = (
+        content: string,
+        state: ReturnType<typeof make_app_state>,
+        fields: Partial<Parameters<typeof validate_compose>[0]> = {},
+    ): ReturnType<typeof validate_compose> =>
+        validate_compose({
+            ...recipient,
+            channel: state.channels[9],
+            topic: "lunch",
+            content,
+            realm: state.realm,
+            mention_state: state,
+            ...fields,
+        });
+
+    it("refuses a mention of a group the user may not mention", () => {
+        const state = mention_state(true);
+        expect(check("@*support* hi", state)).toBeUndefined();
+        expect(check("@_*leadership* hi", state)).toBeUndefined();
+        expect(check("hi @*Leadership*", state)).toEqual({
+            field: "content",
+            message: "You are not allowed to mention user group 'leadership'.",
+        });
+        expect(check("hi @*leadership*", state, {kind: "dm"})?.message).toBe(
+            "You are not allowed to mention user group 'leadership'.",
+        );
+    });
+
+    it("warns of a wildcard mention in a large channel, until acknowledged", () => {
+        const state = mention_state(true);
+        expect(check("@**everyone** lunch!", state)).toEqual({
+            field: "content",
+            message: "Please acknowledge the warning to send the message.",
+            wildcard_warning: {
+                wildcard_mention: "everyone",
+                subscriber_count: 20,
+                channel_name: "Denmark",
+            },
+        });
+        expect(check("@**everyone** lunch!", state, {wildcard_acknowledged: true})).toBeUndefined();
+        expect(check("@**topic** lunch!", state)).toBeUndefined();
+        expect(check("@**all**", state, {kind: "dm"})).toBeUndefined();
+        state.channels[9]!.subscriber_count = 15;
+        expect(check("@**everyone** lunch!", state)).toBeUndefined();
+    });
+
+    it("refuses a wildcard mention in a large channel without permission", () => {
+        const state = mention_state(false);
+        expect(check("@**channel** lunch!", state, {wildcard_acknowledged: true})).toEqual({
+            field: "content",
+            message: "You do not have permission to use @channel mentions in this channel.",
+        });
     });
 });
