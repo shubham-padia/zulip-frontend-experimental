@@ -100,6 +100,15 @@ describe("LinkifierSettings", () => {
         );
         expect([...checkboxes].map((box) => box.checked)).toEqual([true, false]);
         expect(container.querySelectorAll(".settings-list-move-handle")).toHaveLength(2);
+        const headers = [...container.querySelectorAll("th")];
+        expect(headers.map((header) => header.textContent)).toEqual([
+            "Example",
+            "Pattern",
+            "URL template",
+            "Convert",
+            "Actions",
+        ]);
+        expect(headers[3]!.querySelector("svg")).not.toBeNull();
 
         const filter = container.querySelector<HTMLInputElement>(".settings-filter-input")!;
         type_into(filter, "rt.example");

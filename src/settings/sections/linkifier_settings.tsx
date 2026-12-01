@@ -30,7 +30,7 @@ import {
     create_row_reorder,
     tag_marker,
 } from "../controls/settings_list.tsx";
-import {EditIcon, TrashIcon} from "../controls/settings_list_icons.tsx";
+import {EditIcon, LinkIcon, TrashIcon} from "../controls/settings_list_icons.tsx";
 import {
     SaveStatusIndicator,
     SettingsButton,
@@ -336,7 +336,17 @@ export function LinkifierSettings(): JSX.Element {
         {label: $t({defaultMessage: "Pattern"})},
         {label: $t({defaultMessage: "URL template"})},
         ...(has_examples()
-            ? [{label: $t({defaultMessage: "Convert"}), class: "linkifier-convert-column"}]
+            ? [
+                  {
+                      label: (
+                          <span class="linkifier-convert-heading">
+                              {$t({defaultMessage: "Convert"})}
+                              <LinkIcon class="linkifier-convert-heading-icon" />
+                          </span>
+                      ),
+                      class: "linkifier-convert-column",
+                  },
+              ]
             : []),
         ...(is_admin()
             ? [{label: $t({defaultMessage: "Actions"}), class: "settings-table-actions-column"}]

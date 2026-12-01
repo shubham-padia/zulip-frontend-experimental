@@ -10,7 +10,8 @@ import {For, Show} from "solid-js";
 import {$t} from "../i18n.ts";
 
 export type SettingsTableColumn = {
-    label: string;
+    // Text, or an element such as the text with an icon.
+    label: JSX.Element;
     // A column the table can sort by. sorted tells which way it is
     // sorted now, if by this column.
     sort?: {sorted: "ascending" | "descending" | undefined; on_sort: () => void};
