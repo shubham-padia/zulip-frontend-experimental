@@ -176,6 +176,7 @@ function apply_delete_message(
     }
     for (const message_id of event.message_ids) {
         remove_unread(draft, message_id);
+        set_starred(draft, message_id, false);
         Reflect.deleteProperty(draft.messages, message_id);
     }
     remove_from_narrows(draft, new Set(event.message_ids));
@@ -205,6 +206,19 @@ function apply_reaction(draft: AppState, event: EventOf<"reaction">): void {
         message.reactions.splice(index, 1);
     }
     refresh_narrows(draft, [message.id]);
+}
+
+// As starred_messages.ts, the set of starred messages, which
+// includes messages that are not loaded.
+function set_starred(draft: AppState, message_id: number, is_starred: boolean): void {
+    const was_starred = draft.starred_message_ids[message_id] !== undefined;
+    if (is_starred && !was_starred) {
+        draft.starred_message_ids[message_id] = true;
+        draft.starred_message_count += 1;
+    } else if (!is_starred && was_starred) {
+        Reflect.deleteProperty(draft.starred_message_ids, message_id);
+        draft.starred_message_count -= 1;
+    }
 }
 
 // Where a message marked as unread is, or null if the client cannot
@@ -254,6 +268,7 @@ function apply_update_message_flags(draft: AppState, event: EventOf<"update_mess
         }
     } else if (event.flag === "starred") {
         for (const message_id of event.messages) {
+            set_starred(draft, message_id, event.op === "add");
             const message = draft.messages[message_id];
             if (message !== undefined) {
                 message.is_starred = event.op === "add";

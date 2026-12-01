@@ -87,6 +87,8 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
         | "unread_direct_message_counts"
         | "unread_mention_ids"
         | "unread_mention_count"
+        | "starred_message_ids"
+        | "starred_message_count"
     > &
         Partial<AppState> = {
         realm: {
@@ -161,8 +163,12 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             (unread_direct_message_counts[conversation] ?? 0) + 1;
     }
     const unread_mention_ids = state.unread_mention_ids ?? {};
+    const starred_message_ids = state.starred_message_ids ?? {};
     return {
         ...state,
+        starred_message_ids,
+        starred_message_count:
+            state.starred_message_count ?? Object.keys(starred_message_ids).length,
         unread_mention_ids,
         unread_mention_count: state.unread_mention_count ?? Object.keys(unread_mention_ids).length,
         unread_direct_messages,

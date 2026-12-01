@@ -30,6 +30,7 @@ describe("register", () => {
             "realm_user",
             "realm_user_groups",
             "recent_private_conversations",
+            "starred_messages",
             "subscription",
             "update_message_flags",
             "user_settings",

@@ -41,6 +41,7 @@ export const fetch_event_types = [
     "realm_user",
     "realm_user_groups",
     "recent_private_conversations",
+    "starred_messages",
     "subscription",
     "update_message_flags",
     "user_settings",
@@ -235,6 +236,8 @@ export const register_response_schema = z.object({
     subscriptions: z.array(server_subscription_schema),
     // From "message".
     max_message_id: z.number(),
+    // From "starred_messages".
+    starred_messages: z.array(z.number()),
     // From "user_settings", with the user_settings_object capability.
     user_settings: z.object({
         enter_sends: z.boolean(),

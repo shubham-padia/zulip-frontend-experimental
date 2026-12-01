@@ -702,6 +702,21 @@ describe("update_message_flags events", () => {
         expect(state.messages[5]?.is_starred).toBe(false);
     });
 
+    it("counts starred messages, loaded or not, until unstarred or deleted", () => {
+        const state = unread_state();
+        const star = (op: string, messages: number[]): void => {
+            apply(state, {type: "update_message_flags", op, flag: "starred", messages, all: false});
+        };
+        star("add", [5, 99, 99]);
+        expect(state.starred_message_ids).toEqual({5: true, 99: true});
+        expect(state.starred_message_count).toBe(2);
+        star("remove", [99, 98]);
+        expect(state.starred_message_ids).toEqual({5: true});
+        apply(state, {type: "delete_message", message_type: "stream", message_ids: [5]});
+        expect(state.starred_message_ids).toEqual({});
+        expect(state.starred_message_count).toBe(0);
+    });
+
     it("updates the starred messages view", () => {
         const state = unread_state();
         state.narrows["starred"] = loaded([], true, true);

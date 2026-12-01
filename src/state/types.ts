@@ -251,6 +251,11 @@ export type AppState = {
     // their number, kept with them.
     unread_mention_ids: Record<number, true>;
     unread_mention_count: number;
+    // The messages the user starred, from register and live events,
+    // for the Starred messages view's count, and their number, kept
+    // with them.
+    starred_message_ids: Record<number, true>;
+    starred_message_count: number;
     // The current user's settings that the client uses.
     user_settings: UserSettings;
     // Users' presence, by user id. Users not seen for a long time are

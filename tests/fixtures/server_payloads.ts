@@ -217,6 +217,7 @@ export function register_payload(fields: Record<string, unknown> = {}): Record<s
             demote_inactive_streams: 1,
             web_left_sidebar_show_channel_folders: true,
         },
+        starred_messages: [30, 33],
         unread_msgs: {
             count: 5,
             pms: [{other_user_id: 8, sender_id: 8, unread_message_ids: [31, 35]}],
