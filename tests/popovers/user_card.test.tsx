@@ -1,6 +1,7 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
+import {compose_controller} from "../../src/compose/compose_state.ts";
 import {MessageRow} from "../../src/message_feed/message_row.tsx";
 import {PopoverLayer} from "../../src/popovers/popover_layer.tsx";
 import {close_popover, toggle_popover} from "../../src/popovers/popover_state.ts";
@@ -14,7 +15,12 @@ import {
 } from "../../src/popovers/user_card_data.ts";
 import {RightSidebar} from "../../src/right_sidebar/right_sidebar.tsx";
 import type {CustomProfileField} from "../../src/state/types.ts";
-import {make_app_state, make_channel_message, make_user} from "../fixtures/app_state.ts";
+import {
+    make_app_state,
+    make_channel_message,
+    make_user,
+    make_user_group,
+} from "../fixtures/app_state.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -233,7 +239,15 @@ function open_card(
     app: RenderedApp;
     card: () => HTMLElement | null;
 } {
-    const app = render_with_app(() => <PopoverLayer />, options);
+    // As on the development server, everyone may send direct
+    // messages.
+    const state = options.state ?? make_app_state();
+    state.user_groups[15] ??= make_user_group({
+        id: 15,
+        name: "role:everyone",
+        members: Object.keys(state.users).map(Number),
+    });
+    const app = render_with_app(() => <PopoverLayer />, {...options, state});
     rendered = app;
     anchor = document.createElement("button");
     document.body.append(anchor);
@@ -310,14 +324,15 @@ describe("UserCard", () => {
         expect(text_of(element, ".user-card-local-time")).toBe("11:01 local time");
     });
 
-    it("has links to a direct message and the user's messages", () => {
+    it("has the web app's items, with links to the user's messages", () => {
         const {card} = open_card(8);
         const element = card()!;
         expect(labels(element)).toEqual([
             "View profile",
             "Send direct message",
-            "View messages sent",
             "Copy mention syntax",
+            "View direct messages",
+            "View messages sent",
             "Mute this user",
         ]);
         const links = [...element.querySelectorAll<HTMLAnchorElement>("a.popover-menu-item")];
@@ -329,13 +344,79 @@ describe("UserCard", () => {
         expect(document.activeElement).toBe(links[0]);
     });
 
+    it("sends a direct message from the compose box, or in the conversation without one", () => {
+        const {app, card} = open_card(8);
+        window.location.hash = "";
+        const send = (): HTMLElement =>
+            [...card()!.querySelectorAll<HTMLElement>(".popover-menu-item")][1]!;
+        send().click();
+        flush();
+        expect(card()).toBeNull();
+        expect(window.location.hash).toBe("#narrow/dm/8-King-Hamlet");
+        window.location.hash = "";
+
+        const requests: unknown[] = [];
+        const stop = compose_controller(app.state).handle_requests((request) => {
+            requests.push(request);
+        });
+        toggle_popover({kind: "user_card", user_id: 8, anchor: anchor!, placement: "bottom-start"});
+        flush();
+        send().click();
+        flush();
+        stop();
+        expect(requests).toEqual([
+            {
+                kind: "start",
+                options: {message_type: "dm", trigger: "user_card", user_ids: [8]},
+            },
+        ]);
+        expect(window.location.hash).toBe("");
+    });
+
+    it("leaves out sending a direct message where the organization does not allow it", () => {
+        const state = make_app_state();
+        state.user_groups[15] = make_user_group({id: 15, name: "role:everyone", members: [12]});
+        state.users[30] = make_user({user_id: 30, full_name: "Notify Bot", is_bot: true});
+        const {card} = open_card(8, {state});
+        expect(labels(card()!)).not.toContain("Send direct message");
+        close_popover();
+        flush();
+        for (const user_id of [12, 30]) {
+            const other_anchor = document.createElement("button");
+            document.body.append(other_anchor);
+            toggle_popover({
+                kind: "user_card",
+                user_id,
+                anchor: other_anchor,
+                placement: "bottom-start",
+            });
+            flush();
+            expect(labels(card()!)).toContain("Send direct message");
+        }
+    });
+
+    it("names long text fields, which open the profile", () => {
+        const state = make_app_state({
+            custom_profile_fields: [field({id: 2, type: 2, name: "Biography"})],
+        });
+        state.users[8] = {
+            ...state.users[8]!,
+            profile_data: {2: {value: "A *prince*", rendered_value: "<p>A <em>prince</em></p>"}},
+        };
+        const {card} = open_card(8, {state});
+        const first = card()!.querySelector<HTMLAnchorElement>(".popover-menu-item")!;
+        expect(first.textContent).toBe("Biography");
+        expect(first.getAttribute("href")).toBe("#user/8");
+        expect(card()!.querySelector(".user-card-profile-field")).toBeNull();
+    });
+
     it("copies the user's mention syntax", async () => {
         const write_text = vi.fn(async () => {
             await Promise.resolve();
         });
         vi.stubGlobal("navigator", {...navigator, clipboard: {writeText: write_text}});
         const {card} = open_card(8);
-        const item = [...card()!.querySelectorAll<HTMLElement>(".popover-menu-item")][3]!;
+        const item = [...card()!.querySelectorAll<HTMLElement>(".popover-menu-item")][2]!;
         item.click();
         flush();
         await vi.waitFor(() => {
@@ -378,13 +459,32 @@ describe("UserCard", () => {
         expect(card()).toBeNull();
     });
 
-    it("offers the current user their own messages, but no mute or mention", () => {
-        const {card} = open_card(11);
+    it("offers the current user their own messages and invisible mode, but no mute or mention", () => {
+        const {app, card} = open_card(11);
         expect(labels(card()!)).toEqual([
             "View your profile",
+            "Edit your profile",
+            "Go invisible",
             "View messages with yourself",
             "View messages sent",
         ]);
+        expect(card()!.querySelectorAll("a.popover-menu-item")[1]!.getAttribute("href")).toBe(
+            "#settings/profile",
+        );
+        [...card()!.querySelectorAll<HTMLElement>(".popover-menu-item")][2]!.click();
+        flush();
+        expect(app.actions.calls).toEqual([["set_presence_enabled", false]]);
+        app.update((draft) => {
+            draft.user_settings.presence_enabled = false;
+        });
+        toggle_popover({
+            kind: "user_card",
+            user_id: 11,
+            anchor: anchor!,
+            placement: "bottom-start",
+        });
+        flush();
+        expect(labels(card()!)[2]).toBe("Turn off invisible mode");
     });
 
     it("shows deactivated users and bots", () => {
@@ -394,7 +494,8 @@ describe("UserCard", () => {
         const {card} = open_card(12, {state});
         expect(text_of(card()!, ".user-card-deactivated")).toBe("This user has been deactivated.");
         expect(card()!.querySelector(".user-card-local-time")).toBeNull();
-        expect(labels(card()!)[1]).toBe("View messages sent");
+        expect(labels(card()!)).not.toContain("Send direct message");
+        expect(labels(card()!)).toContain("View direct messages");
 
         const bot_anchor = document.createElement("button");
         document.body.append(bot_anchor);

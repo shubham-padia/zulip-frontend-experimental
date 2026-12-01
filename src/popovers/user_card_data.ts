@@ -8,6 +8,7 @@ import {get_mention_syntax} from "../compose/compose_typeahead.ts";
 import {$t, intl} from "../i18n.ts";
 import {user_role_label} from "../layout/personal_menu.tsx";
 import {presence_status} from "../state/presence.ts";
+import {is_user_in_setting_group} from "../state/user_groups.ts";
 import type {AppState, CustomProfileField, User} from "../state/types.ts";
 
 const MINUTE_SECONDS = 60;
@@ -278,5 +279,32 @@ export function profile_summary_fields(
 ): ProfileFieldValue[] {
     return profile_field_values(state, user).filter(
         (field) => field.display_in_profile_summary && field.type !== profile_field_types.long_text,
+    );
+}
+
+// The long text fields with values, which the card names as links
+// to the full profile, after the other fields.
+export function profile_long_text_fields(
+    state: Pick<AppState, "custom_profile_fields" | "users" | "realm">,
+    user: User,
+): ProfileFieldValue[] {
+    return profile_field_values(state, user).filter(
+        (field) => field.display_in_profile_summary && field.type === profile_field_types.long_text,
+    );
+}
+
+// As people.user_can_direct_message, for a conversation with the
+// user alone: the organization's permission must allow the current
+// user or the user, unless the user is a bot.
+export function can_direct_message(
+    state: Pick<AppState, "realm" | "current_user_id" | "user_groups">,
+    user: User,
+): boolean {
+    const group = state.realm.realm_direct_message_permission_group;
+    return (
+        user.is_bot ||
+        user.user_id === state.current_user_id ||
+        is_user_in_setting_group(group, state.current_user_id, state) ||
+        is_user_in_setting_group(group, user.user_id, state)
     );
 }

@@ -8,6 +8,7 @@ import "./user_card.css";
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal, onSettled} from "solid-js";
 
+import {compose_controller} from "../compose/compose_state.ts";
 import {$t} from "../i18n.ts";
 import {
     AtSignIcon,
@@ -15,6 +16,7 @@ import {
     ClockIcon,
     EyeIcon,
     EyeOffIcon,
+    IdCardIcon,
     MailIcon,
     MessageSquareIcon,
     SendDirectMessageIcon,
@@ -22,6 +24,7 @@ import {
     UserGroupIcon,
     UserIcon,
     UserPlusIcon,
+    WrenchIcon,
 } from "../icons.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {emoji_code_to_text} from "../rendered_markdown/emoji.ts";
@@ -37,7 +40,9 @@ import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "./popover.tsx";
 import type {PopoverPlacement} from "./popover_position.ts";
 import {replace_popover} from "./popover_state.ts";
 import {
+    can_direct_message,
     last_seen_status,
+    profile_long_text_fields,
     profile_summary_fields,
     user_card_role_text,
     user_local_time,
@@ -152,6 +157,28 @@ export function UserCard(props: {
         const current = user();
         if (current !== undefined) {
             await navigator.clipboard.writeText(user_mention_syntax(state, current));
+        }
+    }
+
+    const invisible = (): boolean => !state.user_settings.presence_enabled;
+    async function toggle_invisible(): Promise<void> {
+        try {
+            await actions.set_presence_enabled(invisible());
+        } catch {
+            // The setting goes back, and the card shows it.
+        }
+    }
+
+    // As the web app, the compose box opens to the user, without
+    // leaving the view. A view without the box goes to the
+    // conversation, whose box opens.
+    function start_direct_message(): void {
+        const started = compose_controller(state).request({
+            kind: "start",
+            options: {message_type: "dm", trigger: "user_card", user_ids: [props.user_id]},
+        });
+        if (!started) {
+            window.location.hash = dm_hash();
         }
     }
 
@@ -330,6 +357,18 @@ export function UserCard(props: {
                     >
                         <Switch>
                             <Match when={view() === "menu"}>
+                                {/* As user_card_popover_custom_fields.hbs:
+                                    long text fields are only named, and
+                                    open the full profile. */}
+                                <For each={profile_long_text_fields(state, shown_user())}>
+                                    {(field) => (
+                                        <PopoverMenuItem
+                                            icon={<IdCardIcon class="popover-menu-item-icon" />}
+                                            label={field.name}
+                                            href={user_profile_hash(props.user_id)}
+                                        />
+                                    )}
+                                </For>
                                 <PopoverMenuItem
                                     icon={<UserIcon class="popover-menu-item-icon" />}
                                     label={
@@ -339,27 +378,21 @@ export function UserCard(props: {
                                     }
                                     href={user_profile_hash(props.user_id)}
                                 />
-                                <Show when={!is_me() && shown_user().is_active}>
+                                <Show
+                                    when={
+                                        !is_me() &&
+                                        shown_user().is_active &&
+                                        can_direct_message(state, shown_user())
+                                    }
+                                >
                                     <PopoverMenuItem
                                         icon={
                                             <SendDirectMessageIcon class="popover-menu-item-icon" />
                                         }
                                         label={$t({defaultMessage: "Send direct message"})}
-                                        href={dm_hash()}
+                                        on_click={start_direct_message}
                                     />
                                 </Show>
-                                <Show when={is_me()}>
-                                    <PopoverMenuItem
-                                        icon={<UserGroupIcon class="popover-menu-item-icon" />}
-                                        label={$t({defaultMessage: "View messages with yourself"})}
-                                        href={dm_hash()}
-                                    />
-                                </Show>
-                                <PopoverMenuItem
-                                    icon={<MessageSquareIcon class="popover-menu-item-icon" />}
-                                    label={$t({defaultMessage: "View messages sent"})}
-                                    href={sent_by_hash()}
-                                />
                                 <Show when={!is_me()}>
                                     <PopoverMenuItem
                                         icon={<AtSignIcon class="popover-menu-item-icon" />}
@@ -368,6 +401,47 @@ export function UserCard(props: {
                                             void copy_mention();
                                         }}
                                     />
+                                </Show>
+                                <Show when={is_me()}>
+                                    <PopoverMenuItem
+                                        icon={<WrenchIcon class="popover-menu-item-icon" />}
+                                        label={$t({defaultMessage: "Edit your profile"})}
+                                        href="#settings/profile"
+                                    />
+                                    <PopoverMenuItem
+                                        icon={
+                                            invisible() ? (
+                                                <EyeIcon class="popover-menu-item-icon" />
+                                            ) : (
+                                                <EyeOffIcon class="popover-menu-item-icon" />
+                                            )
+                                        }
+                                        label={
+                                            invisible()
+                                                ? $t({defaultMessage: "Turn off invisible mode"})
+                                                : $t({defaultMessage: "Go invisible"})
+                                        }
+                                        on_click={() => {
+                                            void toggle_invisible();
+                                        }}
+                                    />
+                                </Show>
+                                <PopoverMenuSeparator />
+                                <PopoverMenuItem
+                                    icon={<UserGroupIcon class="popover-menu-item-icon" />}
+                                    label={
+                                        is_me()
+                                            ? $t({defaultMessage: "View messages with yourself"})
+                                            : $t({defaultMessage: "View direct messages"})
+                                    }
+                                    href={dm_hash()}
+                                />
+                                <PopoverMenuItem
+                                    icon={<MessageSquareIcon class="popover-menu-item-icon" />}
+                                    label={$t({defaultMessage: "View messages sent"})}
+                                    href={sent_by_hash()}
+                                />
+                                <Show when={!is_me()}>
                                     <PopoverMenuSeparator />
                                     {/* As in Zulip, muting asks first, and
                                         unmuting does not. */}
