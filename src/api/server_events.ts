@@ -8,6 +8,7 @@ import * as z from "zod/mini";
 import type {Account} from "./client.ts";
 import {api_request} from "./client.ts";
 import {
+    channel_folder_schema,
     group_setting_value_schema,
     muted_users_schema,
     realm_emoji_schema,
@@ -158,6 +159,32 @@ const stream_event_schema = z.discriminatedUnion("op", [
         type: z.literal("stream"),
         op: z.literal("delete"),
         stream_ids: z.array(z.number()),
+    }),
+]);
+
+const channel_folder_event_schema = z.discriminatedUnion("op", [
+    z.object({
+        id: z.number(),
+        type: z.literal("channel_folder"),
+        op: z.literal("add"),
+        channel_folder: channel_folder_schema,
+    }),
+    z.object({
+        id: z.number(),
+        type: z.literal("channel_folder"),
+        op: z.literal("update"),
+        channel_folder_id: z.number(),
+        data: z.object({
+            name: z.optional(z.string()),
+            is_archived: z.optional(z.boolean()),
+        }),
+    }),
+    // From feature level 418.
+    z.object({
+        id: z.number(),
+        type: z.literal("channel_folder"),
+        op: z.literal("reorder"),
+        order: z.array(z.number()),
     }),
 ]);
 
@@ -334,6 +361,7 @@ export const server_event_schema = z.union([
     update_message_flags_event_schema,
     subscription_event_schema,
     stream_event_schema,
+    channel_folder_event_schema,
     realm_user_event_schema,
     realm_event_schema,
     realm_emoji_event_schema,

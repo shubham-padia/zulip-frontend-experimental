@@ -36,6 +36,8 @@ export function make_channel(fields: Partial<Channel> & {stream_id: number}): Ch
         is_web_public: false,
         is_muted: false,
         pin_to_top: false,
+        folder_id: null,
+        is_recently_active: true,
         topics_policy: "inherit",
         ...fields,
     };
@@ -123,6 +125,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             9: make_channel({stream_id: 9, name: "Denmark", color: "#76ce90"}),
             10: make_channel({stream_id: 10, name: "Verona", color: "#c2726a"}),
         },
+        channel_folders: {},
         channel_subscribers: {},
         topics: {
             9: [{topic: "lunch", max_message_id: 3}],

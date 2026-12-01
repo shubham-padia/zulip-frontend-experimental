@@ -217,8 +217,60 @@ describe("build_initial_state", () => {
             is_web_public: false,
             is_muted: false,
             pin_to_top: false,
+            folder_id: null,
+            is_recently_active: true,
             topics_policy: "inherit",
         });
+    });
+
+    it("takes channel folders and each channel's folder", () => {
+        const folder = {
+            name: "Engineering",
+            description: "",
+            rendered_description: "",
+            creator_id: 11,
+            date_created: 1_764_000_000,
+            is_archived: false,
+        };
+        const state = build({
+            channel_folders: [
+                {...folder, id: 1, order: 2},
+                {...folder, id: 2, name: "Old", is_archived: true, order: 1},
+            ],
+            subscriptions: [
+                {...server_subscription(9, "Denmark", "#76ce90"), folder_id: 1},
+                server_subscription(10, "Verona", "#c2726a"),
+            ],
+        });
+        expect(state.channel_folders).toEqual({
+            1: {id: 1, name: "Engineering", order: 2, is_archived: false},
+            2: {id: 2, name: "Old", order: 1, is_archived: true},
+        });
+        expect(state.channels[9]?.folder_id).toBe(1);
+        expect(state.channels[10]?.folder_id).toBeNull();
+    });
+
+    it("orders folders by id, and has none, on older servers", () => {
+        const state = build({
+            channel_folders: [
+                {
+                    id: 3,
+                    name: "A",
+                    description: "",
+                    creator_id: null,
+                    date_created: null,
+                    is_archived: false,
+                },
+            ],
+        });
+        expect(state.channel_folders[3]?.order).toBe(3);
+        expect(build({channel_folders: undefined}).channel_folders).toEqual({});
+        const old = build({
+            subscriptions: [
+                {...server_subscription(9, "Denmark", "#76ce90"), folder_id: undefined},
+            ],
+        });
+        expect(old.channels[9]?.folder_id).toBeNull();
     });
 
     it("takes each channel's topics policy, or inherit from older servers", () => {

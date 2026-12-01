@@ -10,6 +10,7 @@ import type {MessageDetails, ServerEvent, UpdateMessageEvent} from "../api/serve
 import {apply_peer_change} from "./channel_subscribers.ts";
 import {note_dm_conversation} from "./dm_conversations.ts";
 import {
+    convert_channel_folder,
     convert_demote_inactive_streams,
     convert_subscription,
     convert_user,
@@ -406,7 +407,14 @@ function apply_stream(draft: AppState, event: EventOf<"stream">): void {
             case "is_web_public":
                 channel.is_web_public = boolean_value.data;
                 break;
+            case "is_recently_active":
+                channel.is_recently_active = boolean_value.data;
+                break;
         }
+    }
+    const folder_id = z.nullable(z.number()).safeParse(event.value);
+    if (event.property === "folder_id" && folder_id.success) {
+        channel.folder_id = folder_id.data;
     }
     if (event.is_web_public !== undefined) {
         channel.is_web_public = event.is_web_public;
@@ -417,6 +425,36 @@ function apply_stream(draft: AppState, event: EventOf<"stream">): void {
     const topics_policy = channel_topics_policy_schema.safeParse(event.value);
     if (event.property === "topics_policy" && topics_policy.success) {
         channel.topics_policy = topics_policy.data;
+    }
+}
+
+function apply_channel_folder(draft: AppState, event: EventOf<"channel_folder">): void {
+    switch (event.op) {
+        case "add":
+            draft.channel_folders[event.channel_folder.id] = convert_channel_folder(
+                event.channel_folder,
+            );
+            return;
+        case "update": {
+            const folder = draft.channel_folders[event.channel_folder_id];
+            if (folder === undefined) {
+                return;
+            }
+            if (event.data.name !== undefined) {
+                folder.name = event.data.name;
+            }
+            if (event.data.is_archived !== undefined) {
+                folder.is_archived = event.data.is_archived;
+            }
+            return;
+        }
+        case "reorder":
+            for (const [order, folder_id] of event.order.entries()) {
+                const folder = draft.channel_folders[folder_id];
+                if (folder !== undefined) {
+                    folder.order = order;
+                }
+            }
     }
 }
 
@@ -734,6 +772,9 @@ function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects)
             return;
         case "stream":
             apply_stream(draft, event);
+            return;
+        case "channel_folder":
+            apply_channel_folder(draft, event);
             return;
         case "realm_user":
             apply_realm_user(draft, event);

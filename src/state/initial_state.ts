@@ -1,10 +1,23 @@
 // Builds the client state from a POST /register response.
 
-import type {RegisterResponse, ServerSubscription, ServerUser} from "../api/register.ts";
+import type {
+    RegisterResponse,
+    ServerChannelFolder,
+    ServerSubscription,
+    ServerUser,
+} from "../api/register.ts";
 
 import {dm_conversation_key} from "./dm_conversations.ts";
 import {set_presences} from "./presence.ts";
-import type {AppState, Channel, TopicSummary, User, UserSettings, WebHomeView} from "./types.ts";
+import type {
+    AppState,
+    Channel,
+    ChannelFolder,
+    TopicSummary,
+    User,
+    UserSettings,
+    WebHomeView,
+} from "./types.ts";
 import {count_unread_topics, direct_message_key} from "./unread.ts";
 import {set_user_status} from "./user_status.ts";
 import {convert_visibility_policy} from "./user_topics.ts";
@@ -20,6 +33,8 @@ export function convert_subscription(subscription: ServerSubscription): Channel 
         is_web_public: subscription.is_web_public,
         is_muted: subscription.is_muted,
         pin_to_top: subscription.pin_to_top,
+        folder_id: subscription.folder_id ?? null,
+        is_recently_active: subscription.is_recently_active,
         topics_policy: subscription.topics_policy ?? "inherit",
     };
 }
@@ -47,6 +62,15 @@ export function convert_demote_inactive_streams(
             return "never";
     }
     return "automatic";
+}
+
+export function convert_channel_folder(folder: ServerChannelFolder): ChannelFolder {
+    return {
+        id: folder.id,
+        name: folder.name,
+        order: folder.order ?? folder.id,
+        is_archived: folder.is_archived,
+    };
 }
 
 export function convert_user(user: ServerUser, is_active: boolean): User {
@@ -176,6 +200,12 @@ export function build_initial_state(response: RegisterResponse): AppState {
         current_user_id: response.user_id,
         users,
         channels,
+        channel_folders: Object.fromEntries(
+            (response.channel_folders ?? []).map((folder) => [
+                folder.id,
+                convert_channel_folder(folder),
+            ]),
+        ),
         channel_subscribers: {},
         topics,
         messages: {},

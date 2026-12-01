@@ -22,6 +22,7 @@ describe("register", () => {
         expect(params["slim_presence"]).toBe("true");
         expect(params["presence_history_limit_days"]).toBe("365");
         expect(JSON.parse(params["fetch_event_types"]!)).toEqual([
+            "channel_folders",
             "message",
             "muted_users",
             "presence",
@@ -38,6 +39,7 @@ describe("register", () => {
             "user_topic",
         ]);
         expect(JSON.parse(params["event_types"]!)).toEqual([
+            "channel_folder",
             "delete_message",
             "message",
             "muted_users",
@@ -78,6 +80,8 @@ describe("register", () => {
             is_web_public: false,
             is_muted: false,
             pin_to_top: false,
+            folder_id: null,
+            is_recently_active: true,
             topics_policy: "inherit",
         });
         expect(response.unread_msgs.huddles).toEqual([
