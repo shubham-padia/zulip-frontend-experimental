@@ -17,6 +17,7 @@ import {
     createMemo,
     createSignal,
     createUniqueId,
+    onCleanup,
 } from "solid-js";
 
 import {get_frequently_used_emojis} from "../emoji/emoji_frequency.ts";
@@ -254,6 +255,21 @@ export function create_compose_typeahead(options: ComposeTypeaheadOptions): Comp
             }
         },
     );
+
+    // A click that moves the cursor updates the suggestions, or
+    // closes them, as in the web app, so that a pick never replaces
+    // text away from the cursor. The document hears it, since the
+    // textarea may come and go.
+    const on_click = (event: MouseEvent): void => {
+        const textarea = options.get_textarea();
+        if (textarea !== undefined && event.target === textarea) {
+            lookup();
+        }
+    };
+    document.addEventListener("click", on_click);
+    onCleanup(() => {
+        document.removeEventListener("click", on_click);
+    });
 
     function on_keydown(event: KeyboardEvent): boolean {
         if (cursor_keys.has(event.key)) {

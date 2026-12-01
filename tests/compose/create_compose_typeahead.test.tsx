@@ -325,4 +325,19 @@ describe("create_compose_typeahead", () => {
         expect(options(app)).toEqual(["King Hamlet", "Hamlet bot"]);
         app.dispose();
     });
+
+    it("follows a click that moves the cursor", async () => {
+        const {app, textarea} = await setup();
+        type(textarea, "@ham and more");
+        expect(options(app)).toEqual([]);
+        textarea.setSelectionRange(4, 4);
+        textarea.click();
+        flush();
+        expect(options(app)).toEqual(["King Hamlet", "Hamlet bot"]);
+        textarea.setSelectionRange(9, 9);
+        textarea.click();
+        flush();
+        expect(options(app)).toEqual([]);
+        app.dispose();
+    });
 });
