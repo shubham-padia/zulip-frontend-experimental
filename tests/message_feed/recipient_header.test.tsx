@@ -55,6 +55,27 @@ it("names the channel and topic in the combined feed", () => {
     expect(header.querySelector(".recipient-header-date")!.textContent).toBe("Today");
 });
 
+it("opens the Scroll to popover from the date", () => {
+    for (const message of [
+        make_channel_message({id: 1, timestamp: today}),
+        make_direct_message({id: 2, timestamp: today}),
+    ]) {
+        const header = render_header(message, {kind: "starred"});
+        const date = header.querySelector<HTMLButtonElement>("button.recipient-header-date")!;
+        expect(date.getAttribute("aria-haspopup")).toBe("menu");
+        date.click();
+        flush();
+        expect(open_popover()).toMatchObject({
+            kind: "scroll_to_time",
+            narrow: {kind: "starred"},
+            timestamp: today,
+            anchor: date,
+        });
+        expect(date.getAttribute("aria-expanded")).toBe("true");
+        close_popover();
+    }
+});
+
 it("names the channel in the other views that mix channels", () => {
     for (const narrow of [
         {kind: "mentions"},

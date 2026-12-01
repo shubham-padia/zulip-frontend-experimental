@@ -4,6 +4,8 @@
 
 import {createSignal} from "solid-js";
 
+import type {Narrow} from "../narrow_url.ts";
+
 import type {PopoverAnchor} from "./popover.tsx";
 import type {PopoverPlacement} from "./popover_position.ts";
 
@@ -11,6 +13,7 @@ export type PopoverRequest = {anchor: PopoverAnchor; placement: PopoverPlacement
     | {kind: "user_card"; user_id: number}
     | {kind: "channel"; channel_id: number}
     | {kind: "topic"; channel_id: number; topic: string}
+    | {kind: "scroll_to_time"; narrow: Narrow; timestamp: number}
 );
 
 const [open_popover, set_open_popover] = createSignal<PopoverRequest | undefined>(undefined);
