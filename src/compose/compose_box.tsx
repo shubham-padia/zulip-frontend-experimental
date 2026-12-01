@@ -48,7 +48,7 @@ import {
     upload_markdown,
     upload_placeholder,
 } from "./compose_upload.ts";
-import type {ComposeField} from "./compose_validate.ts";
+import type {ComposeError, ComposeField} from "./compose_validate.ts";
 import {
     can_use_empty_topic,
     content_to_send,
@@ -72,11 +72,6 @@ type ComposeUpload = {
     progress: number;
     placeholder: string;
     controller: AbortController;
-};
-
-type ComposeBoxError = {
-    field: ComposeField | "send";
-    message: string;
 };
 
 // As Zulip's composebox_typeahead.should_enter_send, for an Enter
@@ -186,8 +181,8 @@ export function ComposeBox(props: {
         return current.topic;
     };
 
-    const [error, set_error] = createSignal<ComposeBoxError | undefined>(undefined);
-    const field_error = (...fields: ComposeBoxError["field"][]): string | undefined => {
+    const [error, set_error] = createSignal<ComposeError | undefined>(undefined);
+    const field_error = (...fields: ComposeField[]): string | undefined => {
         const current = error();
         return current !== undefined && fields.includes(current.field)
             ? current.message
@@ -633,22 +628,13 @@ export function ComposeBox(props: {
             if (draft_id !== undefined) {
                 compose.sent(draft_id);
             }
-        } catch (send_error) {
+        } catch {
             // As in Zulip, the message stays in the feed, marked
-            // failed, to retry or dismiss there. Its draft stays too.
+            // failed, to retry or dismiss there, so the box shows no
+            // error. Its draft stays too.
             if (draft_id !== undefined) {
                 compose.send_failed(draft_id);
             }
-            set_error({
-                field: "send",
-                message:
-                    send_error instanceof ApiError
-                        ? send_error.message
-                        : $t({
-                              defaultMessage:
-                                  "Couldn't send the message. Check your connection and try again.",
-                          }),
-            });
         }
     }
 
@@ -698,10 +684,10 @@ export function ComposeBox(props: {
     function insert_newline(field: HTMLTextAreaElement): void {
         field.setRangeText("\n", field.selectionStart, field.selectionEnd, "end");
         compose.set_content(field.value);
-        clear_error("content", "send");
+        clear_error("content");
     }
 
-    function clear_error(...fields: ComposeBoxError["field"][]): void {
+    function clear_error(...fields: ComposeField[]): void {
         const current = error();
         if (current !== undefined && fields.includes(current.field)) {
             set_error(undefined);
@@ -996,8 +982,7 @@ export function ComposeBox(props: {
                         class={[
                             "compose-content-field",
                             {
-                                "compose-missing-field":
-                                    field_error("content", "send") !== undefined,
+                                "compose-missing-field": field_error("content") !== undefined,
                             },
                         ]}
                     >
@@ -1072,17 +1057,13 @@ export function ComposeBox(props: {
                             value={content()}
                             placeholder={placeholder()}
                             aria-label={$t({defaultMessage: "Message"})}
-                            aria-invalid={
-                                field_error("content", "send") === undefined ? undefined : "true"
-                            }
+                            aria-invalid={field_error("content") === undefined ? undefined : "true"}
                             aria-describedby={
-                                field_error("content", "send") === undefined
-                                    ? undefined
-                                    : content_hint_id
+                                field_error("content") === undefined ? undefined : content_hint_id
                             }
                             onInput={(event) => {
                                 compose.set_content(event.currentTarget.value);
-                                clear_error("content", "send");
+                                clear_error("content");
                                 update_typing(event.currentTarget.value);
                             }}
                             onPaste={(event) => {
@@ -1121,7 +1102,7 @@ export function ComposeBox(props: {
                             }}
                         />
                     </div>
-                    <Show when={field_error("content", "send")}>
+                    <Show when={field_error("content")}>
                         {(message) => (
                             <p id={content_hint_id} class="compose-field-hint" role="alert">
                                 {message()}
