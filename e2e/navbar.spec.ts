@@ -39,9 +39,9 @@ test("the navbar menus work from the keyboard", async ({page, me}) => {
     await page.keyboard.press("Enter");
     const menu = page.getByRole("menu", {name: "Main menu"});
     await expect(menu).toBeVisible();
-    await expect(menu.getByRole("menuitem", {name: "Desktop & mobile apps"})).toBeFocused();
+    await expect(menu.getByRole("menuitem", {name: "Organization settings"})).toBeFocused();
     await page.keyboard.press("ArrowDown");
-    await expect(menu.getByRole("menuitem", {name: "Integrations"})).toBeFocused();
+    await expect(menu.getByRole("menuitem", {name: "Personal settings"})).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(menu).toBeHidden();
     await expect(gear).toBeFocused();

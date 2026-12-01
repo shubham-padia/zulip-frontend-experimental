@@ -83,4 +83,27 @@ describe("GearMenu", () => {
         });
         expect(menu.querySelector(".gear-menu-realm-name")!.textContent).toBe("Zulip Community");
     });
+
+    it("focuses its first item when opened, and moves with the arrow keys", () => {
+        rendered = render_with_app(() => <GearMenu />);
+        open_menu(rendered, "gear-menu");
+        const focused_label = (): string | null | undefined =>
+            document.activeElement?.querySelector(".navbar-menu-item-label")?.textContent;
+        // As the web app's gear menu, whose settings links come
+        // first.
+        expect(focused_label()).toBe("Organization settings");
+        const press = (key: string): void => {
+            document.activeElement!.dispatchEvent(
+                new KeyboardEvent("keydown", {key, bubbles: true}),
+            );
+        };
+        press("ArrowDown");
+        expect(focused_label()).toBe("Personal settings");
+        press("ArrowDown");
+        expect(focused_label()).toBe("Desktop & mobile apps");
+        press("ArrowUp");
+        press("ArrowUp");
+        press("ArrowUp");
+        expect(focused_label()).toBe("API documentation");
+    });
 });
