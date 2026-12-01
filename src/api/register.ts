@@ -41,6 +41,10 @@ export const fetch_event_types = [
     "custom_profile_fields",
     "default_streams",
     "drafts",
+    // The GIF providers' API keys; only configured ones are sent.
+    "giphy",
+    // From feature level 486.
+    "klipy",
     "message",
     "muted_users",
     "onboarding_steps",
@@ -57,6 +61,8 @@ export const fetch_event_types = [
     "scheduled_messages",
     "starred_messages",
     "subscription",
+    // From feature level 442.
+    "tenor",
     "update_message_flags",
     "user_settings",
     "user_status",
@@ -378,6 +384,8 @@ export const unread_msgs_schema = z.object({
 });
 export type UnreadMsgs = z.infer<typeof unread_msgs_schema>;
 
+const gif_rating_options_schema = z.record(z.string(), z.object({id: z.number()}));
+
 export const register_response_schema = z.object({
     queue_id: z.string(),
     last_event_id: z.number(),
@@ -446,6 +454,20 @@ export const register_response_schema = z.object({
     realm_move_messages_between_streams_limit_seconds: z.nullable(z.number()),
     realm_can_delete_any_message_group: group_setting_value_schema,
     realm_can_delete_own_message_group: group_setting_value_schema,
+    // From "giphy", "tenor" and "klipy"; empty or missing for a
+    // provider the server has no key for.
+    giphy_api_key: z.optional(z.string()),
+    tenor_api_key: z.optional(z.string()),
+    klipy_api_key: z.optional(z.string()),
+    // The highest rating of GIFs the organization allows, as an id of
+    // gif_rating_policy_options. Before feature level 453, these were
+    // realm_giphy_rating and gif_rating_options, and before 442,
+    // giphy_rating_options.
+    realm_gif_rating_policy: z.optional(z.number()),
+    realm_giphy_rating: z.optional(z.number()),
+    gif_rating_policy_options: z.optional(gif_rating_options_schema),
+    gif_rating_options: z.optional(gif_rating_options_schema),
+    giphy_rating_options: z.optional(gif_rating_options_schema),
     realm_can_move_messages_between_channels_group: group_setting_value_schema,
     realm_can_move_messages_between_topics_group: group_setting_value_schema,
     // From feature level 367; before, whoever could move messages

@@ -20,6 +20,7 @@ import type {
     ChannelFolder,
     ChannelInfo,
     CustomProfileField,
+    GifProvider,
     GroupSettingValue,
     Reminder,
     ScheduledMessage,
@@ -287,6 +288,22 @@ export function convert_reminder(reminder: ServerReminder): Reminder {
     };
 }
 
+// As the web app's gif_picker_ui.get_gif_network: Tenor, then KLIPY,
+// then GIPHY, whichever the server has a key for first.
+function gif_provider(response: RegisterResponse): GifProvider | undefined {
+    const keys: [GifProvider["name"], string | undefined][] = [
+        ["tenor", response.tenor_api_key],
+        ["klipy", response.klipy_api_key],
+        ["giphy", response.giphy_api_key],
+    ];
+    for (const [name, api_key] of keys) {
+        if (api_key !== undefined && api_key !== "") {
+            return {name, api_key};
+        }
+    }
+    return undefined;
+}
+
 export function build_initial_state(response: RegisterResponse): AppState {
     const users: Record<number, User> = {};
     for (const user of response.realm_non_active_users) {
@@ -448,6 +465,17 @@ export function build_initial_state(response: RegisterResponse): AppState {
             realm_can_access_all_users_group: response.realm_can_access_all_users_group,
             realm_welcome_message_custom_text: response.realm_welcome_message_custom_text ?? "",
             realm_default_streams: response.realm_default_streams,
+            gif_provider: gif_provider(response),
+            realm_gif_rating_policy:
+                response.realm_gif_rating_policy ?? response.realm_giphy_rating ?? 0,
+            gif_rating_policy_options: Object.fromEntries(
+                Object.entries(
+                    response.gif_rating_policy_options ??
+                        response.gif_rating_options ??
+                        response.giphy_rating_options ??
+                        {},
+                ).map(([rating, {id}]) => [rating, id]),
+            ),
         },
         current_user_id: response.user_id,
         users,

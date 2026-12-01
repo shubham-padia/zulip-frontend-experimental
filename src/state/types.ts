@@ -432,9 +432,20 @@ export type Realm = {
     realm_welcome_message_custom_text: string;
     // The channels new users join by default.
     realm_default_streams: number[];
+    // The GIF provider the server has an API key for, in the web
+    // app's order of preference: Tenor, KLIPY, then GIPHY. The
+    // provider changes only with a server restart.
+    gif_provider: GifProvider | undefined;
+    // The highest rating of GIFs the organization allows, as an id of
+    // gif_rating_policy_options, whose keys are the ratings, such as
+    // "pg-13", and "disabled".
+    realm_gif_rating_policy: number;
+    gif_rating_policy_options: Record<string, number>;
 };
 
 export type MessageEditHistoryVisibilityPolicy = "all" | "moves" | "none";
+
+export type GifProvider = {name: "tenor" | "klipy" | "giphy"; api_key: string};
 
 // Who has a permission: the members of one group, or some users
 // and the members of some groups.

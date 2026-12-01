@@ -194,6 +194,14 @@ export function register_payload(fields: Record<string, unknown> = {}): Record<s
         realm_can_access_all_users_group: 15,
         realm_welcome_message_custom_text: "",
         realm_default_streams: [],
+        tenor_api_key: "",
+        giphy_api_key: "giphy-key",
+        realm_gif_rating_policy: 2,
+        gif_rating_policy_options: {
+            disabled: {name: "Disabled", id: 0},
+            g: {name: "Allow GIFs rated G (General audience)", id: 1},
+            pg: {name: "Allow GIFs rated PG (Parental guidance)", id: 2},
+        },
         realm_emoji: {
             "1": {
                 id: "1",

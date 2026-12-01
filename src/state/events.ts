@@ -922,6 +922,15 @@ function apply_realm_setting(draft: AppState, property: string, value: unknown):
                 draft.realm.realm_enable_read_receipts = enabled.data;
             }
             break;
+        // Before feature level 453, giphy_rating.
+        case "gif_rating_policy":
+        case "giphy_rating": {
+            const rating = z.number().safeParse(value);
+            if (rating.success) {
+                draft.realm.realm_gif_rating_policy = rating.data;
+            }
+            break;
+        }
     }
 }
 
