@@ -28,6 +28,17 @@
     text-align: center;
 }
 
+.linkifier-convert-heading {
+    display: inline-flex;
+    gap: 3px;
+    align-items: center;
+}
+
+.linkifier-convert-heading-icon {
+    width: 12px;
+    height: 12px;
+}
+
 .linkifier-alternative-templates {
     display: flex;
     flex-direction: column;
