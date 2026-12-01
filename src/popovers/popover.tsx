@@ -11,6 +11,8 @@ import "./popover.css";
 import type {JSX} from "@solidjs/web";
 import {Show, onSettled} from "solid-js";
 
+import {trap_tab} from "../focus_trap.ts";
+
 import type {PopoverPlacement, Rect} from "./popover_position.ts";
 import {compute_popover_position} from "./popover_position.ts";
 
@@ -23,12 +25,6 @@ export type PopoverAnchor = HTMLElement | {x: number; y: number};
 export type PopoverCloseReason = "escape" | "outside" | "item";
 
 const ITEM_SELECTOR = ".popover-menu-item:not([aria-disabled='true'])";
-const FOCUSABLE_SELECTOR = [
-    "a[href]",
-    "button:not(:disabled)",
-    "input:not(:disabled)",
-    "[tabindex]:not([tabindex='-1'])",
-].join(", ");
 
 function anchor_rect(anchor: PopoverAnchor): Rect {
     if (anchor instanceof HTMLElement) {
@@ -69,24 +65,6 @@ export function move_menu_focus(popover: HTMLElement, key: string): boolean {
     }
     items[next % items.length]!.focus();
     return true;
-}
-
-// Tab and Shift+Tab cycle through what can take focus in the
-// popover, so that focus stays in it until it closes.
-function trap_tab(popover: HTMLElement, event: KeyboardEvent): void {
-    const focusable = [...popover.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)];
-    const first = focusable[0];
-    const last = focusable.at(-1);
-    event.preventDefault();
-    if (first === undefined || last === undefined) {
-        return;
-    }
-    const index = focusable.findIndex((element) => element === document.activeElement);
-    if (event.shiftKey) {
-        (index <= 0 ? last : focusable[index - 1]!).focus();
-    } else {
-        (index === -1 || index === focusable.length - 1 ? first : focusable[index + 1]!).focus();
-    }
 }
 
 export function Popover(props: {
