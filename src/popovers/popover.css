@@ -55,8 +55,10 @@
     cursor: pointer;
     transition: background-color 120ms;
 
+    /* Opening a menu focuses its first item, so that the arrow keys
+       work at once; only a keyboard user sees that focus. */
     &:hover,
-    &:focus {
+    &:focus-visible {
         color: var(--color-text-default);
         background-color: var(--color-background-hover-popover-menu);
         outline: 0;
@@ -76,7 +78,7 @@
 
 .popover-menu-item-danger,
 .popover-menu-item-danger:hover,
-.popover-menu-item-danger:focus,
+.popover-menu-item-danger:focus-visible,
 .popover-menu-item-danger .popover-menu-item-icon {
     color: var(--color-danger);
 }
@@ -157,7 +159,7 @@
     cursor: pointer;
 
     &:hover,
-    &:focus {
+    &:focus-visible {
         background-color: var(--color-background-hover-popover-menu);
     }
 }
@@ -168,7 +170,7 @@
     border-color: var(--color-danger);
 
     &:hover,
-    &:focus {
+    &:focus-visible {
         color: var(--color-on-accent);
         background-color: color-mix(
             in srgb,
