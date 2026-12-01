@@ -72,12 +72,19 @@ describe("PersonalMenu", () => {
         expect(button.getAttribute("aria-expanded")).toBe("false");
         const menu = open_menu(rendered);
         expect(button.getAttribute("aria-expanded")).toBe("true");
-        expect(labels(menu)).toEqual(["Go invisible", "View messages with yourself", "Log out"]);
+        expect(labels(menu)).toEqual([
+            "Go invisible",
+            "View your profile",
+            "View messages with yourself",
+            "Log out",
+        ]);
         expect(menu.querySelector("[role=menu]")!.getAttribute("aria-label")).toBe("Personal menu");
         expect(document.activeElement).toBe(menu.querySelector(".navbar-menu-item"));
         expect(
-            menu.querySelector<HTMLAnchorElement>("a.navbar-menu-item")!.getAttribute("href"),
-        ).toBe("#narrow/dm/11-Iago");
+            [...menu.querySelectorAll<HTMLAnchorElement>("a.navbar-menu-item")].map((link) =>
+                link.getAttribute("href"),
+            ),
+        ).toEqual(["#user/11", "#narrow/dm/11-Iago"]);
     });
 
     it("turns invisible mode on and off", () => {
@@ -116,13 +123,14 @@ describe("PersonalMenu", () => {
         expect(document.activeElement).toBe(items[1]);
         press("ArrowDown");
         press("ArrowDown");
+        press("ArrowDown");
         expect(document.activeElement).toBe(items[0]);
         press("ArrowUp");
-        expect(document.activeElement).toBe(items[2]);
+        expect(document.activeElement).toBe(items[3]);
         press("Home");
         expect(document.activeElement).toBe(items[0]);
         press("End");
-        expect(document.activeElement).toBe(items[2]);
+        expect(document.activeElement).toBe(items[3]);
         expect(press("a").defaultPrevented).toBe(false);
         press("Tab");
         expect(is_popover_open(menu)).toBe(false);
