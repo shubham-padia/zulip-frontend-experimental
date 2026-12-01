@@ -46,6 +46,7 @@ function is_settings_field(key: string): boolean {
             "custom_profile_field_types",
             "custom_profile_fields",
             "delivery_email",
+            "demo_organization_scheduled_deletion_date",
             "email",
             "full_name",
             "giphy_api_key",

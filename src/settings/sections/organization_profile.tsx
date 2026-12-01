@@ -2,7 +2,8 @@
 // organization_profile_admin.hbs, admin.ts and realm_logo.ts
 // (Apache-2.0): the organization's name, type, description, profile
 // picture and logos. The name, type, directory listing and
-// description save with Save changes; images upload at once.
+// description save with Save changes; images upload at once. Owners
+// may also deactivate the organization.
 
 import "./organization_settings.css";
 
@@ -29,6 +30,7 @@ import {
     SettingsTextarea,
 } from "../settings_controls.tsx";
 
+import {DeactivateOrganization} from "./deactivate_organization.tsx";
 import {
     AdminOnlyBanner,
     RealmSubsection,
@@ -47,6 +49,7 @@ export function OrganizationProfile(): JSX.Element {
             <AdminOnlyBanner />
             <ProfileSettings />
             <LogoSettings />
+            <DeactivateOrganization />
         </div>
     );
 }
