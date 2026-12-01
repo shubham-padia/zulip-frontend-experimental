@@ -1,0 +1,63 @@
+// The channels the Channels overlay lists, as zulip/zulip's web/src/
+// stream_settings_ui.ts (Apache-2.0) filters and sorts them.
+
+import type {AppState, ChannelInfo} from "../state/types.ts";
+import {strcmp} from "../typeahead/typeahead.ts";
+
+import {can_toggle_subscription} from "./channel_permissions.ts";
+import type {ChannelsTab} from "./channels_route.ts";
+
+type BrowseState = Pick<
+    AppState,
+    "realm" | "current_user_id" | "users" | "user_groups" | "channels" | "unsubscribed_channels"
+>;
+
+function in_tab(state: BrowseState, channel: ChannelInfo, tab: ChannelsTab): boolean {
+    const is_subscribed = state.channels[channel.stream_id] !== undefined;
+    if (tab === "subscribed") {
+        return is_subscribed;
+    }
+    // Channels the user may not subscribe to are only in "All".
+    if (tab === "available") {
+        return !is_subscribed && can_toggle_subscription(state, channel);
+    }
+    return true;
+}
+
+// The channels of a tab that match a filter, by name, of which
+// comma-separated alternatives are any part. Channels whose name
+// matches come first, then those whose description matches, each
+// sorted by name. Channels in always_show stay listed, such as one
+// the user just unsubscribed from, so that rows do not move under
+// the pointer.
+export function browse_channels(
+    state: BrowseState,
+    options: {tab: ChannelsTab; filter: string; always_show?: ReadonlySet<number>},
+): ChannelInfo[] {
+    const terms = options.filter
+        .toLowerCase()
+        .split(",")
+        .map((term) => term.trim());
+    const matches = (value: string): boolean =>
+        terms.some((term) => value.toLowerCase().includes(term));
+    const by_name: ChannelInfo[] = [];
+    const by_description: ChannelInfo[] = [];
+    for (const channel of [
+        ...Object.values(state.channels),
+        ...Object.values(state.unsubscribed_channels),
+    ]) {
+        if (
+            !in_tab(state, channel, options.tab) &&
+            options.always_show?.has(channel.stream_id) !== true
+        ) {
+            continue;
+        }
+        if (matches(channel.name)) {
+            by_name.push(channel);
+        } else if (matches(channel.description)) {
+            by_description.push(channel);
+        }
+    }
+    const compare = (a: ChannelInfo, b: ChannelInfo): number => strcmp(a.name, b.name);
+    return [...by_name.toSorted(compare), ...by_description.toSorted(compare)];
+}

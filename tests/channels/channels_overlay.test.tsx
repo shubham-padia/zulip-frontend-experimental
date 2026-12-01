@@ -1,0 +1,290 @@
+import {flush} from "solid-js";
+import {afterEach, describe, expect, it, vi} from "vitest";
+
+import {ApiError} from "../../src/api/client.ts";
+import {ChannelsOverlay} from "../../src/channels/channels_overlay.tsx";
+import type {AppActions, AppState} from "../../src/state/types.ts";
+import {make_app_state, make_channel, make_channel_info, make_user} from "../fixtures/app_state.ts";
+import type {RenderedApp} from "../fixtures/render_with_app.tsx";
+import {render_with_app} from "../fixtures/render_with_app.tsx";
+
+let rendered: RenderedApp | undefined;
+
+afterEach(async () => {
+    rendered?.dispose();
+    rendered = undefined;
+    window.location.hash = "";
+    await next_task();
+});
+
+async function next_task(): Promise<void> {
+    await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+    });
+}
+
+async function go_to(hash: string): Promise<void> {
+    window.location.hash = hash;
+    await next_task();
+    flush();
+}
+
+function overlay_state(fields: Partial<AppState> = {}): AppState {
+    return make_app_state({
+        channels: {
+            9: make_channel({
+                stream_id: 9,
+                name: "Denmark",
+                color: "#76ce90",
+                subscriber_count: 12,
+                description: "Hamlet's **home**",
+                rendered_description: "<p>Hamlet's <strong>home</strong></p>",
+            }),
+        },
+        unsubscribed_channels: {
+            11: make_channel_info({stream_id: 11, name: "Scotland", subscriber_count: 1}),
+            12: make_channel_info({stream_id: 12, name: "Rome", invite_only: true}),
+        },
+        ...fields,
+    });
+}
+
+async function render_overlay(
+    hash: string,
+    options: {state?: AppState; actions?: Partial<AppActions>} = {},
+): Promise<RenderedApp> {
+    window.location.hash = "#narrow/channel/9-Denmark";
+    await next_task();
+    rendered = render_with_app(() => <ChannelsOverlay />, {
+        state: options.state ?? overlay_state(),
+        ...(options.actions !== undefined && {actions: options.actions}),
+    });
+    await go_to(hash);
+    return rendered;
+}
+
+function rows(container: HTMLElement): string[] {
+    return [...container.querySelectorAll(".channels-overlay-row-name")].map(
+        (name) => name.textContent,
+    );
+}
+
+function row(container: HTMLElement, stream_id: number): HTMLElement {
+    return container.querySelector(
+        `.channels-overlay-row[data-stream-id="${CSS.escape(String(stream_id))}"]`,
+    )!;
+}
+
+function button(container: HTMLElement, stream_id: number): HTMLButtonElement {
+    return row(container, stream_id).querySelector(".channels-overlay-subscribe")!;
+}
+
+describe("ChannelsOverlay", () => {
+    it("opens at the overlay's URLs and goes back to the view behind it", async () => {
+        const {container} = await render_overlay("#feed");
+        expect(container.querySelector(".channels-overlay")).toBeNull();
+
+        await go_to("#channels/subscribed");
+        const dialog = container.querySelector("dialog")!;
+        expect(dialog.open).toBe(true);
+        expect(dialog.getAttribute("aria-labelledby")).toBe(
+            container.querySelector(".channels-overlay-title")!.id,
+        );
+        expect(rows(container)).toEqual(["Denmark"]);
+        expect(document.activeElement).toBe(container.querySelector(".channels-overlay-filter"));
+
+        container.querySelector<HTMLButtonElement>(".channels-overlay-close")!.click();
+        await next_task();
+        flush();
+        expect(window.location.hash).toBe("#feed");
+        expect(container.querySelector(".channels-overlay")).toBeNull();
+    });
+
+    it("closes on Esc and on a click outside the panel", async () => {
+        const {container} = await render_overlay("#channels/all");
+        const dialog = container.querySelector("dialog")!;
+        const escape = new KeyboardEvent("keydown", {key: "Escape", bubbles: true});
+        const on_document_keydown = vi.fn();
+        document.addEventListener("keydown", on_document_keydown);
+        dialog.dispatchEvent(escape);
+        document.removeEventListener("keydown", on_document_keydown);
+        // The compose box and sidebars do not see it.
+        expect(on_document_keydown).not.toHaveBeenCalled();
+        const cancel = new Event("cancel", {cancelable: true});
+        dialog.dispatchEvent(cancel);
+        expect(cancel.defaultPrevented).toBe(true);
+        await next_task();
+        flush();
+        expect(window.location.hash).toBe("#narrow/channel/9-Denmark");
+
+        await go_to("#channels/all");
+        container.querySelector<HTMLElement>(".channels-overlay-panel")!.click();
+        expect(container.querySelector("dialog")).not.toBeNull();
+        container.querySelector("dialog")!.click();
+        await next_task();
+        flush();
+        expect(container.querySelector("dialog")).toBeNull();
+    });
+
+    it("shows each tab's channels, with links to them", async () => {
+        const {container} = await render_overlay("#channels/all");
+        expect(rows(container)).toEqual(["Denmark", "Rome", "Scotland"]);
+        const current = container.querySelector(".channels-overlay-tab[aria-current='page']");
+        expect(current?.textContent).toBe("All");
+        expect(row(container, 11).querySelector("a")?.getAttribute("href")).toBe(
+            "#narrow/channel/11-Scotland",
+        );
+        // The description is the server's HTML; the count is read out
+        // in words.
+        expect(
+            row(container, 9).querySelector(":scope .channels-overlay-row-description strong")
+                ?.textContent,
+        ).toBe("home");
+        expect(row(container, 9).querySelector(".channels-overlay-row-count")?.textContent).toBe(
+            "1212 subscribers",
+        );
+        expect(row(container, 11).querySelector(".channels-overlay-row-count")?.textContent).toBe(
+            "11 subscriber",
+        );
+        expect(row(container, 12).querySelector(".zulip-icon-lock")).not.toBeNull();
+
+        await go_to("#channels/available");
+        expect(rows(container)).toEqual(["Scotland"]);
+        expect(
+            container.querySelector(".channels-overlay-tab[aria-current='page']")?.textContent,
+        ).toBe("Available");
+    });
+
+    it("filters by name and description", async () => {
+        const {container} = await render_overlay("#channels/all");
+        const filter = container.querySelector<HTMLInputElement>(".channels-overlay-filter")!;
+        filter.value = "HOME";
+        filter.dispatchEvent(new Event("input", {bubbles: true}));
+        flush();
+        expect(rows(container)).toEqual(["Denmark"]);
+        filter.value = "nothing";
+        filter.dispatchEvent(new Event("input", {bubbles: true}));
+        flush();
+        expect(container.querySelector(".channels-overlay-empty-message")?.textContent).toBe(
+            "No channels match your filter.",
+        );
+    });
+
+    it("subscribes at once, and settles with the server's event", async () => {
+        const {container, actions, update} = await render_overlay("#channels/available");
+        button(container, 11).click();
+        flush();
+        expect(actions.calls).toEqual([["subscribe_to_channel", 11]]);
+        expect(button(container, 11).textContent).toBe("Unsubscribe");
+        expect(button(container, 11).getAttribute("aria-busy")).toBe("true");
+        expect(button(container, 11).disabled).toBe(true);
+
+        update((draft) => {
+            Reflect.deleteProperty(draft.unsubscribed_channels, 11);
+            draft.channels[11] = make_channel({stream_id: 11, name: "Scotland"});
+        });
+        // The row stays in the tab until the user leaves it.
+        expect(rows(container)).toEqual(["Scotland"]);
+        expect(button(container, 11).textContent).toBe("Unsubscribe");
+        expect(button(container, 11).disabled).toBe(false);
+        expect(button(container, 11).hasAttribute("aria-busy")).toBe(false);
+
+        await go_to("#channels/subscribed");
+        expect(rows(container)).toEqual(["Denmark", "Scotland"]);
+        button(container, 9).click();
+        flush();
+        expect(actions.calls.at(-1)).toEqual(["unsubscribe_from_channel", 9]);
+        expect(button(container, 9).textContent).toBe("Subscribe");
+    });
+
+    it("puts the button back and explains when a request fails", async () => {
+        const {container} = await render_overlay("#channels/all", {
+            actions: {
+                async subscribe_to_channel() {
+                    await Promise.resolve();
+                    throw new ApiError({
+                        msg: "Unable to access channel (Scotland).",
+                        code: "BAD_REQUEST",
+                        http_status: 400,
+                    });
+                },
+                async unsubscribe_from_channel() {
+                    await Promise.resolve();
+                    throw new TypeError("Failed to fetch");
+                },
+            },
+        });
+        button(container, 11).click();
+        await next_task();
+        flush();
+        expect(button(container, 11).textContent).toBe("Subscribe");
+        expect(container.querySelector("[role='alert']")?.textContent).toBe(
+            "Could not subscribe to Scotland: Unable to access channel (Scotland).",
+        );
+        button(container, 9).click();
+        await next_task();
+        flush();
+        expect(button(container, 9).textContent).toBe("Unsubscribe");
+        expect(container.querySelector("[role='alert']")?.textContent).toBe(
+            "Could not unsubscribe from Denmark: Could not reach the Zulip server.",
+        );
+    });
+
+    it("only lets the user subscribe where they may", async () => {
+        const {container, update} = await render_overlay("#channels/all");
+        expect(button(container, 12).disabled).toBe(true);
+        expect(button(container, 12).title).toBe(
+            "You do not have permission to subscribe to this channel.",
+        );
+        update((draft) => {
+            draft.unsubscribed_channels[12]!.can_subscribe_group = {
+                direct_members: [11],
+                direct_subgroups: [],
+            };
+        });
+        expect(button(container, 12).disabled).toBe(false);
+    });
+
+    it("updates live as channels change", async () => {
+        const {container, update} = await render_overlay("#channels/all");
+        update((draft) => {
+            draft.unsubscribed_channels[13] = make_channel_info({stream_id: 13, name: "Athens"});
+            draft.unsubscribed_channels[11]!.subscriber_count = 2;
+            Reflect.deleteProperty(draft.unsubscribed_channels, 12);
+        });
+        expect(rows(container)).toEqual(["Athens", "Denmark", "Scotland"]);
+        expect(row(container, 11).querySelector(".channels-overlay-row-count")?.textContent).toBe(
+            "22 subscribers",
+        );
+    });
+
+    it("shows a channel from a link to its settings", async () => {
+        const {container} = await render_overlay("#channels/11/Scotland/general");
+        expect(
+            container.querySelector(".channels-overlay-tab[aria-current='page']")?.textContent,
+        ).toBe("All");
+        expect(row(container, 11).classList.contains("is-highlighted")).toBe(true);
+        expect(document.activeElement).toBe(row(container, 11).querySelector("a"));
+    });
+
+    it("explains empty tabs", async () => {
+        const {container} = await render_overlay("#channels/subscribed", {
+            state: overlay_state({channels: {}}),
+        });
+        expect(container.querySelector(".channels-overlay-empty-message")?.textContent).toBe(
+            "You are not subscribed to any channels.",
+        );
+        expect(container.querySelector(".channels-overlay-empty-link")?.getAttribute("href")).toBe(
+            "#channels/all",
+        );
+    });
+
+    it("shows guests only their own channels", async () => {
+        const state = overlay_state();
+        state.users[11] = make_user({user_id: 11, is_guest: true});
+        const {container} = await render_overlay("#channels/subscribed", {state});
+        const disabled = [...container.querySelectorAll(".channels-overlay-tab[aria-disabled]")];
+        expect(disabled.map((tab) => tab.textContent)).toEqual(["Available", "All"]);
+        expect(disabled.some((tab) => tab.hasAttribute("href"))).toBe(false);
+    });
+});

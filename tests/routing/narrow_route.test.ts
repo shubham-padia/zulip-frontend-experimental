@@ -74,6 +74,26 @@ describe("create_narrow_route", () => {
         expect(route()).toEqual({kind: "unsupported", hash: "#settings"});
     });
 
+    it("keeps the view behind the Channels overlay", async () => {
+        window.location.hash = "#narrow/dm/8-King-Hamlet";
+        await next_task();
+        const {route, dispose} = mount_route(make_app_state());
+        window.location.hash = "#channels/all";
+        await next_task();
+        flush();
+        expect(route()).toEqual({kind: "narrow", narrow: {kind: "dm", user_ids: [8]}});
+        window.location.hash = "#streams/new";
+        await next_task();
+        flush();
+        expect(route()).toEqual({kind: "narrow", narrow: {kind: "dm", user_ids: [8]}});
+        window.location.hash = "#feed";
+        await vi.waitFor(() => {
+            flush();
+            expect(route()).toEqual({kind: "narrow", narrow: {kind: "combined_feed"}});
+        });
+        dispose();
+    });
+
     it("resolves channel names once the channel is known", () => {
         window.location.hash = "#narrow/channel/Rome";
         const [state, set_state] = createStore(make_app_state());

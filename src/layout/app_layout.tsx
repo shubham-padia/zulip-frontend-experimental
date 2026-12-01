@@ -3,6 +3,7 @@ import "./app_layout.css";
 import type {JSX} from "@solidjs/web";
 import {Show, createEffect, createMemo, createSignal, createUniqueId, onSettled} from "solid-js";
 
+import {ChannelsOverlay} from "../channels/channels_overlay.tsx";
 import {ComposeBox} from "../compose/compose_box.tsx";
 import {create_compose_emoji_picker} from "../compose/compose_emoji_picker.tsx";
 import {$t} from "../i18n.ts";
@@ -248,6 +249,7 @@ export function AppLayout(): JSX.Element {
                     </aside>
                 </Show>
             </div>
+            <ChannelsOverlay />
         </div>
     );
 }
