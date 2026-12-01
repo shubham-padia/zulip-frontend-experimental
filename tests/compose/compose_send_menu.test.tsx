@@ -1,8 +1,9 @@
 import {render} from "@solidjs/web";
 import {createSignal, flush} from "solid-js";
-import {afterEach, describe, expect, it} from "vitest";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {EnterSendsMenu} from "../../src/compose/compose_send_menu.tsx";
+import type {ScheduleChoice} from "../../src/scheduled_messages/schedule_options.tsx";
 
 let cleanup: (() => void) | undefined;
 
@@ -136,5 +137,168 @@ describe("EnterSendsMenu", () => {
         document.body.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true}));
         flush();
         expect(items()).toEqual([]);
+    });
+});
+
+describe("EnterSendsMenu's schedule items", () => {
+    beforeEach(() => {
+        // Tuesday, Dec 1, 2026, 8:00 AM.
+        vi.useFakeTimers({toFake: ["Date"]});
+        vi.setSystemTime(new Date(2026, 11, 1, 8));
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    function seconds(year: number, month: number, day: number, hour: number): number {
+        return new Date(year, month - 1, day, hour).getTime() / 1000;
+    }
+
+    function mount_with_schedule(schedule_for?: number): {
+        container: HTMLElement;
+        button: HTMLButtonElement;
+        choices: ScheduleChoice[];
+        menu_items: () => HTMLElement[];
+    } {
+        const choices: ScheduleChoice[] = [];
+        const container = document.createElement("div");
+        document.body.append(container);
+        cleanup = render(
+            () => (
+                <EnterSendsMenu
+                    enter_sends={true}
+                    is_mac={false}
+                    on_change={(value) => {
+                        expect(value).toBe(false);
+                    }}
+                    schedule={{
+                        twenty_four_hour_time: false,
+                        schedule_for,
+                        on_schedule(choice) {
+                            choices.push(choice);
+                        },
+                    }}
+                />
+            ),
+            container,
+        );
+        flush();
+        return {
+            container,
+            button: container.querySelector<HTMLButtonElement>(".compose-send-hint")!,
+            choices,
+            menu_items: () => [
+                ...container.querySelectorAll<HTMLElement>(
+                    '[role="menuitem"], [role="menuitemradio"]',
+                ),
+            ],
+        };
+    }
+
+    function labels(items: HTMLElement[]): string[] {
+        return items.map((item) => item.textContent);
+    }
+
+    it("offers to schedule the message and to view scheduled messages", () => {
+        const {button, menu_items} = mount_with_schedule();
+        click(button);
+        expect(labels(menu_items()).slice(2)).toEqual([
+            "Schedule message",
+            "View scheduled messages",
+        ]);
+        expect(menu_items()[3]?.getAttribute("href")).toBe("#scheduled");
+        // The arrow keys go through every item.
+        press_key(menu_items()[0]!, "ArrowUp");
+        expect(document.activeElement).toBe(menu_items()[3]);
+    });
+
+    it("schedules for the time of a message that is no longer scheduled", () => {
+        const {button, menu_items, choices} = mount_with_schedule(seconds(2026, 12, 2, 16));
+        click(button);
+        const item = menu_items()[3]!;
+        expect(item.textContent).toBe("Schedule for Dec 2, 2026 at 4:00 PM");
+        click(item);
+        expect(choices).toEqual([{timestamp: seconds(2026, 12, 2, 16), below_minimum: false}]);
+        expect(menu_items()).toEqual([]);
+    });
+
+    it("schedules at a preset time", () => {
+        const {button, container, menu_items, choices} = mount_with_schedule();
+        click(button);
+        click(menu_items()[2]!);
+        expect(container.querySelector(".compose-send-menu-header")?.textContent).toBe(
+            "Schedule message",
+        );
+        expect(labels(menu_items())).toEqual([
+            "Today at 9:00 AM",
+            "Today at 4:00 PM",
+            "Tomorrow at 9:00 AM",
+            "Tomorrow at 4:00 PM",
+            "Custom time",
+        ]);
+        expect(document.activeElement).toBe(menu_items()[0]);
+        press_key(menu_items()[0]!, "ArrowDown");
+        press_key(menu_items()[1]!, "ArrowDown");
+        press_key(menu_items()[2]!, "Enter");
+        expect(choices).toEqual([{timestamp: seconds(2026, 12, 2, 9), below_minimum: false}]);
+        expect(menu_items()).toEqual([]);
+    });
+
+    it("schedules at a custom time, no sooner than the server allows", () => {
+        const {button, container, menu_items, choices} = mount_with_schedule();
+        click(button);
+        click(menu_items()[2]!);
+        click(menu_items().at(-1)!);
+        const input = container.querySelector<HTMLInputElement>(".compose-send-menu-time-input")!;
+        expect(document.activeElement).toBe(input);
+        expect(input.value).toBe("2026-12-01T09:00");
+        expect(input.min).toBe("2026-12-01T08:05");
+        const submit = container.querySelector<HTMLButtonElement>(
+            ".compose-send-menu-schedule-button",
+        )!;
+        click(submit);
+        expect(choices).toEqual([{timestamp: seconds(2026, 12, 1, 9), below_minimum: false}]);
+
+        click(button);
+        click(menu_items()[2]!);
+        click(menu_items().at(-1)!);
+        const earlier = container.querySelector<HTMLInputElement>(".compose-send-menu-time-input")!;
+        // Time passes while the menu is open, so the earliest time
+        // it allows is too soon.
+        vi.setSystemTime(new Date(2026, 11, 1, 8, 3));
+        earlier.value = "2026-12-01T08:05";
+        earlier.dispatchEvent(new InputEvent("input", {bubbles: true}));
+        flush();
+        expect(
+            container.querySelector(":scope .compose-send-menu-custom-time p")?.textContent,
+        ).toBe("Messages must be scheduled at least 5 minutes in the future.");
+        earlier.value = "";
+        earlier.dispatchEvent(new InputEvent("input", {bubbles: true}));
+        flush();
+        const schedule_button = container.querySelector<HTMLButtonElement>(
+            ".compose-send-menu-schedule-button",
+        )!;
+        expect(schedule_button.disabled).toBe(true);
+        earlier.value = "2026-12-01T08:05";
+        earlier.dispatchEvent(new InputEvent("input", {bubbles: true}));
+        flush();
+        click(schedule_button);
+        expect(choices).toEqual([
+            choices[0],
+            {timestamp: seconds(2026, 12, 1, 8) + 8 * 60, below_minimum: true},
+        ]);
+    });
+
+    it("closes the custom time on Esc", () => {
+        const {button, container, menu_items} = mount_with_schedule();
+        click(button);
+        click(menu_items()[2]!);
+        click(menu_items().at(-1)!);
+        const input = container.querySelector<HTMLInputElement>(".compose-send-menu-time-input")!;
+        expect(press_key(input, "ArrowDown").defaultPrevented).toBe(false);
+        press_key(input, "Escape");
+        expect(container.querySelector(".compose-send-menu-list")).toBeNull();
+        expect(document.activeElement).toBe(button);
     });
 });

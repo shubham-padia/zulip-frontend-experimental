@@ -1,0 +1,83 @@
+/* The compose box's scheduling banners, as its upload banners. */
+
+.compose-schedule-banner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 30px;
+    margin: 0 0 6px;
+    padding: 3px 4px 3px 10px;
+    font-size: calc(var(--base-font-size-px) - 2px);
+    color: var(--color-text-default);
+    background-color: color-mix(in srgb, var(--color-accent) 8%, transparent);
+    border-radius: 8px;
+}
+
+.compose-schedule-banner-error {
+    color: var(--color-danger);
+    background-color: color-mix(in srgb, var(--color-danger) 10%, transparent);
+}
+
+.compose-schedule-banner-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    line-height: 1.4;
+}
+
+.compose-schedule-banner-link {
+    font-weight: 600;
+    color: var(--color-accent-text);
+    text-decoration: none;
+
+    &:hover {
+        text-decoration: underline;
+    }
+}
+
+.compose-schedule-banner-button {
+    flex: none;
+    height: 24px;
+    margin: 0;
+    padding: 0 8px;
+    font: inherit;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--color-accent-text);
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+
+    &:hover {
+        background-color: color-mix(
+            in srgb,
+            var(--color-accent) 12%,
+            transparent
+        );
+    }
+}
+
+.compose-schedule-banner-dismiss {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    padding: 0;
+    color: inherit;
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+
+    &:hover {
+        background-color: var(--color-background-hover-glass);
+    }
+}
+
+.compose-schedule-banner-dismiss-icon {
+    width: 14px;
+    height: 14px;
+}
