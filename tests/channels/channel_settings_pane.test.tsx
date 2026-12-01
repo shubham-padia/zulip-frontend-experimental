@@ -1,0 +1,324 @@
+import {flush} from "solid-js";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
+
+import {ChannelsOverlay} from "../../src/channels/channels_overlay.tsx";
+import type {AppState} from "../../src/state/types.ts";
+import {
+    make_app_state,
+    make_channel,
+    make_channel_info,
+    make_user,
+    make_user_group,
+} from "../fixtures/app_state.ts";
+import {stub_dialog_api} from "../fixtures/dialog.ts";
+import type {RenderedApp} from "../fixtures/render_with_app.tsx";
+import {render_with_app} from "../fixtures/render_with_app.tsx";
+import {requests_of, stub_fetch_sequence, success} from "../fixtures/server_payloads.ts";
+
+let rendered: RenderedApp | undefined;
+
+beforeEach(() => {
+    stub_dialog_api();
+});
+
+afterEach(async () => {
+    rendered?.dispose();
+    rendered = undefined;
+    window.location.hash = "";
+    vi.unstubAllGlobals();
+    await next_task();
+});
+
+async function next_task(): Promise<void> {
+    await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+    });
+}
+
+async function settle(): Promise<void> {
+    for (let round = 0; round < 3; round += 1) {
+        await next_task();
+        flush();
+    }
+}
+
+async function go_to(hash: string): Promise<void> {
+    window.location.hash = hash;
+    await settle();
+}
+
+// Iago (11) is an administrator; Hamlet (8) and Othello (12) are
+// members.
+function admin_state(fields: Partial<AppState> = {}): AppState {
+    return make_app_state({
+        users: {
+            8: make_user({user_id: 8, full_name: "King Hamlet", email: "hamlet@zulip.com"}),
+            11: make_user({user_id: 11, full_name: "Iago", email: "iago@zulip.com", role: 200}),
+            12: make_user({user_id: 12, full_name: "Othello", email: "othello@zulip.com"}),
+        },
+        user_groups: {
+            9: make_user_group({id: 9, name: "role:nobody", is_system_group: true, members: []}),
+            11: make_user_group({
+                id: 11,
+                name: "role:administrators",
+                is_system_group: true,
+                members: [11],
+            }),
+            14: make_user_group({
+                id: 14,
+                name: "role:members",
+                is_system_group: true,
+                members: [8, 11, 12],
+            }),
+            15: make_user_group({
+                id: 15,
+                name: "role:everyone",
+                is_system_group: true,
+                direct_subgroup_ids: [14],
+            }),
+        },
+        channels: {
+            9: make_channel({
+                stream_id: 9,
+                name: "Denmark",
+                color: "#76ce90",
+                description: "A country",
+                rendered_description: "<p>A country</p>",
+                creator_id: 8,
+                date_created: 1_699_963_200,
+                can_remove_subscribers_group: 11,
+                can_send_message_group: 15,
+                can_create_topic_group: 15,
+            }),
+        },
+        unsubscribed_channels: {
+            11: make_channel_info({stream_id: 11, name: "Scotland"}),
+        },
+        archived_channels: {
+            12: make_channel_info({stream_id: 12, name: "Old", is_archived: true}),
+        },
+        settings_data: {
+            realm_push_notifications_enabled: true,
+            user_settings: {enable_stream_desktop_notifications: true},
+            server_supported_permission_settings: {
+                stream: {can_send_message_group: {allow_everyone_group: true}},
+            },
+        },
+        ...fields,
+    });
+}
+
+async function render_pane(hash: string, state = admin_state()): Promise<RenderedApp> {
+    window.location.hash = "#feed";
+    await next_task();
+    rendered = render_with_app(() => <ChannelsOverlay />, {state});
+    await go_to(hash);
+    return rendered;
+}
+
+function pane(container: HTMLElement): HTMLElement {
+    return container.querySelector(".channel-settings")!;
+}
+
+function tab_labels(container: HTMLElement): {label: string; enabled: boolean}[] {
+    return [...pane(container).querySelectorAll(".settings-tab")].map((tab) => ({
+        label: tab.textContent,
+        enabled: tab instanceof HTMLAnchorElement,
+    }));
+}
+
+function button_with_text(root: ParentNode, text: string): HTMLButtonElement {
+    const found = [...root.querySelectorAll("button")].find(
+        (element) => element.textContent === text,
+    );
+    if (found === undefined) {
+        throw new Error(`No button "${text}"`);
+    }
+    return found;
+}
+
+function checkbox_with_label(root: ParentNode, label: string): HTMLInputElement {
+    const found = [...root.querySelectorAll(".settings-checkbox")].find((element) =>
+        element.querySelector("label")?.textContent.startsWith(label),
+    );
+    const input = found?.querySelector("input");
+    if (input === null || input === undefined) {
+        throw new Error(`No checkbox "${label}"`);
+    }
+    return input;
+}
+
+function settings_dialog(): HTMLDialogElement {
+    return document.querySelector<HTMLDialogElement>("dialog.settings-dialog")!;
+}
+
+function submit_dialog(): void {
+    settings_dialog()
+        .querySelector("form")!
+        .dispatchEvent(new Event("submit", {bubbles: true, cancelable: true}));
+}
+
+function key(name: string, options: KeyboardEventInit = {}): void {
+    const target = document.activeElement ?? document.body;
+    target.dispatchEvent(
+        new KeyboardEvent("keydown", {key: name, bubbles: true, cancelable: true, ...options}),
+    );
+}
+
+describe("ChannelSettingsPane", () => {
+    it("shows what channels are for until a channel is chosen", async () => {
+        const {container} = await render_pane("#channels/subscribed");
+        expect(container.querySelector(".channels-overlay-settings-empty-title")?.textContent).toBe(
+            "Channel settings",
+        );
+        await go_to("#channels/99/Gone/general");
+        expect(
+            container.querySelector(".channels-overlay-settings-empty-text")?.textContent,
+        ).toContain("does not exist");
+    });
+
+    it("shows the channel's name, buttons and tabs", async () => {
+        const {container} = await render_pane("#channels/9/Denmark/general");
+        expect(pane(container).querySelector(".channel-settings-title-name")?.textContent).toBe(
+            "Denmark",
+        );
+        expect(pane(container).querySelector(".channel-settings-title")?.getAttribute("href")).toBe(
+            "#narrow/channel/9-Denmark",
+        );
+        expect(
+            pane(container).querySelector(".channel-settings-subscribe-button")?.textContent,
+        ).toBe("Unsubscribe");
+        expect(pane(container).querySelector(".channel-settings-archive-button")).not.toBeNull();
+        expect(tab_labels(container)).toEqual([
+            {label: "General", enabled: true},
+            {label: "Personal", enabled: true},
+        ]);
+        expect(pane(container).querySelector(".settings-tab-selected")?.getAttribute("href")).toBe(
+            "#channels/9/Denmark/general",
+        );
+        // The row is highlighted.
+        expect(
+            container
+                .querySelector('.channels-overlay-row[data-stream-id="9"]')
+                ?.classList.contains("is-highlighted"),
+        ).toBe(true);
+    });
+
+    it("disables Personal for channels the user is not subscribed to", async () => {
+        const {container, actions} = await render_pane("#channels/11/Scotland/personal");
+        expect(tab_labels(container)[1]).toEqual({label: "Personal", enabled: false});
+        // An unavailable tab shows General.
+        expect(pane(container).querySelector(".settings-tab-selected")?.textContent).toBe(
+            "General",
+        );
+        button_with_text(pane(container), "Subscribe").click();
+        await settle();
+        expect(actions.calls).toContainEqual(["subscribe_to_channel", 11]);
+    });
+
+    it("shows the description, creator and folder", async () => {
+        const state = admin_state({
+            channel_folders: {
+                1: {id: 1, name: "Countries", order: 2, is_archived: false},
+                2: {id: 2, name: "Archived", order: 1, is_archived: true},
+            },
+        });
+        const fetch_mock = stub_fetch_sequence([success()]);
+        const {container} = await render_pane("#channels/9/Denmark/general", state);
+        expect(pane(container).querySelector(".channel-settings-description")?.textContent).toBe(
+            "A country",
+        );
+        expect(pane(container).querySelector(".channel-settings-creation")?.textContent).toBe(
+            "Created by King Hamlet on Nov 14, 2023. Channel ID: 9.",
+        );
+        const select = pane(container).querySelector<HTMLSelectElement>("#channel_folder_id")!;
+        expect([...select.options].map((option) => option.textContent)).toEqual([
+            "None",
+            "Countries",
+        ]);
+        select.value = "1";
+        select.dispatchEvent(new Event("change", {bubbles: true}));
+        flush();
+        button_with_text(pane(container), "Save changes").click();
+        await settle();
+        expect(requests_of(fetch_mock)).toEqual([
+            {method: "PATCH", path: "/streams/9", params: {folder_id: "1"}},
+        ]);
+    });
+
+    it("edits the name and description", async () => {
+        const fetch_mock = stub_fetch_sequence([success()]);
+        const {container} = await render_pane("#channels/9/Denmark/general");
+        pane(container).querySelector<HTMLButtonElement>(".channel-settings-edit-button")!.click();
+        flush();
+        const name = settings_dialog().querySelector<HTMLInputElement>("#change_stream_name")!;
+        name.value = "Danmark";
+        name.dispatchEvent(new Event("input", {bubbles: true}));
+        flush();
+        submit_dialog();
+        await settle();
+        expect(requests_of(fetch_mock)).toEqual([
+            {method: "PATCH", path: "/streams/9", params: {new_name: "Danmark"}},
+        ]);
+        expect(settings_dialog()).toBeNull();
+    });
+
+    it("archives and unarchives after asking", async () => {
+        const fetch_mock = stub_fetch_sequence([success(), success()]);
+        const state = admin_state();
+        state.settings_data["realm_new_stream_announcements_stream_id"] = 9;
+        const {container} = await render_pane("#channels/9/Denmark/general", state);
+        pane(container)
+            .querySelector<HTMLButtonElement>(".channel-settings-archive-button")!
+            .click();
+        flush();
+        expect(settings_dialog().textContent).toContain("New channel announcements");
+        submit_dialog();
+        await settle();
+
+        await go_to("#channels/12/Old/general");
+        expect(pane(container).querySelector(".channel-settings-archive-button")).toBeNull();
+        pane(container)
+            .querySelector<HTMLButtonElement>(".channel-settings-unarchive-button")!
+            .click();
+        flush();
+        submit_dialog();
+        await settle();
+        expect(requests_of(fetch_mock)).toEqual([
+            {method: "DELETE", path: "/streams/9", params: {}},
+            {method: "PATCH", path: "/streams/12", params: {is_archived: "false"}},
+        ]);
+    });
+
+    it("changes personal settings and resets notifications", async () => {
+        const fetch_mock = stub_fetch_sequence([success()]);
+        const {container, actions} = await render_pane("#channels/9/Denmark/personal");
+        checkbox_with_label(pane(container), "Pin channel to top").click();
+        pane(container)
+            .querySelector<HTMLButtonElement>('.channel-settings-color-swatch[title="#e4523d"]')!
+            .click();
+        // The desktop setting follows the global one.
+        const desktop = checkbox_with_label(pane(container), "Visual desktop notifications");
+        expect(desktop.checked).toBe(true);
+        desktop.click();
+        await settle();
+        expect(actions.calls).toEqual([
+            ["set_subscription_property", 9, {property: "pin_to_top", value: true}],
+            ["set_subscription_property", 9, {property: "color", value: "#e4523d"}],
+            ["set_subscription_property", 9, {property: "desktop_notifications", value: false}],
+        ]);
+
+        button_with_text(pane(container), "Reset to default notifications").click();
+        await settle();
+        const [request] = requests_of(fetch_mock);
+        expect(request?.path).toBe("/users/me/subscriptions/properties");
+        expect(JSON.parse(request?.params["subscription_data"] ?? "")).toEqual([
+            {stream_id: 9, property: "is_muted", value: false},
+            {stream_id: 9, property: "desktop_notifications", value: true},
+            {stream_id: 9, property: "audible_notifications", value: false},
+            {stream_id: 9, property: "push_notifications", value: false},
+            {stream_id: 9, property: "email_notifications", value: false},
+            {stream_id: 9, property: "wildcard_mentions_notify", value: false},
+        ]);
+    });
+});

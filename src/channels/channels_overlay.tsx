@@ -20,17 +20,22 @@ import {ApiError} from "../api/client.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, CloseIcon, PlusIcon, UsersIcon} from "../icons.tsx";
-import {narrow_to_hash} from "../narrow_url.ts";
 import {create_location_hash} from "../routing/narrow_route.ts";
 import {use_app} from "../state/app_context.ts";
-import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {ChannelInfo} from "../state/types.ts";
 
 import {browse_channels} from "./browse_channels.ts";
 import {ChannelDescription} from "./channel_description.tsx";
 import {can_create_channels, can_toggle_subscription} from "./channel_permissions.ts";
+import {find_channel} from "./channel_settings_data.ts";
+import {ChannelSettingsPane, remembered_tab} from "./channel_settings_pane.tsx";
 import type {ChannelsRoute, ChannelsTab} from "./channels_route.ts";
-import {channels_tab_hash, new_channel_hash, parse_channels_hash} from "./channels_route.ts";
+import {
+    channel_settings_hash,
+    channels_tab_hash,
+    new_channel_hash,
+    parse_channels_hash,
+} from "./channels_route.ts";
 import {CreateChannelForm} from "./create_channel_form.tsx";
 
 function error_text(error: unknown): string {
@@ -57,11 +62,18 @@ function ChannelRow(props: {
             link?.focus();
         }
     });
-    const url = (): string =>
-        narrow_to_hash(
-            {kind: "channel", channel_id: props.channel.stream_id},
-            make_narrow_url_context(state),
-        );
+    // Rows chosen with Up and Down stay in view.
+    createEffect(
+        () => props.is_highlighted,
+        (is_highlighted) => {
+            if (is_highlighted) {
+                link?.scrollIntoView?.({block: "nearest"});
+            }
+        },
+    );
+    // As the web app, a row opens the channel's settings, at the tab
+    // the user last chose.
+    const url = (): string => channel_settings_hash(props.channel, remembered_tab());
     return (
         <li
             class={["channels-overlay-row", {"is-highlighted": props.is_highlighted}]}
@@ -174,13 +186,69 @@ function ChannelsTabs(props: {tab: ChannelsTab}): JSX.Element {
     );
 }
 
+// The right side of the overlay: the channel's settings, or what
+// channels are for.
+function SettingsPane(props: {route: ChannelsRoute}): JSX.Element {
+    const {state} = use_app();
+    const channel = (): ChannelInfo | undefined =>
+        props.route.kind === "channel" ? find_channel(state, props.route.channel_id) : undefined;
+    const back_tab = (): ChannelsTab =>
+        state.channels[channel()?.stream_id ?? -1] === undefined ? "all" : "subscribed";
+    return (
+        <Show
+            when={channel()}
+            fallback={
+                <div class="channels-overlay-settings-empty">
+                    <h3 class="channels-overlay-settings-empty-title">
+                        {$t({defaultMessage: "Channel settings"})}
+                    </h3>
+                    <p class="channels-overlay-settings-empty-text">
+                        {props.route.kind === "channel"
+                            ? $t({
+                                  defaultMessage:
+                                      "This channel does not exist, or you do not have permission to view it.",
+                              })
+                            : $t({
+                                  defaultMessage:
+                                      "Channels organize conversations based on who needs to see them.",
+                              })}{" "}
+                        <a
+                            href="/help/introduction-to-channels"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            {$t({defaultMessage: "Learn more"})}
+                        </a>
+                    </p>
+                </div>
+            }
+        >
+            {(shown) => (
+                <>
+                    <a class="channels-overlay-back" href={channels_tab_hash(back_tab())}>
+                        {$t({defaultMessage: "Back to channels"})}
+                    </a>
+                    <ChannelSettingsPane
+                        channel={shown()}
+                        tab={props.route.kind === "channel" ? props.route.tab : "general"}
+                    />
+                </>
+            )}
+        </Show>
+    );
+}
+
 function ChannelList(props: {route: ChannelsRoute}): JSX.Element {
     const {state, actions} = use_app();
     const highlighted_id = (): number | undefined =>
         props.route.kind === "channel" ? props.route.channel_id : undefined;
+    // Channels the user subscribed to or left here stay in the list
+    // until the tab changes, so that rows do not move under the
+    // pointer.
+    const [toggled_ids, set_toggled_ids] = createSignal<ReadonlySet<number>>(new Set());
     // A link to a channel's settings shows it among the subscribed
     // channels, or among all channels, as the web app does.
-    const tab = createMemo((): ChannelsTab => {
+    const tab = createMemo((previous?: ChannelsTab): ChannelsTab => {
         const route = props.route;
         if (route.kind === "list") {
             return route.tab;
@@ -190,7 +258,17 @@ function ChannelList(props: {route: ChannelsRoute}): JSX.Element {
         if (route.kind === "new") {
             return "subscribed";
         }
-        return state.channels[route.channel_id] === undefined ? "all" : "subscribed";
+        // Choosing a row keeps the list it is in.
+        const subscribed = state.channels[route.channel_id] !== undefined;
+        const listed = toggled_ids().has(route.channel_id);
+        if (
+            previous === "all" ||
+            (previous === "subscribed" && (subscribed || listed)) ||
+            (previous === "available" && (!subscribed || listed))
+        ) {
+            return previous;
+        }
+        return subscribed ? "subscribed" : "all";
     });
     const [filter, set_filter] = createSignal("");
     let filter_input: HTMLInputElement | undefined;
@@ -199,10 +277,6 @@ function ChannelList(props: {route: ChannelsRoute}): JSX.Element {
             filter_input?.focus();
         }
     });
-    // Channels the user subscribed to or left here stay in the list
-    // until the tab changes, so that rows do not move under the
-    // pointer.
-    const [toggled_ids, set_toggled_ids] = createSignal<ReadonlySet<number>>(new Set());
     createEffect(tab, () => {
         set_toggled_ids(new Set<number>());
     });
@@ -415,7 +489,27 @@ function ChannelsDialog(props: {route: ChannelsRoute; on_close: () => void}): JS
                         <CloseIcon class="channels-overlay-close-icon" />
                     </button>
                 </header>
-                <Show when={is_creating()} fallback={<ChannelList route={props.route} />}>
+                <Show
+                    when={is_creating()}
+                    fallback={
+                        <div
+                            class={[
+                                "channels-overlay-body",
+                                {
+                                    "channels-overlay-body-has-channel":
+                                        props.route.kind === "channel",
+                                },
+                            ]}
+                        >
+                            <div class="channels-overlay-list-pane">
+                                <ChannelList route={props.route} />
+                            </div>
+                            <div class="channels-overlay-settings-pane">
+                                <SettingsPane route={props.route} />
+                            </div>
+                        </div>
+                    }
+                >
                     <CreateChannelForm />
                 </Show>
             </div>

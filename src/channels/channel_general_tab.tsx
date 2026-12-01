@@ -1,0 +1,138 @@
+// The "General" tab of a channel's settings, as zulip/zulip's
+// web/templates/stream_settings/stream_settings.hbs (Apache-2.0):
+// the channel's description, who created it and when, its id, and
+// its folder.
+
+import type {JSX} from "@solidjs/web";
+import {Show, createMemo} from "solid-js";
+import * as z from "zod/mini";
+
+import {update_channel} from "../api/channels.ts";
+import {$t, intl} from "../i18n.ts";
+import {
+    SaveDiscardButtons,
+    SettingsButton,
+    SettingsField,
+    SettingsSelect,
+    SettingsSubsection,
+    create_pending_changes,
+} from "../settings/settings_controls.tsx";
+import {use_app} from "../state/app_context.ts";
+import type {ChannelInfo} from "../state/types.ts";
+
+import {ChannelDescription} from "./channel_description.tsx";
+import {can_administer_channel} from "./channel_permissions.ts";
+
+export function ChannelGeneralTab(props: {channel: ChannelInfo; on_edit: () => void}): JSX.Element {
+    const {state, account} = use_app();
+    const pending = create_pending_changes();
+
+    const creator = (): string | undefined =>
+        props.channel.creator_id === null
+            ? undefined
+            : state.users[props.channel.creator_id]?.full_name;
+    const date_created = (): string =>
+        intl.formatDate(new Date(props.channel.date_created * 1000), {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+        });
+    const may_edit = (): boolean => can_administer_channel(state, props.channel);
+
+    // Folders by their order, with the channel's own folder even if it
+    // is archived.
+    const folder_options = createMemo(() => [
+        {value: "", label: $t({defaultMessage: "None"})},
+        ...Object.values(state.channel_folders)
+            .filter((folder) => !folder.is_archived || folder.id === props.channel.folder_id)
+            .toSorted((a, b) => a.order - b.order)
+            .map((folder) => ({value: String(folder.id), label: folder.name})),
+    ]);
+    const server_folder = (): string =>
+        props.channel.folder_id === null ? "" : String(props.channel.folder_id);
+    const folder = (): string => pending.value("folder_id", server_folder(), z.string());
+
+    return (
+        <>
+            <SettingsSubsection>
+                <div class="channel-settings-description-row">
+                    <Show
+                        when={props.channel.rendered_description !== ""}
+                        fallback={
+                            <p class="channel-settings-no-description">
+                                {$t({
+                                    defaultMessage: "This channel does not yet have a description.",
+                                })}
+                            </p>
+                        }
+                    >
+                        <ChannelDescription
+                            class="channel-settings-description"
+                            rendered_description={props.channel.rendered_description}
+                        />
+                    </Show>
+                    <Show when={may_edit()}>
+                        <SettingsButton variant="neutral" size="compact" on_click={props.on_edit}>
+                            {$t({defaultMessage: "Edit"})}
+                        </SettingsButton>
+                    </Show>
+                </div>
+                <p class="channel-settings-creation">
+                    <Show
+                        when={creator()}
+                        fallback={$t(
+                            {defaultMessage: "Created on {date}."},
+                            {date: date_created()},
+                        )}
+                    >
+                        {(name) =>
+                            $t(
+                                {defaultMessage: "Created by {name} on {date}."},
+                                {name: name(), date: date_created()},
+                            )
+                        }
+                    </Show>{" "}
+                    {$t(
+                        {defaultMessage: "Channel ID: {channel_id}."},
+                        {channel_id: props.channel.stream_id},
+                    )}
+                </p>
+            </SettingsSubsection>
+            <Show when={state.realm.zulip_feature_level >= 389}>
+                <SettingsSubsection
+                    title={$t({defaultMessage: "Settings"})}
+                    status={
+                        <SaveDiscardButtons
+                            pending={pending}
+                            on_save={async (changes) => {
+                                const folder_id = changes["folder_id"];
+                                await update_channel(account, props.channel.stream_id, {
+                                    folder_id:
+                                        typeof folder_id === "string" && folder_id !== ""
+                                            ? Number(folder_id)
+                                            : null,
+                                });
+                            }}
+                        />
+                    }
+                >
+                    <SettingsField
+                        label={$t({defaultMessage: "Channel folder"})}
+                        for_id="channel_folder_id"
+                        help_url="/help/channel-folders"
+                    >
+                        <SettingsSelect
+                            id="channel_folder_id"
+                            value={folder()}
+                            options={folder_options()}
+                            disabled={!may_edit()}
+                            on_change={(value) => {
+                                pending.set("folder_id", value, server_folder());
+                            }}
+                        />
+                    </SettingsField>
+                </SettingsSubsection>
+            </Show>
+        </>
+    );
+}

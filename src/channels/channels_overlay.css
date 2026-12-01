@@ -550,3 +550,84 @@
     cursor: default;
     opacity: 0.7;
 }
+
+/* With the settings pane beside the list, the overlay is as wide as
+   the settings overlay. */
+.channels-overlay:has(.channels-overlay-body) {
+    width: min(1000px, calc(100vw - 32px));
+    height: min(792px, calc(100vh - 80px));
+}
+
+.channels-overlay-body {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    border-top: 1px solid var(--color-line);
+}
+
+.channels-overlay-list-pane {
+    display: flex;
+    flex: 0 0 400px;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    padding-top: 12px;
+    border-right: 1px solid var(--color-line);
+}
+
+.channels-overlay-settings-pane {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+
+.channels-overlay-settings-empty {
+    padding: 20px 24px;
+}
+
+.channels-overlay-settings-empty-title {
+    margin: 0 0 12px;
+    font-size: calc(var(--base-font-size-px) + 2px);
+    font-weight: 600;
+}
+
+.channels-overlay-settings-empty-text {
+    margin: 0;
+    color: var(--color-text-muted);
+}
+
+.channels-overlay-back {
+    display: none;
+}
+
+/* Too narrow for two panes: the list, or the channel's settings with
+   a link back to the list. */
+@media (width < 800px) {
+    .channels-overlay-list-pane {
+        flex: 1;
+        border-right: 0;
+    }
+
+    .channels-overlay-settings-pane {
+        display: none;
+    }
+
+    .channels-overlay-body-has-channel {
+        & .channels-overlay-list-pane {
+            display: none;
+        }
+
+        & .channels-overlay-settings-pane {
+            display: flex;
+        }
+
+        & .channels-overlay-back {
+            display: block;
+            padding: 12px 24px 0;
+            color: var(--color-accent-text);
+            font-size: calc(var(--base-font-size-px) - 1.5px);
+        }
+    }
+}
