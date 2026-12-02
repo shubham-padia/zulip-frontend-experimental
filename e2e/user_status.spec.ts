@@ -25,12 +25,19 @@ test("sets, shows and clears the user's status", async ({page, me}) => {
 
     await dialog.getByRole("button", {name: "In a meeting"}).click();
     await expect(input).toHaveValue("In a meeting");
-    await expect(dialog.getByRole("button", {name: "Select emoji"})).toHaveText("📅");
+    // The emoji shows as the image from the user's emoji set.
+    await expect(
+        dialog.getByRole("button", {name: "Select emoji"}).locator("img.emoji-glyph"),
+    ).toHaveAttribute("src", /\/1f4c5\.png$/);
     await save.click();
     await expect(dialog).toBeHidden();
 
     await personal.click();
-    await expect(menu.locator(".personal-menu-status")).toHaveText("📅In a meeting");
+    await expect(menu.locator(".personal-menu-status")).toHaveText("In a meeting");
+    await expect(menu.locator(".personal-menu-status .user-status-emoji")).toHaveAttribute(
+        "title",
+        ":calendar:",
+    );
     await expect(menu.getByRole("menuitem", {name: "Edit status"})).toBeVisible();
     await page.keyboard.press("Escape");
 
@@ -45,14 +52,20 @@ test("sets, shows and clears the user's status", async ({page, me}) => {
     await picker.getByRole("textbox", {name: "Filter emoji"}).fill("octopus");
     await picker.getByRole("button", {name: "octopus"}).click();
     await expect(picker).toBeHidden();
-    await expect(dialog.getByRole("button", {name: "Select emoji"})).toHaveText("🐙");
+    await expect(
+        dialog.getByRole("button", {name: "Select emoji"}).locator("img.emoji-glyph"),
+    ).toHaveAttribute("src", /\/1f419\.png$/);
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
 
     // A status set elsewhere shows at once.
     await set_user_status(me, {status_text: "Vacationing", emoji_name: "palm_tree"});
     await personal.click();
-    await expect(menu.locator(".personal-menu-status")).toHaveText("🌴Vacationing");
+    await expect(menu.locator(".personal-menu-status")).toHaveText("Vacationing");
+    await expect(menu.locator(".personal-menu-status .user-status-emoji")).toHaveAttribute(
+        "title",
+        ":palm_tree:",
+    );
 
     await menu.getByRole("menuitem", {name: "Clear status"}).click();
     await personal.click();
