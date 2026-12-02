@@ -160,6 +160,10 @@ export function RenderedContent(props: {
     const element = createMemo(() => {
         const div = document.createElement("div");
         div.className = ["rendered-markdown", props.class ?? "message-content"].join(" ");
+        // As Zulip's rendered_markdown.ts, content runs in the
+        // direction of its first strong character, whatever the
+        // interface's direction.
+        div.dir = "auto";
         div.addEventListener("click", on_click);
         div.addEventListener("keydown", on_keydown);
         div.append(processed().fragment);

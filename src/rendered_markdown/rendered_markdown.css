@@ -101,7 +101,7 @@
     & td {
         border: 1px solid var(--color-border-rendered-markdown-table);
         padding: 4px;
-        text-align: left;
+        text-align: start;
         vertical-align: top;
     }
 

@@ -9,7 +9,7 @@
 .sidebar-popover-trigger {
     position: absolute;
     top: 0;
-    right: 2px;
+    inset-inline-end: 2px;
     display: grid;
     place-items: center;
     box-sizing: border-box;

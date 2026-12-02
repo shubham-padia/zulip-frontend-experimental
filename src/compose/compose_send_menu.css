@@ -3,7 +3,7 @@
     display: flex;
     flex: none;
     min-width: 0;
-    margin-left: auto;
+    margin-inline-start: auto;
 }
 
 .compose-send-hint {
@@ -50,7 +50,7 @@
 
 .compose-send-menu-list {
     position: absolute;
-    right: 0;
+    inset-inline-end: 0;
     bottom: calc(100% + 6px);
     z-index: 10;
     box-sizing: border-box;

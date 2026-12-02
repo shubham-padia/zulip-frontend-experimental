@@ -38,7 +38,7 @@
 .app-navbar-middle {
     flex: 1;
     min-width: 0;
-    padding-left: 6px;
+    padding-inline-start: 6px;
 }
 
 .app-navbar-right {
@@ -46,7 +46,7 @@
     flex: none;
     align-items: center;
     gap: 2px;
-    margin-left: 6px;
+    margin-inline-start: 6px;
 }
 
 .navbar-icon-button {
@@ -136,7 +136,7 @@
     }
 
     .app-navbar-middle {
-        padding-left: 2px;
+        padding-inline-start: 2px;
     }
 }
 

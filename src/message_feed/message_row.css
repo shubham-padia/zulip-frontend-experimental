@@ -55,7 +55,7 @@
         position: absolute;
         top: 3px;
         bottom: 3px;
-        left: 4px;
+        inset-inline-start: 4px;
         width: 3px;
         background-color: var(--color-unread-marker);
         opacity: 0;
@@ -129,7 +129,7 @@
 .message-time {
     position: absolute;
     top: var(--message-row-padding-top);
-    right: 14px;
+    inset-inline-end: 14px;
     font-size: max(11px, calc(var(--base-font-size-px) - 3px));
     line-height: var(--line-height-px);
     color: var(--color-text-muted);
@@ -161,7 +161,7 @@
     }
 
     .message-time {
-        right: 10px;
+        inset-inline-end: 10px;
     }
 }
 

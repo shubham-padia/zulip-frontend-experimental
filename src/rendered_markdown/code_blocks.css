@@ -8,7 +8,7 @@
     .copy-code-button {
         position: absolute;
         top: 5px;
-        right: 5px;
+        inset-inline-end: 5px;
         display: grid;
         place-items: center;
         width: 1.8571em; /* 26px at 14px/1em */

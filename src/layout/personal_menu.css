@@ -46,7 +46,7 @@
    when invisible, which shows no circle. */
 .personal-avatar-circle {
     position: absolute;
-    right: -2px;
+    inset-inline-end: -2px;
     bottom: -2px;
     box-sizing: border-box;
     width: 10px;

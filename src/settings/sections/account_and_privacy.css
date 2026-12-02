@@ -19,7 +19,7 @@
 }
 
 .account-email-editable .account-email-input.settings-text-input {
-    padding-right: 40px;
+    padding-inline-end: 40px;
 }
 
 /* The edit button: a 28px ghost icon button inside the field's
@@ -27,7 +27,7 @@
 .account-email-edit {
     position: absolute;
     top: 3px;
-    right: 3px;
+    inset-inline-end: 3px;
     display: grid;
     place-items: center;
     width: 28px;
@@ -132,6 +132,6 @@
 }
 
 .account-download-zuliprc {
-    margin-right: auto;
+    margin-inline-end: auto;
     text-decoration: none;
 }

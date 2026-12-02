@@ -34,7 +34,7 @@
     flex-wrap: wrap;
     gap: 8px;
     align-items: center;
-    margin-left: auto;
+    margin-inline-start: auto;
 }
 
 /* The button that adds an item, below the intro. */
@@ -49,7 +49,7 @@
     justify-content: center;
     width: 20px;
     height: 28px;
-    margin-left: -4px;
+    margin-inline-start: -4px;
     padding: 0;
     border: 0;
     border-radius: 4px;

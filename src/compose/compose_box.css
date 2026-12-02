@@ -28,7 +28,7 @@
     font: inherit;
     font-size: calc(var(--base-font-size-px) - 1px);
     color: var(--color-text-muted);
-    text-align: left;
+    text-align: start;
     background-color: var(--color-background-field);
     border: 1px solid var(--color-border-field);
     border-radius: var(--border-radius-field);

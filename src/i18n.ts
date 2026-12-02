@@ -33,6 +33,10 @@ function catalog_loader(language: string): (() => Promise<unknown>) | undefined 
     return catalog_loaders[`../locale/${to_locale(language)}/translations.json`];
 }
 
+// The languages written right to left, as Django's LANGUAGES_BIDI,
+// which the server uses.
+const rtl_languages = new Set(["he", "ar", "ar-dz", "ckb", "fa", "ug", "ur"]);
+
 const cache = createIntlCache();
 
 function create_language_intl(language: string, messages: Record<string, string>): IntlShape {
@@ -92,7 +96,12 @@ export async function set_language(language: string): Promise<void> {
     let messages: Record<string, string> = {};
     if (loader !== undefined) {
         try {
-            messages = catalog_schema.parse(await loader());
+            // Zulip's catalogs list untranslated messages as "".
+            messages = Object.fromEntries(
+                Object.entries(catalog_schema.parse(await loader())).filter(
+                    ([, translation]) => translation !== "",
+                ),
+            );
         } catch {
             if (requested_language === language) {
                 requested_language = intl.locale;
@@ -106,6 +115,7 @@ export async function set_language(language: string): Promise<void> {
     }
     intl = create_language_intl(language, messages);
     document.documentElement.lang = language;
+    document.documentElement.dir = rtl_languages.has(language) ? "rtl" : "ltr";
     set_shown_language(language);
 }
 

@@ -93,8 +93,7 @@
     position: absolute;
     z-index: 0;
     top: 0;
-    right: 8px;
-    left: 8px;
+    inset-inline: 8px;
     height: 0;
     border-radius: var(--border-radius-row);
     background-color: var(--color-background-selected-glass);
@@ -302,7 +301,7 @@
 /* Unread counts are plain numbers, with no fill. */
 .unread-count {
     flex: none;
-    margin-left: auto;
+    margin-inline-start: auto;
     min-width: 20px;
     height: max(18px, calc(var(--base-font-size-px) + 3px));
     padding: 0 2px;
@@ -397,7 +396,7 @@
 }
 
 .topic-row {
-    padding-left: 34px;
+    padding-inline-start: 34px;
     color: var(--color-text-muted);
     font-size: calc(var(--base-font-size-px) - 1.5px);
 
@@ -406,7 +405,7 @@
         position: absolute;
         top: 0;
         bottom: 0;
-        left: 17px;
+        inset-inline-start: 17px;
         width: 1px;
         background-color: var(--color-topic-guide-line);
         pointer-events: none;
@@ -425,7 +424,7 @@
     position: absolute;
     top: 22%;
     bottom: 22%;
-    left: 16px;
+    inset-inline-start: 16px;
     width: 3px;
     border-radius: 3px;
     background-color: var(--color-sidebar-channel, var(--color-accent));
@@ -434,7 +433,7 @@
 
 .topic-resolved-check {
     flex: none;
-    margin-right: -5px;
+    margin-inline-end: -5px;
     line-height: 1;
 }
 

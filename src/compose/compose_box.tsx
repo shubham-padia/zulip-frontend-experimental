@@ -1343,6 +1343,7 @@ export function ComposeBox(props: {
                                 ref={(element) => {
                                     textarea = element;
                                 }}
+                                dir="auto"
                                 hidden={preview() !== undefined}
                                 class="compose-textarea"
                                 rows={1}

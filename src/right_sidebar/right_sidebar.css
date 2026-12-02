@@ -221,7 +221,7 @@
    sidebar's glass. */
 .user-circle {
     position: absolute;
-    right: -2px;
+    inset-inline-end: -2px;
     bottom: -2px;
     box-sizing: border-box;
     width: 10px;
@@ -320,7 +320,7 @@
     font-style: italic;
     /* Italic glyphs extend past their advance width, so leave room
        for them inside the label's overflow: hidden box. */
-    padding-right: 0.1em;
+    padding-inline-end: 0.1em;
 }
 
 .buddy-name-note {
@@ -329,7 +329,7 @@
 }
 
 .buddy-status-emoji {
-    margin-left: 4px;
+    margin-inline-start: 4px;
 }
 
 /* For screen readers only; the circle shows it. */

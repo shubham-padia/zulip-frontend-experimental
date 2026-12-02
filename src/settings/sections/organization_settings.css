@@ -76,7 +76,7 @@
     min-width: 0;
     height: 28px;
     font-variant-numeric: tabular-nums;
-    text-align: right;
+    text-align: end;
 }
 
 .realm-time-limit-unit {

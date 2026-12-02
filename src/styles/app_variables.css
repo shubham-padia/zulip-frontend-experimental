@@ -13,6 +13,7 @@
        size setting can scale the whole app. */
     --base-font-size-px: 15px;
     --base-line-height-unitless: 1.4;
+    --inline-direction: 1;
     --line-height-px: calc(
         var(--base-font-size-px) * var(--base-line-height-unitless)
     );
@@ -444,4 +445,10 @@
         hsl(222deg 40% 94% / 35%)
     );
     --color-border-spoiler: var(--color-line-strong);
+}
+
+/* -1 where text runs right to left, to flip horizontal motion,
+   which has no logical form; 1 otherwise. */
+:root:dir(rtl) {
+    --inline-direction: -1;
 }

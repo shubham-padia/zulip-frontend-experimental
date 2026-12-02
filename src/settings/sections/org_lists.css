@@ -11,7 +11,7 @@
 .settings-table-actions-column,
 .settings-table-header-cell.settings-table-actions-column {
     width: 1%;
-    text-align: right;
+    text-align: end;
 }
 
 .org-list-dialog-label {

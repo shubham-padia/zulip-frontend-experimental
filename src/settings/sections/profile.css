@@ -58,7 +58,7 @@
     position: absolute;
     /* Left of the browser's 16px calendar button, which sits inside
        the field's 11px padding. */
-    right: 34px;
+    inset-inline-end: 34px;
     display: grid;
     place-items: center;
     width: 24px;

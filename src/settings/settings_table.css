@@ -59,7 +59,7 @@
     color: var(--color-text-settings-muted);
     font-size: 12px;
     font-weight: 600;
-    text-align: left;
+    text-align: start;
     white-space: nowrap;
 }
 

@@ -73,12 +73,12 @@
 }
 
 .notification-table-label {
-    text-align: left;
+    text-align: start;
     overflow-wrap: anywhere;
 }
 
 .notification-table td.notification-table-label {
-    text-align: left;
+    text-align: start;
 }
 
 .notification-table-label-text {
@@ -96,11 +96,11 @@
 }
 
 .notification-table tbody:last-child > tr:last-child > td:first-child {
-    border-bottom-left-radius: 7px;
+    border-end-start-radius: 7px;
 }
 
 .notification-table tbody:last-child > tr:last-child > td:last-child {
-    border-bottom-right-radius: 7px;
+    border-end-end-radius: 7px;
 }
 
 .notification-table-checkbox {
