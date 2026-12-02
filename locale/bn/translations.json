@@ -1,4 +1,5 @@
 {
+    "About Zulip": "যুলিপ সম্পর্কে",
     "Add emoji": "ইমোজি যুক্ত করুন",
     "Cancel": "বাতিল",
     "Change": "পরিবর্তন",
@@ -7,6 +8,9 @@
     "Delete": "ডিলিট",
     "Edit": "এডিট",
     "Email": "ই-মেইল",
+    "File": "ফাইল",
+    "General": "সাধারন",
+    "Invite": "ইনভাইট",
     "Last message": "সর্বশেষ মেসেজ",
     "Next message": "পরবর্তী মেসেজ",
     "Previous message": "পূর্ববর্তী মেসেজ",
@@ -15,5 +19,6 @@
     "Scroll down": "নিচে স্ক্রল করুন",
     "Scroll up": "উপরে স্ক্রল করুন",
     "Settings": "সেটিংস",
-    "Topic": "বিষয়"
+    "Topic": "বিষয়",
+    "Undo": "অ্যান্ডু"
 }
