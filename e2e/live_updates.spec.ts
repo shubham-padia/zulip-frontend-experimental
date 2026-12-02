@@ -18,13 +18,18 @@ test("a message from another user appears live and is marked as read once seen",
     const topic = unique_topic("unread");
     // A message tall enough that the next one starts below the fold.
     const tall_content = Array.from({length: 80}, (_, index) => `Line ${index + 1}`).join("\n\n");
-    await send_channel_message(me, {channel: CHANNEL, topic}, tall_content);
+    const tall_id = await send_channel_message(me, {channel: CHANNEL, topic}, tall_content);
     await open_topic(page, me, topic);
 
     // A message sent through the API stays unread for its sender, so
     // the topic opens at its start.
     const feed = page.locator(".message-feed");
     await expect(feed.getByText("Line 1", {exact: true})).toBeInViewport();
+    // The feed condenses a tall message; show all of it.
+    await feed
+        .locator(`.message-row[data-message-id="${tall_id}"]`)
+        .getByRole("button", {name: "Show more"})
+        .click();
     // Scroll up, so that the feed no longer follows new messages.
     const scroller = feed.locator(".message-feed-list");
     await scroller.hover();
