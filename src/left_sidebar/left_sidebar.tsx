@@ -85,6 +85,7 @@ const view_hashes: [BuiltInView, string[]][] = [
     ["inbox", ["#inbox"]],
     ["recent", ["#recent", "#recent_topics"]],
     ["drafts", ["#drafts"]],
+    ["scheduled", ["#scheduled"]],
     ["reminders", ["#reminders"]],
 ];
 
