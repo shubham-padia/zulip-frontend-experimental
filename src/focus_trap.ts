@@ -26,23 +26,28 @@ function in_nested_layer(container: HTMLElement, target: EventTarget | null): bo
 }
 
 // Tab and Shift+Tab cycle through what can take focus in the
-// container, so that focus stays in it until it closes.
+// container, so that focus stays in it until it closes. A control
+// that is not rendered, such as the filter in a closed dropdown's
+// popover, refuses focus, so Tab moves on past it.
 export function trap_tab(container: HTMLElement, event: KeyboardEvent): void {
     if (event.defaultPrevented || in_nested_layer(container, event.target)) {
         return;
     }
     const focusable = focusable_elements(container);
-    const first = focusable[0];
-    const last = focusable.at(-1);
     event.preventDefault();
-    if (first === undefined || last === undefined) {
-        return;
+    const count = focusable.length;
+    const step = event.shiftKey ? -1 : 1;
+    let index = focusable.findIndex((element) => element === document.activeElement);
+    if (index === -1) {
+        index = event.shiftKey ? count : -1;
     }
-    const index = focusable.findIndex((element) => element === document.activeElement);
-    if (event.shiftKey) {
-        (index <= 0 ? last : focusable[index - 1]!).focus();
-    } else {
-        (index === -1 || index === focusable.length - 1 ? first : focusable[index + 1]!).focus();
+    for (let tried = 0; tried < count; tried += 1) {
+        index = (index + step + count) % count;
+        const candidate = focusable[index]!;
+        candidate.focus();
+        if (document.activeElement === candidate) {
+            return;
+        }
     }
 }
 

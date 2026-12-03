@@ -1,4 +1,4 @@
-import {afterEach, describe, expect, it} from "vitest";
+import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {focusable_elements, install_dialog_focus_trap, trap_tab} from "../src/focus_trap.ts";
 
@@ -66,6 +66,24 @@ it("cycles Tab and Shift+Tab inside the container", () => {
     press_tab(container, true);
     press_tab(container, true);
     expect(document.activeElement?.id).toBe("last");
+});
+
+it("skips controls that refuse focus", () => {
+    const container = make_container(`
+        <button id="first">First</button>
+        <input id="unrendered" />
+        <button id="last">Last</button>
+    `);
+    // A control in a closed popover is not rendered, so the browser
+    // ignores focus() on it.
+    vi.spyOn(document.querySelector<HTMLElement>("#unrendered")!, "focus").mockImplementation(
+        () => undefined,
+    );
+    document.querySelector<HTMLElement>("#first")!.focus();
+    press_tab(container);
+    expect(document.activeElement?.id).toBe("last");
+    press_tab(container, true);
+    expect(document.activeElement?.id).toBe("first");
 });
 
 it("moves focus from the container itself to its first control", () => {
