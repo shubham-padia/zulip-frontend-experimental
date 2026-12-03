@@ -8,6 +8,7 @@ import {
     status_message_content,
 } from "../../src/message_feed/message_row.tsx";
 import {format_message_time} from "../../src/message_feed/time_format.ts";
+import {close_popover, open_popover} from "../../src/popovers/popover_state.ts";
 import {use_app} from "../../src/state/app_context.ts";
 import type {Message} from "../../src/state/types.ts";
 import {make_app_state, make_channel_message, make_user} from "../fixtures/app_state.ts";
@@ -83,6 +84,18 @@ it("links the time to the message, except while it is sent", () => {
         draft.messages[30]!.is_local_echo = true;
     });
     expect(time().hasAttribute("href")).toBe(false);
+    app.dispose();
+});
+
+it("opens the sender's card from the keyboard", () => {
+    const app = render_row(make_channel_message({id: 1, sender_id: 8}));
+    const name = app.container.querySelector<HTMLElement>(".message-sender-name")!;
+    expect(name.getAttribute("role")).toBe("button");
+    expect(name.tabIndex).toBe(0);
+    name.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
+    flush();
+    expect(open_popover()).toMatchObject({kind: "user_card", user_id: 8, message_id: 1});
+    close_popover();
     app.dispose();
 });
 

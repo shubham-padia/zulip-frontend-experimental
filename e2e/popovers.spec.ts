@@ -16,6 +16,10 @@ test("the user card opens from a message and from the user list", async ({page, 
     await expect(card).toBeVisible();
     await expect(card.locator(".user-card-role")).toHaveText("Member");
     await expect(card.getByRole("menuitem", {name: "View profile"})).toBeFocused();
+    // As in Zulip, the first arrow key shows the focus of a menu
+    // opened with the mouse, on its first item.
+    await page.keyboard.press("ArrowDown");
+    await expect(card.getByRole("menuitem", {name: "View profile"})).toBeFocused();
     await page.keyboard.press("ArrowDown");
     await expect(card.getByRole("menuitem", {name: "Send direct message"})).toBeFocused();
     await page.keyboard.press("Escape");
