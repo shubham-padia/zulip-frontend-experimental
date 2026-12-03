@@ -136,6 +136,20 @@ describe("create_tooltip", () => {
         expect(tooltip()).toBeNull();
     });
 
+    it("stays when something else scrolls", () => {
+        const {button, tooltip, controller} = render_button({placement: "top"});
+        const list = document.createElement("div");
+        document.body.append(list);
+        controller.show(button);
+        flush();
+        list.dispatchEvent(new Event("scroll"));
+        flush();
+        expect(tooltip()).not.toBeNull();
+        button.parentElement!.dispatchEvent(new Event("scroll"));
+        flush();
+        expect(tooltip()).toBeNull();
+    });
+
     it("builds its content each time it shows", () => {
         vi.useFakeTimers();
         vi.setSystemTime(new Date(1000));

@@ -244,6 +244,7 @@
     --color-text-tooltip: hsl(0deg 0% 100%);
     --color-text-tooltip-hotkey: hsl(0deg 0% 100% / 75%);
     --color-border-tooltip-hotkey: hsl(0deg 0% 100% / 35%);
+    --color-background-tooltip-hotkey: hsl(0deg 0% 100% / 10%);
     /* Sets the dark theme's tooltip off a dark feed. */
     --color-border-tooltip: light-dark(transparent, hsl(0deg 0% 100% / 10%));
 
