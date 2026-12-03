@@ -1,6 +1,6 @@
-// The notice on an edited or moved message, as zulip/zulip's
-// edited_notice.hbs and its tooltip in message_list_tooltips.ts
-// (Apache-2.0). Where the organization lets the user see the
+// The notice on an edited or moved message, or one saving an edit,
+// as zulip/zulip's edited_notice.hbs and its tooltip in
+// message_list_tooltips.ts (Apache-2.0). Where the organization lets the user see the
 // message's history, the notice opens it.
 
 import "./message_edit_history.css";
@@ -80,57 +80,73 @@ export function MessageEditNotice(props: {message: Message}): JSX.Element {
     };
 
     return (
-        <>
-            <Show
-                when={can_open()}
-                fallback={
-                    <span class="message-edited-notice" {...handlers}>
-                        {label()}
-                    </span>
-                }
-            >
-                <button
-                    type="button"
-                    class="message-edited-notice message-edited-notice-button"
-                    aria-describedby={tooltip_id}
-                    {...handlers}
-                    onClick={() => {
-                        hide();
-                        open_edit_history(props.message.id);
-                    }}
+        <Show
+            when={props.message.pending_edit === undefined}
+            fallback={
+                // As the web app's "SAVING" notice, until the server
+                // confirms the edit.
+                <span class="message-edited-notice message-edited-notice-saving">
+                    {$t({defaultMessage: "(saving…)"})}
+                </span>
+            }
+        >
+            <>
+                <Show
+                    when={can_open()}
+                    fallback={
+                        <span class="message-edited-notice" {...handlers}>
+                            {label()}
+                        </span>
+                    }
                 >
-                    {label()}
-                </button>
-            </Show>
-            <Show when={anchor()}>
-                {(element) => (
-                    <Portal>
-                        <div
-                            ref={(tooltip) => {
-                                const target = element();
-                                // Placed once it has its size.
-                                queueMicrotask(() => {
-                                    const position = tooltip_position(
-                                        target.getBoundingClientRect(),
-                                        {width: tooltip.offsetWidth, height: tooltip.offsetHeight},
-                                        {width: window.innerWidth, height: window.innerHeight},
-                                    );
-                                    tooltip.style.setProperty("left", `${position.left}px`);
-                                    tooltip.style.setProperty("top", `${position.top}px`);
-                                    tooltip.classList.add("message-edited-tooltip-shown");
-                                });
-                            }}
-                            id={tooltip_id}
-                            class="message-edited-tooltip"
-                            role="tooltip"
-                        >
-                            <For each={edit_notice_tooltip(state, props.message, new Date())}>
-                                {(line) => <div class="message-edited-tooltip-line">{line}</div>}
-                            </For>
-                        </div>
-                    </Portal>
-                )}
-            </Show>
-        </>
+                    <button
+                        type="button"
+                        class="message-edited-notice message-edited-notice-button"
+                        aria-describedby={tooltip_id}
+                        {...handlers}
+                        onClick={() => {
+                            hide();
+                            open_edit_history(props.message.id);
+                        }}
+                    >
+                        {label()}
+                    </button>
+                </Show>
+                <Show when={anchor()}>
+                    {(element) => (
+                        <Portal>
+                            <div
+                                ref={(tooltip) => {
+                                    const target = element();
+                                    // Placed once it has its size.
+                                    queueMicrotask(() => {
+                                        const position = tooltip_position(
+                                            target.getBoundingClientRect(),
+                                            {
+                                                width: tooltip.offsetWidth,
+                                                height: tooltip.offsetHeight,
+                                            },
+                                            {width: window.innerWidth, height: window.innerHeight},
+                                        );
+                                        tooltip.style.setProperty("left", `${position.left}px`);
+                                        tooltip.style.setProperty("top", `${position.top}px`);
+                                        tooltip.classList.add("message-edited-tooltip-shown");
+                                    });
+                                }}
+                                id={tooltip_id}
+                                class="message-edited-tooltip"
+                                role="tooltip"
+                            >
+                                <For each={edit_notice_tooltip(state, props.message, new Date())}>
+                                    {(line) => (
+                                        <div class="message-edited-tooltip-line">{line}</div>
+                                    )}
+                                </For>
+                            </div>
+                        </Portal>
+                    )}
+                </Show>
+            </>
+        </Show>
     );
 }

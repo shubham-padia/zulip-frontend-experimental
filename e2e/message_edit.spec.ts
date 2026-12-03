@@ -39,6 +39,7 @@ test("edits a message with the compose box's tools", async ({page, me}) => {
 
     await row.getByRole("button", {name: "Save", exact: true}).click();
     await expect(row.locator(".message-body strong")).toHaveText("world");
+    await expect(row.locator(".message-edited-notice")).toHaveText("(edited)");
     await expect
         .poll(async () => get_raw_content(me, message_id))
         .toBe("Hello :octopus: **world**");
@@ -60,4 +61,59 @@ test("copies another user's message source and closes it", async ({page, me, oth
     await row.getByRole("button", {name: "Copy and close"}).click();
     await expect(row.locator(".message-edit-form")).toHaveCount(0);
     expect(await page.evaluate(async () => navigator.clipboard.readText())).toBe("*Mine*");
+});
+
+test("shows an edit at once, and opens it again when it fails", async ({page, me}) => {
+    const topic = unique_topic("edit echo");
+    const message_id = await send_channel_message(me, {channel: CHANNEL, topic}, "Before");
+    await open_topic(page, me, topic);
+    const row = page.locator(`.message-feed .message-row[data-message-id="${message_id}"]`);
+    const edit_to = async (text: string): Promise<void> => {
+        await row.hover();
+        await row.getByRole("button", {name: "Edit message (e)"}).click();
+        const field = row.getByRole("textbox", {name: "Message"});
+        await expect(field).toHaveValue(/./);
+        await field.fill(text);
+        await row.getByRole("button", {name: "Save", exact: true}).click();
+    };
+
+    // The server answers late: the edit shows as saving meanwhile.
+    const answer = Promise.withResolvers<undefined>();
+    let held = false;
+    await page.route(`**/api/v1/messages/${message_id}`, async (route) => {
+        if (route.request().method() !== "PATCH") {
+            await route.fallback();
+            return;
+        }
+        held = true;
+        await answer.promise;
+        await route.fallback();
+    });
+    await edit_to("After *echo*");
+    await expect(row.locator(".message-edit-form")).toHaveCount(0);
+    await expect(row.locator(".message-body em")).toHaveText("echo");
+    await expect(row.locator(".message-edited-notice")).toHaveText("(saving…)");
+    await expect.poll(() => held).toBe(true);
+    answer.resolve(undefined);
+    await expect(row.locator(".message-edited-notice")).toHaveText("(edited)");
+    await expect.poll(async () => get_raw_content(me, message_id)).toBe("After *echo*");
+
+    // The server refuses the next edit.
+    await page.unroute(`**/api/v1/messages/${message_id}`);
+    await page.route(`**/api/v1/messages/${message_id}`, async (route) => {
+        if (route.request().method() !== "PATCH") {
+            await route.fallback();
+            return;
+        }
+        await route.fulfill({
+            status: 400,
+            json: {result: "error", msg: "Simulated failure.", code: "BAD_REQUEST"},
+        });
+    });
+    await edit_to("Lost edit");
+    const field = row.getByRole("textbox", {name: "Message"});
+    await expect(field).toHaveValue("Lost edit");
+    await expect(row.locator(".message-edit-error")).toHaveText("Simulated failure.");
+    await row.getByRole("button", {name: "Cancel", exact: true}).click();
+    await expect(row.locator(".message-body em")).toHaveText("echo");
 });

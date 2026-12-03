@@ -57,7 +57,7 @@ test("edits and deletes the user's own message", async ({page, me}) => {
     await field.fill("Typo here.");
     await row.getByRole("button", {name: "Save", exact: true}).click();
     await expect(row.locator(".message-body")).toHaveText("Typo here.");
-    await expect(row.locator(".message-edited-notice")).toBeVisible();
+    await expect(row.locator(".message-edited-notice")).toHaveText("(edited)");
     await expect.poll(async () => get_raw_content(me, message_id)).toBe("Typo here.");
 
     await row.hover();
