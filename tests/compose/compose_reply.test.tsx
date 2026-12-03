@@ -174,6 +174,26 @@ describe("quote_message", () => {
         app.dispose();
     });
 
+    it("quotes the given part of the message without fetching it", async () => {
+        const app = mount({kind: "channel", channel_id: 10});
+        const compose = compose_controller(app.state);
+        const get_raw_content = vi.fn(async (): Promise<string> => {
+            await Promise.resolve();
+            return "Whole message";
+        });
+        await quote_message({
+            message: channel_message,
+            state: app.state,
+            compose,
+            get_raw_content,
+            quote_markdown: "**part**",
+        });
+        flush();
+        expect(get_raw_content).not.toHaveBeenCalled();
+        expect(textarea(app.container).value).toMatch(/\n```quote\n\*\*part\*\*\n```\n\n$/);
+        app.dispose();
+    });
+
     it("removes the placeholder when the message cannot be fetched", async () => {
         const app = mount({kind: "channel", channel_id: 10});
         const compose = compose_controller(app.state);
