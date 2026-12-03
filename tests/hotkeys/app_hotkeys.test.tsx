@@ -249,6 +249,20 @@ describe("AppHotkeys", () => {
         main.remove();
     });
 
+    it("goes to Recent's search with t in Recent", () => {
+        render(undefined, make_app_state(), "recent");
+        const main = document.createElement("main");
+        main.className = "app-main-column";
+        const search = document.createElement("input");
+        search.className = "view-search-input";
+        main.append(search);
+        document.body.append(main);
+        press("t");
+        expect(document.activeElement).toBe(search);
+        expect(window.location.hash).toBe("");
+        main.remove();
+    });
+
     it("leaves a text field on Esc, and then goes home", () => {
         render({kind: "channel", channel_id: 9});
         const input = document.createElement("input");

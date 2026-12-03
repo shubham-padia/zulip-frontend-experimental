@@ -213,18 +213,18 @@ export function AppHotkeys(props: {
         run(key) {
             switch (key) {
                 case "T":
-                    window.location.hash = "#recent";
-                    return true;
                 case "Shift+I": {
-                    // In the inbox, Shift+I goes to its search.
+                    // In its own view, each goes to the view's search,
+                    // as Recent's "Filter topics (t)" says.
+                    const view = key === "T" ? "recent" : "inbox";
                     const search = document.querySelector<HTMLInputElement>(
                         ".app-main-column .view-search-input",
                     );
-                    if (props.view === "inbox" && search !== null) {
+                    if (props.view === view && search !== null) {
                         search.focus();
                         return true;
                     }
-                    window.location.hash = "#inbox";
+                    window.location.hash = `#${view}`;
                     return true;
                 }
                 case "*":
