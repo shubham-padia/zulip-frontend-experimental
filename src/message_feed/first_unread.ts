@@ -94,15 +94,13 @@ export function first_unread_message_id(state: UnreadState, narrow: Narrow): num
     }
     const unread_ids =
         narrow.kind === "mentions" ? state.unread_mention_ids : state.unread_message_ids;
-    let first: number | undefined;
+    // An object's integer keys come in ascending order, so the
+    // first that matches is the oldest, and the rest need no check.
     for (const key of Object.keys(unread_ids)) {
         const message_id = Number(key);
-        if (
-            (first === undefined || message_id < first) &&
-            may_be_first_unread(state, narrow, message_id)
-        ) {
-            first = message_id;
+        if (may_be_first_unread(state, narrow, message_id)) {
+            return message_id;
         }
     }
-    return first;
+    return undefined;
 }
