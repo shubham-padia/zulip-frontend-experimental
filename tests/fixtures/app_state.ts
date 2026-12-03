@@ -480,6 +480,9 @@ export function make_fake_actions(): AppActions & {
         set_typing_status(to: unknown, op: string) {
             typing_calls.push([to, op]);
         },
+        set_message_edit_typing_status(message_id: number, op: string) {
+            typing_calls.push([{message_id}, op]);
+        },
         async upload_file(file: File) {
             calls.push(["upload_file", file.name]);
             await Promise.resolve();

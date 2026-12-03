@@ -49,6 +49,7 @@ import {use_app} from "../state/app_context.ts";
 import type {EditMode, MessageActions} from "./message_actions.ts";
 import {error_text} from "./message_actions.ts";
 import {edit_limit_tooltip, edit_seconds_left, edit_timer_text} from "./message_edit_timer.ts";
+import {use_message_edit_typing} from "./message_edit_typing.ts";
 import {create_edit_uploads} from "./message_edit_uploads.ts";
 
 // As Zulip's copy confirmation, before the source closes.
@@ -83,6 +84,7 @@ export function MessageEditForm(props: {
     let preview_button: HTMLButtonElement | undefined;
     let file_input: HTMLInputElement | undefined;
     const read_only = (): boolean => props.mode === "source";
+    const edit_typing = use_message_edit_typing(() => props.message_id);
     const is_mac = has_mac_keyboard();
     const message = (): (typeof state.messages)[number] | undefined =>
         state.messages[props.message_id];
@@ -507,6 +509,7 @@ export function MessageEditForm(props: {
                         if (!read_only()) {
                             typeahead.on_input();
                         }
+                        edit_typing.on_input();
                     }}
                     onBlur={() => {
                         typeahead.on_blur();

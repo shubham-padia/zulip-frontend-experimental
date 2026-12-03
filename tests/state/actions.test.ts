@@ -2436,6 +2436,28 @@ describe("compose requests", () => {
         ]);
     });
 
+    it("sends message edit typing notifications to the feature level's endpoint", async () => {
+        const fetch_mock = stub_fetch_sequence([error_reply("BAD_REQUEST"), success()]);
+        const {state, actions} = setup();
+        actions.set_message_edit_typing_status(31, "start");
+        await new Promise((resolve) => {
+            setTimeout(resolve, 0);
+        });
+        state.realm.zulip_feature_level = 360;
+        actions.set_message_edit_typing_status(31, "stop");
+        await new Promise((resolve) => {
+            setTimeout(resolve, 0);
+        });
+        expect(requests_of(fetch_mock)).toEqual([
+            {method: "POST", path: "/messages/31/typing", params: {op: "start"}},
+            {
+                method: "POST",
+                path: "/message_edit_typing",
+                params: {op: "stop", message_id: "31"},
+            },
+        ]);
+    });
+
     // Records the uploads, which use XMLHttpRequest.
     function stub_uploads(): {aborted: () => number; requests: () => number} {
         let requests = 0;
