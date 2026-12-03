@@ -2,8 +2,9 @@
 // the menus Zulip opens from its navbar: the help menu, the gear
 // menu and the personal menu. The menu is a popover, so the browser
 // closes it on Esc and on a click outside, and returns focus to the
-// button. As in Zulip's popover menus, the arrow keys move between
-// the items.
+// button. As in Zulip's popover menus, the arrow keys, J and K move
+// between the items, and the left and right arrow keys go to the
+// menu beside it.
 
 import "./navbar_menu.css";
 
@@ -14,6 +15,54 @@ import {end_popover, focus_popover, place_popover} from "../popovers/popover_she
 
 // How far below the button the menu opens.
 const MENU_OFFSET_PX = 6;
+
+// The navbar's items that the left and right arrow keys move
+// between, as Zulip's .navbar-item: the menu buttons, then the
+// button that shows the user list.
+const NAVBAR_ITEM_SELECTOR = ".navbar-menu-button, .right-sidebar-toggle-button";
+
+// The keys that move like the arrow keys, as Zulip's vim_down and
+// vim_up.
+const vim_keys = new Map([
+    ["j", "ArrowDown"],
+    ["k", "ArrowUp"],
+]);
+
+function is_shown(element: HTMLElement): boolean {
+    // jsdom, in the unit tests, lacks checkVisibility.
+    return !("checkVisibility" in element) || element.checkVisibility();
+}
+
+// As Zulip's navbar_menus.handle_keyboard_events, the left and
+// right arrow keys go from a navbar menu, or its button, to the
+// menu beside it, which they open, or to the user list button,
+// which they focus.
+function adjacent_navbar_item(from: HTMLElement, step: 1 | -1): HTMLElement | undefined {
+    const navbar_items = [...document.querySelectorAll<HTMLElement>(NAVBAR_ITEM_SELECTOR)].filter(
+        (item) => item === from || is_shown(item),
+    );
+    const index = navbar_items.indexOf(from);
+    return index === -1 ? undefined : navbar_items[index + step];
+}
+
+function open_navbar_item(item: HTMLElement): void {
+    const menu_id = item.getAttribute("popovertarget");
+    const menu =
+        menu_id === null ? null : document.querySelector<HTMLElement>(`#${CSS.escape(menu_id)}`);
+    if (menu === null) {
+        item.focus();
+    } else {
+        menu.showPopover();
+    }
+}
+
+// The step of a left or right arrow key press without modifiers.
+function sideways_step(event: KeyboardEvent): 1 | -1 | undefined {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+        return undefined;
+    }
+    return event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : undefined;
+}
 
 export function NavbarMenu(props: {
     label: string;
@@ -57,16 +106,34 @@ export function NavbarMenu(props: {
         if (!(event.currentTarget instanceof HTMLElement)) {
             return;
         }
-        const menu_items = items(event.currentTarget);
+        const menu = event.currentTarget;
+        const menu_items = items(menu);
         const index = menu_items.findIndex((item) => item === document.activeElement);
+        const has_modifier = event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
+        // As in Zulip's menus, J and K move down and up too.
+        const key = has_modifier ? event.key : (vim_keys.get(event.key.toLowerCase()) ?? event.key);
         let next: number;
-        switch (event.key) {
+        switch (key) {
             case "ArrowDown":
                 next = index + 1;
                 break;
             case "ArrowUp":
                 next = index <= 0 ? -1 : index - 1;
                 break;
+            case "ArrowLeft":
+            case "ArrowRight": {
+                const step = sideways_step(event);
+                const target =
+                    step === undefined || button === undefined
+                        ? undefined
+                        : adjacent_navbar_item(button, step);
+                if (target !== undefined) {
+                    event.preventDefault();
+                    menu.hidePopover();
+                    open_navbar_item(target);
+                }
+                return;
+            }
             case "Home":
                 next = 0;
                 break;
@@ -75,7 +142,7 @@ export function NavbarMenu(props: {
                 break;
             case "Tab":
                 // Tab leaves the menu, as from Zulip's popover menus.
-                event.currentTarget.hidePopover();
+                menu.hidePopover();
                 return;
             default:
                 return;
@@ -91,11 +158,22 @@ export function NavbarMenu(props: {
                     button = element;
                 }}
                 type="button"
-                class={props.button_class}
+                class={["navbar-menu-button", props.button_class]}
                 popovertarget={menu_id}
                 aria-label={props.label}
                 aria-haspopup="menu"
                 aria-expanded={open() ? "true" : "false"}
+                onKeyDown={(event) => {
+                    const step = sideways_step(event);
+                    const target =
+                        step === undefined
+                            ? undefined
+                            : adjacent_navbar_item(event.currentTarget, step);
+                    if (target !== undefined) {
+                        event.preventDefault();
+                        open_navbar_item(target);
+                    }
+                }}
             >
                 {props.button}
             </button>

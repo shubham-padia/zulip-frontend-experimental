@@ -170,6 +170,49 @@ describe("GearMenu", () => {
         press("ArrowUp");
         press("ArrowUp");
         expect(focused_label()).toBe("API documentation");
+        press("j");
+        expect(focused_label()).toBe("Group settings");
+        press("k");
+        expect(focused_label()).toBe("API documentation");
+    });
+
+    it("goes to the menu beside it with the left and right arrow keys", () => {
+        rendered = render_with_app(() => (
+            <>
+                <HelpMenu />
+                <GearMenu />
+                <button type="button" class="right-sidebar-toggle-button">
+                    Users
+                </button>
+            </>
+        ));
+        const {container} = rendered;
+        const help_menu = container.querySelector<HTMLElement>(".help-menu")!;
+        const gear_menu = open_menu(rendered, "gear-menu");
+        const press = (key: string): void => {
+            document.activeElement!.dispatchEvent(
+                new KeyboardEvent("keydown", {key, bubbles: true}),
+            );
+            flush();
+        };
+        press("ArrowLeft");
+        expect(is_popover_open(gear_menu)).toBe(false);
+        expect(is_popover_open(help_menu)).toBe(true);
+        expect(help_menu.contains(document.activeElement)).toBe(true);
+        // The help menu is the first.
+        press("ArrowLeft");
+        expect(is_popover_open(help_menu)).toBe(true);
+        press("ArrowRight");
+        expect(is_popover_open(gear_menu)).toBe(true);
+        press("ArrowRight");
+        expect(is_popover_open(gear_menu)).toBe(false);
+        expect(document.activeElement).toBe(
+            container.querySelector(".right-sidebar-toggle-button"),
+        );
+        // From a menu's button too.
+        container.querySelector<HTMLElement>(".gear-menu-button")!.focus();
+        press("ArrowLeft");
+        expect(is_popover_open(help_menu)).toBe(true);
     });
 
     it("opens group settings and the invite dialog", () => {
