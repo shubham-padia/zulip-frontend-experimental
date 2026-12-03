@@ -87,7 +87,7 @@ function use_deletion_limits(): () => DeletionLimits {
 }
 
 export function DeactivateOrganizationDialog(props: {on_close: () => void}): JSX.Element {
-    const {account, actions} = use_app();
+    const {account} = use_app();
     const help_url = use_help_url();
     const limits = use_deletion_limits();
     const options = createMemo(() => deletion_options(limits()));
@@ -101,6 +101,7 @@ export function DeactivateOrganizationDialog(props: {on_close: () => void}): JSX
     const select_id = createUniqueId();
     const custom_id = createUniqueId();
     const description = (): string => deletion_description(delay_days(), new Date());
+    const [deactivated, set_deactivated] = createSignal(false);
 
     return (
         <SettingsDialog
@@ -108,7 +109,9 @@ export function DeactivateOrganizationDialog(props: {on_close: () => void}): JSX
             help_url={help_url("deactivate-your-organization")}
             submit_label={$t({defaultMessage: "Confirm"})}
             submit_variant="danger"
-            submit_disabled={delay_days() === undefined}
+            submit_disabled={deactivated() || delay_days() === undefined}
+            // As the web app, the dialog stays until the server's
+            // realm deactivated event ends the session.
             keep_open_on_submit={true}
             on_submit={async () => {
                 const days = delay_days();
@@ -116,7 +119,7 @@ export function DeactivateOrganizationDialog(props: {on_close: () => void}): JSX
                     return;
                 }
                 await deactivate_realm(account, days);
-                actions.log_out();
+                set_deactivated(true);
             }}
             on_close={props.on_close}
         >

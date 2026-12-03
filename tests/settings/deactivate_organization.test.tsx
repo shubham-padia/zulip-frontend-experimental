@@ -64,7 +64,7 @@ describe("DeactivateOrganization", () => {
         expect(container.textContent).toBe("");
     });
 
-    it("deactivates after the chosen delay and logs out", async () => {
+    it("deactivates after the chosen delay, and waits for the event", async () => {
         const fetch_mock = stub_fetch_routes({
             "/api/v1/realm/deactivate": () => success_response({}),
         });
@@ -88,7 +88,10 @@ describe("DeactivateOrganization", () => {
         await settle();
         expect(fetch_mock.mock.calls[0]![0]).toBe("/api/v1/realm/deactivate");
         expect(request_params(fetch_mock)).toEqual({deletion_delay_days: "30"});
-        expect(actions.calls).toEqual([["log_out"]]);
+        // The session ends on the server's event, not here.
+        expect(actions.calls).toEqual([]);
+        expect(dialog.isConnected).toBe(true);
+        expect(submit_button(dialog).disabled).toBe(true);
     });
 
     it("can keep the data", async () => {
