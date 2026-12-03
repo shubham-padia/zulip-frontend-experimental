@@ -9,6 +9,7 @@ import {clicked_lightbox_media, collect_lightbox_media} from "../lightbox/lightb
 import {read_playgrounds} from "../settings/api/playgrounds.ts";
 import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
+import {find_channel, subscription_color} from "../state/channel_info.ts";
 import type {AppState, Message} from "../state/types.ts";
 import {is_user_in_group} from "../state/user_groups.ts";
 import {get_display_group_name} from "../typeahead/people_ranking.ts";
@@ -190,8 +191,9 @@ export function RenderedContent(props: {
             show_guest_indicator: (user_id) => content_show_guest_indicator(user_id, state),
             is_bot: (user_id) => state.users[user_id]?.is_bot === true,
             user_group: (group_id) => content_user_group(group_id, state),
-            channel_name: (channel_id) => state.channels[channel_id]?.name,
-            channel_color: (channel_id) => vivid_channel_color(state.channels[channel_id]?.color),
+            channel_name: (channel_id) => find_channel(state, channel_id)?.name,
+            channel_color: (channel_id) =>
+                vivid_channel_color(subscription_color(state, channel_id)),
             empty_topic_display_name: state.realm.realm_empty_topic_display_name,
             twenty_four_hour_time: state.user_settings.twenty_four_hour_time,
             image_previews: image_preview_settings(state.settings_data),
