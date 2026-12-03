@@ -157,6 +157,17 @@ it("shows a bot icon after a bot sender's name, but not for a muted one", () => 
     app.dispose();
 });
 
+it("fades a deactivated sender's avatar, live", () => {
+    const app = render_row(make_channel_message({id: 1}));
+    const avatar = (): Element => app.container.querySelector(".message-avatar")!;
+    expect(avatar().classList.contains("message-avatar-deactivated")).toBe(false);
+    app.update((draft) => {
+        draft.users[8]!.is_active = false;
+    });
+    expect(avatar().classList.contains("message-avatar-deactivated")).toBe(true);
+    app.dispose();
+});
+
 it("leaves out the sender on later messages of a run", () => {
     const app = render_row(make_channel_message({id: 1}), false);
     const row = app.container.querySelector(".message-row")!;
