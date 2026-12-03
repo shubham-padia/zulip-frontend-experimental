@@ -276,14 +276,27 @@ describe("ChannelSettingsPane", () => {
     });
 
     it("offers to create folders only to administrators", async () => {
-        const state = admin_state();
+        const state = admin_state({
+            channel_folders: {1: {id: 1, name: "Countries", order: 1, is_archived: false}},
+        });
         state.current_user_id = 8;
         const {container} = await render_pane("#channels/9/Denmark/general", state);
+        expect(pane(container).querySelector("#channel_folder_id")).not.toBeNull();
         expect(
             [...pane(container).querySelectorAll("button")].some(
                 (element) => element.textContent === "Create new folder",
             ),
         ).toBe(false);
+    });
+
+    it("tells other users when there are no folders", async () => {
+        const state = admin_state();
+        state.current_user_id = 8;
+        const {container} = await render_pane("#channels/9/Denmark/general", state);
+        expect(pane(container).querySelector("#channel_folder_id")).toBeNull();
+        expect(pane(container).querySelector(".channel-settings-no-folders")?.textContent).toBe(
+            "There are no channel folders configured in this organization. ",
+        );
     });
 
     it("generates the channel's email address", async () => {

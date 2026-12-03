@@ -249,3 +249,8 @@
     align-items: center;
     gap: 8px;
 }
+
+.channel-settings-no-folders {
+    margin: 0 0 16px;
+    color: var(--color-text-settings-muted);
+}
