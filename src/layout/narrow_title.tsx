@@ -27,7 +27,7 @@ import {
 import {image_preview_settings} from "../rendered_markdown/thumbnail.ts";
 import {filter_title, search_query} from "../search/filter_narrow_text.ts";
 import {use_app} from "../state/app_context.ts";
-import {get_channel_info} from "../state/channel_info.ts";
+import {get_any_channel, subscribed_channel_color} from "../state/channel_info.ts";
 import type {AppState} from "../state/types.ts";
 import {tab_title_unread_prefix} from "../state/unread_counts.ts";
 
@@ -66,7 +66,7 @@ function narrow_tab_title(narrow: Narrow, state: AppState): string {
             return $t({defaultMessage: "Reactions"});
         case "channel":
         case "topic": {
-            const channel = get_channel_info(state, narrow.channel_id);
+            const channel = get_any_channel(state, narrow.channel_id);
             if (channel === undefined) {
                 return $t({defaultMessage: "Unknown channel"});
             }
@@ -85,9 +85,19 @@ function narrow_tab_title(narrow: Narrow, state: AppState): string {
     return intl.formatList(get_recipient_names(narrow.user_ids, state));
 }
 
+// As the web app's navbar, an archived channel's name is followed
+// by "(archived)".
+function ArchivedTag(props: {channel: {is_archived: boolean}}): JSX.Element {
+    return (
+        <Show when={props.channel.is_archived}>
+            <span class="narrow-title-archived">({$t({defaultMessage: "archived"})})</span>
+        </Show>
+    );
+}
+
 function ChannelTitle(props: {channel_id: number; topic: string | undefined}): JSX.Element {
     const {state} = use_app();
-    const channel = createMemo(() => get_channel_info(state, props.channel_id));
+    const channel = createMemo(() => get_any_channel(state, props.channel_id));
     return (
         <Show
             when={channel()}
@@ -110,7 +120,9 @@ function ChannelTitle(props: {channel_id: number; topic: string | undefined}): J
                     <span
                         class="narrow-title-icon"
                         style={{
-                            color: vivid_channel_color(state.channels[props.channel_id]?.color),
+                            color: vivid_channel_color(
+                                subscribed_channel_color(state, props.channel_id),
+                            ),
                         }}
                     >
                         <ChannelIcon class="app-icon" channel={channel()} />
@@ -148,6 +160,7 @@ function ChannelTitle(props: {channel_id: number; topic: string | undefined}): J
                             </Show>
                         </h1>
                     </Show>
+                    <ArchivedTag channel={channel()} />
                     <Show when={channel().rendered_description !== ""}>
                         <ChannelDescription rendered_description={channel().rendered_description} />
                     </Show>

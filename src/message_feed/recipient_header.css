@@ -84,6 +84,14 @@
     text-overflow: ellipsis;
 }
 
+/* As Zulip's "(archived)" after an archived channel's name. */
+.recipient-header-channel-archived {
+    flex: none;
+    font-weight: 400;
+    font-style: italic;
+    color: var(--color-text-muted);
+}
+
 .recipient-header-divider {
     flex: none;
     width: 1px;

@@ -13,6 +13,7 @@ import {close_popover, open_popover} from "../../src/popovers/popover_state.ts";
 import type {AppActions, AppState, Message} from "../../src/state/types.ts";
 import {
     make_app_state,
+    make_channel_info,
     make_channel_message,
     make_direct_message,
     make_fake_actions,
@@ -108,6 +109,43 @@ it("handles the empty topic and unknown channels", () => {
     expect(topic.textContent).toBe("general chat");
     expect(topic.classList.contains("recipient-header-topic-empty")).toBe(true);
     expect(header.style.getPropertyValue("--color-recipient-channel")).toBe("");
+});
+
+it("names archived channels and ones the user is not subscribed to", () => {
+    const state = make_app_state();
+    state.unsubscribed_channels[20] = make_channel_info({stream_id: 20, name: "Rome"});
+    const denmark = state.channels[9]!;
+    denmark.is_archived = true;
+    state.archived_channels[9] = denmark;
+    Reflect.deleteProperty(state.channels, 9);
+    const app = render_with_app(
+        () => (
+            <>
+                <RecipientHeader
+                    message={make_channel_message({id: 1, stream_id: 9})}
+                    narrow={combined_feed}
+                    year_changed={false}
+                    now={now}
+                />
+                <RecipientHeader
+                    message={make_channel_message({id: 2, stream_id: 20})}
+                    narrow={combined_feed}
+                    year_changed={false}
+                    now={now}
+                />
+            </>
+        ),
+        {state},
+    );
+    const [archived, unsubscribed] =
+        app.container.querySelectorAll<HTMLElement>(".recipient-header");
+    expect(archived!.querySelector(".recipient-header-channel-name")!.textContent).toBe(
+        "Denmark(archived)",
+    );
+    expect(archived!.querySelector(".zulip-icon-archive")).not.toBeNull();
+    expect(archived!.style.getPropertyValue("--color-recipient-channel")).toBe("#42c071");
+    expect(unsubscribed!.querySelector(".recipient-header-channel-name")!.textContent).toBe("Rome");
+    expect(unsubscribed!.querySelector(".recipient-header-channel-archived")).toBeNull();
 });
 
 it("names the empty topic as the realm does", () => {

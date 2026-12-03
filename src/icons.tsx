@@ -61,21 +61,30 @@ export function GlobeIcon(props: IconProps): JSX.Element {
 // The icon of a channel's privacy, as in Zulip: a lock for a private
 // channel, a globe for a web-public one, and a hashtag otherwise.
 export function ChannelIcon(
-    props: IconProps & {channel: Pick<ChannelInfo, "invite_only" | "is_web_public">},
+    props: IconProps & {
+        channel: Pick<ChannelInfo, "invite_only" | "is_web_public"> & {is_archived?: boolean};
+    },
 ): JSX.Element {
+    // As Zulip's stream_privacy.hbs, an archived channel shows the
+    // archive icon, whatever its privacy.
     return (
         <Show
-            when={props.channel.invite_only}
-            fallback={
-                <Show
-                    when={props.channel.is_web_public}
-                    fallback={<HashtagIcon class={props.class} />}
-                >
-                    <GlobeIcon class={props.class} />
-                </Show>
-            }
+            when={props.channel.is_archived !== true}
+            fallback={<ArchiveIcon class={props.class} />}
         >
-            <LockIcon class={props.class} />
+            <Show
+                when={props.channel.invite_only}
+                fallback={
+                    <Show
+                        when={props.channel.is_web_public}
+                        fallback={<HashtagIcon class={props.class} />}
+                    >
+                        <GlobeIcon class={props.class} />
+                    </Show>
+                }
+            >
+                <LockIcon class={props.class} />
+            </Show>
         </Show>
     );
 }

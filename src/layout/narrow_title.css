@@ -49,6 +49,14 @@
     text-overflow: ellipsis;
 }
 
+/* As Zulip's "(archived)" after an archived channel's name. */
+.narrow-title-archived {
+    flex: none;
+    margin-inline-start: -4px;
+    font-style: italic;
+    color: var(--color-text-muted);
+}
+
 .narrow-title-settings-link {
     color: inherit;
     text-decoration: none;

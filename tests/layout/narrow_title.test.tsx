@@ -155,6 +155,26 @@ describe("NarrowTitle", () => {
         ).toBe("#Rome > forum - Zulip Dev - Zulip");
     });
 
+    it("names an archived channel, with its tag and icon", () => {
+        const {container, update} = render_title({kind: "topic", channel_id: 9, topic: "lunch"});
+        expect(container.querySelector(".narrow-title-archived")).toBeNull();
+        update((draft) => {
+            const channel = draft.channels[9]!;
+            channel.is_archived = true;
+            draft.archived_channels[9] = channel;
+            Reflect.deleteProperty(draft.channels, 9);
+        });
+        expect(text(container, ".narrow-title-channel-name")).toBe("Denmark");
+        expect(text(container, ".narrow-title-archived")).toBe("(archived)");
+        expect(container.querySelector(".zulip-icon-archive")).not.toBeNull();
+        expect(container.querySelector<HTMLElement>(".narrow-title-icon")!.style.color).not.toBe(
+            "",
+        );
+        expect(narrow_document_title({kind: "channel", channel_id: 9}, rendered!.state)).toBe(
+            "#Denmark - Zulip Dev - Zulip",
+        );
+    });
+
     it("names an unknown channel", () => {
         const {container} = render_title({kind: "channel", channel_id: 99});
         expect(text(container, ".narrow-title-name")).toBe("Unknown channel");
