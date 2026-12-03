@@ -14,7 +14,11 @@ import {CloseIcon} from "../icons.tsx";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {SettingsGroupPillInput} from "../settings/controls/settings_group_pill_input.tsx";
 import type {GroupPill} from "../settings/group_pills.ts";
-import {subscriber_suggestions, user_ids_of_pills} from "../settings/group_pills.ts";
+import {
+    channel_ids_of_pills,
+    subscriber_suggestions,
+    user_ids_of_pills,
+} from "../settings/group_pills.ts";
 import {
     SettingsBanner,
     SettingsButton,
@@ -103,14 +107,42 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
     const may_remove = (user_id: number): boolean =>
         user_id === state.current_user_id || can_unsubscribe_others(state, props.channel);
 
+    // As stream_pill.get_user_ids: the subscribers of channel pills
+    // are fetched first, and a failure names the channel.
+    async function load_pill_channels(): Promise<string | undefined> {
+        const channel_ids = channel_ids_of_pills(pills());
+        await Promise.all(
+            channel_ids.map(async (channel_id) => {
+                await actions.load_channel_subscribers(channel_id);
+            }),
+        );
+        const failed_id = channel_ids.find(
+            (channel_id) => state.channel_subscribers[channel_id]?.status !== "loaded",
+        );
+        return failed_id === undefined
+            ? undefined
+            : $t(
+                  {
+                      defaultMessage:
+                          "Failed to fetch subscribers of #{channel_name}. Remove the channel and try again.",
+                  },
+                  {channel_name: state.channels[failed_id]?.name ?? ""},
+              );
+    }
+
     async function add(): Promise<void> {
-        const user_ids = user_ids_of_pills(pills(), state);
-        if (user_ids.length === 0) {
-            return;
-        }
         set_adding(true);
         set_result(undefined);
         try {
+            const failure = await load_pill_channels();
+            if (failure !== undefined) {
+                set_result({kind: "failed", message: failure});
+                return;
+            }
+            const user_ids = user_ids_of_pills(pills(), state);
+            if (user_ids.length === 0) {
+                return;
+            }
             const response = await subscribe_users(account, props.channel.name, user_ids, {
                 ...(state.realm.zulip_feature_level >= 397 && {
                     send_new_subscription_messages: send_message(),
@@ -183,6 +215,7 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
                                 subscriber_suggestions(query, state, {
                                     pills: pills(),
                                     subscriber_ids: subscriber_ids(),
+                                    include_channels: true,
                                 })
                             }
                             on_change={set_pills}
@@ -200,7 +233,7 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
                     <p class="channel-settings-hint">
                         {$t({
                             defaultMessage:
-                                "Enter a user role or user group to add multiple users at once.",
+                                "Enter a user role, user group, or #channel to add multiple users at once.",
                         })}
                     </p>
                     <Show when={state.realm.zulip_feature_level >= 397}>

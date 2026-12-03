@@ -1,5 +1,5 @@
-// A field of user and user group pills with a typeahead, as the web
-// app's "Add subscribers" input (add_subscribers_pill.ts with
+// A field of user, user group and channel pills with a typeahead, as
+// the web app's "Add subscribers" input (add_subscribers_pill.ts with
 // input_pill.ts, Apache-2.0). A group pill shows how many users it
 // has, such as "Administrators (2)". Backspace in the empty input
 // removes the last pill. Group settings use GroupSettingPicker
@@ -11,7 +11,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {$t} from "../../i18n.ts";
-import {CloseIcon} from "../../icons.tsx";
+import {ChannelIcon, CloseIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {get_recursive_group_members} from "../../state/user_groups.ts";
 import {get_display_group_name} from "../../typeahead/people_ranking.ts";
@@ -62,6 +62,9 @@ export function SettingsGroupPillInput(props: {
         if (pill.type === "user") {
             return state.users[pill.user_id]?.full_name ?? $t({defaultMessage: "Unknown user"});
         }
+        if (pill.type === "channel") {
+            return state.channels[pill.channel_id]?.name ?? $t({defaultMessage: "Unknown channel"});
+        }
         const group = state.user_groups[pill.group_id];
         if (group === undefined) {
             return $t({defaultMessage: "Unknown group"});
@@ -96,6 +99,20 @@ export function SettingsGroupPillInput(props: {
                             },
                         ]}
                     >
+                        <Show
+                            when={
+                                pill.type === "channel"
+                                    ? state.channels[pill.channel_id]
+                                    : undefined
+                            }
+                        >
+                            {(channel) => (
+                                <ChannelIcon
+                                    class="settings-user-pill-channel-icon"
+                                    channel={channel()}
+                                />
+                            )}
+                        </Show>
                         <Show when={pill.type === "user" ? state.users[pill.user_id] : undefined}>
                             {(user) => (
                                 <img
@@ -188,7 +205,19 @@ export function SettingsGroupPillInput(props: {
                 items={suggestions()}
                 navigation={navigation}
                 on_select={choose}
-                render_item={(item) => <PersonTypeaheadItem item={item} is_dm={false} />}
+                render_item={(item) =>
+                    item.type === "channel" ? (
+                        <span class="settings-user-pill-channel-item">
+                            <ChannelIcon
+                                class="settings-user-pill-channel-icon"
+                                channel={item.channel}
+                            />
+                            {item.channel.name}
+                        </span>
+                    ) : (
+                        <PersonTypeaheadItem item={item} is_dm={false} />
+                    )
+                }
                 placement="below"
             />
         </div>

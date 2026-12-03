@@ -489,6 +489,61 @@ describe("ChannelSettingsPane", () => {
         expect(names()).toContain("Othello");
     });
 
+    it("adds the subscribers of a #channel", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            success({subscribed: {"12": ["Denmark"]}, already_subscribed: {"8": ["Denmark"]}}),
+        ]);
+        const state = admin_state({
+            channel_subscribers: {
+                9: {status: "loaded", subscribed: {8: true, 11: true}},
+                10: {status: "loaded", subscribed: {8: true, 12: true, 13: false}},
+            },
+        });
+        state.channels[10] = make_channel({stream_id: 10, name: "Verona"});
+        state.channels[14] = make_channel({stream_id: 14, name: "Venice"});
+        const {container, actions} = await render_pane("#channels/9/Denmark/subscribers", state);
+        const input = pane(container).querySelector<HTMLInputElement>(
+            ".settings-user-pill-input-text",
+        )!;
+        const type = (text: string): void => {
+            input.focus();
+            input.value = text;
+            input.dispatchEvent(new Event("input", {bubbles: true}));
+            flush();
+        };
+        const enter = (): void => {
+            input.dispatchEvent(
+                new KeyboardEvent("keydown", {key: "Enter", bubbles: true, cancelable: true}),
+            );
+            flush();
+        };
+        type("#ve");
+        expect(
+            [...document.querySelectorAll(".settings-user-pill-channel-item")].map(
+                (item) => item.textContent,
+            ),
+        ).toEqual(["Venice", "Verona"]);
+        type("#vero");
+        enter();
+        expect(pane(container).querySelector(".settings-user-pill-name")?.textContent).toBe(
+            "Verona",
+        );
+        button_with_text(pane(container), "Add").click();
+        await settle();
+        expect(actions.calls).toContainEqual(["load_channel_subscribers", 10]);
+        expect(requests_of(fetch_mock)[0]?.params).toMatchObject({principals: "[8,12]"});
+
+        // A channel whose subscribers could not be fetched is named.
+        type("#veni");
+        enter();
+        button_with_text(pane(container), "Add").click();
+        await settle();
+        expect(pane(container).querySelector(".settings-banner")?.textContent).toBe(
+            "Failed to fetch subscribers of #Venice. Remove the channel and try again.",
+        );
+        expect(requests_of(fetch_mock)).toHaveLength(1);
+    });
+
     it("saves permission changes by subsection", async () => {
         const fetch_mock = stub_fetch_sequence([success(), success()]);
         const {container} = await render_pane("#channels/9/Denmark/permissions");
