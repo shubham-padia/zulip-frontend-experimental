@@ -559,7 +559,7 @@
 
 .settings-button-group-option-selected {
     background-color: var(--color-background-settings-raised);
-    color: var(--color-text-settings);
+    color: var(--color-accent-settings);
     box-shadow:
         0 0 0 1px var(--color-shadow-settings-raised-ring),
         0 1px 3px 0 var(--color-shadow-settings-raised);
