@@ -231,3 +231,43 @@
     font-size: calc(var(--base-font-size-px) - 1px);
     color: var(--color-text-muted);
 }
+
+/* Shown when every section is folded away, as the web app's
+   #inbox-collapsed-note. */
+.inbox-collapsed-note {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 2em 16px;
+    text-align: center;
+    color: var(--color-text-empty-list-message);
+}
+
+.inbox-collapsed-note-text {
+    max-width: 32em;
+    margin: 0;
+}
+
+.inbox-expand-all-button {
+    height: 30px;
+    padding: 0 14px;
+    font: inherit;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    font-weight: 600;
+    color: var(--color-text-default);
+    background-color: var(--color-background-input);
+    border: 1px solid var(--color-line-strong);
+    border-radius: 99px;
+    cursor: pointer;
+    transition: border-color 150ms;
+
+    &:hover {
+        border-color: color-mix(in srgb, var(--color-accent) 50%, transparent);
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: var(--focus-ring-outline-offset);
+    }
+}

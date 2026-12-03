@@ -236,6 +236,41 @@ export function InboxView(): JSX.Element {
         save(INBOX_COLLAPSED_KEY, [...next]);
     }
 
+    // As the web app's should_show_all_folders_collapsed_note: every
+    // section with unread conversations is folded away, by its own
+    // header, its folder's or each of its channels'.
+    const everything_collapsed = (): boolean => {
+        const has_direct_messages = data().direct_messages.rows.length > 0;
+        if (has_direct_messages && !is_collapsed(DM_SECTION_ID)) {
+            return false;
+        }
+        if (data().folders.length === 0) {
+            return has_direct_messages;
+        }
+        return data().folders.every(
+            (folder) =>
+                is_collapsed(folder_section_id(folder.id)) ||
+                folder.channels.every((item) =>
+                    is_collapsed(channel_section_id(item.channel.stream_id)),
+                ),
+        );
+    };
+
+    // As expand_all_folders_and_channels: unfolds the sections that
+    // are shown, keeping those the filters hide as they are.
+    function expand_all(): void {
+        const next = new Set(collapsed());
+        next.delete(DM_SECTION_ID);
+        for (const folder of data().folders) {
+            next.delete(folder_section_id(folder.id));
+            for (const item of folder.channels) {
+                next.delete(channel_section_id(item.channel.stream_id));
+            }
+        }
+        set_collapsed(next);
+        save(INBOX_COLLAPSED_KEY, [...next]);
+    }
+
     function change_filter(new_filter: TopicsFilter): void {
         set_filter(new_filter);
         save(INBOX_FILTER_KEY, new_filter);
@@ -487,6 +522,19 @@ export function InboxView(): JSX.Element {
             <For each={data().folders} keyed={(folder) => folder.id}>
                 {(folder) => <Folder folder={folder()} />}
             </For>
+            <Show when={everything_collapsed()}>
+                <div class="inbox-collapsed-note">
+                    <p class="inbox-collapsed-note-text">
+                        {$t({
+                            defaultMessage:
+                                "All unread conversations are hidden. Click on a section, folder, or channel to expand it.",
+                        })}
+                    </p>
+                    <button type="button" class="inbox-expand-all-button" onClick={expand_all}>
+                        {$t({defaultMessage: "Show all"})}
+                    </button>
+                </div>
+            </Show>
         </InboxPage>
     );
 }

@@ -167,6 +167,44 @@ describe("InboxView", () => {
         ]);
     });
 
+    it("says when every section is folded, and shows all", () => {
+        // Verona's topics are hidden by the filter, so its section
+        // stays folded.
+        localStorage.setItem(
+            INBOX_COLLAPSED_KEY,
+            JSON.stringify([
+                "inbox-dm-header",
+                "inbox-stream-header-12",
+                "inbox-stream-header-10",
+                "inbox-channels-no-folder-header",
+            ]),
+        );
+        const {container} = render_inbox();
+        const note = (): HTMLElement | null => container.querySelector(".inbox-collapsed-note");
+        expect(note()!.textContent).toBe(
+            "All unread conversations are hidden. Click on a section, folder, or channel to expand it.Show all",
+        );
+        // A channel unfolded in a folded folder shows nothing.
+        const denmark = container.querySelectorAll<HTMLButtonElement>(
+            ":scope .inbox-channel-group .inbox-group-toggle",
+        )[1]!;
+        expect(denmark.textContent).toBe("Denmark");
+        expect(denmark.getAttribute("aria-expanded")).toBe("true");
+        container.querySelector<HTMLButtonElement>(".inbox-expand-all-button")!.click();
+        flush();
+        expect(note()).toBeNull();
+        expect(texts(container, "[aria-expanded='false']")).toEqual([]);
+        expect(JSON.parse(localStorage.getItem(INBOX_COLLAPSED_KEY)!)).toEqual([
+            "inbox-stream-header-10",
+        ]);
+        // Folding the direct messages alone leaves channels shown.
+        container
+            .querySelector<HTMLButtonElement>(":scope .inbox-dm-group .inbox-group-toggle")!
+            .click();
+        flush();
+        expect(note()).toBeNull();
+    });
+
     it("changes the topics filter from its menu, and remembers it", () => {
         const {container} = render_inbox();
         const menu = container.querySelector<HTMLElement>(".view-menu")!;
