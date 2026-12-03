@@ -237,6 +237,9 @@ test("offers to turn a long paste into a file in the message edit form", async (
     await row.getByRole("button", {name: "Edit message (e)"}).click();
     const field = row.getByRole("textbox", {name: "Message"});
     await expect(field).toHaveValue("Short.");
+    // As Zulip, the message's controls hide while it is edited, so
+    // that they do not cover the banner.
+    await expect(row.locator(".message-controls")).toHaveCount(0);
     await field.press("End");
 
     const text = "z".repeat(6000);
@@ -249,8 +252,9 @@ test("offers to turn a long paste into a file in the message edit form", async (
     await banner.getByRole("button", {name: "Convert"}).click();
     await expect(banner).toBeHidden();
     await expect(field).toHaveValue(/^Short\.\n\[PastedText\.txt\]\(\/user_uploads\/.+\)\n$/);
-    await row.getByRole("button", {name: "Save"}).click();
+    await row.getByRole("button", {name: "Save", exact: true}).click();
     await expect(row.locator(".message-body a")).toHaveText("PastedText.txt");
+    await expect(row.locator(".message-controls")).toHaveCount(1);
 });
 
 test("prints the messages without the rest of the app", async ({page, me}) => {

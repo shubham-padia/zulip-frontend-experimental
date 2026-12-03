@@ -254,6 +254,8 @@ export function MessageEditForm(props: {
 
     function cancel(): void {
         props.message_actions.stop_edit();
+        // The message's controls come back with the form gone.
+        flush();
         const button = document.querySelector<HTMLElement>(
             `.message-row[data-message-id="${CSS.escape(String(props.message_id))}"] .message-control-menu`,
         );

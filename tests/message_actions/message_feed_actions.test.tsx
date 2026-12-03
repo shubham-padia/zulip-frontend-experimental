@@ -430,6 +430,8 @@ describe("editing", () => {
         });
         control(app, 2, "edit").click();
         await settle();
+        // As Zulip, the message has no controls while it is edited.
+        expect(row(app, 2).querySelector(".message-controls")).toBeNull();
         const textarea = row(app, 2).querySelector<HTMLTextAreaElement>(".message-edit-textarea")!;
         textarea.value = "Edited";
         textarea.dispatchEvent(new InputEvent("input", {bubbles: true}));
@@ -442,6 +444,7 @@ describe("editing", () => {
         press("Escape", {}, textarea);
         expect(row(app, 2).querySelector(".message-edit-form")).toBeNull();
         expect(row(app, 2).querySelector(".message-body")!.textContent).toBe("Me");
+        expect(document.activeElement).toBe(control(app, 2, "menu"));
         app.dispose();
     });
 
