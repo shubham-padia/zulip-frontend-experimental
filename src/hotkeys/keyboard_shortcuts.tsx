@@ -1,6 +1,6 @@
 // The keyboard shortcuts list in the info overlay, as zulip/zulip's
 // keyboard_shortcuts.hbs (Apache-2.0). It lists the shortcuts this
-// client has.
+// client has, and links to the help center's page on them.
 
 import "./keyboard_shortcuts.css";
 
@@ -9,6 +9,7 @@ import {For} from "solid-js";
 
 import {has_mac_keyboard} from "../compose/compose_textarea.ts";
 import {$t} from "../i18n.ts";
+import {use_app} from "../state/app_context.ts";
 
 // A key's label, or labels that differ on a Mac, where Zulip's
 // data-mac-key overrides the usual one, such as for Ctrl+[, which is
@@ -182,6 +183,10 @@ const sections: ShortcutSection[] = [
             },
             {description: () => $t({defaultMessage: "Reply @-mentioning sender"}), keys: [["@"]]},
             {
+                description: () => $t({defaultMessage: "Use or create a saved snippet"}),
+                keys: [["Ctrl", "'"]],
+            },
+            {
                 description: () => $t({defaultMessage: "Toggle preview mode"}),
                 keys: [["Alt", "P"]],
             },
@@ -213,7 +218,10 @@ const sections: ShortcutSection[] = [
                     $t({defaultMessage: "Toggle first emoji reaction on selected message"}),
                 keys: [["="]],
             },
-            {description: () => $t({defaultMessage: "React with 👍"}), keys: [["+"]]},
+            {
+                description: () => `${$t({defaultMessage: "React to selected message with"})} 👍`,
+                keys: [["+"]],
+            },
             {
                 description: () => $t({defaultMessage: "Mark as unread from selected message"}),
                 keys: [["Shift", "U"]],
@@ -224,12 +232,13 @@ const sections: ShortcutSection[] = [
             },
             {description: () => $t({defaultMessage: "Toggle topic mute"}), keys: [["Shift", "M"]]},
             {
-                description: () => $t({defaultMessage: "Hide or show link previews"}),
+                description: () =>
+                    $t({defaultMessage: "Hide/show link previews on selected message"}),
                 keys: [["Shift", "L"]],
             },
             {description: () => $t({defaultMessage: "Copy link to message"}), keys: [["L"]]},
             {
-                description: () => $t({defaultMessage: "View edit history"}),
+                description: () => $t({defaultMessage: "View edit and move history"}),
                 keys: [["Shift", "H"]],
             },
             {
@@ -237,6 +246,13 @@ const sections: ShortcutSection[] = [
                 keys: [["U"]],
             },
             {description: () => $t({defaultMessage: "Show images in thread"}), keys: [["V"]]},
+        ],
+    },
+    {
+        title: () => $t({defaultMessage: "Recent conversations"}),
+        shortcuts: [
+            {description: () => $t({defaultMessage: "View recent conversations"}), keys: [["T"]]},
+            {description: () => $t({defaultMessage: "Filter topics"}), keys: [["T"]]},
         ],
     },
     {
@@ -254,6 +270,10 @@ const sections: ShortcutSection[] = [
         title: () => $t({defaultMessage: "Menus"}),
         shortcuts: [
             {description: () => $t({defaultMessage: "Toggle the gear menu"}), keys: [["G"]]},
+            // G opens the gear menu, and the arrow keys go from it
+            // to the menus beside it.
+            {description: () => $t({defaultMessage: "Open personal menu"}), keys: [["G", "→"]]},
+            {description: () => $t({defaultMessage: "Open help menu"}), keys: [["G", "←"]]},
             {description: () => $t({defaultMessage: "Open message menu"}), keys: [["I"]]},
             show_shortcuts,
         ],
@@ -318,7 +338,9 @@ export function ShortcutKeys(props: {keys: ShortcutKey[][]; is_mac: boolean}): J
 }
 
 export function KeyboardShortcutsList(): JSX.Element {
+    const {state} = use_app();
     const is_mac = has_mac_keyboard();
+    const docs_url = new URL("/help/keyboard-shortcuts", state.realm.realm_url).href;
     return (
         <div class="keyboard-shortcuts-sections">
             <For each={sections}>
@@ -344,6 +366,14 @@ export function KeyboardShortcutsList(): JSX.Element {
                     </table>
                 )}
             </For>
+            <a
+                class="info-overlay-docs-link"
+                href={docs_url}
+                target="_blank"
+                rel="noopener noreferrer"
+            >
+                {$t({defaultMessage: "Detailed keyboard shortcuts documentation"})}
+            </a>
         </div>
     );
 }
