@@ -16,7 +16,7 @@ import {get_recipient_names} from "../people.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {focus_first_row, grid_key_of, handle_view_keydown} from "../views/grid_navigation.ts";
-import {update_reply_target_on_focus, view_reply_target} from "../views/reply_target.ts";
+import {track_reply_target, view_reply_target} from "../views/reply_target.ts";
 import {TopicsFilterDropdown, VisibilityPolicyButton} from "../views/view_menu.tsx";
 import {MarkAsReadCount, UnreadMentionMarker, ViewSearch} from "../views/view_parts.tsx";
 import type {TopicsFilter} from "../views/views_util.ts";
@@ -185,6 +185,7 @@ export function InboxPage(props: {children: JSX.Element; channel_view?: boolean}
     onSettled(() => {
         const reply_target = view_reply_target(state);
         const owner = reply_target.take();
+        const stop_tracking = view === undefined ? undefined : track_reply_target(state, view);
         const on_document_keydown = (event: KeyboardEvent): void => {
             const key = grid_key_of(event);
             if (
@@ -199,6 +200,7 @@ export function InboxPage(props: {children: JSX.Element; channel_view?: boolean}
         document.addEventListener("keydown", on_document_keydown);
         return () => {
             document.removeEventListener("keydown", on_document_keydown);
+            stop_tracking?.();
             reply_target.give_up(owner);
         };
     });
@@ -210,9 +212,6 @@ export function InboxPage(props: {children: JSX.Element; channel_view?: boolean}
             }}
             class="view-page inbox-view"
             onKeyDown={on_keydown}
-            onFocusIn={(event) => {
-                update_reply_target_on_focus(state, event);
-            }}
         >
             <div class="view-page-content">{props.children}</div>
         </div>

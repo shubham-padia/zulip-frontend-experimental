@@ -32,7 +32,7 @@ import type {VisibilityPolicy} from "../state/types.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
 import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
 import {focus_first_row, grid_key_of, handle_view_keydown} from "../views/grid_navigation.ts";
-import {update_reply_target_on_focus, view_reply_target} from "../views/reply_target.ts";
+import {track_reply_target, view_reply_target} from "../views/reply_target.ts";
 import {TopicsFilterDropdown, VisibilityPolicyButton} from "../views/view_menu.tsx";
 import {MarkAsReadCount, UnreadMentionMarker, ViewSearch} from "../views/view_parts.tsx";
 import {
@@ -155,6 +155,7 @@ export function RecentView(): JSX.Element {
     onSettled(() => {
         const reply_target = view_reply_target(state);
         const owner = reply_target.take();
+        const stop_tracking = view === undefined ? undefined : track_reply_target(state, view);
         const timer = setInterval(() => {
             set_now(new Date());
         }, 60_000);
@@ -173,6 +174,7 @@ export function RecentView(): JSX.Element {
         return () => {
             clearInterval(timer);
             document.removeEventListener("keydown", on_document_keydown);
+            stop_tracking?.();
             reply_target.give_up(owner);
         };
     });
@@ -494,9 +496,6 @@ export function RecentView(): JSX.Element {
             }}
             class="view-page recent-view"
             onKeyDown={on_keydown}
-            onFocusIn={(event) => {
-                update_reply_target_on_focus(state, event);
-            }}
         >
             <div class="view-page-content">
                 <div

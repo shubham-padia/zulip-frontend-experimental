@@ -328,6 +328,45 @@ describe("InboxView", () => {
         expect(target.current()).toBeUndefined();
     });
 
+    it("moves the focus and the reply target when the focused row goes", async () => {
+        const {container, state, update} = render_inbox();
+        const target = view_reply_target(state);
+        const link = (topic: string): HTMLElement =>
+            container.querySelector<HTMLElement>(`:scope [data-topic='${CSS.escape(topic)}'] a`)!;
+        link("castle").focus();
+        const index = (): number =>
+            [...container.querySelectorAll("[data-nav-row]")].indexOf(
+                document.activeElement!.closest("[data-nav-row]")!,
+            );
+        const castle_index = index();
+        update((draft) => {
+            remove_unread(draft, 4);
+        });
+        flush();
+        // The view moves the focus once the DOM changes.
+        await Promise.resolve();
+        // The row that took its place has the focus, and the target.
+        expect(index()).toBe(castle_index);
+        expect(document.activeElement).toBe(link("lunch"));
+        expect(target.current()).toEqual({kind: "topic", channel_id: 9, topic: "lunch"});
+
+        // With the focus outside the view, only the target moves.
+        const outside = document.createElement("input");
+        document.body.append(outside);
+        outside.focus();
+        update((draft) => {
+            remove_unread(draft, 1);
+            remove_unread(draft, 2);
+        });
+        flush();
+        // The view moves the focus once the DOM changes.
+        await Promise.resolve();
+        expect(document.activeElement).toBe(outside);
+        // The last row of the view now.
+        expect(target.current()).toEqual({kind: "dm", user_ids: [8]});
+        outside.remove();
+    });
+
     it("starts at the first row when nothing has focus", () => {
         const {container} = render_inbox();
         if (document.activeElement instanceof HTMLElement) {

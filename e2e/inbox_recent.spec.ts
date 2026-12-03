@@ -166,3 +166,25 @@ test("Inbox and Recent reply to the focused row's conversation", async ({page, o
     await reply_button.click();
     await expect(topic_input).toHaveValue(topic);
 });
+
+test("The reply target follows the focus when its row goes", async ({page, othello}) => {
+    const base = unique_topic("follow");
+    await send_channel_message(othello, {channel: CHANNEL, topic: `${base} a`}, "One.");
+    await send_channel_message(othello, {channel: CHANNEL, topic: `${base} b`}, "Two.");
+    await page.goto("/#inbox");
+    await page.getByRole("textbox", {name: "Filter conversations"}).fill(base);
+    const rows = page.locator(".inbox-row");
+    await expect(rows).toHaveCount(2);
+    const first_topic = await rows.first().locator(".inbox-row-name").textContent();
+    const other_topic = first_topic === `${base} a` ? `${base} b` : `${base} a`;
+
+    // Marking the focused topic read removes its row, and the focus,
+    // in the same column, and the reply button move to the row that
+    // took its place.
+    await rows.first().locator(".view-unread-count").click();
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first().locator(".view-unread-count")).toBeFocused();
+    await expect(page.locator(".compose-reply-button")).toHaveText(
+        `Message #${CHANNEL} > ${other_topic}`,
+    );
+});
