@@ -271,3 +271,18 @@
         outline-offset: var(--focus-ring-outline-offset);
     }
 }
+
+.inbox-dm-avatar {
+    width: 1.5em;
+    height: 1.5em;
+    flex: none;
+    margin-inline-end: 8px;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+.inbox-dm-group-icon {
+    padding: 0.2em;
+    box-sizing: border-box;
+    color: var(--color-text-muted);
+}
