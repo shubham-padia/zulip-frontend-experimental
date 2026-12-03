@@ -75,7 +75,7 @@ test("Recent conversations lists conversations live, filters and opens them", as
     const row = page.locator(".recent-row", {hasText: topic});
     await expect(row).toHaveCount(1);
     await expect(row).toHaveClass(/recent-row-unread/);
-    await expect(row.locator(".recent-channel-name")).toHaveText(CHANNEL);
+    await expect(row.locator(".recent-cell-channel .recent-channel-name")).toHaveText(CHANNEL);
 
     // A message to a new topic appears live, above the older topic.
     const new_topic = unique_topic("recent live");

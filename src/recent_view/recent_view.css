@@ -258,6 +258,10 @@
     flex: 0 1 auto;
 }
 
+.recent-narrow-channel-link {
+    display: none;
+}
+
 /* The unread count follows the name, as in Frosted, and the
    visibility policy sits at the end of the cell. */
 .recent-cell-conversation .visibility-policy-button {
@@ -366,5 +370,11 @@
     .recent-cell-channel,
     .recent-cell-participants {
         display: none;
+    }
+
+    .recent-narrow-channel-link {
+        display: flex;
+        flex: none;
+        max-width: 40%;
     }
 }
