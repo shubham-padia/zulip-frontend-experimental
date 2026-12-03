@@ -877,6 +877,33 @@ describe("keyboard shortcuts", () => {
         expect(document.activeElement).toBe(textarea(container));
     });
 
+    it("replies to the focused row's last message with Shift+R and @ in a view", () => {
+        const {container, app} = mount(undefined, {open: false});
+        app.update((draft) => {
+            draft.messages[5] = make_channel_message({id: 5, stream_id: 10, topic: "plays"});
+        });
+        const target = view_reply_target(app.state);
+        target.take();
+        target.set({kind: "topic", channel_id: 10, topic: "plays"}, 5);
+        flush();
+        press_key(document.body, "R", {shiftKey: true});
+        expect(pills(container)).toEqual(["King Hamlet"]);
+        click(container, ".compose-close-button");
+        expect(press_key(document.body, "@", {shiftKey: true}).defaultPrevented).toBe(true);
+        expect(topic_input(container).value).toBe("plays");
+        expect(textarea(container).value).toBe("@**King Hamlet** ");
+        type(textarea(container), "");
+        click(container, ".compose-close-button");
+
+        // Without the row's last message, as on an Inbox topic row,
+        // they reply to the row's conversation, as r does.
+        target.set({kind: "topic", channel_id: 9, topic: "lunch"});
+        flush();
+        press_key(document.body, "R", {shiftKey: true});
+        expect(topic_input(container).value).toBe("lunch");
+        expect(pills(container)).toEqual([]);
+    });
+
     it("marks a message read when replying to it", () => {
         const {calls, app} = mount({kind: "combined_feed"}, {open: false});
         select_message(app, make_channel_message({id: 5}), true);

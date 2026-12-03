@@ -296,7 +296,12 @@ export function InboxView(): JSX.Element {
         const names = (): string =>
             intl.formatList(get_recipient_names(row_props.row.user_ids, state));
         return (
-            <div class="inbox-row" data-nav-row="" data-user-ids={row_props.row.user_ids.join(",")}>
+            <div
+                class="inbox-row"
+                data-nav-row=""
+                data-user-ids={row_props.row.user_ids.join(",")}
+                data-last-message-id={row_props.row.latest_message_id}
+            >
                 <a
                     class="inbox-row-link"
                     data-nav-col=""

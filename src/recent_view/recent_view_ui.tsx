@@ -554,6 +554,7 @@ export function RecentView(): JSX.Element {
                 data-channel-id={topic()?.channel_id}
                 data-topic={topic()?.topic}
                 data-user-ids={dm()?.user_ids.join(",")}
+                data-last-message-id={row_props.conversation.last_message_id}
             >
                 <Switch>
                     <Match when={topic()}>
