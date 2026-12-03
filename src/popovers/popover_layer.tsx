@@ -1,14 +1,15 @@
 // Shows the open popover, if any. The app has one layer, so that the
 // feed's rows and the sidebars' rows need only open popovers, not
 // hold them. The layer also holds the dialog that the topic
-// popover's "Move topic" opens, and the dialogs of the views' menus,
-// which outlive their popovers.
+// popover's "Move topic" opens, and the dialogs of the views' and
+// folders' menus, which outlive their popovers.
 
 import type {JSX} from "@solidjs/web";
 import {For} from "solid-js";
 
 import {BuddyListPopover} from "./buddy_list_popover.tsx";
 import {ChannelPopover} from "./channel_popover.tsx";
+import {FolderManageDialog} from "./folder_manage_dialog.tsx";
 import {ChannelFolderPopover, LeftSidebarMenuPopover} from "./left_sidebar_menu_popover.tsx";
 import {PlaygroundLinksPopover} from "./playground_links_popover.tsx";
 import type {PopoverRequest} from "./popover_state.ts";
@@ -150,6 +151,7 @@ export function PopoverLayer(): JSX.Element {
             <For each={requests()}>{(request) => render_popover(request)}</For>
             <TopicMoveDialog />
             <ViewConfirmDialog />
+            <FolderManageDialog />
         </>
     );
 }

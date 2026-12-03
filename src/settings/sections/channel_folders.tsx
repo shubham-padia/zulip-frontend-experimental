@@ -121,7 +121,7 @@ function CreateFolderDialog(props: {on_close: () => void}): JSX.Element {
 
 type FolderBanner = {kind: "success" | "failed"; message: string};
 
-function ManageFolderDialog(props: {
+export function ManageFolderDialog(props: {
     folder: ChannelFolderSettings;
     on_close: () => void;
 }): JSX.Element {
