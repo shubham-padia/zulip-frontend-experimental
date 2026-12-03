@@ -50,3 +50,35 @@
         box-shadow: 0 0 0 3px var(--color-compose-missing-field-ring);
     }
 }
+
+/* Zulip's "New topic" button, inside the field's right end. */
+.topic-input-new-button {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+
+    &:hover {
+        color: var(--color-text-default);
+        background-color: var(--color-background-hover-popover-menu);
+    }
+}
+
+.topic-input-new-icon {
+    width: 16px;
+    height: 16px;
+}
+
+/* Room for the button, so that a long topic ends before it. */
+.topic-input:has(~ .topic-input-new-button) {
+    padding-right: 32px;
+}

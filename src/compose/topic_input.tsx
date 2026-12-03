@@ -7,11 +7,12 @@
 import "./topic_input.css";
 
 import type {JSX} from "@solidjs/web";
-import {createEffect, createMemo, createSignal, createUniqueId} from "solid-js";
+import {Show, createEffect, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {CornerDownRightIcon} from "../icons.tsx";
+import {CornerDownRightIcon, SquarePlusIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
+import {can_create_new_topics_in_channel} from "../state/message_permissions.ts";
 import type {Channel} from "../state/types.ts";
 import {create_lazy_snapshot} from "../typeahead/lazy_snapshot.ts";
 import {build_recency} from "../typeahead/people_ranking.ts";
@@ -59,9 +60,21 @@ export function TopicInput(props: {
     on_shake_end?: () => void;
     // For the compose box to focus the field.
     ref?: (element: HTMLInputElement) => void;
+    // Adds the compose box's "New topic" button, which empties the
+    // field, as Zulip's recipient_box_clear_topic_button.
+    new_topic_button?: boolean;
 }): JSX.Element {
     const {state, actions} = use_app();
     const list_id = createUniqueId();
+    let input: HTMLInputElement | undefined;
+    const can_create_topic = (): boolean => {
+        const current = channel();
+        return current === undefined || can_create_new_topics_in_channel(state, current);
+    };
+    const new_topic_label = (): string =>
+        can_create_topic()
+            ? $t({defaultMessage: "New topic"})
+            : $t({defaultMessage: "Clear topic"});
     // The list shows only while the user types in the field, as a
     // typeahead looks up on keyup.
     const [open, set_open_signal] = createSignal(false);
@@ -193,6 +206,7 @@ export function TopicInput(props: {
             />
             <input
                 ref={(element) => {
+                    input = element;
                     props.ref?.(element);
                 }}
                 class={[
@@ -233,6 +247,37 @@ export function TopicInput(props: {
                     set_open(false);
                 }}
             />
+            <Show
+                when={
+                    props.new_topic_button === true &&
+                    props.value !== "" &&
+                    !empty_topic_only() &&
+                    props.disabled !== true
+                }
+            >
+                <button
+                    type="button"
+                    class="topic-input-new-button"
+                    // As in Zulip, Tab goes from the topic to the message.
+                    tabindex="-1"
+                    aria-label={new_topic_label()}
+                    title={new_topic_label()}
+                    onMouseDown={(event) => {
+                        event.preventDefault();
+                    }}
+                    onClick={() => {
+                        props.on_input("");
+                        input?.focus();
+                        // Where the user may not start a topic, the
+                        // list offers the existing ones.
+                        if (!can_create_topic()) {
+                            set_open(true);
+                        }
+                    }}
+                >
+                    <SquarePlusIcon class="topic-input-new-icon" />
+                </button>
+            </Show>
         </div>
     );
 }

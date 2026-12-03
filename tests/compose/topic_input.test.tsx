@@ -27,6 +27,7 @@ function setup(options: {
     channel_id: number | undefined;
     error_id?: string;
     participant_ids?: number[];
+    new_topic_button?: boolean;
 }): Setup {
     const {channel_id, error_id} = options;
     const base = make_app_state();
@@ -40,6 +41,12 @@ function setup(options: {
         recent_dm_conversations: {"12": 40},
         channels: {
             ...base.channels,
+            9: make_channel({stream_id: 9, name: "Denmark", can_create_topic_group: everyone}),
+            31: make_channel({
+                stream_id: 31,
+                name: "fixed",
+                can_create_topic_group: {direct_members: [], direct_subgroups: []},
+            }),
             30: make_channel({stream_id: 30, name: "chat", topics_policy: "empty_topic_only"}),
         },
         topics: {
@@ -69,6 +76,7 @@ function setup(options: {
                     ref = element;
                 }}
                 participant_ids={options.participant_ids ?? []}
+                new_topic_button={options.new_topic_button === true}
                 on_select_person={(user_id) => {
                     people.push(user_id);
                 }}
@@ -136,6 +144,40 @@ describe("TopicInput", () => {
         expect(enters()).toBe(1);
         expect(options(app)).toEqual([]);
         expect(input.hasAttribute("aria-activedescendant")).toBe(false);
+        app.dispose();
+    });
+
+    it("empties the field with the New topic button, as the web app", () => {
+        const {app, input, value} = setup({channel_id: 9, new_topic_button: true});
+        const button = (): HTMLButtonElement | null =>
+            app.container.querySelector(".topic-input-new-button");
+        expect(button()).toBeNull();
+        type(input, "lunch");
+        expect(button()!.getAttribute("aria-label")).toBe("New topic");
+        input.blur();
+        button()!.click();
+        flush();
+        expect(value()).toBe("");
+        expect(document.activeElement).toBe(input);
+        expect(button()).toBeNull();
+        app.dispose();
+    });
+
+    it("only clears the topic where the user may not start one", () => {
+        const {app, input, value} = setup({channel_id: 31, new_topic_button: true});
+        type(input, "lunch");
+        const button = app.container.querySelector(".topic-input-new-button")!;
+        expect(button.getAttribute("aria-label")).toBe("Clear topic");
+        button.dispatchEvent(new MouseEvent("click", {bubbles: true}));
+        flush();
+        expect(value()).toBe("");
+        app.dispose();
+    });
+
+    it("has no New topic button unless asked", () => {
+        const {app, input} = setup({channel_id: 9});
+        type(input, "lunch");
+        expect(app.container.querySelector(".topic-input-new-button")).toBeNull();
         app.dispose();
     });
 
