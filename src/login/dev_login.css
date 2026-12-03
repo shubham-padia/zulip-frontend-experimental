@@ -32,6 +32,10 @@
     border-radius: var(--border-radius-button);
 }
 
+.dev-login-realm-icon.realm-icon-tile {
+    font-size: 1.45em;
+}
+
 .dev-login-title {
     margin: 0;
     font-size: 1.125em;

@@ -4,6 +4,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal, onSettled} from "solid-js";
 
 import {$t} from "../i18n.ts";
+import {RealmIcon, is_generated_realm_icon_url} from "../layout/realm_icon.tsx";
 import type {Account} from "../state/types.ts";
 
 import type {DevLoginErrorKind, DevUsers} from "./dev_login_api.ts";
@@ -141,7 +142,12 @@ export function DevLogin(props: {on_login: (account: Account) => void}): JSX.Ele
                                 <header class="dev-login-header">
                                     <Show when={users().realm_icon}>
                                         {(icon) => (
-                                            <img class="dev-login-realm-icon" src={icon()} alt="" />
+                                            <RealmIcon
+                                                class="dev-login-realm-icon"
+                                                icon_url={icon()}
+                                                uploaded={!is_generated_realm_icon_url(icon())}
+                                                realm_name={users().realm_name ?? ""}
+                                            />
                                         )}
                                     </Show>
                                     <h1 class="dev-login-title">
