@@ -141,8 +141,12 @@ export function can_delete_topic(state: PermissionState): boolean {
     return role !== undefined && role <= administrator_role;
 }
 
-// Messages in archived channels can no longer be edited or deleted.
-function is_in_archived_channel(state: PermissionState, message: Message): boolean {
+// Messages in archived channels can no longer be edited, deleted or
+// reacted to.
+export function is_in_archived_channel(
+    state: Pick<AppState, "archived_channels">,
+    message: Message,
+): boolean {
     return message.type === "stream" && state.archived_channels[message.stream_id] !== undefined;
 }
 

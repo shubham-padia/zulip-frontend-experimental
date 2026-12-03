@@ -48,6 +48,7 @@ import {
     can_mark_as_unread,
     can_move_message,
     is_content_editable,
+    is_in_archived_channel,
 } from "../state/message_permissions.ts";
 import type {AppState, Message} from "../state/types.ts";
 
@@ -214,8 +215,13 @@ export function menu_items(
     }
     groups.push(change);
 
-    // Without the pill's reaction button, the menu offers it.
-    if (!message.is_me_message && first_control(message, state) !== "react") {
+    // Without the pill's reaction button, the menu offers it, except
+    // in archived channels.
+    if (
+        !message.is_me_message &&
+        !is_in_archived_channel(state, message) &&
+        first_control(message, state) !== "react"
+    ) {
         groups.push([
             {
                 key: "react",

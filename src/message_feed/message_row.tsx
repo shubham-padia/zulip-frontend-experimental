@@ -13,6 +13,7 @@ import {toggle_popover} from "../popovers/popover_state.ts";
 import {MessageReminders} from "../reminders/message_reminders.tsx";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
+import {is_in_archived_channel} from "../state/message_permissions.ts";
 import type {Message, User} from "../state/types.ts";
 import {UserStatusEmoji} from "../user_status/user_status_emoji.tsx";
 import {MessageContent} from "../widgets/message_content.tsx";
@@ -300,10 +301,13 @@ export function MessageRow(props: {
                 <div class="message-reactions-row">
                     <MessageReactions message={props.message} />
                     {/* As in Zulip, a message with reactions offers
-                        adding one after them. */}
+                        adding one after them, except in archived
+                        channels. */}
                     <Show
                         when={
-                            props.message.reactions.length > 0 && !props.message.is_local_echo
+                            props.message.reactions.length > 0 &&
+                            !props.message.is_local_echo &&
+                            !is_in_archived_channel(state, props.message)
                                 ? message_actions
                                 : undefined
                         }

@@ -13,17 +13,25 @@ import {Show, createEffect, createMemo, createSignal} from "solid-js";
 import {$t} from "../i18n.ts";
 import {EditIcon, MoreVerticalIcon, MoveIcon, SmilePlusIcon, StarIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
-import {can_move_message, is_content_editable} from "../state/message_permissions.ts";
+import {
+    can_move_message,
+    is_content_editable,
+    is_in_archived_channel,
+} from "../state/message_permissions.ts";
 import type {Message} from "../state/types.ts";
 
 import type {MessageActions} from "./message_actions.ts";
 
 // What the first control of the pill does, as Zulip's: the user's
-// own messages offer editing instead of a reaction.
+// own messages offer editing instead of a reaction. Messages in
+// archived channels offer neither.
 export function first_control(
     message: Message,
     state: Parameters<typeof is_content_editable>[0],
 ): "edit" | "move" | "react" | undefined {
+    if (is_in_archived_channel(state, message)) {
+        return undefined;
+    }
     if (message.sender_id !== state.current_user_id) {
         return "react";
     }
