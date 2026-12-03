@@ -1,0 +1,86 @@
+/* The message edit form's parts beyond its textarea: the compose
+   box's toolbar, preview and uploads, the copy button of a source,
+   and the edit time limit. */
+
+/* The typeahead and the copy button are placed in the field. */
+.message-edit-field {
+    position: relative;
+}
+
+/* The textarea's display rule would show it in preview mode. */
+.message-edit-field .message-edit-textarea[hidden] {
+    display: none;
+}
+
+.message-edit-preview {
+    min-height: 64px;
+    max-height: 50vh;
+    padding: 8px 10px;
+    background-color: var(--color-background-input);
+    border: 1px dashed var(--color-border-input-focus);
+    border-radius: 10px;
+
+    &:focus-visible {
+        box-shadow: var(--box-shadow-input-focus);
+    }
+}
+
+.message-edit-field:has(.message-edit-copy) .message-edit-textarea {
+    /* Room for the copy button: 28px and 6px either side. */
+    padding-inline-end: 40px;
+}
+
+.message-edit-copy {
+    position: absolute;
+    top: 6px;
+    inset-inline-end: 6px;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    margin: 0;
+    padding: 0;
+    color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    border-radius: 7px;
+    cursor: pointer;
+
+    &:disabled {
+        opacity: 0.4;
+        cursor: default;
+    }
+
+    &:hover:not(:disabled) {
+        color: var(--color-text-default);
+        background-color: var(--color-background-hover-popover-menu);
+    }
+}
+
+.message-edit-copy-icon {
+    width: 16px;
+    height: 16px;
+}
+
+.message-edit-toolbar {
+    display: flex;
+    min-width: 0;
+    margin-top: 6px;
+}
+
+.message-edit-form .compose-uploads {
+    margin-bottom: 6px;
+}
+
+.message-edit-timer {
+    flex: none;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--color-text-muted);
+}
+
+.message-edit-timer-expired {
+    font-weight: 600;
+    color: var(--color-danger);
+}

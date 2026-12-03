@@ -1,0 +1,248 @@
+import {flush} from "solid-js";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
+
+import {edit_seconds_left, edit_timer_text} from "../../src/message_actions/message_edit_timer.ts";
+import {MessageFeed} from "../../src/message_feed/message_feed.tsx";
+import type {AppState} from "../../src/state/types.ts";
+import {
+    clean_up_feed_environment,
+    control,
+    make_state,
+    narrow,
+    press,
+    row,
+    settle,
+    setup_feed_environment,
+} from "../fixtures/message_actions_feed.tsx";
+import type {RenderedApp} from "../fixtures/render_with_app.tsx";
+import {render_with_app} from "../fixtures/render_with_app.tsx";
+
+beforeEach(() => {
+    setup_feed_environment();
+    // jsdom has no execCommand, so insertions take the fallback.
+    Object.defineProperty(document, "execCommand", {
+        value: vi.fn(() => false),
+        configurable: true,
+    });
+});
+afterEach(() => {
+    vi.useRealTimers();
+    clean_up_feed_environment();
+});
+
+async function open_editor(
+    change_state?: (state: AppState) => void,
+): Promise<{app: RenderedApp; field: HTMLTextAreaElement}> {
+    const state = make_state();
+    change_state?.(state);
+    const app = render_with_app(() => <MessageFeed narrow={narrow} />, {state});
+    await settle();
+    control(app, 2, "edit").click();
+    await settle();
+    const field = row(app, 2).querySelector<HTMLTextAreaElement>(".message-edit-textarea")!;
+    return {app, field};
+}
+
+function type(field: HTMLTextAreaElement, text: string): void {
+    field.value = text;
+    field.setSelectionRange(text.length, text.length);
+    field.dispatchEvent(new InputEvent("input", {bubbles: true}));
+    flush();
+}
+
+function options(): string[] {
+    return [...document.querySelectorAll('.message-edit-form [role="option"]')].map(
+        (option) => option.textContent ?? "",
+    );
+}
+
+describe("the edit form's compose tools", () => {
+    it("suggests mentions, and picks one with Enter instead of saving", async () => {
+        const {app, field} = await open_editor((state) => {
+            state.user_settings.enter_sends = true;
+        });
+        type(field, "Hi @King");
+        expect(options()).toEqual(["King Hamlet"]);
+        press("Enter", {}, field);
+        expect(field.value).toBe("Hi @**King Hamlet** ");
+        expect(app.actions.calls.filter(([name]) => name === "edit_message")).toEqual([]);
+        // Escape closes the list first, then the form.
+        type(field, "Hi @King");
+        press("Escape", {}, field);
+        expect(options()).toEqual([]);
+        expect(row(app, 2).querySelector(".message-edit-form")).not.toBeNull();
+        press("Escape", {}, field);
+        expect(row(app, 2).querySelector(".message-edit-form")).toBeNull();
+        app.dispose();
+    });
+
+    it("formats with the toolbar and the keyboard shortcuts", async () => {
+        const {app, field} = await open_editor();
+        type(field, "word");
+        field.setSelectionRange(0, 4);
+        press("b", {ctrlKey: true}, field);
+        expect(field.value).toBe("**word**");
+        field.setSelectionRange(2, 6);
+        row(app, 2).querySelector<HTMLButtonElement>('[data-format-type="italic"]')!.click();
+        flush();
+        expect(field.value).toBe("***word***");
+        field.setSelectionRange(3, 7);
+        press("L", {ctrlKey: true, shiftKey: true}, field);
+        expect(field.value).toBe("***[word](url)***");
+        app.dispose();
+    });
+
+    it("previews the message, rendered by the server", async () => {
+        const {app, field} = await open_editor();
+        type(field, "Hello");
+        row(app, 2).querySelector<HTMLButtonElement>(".message-edit-preview-button")!.click();
+        await settle();
+        expect(app.actions.calls).toContainEqual(["render_message", "Hello"]);
+        expect(field.hidden).toBe(true);
+        expect(row(app, 2).querySelector(".message-edit-preview")!.textContent).toBe("Hello");
+        row(app, 2).querySelector<HTMLButtonElement>(".message-edit-preview-button")!.click();
+        flush();
+        expect(field.hidden).toBe(false);
+        expect(row(app, 2).querySelector(".message-edit-preview")).toBeNull();
+        app.dispose();
+    });
+
+    it("uploads pasted files into the message", async () => {
+        const {app, field} = await open_editor();
+        type(field, "See");
+        const event = new Event("paste", {bubbles: true, cancelable: true});
+        Object.defineProperty(event, "clipboardData", {
+            value: {files: [new File(["x"], "notes.txt", {type: "text/plain"})]},
+        });
+        field.dispatchEvent(event);
+        flush();
+        expect(event.defaultPrevented).toBe(true);
+        expect(row(app, 2).querySelector(".compose-upload-text")!.textContent).toBe(
+            "Uploading notes.txt…",
+        );
+        // Save waits for the upload.
+        expect(row(app, 2).querySelector<HTMLButtonElement>(".message-edit-save")!.disabled).toBe(
+            true,
+        );
+        await settle();
+        expect(app.actions.calls).toContainEqual(["upload_file", "notes.txt"]);
+        expect(field.value).toBe("See\n[notes.txt](/user_uploads/2/ab/notes.txt)\n");
+        expect(row(app, 2).querySelector(".compose-upload")).toBeNull();
+        app.dispose();
+    });
+
+    it("inserts an emoji from the picker", async () => {
+        const {app, field} = await open_editor();
+        row(app, 2).querySelector<HTMLButtonElement>(".compose-emoji-button")!.click();
+        await settle();
+        expect(document.querySelector(".compose-emoji-picker")).not.toBeNull();
+        expect(document.activeElement).not.toBe(field);
+        app.dispose();
+        expect(document.querySelector(".compose-emoji-picker")).toBeNull();
+    });
+
+    it("shows the characters left near the limit, and does not save past it", async () => {
+        const {app, field} = await open_editor((state) => {
+            state.realm.max_message_length = 1000;
+        });
+        type(field, "x".repeat(200));
+        expect(row(app, 2).querySelector(".compose-limit-indicator")!.textContent).toBe("800");
+        type(field, "x".repeat(1001));
+        expect(row(app, 2).querySelector(".compose-limit-indicator")!.textContent).toBe("-1");
+        const save = row(app, 2).querySelector<HTMLButtonElement>(".message-edit-save")!;
+        expect(save.disabled).toBe(true);
+        press("Enter", {ctrlKey: true}, field);
+        await settle();
+        expect(app.actions.calls.filter(([name]) => name === "edit_message")).toEqual([]);
+        app.dispose();
+    });
+});
+
+describe("the edit time limit", () => {
+    it("words the time left as Zulip does", () => {
+        expect(edit_timer_text(600)).toBe("10 min to edit");
+        expect(edit_timer_text(60)).toBe("1 min to edit");
+        expect(edit_timer_text(59)).toBe("55 sec to edit");
+        expect(edit_timer_text(10)).toBe("10 sec to edit");
+        expect(edit_timer_text(9)).toBe("9 sec to edit");
+        expect(edit_timer_text(0)).toBe("Time's up!");
+    });
+
+    it("gives at least ten seconds, and nothing without a limit", () => {
+        expect(edit_seconds_left(1000, 600, 1_000_000)).toBe(600);
+        expect(edit_seconds_left(1000, 600, 1_595_500)).toBe(10);
+        expect(edit_seconds_left(1000, null, 1_000_000)).toBeUndefined();
+        expect(edit_seconds_left(1000, 0, 1_000_000)).toBeUndefined();
+    });
+
+    it("counts down, and stops saving when the time is up", async () => {
+        vi.useFakeTimers({toFake: ["setInterval", "Date"]});
+        const {app, field} = await open_editor((state) => {
+            state.realm.realm_message_content_edit_limit_seconds = 75;
+        });
+        const timer = (): HTMLElement => row(app, 2).querySelector(".message-edit-timer")!;
+        // Message 2 was sent 10 seconds ago.
+        expect(timer().textContent).toBe("1 min to edit");
+        expect(timer().title).toBe(
+            "This organization is configured to restrict editing of message content to 1 minutes after it is sent.",
+        );
+        type(field, "Edited");
+        // Less a fraction of a second, 64 seconds were left.
+        vi.advanceTimersByTime(59_000);
+        flush();
+        expect(timer().textContent).toBe("5 sec to edit");
+        vi.advanceTimersByTime(5000);
+        flush();
+        expect(timer().textContent).toBe("Time's up!");
+        expect(timer().classList.contains("message-edit-timer-expired")).toBe(true);
+        expect(row(app, 2).querySelector<HTMLButtonElement>(".message-edit-save")!.disabled).toBe(
+            true,
+        );
+        // The text stays, for the user to copy.
+        expect(field.value).toBe("Edited");
+        app.dispose();
+    });
+
+    it("shows no timer without a limit", async () => {
+        const {app} = await open_editor((state) => {
+            state.realm.realm_message_content_edit_limit_seconds = null;
+        });
+        expect(row(app, 2).querySelector(".message-edit-timer")).toBeNull();
+        app.dispose();
+    });
+});
+
+describe("a message's source", () => {
+    it("is read only, and copies and closes", async () => {
+        const write_text = vi.fn(async (_text: string) => {
+            await Promise.resolve();
+        });
+        vi.stubGlobal("navigator", {...navigator, clipboard: {writeText: write_text}});
+        const state = make_state();
+        const app = render_with_app(() => <MessageFeed narrow={narrow} />, {state});
+        await settle();
+        control(app, 1, "menu").click();
+        await settle();
+        document.querySelector<HTMLButtonElement>(".message-menu-source")!.click();
+        await settle();
+        const field = row(app, 1).querySelector<HTMLTextAreaElement>(".message-edit-textarea")!;
+        expect(field.readOnly).toBe(true);
+        // No compose tools on a source.
+        expect(row(app, 1).querySelector(".compose-toolbar-buttons")).toBeNull();
+        expect(row(app, 1).querySelector(".message-edit-timer")).toBeNull();
+        const copy = row(app, 1).querySelector<HTMLButtonElement>(".message-edit-copy")!;
+        expect(copy.getAttribute("aria-label")).toBe("Copy and close");
+        vi.useFakeTimers({toFake: ["setTimeout"]});
+        copy.click();
+        await vi.waitFor(() => {
+            flush();
+            expect(copy.querySelector(".zulip-icon-check")).not.toBeNull();
+            expect(write_text).toHaveBeenCalledWith("Raw content of 1");
+        });
+        expect(row(app, 1).querySelector(".message-edit-form")).not.toBeNull();
+        vi.advanceTimersByTime(1000);
+        flush();
+        expect(row(app, 1).querySelector(".message-edit-form")).toBeNull();
+        app.dispose();
+    });
+});
