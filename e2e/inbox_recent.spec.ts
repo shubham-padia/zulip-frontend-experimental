@@ -1,5 +1,5 @@
 import {CHANNEL, expect, test, unique_topic} from "./fixtures.ts";
-import {get_message_flags, send_channel_message} from "./zulip_api.ts";
+import {get_message_flags, get_topic_message_ids, send_channel_message} from "./zulip_api.ts";
 
 test.use({user_email: "shiva@zulip.com"});
 
@@ -110,4 +110,27 @@ test("Recent conversations lists conversations live, filters and opens them", as
     await page.keyboard.press("Enter");
     await expect(page.locator(".narrow-title-topic")).toHaveText(new_topic);
     await expect.poll(async () => get_message_flags(me, new_id)).toContain("read");
+});
+
+test("Inbox starts a new conversation from its compose box", async ({page, me}) => {
+    await page.goto("/#inbox");
+    await expect(page.locator(".narrow-title-name")).toHaveText("Inbox");
+    await page.locator(".compose-new-conversation-button").click();
+    const picker = page.getByRole("button", {name: "Select a channel"});
+    await expect(picker).toBeFocused();
+    await picker.click();
+    const popover = page.getByRole("dialog", {name: "Choose a channel"});
+    await popover.getByRole("combobox", {name: "Filter channels"}).fill(CHANNEL);
+    await popover.getByRole("option", {name: CHANNEL, exact: true}).click();
+    const topic = unique_topic("from inbox");
+    const topic_input = page.getByRole("combobox", {name: "Topic"});
+    await expect(topic_input).toBeFocused();
+    await topic_input.fill(topic);
+    await page.getByRole("textbox", {name: "Message"}).fill("Sent from the inbox.");
+    await page.getByRole("button", {name: "Send", exact: true}).click();
+    await expect
+        .poll(async () => get_topic_message_ids(me, {channel: CHANNEL, topic}))
+        .toHaveLength(1);
+    // The view stays the inbox.
+    await expect(page.locator(".narrow-title-name")).toHaveText("Inbox");
 });

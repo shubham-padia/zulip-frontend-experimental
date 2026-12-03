@@ -191,7 +191,6 @@ describe("AppLayout", () => {
         expect(text(container, ":scope .message-sheet > .stub-drafts-view")).toBe(
             JSON.stringify({kind: "channel", channel_id: 9}),
         );
-        expect(container.querySelector(".stub-compose-box")).toBeNull();
         expect(text(container, ".narrow-title-name")).toBe("Drafts");
         expect(text(container, ".narrow-title-description")).toBe(
             "Messages you started but have not sent yet.",
@@ -244,7 +243,7 @@ describe("AppLayout", () => {
         ).toBe("You have 1 scheduled message for this conversation.");
     });
 
-    it("has a compose box in Inbox and Recent conversations on phones only", async () => {
+    it("has a compose box in Inbox, Recent conversations and Drafts at every width", async () => {
         const {container} = await render_at("#inbox");
         const compose_box = (): Element | null => {
             flush();
@@ -253,13 +252,19 @@ describe("AppLayout", () => {
         // A view that is not a narrow composes with no narrow.
         expect(compose_box()?.textContent).toBe("");
         await go_to("#recent");
-        expect(compose_box()).not.toBeNull();
+        expect(compose_box()?.textContent).toBe("");
+        await go_to("#drafts");
+        expect(compose_box()?.textContent).toBe("");
         set_window_width(1024);
-        expect(compose_box()).toBeNull();
-        await go_to("#inbox");
-        expect(compose_box()).toBeNull();
-        set_window_width(480);
         expect(compose_box()).not.toBeNull();
+        await go_to("#inbox");
+        expect(compose_box()).not.toBeNull();
+        await go_to("#recent");
+        expect(compose_box()).not.toBeNull();
+        set_window_width(1920);
+        expect(compose_box()).not.toBeNull();
+        await go_to("#scheduled");
+        expect(compose_box()).toBeNull();
     });
 
     it("says when a view is not available yet", async () => {

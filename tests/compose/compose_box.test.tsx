@@ -706,6 +706,26 @@ describe("opening and closing", () => {
         expect(document.activeElement).toBe(dm_input(container));
     });
 
+    it("starts a conversation with no recipient in a view that is not a narrow", () => {
+        const {container} = mount(undefined, {open: false});
+        const channel_picker = (): HTMLElement =>
+            container.querySelector<HTMLElement>(".channel-picker-button")!;
+        click(container, ".compose-new-conversation-button");
+        expect(channel_picker().textContent).toBe("Select a channel");
+        expect(topic_input(container).value).toBe("");
+        expect(document.activeElement).toBe(channel_picker());
+        click(container, ".compose-close-button");
+        press_key(document.body, "c");
+        expect(channel_picker().textContent).toBe("Select a channel");
+        click(container, ".compose-close-button");
+        press_key(document.body, "x");
+        expect(pills(container)).toEqual([]);
+        expect(document.activeElement).toBe(dm_input(container));
+        click(container, ".compose-close-button");
+        click(container, ".compose-new-dm-button");
+        expect(pills(container)).toEqual([]);
+    });
+
     it("closes with Esc and the close button", () => {
         const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"});
         press_key(document.body, "Escape");
