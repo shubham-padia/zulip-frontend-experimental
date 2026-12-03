@@ -4,6 +4,7 @@ import {afterEach, beforeAll, describe, expect, it, vi} from "vitest";
 import {RECENT_VIEW_FILTERS_KEY, RecentView} from "../../src/recent_view/recent_view_ui.tsx";
 import type {AppState} from "../../src/state/types.ts";
 import {add_unread} from "../../src/state/unread.ts";
+import {view_reply_target} from "../../src/views/reply_target.ts";
 import {
     make_app_state,
     make_channel,
@@ -390,6 +391,18 @@ describe("RecentView", () => {
         expect(document.activeElement!.textContent).toBe("Othello");
         press(document.activeElement!, "k");
         expect(document.activeElement).toBe(container.querySelector(".view-search-input"));
+    });
+
+    it("sets the compose box's reply target from the focused row", () => {
+        const {container, state} = render_recent();
+        const target = view_reply_target(state);
+        chip(container, "Include DMs").focus();
+        press(document.activeElement!, "ArrowDown");
+        expect(target.current()).toEqual({kind: "dm", user_ids: [12]});
+        press(document.activeElement!, "ArrowDown");
+        expect(target.current()).toEqual({kind: "topic", channel_id: 9, topic: "lunch"});
+        chip(container, "Unread").focus();
+        expect(target.current()).toBeUndefined();
     });
 
     it("updates live", () => {
