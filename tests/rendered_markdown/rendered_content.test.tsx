@@ -5,7 +5,7 @@ import {afterEach, expect, it, vi} from "vitest";
 import {RenderedContent} from "../../src/rendered_markdown/rendered_content.tsx";
 import {use_app} from "../../src/state/app_context.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {make_app_state, make_channel_message} from "../fixtures/app_state.ts";
+import {make_app_state, make_channel_info, make_channel_message} from "../fixtures/app_state.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
 afterEach(() => {
@@ -72,6 +72,23 @@ it("updates channel links when a channel is renamed", () => {
         state.channels[9]!.name = "Danmark";
     });
     expect(app.container.textContent).toBe("#Danmark > lunch");
+    app.dispose();
+});
+
+it("shows the current names of unsubscribed and archived channels in links", () => {
+    const state = make_app_state();
+    state.unsubscribed_channels[20] = make_channel_info({stream_id: 20, name: "Rome"});
+    const denmark = state.channels[9]!;
+    denmark.is_archived = true;
+    state.archived_channels[9] = denmark;
+    Reflect.deleteProperty(state.channels, 9);
+    const app = render_message(
+        '<p><a class="stream" data-stream-id="20" href="/#narrow/channel/20-Roma">#Roma</a> <a class="stream" data-stream-id="9" href="/#narrow/channel/9-Old">#Old</a></p>',
+        state,
+    );
+    const links = [...app.container.querySelectorAll<HTMLElement>("a.stream")];
+    expect(links.map((link) => link.textContent)).toEqual(["#Rome", "#Denmark"]);
+    expect(links[1]!.style.getPropertyValue("--color-channel-link")).toBe("#42c071");
     app.dispose();
 });
 

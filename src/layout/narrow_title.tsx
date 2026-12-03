@@ -184,8 +184,9 @@ function ChannelDescription(props: {rendered_description: string}): JSX.Element 
             user_full_name: (user_id) => state.users[user_id]?.full_name,
             show_guest_indicator: (user_id) => content_show_guest_indicator(user_id, state),
             user_group: (group_id) => content_user_group(group_id, state),
-            channel_name: (channel_id) => state.channels[channel_id]?.name,
-            channel_color: (channel_id) => vivid_channel_color(state.channels[channel_id]?.color),
+            channel_name: (channel_id) => get_any_channel(state, channel_id)?.name,
+            channel_color: (channel_id) =>
+                vivid_channel_color(subscribed_channel_color(state, channel_id)),
             empty_topic_display_name: state.realm.realm_empty_topic_display_name,
             twenty_four_hour_time: state.user_settings.twenty_four_hour_time,
             image_previews: image_preview_settings(state.settings_data),
