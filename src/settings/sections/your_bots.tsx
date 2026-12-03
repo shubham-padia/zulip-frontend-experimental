@@ -16,6 +16,7 @@ import {user_role_label} from "../../layout/personal_menu.tsx";
 import {create_location_hash} from "../../routing/narrow_route.ts";
 import {use_app} from "../../state/app_context.ts";
 import type {User} from "../../state/types.ts";
+import {open_user_profile} from "../../user_profile/user_profile.tsx";
 import {INCOMING_WEBHOOK_BOT_TYPE} from "../api/bots.ts";
 import {SettingsIconButton, SettingsListHeader} from "../controls/settings_list.tsx";
 import {SettingsUserPill} from "../controls/settings_user_pill.tsx";
@@ -33,9 +34,7 @@ import {SettingsTable} from "../settings_table.tsx";
 
 import {
     AddBotDialog,
-    ApiKeyDialog,
     DeactivateBotDialog,
-    ManageBotDialog,
     ReactivateBotDialog,
     download_zuliprc,
     fetch_api_key,
@@ -59,8 +58,6 @@ import {compare_numbers, compare_text, create_table_sort} from "./table_sort.ts"
 
 type Dialog =
     | {kind: "add"}
-    | {kind: "manage"; bot: User}
-    | {kind: "api_key"; bot: User}
     | {kind: "integration_url"; api_key: string}
     | {kind: "deactivate"; bot: User}
     | {kind: "reactivate"; bot: User};
@@ -316,7 +313,7 @@ export function YourBotsSection(): JSX.Element {
                                                     icon={UserCogIcon}
                                                     class="settings-icon-button-brand"
                                                     on_click={() => {
-                                                        set_dialog({kind: "manage", bot});
+                                                        open_user_profile(bot.user_id, "manage");
                                                     }}
                                                 />
                                                 <Switch>
@@ -365,28 +362,6 @@ export function YourBotsSection(): JSX.Element {
                     <Switch>
                         <Match when={current.kind === "add"}>
                             <AddBotDialog bot_types={bot_types()} on_close={close_dialog} />
-                        </Match>
-                        <Match when={current.kind === "manage" && current}>
-                            {(manage) => (
-                                <ManageBotDialog
-                                    bot={manage().bot}
-                                    on_close={close_dialog}
-                                    on_show_api_key={() => {
-                                        set_dialog({kind: "api_key", bot: manage().bot});
-                                    }}
-                                    on_deactivate={() => {
-                                        set_dialog({kind: "deactivate", bot: manage().bot});
-                                    }}
-                                    on_reactivate={() => {
-                                        set_dialog({kind: "reactivate", bot: manage().bot});
-                                    }}
-                                />
-                            )}
-                        </Match>
-                        <Match when={current.kind === "api_key" && current}>
-                            {(api_key) => (
-                                <ApiKeyDialog bot={api_key().bot} on_close={close_dialog} />
-                            )}
                         </Match>
                         <Match when={current.kind === "deactivate" && current}>
                             {(deactivate) => (
