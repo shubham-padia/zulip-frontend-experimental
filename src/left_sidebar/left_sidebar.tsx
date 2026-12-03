@@ -50,6 +50,7 @@ import {
     channel_count_display,
     section_unread_count,
     shared_unread_counts,
+    stored_topic_unread_count,
     topic_unread_count,
 } from "../state/unread_counts.ts";
 import {topics_with_unread_mentions} from "../state/unread_mention_topics.ts";
@@ -261,7 +262,10 @@ export function LeftSidebar(props: {
         }
         const list = get_topic_list(state.topics[channel.stream_id] ?? [], {
             active_topic: channel.stream_id === current_channel_id() ? current_topic() : undefined,
-            unread_count: (topic) => topic_unread_count(counts(), channel.stream_id, topic),
+            // Read from the store, rather than from counts(), so that
+            // the list follows its own channel's unread messages, not
+            // every channel's.
+            unread_count: (topic) => stored_topic_unread_count(state, channel.stream_id, topic),
             visibility_policy: (topic) => get_visibility_policy(state, channel.stream_id, topic),
             channel_is_muted: channel.is_muted,
             topics_with_unread_mentions: topics_with_unread_mentions(state, channel.stream_id),
@@ -513,13 +517,18 @@ export function LeftSidebar(props: {
     // search them.
     function ChannelRow(row_props: {channel: Channel; zoomed?: boolean}): JSX.Element {
         const channel = (): Channel => row_props.channel;
-        const display = (): ChannelCountDisplay =>
-            channel_count_display(
-                counts(),
-                mentions(),
-                channel().stream_id,
-                state.user_settings.web_stream_unreads_count_display_policy,
-            );
+        // Each row recomputes on any unread change, but updates its
+        // count and classes only when its own display changes.
+        const display = createMemo(
+            (): ChannelCountDisplay =>
+                channel_count_display(
+                    counts(),
+                    mentions(),
+                    channel().stream_id,
+                    state.user_settings.web_stream_unreads_count_display_policy,
+                ),
+            {equals: (a, b) => a.count === b.count && a.masked === b.masked},
+        );
         return (
             <li
                 class={[

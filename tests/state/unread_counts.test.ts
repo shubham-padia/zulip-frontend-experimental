@@ -17,6 +17,7 @@ import {
     notifiable_unread_count,
     section_unread_count,
     shared_unread_counts,
+    stored_topic_unread_count,
     tab_title_unread_prefix,
     topic_unread_count,
 } from "../../src/state/unread_counts.ts";
@@ -274,5 +275,18 @@ describe("shared_unread_counts", () => {
         flush();
         expect(shared.counts().direct_messages).toBe(1);
         expect(shared.tab_title_prefix()).toBe("(2) ");
+    });
+});
+
+describe("stored_topic_unread_count", () => {
+    it("matches topic_unread_count, whatever the topic's case", () => {
+        const state = make_app_state();
+        add_unread(state, 42, {stream_id: 9, topic: "Lunch"});
+        add_unread(state, 43, {stream_id: 9, topic: "lunch"});
+        expect(stored_topic_unread_count(state, 9, "LUNCH")).toBe(2);
+        expect(stored_topic_unread_count(state, 9, "LUNCH")).toBe(
+            topic_unread_count(get_unread_counts(state), 9, "LUNCH"),
+        );
+        expect(stored_topic_unread_count(state, 10, "lunch")).toBe(0);
     });
 });
