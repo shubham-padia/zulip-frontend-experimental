@@ -7,7 +7,7 @@
 import "./app_hotkeys.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show, createSignal, onSettled} from "solid-js";
+import {Show, onSettled} from "solid-js";
 
 import {compose_controller} from "../compose/compose_state.ts";
 import {drafts_hash} from "../drafts/drafts_data.ts";
@@ -25,15 +25,11 @@ import type {ViewKind} from "../views/view_title.tsx";
 
 import {adjacent_channel_id, narrow_channel_id} from "./channel_cycle.ts";
 import {hotkey_priority, is_typing_target, use_hotkeys} from "./hotkey_dispatcher.ts";
+import {hotkey_feedback} from "./hotkey_feedback.ts";
 import {next_unread_direct_message, next_unread_topic} from "./next_unread.ts";
 
 // The direct message feed's term, as Shift+P narrows to it.
 const direct_messages_term: NarrowCanonicalTerm = {operator: "is", operand: "dm", negated: false};
-
-// How long a "You're done!" notice shows.
-const FEEDBACK_DURATION_MS = 4000;
-
-type Feedback = {title: string; text: string};
 
 // The narrow of a message's conversation, or of its channel, as
 // Zulip's narrow_by_topic and narrow_by_recipient.
@@ -85,17 +81,12 @@ export function AppHotkeys(props: {
     // topics_kept_unread_by_user.
     const kept_unread = new Set<number>();
 
-    const [feedback, set_feedback] = createSignal<Feedback | undefined>(undefined);
-    let feedback_timer: ReturnType<typeof setTimeout> | undefined;
+    const feedback = hotkey_feedback(state);
     function show_feedback(text: string): void {
-        clearTimeout(feedback_timer);
-        set_feedback({title: $t({defaultMessage: "You're done!"}), text});
-        feedback_timer = setTimeout(() => {
-            set_feedback(undefined);
-        }, FEEDBACK_DURATION_MS);
+        feedback.show({title: $t({defaultMessage: "You're done!"}), text});
     }
     onSettled(() => () => {
-        clearTimeout(feedback_timer);
+        feedback.hide();
     });
 
     function selected_message(): Message | undefined {
@@ -292,7 +283,7 @@ export function AppHotkeys(props: {
         <>
             <InfoOverlayDialog overlay={overlay} />
             <div class="hotkey-feedback-region" role="status" aria-live="polite">
-                <Show when={feedback()}>
+                <Show when={feedback.current()}>
                     {(current) => (
                         <div class="hotkey-feedback">
                             <span class="hotkey-feedback-title">{current().title}</span>
