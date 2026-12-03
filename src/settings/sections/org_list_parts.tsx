@@ -14,9 +14,10 @@ import {TaggedText} from "../controls/settings_list.tsx";
 export function ExampleCard(props: {
     heading?: string;
     rows: readonly {label: string; code: string}[];
+    class?: string;
 }): JSX.Element {
     return (
-        <div class="org-list-example-card">
+        <div class={["org-list-example-card", props.class]}>
             <Show when={props.heading}>
                 {(heading) => <p class="org-list-example-heading">{heading()}</p>}
             </Show>

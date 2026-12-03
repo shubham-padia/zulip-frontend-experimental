@@ -132,6 +132,23 @@
     margin: 0;
 }
 
+/* Within a section's intro, the example is a plain list of label
+   and value pairs, as the redesign's section lead. */
+.org-list-example-card.settings-list-intro-part
+    .org-list-example-rows
+    .org-list-example-row {
+    padding: 4px 0 0;
+    border-top: 0;
+}
+
+.org-list-example-card.settings-list-intro-part {
+    max-width: 760px;
+    margin: 0;
+    border-width: 0 1px;
+    border-radius: 0;
+    background-color: var(--color-background-settings-list-intro);
+}
+
 .org-list-monospace-input.settings-text-input {
     font-family: var(--font-family-mono);
     font-size: 14px;
