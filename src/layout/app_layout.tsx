@@ -119,14 +119,10 @@ export function AppLayout(): JSX.Element {
     use_unread_favicon(state);
     const {tab_title_prefix} = shared_unread_counts(state);
     // The last narrow shown, whose drafts the drafts view lists first.
-    const [previous_narrow, set_previous_narrow] = createSignal<Narrow | undefined>(undefined);
-    createEffect(
-        () => narrow(),
-        (current) => {
-            if (current !== undefined) {
-                set_previous_narrow(current);
-            }
-        },
+    // A memo, rather than an effect that sets a signal, so that it
+    // is never a frame behind the narrow.
+    const previous_narrow = createMemo(
+        (previous?: Narrow): Narrow | undefined => narrow() ?? previous,
     );
     const emoji_picker = create_compose_emoji_picker();
     const left_sidebar_id = createUniqueId();
