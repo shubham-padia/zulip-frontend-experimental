@@ -38,7 +38,7 @@
     );
     --color-background-settings-tabs: light-dark(
         hsl(0deg 0% 0% / 7%),
-        hsl(0deg 0% 100% / 7%)
+        hsl(0deg 0% 0% / 30%)
     );
     --color-background-settings-raised: light-dark(
         hsl(0deg 0% 100%),
