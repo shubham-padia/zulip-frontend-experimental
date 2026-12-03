@@ -321,13 +321,15 @@ describe("RecentView", () => {
         const items = (): HTMLElement[] => [
             ...menu.querySelectorAll<HTMLElement>(".view-menu-item"),
         ];
+        // The items render while the menu is open.
+        expect(items()).toEqual([]);
+        menu.showPopover();
         expect(items().map((item) => item.textContent)).toEqual([
             "Any folder",
             "Uncategorized",
             "Plays",
         ]);
         expect(menu.querySelector(".view-menu-item-name-italic")!.textContent).toBe("Any folder");
-        menu.showPopover();
         click(items()[2]!);
         expect(names(container)).toEqual(["lunch"]);
         expect(button().title).toBe("Viewing channels in Plays");

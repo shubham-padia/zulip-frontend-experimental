@@ -5,7 +5,7 @@
 import "./view_menu.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Match, Show, Switch, createUniqueId, onCleanup} from "solid-js";
+import {For, Match, Show, Switch, createSignal, createUniqueId, flush, onCleanup} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {
@@ -44,6 +44,10 @@ function OptionsMenu<T>(props: {
     on_select: (value: T) => void;
 }): JSX.Element {
     let menu: HTMLDivElement | undefined;
+    // The items render only while the menu is open: a view has a menu
+    // for every topic, and thousands of rows with their menus' items
+    // took seconds to render.
+    const [open, set_open] = createSignal(false);
     onCleanup(() => {
         if (menu !== undefined) {
             end_popover(menu);
@@ -65,6 +69,13 @@ function OptionsMenu<T>(props: {
         <div
             ref={(element) => {
                 menu = element;
+                element.addEventListener("beforetoggle", (event) => {
+                    if ("newState" in event) {
+                        set_open(event.newState === "open");
+                        // The toggle handler focuses an item.
+                        flush();
+                    }
+                });
                 element.addEventListener("toggle", (event) => {
                     if (!("newState" in event)) {
                         return;
@@ -104,38 +115,42 @@ function OptionsMenu<T>(props: {
                 items.at((index + step) % items.length)?.focus();
             }}
         >
-            <For each={props.options}>
-                {(option) => (
-                    <button
-                        type="button"
-                        class="view-menu-item"
-                        role="menuitemradio"
-                        aria-checked={option.value === props.current ? "true" : "false"}
-                        onClick={() => {
-                            menu?.hidePopover();
-                            props.on_select(option.value);
-                        }}
-                    >
-                        <Show when={option.icon}>
-                            <span class="view-menu-item-icon">{option.icon}</span>
-                        </Show>
-                        <span class="view-menu-item-text">
-                            <span
-                                class={[
-                                    "view-menu-item-name",
-                                    {"view-menu-item-name-italic": option.italic === true},
-                                ]}
-                            >
-                                {option.name}
-                            </span>
-                            <Show when={option.description}>
-                                <span class="view-menu-item-description">{option.description}</span>
+            <Show when={open()}>
+                <For each={props.options}>
+                    {(option) => (
+                        <button
+                            type="button"
+                            class="view-menu-item"
+                            role="menuitemradio"
+                            aria-checked={option.value === props.current ? "true" : "false"}
+                            onClick={() => {
+                                menu?.hidePopover();
+                                props.on_select(option.value);
+                            }}
+                        >
+                            <Show when={option.icon}>
+                                <span class="view-menu-item-icon">{option.icon}</span>
                             </Show>
-                        </span>
-                        <CheckIcon class="view-menu-item-check" />
-                    </button>
-                )}
-            </For>
+                            <span class="view-menu-item-text">
+                                <span
+                                    class={[
+                                        "view-menu-item-name",
+                                        {"view-menu-item-name-italic": option.italic === true},
+                                    ]}
+                                >
+                                    {option.name}
+                                </span>
+                                <Show when={option.description}>
+                                    <span class="view-menu-item-description">
+                                        {option.description}
+                                    </span>
+                                </Show>
+                            </span>
+                            <CheckIcon class="view-menu-item-check" />
+                        </button>
+                    )}
+                </For>
+            </Show>
         </div>
     );
 }
