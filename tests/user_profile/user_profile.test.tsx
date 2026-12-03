@@ -1,5 +1,5 @@
 import {flush} from "solid-js";
-import {afterEach, describe, expect, it} from "vitest";
+import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
 import type {AppActions, AppState} from "../../src/state/types.ts";
@@ -10,12 +10,18 @@ import {
     make_user,
     make_user_group,
 } from "../fixtures/app_state.ts";
+import {stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
+import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
+import {choose_dropdown_option} from "../fixtures/settings_dropdown.ts";
+import {stub_dialogs} from "../settings/sections/section_helpers.ts";
 
 let rendered: RenderedApp | undefined;
 
 afterEach(async () => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
     rendered?.dispose();
     rendered = undefined;
     window.location.hash = "";
@@ -533,5 +539,193 @@ describe("Manage tab", () => {
         await next_task();
         flush();
         expect(text_of(".user-profile-notice-error")).toBe("Failed: Name too long");
+    });
+});
+
+describe("Manage bot tab", () => {
+    // Iago (11) owns the Welcome Bot (30) and the outgoing webhook (31).
+    function bot_state(admin: boolean): AppState {
+        const state = profile_state({admin});
+        state.users[30] = {...state.users[30]!, email: "welcome-bot@zulip.com"};
+        state.users[31] = make_user({
+            user_id: 31,
+            full_name: "Alpha hook",
+            email: "alpha-bot@zulip.com",
+            is_bot: true,
+            bot_type: 3,
+            bot_owner_id: 11,
+        });
+        state.settings_data = {
+            ...state.settings_data,
+            zulip_feature_level: 527,
+            realm_url: "http://localhost:9991",
+            realm_bot_domain: "zulip.com",
+            realm_bots: [
+                {
+                    user_id: 31,
+                    services: [{base_url: "https://example.com/hook", interface: 1, token: "tok"}],
+                },
+            ],
+        };
+        return state;
+    }
+
+    function form_body(fetch_mock: ReturnType<typeof stub_fetch_routes>, call: number): unknown {
+        const body = fetch_mock.mock.calls[call]![1]!.body;
+        return body instanceof FormData ? Object.fromEntries(body) : body;
+    }
+
+    function input_by_label(label: string): HTMLInputElement | HTMLSelectElement {
+        const target = [...dialog()!.querySelectorAll<HTMLLabelElement>("label")].find(
+            (element) => element.textContent === label,
+        )!;
+        return dialog()!.querySelector<HTMLInputElement>(`#${CSS.escape(target.htmlFor)}`)!;
+    }
+
+    function save(): HTMLButtonElement {
+        return dialog()!.querySelector<HTMLButtonElement>(
+            ":scope .user-profile-manage button[type='submit']",
+        )!;
+    }
+
+    function type_into(input: HTMLInputElement | HTMLSelectElement, value: string): void {
+        input.value = value;
+        input.dispatchEvent(new Event("input", {bubbles: true}));
+        flush();
+    }
+
+    it("saves the name, email and owner of a bot", async () => {
+        stub_popover_api();
+        const fetch_mock = stub_fetch_routes({"/api/v1/bots/30": () => success_response({})});
+        await render_profile("#user/30", {state: bot_state(true)});
+        tab("manage");
+        expect(save().disabled).toBe(true);
+        expect(input_by_label("Bot email (a-z, 0-9, and dashes only)").value).toBe("welcome");
+        expect(input_by_label("Bot type").value).toBe("Generic bot");
+        type_into(input_by_label("Name"), "Hello Bot");
+        type_into(input_by_label("Bot email (a-z, 0-9, and dashes only)"), "hello");
+        const owner = dialog()!.querySelector<HTMLButtonElement>(".settings-dropdown-button")!;
+        expect(owner.textContent).toBe("Iago");
+        choose_dropdown_option(owner, "King Hamlet");
+        flush();
+        // Only for outgoing webhooks.
+        expect(dialog()!.querySelector("input[type='url']")).toBeNull();
+        save().click();
+        await next_task();
+        flush();
+        expect(fetch_mock.mock.calls[0]![1]!.method).toBe("PATCH");
+        expect(form_body(fetch_mock, 0)).toEqual({
+            full_name: "Hello Bot",
+            short_name: "hello",
+            bot_owner_id: "8",
+        });
+        expect(text_of(".user-profile-saved")).toBe("Saved");
+    });
+
+    it("rejects an invalid email", async () => {
+        const fetch_mock = stub_fetch_routes({});
+        await render_profile("#user/30", {state: bot_state(true)});
+        tab("manage");
+        type_into(input_by_label("Bot email (a-z, 0-9, and dashes only)"), "a b");
+        save().click();
+        await next_task();
+        flush();
+        expect(fetch_mock).not.toHaveBeenCalled();
+        expect(text_of(".user-profile-notice-error")).toBe(
+            "Please only use characters that are valid in an email address",
+        );
+    });
+
+    it("saves an outgoing webhook's service and avatar", async () => {
+        const fetch_mock = stub_fetch_routes({"/api/v1/bots/31": () => success_response({})});
+        await render_profile("#user/31", {state: bot_state(false)});
+        tab("manage");
+        // Only administrators change the owner.
+        expect(
+            dialog()!.querySelector<HTMLButtonElement>(".settings-dropdown-button")!.disabled,
+        ).toBe(true);
+        const url = input_by_label("Endpoint URL");
+        expect(url.value).toBe("https://example.com/hook");
+        type_into(url, "https://example.com/new");
+        const format = input_by_label("Webhook format");
+        format.value = "2";
+        format.dispatchEvent(new Event("change", {bubbles: true}));
+        vi.stubGlobal("URL", {
+            ...URL,
+            createObjectURL: () => "blob:avatar",
+            revokeObjectURL: vi.fn(),
+        });
+        const file = new File(["x"], "avatar.png", {type: "image/png"});
+        const picker = dialog()!.querySelector<HTMLInputElement>(".settings-avatar-picker-input")!;
+        Object.defineProperty(picker, "files", {value: [file]});
+        picker.dispatchEvent(new Event("change", {bubbles: true}));
+        flush();
+        save().click();
+        await next_task();
+        flush();
+        expect(form_body(fetch_mock, 0)).toEqual({
+            service_payload_url: '"https://example.com/new"',
+            service_interface: "2",
+            "file-0": file,
+        });
+    });
+
+    it("saves an embedded bot's configuration", async () => {
+        const fetch_mock = stub_fetch_routes({"/api/v1/bots/32": () => success_response({})});
+        const state = bot_state(true);
+        state.users[32] = make_user({
+            user_id: 32,
+            full_name: "Converter",
+            email: "converter-bot@zulip.com",
+            is_bot: true,
+            bot_type: 4,
+            bot_owner_id: 11,
+        });
+        state.settings_data = {
+            ...state.settings_data,
+            realm_bots: [
+                {
+                    user_id: 32,
+                    services: [{service_name: "giphy", config_data: {key: "abc"}}],
+                },
+            ],
+        };
+        await render_profile("#user/32", {state});
+        tab("manage");
+        const key = input_by_label("key");
+        expect(key.value).toBe("abc");
+        type_into(key, "xyz");
+        save().click();
+        await next_task();
+        flush();
+        expect(form_body(fetch_mock, 0)).toEqual({config_data: '{"key":"xyz"}'});
+    });
+
+    it("downloads the zuliprc and opens the API key for its owner", async () => {
+        stub_fetch_routes({
+            "/api/v1/bots/30/api_key": () => success_response({api_key: "secret"}),
+        });
+        await render_profile("#user/30", {state: bot_state(false)});
+        tab("manage");
+        click("button[aria-label='Download zuliprc']");
+        expect(dialog()!.querySelector("button[aria-label='Copy zuliprc']")).not.toBeNull();
+        const api_key = [...dialog()!.querySelectorAll("button")].find(
+            (element) => element.textContent === "API key",
+        )!;
+        // jsdom has no showModal, which the API key's settings dialog
+        // calls.
+        stub_dialogs();
+        api_key.click();
+        flush();
+        const key_dialog = document.querySelector("dialog:not(.user-profile)")!;
+        expect(key_dialog.querySelector("h2")!.textContent).toBe("API key for Welcome Bot");
+    });
+
+    it("hides the zuliprc from administrators who do not own the bot", async () => {
+        const state = bot_state(true);
+        state.users[30] = {...state.users[30]!, bot_owner_id: 8};
+        await render_profile("#user/30", {state});
+        tab("manage");
+        expect(dialog()!.querySelector("button[aria-label='Download zuliprc']")).toBeNull();
     });
 });

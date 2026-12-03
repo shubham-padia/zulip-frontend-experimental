@@ -4,6 +4,8 @@
 // bot, managing one, its API key, and confirming its deactivation or
 // reactivation.
 
+import "./personal_lists.css";
+
 import type {JSX} from "@solidjs/web";
 import {Show, createMemo, createSignal, createUniqueId, onCleanup} from "solid-js";
 import * as z from "zod/mini";
@@ -56,7 +58,7 @@ import {
 } from "./personal_list_icons.tsx";
 
 // From feature level 447, PATCH /bots/{bot_id} takes a short_name.
-const bot_short_name_feature_level = 447;
+export const bot_short_name_feature_level = 447;
 // From feature level 463, GET /bots/{bot_id}/api_key gives the key.
 const get_bot_api_key_feature_level = 463;
 
@@ -65,7 +67,7 @@ function invalid_short_name_message(): string {
 }
 
 // A bot's email: the short name the user types, and the fixed rest.
-function ShortNameInput(props: {
+export function ShortNameInput(props: {
     id: string;
     value: string;
     on_input: (value: string) => void;
@@ -91,7 +93,7 @@ function ShortNameInput(props: {
 
 // The avatar picker of the bot forms: a file input behind an upload
 // button, with a preview of the chosen image.
-function AvatarPicker(props: {
+export function AvatarPicker(props: {
     file: File | undefined;
     on_change: (file: File | undefined) => void;
     upload_label: string;
@@ -310,7 +312,7 @@ function download_text(file_name: string, content: string): void {
     link.click();
 }
 
-async function bot_zuliprc(state: AppState, account: Account, bot: User): Promise<string> {
+export async function bot_zuliprc(state: AppState, account: Account, bot: User): Promise<string> {
     const api_key = await fetch_api_key(state, account, bot.user_id);
     return zuliprc_content({
         email: bot.email,
@@ -332,7 +334,7 @@ export async function download_zuliprc(
 }
 
 // A button that copies text, and shows a check for a moment after.
-function CopyButton(props: {
+export function CopyButton(props: {
     label: string;
     text: () => Promise<string>;
     on_error: (message: string) => void;

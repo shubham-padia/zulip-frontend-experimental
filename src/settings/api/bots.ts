@@ -84,6 +84,8 @@ export type BotChanges = {
     bot_owner_id?: number;
     service_payload_url?: string;
     service_interface?: number;
+    // An embedded bot's configuration.
+    config_data?: Record<string, string>;
     avatar?: File;
 };
 
@@ -110,6 +112,8 @@ export async function update_bot(
                 changes.service_interface === undefined
                     ? undefined
                     : String(changes.service_interface),
+            config_data:
+                changes.config_data === undefined ? undefined : JSON.stringify(changes.config_data),
         },
         changes.avatar,
     );
