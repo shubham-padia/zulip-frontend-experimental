@@ -2,12 +2,12 @@ import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {YourBotsSection} from "../../../src/settings/sections/your_bots.tsx";
+import {UserProfileOverlay} from "../../../src/user_profile/user_profile.tsx";
 import {make_app_state, make_user} from "../../fixtures/app_state.ts";
 import {json_response, stub_fetch_routes, success_response} from "../../fixtures/fetch.ts";
 import {stub_popover_api} from "../../fixtures/popover.ts";
 import type {RenderedApp} from "../../fixtures/render_with_app.tsx";
 import {render_with_app} from "../../fixtures/render_with_app.tsx";
-import {choose_dropdown_option} from "../../fixtures/settings_dropdown.ts";
 
 import {
     capture_link_clicks,
@@ -27,7 +27,10 @@ beforeEach(() => {
     stub_popover_api();
 });
 
-afterEach(() => {
+afterEach(async () => {
+    // Closes a profile opened over the settings.
+    window.location.hash = "";
+    await settle();
     rendered?.dispose();
     rendered = undefined;
     vi.unstubAllGlobals();
@@ -39,65 +42,78 @@ const can_create = {direct_members: [11], direct_subgroups: []};
 function render_section(
     options: {role?: number; settings?: Record<string, unknown>} = {},
 ): RenderedApp {
-    rendered = render_with_app(() => <YourBotsSection />, {
-        state: make_app_state({
-            incoming_webhook_integrations: [
-                {name: "sentry", display_name: "Sentry", all_event_types: null, url_options: []},
-            ],
-            users: {
-                8: make_user({user_id: 8, full_name: "King Hamlet"}),
-                11: make_user({user_id: 11, full_name: "Iago", role: options.role ?? 400}),
-                30: make_user({
-                    user_id: 30,
-                    full_name: "Zed bot",
-                    email: "zed-bot@zulip.com",
-                    is_bot: true,
-                    bot_type: 1,
-                    bot_owner_id: 11,
-                }),
-                31: make_user({
-                    user_id: 31,
-                    full_name: "Alpha hook",
-                    email: "alpha-bot@zulip.com",
-                    is_bot: true,
-                    bot_type: 3,
-                    bot_owner_id: 11,
-                }),
-                32: make_user({
-                    user_id: 32,
-                    full_name: "Hamlet's bot",
-                    email: "hb-bot@zulip.com",
-                    is_bot: true,
-                    bot_type: 2,
-                    bot_owner_id: 8,
-                }),
-                33: make_user({
-                    user_id: 33,
-                    full_name: "Old bot",
-                    email: "old-bot@zulip.com",
-                    is_bot: true,
-                    bot_type: 2,
-                    bot_owner_id: 11,
-                    is_active: false,
-                }),
-            },
-            settings_data: {
-                zulip_feature_level: 527,
-                realm_url: "http://localhost:9991",
-                realm_bot_domain: "zulip.com",
-                realm_can_create_bots_group: can_create,
-                realm_bots: [
+    rendered = render_with_app(
+        () => (
+            <>
+                <YourBotsSection />
+                <UserProfileOverlay />
+            </>
+        ),
+        {
+            state: make_app_state({
+                incoming_webhook_integrations: [
                     {
-                        user_id: 31,
-                        services: [
-                            {base_url: "https://example.com/hook", interface: 1, token: "tok"},
-                        ],
+                        name: "sentry",
+                        display_name: "Sentry",
+                        all_event_types: null,
+                        url_options: [],
                     },
                 ],
-                ...options.settings,
-            },
-        }),
-    });
+                users: {
+                    8: make_user({user_id: 8, full_name: "King Hamlet"}),
+                    11: make_user({user_id: 11, full_name: "Iago", role: options.role ?? 400}),
+                    30: make_user({
+                        user_id: 30,
+                        full_name: "Zed bot",
+                        email: "zed-bot@zulip.com",
+                        is_bot: true,
+                        bot_type: 1,
+                        bot_owner_id: 11,
+                    }),
+                    31: make_user({
+                        user_id: 31,
+                        full_name: "Alpha hook",
+                        email: "alpha-bot@zulip.com",
+                        is_bot: true,
+                        bot_type: 3,
+                        bot_owner_id: 11,
+                    }),
+                    32: make_user({
+                        user_id: 32,
+                        full_name: "Hamlet's bot",
+                        email: "hb-bot@zulip.com",
+                        is_bot: true,
+                        bot_type: 2,
+                        bot_owner_id: 8,
+                    }),
+                    33: make_user({
+                        user_id: 33,
+                        full_name: "Old bot",
+                        email: "old-bot@zulip.com",
+                        is_bot: true,
+                        bot_type: 2,
+                        bot_owner_id: 11,
+                        is_active: false,
+                    }),
+                },
+                settings_data: {
+                    zulip_feature_level: 527,
+                    realm_url: "http://localhost:9991",
+                    realm_bot_domain: "zulip.com",
+                    realm_can_create_bots_group: can_create,
+                    realm_bots: [
+                        {
+                            user_id: 31,
+                            services: [
+                                {base_url: "https://example.com/hook", interface: 1, token: "tok"},
+                            ],
+                        },
+                    ],
+                    ...options.settings,
+                },
+            }),
+        },
+    );
     return rendered;
 }
 
@@ -120,8 +136,21 @@ async function choose_scope(root: HTMLElement, value: "all" | "your"): Promise<v
     flush();
 }
 
+// The settings dialog, over the profile when one is open.
 function dialog(): HTMLDialogElement {
-    return rendered!.container.querySelector("dialog")!;
+    return document.querySelector("dialog:not(.user-profile)")!;
+}
+
+function profile(): HTMLDialogElement {
+    return document.querySelector("dialog.user-profile")!;
+}
+
+// Opens the bot's Manage bot tab in its profile.
+function manage(container: HTMLElement, name: string): void {
+    const row = [...container.querySelectorAll<HTMLElement>(":scope tr")].find((element) =>
+        element.textContent.includes(name),
+    )!;
+    click(row.querySelector<HTMLButtonElement>("button[aria-label='Manage bot']")!);
 }
 
 function form_body(fetch_mock: ReturnType<typeof stub_fetch_routes>, call: number): unknown {
@@ -238,35 +267,16 @@ describe("YourBotsSection", () => {
         expect(container.querySelector("dialog")).toBeNull();
     });
 
-    it("saves only the changed fields of a bot", async () => {
-        const fetch_mock = stub_fetch_routes({"/api/v1/bots/31": () => success_response({})});
-        const {container} = render_section({role: 200});
-        click(container.querySelector<HTMLButtonElement>("button[aria-label='Manage bot']")!);
-        expect(dialog().querySelector("h2")!.textContent).toBe("Alpha hook");
-        const submit = dialog().querySelector<HTMLButtonElement>("button[type=submit]")!;
-        expect(submit.disabled).toBe(true);
-        const inputs = dialog().querySelectorAll<HTMLInputElement>("input.settings-text-input");
-        expect(inputs[1]!.value).toBe("alpha");
-        type_into(inputs[0]!, "Beta hook");
-        const owner = dialog().querySelector<HTMLButtonElement>(".settings-dropdown-button")!;
-        expect(owner.textContent).toBe("Iago");
-        choose_dropdown_option(owner, "King Hamlet");
-        click(submit);
-        await settle();
-        expect(fetch_mock.mock.calls[0]![1]!.method).toBe("PATCH");
-        expect(form_body(fetch_mock, 0)).toEqual({full_name: "Beta hook", bot_owner_id: "8"});
-    });
-
-    it("keeps role and owner read-only for members", () => {
+    it("opens the Manage bot tab of the bot's profile", () => {
         const {container} = render_section();
-        click(container.querySelector<HTMLButtonElement>("button[aria-label='Manage bot']")!);
-        const selects = dialog().querySelectorAll("select");
-        expect(selects[0]!.disabled).toBe(true);
+        manage(container, "Alpha hook");
+        expect(window.location.hash).toBe("#settings/bots");
+        expect(profile().querySelector(".user-profile-name")?.textContent ?? "").toContain(
+            "Alpha hook",
+        );
         expect(
-            dialog().querySelector<HTMLButtonElement>(".settings-dropdown-button")!.disabled,
-        ).toBe(true);
-        // The owner role is only an option for owners.
-        expect(Array.from(selects[0]!.options, (option) => option.value)).not.toContain("100");
+            profile().querySelector(".user-profile-tab[aria-selected='true']")!.textContent,
+        ).toBe("Manage bot");
     });
 
     it("deactivates and reactivates a bot", async () => {
@@ -293,20 +303,6 @@ describe("YourBotsSection", () => {
         expect(container.querySelector("dialog")).toBeNull();
     });
 
-    it("opens the dialogs of the manage dialog", () => {
-        stub_fetch_routes({
-            "/api/v1/bots/31/api_key": () => success_response({api_key: "secret"}),
-        });
-        const {container} = render_section();
-        click(container.querySelector<HTMLButtonElement>("button[aria-label='Manage bot']")!);
-        click(button(dialog(), "Deactivate bot"));
-        expect(dialog().querySelector("h2")!.textContent).toBe("Deactivate Alpha hook?");
-        click(button(dialog(), "Cancel"));
-        click(container.querySelector<HTMLButtonElement>("button[aria-label='Manage bot']")!);
-        click(button(dialog(), "API key"));
-        expect(dialog().querySelector("h2")!.textContent).toBe("API key for Alpha hook");
-    });
-
     it("shows, copies and regenerates the API key", async () => {
         const write_text = vi.fn(async () => {
             await Promise.resolve();
@@ -317,8 +313,8 @@ describe("YourBotsSection", () => {
             "/api/v1/bots/31/api_key/regenerate": () => success_response({api_key: "new"}),
         });
         const {container} = render_section();
-        click(container.querySelector<HTMLButtonElement>("button[aria-label='Manage bot']")!);
-        click(button(dialog(), "API key"));
+        manage(container, "Alpha hook");
+        click(button(profile(), "API key"));
         await settle();
         const input = dialog().querySelector<HTMLInputElement>(".settings-api-key-input")!;
         expect(input.value).toBe("secret");
@@ -350,8 +346,8 @@ describe("YourBotsSection", () => {
                 json_response(400, {result: "error", msg: "No key", code: "BAD_REQUEST"}),
         });
         const {container} = render_section();
-        click(container.querySelector<HTMLButtonElement>("button[aria-label='Manage bot']")!);
-        click(button(dialog(), "API key"));
+        manage(container, "Alpha hook");
+        click(button(profile(), "API key"));
         await settle();
         expect(dialog().querySelector("[role=alert]")!.textContent).toBe("No key");
     });
@@ -382,8 +378,8 @@ describe("YourBotsSection", () => {
             "/api/v1/bots/31/api_key": () => success_response({api_key: "secret"}),
         });
         const {container} = render_section();
-        click(container.querySelector<HTMLButtonElement>("button[aria-label='Manage bot']")!);
-        click(dialog().querySelector<HTMLButtonElement>("button[aria-label='Copy zuliprc']")!);
+        manage(container, "Alpha hook");
+        click(profile().querySelector<HTMLButtonElement>("button[aria-label='Copy zuliprc']")!);
         await settle();
         expect(write_text).toHaveBeenCalledWith(
             "[api]\nemail=alpha-bot@zulip.com\nkey=secret\nsite=http://localhost:9991\ntoken=tok\n",

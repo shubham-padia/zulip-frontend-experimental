@@ -170,7 +170,6 @@
     height: 16px;
 }
 
-.settings-bot-zuliprc-buttons,
 .settings-api-key-row {
     display: flex;
     gap: 4px;

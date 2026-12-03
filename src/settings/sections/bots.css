@@ -7,29 +7,6 @@
     margin-bottom: 12px;
 }
 
-.edit-bot-form {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-}
-
-.edit-bot-form .settings-field {
-    margin: 0;
-}
-
-.edit-bot-form .settings-text-input,
-.edit-bot-form .settings-select {
-    width: 100%;
-}
-
-.edit-bot-form .settings-text-input[readonly] {
-    color: var(--color-text-settings-muted);
-}
-
-.edit-bot-active {
-    display: flex;
-}
-
 /* The bots tables of the personal and organization settings. */
 
 .settings-bots-top-row {

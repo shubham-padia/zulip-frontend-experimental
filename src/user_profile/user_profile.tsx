@@ -28,6 +28,7 @@ import {BotIcon, CloseIcon, EditIcon} from "../icons.tsx";
 import {last_seen_status} from "../popovers/user_card_data.ts";
 import {emoji_code_to_text} from "../rendered_markdown/emoji.ts";
 import {create_location_hash} from "../routing/narrow_route.ts";
+import {parse_settings_hash} from "../settings/settings_sections.ts";
 import {use_app} from "../state/app_context.ts";
 import {presence_status} from "../state/presence.ts";
 import type {User} from "../state/types.ts";
@@ -51,9 +52,15 @@ const [modal_request, set_modal_request] = createSignal<ProfileRequest>();
 // The tab that the next opened profile shows.
 const [requested_tab, set_requested_tab] = createSignal<ProfileRequest>();
 
+// The overlays that the profile opens over, as a modal, keeping
+// their hash: the channels and settings overlays.
+function is_overlay_hash(hash: string): boolean {
+    return parse_channels_hash(hash) !== undefined || parse_settings_hash(hash) !== undefined;
+}
+
 // Opens a user's profile at a tab, as user_profile.show_user_profile.
 export function open_user_profile(user_id: number, tab: ProfileTab = "profile"): void {
-    if (parse_channels_hash(window.location.hash) !== undefined) {
+    if (is_overlay_hash(window.location.hash)) {
         set_modal_request({user_id, tab});
         return;
     }
@@ -405,13 +412,13 @@ export function UserProfileOverlay(): JSX.Element {
     const hash = create_location_hash();
     const route_user_id = createMemo(() => parse_user_profile_hash(hash())?.user_id);
     const view_hash = createMemo<string>((previous = "") =>
-        parse_user_profile_hash(hash()) === undefined && parse_channels_hash(hash()) === undefined
+        parse_user_profile_hash(hash()) === undefined && !is_overlay_hash(hash())
             ? hash()
             : previous,
     );
     // A modal profile closes when its overlay does.
     createEffect(
-        () => parse_channels_hash(hash()) === undefined,
+        () => !is_overlay_hash(hash()),
         (overlay_closed) => {
             if (overlay_closed) {
                 set_modal_request(undefined);

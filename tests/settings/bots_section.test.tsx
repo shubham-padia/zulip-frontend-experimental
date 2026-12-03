@@ -3,8 +3,9 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {BotsSection, zuliprc_content} from "../../src/settings/sections/bots.tsx";
 import type {AppState} from "../../src/state/types.ts";
+import {UserProfileOverlay} from "../../src/user_profile/user_profile.tsx";
 import {make_app_state, make_user} from "../fixtures/app_state.ts";
-import {request_params, stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
+import {stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -23,7 +24,10 @@ beforeEach(() => {
     window.location.hash = "#organization/bots";
 });
 
-afterEach(() => {
+afterEach(async () => {
+    // Closes a profile opened over the settings.
+    window.location.hash = "";
+    await settle();
     rendered?.dispose();
     rendered = undefined;
     vi.unstubAllGlobals();
@@ -169,25 +173,42 @@ describe("BotsSection", () => {
         ).not.toBeNull();
     });
 
-    it("edits a bot's owner", async () => {
+    it("edits a bot's owner in the profile's Manage bot tab", async () => {
         const fetch_mock = stub_fetch_routes({
             "/api/v1/bots/31": () => success_response({}),
         });
-        rendered = render_with_app(() => <BotsSection />, {state: bots_state()});
+        rendered = render_with_app(
+            () => (
+                <>
+                    <BotsSection />
+                    <UserProfileOverlay />
+                </>
+            ),
+            {state: bots_state()},
+        );
         row(rendered.container, "Hook Bot")
             .querySelector<HTMLButtonElement>("[aria-label='Manage bot']")!
             .click();
         flush();
-        const dialog = rendered.container.querySelector("dialog")!;
+        // The profile opens over the settings, which keep their hash.
+        expect(window.location.hash).toBe("#organization/bots");
+        const dialog = document.querySelector("dialog.user-profile")!;
+        expect(dialog.querySelector(".user-profile-tab[aria-selected='true']")!.textContent).toBe(
+            "Manage bot",
+        );
         const owner = dialog.querySelector<HTMLButtonElement>(".settings-dropdown-button")!;
         expect(owner.textContent).toBe("King Hamlet");
         choose_dropdown_option(owner, "Iago");
+        flush();
         dialog.querySelector<HTMLButtonElement>("button[type=submit]")!.click();
         await settle();
         const [url, init] = fetch_mock.mock.calls[0]!;
         expect(url).toBe("/api/v1/bots/31");
         expect(init!.method).toBe("PATCH");
-        expect(request_params(init)).toEqual({bot_owner_id: "11"});
+        const body = init!.body;
+        expect(body instanceof FormData ? Object.fromEntries(body) : body).toEqual({
+            bot_owner_id: "11",
+        });
     });
 
     it("deactivates a bot after a confirmation", async () => {
