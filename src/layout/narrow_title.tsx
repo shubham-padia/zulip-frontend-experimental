@@ -149,8 +149,10 @@ function ChannelTitle(props: {channel_id: number; topic: string | undefined}): J
                             </Show>
                         </h1>
                     </Show>
+                    {/* As Zulip's template, with Zulip's translated word
+                        in parentheses. */}
                     <Show when={channel().is_archived}>
-                        <i class="narrow-title-archived">{$t({defaultMessage: "(archived)"})}</i>
+                        <i class="narrow-title-archived">({$t({defaultMessage: "archived"})})</i>
                     </Show>
                     <Show when={channel().rendered_description !== ""}>
                         <ChannelDescription rendered_description={channel().rendered_description} />
