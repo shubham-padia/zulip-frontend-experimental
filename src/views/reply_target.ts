@@ -11,6 +11,8 @@ import {createSignal} from "solid-js";
 import type {Narrow} from "../narrow_url.ts";
 import type {AppState} from "../state/types.ts";
 
+import {focus_row, navigable_rows} from "./grid_navigation.ts";
+
 // A conversation, or a channel for a channel's header row.
 export type ReplyTarget = Extract<Narrow, {kind: "channel" | "topic" | "dm"}>;
 
@@ -82,11 +84,56 @@ export function row_reply_target(row: HTMLElement): ReplyTarget | undefined {
     return undefined;
 }
 
-// A view's focusin handler: a row sets the target, and anything else
-// in the view, such as the search box, clears it.
-export function update_reply_target_on_focus(state: AppState, event: FocusEvent): void {
-    const element = event.target;
-    const row =
-        element instanceof HTMLElement ? element.closest<HTMLElement>("[data-nav-row]") : null;
-    view_reply_target(state).set(row === null ? undefined : row_reply_target(row));
+function set_from_row(state: AppState, row: HTMLElement | undefined): void {
+    view_reply_target(state).set(row === undefined ? undefined : row_reply_target(row));
+}
+
+// Keeps the reply target on a view's rows: a focused row sets it,
+// and anything else in the view, such as the search box, clears it.
+// When the row goes, as when its topic is read, the focus moves to
+// the row that took its place, or the one above at the end, as the
+// web app's inbox_ui and recent_view_ui revive their focus. With the
+// focus elsewhere, as in the compose box, only the target moves.
+// Returns a function that stops it.
+export function track_reply_target(state: AppState, view: HTMLElement): () => void {
+    let last_row: HTMLElement | undefined;
+    let last_index = 0;
+    let last_column = 0;
+
+    function on_focusin(event: FocusEvent): void {
+        const element = event.target;
+        const row =
+            element instanceof HTMLElement
+                ? (element.closest<HTMLElement>("[data-nav-row]") ?? undefined)
+                : undefined;
+        last_row = row;
+        if (row !== undefined && element instanceof HTMLElement) {
+            last_index = navigable_rows(view).indexOf(row);
+            last_column = Math.max(0, [...row.querySelectorAll("[data-nav-col]")].indexOf(element));
+        }
+        set_from_row(state, row);
+    }
+
+    const observer = new MutationObserver(() => {
+        if (last_row === undefined || last_row.isConnected) {
+            return;
+        }
+        const rows = navigable_rows(view);
+        const next = rows[Math.min(last_index, rows.length - 1)];
+        const had_focus =
+            document.activeElement === null || document.activeElement === document.body;
+        if (next !== undefined && had_focus) {
+            focus_row(next, last_column);
+            return;
+        }
+        last_row = next;
+        set_from_row(state, next);
+    });
+
+    view.addEventListener("focusin", on_focusin);
+    observer.observe(view, {childList: true, subtree: true});
+    return () => {
+        view.removeEventListener("focusin", on_focusin);
+        observer.disconnect();
+    };
 }
