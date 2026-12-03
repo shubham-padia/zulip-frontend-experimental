@@ -42,6 +42,7 @@ import {
 import {ComposeToolbar} from "../compose/compose_toolbar.tsx";
 import {contains_folder, folder_upload_error} from "../compose/compose_upload.ts";
 import {create_compose_typeahead} from "../compose/create_compose_typeahead.tsx";
+import {create_long_paste_banner} from "../compose/long_paste_banner.tsx";
 import {$t} from "../i18n.ts";
 import {AttachmentIcon, CheckIcon, CloseIcon, CopyIcon, PreviewIcon} from "../icons.tsx";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
@@ -221,6 +222,14 @@ export function MessageEditForm(props: {
             }
         },
     });
+    // As Zulip, a long paste can become a file here too.
+    const long_paste = create_long_paste_banner({
+        get_textarea: () => textarea,
+        upload_file(file) {
+            uploads.upload_files([file]);
+        },
+        paste_context: () => paste_context(state),
+    });
 
     function format(type: FormatType): void {
         if (textarea !== undefined) {
@@ -375,6 +384,7 @@ export function MessageEditForm(props: {
                 uploads.upload_files([...transfer.files]);
             }}
         >
+            {long_paste.view()}
             <Show when={uploads.uploads().length > 0 || uploads.errors().length > 0}>
                 <ul class="compose-uploads">
                     <For each={uploads.uploads()}>
@@ -511,12 +521,14 @@ export function MessageEditForm(props: {
                             typeahead.on_input();
                         }
                         edit_typing.on_input();
+                        long_paste.on_input();
                     }}
                     onBlur={() => {
                         typeahead.on_blur();
                     }}
                     onPaste={(event) => {
-                        paste_handler(event, event.currentTarget, paste_context(state), false);
+                        long_paste.on_paste(event, event.currentTarget);
+                        paste_handler(event, event.currentTarget, paste_context(state));
                         const files = event.clipboardData?.files;
                         if (!read_only() && files !== undefined && files.length > 0) {
                             event.preventDefault();

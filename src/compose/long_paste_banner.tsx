@@ -143,7 +143,12 @@ export function create_long_paste_banner(options: {
         ),
         on_paste(event, textarea) {
             const transfer = event.clipboardData;
-            if (transfer === null || transfer.files.length > 0) {
+            if (
+                transfer === null ||
+                transfer.files.length > 0 ||
+                textarea.readOnly ||
+                textarea.disabled
+            ) {
                 return;
             }
             const pasted_text = transfer.getData("text");
