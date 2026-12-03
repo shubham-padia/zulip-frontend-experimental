@@ -251,6 +251,21 @@ describe("InboxView", () => {
         );
     });
 
+    it("unmutes a muted channel from its header", () => {
+        localStorage.setItem(INBOX_FILTER_KEY, JSON.stringify("all_topics"));
+        const {container, actions} = render_inbox();
+        const buttons = container.querySelectorAll<HTMLButtonElement>(
+            ":scope .inbox-unmute-channel-button",
+        );
+        expect(buttons).toHaveLength(1);
+        expect(buttons[0]!.closest(".inbox-channel-group")!.textContent).toContain("Verona");
+        buttons[0]!.click();
+        flush();
+        expect(actions.calls).toEqual([
+            ["set_subscription_property", 10, {property: "is_muted", value: false}],
+        ]);
+    });
+
     it("searches conversations", () => {
         const {container} = render_inbox();
         const search = container.querySelector<HTMLInputElement>(".view-search-input")!;

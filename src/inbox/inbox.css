@@ -101,7 +101,9 @@
     padding-inline-end: calc(6px + 6px + 26px);
 }
 
+/* A muted channel's header ends with its unmute button instead. */
 .inbox-channel-group-muted .inbox-group-header {
+    padding-inline-end: 6px;
     opacity: 0.7;
 }
 
