@@ -9,7 +9,13 @@ import * as z from "zod/mini";
 
 import {vivid_channel_color} from "../channel_color.ts";
 import {$t, $t_parts, intl} from "../i18n.ts";
-import {ChannelIcon, ChevronDownIcon, DirectMessageIcon, UsersIcon} from "../icons.tsx";
+import {
+    BellOffIcon,
+    ChannelIcon,
+    ChevronDownIcon,
+    DirectMessageIcon,
+    UsersIcon,
+} from "../icons.tsx";
 import {MutedSenderAvatar} from "../message_feed/muted_messages.tsx";
 import {is_user_muted} from "../muted_users.ts";
 import type {Narrow} from "../narrow_url.ts";
@@ -298,6 +304,19 @@ export function InboxView(): JSX.Element {
         })();
     }
 
+    function unmute_channel(channel_id: number): void {
+        void (async () => {
+            try {
+                await actions.set_subscription_property(channel_id, {
+                    property: "is_muted",
+                    value: false,
+                });
+            } catch {
+                // The channel stays muted, and the user can try again.
+            }
+        })();
+    }
+
     function recent_link(parts: (string | JSX.Element)[]): JSX.Element {
         return (
             <a class="view-empty-link" href="#recent">
@@ -366,6 +385,8 @@ export function InboxView(): JSX.Element {
 
     function GroupHeader(header_props: {
         section_id: string;
+        // A control after the unread count.
+        end?: JSX.Element;
         title: string;
         icon: JSX.Element;
         unread_count: number;
@@ -410,6 +431,7 @@ export function InboxView(): JSX.Element {
                         />
                     )}
                 </Show>
+                {header_props.end}
             </div>
         );
     }
@@ -439,6 +461,25 @@ export function InboxView(): JSX.Element {
                     on_mark_as_read={() => {
                         mark_as_read({kind: "channel", channel_id: channel().stream_id});
                     }}
+                    end={
+                        <Show when={channel().is_muted}>
+                            <button
+                                type="button"
+                                class="visibility-policy-button inbox-unmute-channel-button"
+                                data-nav-col=""
+                                aria-label={$t({defaultMessage: "Unmute channel"})}
+                                title={[
+                                    $t({defaultMessage: "You have muted this channel."}),
+                                    $t({defaultMessage: "Click to unmute this channel."}),
+                                ].join("\n")}
+                                onClick={() => {
+                                    unmute_channel(channel().stream_id);
+                                }}
+                            >
+                                <BellOffIcon class="app-icon" />
+                            </button>
+                        </Show>
+                    }
                 />
                 <Fold id={`${section_id()}-rows`} collapsed={is_collapsed(section_id())}>
                     <For each={group_props.item.topics} keyed={(row) => row.key}>
