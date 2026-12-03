@@ -62,7 +62,9 @@ export function expand_url_template(template: string, values: TemplateValues): s
                     modifier === undefined ? "," : named ? `${separator}${name}=` : separator;
                 text = value.map((item) => encode(item)).join(joiner);
             }
-            parts.push(named ? `${name}${text !== "" || separator === "&" ? `=${text}` : ""}` : text);
+            parts.push(
+                named ? `${name}${text !== "" || separator === "&" ? `=${text}` : ""}` : text,
+            );
         }
         if (parts.length === 0) {
             return "";
@@ -106,8 +108,10 @@ export function compile_url_template(template: string): UrlTemplate {
                     }
                     readers.push({
                         name,
+                        // As the library, an exploded list splits
+                        // on commas.
                         split_on:
-                            modifier === undefined
+                            modifier === undefined || modifier === ""
                                 ? ","
                                 : named
                                   ? `${separator}${name}=`
