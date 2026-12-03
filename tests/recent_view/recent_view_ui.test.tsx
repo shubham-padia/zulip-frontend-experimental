@@ -145,6 +145,22 @@ describe("RecentView", () => {
         expect(window.location.hash).toBe("");
     });
 
+    it("opens a topic's menu from its ellipsis", () => {
+        const {container} = render_recent();
+        const rows = container.querySelectorAll<HTMLElement>(".recent-row");
+        // Direct messages have no menu.
+        expect(rows[0]!.querySelector(".view-topic-menu-button")).toBeNull();
+        const button = rows[1]!.querySelector<HTMLButtonElement>(".view-topic-menu-button")!;
+        click(button);
+        expect(open_popover()).toMatchObject({
+            kind: "topic",
+            channel_id: 9,
+            topic: "lunch",
+            anchor: button,
+        });
+        close_popover();
+    });
+
     it("lists conversations, newest first", () => {
         const {container} = render_recent();
         // The muted channel is left out of the standard view.

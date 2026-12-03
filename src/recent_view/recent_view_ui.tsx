@@ -40,7 +40,12 @@ import {
     TopicsFilterDropdown,
     VisibilityPolicyButton,
 } from "../views/view_menu.tsx";
-import {MarkAsReadCount, UnreadMentionMarker, ViewSearch} from "../views/view_parts.tsx";
+import {
+    MarkAsReadCount,
+    TopicMenuButton,
+    UnreadMentionMarker,
+    ViewSearch,
+} from "../views/view_parts.tsx";
 import {use_view_tab_focus} from "../views/view_tab_focus.ts";
 import {
     go_to_focused_channel_topics,
@@ -539,6 +544,10 @@ export function RecentView(): JSX.Element {
                                 ),
                             );
                         }}
+                    />
+                    <TopicMenuButton
+                        channel_id={cell_props.conversation.channel_id}
+                        topic={cell_props.conversation.topic}
                     />
                 </div>
             </>
