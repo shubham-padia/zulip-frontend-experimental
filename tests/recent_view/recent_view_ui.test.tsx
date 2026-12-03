@@ -311,8 +311,11 @@ describe("RecentView", () => {
         chip(container, "Include DMs").focus();
         press(document.activeElement!, "ArrowDown");
         expect(target.current()).toEqual({kind: "dm", user_ids: [12]});
+        // The conversation's last message, for Shift+R and @.
+        expect(target.message_id()).toBe(4);
         press(document.activeElement!, "ArrowDown");
         expect(target.current()).toEqual({kind: "topic", channel_id: 9, topic: "lunch"});
+        expect(target.message_id()).toBe(2);
         chip(container, "Unread").focus();
         expect(target.current()).toBeUndefined();
     });

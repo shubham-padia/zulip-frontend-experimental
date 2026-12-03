@@ -188,3 +188,19 @@ test("The reply target follows the focus when its row goes", async ({page, othel
         `Message #${CHANNEL} > ${other_topic}`,
     );
 });
+
+test("Recent conversations replies to the focused row's sender with Shift+R", async ({
+    page,
+    othello,
+}) => {
+    const topic = unique_topic("sender");
+    await send_channel_message(othello, {channel: CHANNEL, topic}, "Hello.");
+    await page.goto("/#recent");
+    await page.getByRole("textbox", {name: "Filter conversations"}).fill(topic);
+    await page
+        .locator(".recent-row", {hasText: topic})
+        .locator(".recent-conversation-link")
+        .focus();
+    await page.keyboard.press("Shift+R");
+    await expect(page.locator(".dm-pill-name")).toHaveText(["Othello, the Moor of Venice"]);
+});

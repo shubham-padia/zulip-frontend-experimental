@@ -39,7 +39,7 @@ import {scheduled_message_editing} from "../scheduled_messages/scheduled_message
 import {scheduled_message_compose_options} from "../scheduled_messages/scheduled_messages_data.ts";
 import {use_app} from "../state/app_context.ts";
 import {narrow_key} from "../state/narrow_key.ts";
-import type {AppState, Channel, MessageRecipient} from "../state/types.ts";
+import type {AppState, Channel, Message, MessageRecipient} from "../state/types.ts";
 import {view_reply_target} from "../views/reply_target.ts";
 
 import {ChannelPicker} from "./channel_picker.tsx";
@@ -712,13 +712,21 @@ export function ComposeBox(props: {
         priority: hotkey_priority.compose,
         run(key, event) {
             // A view that is not a narrow has its own Enter, and no
-            // messages to reply to. In Inbox and Recent conversations,
-            // r replies to the focused row.
+            // selected message. In Inbox and Recent conversations, r
+            // replies to the focused row, and Shift+R and @ to its last
+            // message. Without one, as on an Inbox topic row, they
+            // reply as r does, as the web app's respond_to_message.
             if (props.narrow === undefined) {
-                if (key !== "R" || open() || !reply_target.is_taken()) {
+                if (key === "Enter" || open() || !reply_target.is_taken()) {
                     return false;
                 }
-                reply();
+                const message_id = reply_target.message_id();
+                const message = message_id === undefined ? undefined : state.messages[message_id];
+                if (key === "R" || message === undefined) {
+                    reply();
+                } else {
+                    reply_to_message(message, key);
+                }
                 return true;
             }
             // Enter on a link or button is the browser's.
@@ -744,26 +752,32 @@ export function ComposeBox(props: {
             if (state.unread_message_ids[message.id] !== undefined && !message.is_local_echo) {
                 void mark_as_read(message.id);
             }
-            start({
-                ...reply_options(
-                    message,
-                    key === "Shift+R" ? "personal" : "conversation",
-                    state.current_user_id,
-                ),
-                ...(key === "@" && {keep_composebox_empty: true}),
-            });
-            if (key === "@") {
-                flush();
-                if (textarea?.isConnected === true) {
-                    apply_selection(
-                        textarea,
-                        insert_inline(textarea_selection(textarea), sender_mention(message, state)),
-                    );
-                }
-            }
+            reply_to_message(message, key);
             return true;
         },
     });
+
+    // Replies to a message for r, Shift+R or @, as the web app's
+    // respond_to_message and reply_with_mention.
+    function reply_to_message(message: Message, key: string): void {
+        start({
+            ...reply_options(
+                message,
+                key === "Shift+R" ? "personal" : "conversation",
+                state.current_user_id,
+            ),
+            ...(key === "@" && {keep_composebox_empty: true}),
+        });
+        if (key === "@") {
+            flush();
+            if (textarea?.isConnected === true) {
+                apply_selection(
+                    textarea,
+                    insert_inline(textarea_selection(textarea), sender_mention(message, state)),
+                );
+            }
+        }
+    }
 
     // As Zulip's upload.initialize: files dropped anywhere else in
     // the app go into the message, opening the box to reply to the

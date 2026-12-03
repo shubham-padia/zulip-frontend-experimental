@@ -20,7 +20,12 @@ export type ViewReplyTarget = {
     target: Accessor<ReplyTarget | undefined>;
     // The same, at once, for logic that reads its own writes.
     current: () => ReplyTarget | undefined;
-    set: (target: ReplyTarget | undefined) => void;
+    // The focused row's last message, for Shift+R and @, as the web
+    // app's get_focused_row_message: a Recent conversations row's,
+    // and an Inbox direct message row's latest unread message. An
+    // Inbox topic row has none, as in the web app.
+    message_id: () => number | undefined;
+    set: (target: ReplyTarget | undefined, message_id?: number) => void;
     // Inbox and Recent conversations take it when they mount, for r
     // to reply in them, and give it up, clearing it, when they go.
     // A view that goes after the next one mounted leaves the next
@@ -36,15 +41,18 @@ export function view_reply_target(state: AppState): ViewReplyTarget {
     let reply_target = targets_by_state.get(state);
     if (reply_target === undefined) {
         let current: ReplyTarget | undefined;
+        let current_message_id: number | undefined;
         let current_owner: symbol | undefined;
         const [target, set_signal] = createSignal<ReplyTarget | undefined>(undefined);
-        function set(value: ReplyTarget | undefined): void {
+        function set(value: ReplyTarget | undefined, message_id?: number): void {
             current = value;
+            current_message_id = value === undefined ? undefined : message_id;
             set_signal(value);
         }
         reply_target = {
             target,
             current: () => current,
+            message_id: () => current_message_id,
             set,
             take() {
                 const owner = Symbol("view");
@@ -84,8 +92,17 @@ export function row_reply_target(row: HTMLElement): ReplyTarget | undefined {
     return undefined;
 }
 
+// A row's last message, from its data-last-message-id.
+export function row_message_id(row: HTMLElement): number | undefined {
+    const message_id = row.dataset["lastMessageId"];
+    return message_id === undefined ? undefined : Number(message_id);
+}
+
 function set_from_row(state: AppState, row: HTMLElement | undefined): void {
-    view_reply_target(state).set(row === undefined ? undefined : row_reply_target(row));
+    view_reply_target(state).set(
+        row === undefined ? undefined : row_reply_target(row),
+        row === undefined ? undefined : row_message_id(row),
+    );
 }
 
 // Keeps the reply target on a view's rows: a focused row sets it,

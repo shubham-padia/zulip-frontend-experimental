@@ -311,8 +311,11 @@ describe("InboxView", () => {
         expect(target.current()).toBeUndefined();
         press(document.activeElement!, "ArrowDown");
         expect(target.current()).toEqual({kind: "dm", user_ids: [8]});
+        expect(target.message_id()).toBe(5);
         container.querySelector<HTMLElement>(":scope [data-topic='castle'] a")!.focus();
         expect(target.current()).toEqual({kind: "topic", channel_id: 12, topic: "castle"});
+        // As in the web app, a topic row has no message for Shift+R.
+        expect(target.message_id()).toBeUndefined();
         container
             .querySelector<HTMLElement>(":scope .inbox-channel-group .inbox-group-toggle")!
             .focus();
@@ -364,6 +367,7 @@ describe("InboxView", () => {
         expect(document.activeElement).toBe(outside);
         // The last row of the view now.
         expect(target.current()).toEqual({kind: "dm", user_ids: [8]});
+        expect(target.message_id()).toBe(5);
         outside.remove();
     });
 
