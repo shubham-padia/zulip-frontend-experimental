@@ -10,6 +10,7 @@ import {vivid_channel_color} from "../channel_color.ts";
 import {$t} from "../i18n.ts";
 import {
     AllMessagesIcon,
+    BulletedListIcon,
     ChannelIcon,
     DismissIcon,
     GearIcon,
@@ -22,7 +23,7 @@ import {
     UnmuteIcon,
     UnpinIcon,
 } from "../icons.tsx";
-import {narrow_to_hash} from "../narrow_url.ts";
+import {channel_topic_list_hash, narrow_to_hash} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 
@@ -152,6 +153,13 @@ export function ChannelPopover(props: {
                                         {kind: "channel", channel_id: props.channel_id},
                                         url_context,
                                     )}
+                                />
+                            </Show>
+                            <Show when={data()?.show_go_to_list_of_topics}>
+                                <PopoverMenuItem
+                                    icon={<BulletedListIcon class="popover-menu-item-icon" />}
+                                    label={$t({defaultMessage: "Go to list of topics"})}
+                                    href={channel_topic_list_hash(props.channel_id, url_context)}
                                 />
                             </Show>
                             <PopoverMenuItem
