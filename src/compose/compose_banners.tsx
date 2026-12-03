@@ -12,7 +12,6 @@ import type {FormatXMLElementFn, PrimitiveType} from "intl-messageformat";
 import {For, Show, createEffect, createMemo, createSignal, untrack} from "solid-js";
 
 import {$t, intl} from "../i18n.ts";
-import {CloseIcon} from "../icons.tsx";
 import {message_hash} from "../message_link.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
@@ -22,6 +21,8 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Message, SentMessage} from "../state/types.ts";
 import {get_display_group_name} from "../typeahead/people_ranking.ts";
 
+import type {BannerType} from "./compose_banner_row.tsx";
+import {BannerButton, ComposeBannerRow} from "./compose_banner_row.tsx";
 import "./compose_banners.css";
 import type {TextSelection} from "./compose_format.ts";
 import {long_paste_options, pasted_text_file} from "./compose_long_paste.ts";
@@ -42,8 +43,6 @@ import {channels_needing_subscribers, compose_warnings, warning_key} from "./com
 // How long the toast for a message sent outside the view stays,
 // as Frosted's toast with an action.
 const sent_toast_duration_ms = 5000;
-
-type BannerType = "error" | "warning" | "success" | "info";
 
 type LongPaste = {
     show_paste_button: boolean;
@@ -705,12 +704,9 @@ export function create_compose_banners(options: {
                                 return (
                                     <Show when={banner()}>
                                         {(current) => (
-                                            <div
-                                                class={[
-                                                    "compose-banner",
-                                                    `compose-banner-${banner_type(current())}`,
-                                                    `compose-banner-${banner_kind(current()).replaceAll("_", "-")}`,
-                                                ]}
+                                            <ComposeBannerRow
+                                                type={banner_type(current())}
+                                                kind={banner_kind(current()).replaceAll("_", "-")}
                                                 id={
                                                     shows_error(current())
                                                         ? options.error_id(
@@ -718,40 +714,15 @@ export function create_compose_banners(options: {
                                                           )
                                                         : undefined
                                                 }
-                                                role={
-                                                    banner_type(current()) === "error"
-                                                        ? "alert"
-                                                        : "status"
+                                                closable={
+                                                    !unclosable_banners.has(banner_kind(current()))
                                                 }
-                                            >
-                                                <p class="compose-banner-text">
-                                                    {render_content(current())}
-                                                </p>
-                                                <div class="compose-banner-actions">
-                                                    {render_actions(current())}
-                                                    <Show
-                                                        when={
-                                                            !unclosable_banners.has(
-                                                                banner_kind(current()),
-                                                            )
-                                                        }
-                                                    >
-                                                        <button
-                                                            type="button"
-                                                            class="compose-banner-close"
-                                                            aria-label={$t({
-                                                                defaultMessage: "Dismiss",
-                                                            })}
-                                                            title={$t({defaultMessage: "Dismiss"})}
-                                                            onClick={() => {
-                                                                close(current());
-                                                            }}
-                                                        >
-                                                            <CloseIcon class="compose-banner-close-icon" />
-                                                        </button>
-                                                    </Show>
-                                                </div>
-                                            </div>
+                                                on_close={() => {
+                                                    close(current());
+                                                }}
+                                                text={render_content(current())}
+                                                actions={render_actions(current())}
+                                            />
                                         )}
                                     </Show>
                                 );
@@ -831,29 +802,6 @@ export function create_compose_banners(options: {
             }
         },
     };
-}
-
-function BannerButton(props: {
-    primary?: boolean;
-    class?: string;
-    on_click: () => void;
-    children: JSX.Element;
-}): JSX.Element {
-    return (
-        <button
-            type="button"
-            class={[
-                "compose-banner-button",
-                props.class,
-                {"compose-banner-button-primary": props.primary === true},
-            ]}
-            onClick={() => {
-                props.on_click();
-            }}
-        >
-            {props.children}
-        </button>
-    );
 }
 
 // The Frosted toast for a message sent outside the view, with a link
