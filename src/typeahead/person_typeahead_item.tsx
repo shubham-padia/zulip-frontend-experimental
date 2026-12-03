@@ -7,8 +7,9 @@ import {Match, Show, Switch} from "solid-js";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {$t} from "../i18n.ts";
 import {BotIcon, UserGroupIcon} from "../icons.tsx";
+import {profile_field_types} from "../popovers/user_card_data.ts";
 import {use_app} from "../state/app_context.ts";
-import type {User} from "../state/types.ts";
+import type {AppState, User} from "../state/types.ts";
 import {get_status_emoji} from "../user_status/status_emoji.ts";
 
 import type {GroupItem, PersonItem} from "./people_ranking.ts";
@@ -20,6 +21,16 @@ import {TypeaheadItem} from "./typeahead_list.tsx";
 // URL, the server's /avatar/{user_id} redirects to the avatar.
 export function user_avatar_url(user: User): string {
     return user.avatar_url ?? `/avatar/${user.user_id}`;
+}
+
+// The user's value of the organization's first pronouns field, as
+// the web app's render_person.
+function user_pronouns(user: User, state: AppState): string | undefined {
+    const field = state.custom_profile_fields.find(
+        (field) => field.type === profile_field_types.pronouns,
+    );
+    const value = field === undefined ? undefined : user.profile_data[field.id]?.value;
+    return value === "" ? undefined : value;
 }
 
 export function PersonTypeaheadItem(props: {
@@ -75,6 +86,7 @@ export function PersonTypeaheadItem(props: {
                                 </Show>
                             </>
                         }
+                        pronouns={user_pronouns(user(), state)}
                         // The email the user can see, as the web app.
                         secondary={user().delivery_email ?? undefined}
                     />
