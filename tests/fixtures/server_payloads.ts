@@ -344,6 +344,7 @@ export function register_payload(fields: Record<string, unknown> = {}): Record<s
             pm_content_in_desktop_notifications: false,
             notification_sound: "ding",
             enable_drafts_synchronization: true,
+            web_navigate_to_sent_message: true,
             web_mark_read_on_scroll_policy: 1,
             web_stream_unreads_count_display_policy: 2,
             desktop_icon_count_display: 1,

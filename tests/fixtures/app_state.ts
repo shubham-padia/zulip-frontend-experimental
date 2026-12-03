@@ -274,6 +274,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             pm_content_in_desktop_notifications: true,
             notification_sound: "zulip",
             enable_drafts_synchronization: true,
+            web_navigate_to_sent_message: true,
             web_mark_read_on_scroll_policy: "always",
             web_stream_unreads_count_display_policy: "unmuted_channels",
             desktop_icon_count_display: "all_messages",

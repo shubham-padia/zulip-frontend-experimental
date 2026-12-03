@@ -769,6 +769,9 @@ export type UserSettings = {
     // What clicking a channel opens in the web app, which decides
     // whether its menu offers "Go to channel feed".
     web_channel_default_view: WebChannelDefaultView;
+    // Whether sending a message outside the current conversation
+    // moves to the message's conversation.
+    web_navigate_to_sent_message: boolean;
     // The UI's language, as a Zulip language code such as "de" or
     // "zh-hans".
     default_language: string;

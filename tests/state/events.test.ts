@@ -1705,6 +1705,7 @@ describe("user_settings events", () => {
             {...update, property: "desktop_icon_count_display", value: 2},
             {...update, property: "user_list_style", value: 2},
             {...update, property: "web_channel_default_view", value: 2},
+            {...update, property: "web_navigate_to_sent_message", value: false},
             {...update, property: "default_language", value: "de", language_name: "Deutsch"},
         );
         const updated = {
@@ -1740,6 +1741,7 @@ describe("user_settings events", () => {
             desktop_icon_count_display: "dm_mention_followed_topic",
             user_list_style: "with_status",
             web_channel_default_view: "channel_feed",
+            web_navigate_to_sent_message: false,
             default_language: "de",
         };
         expect(state.user_settings).toEqual(updated);

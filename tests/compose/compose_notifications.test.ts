@@ -4,8 +4,11 @@ import {
     get_muted_narrow,
     is_outside_narrow,
     notice_after_send,
+    sent_message_conversation,
+    should_jump_to_sent_message,
 } from "../../src/compose/compose_notifications.ts";
 import type {NarrowCanonicalTerm} from "../../src/narrow_terms.ts";
+import type {Narrow} from "../../src/narrow_url.ts";
 import {
     make_app_state,
     make_channel,
@@ -111,5 +114,42 @@ describe("is_outside_narrow", () => {
             {operator: "search", operand: "pizza", negated: false},
         ];
         expect(is_outside_narrow(message, {kind: "filter", terms}, state)).toBe(false);
+    });
+});
+
+describe("should_jump_to_sent_message", () => {
+    const lunch = sent_message_conversation({kind: "channel", channel_id: 9, topic: "Lunch"}, 11)!;
+    const dm = sent_message_conversation({kind: "dm", user_ids: [12, 8, 11]}, 11)!;
+
+    it("names the conversation a message goes to", () => {
+        expect(lunch).toEqual({kind: "topic", channel_id: 9, topic: "Lunch"});
+        expect(dm).toEqual({kind: "dm", user_ids: [8, 12]});
+        expect(
+            sent_message_conversation({kind: "channel", channel_id: undefined, topic: "x"}, 11),
+        ).toBeUndefined();
+    });
+
+    it("moves unless the view is the conversation, while the setting is on", () => {
+        const state = make_state();
+        expect(
+            should_jump_to_sent_message(
+                lunch,
+                {kind: "topic", channel_id: 9, topic: "lunch"},
+                state,
+            ),
+        ).toBe(false);
+        expect(should_jump_to_sent_message(dm, {kind: "dm", user_ids: [8, 12]}, state)).toBe(false);
+        for (const narrow of [
+            undefined,
+            {kind: "combined_feed"},
+            {kind: "channel", channel_id: 9},
+            {kind: "topic", channel_id: 9, topic: "dinner"},
+            {kind: "dm", user_ids: [8]},
+        ] satisfies (Narrow | undefined)[]) {
+            expect(should_jump_to_sent_message(lunch, narrow, state)).toBe(true);
+        }
+        expect(should_jump_to_sent_message(dm, {kind: "dm", user_ids: [8]}, state)).toBe(true);
+        state.user_settings.web_navigate_to_sent_message = false;
+        expect(should_jump_to_sent_message(lunch, {kind: "combined_feed"}, state)).toBe(false);
     });
 });

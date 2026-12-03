@@ -4,9 +4,12 @@
 // channel, and that it went outside the current view.
 
 import type {Narrow} from "../narrow_url.ts";
+import {sorted_other_user_ids} from "../narrow_url.ts";
 import {can_apply_locally, message_matches_narrow} from "../state/narrow_filter.ts";
 import type {AppState, Message, SentMessage} from "../state/types.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
+
+import type {ComposeRecipient} from "./compose_recipient.ts";
 
 type NoticeState = Pick<
     AppState,
@@ -78,4 +81,50 @@ export function notice_after_send(
 // server can tell for a search, so it does not count.
 export function is_outside_narrow(message: Message, narrow: Narrow, state: NoticeState): boolean {
     return can_apply_locally(narrow) && !message_matches_narrow(message, narrow, state);
+}
+
+// The conversation a message is sent to, as its narrow, or undefined
+// before the user picks a channel.
+export function sent_message_conversation(
+    to: ComposeRecipient,
+    current_user_id: number,
+): Narrow | undefined {
+    if (to.kind === "dm") {
+        return {kind: "dm", user_ids: sorted_other_user_ids(to.user_ids, current_user_id)};
+    }
+    return to.channel_id === undefined
+        ? undefined
+        : {kind: "topic", channel_id: to.channel_id, topic: to.topic};
+}
+
+function is_same_conversation(conversation: Narrow, narrow: Narrow): boolean {
+    if (conversation.kind === "topic" && narrow.kind === "topic") {
+        return (
+            conversation.channel_id === narrow.channel_id &&
+            conversation.topic.toLowerCase() === narrow.topic.toLowerCase()
+        );
+    }
+    if (conversation.kind === "dm" && narrow.kind === "dm") {
+        return (
+            conversation.user_ids.length === narrow.user_ids.length &&
+            conversation.user_ids.every((user_id, index) => user_id === narrow.user_ids[index])
+        );
+    }
+    return false;
+}
+
+// As Zulip's should_jump_to_sent_message_conversation: whether to
+// move to the conversation a message was sent to, as the user's
+// web_navigate_to_sent_message setting asks. The move happens unless
+// the view is that conversation already. A view that is not a narrow,
+// such as Inbox, counts as outside it.
+export function should_jump_to_sent_message(
+    conversation: Narrow,
+    narrow: Narrow | undefined,
+    state: Pick<AppState, "user_settings">,
+): boolean {
+    if (!state.user_settings.web_navigate_to_sent_message) {
+        return false;
+    }
+    return narrow === undefined || !is_same_conversation(conversation, narrow);
 }

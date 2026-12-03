@@ -464,7 +464,10 @@ describe("notices after sending", () => {
 
     it("shows a toast for a message sent outside the view", async () => {
         vi.useFakeTimers({toFake: ["setTimeout", "clearTimeout"]});
+        const state = make_state();
+        state.user_settings.web_navigate_to_sent_message = false;
         const app: RenderedApp = mount(lunch, {
+            state,
             actions: {
                 async send_message(to, _content, options) {
                     await Promise.resolve();
@@ -505,6 +508,49 @@ describe("notices after sending", () => {
         await vi.advanceTimersByTimeAsync(5000);
         flush();
         expect(toast()).toBeNull();
+    });
+
+    it("moves to a message sent outside the conversation, as the setting asks", async () => {
+        window.location.hash = "#narrow/channel/9-Denmark/topic/lunch";
+        const send_to = (topic: string, narrow: Narrow): RenderedApp => {
+            const app: RenderedApp = mount(narrow, {
+                actions: {
+                    async send_message(_to, _content, options) {
+                        await Promise.resolve();
+                        app.update((draft) => {
+                            draft.messages[42] = make_channel_message({
+                                id: 42,
+                                sender_id: 11,
+                                stream_id: 9,
+                                topic,
+                            });
+                        });
+                        options?.on_sent?.({
+                            message_id: 42,
+                            automatic_new_visibility_policy: undefined,
+                        });
+                    },
+                },
+            });
+            return app;
+        };
+        // In its own conversation, the view stays.
+        let app = send_to("lunch", lunch);
+        type(textarea(app), "Hi");
+        send(app);
+        await settle();
+        expect(window.location.hash).toBe("#narrow/channel/9-Denmark/topic/lunch");
+        app.dispose();
+        // In the channel's feed, which is not a conversation, the
+        // view moves to the conversation, without a toast.
+        app = send_to("lunch", {kind: "channel", channel_id: 9});
+        type(app.container.querySelector<HTMLInputElement>(".topic-input")!, "lunch");
+        type(textarea(app), "Hi");
+        send(app);
+        await settle();
+        expect(window.location.hash).toBe("#narrow/channel/9-Denmark/topic/lunch/near/42");
+        expect(document.querySelector(".compose-sent-toast")).toBeNull();
+        window.location.hash = "";
     });
 
     it("shows no toast for a message in the view", async () => {
