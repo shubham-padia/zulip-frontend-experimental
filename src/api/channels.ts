@@ -210,6 +210,24 @@ export async function update_channel(
     });
 }
 
+// The address that sends email to a channel as messages, from the
+// sender given, or by default the Email Gateway bot; sender_id needs
+// feature level 335. See https://zulip.com/api/get-stream-email-address.
+export async function get_channel_email_address(
+    account: Account,
+    channel_id: number,
+    sender_id?: number,
+): Promise<string> {
+    const response = await api_request({
+        account,
+        method: "GET",
+        path: `/streams/${channel_id}/email_address`,
+        ...(sender_id !== undefined && {params: {sender_id: String(sender_id)}}),
+        schema: z.object({email: z.string()}),
+    });
+    return response.email;
+}
+
 // Archives a channel. See https://zulip.com/api/archive-stream.
 export async function archive_channel(account: Account, channel_id: number): Promise<void> {
     await api_request({

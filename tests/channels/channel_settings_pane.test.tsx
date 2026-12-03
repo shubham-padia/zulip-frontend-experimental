@@ -248,6 +248,60 @@ describe("ChannelSettingsPane", () => {
         ]);
     });
 
+    it("generates the channel's email address", async () => {
+        const state = admin_state();
+        state.users[30] = make_user({
+            user_id: 30,
+            full_name: "Iago's bot",
+            is_bot: true,
+            bot_owner_id: 11,
+        });
+        state.user_groups[14]!.members.push(30);
+        const fetch_mock = stub_fetch_sequence([
+            success({email: "denmark.abc@zulip.test"}),
+            success({email: "denmark.def@zulip.test"}),
+        ]);
+        const {container} = await render_pane("#channels/9/Denmark/general", state);
+        button_with_text(pane(container), "Generate email address").click();
+        await settle();
+        const address = (): string | undefined =>
+            settings_dialog().querySelector(".channel-email-address")?.textContent;
+        expect(address()).toBe("denmark.abc.show-sender@zulip.test");
+        checkbox_with_label(settings_dialog(), "Email footers").click();
+        flush();
+        expect(address()).toBe("denmark.abc.show-sender.include-footer@zulip.test");
+
+        const sender = settings_dialog().querySelector("select")!;
+        expect([...sender.options].map((option) => option.textContent)).toEqual([
+            "Email Gateway bot",
+            "You",
+            "Iago's bot",
+        ]);
+        sender.value = "30";
+        sender.dispatchEvent(new Event("change", {bubbles: true}));
+        flush();
+        expect(address()).toBeUndefined();
+        submit_dialog();
+        await settle();
+        expect(address()).toBe("denmark.def.show-sender.include-footer@zulip.test");
+        expect(requests_of(fetch_mock)).toEqual([
+            {method: "GET", path: "/streams/9/email_address", params: {}},
+            {method: "GET", path: "/streams/9/email_address", params: {sender_id: "30"}},
+        ]);
+    });
+
+    it("offers the email address only to users who may post", async () => {
+        const state = admin_state();
+        state.channels[9]!.can_send_message_group = 11;
+        state.current_user_id = 8;
+        const {container} = await render_pane("#channels/9/Denmark/general", state);
+        expect(
+            [...pane(container).querySelectorAll("button")].some(
+                (element) => element.textContent === "Generate email address",
+            ),
+        ).toBe(false);
+    });
+
     it("edits the name and description", async () => {
         const fetch_mock = stub_fetch_sequence([success()]);
         const {container} = await render_pane("#channels/9/Denmark/general");
