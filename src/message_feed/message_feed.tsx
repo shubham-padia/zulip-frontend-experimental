@@ -14,6 +14,7 @@ import {VList} from "virtua/solid";
 import type {VListHandle} from "virtua/solid";
 
 import {$t} from "../i18n.ts";
+import {EditLastMessageHotkey} from "../message_actions/edit_last_message.tsx";
 import {
     MessageActionsContext,
     create_message_actions,
@@ -964,6 +965,15 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                 <ReadReceiptsDialog message_actions={message_actions} />
                 <ReportMessageDialog message_actions={message_actions} />
                 <MessageNotice message_actions={message_actions} />
+                <EditLastMessageHotkey
+                    state={state}
+                    message_actions={message_actions}
+                    message_ids={message_ids}
+                    marks_as_read={() => current_not_marking_reason() === undefined}
+                    select_and_scroll={(message_id) => {
+                        navigation.select(message_id, {scroll: true});
+                    }}
+                />
             </div>
         </MessageActionsContext>
     );

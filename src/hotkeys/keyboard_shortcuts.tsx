@@ -201,6 +201,7 @@ const sections: ShortcutSection[] = [
     {
         title: () => $t({defaultMessage: "Message actions"}),
         shortcuts: [
+            {description: () => $t({defaultMessage: "Edit your last message"}), keys: [["←"]]},
             {
                 description: () => $t({defaultMessage: "Edit selected message or view source"}),
                 keys: [["E"]],
