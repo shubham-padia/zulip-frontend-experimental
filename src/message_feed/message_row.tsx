@@ -14,6 +14,7 @@ import {MessageReminders} from "../reminders/message_reminders.tsx";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {Message, User} from "../state/types.ts";
+import {is_message_being_edited} from "../state/typing.ts";
 import {UserStatusEmoji} from "../user_status/user_status_emoji.tsx";
 import {MessageContent} from "../widgets/message_content.tsx";
 
@@ -118,6 +119,17 @@ export function MessageRow(props: {
                 props.message.last_moved_timestamp !== undefined ||
                 props.message.pending_edit !== undefined),
     );
+    // As Zulip's typing_events.render_message_editing_typing: while
+    // another user edits the message, dots replace its edited notice.
+    const being_edited = createMemo(
+        () => !is_hidden() && is_message_being_edited(state, props.message.id),
+    );
+    const has_edit_notice = (): boolean => is_modified() || being_edited();
+    const edit_notice = (): JSX.Element => (
+        <Show when={being_edited()} fallback={<MessageEditNotice message={props.message} />}>
+            <MessageEditingIndicator />
+        </Show>
+    );
     const mention = createMemo(() =>
         is_hidden()
             ? undefined
@@ -181,10 +193,8 @@ export function MessageRow(props: {
             <Show
                 when={include_sender()}
                 fallback={
-                    <Show when={is_modified()}>
-                        <span class="message-left-column">
-                            <MessageEditNotice message={props.message} />
-                        </span>
+                    <Show when={has_edit_notice()}>
+                        <span class="message-left-column">{edit_notice()}</span>
                     </Show>
                 }
             >
@@ -253,9 +263,7 @@ export function MessageRow(props: {
                             />
                         )}
                     </Show>
-                    <Show when={is_modified()}>
-                        <MessageEditNotice message={props.message} />
-                    </Show>
+                    <Show when={has_edit_notice()}>{edit_notice()}</Show>
                 </span>
             </Show>
             <time
@@ -321,9 +329,6 @@ export function MessageRow(props: {
                             message_actions={actions()}
                         />
                     )}
-                </Show>
-                <Show when={!is_hidden()}>
-                    <MessageEditingIndicator message_id={props.message.id} />
                 </Show>
                 <div class="message-reactions-row">
                     <MessageReactions message={props.message} />
