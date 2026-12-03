@@ -1,7 +1,7 @@
 import {afterEach, describe, expect, it} from "vitest";
 
 import {TopicsSection} from "../../../src/settings/sections/topics.tsx";
-import {make_app_state} from "../../fixtures/app_state.ts";
+import {make_app_state, make_channel_info} from "../../fixtures/app_state.ts";
 import {stub_fetch_routes, success_response} from "../../fixtures/fetch.ts";
 import type {RenderedApp} from "../../fixtures/render_with_app.tsx";
 import {render_with_app} from "../../fixtures/render_with_app.tsx";
@@ -53,6 +53,22 @@ function render_section(): RenderedApp {
 }
 
 describe("TopicsSection", () => {
+    it("names channels the user is not subscribed to, or that are archived", () => {
+        rendered = render_with_app(() => <TopicsSection />, {
+            state: make_app_state({
+                unsubscribed_channels: {20: make_channel_info({stream_id: 20, name: "Rome"})},
+                archived_channels: {21: make_channel_info({stream_id: 21, name: "Old news"})},
+                settings_data: {
+                    user_topics: [
+                        {stream_id: 20, topic_name: "a", last_updated: 2, visibility_policy: 1},
+                        {stream_id: 21, topic_name: "b", last_updated: 1, visibility_policy: 1},
+                    ],
+                },
+            }),
+        });
+        expect(cell_texts(rendered.container, 1)).toEqual(["Rome", "Old news"]);
+    });
+
     it("lists topics, newest first, with their policy", () => {
         const {container} = render_section();
         expect(cell_texts(container, 1)).toEqual(["Verona", "Unknown channel", "Denmark"]);

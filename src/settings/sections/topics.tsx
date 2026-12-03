@@ -12,6 +12,7 @@ import * as z from "zod/mini";
 
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
+import {find_channel} from "../../state/channel_info.ts";
 import {update_user_topic} from "../api/personal_lists.ts";
 import {SettingsListIntro} from "../controls/settings_list.tsx";
 import {$t_jsx} from "../controls/t_jsx.tsx";
@@ -72,7 +73,7 @@ export function TopicsSection(): JSX.Element {
             (user_topic) => ({
                 stream_id: user_topic.stream_id,
                 channel:
-                    state.channels[user_topic.stream_id]?.name ??
+                    find_channel(state, user_topic.stream_id)?.name ??
                     $t({defaultMessage: "Unknown channel"}),
                 topic: user_topic.topic_name,
                 visibility_policy: user_topic.visibility_policy,
