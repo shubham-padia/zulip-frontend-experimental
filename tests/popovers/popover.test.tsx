@@ -82,7 +82,10 @@ function mount(ui: () => JSX.Element): HTMLElement {
     return container;
 }
 
-function setup(anchor_kind: "element" | "point" = "element"): {
+function setup(
+    anchor_kind: "element" | "point" = "element",
+    on_first?: () => void,
+): {
     anchor: HTMLButtonElement;
     popover: () => HTMLElement | null;
     closes: PopoverCloseReason[];
@@ -115,6 +118,7 @@ function setup(anchor_kind: "element" | "point" = "element"): {
                     label="First"
                     on_click={() => {
                         chosen.push("first");
+                        on_first?.();
                     }}
                 />
                 <PopoverMenuSeparator />
@@ -252,6 +256,20 @@ describe("Popover", () => {
         expect(chosen).toEqual(["third", "first"]);
         expect(closes).toEqual(["item"]);
         expect(document.activeElement).toBe(anchor);
+    });
+
+    it("leaves focus where a chosen item moved it", () => {
+        const input = document.createElement("textarea");
+        document.body.append(input);
+        const {anchor, popover, closes} = setup("element", () => {
+            input.focus();
+        });
+        items(popover()!)[0]!.click();
+        flush();
+        expect(closes).toEqual(["item"]);
+        expect(document.activeElement).toBe(input);
+        expect(document.activeElement).not.toBe(anchor);
+        input.remove();
     });
 
     it("follows its anchor on scroll, and closes when the anchor goes", () => {
