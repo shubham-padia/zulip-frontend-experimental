@@ -342,6 +342,13 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
         input?.focus();
     }
 
+    function change_pill(index: number, term: NarrowCanonicalTerm): void {
+        set_pills(pills().map((pill, pill_index) => (pill_index === index ? term : pill)));
+        changed = true;
+        set_list_open(true);
+        input?.focus();
+    }
+
     function on_keydown(event: KeyboardEvent): void {
         if (event.isComposing) {
             return;
@@ -473,6 +480,9 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
                                     term={pill}
                                     on_remove={() => {
                                         remove_pill(index());
+                                    }}
+                                    on_change={(term) => {
+                                        change_pill(index(), term);
                                     }}
                                 />
                             )}
