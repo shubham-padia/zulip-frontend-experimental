@@ -61,6 +61,7 @@ import {
     conversation_unread_count,
     folder_filter_options,
     get_recent_conversations,
+    other_senders_tooltip,
     relative_time_string,
     sort_recent_conversations,
     user_has_folders,
@@ -386,18 +387,12 @@ export function RecentView(): JSX.Element {
                         </Show>
                     )}
                 </For>
-                <Show when={avatars().other_count > 0}>
+                <Show when={avatars().others.length > 0}>
                     <span
                         class="recent-avatar recent-avatar-others"
-                        title={$t(
-                            {
-                                defaultMessage:
-                                    "{count, plural, one {# other sender} other {# other senders}}",
-                            },
-                            {count: avatars().other_count},
-                        )}
+                        title={other_senders_tooltip(avatars().others, state)}
                     >
-                        +{avatars().other_count}
+                        +{avatars().others.length}
                     </span>
                 </Show>
             </div>

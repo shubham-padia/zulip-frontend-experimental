@@ -5,7 +5,7 @@
 import type {FolderFilter} from "../channels/channels_route.ts";
 import {$t, intl} from "../i18n.ts";
 import {calendar_days_between} from "../message_feed/time_format.ts";
-import {build_people_matcher, get_recipient_names} from "../people.ts";
+import {build_people_matcher, get_display_full_name, get_recipient_names} from "../people.ts";
 import type {AppState, Message} from "../state/types.ts";
 import {direct_message_key} from "../state/unread.ts";
 import {query_matches_string_in_any_order, strcmp} from "../typeahead/typeahead.ts";
@@ -291,12 +291,36 @@ export function relative_time_string(timestamp: number, now: Date): string {
 export const max_avatars = 4;
 export function avatars_of(sender_ids: readonly number[]): {
     shown: number[];
-    other_count: number;
+    others: number[];
 } {
     if (sender_ids.length <= max_avatars + 1) {
-        return {shown: [...sender_ids], other_count: 0};
+        return {shown: [...sender_ids], others: []};
     }
-    return {shown: sender_ids.slice(0, max_avatars), other_count: sender_ids.length - max_avatars};
+    return {shown: sender_ids.slice(0, max_avatars), others: sender_ids.slice(max_avatars)};
+}
+
+// The tooltip of the count of other senders, as get_avatars_context:
+// their names, most recent first, one per line, up to ten.
+const max_other_names = 10;
+export function other_senders_tooltip(
+    other_ids: readonly number[],
+    state: Pick<AppState, "users" | "muted_user_ids" | "realm">,
+): string {
+    const lines = other_ids
+        .slice(0, max_other_names)
+        .map((user_id) => get_display_full_name(user_id, state));
+    if (other_ids.length > max_other_names) {
+        lines.push(
+            $t(
+                {
+                    defaultMessage:
+                        "and {remaining_senders, plural, one {1 other} other {# others}}.",
+                },
+                {remaining_senders: other_ids.length - max_other_names},
+            ),
+        );
+    }
+    return lines.join("\n");
 }
 
 // The options of the folder filter, as the web app's

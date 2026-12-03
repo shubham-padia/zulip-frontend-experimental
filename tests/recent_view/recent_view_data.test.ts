@@ -10,6 +10,7 @@ import {
     conversation_unread_count,
     folder_filter_options,
     get_recent_conversations,
+    other_senders_tooltip,
     relative_time_string,
     sort_recent_conversations,
     user_has_folders,
@@ -246,8 +247,44 @@ describe("relative_time_string", () => {
 
 describe("avatars_of", () => {
     it("shows five senders, or four and a count", () => {
-        expect(avatars_of([1, 2, 3, 4, 5])).toEqual({shown: [1, 2, 3, 4, 5], other_count: 0});
-        expect(avatars_of([1, 2, 3, 4, 5, 6])).toEqual({shown: [1, 2, 3, 4], other_count: 2});
+        expect(avatars_of([1, 2, 3, 4, 5])).toEqual({shown: [1, 2, 3, 4, 5], others: []});
+        expect(avatars_of([1, 2, 3, 4, 5, 6])).toEqual({shown: [1, 2, 3, 4], others: [5, 6]});
+    });
+});
+
+describe("other_senders_tooltip", () => {
+    const users = Object.fromEntries(
+        Array.from({length: 13}, (_, index) => [
+            index + 1,
+            make_user({user_id: index + 1, full_name: `User ${index + 1}`}),
+        ]),
+    );
+
+    it("names the other senders, one per line", () => {
+        const state = make_app_state({users, muted_user_ids: {2: true}});
+        expect(other_senders_tooltip([1, 2], state)).toBe("User 1\nMuted user");
+    });
+
+    it("counts the senders past ten", () => {
+        const state = make_app_state({users});
+        expect(other_senders_tooltip([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], state)).toBe(
+            [
+                "User 1",
+                "User 2",
+                "User 3",
+                "User 4",
+                "User 5",
+                "User 6",
+                "User 7",
+                "User 8",
+                "User 9",
+                "User 10",
+                "and 2 others.",
+            ].join("\n"),
+        );
+        expect(other_senders_tooltip([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], state)).toMatch(
+            /\nand 1 other\.$/,
+        );
     });
 });
 
