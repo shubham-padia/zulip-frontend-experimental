@@ -8,7 +8,7 @@ import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import {sorted_term_types} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash, narrow_to_terms} from "../narrow_url.ts";
-import {get_channel_info} from "../state/channel_info.ts";
+import {find_channel, is_subscribed_to} from "../state/channel_info.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState} from "../state/types.ts";
@@ -236,7 +236,7 @@ function multi_term_banner(
     }
     const [channel] = channels;
     if (channels.length === 1 && channel !== undefined) {
-        if (get_channel_info(state, channel.operand) === undefined) {
+        if (find_channel(state, channel.operand) === undefined) {
             return channel_missing_banner();
         }
         if (terms.length === 2 && positive_terms(terms, "topic").length === 1) {
@@ -407,8 +407,10 @@ function single_term_banner(term: NarrowCanonicalTerm, ctx: BannerContext): Pick
             }
             break;
         case "channel": {
-            if (state.channels[term.operand] === undefined) {
-                const channel = get_channel_info(state, term.operand);
+            // Archived channels too, as the web app's stream_data
+            // has them.
+            if (!is_subscribed_to(state, term.operand)) {
+                const channel = find_channel(state, term.operand);
                 if (channel !== undefined) {
                     if (can_toggle_subscription(state, channel)) {
                         return default_banner();

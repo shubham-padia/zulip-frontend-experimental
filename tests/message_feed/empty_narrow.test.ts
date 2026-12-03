@@ -5,7 +5,7 @@ import {empty_narrow_banner} from "../../src/message_feed/empty_narrow.ts";
 import type {NarrowCanonicalTerm} from "../../src/narrow_terms.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {make_app_state, make_channel_info, make_user} from "../fixtures/app_state.ts";
+import {make_app_state, make_channel, make_channel_info, make_user} from "../fixtures/app_state.ts";
 import {make_narrow_messages} from "../fixtures/feed_state.ts";
 
 const everyone = {direct_members: [8, 11, 12, 13], direct_subgroups: []};
@@ -161,6 +161,33 @@ describe("channels the user is not subscribed to", () => {
                 },
             ),
         ).toBe("This channel doesn't exist, or you are not allowed to view it.");
+    });
+});
+
+describe("archived channels", () => {
+    it("explains them as the channels they were", () => {
+        const archived = (channel: ReturnType<typeof make_channel_info>): AppState => ({
+            ...state,
+            archived_channels: {[channel.stream_id]: channel},
+        });
+        expect(
+            title(
+                {kind: "channel", channel_id: 20},
+                archived(make_channel({stream_id: 20, is_archived: true})),
+            ),
+        ).toBe("There are no messages here.");
+        expect(
+            title(
+                {kind: "channel", channel_id: 21},
+                archived(make_channel_info({stream_id: 21, is_archived: true})),
+            ),
+        ).toBe("There are no messages here.");
+        expect(
+            title(
+                {kind: "channel", channel_id: 22},
+                archived(make_channel_info({stream_id: 22, invite_only: true, is_archived: true})),
+            ),
+        ).toBe("You are not allowed to view messages in this private channel.");
     });
 });
 
