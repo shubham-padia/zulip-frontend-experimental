@@ -9,6 +9,8 @@ import type {JSX} from "@solidjs/web";
 import type {Accessor} from "solid-js";
 import {Match, Switch, createEffect, createSignal} from "solid-js";
 
+import {has_mac_keyboard} from "../compose/compose_textarea.ts";
+import {hotkey_name} from "../hotkeys/hotkey_name.ts";
 import {KeyboardShortcutsList} from "../hotkeys/keyboard_shortcuts.tsx";
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
@@ -47,6 +49,29 @@ export function info_overlay(state: AppState): InfoOverlay {
         overlays_by_state.set(state, overlay);
     }
     return overlay;
+}
+
+// As Zulip's info_overlay.print_current_pane: prints the tab's
+// content alone, under its title, rather than the page behind the
+// overlay.
+export function print_info_pane(title: string, body: Element): void {
+    const container = document.createElement("div");
+    container.id = "zulip-print-container";
+    const heading = document.createElement("h1");
+    heading.className = "zulip-print-title";
+    heading.textContent = title;
+    const content = document.createElement("div");
+    content.className = "zulip-print-body";
+    content.append(...[...body.childNodes].map((node) => node.cloneNode(true)));
+    container.append(heading, content);
+    document.body.append(container);
+
+    const after_print = (): void => {
+        container.remove();
+        window.removeEventListener("afterprint", after_print);
+    };
+    window.addEventListener("afterprint", after_print);
+    window.print();
 }
 
 function info_tabs(): {key: InfoTab; label: string}[] {
@@ -115,6 +140,15 @@ export function InfoOverlayDialog(props: {overlay: InfoOverlay}): JSX.Element {
             }}
             onKeyDown={(event) => {
                 if (event.defaultPrevented) {
+                    return;
+                }
+                const key = hotkey_name(event, has_mac_keyboard());
+                if ((key === "Ctrl+P" || key === "Cmd+P") && body !== undefined) {
+                    event.preventDefault();
+                    print_info_pane(
+                        tabs.find((tab) => tab.key === current_tab())?.label ?? "",
+                        body,
+                    );
                     return;
                 }
                 // As in Zulip, ? closes the overlay too.
