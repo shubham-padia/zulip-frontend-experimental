@@ -202,7 +202,7 @@ export function ProfileFieldsSection(): JSX.Element {
                                     <Show when={can_display_in_profile_summary(field.type)}>
                                         <input
                                             type="checkbox"
-                                            class="profile-fields-checkbox"
+                                            class="settings-checkbox-input profile-fields-checkbox"
                                             aria-label={$t(
                                                 {defaultMessage: "Display {name} on user card"},
                                                 {name: field.name},
@@ -227,7 +227,7 @@ export function ProfileFieldsSection(): JSX.Element {
                                 <td class="settings-table-cell profile-fields-check-column">
                                     <input
                                         type="checkbox"
-                                        class="profile-fields-checkbox"
+                                        class="settings-checkbox-input profile-fields-checkbox"
                                         aria-label={$t(
                                             {defaultMessage: "Require {name}"},
                                             {name: field.name},
