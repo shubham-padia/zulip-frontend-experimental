@@ -163,6 +163,12 @@
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     transition: opacity 150ms;
+    text-decoration: none;
+
+    &[href]:hover {
+        color: var(--color-text-default);
+        text-decoration: underline;
+    }
 
     .message-row:not(.message-row-includes-sender) & {
         opacity: 0;
