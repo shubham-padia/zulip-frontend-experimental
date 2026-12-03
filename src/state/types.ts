@@ -973,6 +973,9 @@ export type AppActions = {
     // Tells the recipients that the user started or stopped typing.
     // Failures are ignored, as the notification only helps.
     set_typing_status: (to: TypingRecipient, op: "start" | "stop") => void;
+    // Tells whoever would be notified of the edit that the user
+    // started or stopped editing the message, the same way.
+    set_message_edit_typing_status: (message_id: number, op: "start" | "stop") => void;
     // Changes the enter_sends setting at once, and on the server.
     set_enter_sends: (enter_sends: boolean) => Promise<void>;
     // Changes the presence_enabled setting at once, and on the

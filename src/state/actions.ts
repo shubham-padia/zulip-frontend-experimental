@@ -40,7 +40,7 @@ import {
     update_scheduled_message,
 } from "../api/scheduled_messages.ts";
 import {update_settings} from "../api/settings.ts";
-import {set_typing_status} from "../api/typing.ts";
+import {set_message_edit_typing_status, set_typing_status} from "../api/typing.ts";
 import {get_upload, upload_file} from "../api/uploads.ts";
 import {
     create_user_group,
@@ -1616,6 +1616,20 @@ export function create_actions(context: ActionContext): DataActions {
                 } catch {
                     // As in Zulip, a lost notification is not worth
                     // an error.
+                }
+            })();
+        },
+
+        set_message_edit_typing_status(message_id, op) {
+            void (async () => {
+                try {
+                    await set_message_edit_typing_status(
+                        account,
+                        {message_id, op, feature_level: state.realm.zulip_feature_level},
+                        signal,
+                    );
+                } catch {
+                    // As above.
                 }
             })();
         },

@@ -14,6 +14,7 @@ import {use_app} from "../state/app_context.ts";
 
 import type {EditMode, MessageActions} from "./message_actions.ts";
 import {error_text} from "./message_actions.ts";
+import {use_message_edit_typing} from "./message_edit_typing.ts";
 
 // Grows the field with its content, up to the CSS max-height.
 function fit_height(textarea: HTMLTextAreaElement): void {
@@ -33,6 +34,7 @@ export function MessageEditForm(props: {
     const [error, set_error] = createSignal<string | undefined>(undefined);
     let textarea: HTMLTextAreaElement | undefined;
     const read_only = (): boolean => props.mode === "source";
+    const edit_typing = use_message_edit_typing(() => props.message_id);
 
     onSettled(() => {
         // The field takes the focus at once, so that Escape cancels
@@ -128,6 +130,7 @@ export function MessageEditForm(props: {
                 onInput={(event) => {
                     set_content(event.currentTarget.value);
                     fit_height(event.currentTarget);
+                    edit_typing.on_input();
                 }}
                 onKeyDown={(event) => {
                     if (event.key === "Escape") {
