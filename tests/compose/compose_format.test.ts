@@ -6,9 +6,8 @@ import {
     format_text,
     insert_block,
     insert_inline,
-    is_url,
-    paste_url_as_link,
 } from "../../src/compose/compose_format.ts";
+import {is_url} from "../../src/compose/is_url.ts";
 
 // Writes a selection as text with the selection in «», or a single
 // | for a cursor.
@@ -164,26 +163,5 @@ describe("is_url", () => {
         expect(is_url("https://zulip")).toBe(false);
         expect(is_url("https://zulip.com and more")).toBe(false);
         expect(is_url("https://")).toBe(false);
-    });
-});
-
-describe("paste_url_as_link", () => {
-    const paste = (marked: string, text: string): string | undefined => {
-        const result = paste_url_as_link(parse(marked), text);
-        return result === undefined ? undefined : show(result);
-    };
-
-    it("links the selection to a pasted URL", () => {
-        expect(paste("See «the docs» now", " https://zulip.com/help \n")).toBe(
-            "See [the docs](https://zulip.com/help)| now",
-        );
-        expect(paste("«spaced »", "https://a.co")).toBe("[spaced](https://a.co)| ");
-    });
-
-    it("leaves other pastes to the browser", () => {
-        expect(paste("«text»", "not a url")).toBeUndefined();
-        expect(paste("text|", "https://a.co")).toBeUndefined();
-        expect(paste("«https://old.co»", "https://a.co")).toBeUndefined();
-        expect(paste("[text](«url»)", "https://a.co")).toBeUndefined();
     });
 });

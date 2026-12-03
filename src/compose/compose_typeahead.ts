@@ -106,7 +106,7 @@ export function get_slash_commands(): SlashCommand[] {
 // Characters that would break the #**channel>topic** syntax.
 const invalid_stream_topic_regex = /[`>*&[\]]|(\$\$)/g;
 
-function will_produce_broken_stream_topic_link(word: string): boolean {
+export function will_produce_broken_stream_topic_link(word: string): boolean {
     return new RegExp(invalid_stream_topic_regex).test(word);
 }
 
@@ -120,7 +120,7 @@ const escaped_characters = new Map([
     ["]", "&#93;"],
 ]);
 
-function escape_markdown_syntax_characters(text: string): string {
+export function escape_markdown_syntax_characters(text: string): string {
     return text.replaceAll(invalid_stream_topic_regex, (match) => escaped_characters.get(match)!);
 }
 

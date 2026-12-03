@@ -32,6 +32,7 @@ import {
     notice_after_send,
     visibility_policy_notice,
 } from "./compose_notifications.ts";
+import {do_paste_text, paste_context} from "./compose_paste.ts";
 import type {ComposeRecipient} from "./compose_recipient.ts";
 import {apply_selection, textarea_selection} from "./compose_textarea.ts";
 import type {ComposeError, ComposeErrorBanner} from "./compose_validate.ts";
@@ -47,6 +48,7 @@ type BannerType = "error" | "warning" | "success" | "info";
 type LongPaste = {
     show_paste_button: boolean;
     pasted_text: string;
+    pasted_html: string;
     // The message before the paste, to go back to when the text
     // becomes a file.
     before: TextSelection;
@@ -327,13 +329,7 @@ export function create_compose_banners(options: {
         set_long_paste(undefined);
         const textarea = options.get_textarea();
         if (textarea !== undefined) {
-            const {text, start, end} = textarea_selection(textarea);
-            const cursor = start + paste.pasted_text.length;
-            apply_selection(textarea, {
-                text: text.slice(0, start) + paste.pasted_text + text.slice(end),
-                start: cursor,
-                end: cursor,
-            });
+            do_paste_text(textarea, paste.pasted_html, paste.pasted_text, paste_context(state));
         }
     }
 
@@ -786,6 +782,7 @@ export function create_compose_banners(options: {
             set_long_paste({
                 ...paste_options,
                 pasted_text,
+                pasted_html: transfer.getData("text/html"),
                 before: textarea_selection(textarea),
             });
             long_paste_input_armed = false;

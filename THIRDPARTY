@@ -40,6 +40,13 @@ Comment: The icons are Lucide's (https://lucide.dev): copy, check, x,
  chevron-left, chevron-right, zoom-in, zoom-out, rotate-ccw,
  external-link, download, clock and pencil.
 
+Files: src/compose/is_url.ts
+Copyright: Segment.io, Inc.
+License: Expat
+Comment: Adapted from the is-url package 1.2.4
+ (https://github.com/segmentio/is-url), which zulip/zulip's
+ compose_paste.ts uses.
+
 Files: src/rendered_markdown/rendered_markdown.css
 Copyright: 2012-2015 Dropbox, Inc., 2015-2023 Kandra Labs, Inc., and contributors
 License: Apache-2.0
