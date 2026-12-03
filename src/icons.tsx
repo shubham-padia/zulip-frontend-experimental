@@ -1066,3 +1066,13 @@ export function AlarmClockIcon(props: IconProps): JSX.Element {
         </Icon>
     );
 }
+
+// Lucide's circle-slash, for Zulip's deactivated-circle.
+export function DeactivatedIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-deactivated-circle">
+            <circle cx="12" cy="12" r="10" />
+            <path d="m9 15 6-6" />
+        </Icon>
+    );
+}

@@ -2,7 +2,7 @@ import type {JSX} from "@solidjs/web";
 import {Show, createMemo} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {BotIcon, DismissIcon, RetryIcon} from "../icons.tsx";
+import {BotIcon, DeactivatedIcon, DismissIcon, RetryIcon} from "../icons.tsx";
 import {AddReactionButton} from "../message_actions/add_reaction_button.tsx";
 import {use_message_actions} from "../message_actions/message_actions.ts";
 import {MessageControls} from "../message_actions/message_controls.tsx";
@@ -227,6 +227,17 @@ export function MessageRow(props: {
                         width="34"
                         height="34"
                     />
+                    {/* As Zulip's deactivated-user-icon, a badge on
+                        the faded picture. */}
+                    <Show when={sender()?.is_active === false}>
+                        <span
+                            class="message-avatar-deactivated-badge"
+                            role="img"
+                            aria-label={$t({defaultMessage: "This user has been deactivated."})}
+                        >
+                            <DeactivatedIcon class="message-avatar-deactivated-icon" />
+                        </span>
+                    </Show>
                 </Show>
                 <span class="message-sender">
                     {/* As Zulip's sender_name, a button that the
