@@ -681,3 +681,39 @@ describe("moving", () => {
         app.dispose();
     });
 });
+
+describe("messages in archived channels", () => {
+    it("offer no editing or reactions, as Zulip's message controls", async () => {
+        const app = await render_feed();
+        app.update((draft) => {
+            draft.messages[1]!.reactions = [
+                {
+                    emoji_name: "tada",
+                    emoji_code: "1f389",
+                    reaction_type: "unicode_emoji",
+                    user_id: 8,
+                },
+            ];
+            const channel = draft.channels[9]!;
+            channel.is_archived = true;
+            draft.archived_channels[9] = channel;
+            Reflect.deleteProperty(draft.channels, 9);
+        });
+        const labels = (id: number): (string | null)[] =>
+            [...row(app, id).querySelectorAll(".message-control")].map((button) =>
+                button.getAttribute("aria-label"),
+            );
+        expect(labels(1)).toEqual(["Message actions", "Star message"]);
+        expect(labels(2)).toEqual(["Message actions", "Star message"]);
+        expect(row(app, 1).querySelector(".message-add-reaction")).toBeNull();
+        const pill = row(app, 1).querySelector<HTMLButtonElement>(".message-reaction")!;
+        expect(pill.disabled).toBe(true);
+        control(app, 2, "menu").click();
+        await settle();
+        expect(menu_labels()).not.toContain("Edit message");
+        expect(menu_labels()).not.toContain("Delete message");
+        expect(menu_labels()).not.toContain("Add emoji reaction");
+        expect(menu_labels()).toContain("Copy link to message");
+        app.dispose();
+    });
+});

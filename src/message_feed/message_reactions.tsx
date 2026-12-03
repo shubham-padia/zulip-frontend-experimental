@@ -6,6 +6,7 @@ import {$t} from "../i18n.ts";
 import {use_message_actions} from "../message_actions/message_actions.ts";
 import {emoji_code_to_text} from "../rendered_markdown/emoji.ts";
 import {use_app} from "../state/app_context.ts";
+import {is_in_archived_channel} from "../state/message_permissions.ts";
 import type {Message} from "../state/types.ts";
 import {FEED_HOVER_DELAY_MS, create_tooltip} from "../tooltips/tooltip.tsx";
 
@@ -89,6 +90,9 @@ export function MessageReactions(props: {message: Message}): JSX.Element {
     });
 
     const message_actions = use_message_actions();
+    // As Zulip's message_reaction.hbs, the reactions of a message in
+    // an archived channel can no longer change.
+    const disabled = (): boolean => is_in_archived_channel(state, props.message);
 
     // As the web app's click handler, a click closes the emoji
     // picker. In the feed, a failed toggle tells the user, and the
@@ -150,6 +154,7 @@ export function MessageReactions(props: {message: Message}): JSX.Element {
                             ]}
                             aria-pressed={reacted() ? "true" : "false"}
                             aria-label={title()}
+                            disabled={disabled()}
                             onClick={() => {
                                 toggle(group());
                             }}
