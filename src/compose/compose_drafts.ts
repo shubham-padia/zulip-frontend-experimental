@@ -96,18 +96,22 @@ function parse_json(text: string): unknown {
     }
 }
 
-// The stored drafts, or undefined when storage is blocked. Drafts
-// that do not parse are dropped, as Zulip's draft_model.get does.
-function read_drafts(key: string): Map<string, Draft> | undefined {
-    let text: string | null;
+// The stored text of the drafts, or undefined when storage is
+// blocked.
+function read_stored_text(key: string): string | undefined {
     try {
-        text = localStorage.getItem(key);
+        return localStorage.getItem(key) ?? "{}";
     } catch {
         // Storage can be blocked by the browser's privacy settings.
         return undefined;
     }
+}
+
+// Drafts that do not parse are dropped, as Zulip's draft_model.get
+// does.
+function parse_drafts(text: string): Map<string, Draft> {
     const drafts = new Map<string, Draft>();
-    const stored = z.record(z.string(), z.unknown()).safeParse(parse_json(text ?? "{}"));
+    const stored = z.record(z.string(), z.unknown()).safeParse(parse_json(text));
     if (!stored.success) {
         return drafts;
     }
@@ -175,7 +179,21 @@ function create_compose_drafts(
     is_known_user: (user_id: number) => boolean,
 ): ComposeDrafts {
     let memory = new Map<string, Draft>();
-    const current = (): Map<string, Draft> => read_drafts(key) ?? memory;
+    // The last stored text and its drafts. Typing in the compose box
+    // reads the drafts several times for each key, so only a change
+    // from another tab parses them again.
+    let parsed: {text: string; drafts: Map<string, Draft>} | undefined;
+    const current = (): Map<string, Draft> => {
+        const text = read_stored_text(key);
+        if (text === undefined) {
+            return memory;
+        }
+        if (parsed?.text !== text) {
+            parsed = {text, drafts: parse_drafts(text)};
+        }
+        // Callers change the map they get.
+        return new Map(parsed.drafts);
+    };
     // Counts writes, so that watch_all updates. Components write
     // drafts as they render, such as when the compose box opens.
     const [version, set_version] = createSignal(0, {ownedWrite: true});
@@ -191,7 +209,9 @@ function create_compose_drafts(
     function save(drafts: Map<string, Draft>): void {
         memory = drafts;
         try {
-            localStorage.setItem(key, JSON.stringify(Object.fromEntries(drafts)));
+            const text = JSON.stringify(Object.fromEntries(drafts));
+            localStorage.setItem(key, text);
+            parsed = {text, drafts: new Map(drafts)};
         } catch {
             // Blocked or full storage keeps the drafts in memory.
         }
