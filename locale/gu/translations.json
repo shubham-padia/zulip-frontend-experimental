@@ -855,6 +855,7 @@
     "You do not have permission to join this group.": "તમને આ ગ્રુપમાં જોડાવાની મંજૂરી નથી.",
     "You do not have permission to leave this group.": "તમને આ ગ્રુપને છોડવાની મંજૂરી નથી.",
     "You do not have permission to move some of the messages in this topic. Contact a moderator to move all messages.": "તમને આ વિષયમાં કેટલાક સંદેશો ખસેડવાની મંજૂરી નથી. બધા સંદેશો ખસેડવા માટે મોડરેટરનો સંપર્ક કરો.",
+    "You do not have permission to post in this channel.": "આ ધારામાં પોસ્ટ કરવાની મંજૂરી નથી.",
     "You don't have any direct message conversations yet.": "તમને હજી સુધી કોઈ સીધી સંદેશો વાર્તાલાપો નથી.",
     "You get": "તમે મેળવો છો",
     "You have <z-link>{scheduled_message_count, plural, =1 {1 scheduled message} other {# scheduled messages}}</z-link> for this conversation.": "આ વાતચીત માટે તમારી પાસે <z-link>{scheduled_message_count, plural, =1 {1 scheduled message} other {# scheduled messages}}</z-link> નિયતિત સંદેશો છે.",

@@ -728,6 +728,7 @@
     "You can only view or manage invitations that you sent.": "Та өөрийн илгээсэн урилгаа зөвхөн үзэг эсвэл удирдах боломжтой.",
     "You cannot send messages to deactivated users.": "Та deactivated хэрэглэгч рүү зурвас илгээх боломжгүй.",
     "You do not have permission to move some of the messages in this topic. Contact a moderator to move all messages.": "Танд энэ санаан дах зарим мессежийг зөөх зөвшөөрөл байхгүй байна. Бүх мессежийг зөөхийн тулд зохицуулагчтай холбогдоно уу.",
+    "You do not have permission to post in this channel.": "Танд энэ чат өрөөнд нийтлэх зөвшөөрөл байхгүй байна.",
     "You don't have any direct message conversations yet.": "Танд хараахан хувийн чатын харилцаа байхгүй байна.",
     "You get": "You get",
     "You have no direct messages with these users yet.": "Танд эдгээр хэрэглэгчидтэй хувийн чат байхгүй байна.",

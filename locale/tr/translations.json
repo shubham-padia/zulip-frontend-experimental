@@ -908,6 +908,7 @@
     "You do not have permission to join this group.": "Bu gruba katılmak için izniniz yok.",
     "You do not have permission to leave this group.": "Bu gruptan ayrılmak için izniniz yok.",
     "You do not have permission to move some of the messages in this topic. Contact a moderator to move all messages.": "Bu konudaki bazı mesajları taşımak için izniniz yok. Tüm mesajları taşımak için bir moderatörle iletişime geçin.",
+    "You do not have permission to post in this channel.": "Bu kanalda gönderi paylaşma izniniz yok.",
     "You don't have any direct message conversations yet.": "Henüz herhangi bir doğrudan mesaj görüşmeniz yok.",
     "You get": "Sonuç",
     "You have <z-link>{scheduled_message_count, plural, =1 {1 scheduled message} other {# scheduled messages}}</z-link> for this conversation.": "Bu sohbet için <z-link>{scheduled_message_count, plural, =1 {1 scheduled message} other {# scheduled messages}}</z-link> adet yeni mesajınız var.",
