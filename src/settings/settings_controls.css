@@ -740,10 +740,16 @@
     background-color: var(--color-background-settings-button-neutral-hover);
 }
 
+/* On a page, a destructive action is a ghost button, filled with its
+   tint only on hover. A dialog's confirm button keeps the fill. */
 .settings-button-danger {
     border-color: var(--color-border-settings-button-danger);
-    background-color: var(--color-background-settings-button-danger);
+    background-color: transparent;
     color: var(--color-text-settings-failed);
+}
+
+.settings-dialog-footer .settings-button-danger {
+    background-color: var(--color-background-settings-button-danger);
 }
 
 .settings-button-danger:hover:not(:disabled) {
