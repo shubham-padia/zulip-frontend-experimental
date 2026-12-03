@@ -11,6 +11,7 @@ import {update_channel} from "../api/channels.ts";
 import {$t, intl} from "../i18n.ts";
 import {CreateFolderDialog} from "../settings/sections/channel_folders.tsx";
 import {
+    HelpLink,
     SaveDiscardButtons,
     SettingsButton,
     SettingsField,
@@ -129,42 +130,59 @@ export function ChannelGeneralTab(props: {channel: ChannelInfo; on_edit: () => v
                     }
                 >
                     <Show when={has_folders_feature()}>
-                        <SettingsField
-                            label={$t({defaultMessage: "Channel folder"})}
-                            for_id="channel_folder_id"
-                            help_url="/help/channel-folders"
+                        <Show
+                            when={is_organization_admin(state) || folder_options().length > 1}
+                            fallback={
+                                <p class="channel-settings-no-folders">
+                                    {$t({
+                                        defaultMessage:
+                                            "There are no channel folders configured in this organization.",
+                                    })}{" "}
+                                    <HelpLink url="/help/channel-folders" />
+                                </p>
+                            }
                         >
-                            <div class="channel-settings-folder-row">
-                                <SettingsSelect
-                                    id="channel_folder_id"
-                                    value={folder()}
-                                    options={folder_options()}
-                                    disabled={!may_edit()}
-                                    on_change={(value) => {
-                                        pending.set("folder_id", value, server_folder());
+                            <SettingsField
+                                label={$t({defaultMessage: "Channel folder"})}
+                                for_id="channel_folder_id"
+                                help_url="/help/channel-folders"
+                            >
+                                <div class="channel-settings-folder-row">
+                                    <SettingsSelect
+                                        id="channel_folder_id"
+                                        value={folder()}
+                                        options={folder_options()}
+                                        disabled={!may_edit()}
+                                        on_change={(value) => {
+                                            pending.set("folder_id", value, server_folder());
+                                        }}
+                                    />
+                                    <Show when={is_organization_admin(state)}>
+                                        <SettingsButton
+                                            variant="neutral"
+                                            on_click={() => {
+                                                set_creating_folder(true);
+                                            }}
+                                        >
+                                            {$t({defaultMessage: "Create new folder"})}
+                                        </SettingsButton>
+                                    </Show>
+                                </div>
+                            </SettingsField>
+                            <Show when={creating_folder()}>
+                                <CreateFolderDialog
+                                    on_close={() => {
+                                        set_creating_folder(false);
+                                    }}
+                                    on_created={(folder_id) => {
+                                        pending.set(
+                                            "folder_id",
+                                            String(folder_id),
+                                            server_folder(),
+                                        );
                                     }}
                                 />
-                                <Show when={is_organization_admin(state)}>
-                                    <SettingsButton
-                                        variant="neutral"
-                                        on_click={() => {
-                                            set_creating_folder(true);
-                                        }}
-                                    >
-                                        {$t({defaultMessage: "Create new folder"})}
-                                    </SettingsButton>
-                                </Show>
-                            </div>
-                        </SettingsField>
-                        <Show when={creating_folder()}>
-                            <CreateFolderDialog
-                                on_close={() => {
-                                    set_creating_folder(false);
-                                }}
-                                on_created={(folder_id) => {
-                                    pending.set("folder_id", String(folder_id), server_folder());
-                                }}
-                            />
+                            </Show>
                         </Show>
                     </Show>
                     <Show when={may_email()}>
