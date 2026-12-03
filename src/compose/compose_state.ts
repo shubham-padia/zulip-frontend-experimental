@@ -112,6 +112,9 @@ export type ComposeController = {
     // Zulip's force_close for the p key, so that going through unread
     // direct messages does not open it.
     close_on_next_narrow: () => void;
+    // Makes the next narrow leave the box as it is and focus its
+    // message, as Zulip's narrow_to_compose_target trigger.
+    keep_open_on_next_narrow: () => void;
     set_content: (content: string) => void;
     // The user edited the recipient.
     set_recipient: (recipient: ComposeRecipient) => void;
@@ -156,6 +159,7 @@ function create_compose_controller(state: AppState): ComposeController {
     let recipient_edited_manually = false;
     let is_content_unedited_restored_draft = false;
     let force_close_on_narrow = false;
+    let keep_open_on_narrow = false;
     let request_handler: ((request: ComposeRequest) => void) | undefined;
     // Whether the draft has changes saved as the user typed, which
     // Zulip saves without notice, as its autosave does.
@@ -369,6 +373,10 @@ function create_compose_controller(state: AppState): ComposeController {
             cancel();
             return undefined;
         }
+        if (keep_open_on_narrow) {
+            keep_open_on_narrow = false;
+            return open ? "content" : undefined;
+        }
         if (narrow?.kind === "topic") {
             if (!open) {
                 return undefined;
@@ -432,6 +440,9 @@ function create_compose_controller(state: AppState): ComposeController {
         on_narrow,
         close_on_next_narrow() {
             force_close_on_narrow = true;
+        },
+        keep_open_on_next_narrow() {
+            keep_open_on_narrow = true;
         },
         set_content(new_content) {
             content = new_content;

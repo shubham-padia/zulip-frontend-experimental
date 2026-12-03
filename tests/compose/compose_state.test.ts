@@ -400,6 +400,25 @@ describe("on_narrow", () => {
         expect(compose.on_narrow(hamlet)).toBe("content");
     });
 
+    it("stays as it is for the next narrow when asked to", () => {
+        const {compose, snapshot} = setup();
+        compose.start({message_type: "channel", trigger: "compose_hotkey"}, lunch);
+        compose.keep_open_on_next_narrow();
+        // A channel narrow would close an empty box.
+        expect(compose.on_narrow(denmark)).toBe("content");
+        expect(snapshot()).toMatchObject({
+            open: true,
+            recipient: {kind: "channel", channel_id: 9, topic: ""},
+        });
+        // Only once.
+        expect(compose.on_narrow(denmark)).toBeUndefined();
+        expect(snapshot().open).toBe(false);
+        // Nothing opens a closed box.
+        compose.keep_open_on_next_narrow();
+        expect(compose.on_narrow(hamlet)).toBeUndefined();
+        expect(snapshot().open).toBe(false);
+    });
+
     it("closes for a DM narrow with unknown users", () => {
         const {compose, snapshot} = setup();
         compose.start({message_type: "dm", trigger: "reply_button"}, hamlet);

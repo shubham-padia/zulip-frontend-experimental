@@ -60,6 +60,7 @@ import {create_compose_sizing} from "./compose_size.ts";
 import {ComposeSizeButton} from "./compose_size_button.tsx";
 import type {ComposeFocus, ComposeStartOptions} from "./compose_state.ts";
 import {compose_controller} from "./compose_state.ts";
+import {use_compose_target_hotkey} from "./compose_target.ts";
 import {apply_selection, has_mac_keyboard, textarea_selection} from "./compose_textarea.ts";
 import {ComposeToolbar} from "./compose_toolbar.tsx";
 import {create_typing_status, typing_recipient} from "./compose_typing.ts";
@@ -695,6 +696,11 @@ export function ComposeBox(props: {
             close();
             return true;
         },
+    });
+    use_compose_target_hotkey({
+        state,
+        narrow: () => props.narrow,
+        focus_message: () => textarea?.focus(),
     });
     use_hotkeys({
         keys: ["C", "X"],
