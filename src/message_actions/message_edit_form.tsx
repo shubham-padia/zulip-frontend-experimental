@@ -33,6 +33,7 @@ import {
 import {ComposeInsertTools} from "../compose/compose_insert_tools.tsx";
 import {message_length_status} from "../compose/compose_limit.ts";
 import {ComposeLimitIndicator} from "../compose/compose_limit_indicator.tsx";
+import {paste_context, paste_handler} from "../compose/compose_paste.ts";
 import {
     apply_selection,
     has_mac_keyboard,
@@ -515,6 +516,7 @@ export function MessageEditForm(props: {
                         typeahead.on_blur();
                     }}
                     onPaste={(event) => {
+                        paste_handler(event, event.currentTarget, paste_context(state), false);
                         const files = event.clipboardData?.files;
                         if (!read_only() && files !== undefined && files.length > 0) {
                             event.preventDefault();

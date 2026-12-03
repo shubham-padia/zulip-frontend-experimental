@@ -118,7 +118,10 @@ describe("the edit form's compose tools", () => {
         type(field, "See");
         const event = new Event("paste", {bubbles: true, cancelable: true});
         Object.defineProperty(event, "clipboardData", {
-            value: {files: [new File(["x"], "notes.txt", {type: "text/plain"})]},
+            value: {
+                files: [new File(["x"], "notes.txt", {type: "text/plain"})],
+                getData: () => "",
+            },
         });
         field.dispatchEvent(event);
         flush();
