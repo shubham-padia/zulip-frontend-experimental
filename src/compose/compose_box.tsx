@@ -41,6 +41,7 @@ import {scheduled_message_compose_options} from "../scheduled_messages/scheduled
 import {use_app} from "../state/app_context.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import type {AppState, Channel, ChannelInfo, Message, MessageRecipient} from "../state/types.ts";
+import {LONG_HOVER_DELAY_MS, create_tooltip} from "../tooltips/tooltip.tsx";
 import {view_reply_target} from "../views/reply_target.ts";
 
 import {ChannelPicker} from "./channel_picker.tsx";
@@ -60,7 +61,7 @@ import {EnterSendsMenu} from "./compose_send_menu.tsx";
 import {create_compose_sizing} from "./compose_size.ts";
 import {ComposeSizeButton} from "./compose_size_button.tsx";
 import type {ComposeFocus, ComposeStartOptions} from "./compose_state.ts";
-import {compose_controller} from "./compose_state.ts";
+import {compose_controller, minimum_message_length_to_save_draft} from "./compose_state.ts";
 import {use_compose_target_hotkey} from "./compose_target.ts";
 import {apply_selection, has_mac_keyboard, textarea_selection} from "./compose_textarea.ts";
 import {ComposeToolbar} from "./compose_toolbar.tsx";
@@ -337,7 +338,9 @@ export function ComposeBox(props: {
             element.focus();
             const picker_id = channel_button?.getAttribute("popovertarget");
             if (request.open_picker === true && element === channel_button && picker_id) {
-                document.querySelector<HTMLElement>(`[id="${CSS.escape(picker_id)}"]`)?.showPopover();
+                document
+                    .querySelector<HTMLElement>(`[id="${CSS.escape(picker_id)}"]`)
+                    ?.showPopover();
             }
             if (element === textarea) {
                 textarea.selectionStart = textarea.value.length;
@@ -661,6 +664,9 @@ export function ComposeBox(props: {
         }),
     );
 
+    // As the web app's close button tooltip, which says whether
+    // closing saves a draft.
+    const close_tooltip = create_tooltip({placement: "top", delay_ms: LONG_HOVER_DELAY_MS});
     function close(): void {
         const had_focus =
             compose_element !== undefined && compose_element.contains(document.activeElement);
@@ -1601,13 +1607,25 @@ export function ComposeBox(props: {
                             </Match>
                         </Switch>
                         <button
+                            {...close_tooltip.anchor_props}
                             type="button"
                             class="compose-close-button"
-                            aria-label={$t({defaultMessage: "Close compose box"})}
-                            title={$t({defaultMessage: "Close (Esc)"})}
+                            aria-label={$t({defaultMessage: "Cancel compose"})}
                             onClick={close}
                         >
                             <CloseIcon class="compose-close-icon" />
+                            <close_tooltip.Tooltip>
+                                {() => (
+                                    <>
+                                        {content().length > minimum_message_length_to_save_draft
+                                            ? $t({
+                                                  defaultMessage: "Cancel compose and save draft",
+                                              })
+                                            : $t({defaultMessage: "Cancel compose"})}
+                                        <kbd class="tooltip-hotkey">Esc</kbd>
+                                    </>
+                                )}
+                            </close_tooltip.Tooltip>
                         </button>
                     </div>
                     <Show when={recipient_error()}>

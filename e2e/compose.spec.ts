@@ -108,7 +108,7 @@ test("opens, closes with Esc and keeps the draft", async ({page, me}) => {
     await expect(reply).toBeFocused();
     await reply.click();
     await expect(textarea).toHaveValue("A draft to keep ");
-    await page.getByRole("button", {name: "Close compose box"}).click();
+    await page.getByRole("button", {name: "Cancel compose"}).click();
     await expect(textarea).toHaveCount(0);
 });
 
