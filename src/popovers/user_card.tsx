@@ -625,6 +625,7 @@ export function UserCard(props: {
                                                                   "Reply mentioning user",
                                                           })
                                                 }
+                                                hotkey={is_sender_card() ? "@" : undefined}
                                                 on_click={() => {
                                                     reply_mentioning({
                                                         message: shown_message(),

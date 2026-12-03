@@ -906,7 +906,7 @@ describe("user card triggers", () => {
         expect(items.map((item) => item.textContent)).toEqual([
             "View profile",
             "Send direct messageShiftR",
-            "Reply mentioning user",
+            "Reply mentioning user@",
             "View direct messages",
             "View messages sent",
             "Mute this user",
