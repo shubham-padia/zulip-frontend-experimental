@@ -14,9 +14,26 @@ const FOCUSABLE_SELECTOR = [
 // the settings overlay, keeps focus itself.
 const LAYER_SELECTOR = "dialog, [role='dialog'], [aria-modal='true'], [popover]";
 
+// As the browser's own Tab order, a group of radio buttons is one
+// stop: its checked button, or its first one while none is checked.
+// The arrow keys move within the group.
+function is_radio_group_stop(element: HTMLElement, container: HTMLElement): boolean {
+    if (!(element instanceof HTMLInputElement) || element.type !== "radio" || element.name === "") {
+        return true;
+    }
+    const group = [...container.querySelectorAll<HTMLInputElement>('input[type="radio"]')].filter(
+        (radio) => radio.name === element.name && radio.form === element.form,
+    );
+    const checked = group.find((radio) => radio.checked);
+    return element === (checked ?? group[0]);
+}
+
 export function focusable_elements(container: HTMLElement): HTMLElement[] {
     return [...container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter(
-        (element) => element.tabIndex >= 0 && element.closest("[hidden], [inert]") === null,
+        (element) =>
+            element.tabIndex >= 0 &&
+            element.closest("[hidden], [inert]") === null &&
+            is_radio_group_stop(element, container),
     );
 }
 
