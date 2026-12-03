@@ -8,12 +8,14 @@ import {use_message_actions} from "../message_actions/message_actions.ts";
 import {MessageControls} from "../message_actions/message_controls.tsx";
 import {MessageEditForm} from "../message_actions/message_edit_form.tsx";
 import {MessageEditNotice} from "../message_edit_history/message_edit_notice.tsx";
+import {message_hash} from "../message_link.ts";
 import {is_user_muted} from "../muted_users.ts";
 import {toggle_popover} from "../popovers/popover_state.ts";
 import {MessageReminders} from "../reminders/message_reminders.tsx";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
 import {is_in_archived_channel} from "../state/message_permissions.ts";
+import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Message, User} from "../state/types.ts";
 import {is_message_being_edited} from "../state/typing.ts";
 import {UserStatusEmoji} from "../user_status/user_status_emoji.tsx";
@@ -267,19 +269,27 @@ export function MessageRow(props: {
                     <Show when={has_edit_notice()}>{edit_notice()}</Show>
                 </span>
             </Show>
-            <time
+            {/* As Zulip's message_body.hbs, the time links to the
+                message, once the server has it. */}
+            <a
                 class="message-time"
-                datetime={new Date(props.message.timestamp * 1000).toISOString()}
+                href={
+                    props.message.is_local_echo
+                        ? undefined
+                        : message_hash(props.message, make_narrow_url_context(state))
+                }
                 title={format_full_time(
                     props.message.timestamp,
                     state.user_settings.twenty_four_hour_time,
                 )}
             >
-                {format_message_time(
-                    props.message.timestamp,
-                    state.user_settings.twenty_four_hour_time,
-                )}
-            </time>
+                <time datetime={new Date(props.message.timestamp * 1000).toISOString()}>
+                    {format_message_time(
+                        props.message.timestamp,
+                        state.user_settings.twenty_four_hour_time,
+                    )}
+                </time>
+            </a>
             <Show when={props.message.is_local_echo && props.message.failed_request !== true}>
                 <SlowSendSpinner />
             </Show>

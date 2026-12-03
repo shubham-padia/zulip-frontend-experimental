@@ -73,6 +73,19 @@ it("shows the time in 24-hour time when the user prefers it", () => {
     app.dispose();
 });
 
+it("links the time to the message, except while it is sent", () => {
+    const app = render_row(make_channel_message({id: 30}));
+    const time = (): Element => app.container.querySelector(".message-time")!;
+    expect(time().tagName).toBe("A");
+    expect(time().getAttribute("href")).toMatch(/^#narrow\/channel\/.+\/topic\/.+\/near\/30$/);
+    expect(time().querySelector("time")!.getAttribute("datetime")).not.toBeNull();
+    app.update((draft) => {
+        draft.messages[30]!.is_local_echo = true;
+    });
+    expect(time().hasAttribute("href")).toBe(false);
+    app.dispose();
+});
+
 it("uses the message's sender name for a sender it does not know", () => {
     const app = render_row(make_channel_message({id: 1, sender_id: 99, sender_full_name: "Ghost"}));
     expect(app.container.querySelector(".message-sender-name")!.textContent).toBe("Ghost");
