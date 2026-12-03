@@ -163,7 +163,12 @@ function UserList(props: {
         {...column($t({defaultMessage: "Email"}), "email"), class: "settings-email-column"},
         column($t({defaultMessage: "Role"}), "role"),
         ...(props.kind === "active"
-            ? [column($t({defaultMessage: "Last active"}), "last_active")]
+            ? [
+                  {
+                      ...column($t({defaultMessage: "Last active"}), "last_active"),
+                      class: "people-last-active-column",
+                  },
+              ]
             : []),
         ...(is_admin()
             ? [{label: $t({defaultMessage: "Actions"}), class: "settings-actions-column"}]
@@ -226,7 +231,7 @@ function UserList(props: {
                             </td>
                             <td class="settings-table-cell">{role_name(user.role)}</td>
                             <Show when={props.kind === "active"}>
-                                <td class="settings-table-cell">
+                                <td class="settings-table-cell people-last-active-column">
                                     {format_last_active(last_active(user), now)}
                                 </td>
                             </Show>
