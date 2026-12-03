@@ -64,7 +64,8 @@ test("keyboard shortcuts select, reply, narrow and show help", async ({page, me,
     await page.keyboard.press("s");
     await expect(page).toHaveURL(new RegExp(`#narrow/channel/${channel_id}-${CHANNEL}$`));
     await expect(feed).toHaveAttribute("data-narrow-kind", "channel");
-    // Esc goes to the home view, the combined feed.
+    // Esc goes to the user's home view, Inbox for the development
+    // server's users.
     await page.keyboard.press("Escape");
-    await expect(page).toHaveURL(/#feed$/);
+    await expect(page).toHaveURL(/#inbox$/);
 });

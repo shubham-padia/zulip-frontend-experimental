@@ -307,13 +307,36 @@ describe("AppHotkeys", () => {
         expect(press("Escape", {}, input).defaultPrevented).toBe(true);
         expect(document.activeElement).not.toBe(input);
         expect(window.location.hash).toBe("");
+        // The user's home view is Inbox.
         press("Escape");
-        expect(window.location.hash).toBe("#feed");
+        expect(window.location.hash).toBe("#inbox");
         input.remove();
     });
 
+    it("goes to the user's home view, whichever it is", () => {
+        const state = make_app_state();
+        state.user_settings.web_home_view = "recent_topics";
+        render({kind: "combined_feed"}, state);
+        press("Escape");
+        expect(window.location.hash).toBe("#recent");
+        rendered?.dispose();
+        window.location.hash = "";
+        state.user_settings.web_home_view = "all_messages";
+        render({kind: "channel", channel_id: 9}, state);
+        press("Escape");
+        expect(window.location.hash).toBe("#feed");
+    });
+
     it("leaves Esc alone in the home view, or when the setting is off", () => {
-        expect(render({kind: "combined_feed"}) && press("Escape").defaultPrevented).toBe(false);
+        expect(
+            render(undefined, make_app_state(), "inbox") && press("Escape").defaultPrevented,
+        ).toBe(false);
+        rendered?.dispose();
+        const feed_home = make_app_state();
+        feed_home.user_settings.web_home_view = "all_messages";
+        expect(render({kind: "combined_feed"}, feed_home) && press("Escape").defaultPrevented).toBe(
+            false,
+        );
         rendered?.dispose();
         const state = make_app_state();
         state.user_settings.web_escape_navigates_to_home_view = false;
@@ -322,7 +345,7 @@ describe("AppHotkeys", () => {
         expect(window.location.hash).toBe("");
         // Ctrl+[ goes home even then, as in Zulip.
         expect(press("[", {ctrlKey: true, code: "BracketLeft"}).defaultPrevented).toBe(true);
-        expect(window.location.hash).toBe("#feed");
+        expect(window.location.hash).toBe("#inbox");
     });
 
     it("opens the keyboard shortcuts with ?", () => {
