@@ -209,6 +209,8 @@ function TopicControls(props: {
     const {state, actions} = use_app();
     const message_actions = use_message_actions();
     const channel = createMemo(() => state.channels[props.message.stream_id]);
+    const is_archived = (): boolean =>
+        state.archived_channels[props.message.stream_id] !== undefined;
     let menu_button: HTMLButtonElement | undefined;
     const topic = (): {channel_id: number; topic: string} => ({
         channel_id: props.message.stream_id,
@@ -300,53 +302,55 @@ function TopicControls(props: {
             </button>
             <Show when={channel()}>
                 {(current) => (
-                    <>
-                        <VisibilityPolicyButton
-                            policy={get_visibility_policy(
-                                state,
-                                props.message.stream_id,
-                                props.message.topic,
-                            )}
-                            channel_muted={current().is_muted}
-                            on_change={(policy) => {
-                                void (async () => {
-                                    try {
-                                        await actions.set_topic_visibility_policy(
-                                            props.message.stream_id,
-                                            props.message.topic,
-                                            policy,
-                                        );
-                                    } catch {
-                                        // The icon keeps showing the
-                                        // policy the server has.
-                                    }
-                                })();
-                            }}
-                        />
-                        <button
-                            ref={(element) => {
-                                menu_button = element;
-                            }}
-                            type="button"
-                            class="recipient-header-control recipient-header-topic-menu"
-                            aria-label={$t({defaultMessage: "Topic actions"})}
-                            title={$t({defaultMessage: "Topic actions"})}
-                            aria-haspopup="menu"
-                            aria-expanded={is_popover_open_from(menu_button) ? "true" : "false"}
-                            onClick={(event) => {
-                                toggle_popover({
-                                    kind: "topic",
-                                    channel_id: props.message.stream_id,
-                                    topic: props.message.topic,
-                                    anchor: event.currentTarget,
-                                    placement: "bottom-start",
-                                });
-                            }}
-                        >
-                            <MoreVerticalIcon class="recipient-header-control-icon" />
-                        </button>
-                    </>
+                    <VisibilityPolicyButton
+                        policy={get_visibility_policy(
+                            state,
+                            props.message.stream_id,
+                            props.message.topic,
+                        )}
+                        channel_muted={current().is_muted}
+                        on_change={(policy) => {
+                            void (async () => {
+                                try {
+                                    await actions.set_topic_visibility_policy(
+                                        props.message.stream_id,
+                                        props.message.topic,
+                                        policy,
+                                    );
+                                } catch {
+                                    // The icon keeps showing the
+                                    // policy the server has.
+                                }
+                            })();
+                        }}
+                    />
                 )}
+            </Show>
+            {/* As Zulip's recipient bar, archived channels keep the
+                topic menu, without the visibility policy. */}
+            <Show when={channel() !== undefined || is_archived()}>
+                <button
+                    ref={(element) => {
+                        menu_button = element;
+                    }}
+                    type="button"
+                    class="recipient-header-control recipient-header-topic-menu"
+                    aria-label={$t({defaultMessage: "Topic actions"})}
+                    title={$t({defaultMessage: "Topic actions"})}
+                    aria-haspopup="menu"
+                    aria-expanded={is_popover_open_from(menu_button) ? "true" : "false"}
+                    onClick={(event) => {
+                        toggle_popover({
+                            kind: "topic",
+                            channel_id: props.message.stream_id,
+                            topic: props.message.topic,
+                            anchor: event.currentTarget,
+                            placement: "bottom-start",
+                        });
+                    }}
+                >
+                    <MoreVerticalIcon class="recipient-header-control-icon" />
+                </button>
             </Show>
         </span>
     );

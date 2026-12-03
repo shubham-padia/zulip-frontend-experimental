@@ -104,6 +104,20 @@ describe("topic_popover_data", () => {
         expect(topic_popover_data(make_state(11), 99, "lunch", undefined)).toBeUndefined();
     });
 
+    it("offers only reading and the link in an archived channel", () => {
+        const state = make_state(11);
+        const channel = state.channels[9]!;
+        channel.is_archived = true;
+        state.archived_channels[9] = channel;
+        Reflect.deleteProperty(state.channels, 9);
+        expect(topic_popover_data(state, 9, "dinner", undefined)).toEqual({
+            visibility_policy: undefined,
+            visibility_options: [],
+            is_topic_empty: false,
+            groups: [["mark_as_unread", "copy_link"]],
+        });
+    });
+
     it("offers unstarring the topic's starred messages that the client has", () => {
         const state = make_state(11);
         state.messages = {

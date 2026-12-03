@@ -267,6 +267,21 @@ it("never offers to resolve general chat", () => {
     expect(header.querySelector(".recipient-header-resolve")).toBeNull();
 });
 
+it("keeps the topic menu, without the visibility policy, in an archived channel", () => {
+    const state = make_app_state();
+    const channel = state.channels[9]!;
+    channel.is_archived = true;
+    state.archived_channels[9] = channel;
+    Reflect.deleteProperty(state.channels, 9);
+    const {header} = render_in_feed(make_channel_message({id: 1, stream_id: 9, topic: "lunch"}), {
+        state,
+    });
+    const labels = [
+        ...header.querySelector(".recipient-header-controls")!.querySelectorAll("button"),
+    ].map((button) => button.getAttribute("aria-label"));
+    expect(labels).toEqual(["Copy link to topic", "Topic actions"]);
+});
+
 it("opens the topic menu from the header", () => {
     const {header} = render_in_feed(make_channel_message({id: 1, stream_id: 9, topic: "lunch"}));
     const menu = header.querySelector<HTMLElement>(".recipient-header-topic-menu")!;

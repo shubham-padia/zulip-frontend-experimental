@@ -27,6 +27,7 @@ import {
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
+import {find_channel} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {VisibilityPolicy} from "../state/types.ts";
 
@@ -218,52 +219,65 @@ export function TopicPopover(props: {
                     <PopoverMenuSeparator />
                     <Switch>
                         <Match when={view() === "menu"}>
-                            <div
-                                class="topic-visibility-picker"
-                                role="group"
-                                aria-label={$t({defaultMessage: "Topic visibility"})}
-                            >
-                                <For each={shown().visibility_options}>
-                                    {(option) => {
-                                        const Icon = visibility_icon(option);
-                                        return (
-                                            <button
-                                                type="button"
-                                                class="popover-menu-item topic-visibility-option"
-                                                role="menuitemradio"
-                                                aria-checked={
-                                                    option === shown().visibility_policy
-                                                        ? "true"
-                                                        : "false"
-                                                }
-                                                aria-label={visibility_label(option)}
-                                                title={visibility_label(option)}
-                                                onClick={() => {
-                                                    void ignore_failure(
-                                                        actions.set_topic_visibility_policy(
-                                                            props.channel_id,
-                                                            props.topic,
-                                                            option,
-                                                        ),
-                                                    );
-                                                }}
-                                            >
-                                                <Icon class="popover-menu-item-icon" />
-                                            </button>
-                                        );
-                                    }}
-                                </For>
-                            </div>
+                            {/* Archived channels have no visibility
+                                picker, so their first group follows the
+                                header without another separator. */}
+                            <Show when={shown().visibility_options.length > 0}>
+                                <div
+                                    class="topic-visibility-picker"
+                                    role="group"
+                                    aria-label={$t({defaultMessage: "Topic visibility"})}
+                                >
+                                    <For each={shown().visibility_options}>
+                                        {(option) => {
+                                            const Icon = visibility_icon(option);
+                                            return (
+                                                <button
+                                                    type="button"
+                                                    class="popover-menu-item topic-visibility-option"
+                                                    role="menuitemradio"
+                                                    aria-checked={
+                                                        option === shown().visibility_policy
+                                                            ? "true"
+                                                            : "false"
+                                                    }
+                                                    aria-label={visibility_label(option)}
+                                                    title={visibility_label(option)}
+                                                    onClick={() => {
+                                                        void ignore_failure(
+                                                            actions.set_topic_visibility_policy(
+                                                                props.channel_id,
+                                                                props.topic,
+                                                                option,
+                                                            ),
+                                                        );
+                                                    }}
+                                                >
+                                                    <Icon class="popover-menu-item-icon" />
+                                                </button>
+                                            );
+                                        }}
+                                    </For>
+                                </div>
+                            </Show>
                             <Show when={shown().is_topic_empty}>
-                                <PopoverMenuSeparator />
+                                <Show when={shown().visibility_options.length > 0}>
+                                    <PopoverMenuSeparator />
+                                </Show>
                                 <p class="topic-popover-empty">
                                     {$t({defaultMessage: "There are no messages in this topic."})}
                                 </p>
                             </Show>
                             <For each={shown().groups}>
-                                {(group) => (
+                                {(group, index) => (
                                     <>
-                                        <PopoverMenuSeparator />
+                                        <Show
+                                            when={
+                                                index() > 0 || shown().visibility_options.length > 0
+                                            }
+                                        >
+                                            <PopoverMenuSeparator />
+                                        </Show>
                                         <For each={group}>
                                             {(item) => {
                                                 const Icon = item_icon(item);
@@ -304,7 +318,7 @@ export function TopicPopover(props: {
                                         },
                                         {
                                             channel_name:
-                                                state.channels[props.channel_id]?.name ?? "",
+                                                find_channel(state, props.channel_id)?.name ?? "",
                                             topic: display_name(),
                                         },
                                     )}

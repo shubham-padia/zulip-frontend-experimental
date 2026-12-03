@@ -46,6 +46,7 @@ type TopicPopoverState = Pick<
     | "realm"
     | "channels"
     | "unsubscribed_channels"
+    | "archived_channels"
     | "users"
     | "user_groups"
     | "current_user_id"
@@ -94,45 +95,13 @@ function is_topic_definitely_empty(
     return messages !== undefined && messages.message_ids.length === 0 && messages.found_oldest;
 }
 
-// The menu of a topic of a subscribed channel, or undefined for a
-// channel the user is not subscribed to. The narrow on screen tells
-// whether the topic is empty.
-export function topic_popover_data(
+// The items about reading the topic, and its link.
+function read_items(
     state: AppState,
     channel_id: number,
     topic: string,
-    current_narrow: Narrow | undefined,
-): TopicPopoverData | undefined {
-    const channel = state.channels[channel_id];
-    if (channel === undefined) {
-        return undefined;
-    }
-    const visibility_policy = get_visibility_policy(state, channel_id, topic);
-    // As in the web app, "Unmute" is offered only where it differs
-    // from the default: in a muted channel, or for an unmuted topic.
-    const offers_unmute = channel.is_muted || visibility_policy === "unmuted";
-    const visibility_options: (VisibilityPolicy | undefined)[] = offers_unmute
-        ? ["muted", undefined, "unmuted", "followed"]
-        : ["muted", undefined, "followed"];
-
-    if (is_topic_definitely_empty(state, channel_id, topic, current_narrow)) {
-        return {visibility_policy, visibility_options, is_topic_empty: true, groups: []};
-    }
-
+): TopicPopoverItem[] {
     const has_unread = (state.unread_topic_counts[channel_id]?.[topic.toLowerCase()] ?? 0) > 0;
-    const change: TopicPopoverItem[] = [];
-    if (can_move_topic(state, channel)) {
-        change.push("move");
-    } else if (can_rename_topic(state, channel)) {
-        change.push("rename");
-    }
-    // The empty topic, "general chat", cannot be resolved.
-    if (topic !== "" && can_resolve_topics(state, channel)) {
-        change.push(is_resolved(topic) ? "unresolve" : "resolve");
-    }
-    if (can_delete_topic(state)) {
-        change.push("delete");
-    }
     // As in the web app, "View links" shows while the loaded
     // messages link to or from the topic.
     const has_links =
@@ -146,7 +115,67 @@ export function topic_popover_data(
         read.push("view_links");
     }
     read.push("copy_link");
-    const groups: TopicPopoverItem[][] = [read];
+    return read;
+}
+
+// As the web app's topic menu with stream_archived: no visibility
+// picker, and nothing that changes the topic.
+function archived_topic_popover_data(
+    state: AppState,
+    channel_id: number,
+    topic: string,
+    current_narrow: Narrow | undefined,
+): TopicPopoverData {
+    const is_topic_empty = is_topic_definitely_empty(state, channel_id, topic, current_narrow);
+    return {
+        visibility_policy: undefined,
+        visibility_options: [],
+        is_topic_empty,
+        groups: is_topic_empty ? [] : [read_items(state, channel_id, topic)],
+    };
+}
+
+// The menu of a topic of a subscribed or archived channel, or
+// undefined for another channel the user is not subscribed to. The
+// narrow on screen tells whether the topic is empty.
+export function topic_popover_data(
+    state: AppState,
+    channel_id: number,
+    topic: string,
+    current_narrow: Narrow | undefined,
+): TopicPopoverData | undefined {
+    const channel = state.channels[channel_id];
+    if (channel === undefined) {
+        return state.archived_channels[channel_id] === undefined
+            ? undefined
+            : archived_topic_popover_data(state, channel_id, topic, current_narrow);
+    }
+    const visibility_policy = get_visibility_policy(state, channel_id, topic);
+    // As in the web app, "Unmute" is offered only where it differs
+    // from the default: in a muted channel, or for an unmuted topic.
+    const offers_unmute = channel.is_muted || visibility_policy === "unmuted";
+    const visibility_options: (VisibilityPolicy | undefined)[] = offers_unmute
+        ? ["muted", undefined, "unmuted", "followed"]
+        : ["muted", undefined, "followed"];
+
+    if (is_topic_definitely_empty(state, channel_id, topic, current_narrow)) {
+        return {visibility_policy, visibility_options, is_topic_empty: true, groups: []};
+    }
+
+    const change: TopicPopoverItem[] = [];
+    if (can_move_topic(state, channel)) {
+        change.push("move");
+    } else if (can_rename_topic(state, channel)) {
+        change.push("rename");
+    }
+    // The empty topic, "general chat", cannot be resolved.
+    if (topic !== "" && can_resolve_topics(state, channel)) {
+        change.push(is_resolved(topic) ? "unresolve" : "resolve");
+    }
+    if (can_delete_topic(state)) {
+        change.push("delete");
+    }
+    const groups: TopicPopoverItem[][] = [read_items(state, channel_id, topic)];
     if (change.length > 0) {
         groups.push(change);
     }
