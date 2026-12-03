@@ -1,0 +1,205 @@
+import type {Page} from "@playwright/test";
+
+import {CHANNEL, expect, test, unique_topic} from "./fixtures.ts";
+import {get_channel_id, send_channel_message} from "./zulip_api.ts";
+
+test.use({user_email: "ZOE@zulip.com"});
+
+// The local development server, whose links paste as Zulip links.
+const REALM_URL = "http://localhost:9991";
+
+// Selects the messages from the one with `start_text` to the one with
+// `end_text`, as a mouse drag does, and copies them. Returns the
+// copied HTML and plain text, as zulip/zulip's copy-messages
+// end-to-end test reads them.
+async function copy_messages(
+    page: Page,
+    start_text: string,
+    end_text: string,
+): Promise<{html: string; text: string}> {
+    return await page.evaluate(
+        ({start_text, end_text}) => {
+            function content_of(text: string): Element {
+                const content = [
+                    ...document.querySelectorAll(".message-feed .message-content"),
+                ].find((node) => node.textContent.trim() === text);
+                if (content === undefined) {
+                    throw new Error(`No message "${text}"`);
+                }
+                return content;
+            }
+            const range = document.createRange();
+            range.setStartBefore(content_of(start_text));
+            range.setEndAfter(content_of(end_text));
+            const selection = window.getSelection()!;
+            selection.removeAllRanges();
+            selection.addRange(range);
+            const clipboard_data = new DataTransfer();
+            document.dispatchEvent(
+                new ClipboardEvent("copy", {
+                    bubbles: true,
+                    cancelable: true,
+                    clipboardData: clipboard_data,
+                }),
+            );
+            return {
+                html: clipboard_data.getData("text/html"),
+                text: clipboard_data.getData("text/plain"),
+            };
+        },
+        {start_text, end_text},
+    );
+}
+
+// Pastes into the focused field, as Ctrl+V does with this clipboard.
+async function paste(page: Page, data: {text: string; html?: string}): Promise<void> {
+    await page.evaluate(({text, html}) => {
+        const clipboard_data = new DataTransfer();
+        clipboard_data.setData("text/plain", text);
+        if (html !== undefined) {
+            clipboard_data.setData("text/html", html);
+        }
+        const event = new ClipboardEvent("paste", {
+            bubbles: true,
+            cancelable: true,
+            clipboardData: clipboard_data,
+        });
+        const target = document.activeElement;
+        if (target?.dispatchEvent(event) === true && target instanceof HTMLTextAreaElement) {
+            // Not handled: paste the plain text, as the browser does.
+            target.setRangeText(text, target.selectionStart, target.selectionEnd, "end");
+            target.dispatchEvent(new InputEvent("input", {bubbles: true}));
+        }
+    }, data);
+}
+
+test("copies messages across topics in Zulip's format, and pastes them as Markdown", async ({
+    page,
+    me,
+}) => {
+    const first_topic = unique_topic("copy one");
+    const second_topic = unique_topic("copy two");
+    await send_channel_message(me, {channel: CHANNEL, topic: first_topic}, "copy paste test A");
+    await send_channel_message(me, {channel: CHANNEL, topic: first_topic}, "copy paste test B");
+    const last_id = await send_channel_message(
+        me,
+        {channel: CHANNEL, topic: second_topic},
+        "copy paste test C",
+    );
+
+    const channel_id = await get_channel_id(me, CHANNEL);
+    // Near the last message, rather than at the first unread one.
+    await page.goto(`/#narrow/channel/${channel_id}-${CHANNEL}/near/${last_id}`);
+    const feed = page.locator(".message-feed");
+    await expect(feed.getByText("copy paste test C")).toBeVisible();
+
+    const copied = await copy_messages(page, "copy paste test A", "copy paste test C");
+    expect(copied.text.split("\n")).toEqual([
+        `${CHANNEL} > ${first_topic} | Today`,
+        `${me.full_name}:`,
+        "copy paste test A",
+        "",
+        `${me.full_name}:`,
+        "copy paste test B",
+        "",
+        `${CHANNEL} > ${second_topic} | Today`,
+        `${me.full_name}:`,
+        "copy paste test C",
+    ]);
+
+    // Within one message, the browser copies.
+    const single = await copy_messages(page, "copy paste test B", "copy paste test B");
+    expect(single.html).toBe("");
+
+    await page.goto(
+        `/#narrow/channel/${channel_id}-${CHANNEL}/topic/${encodeURIComponent(second_topic)}`,
+    );
+    await expect(feed.getByText("copy paste test C")).toBeVisible();
+    await page.getByRole("button", {name: `Message #${CHANNEL} > ${second_topic}`}).click();
+    const textarea = page.getByRole("textbox", {name: "Message"});
+    await expect(textarea).toBeFocused();
+    await paste(page, copied);
+    await expect(textarea).toHaveValue(
+        [
+            `**${CHANNEL} > ${first_topic}** | Today`,
+            `**${me.full_name}:**`,
+            "copy paste test A",
+            "",
+            `**${me.full_name}:**`,
+            "copy paste test B",
+            "",
+            `**${CHANNEL} > ${second_topic}** | Today`,
+            `**${me.full_name}:**`,
+            "copy paste test C",
+        ].join("\n"),
+    );
+});
+
+test("pastes HTML as Markdown and Zulip links as channel links", async ({page, me}) => {
+    const topic = unique_topic("paste");
+    await send_channel_message(me, {channel: CHANNEL, topic}, "Start of the topic.");
+    const channel_id = await get_channel_id(me, CHANNEL);
+    await page.goto(`/#narrow/channel/${channel_id}-${CHANNEL}/topic/${encodeURIComponent(topic)}`);
+    await expect(page.locator(".message-feed").getByText("Start of the topic.")).toBeVisible();
+    await page.getByRole("button", {name: `Message #${CHANNEL} > ${topic}`}).click();
+    const textarea = page.getByRole("textbox", {name: "Message"});
+    await expect(textarea).toBeFocused();
+
+    await paste(page, {
+        text: "A list:\nbold\nlink",
+        html: '<p>A list:</p><ul><li><b>bold</b></li><li><a href="https://zulip.com/">link</a></li></ul>',
+    });
+    await expect(textarea).toHaveValue("A list:\n* **bold**\n* [link](https://zulip.com/)");
+
+    // Undo gives back the plain text that the browser would paste.
+    await textarea.press("ControlOrMeta+z");
+    await expect(textarea).toHaveValue("A list:\nbold\nlink");
+
+    await textarea.fill("See ");
+    await paste(page, {
+        text: `${REALM_URL}/#narrow/channel/${channel_id}-${CHANNEL}/topic/lunch/near/42`,
+    });
+    await expect(textarea).toHaveValue(`See #**${CHANNEL}>lunch@42** `);
+
+    // With a selection, a URL makes a link of it.
+    await textarea.fill("the docs here");
+    await textarea.evaluate((element: HTMLTextAreaElement) => {
+        element.setSelectionRange(4, 8);
+    });
+    await paste(page, {text: "https://zulip.com/help/"});
+    await expect(textarea).toHaveValue("the [docs](https://zulip.com/help/) here");
+});
+
+test("prints the messages without the rest of the app", async ({page, me}) => {
+    const topic = unique_topic("print");
+    await send_channel_message(me, {channel: CHANNEL, topic}, "A message to print.");
+    const channel_id = await get_channel_id(me, CHANNEL);
+    await page.goto(`/#narrow/channel/${channel_id}-${CHANNEL}/topic/${encodeURIComponent(topic)}`);
+    const message = page.locator(".message-feed").getByText("A message to print.");
+    await expect(message).toBeVisible();
+    await expect(page.locator(".app-left-column")).toBeVisible();
+
+    // While printing, the page does not lay out the list again, so
+    // only the styles are checked here.
+    await page.emulateMedia({media: "print"});
+    await expect(page.locator(".message-feed-list")).toHaveCSS("overflow-y", "visible");
+    await expect(page.locator(".app-left-column")).toBeHidden();
+    await expect(page.locator(".compose-area")).toBeHidden();
+    await page.emulateMedia({media: "screen"});
+
+    // In the help overlay, Ctrl+P prints its current tab alone.
+    await page.evaluate(() => {
+        Object.defineProperty(window, "print", {
+            value() {
+                const container = document.querySelector("#zulip-print-container");
+                document.body.dataset["printed"] =
+                    container?.querySelector(".zulip-print-title")?.textContent ?? "";
+            },
+        });
+    });
+    await page.keyboard.press("?");
+    const overlay = page.getByRole("dialog", {name: "Keyboard shortcuts"});
+    await expect(overlay).toBeVisible();
+    await overlay.press("ControlOrMeta+p");
+    await expect(page.locator("body")).toHaveAttribute("data-printed", "Keyboard shortcuts");
+});
