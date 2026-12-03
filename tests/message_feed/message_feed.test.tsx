@@ -519,7 +519,6 @@ it("offers to scroll to the bottom after the user scrolls up", async () => {
     const list = app.container.querySelector(".message-feed-list")!;
     const button = app.container.querySelector<HTMLButtonElement>(".scroll-to-bottom-button")!;
     expect(button.getAttribute("aria-hidden")).toBe("true");
-    expect(button.title).toBe("Scroll to bottom");
     let offset = 100;
     const scroll_up = async (): Promise<void> => {
         list.dispatchEvent(new Event("wheel", {bubbles: true}));
@@ -537,6 +536,13 @@ it("offers to scroll to the bottom after the user scrolls up", async () => {
 
     await scroll_up();
     expect(button.classList.contains("scroll-to-bottom-button-shown")).toBe(true);
+    // Its tooltip names the End shortcut, as Zulip's.
+    button.focus();
+    flush();
+    expect(document.querySelector(".tooltip")!.textContent).toBe("Scroll to bottomEnd");
+    button.blur();
+    flush();
+    expect(document.querySelector(".tooltip")).toBeNull();
     document.dispatchEvent(new KeyboardEvent("keydown", {key: "Shift", shiftKey: true}));
     flush();
     expect(button.classList.contains("scroll-to-bottom-button-shown")).toBe(true);
