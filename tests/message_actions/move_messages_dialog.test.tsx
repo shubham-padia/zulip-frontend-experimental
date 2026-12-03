@@ -411,6 +411,15 @@ describe("time limits", () => {
         app.dispose();
     });
 
+    it("closes from the close button in its header", async () => {
+        const app = await render_form({});
+        const close = app.dialog().querySelector<HTMLButtonElement>(".message-move-close")!;
+        expect(close.getAttribute("aria-label")).toBe("Close");
+        close.click();
+        expect(app.closed()).toBe(true);
+        app.dispose();
+    });
+
     it("shows other failures", async () => {
         const app = await render_form({
             actions: {

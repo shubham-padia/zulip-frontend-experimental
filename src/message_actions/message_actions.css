@@ -478,11 +478,56 @@
     }
 }
 
+.message-move-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 14px;
+}
+
 .message-move-title {
     margin: 0 0 14px;
     overflow-wrap: anywhere;
     font-size: 18px;
     letter-spacing: -0.01em;
+
+    .message-move-header > & {
+        margin: 0;
+    }
+}
+
+/* As the read receipts dialog's close button, pulled into the
+   dialog's padding so that it lines up with the title. */
+.message-move-close {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    margin: -6px -8px -6px 0;
+    padding: 0;
+    color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    border-radius: var(--border-radius-button);
+    cursor: pointer;
+    transition: background-color 150ms;
+
+    &:hover {
+        color: var(--color-text-default);
+        background-color: var(--color-background-hover-popover-menu);
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: var(--focus-ring-outline-offset);
+    }
+}
+
+.message-move-close-icon {
+    width: 18px;
+    height: 18px;
 }
 
 .message-move-form {
