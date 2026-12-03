@@ -24,10 +24,12 @@ import {ChannelIcon, CloseIcon, PlusIcon, UsersIcon} from "../icons.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {create_location_hash} from "../routing/narrow_route.ts";
 import {use_app} from "../state/app_context.ts";
+import {subscribed_channel_color} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {ChannelInfo} from "../state/types.ts";
 
 import {browse_channels} from "./browse_channels.ts";
+import type {ArchivedFilter} from "./browse_channels.ts";
 import {ChannelDescription} from "./channel_description.tsx";
 import {can_create_channels, can_toggle_subscription} from "./channel_permissions.ts";
 import {find_channel} from "./channel_settings_data.ts";
@@ -49,6 +51,8 @@ function error_text(error: unknown): string {
         ? error.message
         : $t({defaultMessage: "Could not reach the Zulip server."});
 }
+
+const archived_filters: readonly ArchivedFilter[] = ["non_archived", "archived", "all"];
 
 function ChannelRow(props: {
     channel: ChannelInfo;
@@ -94,7 +98,9 @@ function ChannelRow(props: {
                 <span
                     class="channels-overlay-row-icon"
                     style={{
-                        color: vivid_channel_color(state.channels[props.channel.stream_id]?.color),
+                        color: vivid_channel_color(
+                            subscribed_channel_color(state, props.channel.stream_id),
+                        ),
                     }}
                 >
                     <ChannelIcon class="channels-overlay-icon" channel={props.channel} />
@@ -127,30 +133,32 @@ function ChannelRow(props: {
                     </span>
                 </Show>
             </a>
-            <button
-                type="button"
-                class={[
-                    "channels-overlay-subscribe",
-                    {"channels-overlay-subscribe-active": !props.is_subscribed},
-                ]}
-                disabled={props.is_pending || !can_toggle()}
-                aria-busy={props.is_pending ? "true" : undefined}
-                title={
-                    can_toggle()
-                        ? undefined
-                        : $t({
-                              defaultMessage:
-                                  "You do not have permission to subscribe to this channel.",
-                          })
-                }
-                onClick={() => {
-                    props.on_toggle();
-                }}
-            >
-                {props.is_subscribed
-                    ? $t({defaultMessage: "Unsubscribe"})
-                    : $t({defaultMessage: "Subscribe"})}
-            </button>
+            <Show when={!props.channel.is_archived}>
+                <button
+                    type="button"
+                    class={[
+                        "channels-overlay-subscribe",
+                        {"channels-overlay-subscribe-active": !props.is_subscribed},
+                    ]}
+                    disabled={props.is_pending || !can_toggle()}
+                    aria-busy={props.is_pending ? "true" : undefined}
+                    title={
+                        can_toggle()
+                            ? undefined
+                            : $t({
+                                  defaultMessage:
+                                      "You do not have permission to subscribe to this channel.",
+                              })
+                    }
+                    onClick={() => {
+                        props.on_toggle();
+                    }}
+                >
+                    {props.is_subscribed
+                        ? $t({defaultMessage: "Unsubscribe"})
+                        : $t({defaultMessage: "Subscribe"})}
+                </button>
+            </Show>
         </li>
     );
 }
@@ -286,6 +294,15 @@ function ChannelList(props: {
     // As the web app, the list opens on all folders, or on the
     // folder that a channel folder's menu asks for.
     const [folder, set_folder] = createSignal<FolderFilter>("any");
+    // As the web app, archived channels are hidden unless asked for,
+    // and the choice shows only while there are any.
+    const [archived, set_archived] = createSignal<ArchivedFilter>("non_archived");
+    const has_archived_channels = (): boolean => Object.keys(state.archived_channels).length > 0;
+    createEffect(has_archived_channels, (has_archived) => {
+        if (!has_archived) {
+            set_archived("non_archived");
+        }
+    });
     createEffect(folder_filter_request, (request) => {
         if (request !== undefined) {
             set_folder(request.folder);
@@ -311,6 +328,7 @@ function ChannelList(props: {
             tab: tab(),
             filter: filter(),
             folder: folder(),
+            archived: archived(),
             always_show: toggled_ids(),
         }),
     );
@@ -511,6 +529,29 @@ function ChannelList(props: {
                                 </option>
                             )}
                         </For>
+                    </select>
+                </Show>
+                <Show when={has_archived_channels()}>
+                    <select
+                        class="channels-overlay-archived-filter"
+                        aria-label={$t({defaultMessage: "Filter by archived status"})}
+                        onChange={(event) => {
+                            const chosen = event.currentTarget.value;
+                            const value = archived_filters.find((each) => each === chosen);
+                            if (value !== undefined) {
+                                set_archived(value);
+                            }
+                        }}
+                    >
+                        <option value="non_archived" selected={archived() === "non_archived"}>
+                            {$t({defaultMessage: "Non-archived channels"})}
+                        </option>
+                        <option value="archived" selected={archived() === "archived"}>
+                            {$t({defaultMessage: "Archived channels"})}
+                        </option>
+                        <option value="all" selected={archived() === "all"}>
+                            {$t({defaultMessage: "Archived and non-archived"})}
+                        </option>
                     </select>
                 </Show>
             </div>

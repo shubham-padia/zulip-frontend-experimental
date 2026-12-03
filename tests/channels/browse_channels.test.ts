@@ -65,3 +65,27 @@ it("lists the channels of a folder, or of no folder", () => {
     expect(names(foldered, {tab: "all", filter: "", folder: 1})).toEqual(["Denmark"]);
     expect(names(foldered, {tab: "all", filter: "", folder: "uncategorized"})).toEqual(["verona"]);
 });
+
+it("lists archived channels only when asked", () => {
+    const with_archived = {
+        ...state,
+        archived_channels: {
+            14: make_channel({stream_id: 14, name: "Elsinore", is_archived: true}),
+            15: make_channel_info({stream_id: 15, name: "Troy", is_archived: true}),
+        },
+    };
+    expect(names(with_archived, {tab: "all", filter: ""})).not.toContain("Elsinore");
+    expect(names(with_archived, {tab: "all", filter: "", archived: "archived"})).toEqual([
+        "Elsinore",
+        "Troy",
+    ]);
+    // An archived channel keeps the user's subscription.
+    expect(names(with_archived, {tab: "subscribed", filter: "", archived: "all"})).toEqual([
+        "Denmark",
+        "Elsinore",
+        "verona",
+    ]);
+    expect(names(with_archived, {tab: "available", filter: "", archived: "archived"})).toEqual([
+        "Troy",
+    ]);
+});

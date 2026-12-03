@@ -1,7 +1,7 @@
 // The channels the Channels overlay lists, as zulip/zulip's web/src/
 // stream_settings_ui.ts (Apache-2.0) filters and sorts them.
 
-import type {AppState, ChannelInfo} from "../state/types.ts";
+import type {AppState, Channel, ChannelInfo} from "../state/types.ts";
 import {strcmp} from "../typeahead/typeahead.ts";
 
 import {can_toggle_subscription} from "./channel_permissions.ts";
@@ -9,11 +9,24 @@ import type {ChannelsTab, FolderFilter} from "./channels_route.ts";
 
 type BrowseState = Pick<
     AppState,
-    "realm" | "current_user_id" | "users" | "user_groups" | "channels" | "unsubscribed_channels"
+    | "realm"
+    | "current_user_id"
+    | "users"
+    | "user_groups"
+    | "channels"
+    | "unsubscribed_channels"
+    | "archived_channels"
 >;
 
-function in_tab(state: BrowseState, channel: ChannelInfo, tab: ChannelsTab): boolean {
-    const is_subscribed = state.channels[channel.stream_id] !== undefined;
+// Which channels the list shows by whether they are archived, as the
+// web app's ARCHIVED_STATUS_FILTERS.
+export type ArchivedFilter = "non_archived" | "archived" | "all";
+
+function in_tab(state: BrowseState, channel: ChannelInfo | Channel, tab: ChannelsTab): boolean {
+    // An archived channel keeps the subscription the user had.
+    const is_subscribed =
+        state.channels[channel.stream_id] !== undefined ||
+        (channel.is_archived && "color" in channel);
     if (tab === "subscribed") {
         return is_subscribed;
     }
@@ -36,6 +49,7 @@ export function browse_channels(
         tab: ChannelsTab;
         filter: string;
         folder?: FolderFilter;
+        archived?: ArchivedFilter;
         always_show?: ReadonlySet<number>;
     },
 ): ChannelInfo[] {
@@ -51,9 +65,11 @@ export function browse_channels(
         terms.some((term) => value.toLowerCase().includes(term));
     const by_name: ChannelInfo[] = [];
     const by_description: ChannelInfo[] = [];
+    const archived = options.archived ?? "non_archived";
     for (const channel of [
-        ...Object.values(state.channels),
-        ...Object.values(state.unsubscribed_channels),
+        ...(archived === "archived" ? [] : Object.values(state.channels)),
+        ...(archived === "archived" ? [] : Object.values(state.unsubscribed_channels)),
+        ...(archived === "non_archived" ? [] : Object.values(state.archived_channels)),
     ]) {
         if (
             !(in_tab(state, channel, options.tab) && in_folder(channel)) &&

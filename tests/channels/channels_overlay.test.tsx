@@ -691,3 +691,34 @@ describe("the Channels overlay's folder filter", () => {
         expect(container.querySelector(".channels-overlay-folder-filter")).toBeNull();
     });
 });
+
+describe("the Channels overlay's archived filter", () => {
+    it("shows archived channels when asked, without a subscribe button", async () => {
+        const state = overlay_state();
+        state.archived_channels[20] = make_channel_info({
+            stream_id: 20,
+            name: "Troy",
+            is_archived: true,
+        });
+        const {container, update} = await render_overlay("#channels/all", {state});
+        const select = container.querySelector<HTMLSelectElement>(
+            ".channels-overlay-archived-filter",
+        )!;
+        expect(select.getAttribute("aria-label")).toBe("Filter by archived status");
+        expect(rows(container)).not.toContain("Troy");
+        select.value = "archived";
+        select.dispatchEvent(new Event("change"));
+        flush();
+        expect(rows(container)).toEqual(["Troy"]);
+        const row = container.querySelector('.channels-overlay-row[data-stream-id="20"]')!;
+        expect(row.querySelector(".channels-overlay-subscribe")).toBeNull();
+        expect(row.querySelector(".zulip-icon-archive")).not.toBeNull();
+        // Once no channel is archived, the choice goes away.
+        update((draft) => {
+            Reflect.deleteProperty(draft.archived_channels, 20);
+        });
+        expect(container.querySelector(".channels-overlay-archived-filter")).toBeNull();
+        expect(rows(container)).not.toContain("Troy");
+        expect(rows(container).length).toBeGreaterThan(0);
+    });
+});

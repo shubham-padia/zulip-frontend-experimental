@@ -182,7 +182,8 @@
     }
 }
 
-.channels-overlay-folder-filter {
+.channels-overlay-folder-filter,
+.channels-overlay-archived-filter {
     box-sizing: border-box;
     flex: 0 1 180px;
     min-width: 0;
@@ -200,6 +201,11 @@
         border-color: var(--color-border-input-focus);
         box-shadow: var(--box-shadow-input-focus);
     }
+}
+
+/* Shares the folder filter's row, when there is room. */
+.channels-overlay-archived-filter {
+    flex: 1 1 120px;
 }
 
 .channels-overlay-error {
