@@ -140,7 +140,7 @@ export type ComposeController = {
 };
 
 // Zulip saves only messages longer than this, unless forced.
-const minimum_message_length_to_save_draft = 2;
+export const minimum_message_length_to_save_draft = 2;
 
 function draft_recipient(recipient: ComposeRecipient): ComposeRecipient {
     return recipient.kind === "channel"

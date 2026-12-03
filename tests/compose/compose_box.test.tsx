@@ -716,6 +716,26 @@ describe("opening and closing", () => {
         expect(document.activeElement).toBe(dm_input(container));
     });
 
+    it("says in the close button's tooltip whether it saves a draft", () => {
+        const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"});
+        const button = container.querySelector<HTMLElement>(".compose-close-button")!;
+        expect(button.getAttribute("aria-label")).toBe("Cancel compose");
+        vi.useFakeTimers();
+        const tooltip = (): string | undefined => {
+            button.dispatchEvent(new PointerEvent("pointerenter", {bubbles: true}));
+            vi.advanceTimersByTime(750);
+            flush();
+            const text = document.querySelector(".tooltip")?.textContent;
+            button.dispatchEvent(new PointerEvent("pointerleave"));
+            flush();
+            return text;
+        };
+        expect(tooltip()).toBe("Cancel composeEsc");
+        type(textarea(container), "Hi!");
+        expect(tooltip()).toBe("Cancel compose and save draftEsc");
+        vi.useRealTimers();
+    });
+
     it("starts a conversation with no recipient in a view that is not a narrow", () => {
         const {container} = mount(undefined, {open: false});
         const channel_picker = (): HTMLElement =>
