@@ -2,6 +2,7 @@
 // messages, as in zulip/zulip's web/src/recent_view_data.ts,
 // recent_senders.ts and recent_view_ui.ts (Apache-2.0).
 
+import type {FolderFilter} from "../channels/channels_route.ts";
 import {$t, intl} from "../i18n.ts";
 import {calendar_days_between} from "../message_feed/time_format.ts";
 import {build_people_matcher, get_recipient_names} from "../people.ts";
@@ -43,6 +44,9 @@ export type RecentViewFilters = {
     unread: boolean;
     participated: boolean;
     topics: TopicsFilter;
+    // The folder whose channels' topics show, as the web app's
+    // folder_filter_value.
+    folder: FolderFilter;
     search: string;
 };
 
@@ -153,6 +157,11 @@ export function conversation_passes_filters(
     if (filters.participated && !conversation.participated) {
         return false;
     }
+    // With a folder chosen, direct messages are hidden, as in the web
+    // app.
+    if (filters.folder !== "any" && conversation.kind === "dm") {
+        return false;
+    }
     if (conversation.kind === "dm") {
         if (!filters.include_dms) {
             return false;
@@ -172,6 +181,12 @@ export function conversation_passes_filters(
     }
     const channel = state.channels[conversation.channel_id];
     if (channel === undefined) {
+        return false;
+    }
+    if (
+        filters.folder !== "any" &&
+        channel.folder_id !== (filters.folder === "uncategorized" ? null : filters.folder)
+    ) {
         return false;
     }
     if (!topic_passes_filter(state, filters.topics, conversation.channel_id, conversation.topic)) {
@@ -269,4 +284,33 @@ export function avatars_of(sender_ids: readonly number[]): {
         return {shown: [...sender_ids], other_count: 0};
     }
     return {shown: sender_ids.slice(0, max_avatars), other_count: sender_ids.length - max_avatars};
+}
+
+// The options of the folder filter, as the web app's
+// folder_dropdown_widget.get_folder_filter_dropdown_options: any
+// folder; channels in no folder, if the user can see one; then the
+// folders that hold a channel the user can see, in their order.
+export function folder_filter_options(
+    state: Pick<AppState, "channels" | "unsubscribed_channels" | "channel_folders">,
+): FolderFilter[] {
+    const channels = [
+        ...Object.values(state.channels),
+        ...Object.values(state.unsubscribed_channels),
+    ];
+    const folder_ids = new Set(channels.map((channel) => channel.folder_id));
+    const folders = Object.values(state.channel_folders)
+        .filter((folder) => !folder.is_archived && folder_ids.has(folder.id))
+        .toSorted((a, b) => a.order - b.order)
+        .map((folder) => folder.id);
+    const options: FolderFilter[] = ["any"];
+    if (folder_ids.has(null)) {
+        options.push("uncategorized");
+    }
+    return [...options, ...folders];
+}
+
+// Whether the folder filter shows, as channel_folders.user_has_folders:
+// when a channel the user is subscribed to is in a folder.
+export function user_has_folders(state: Pick<AppState, "channels">): boolean {
+    return Object.values(state.channels).some((channel) => channel.folder_id !== null);
 }

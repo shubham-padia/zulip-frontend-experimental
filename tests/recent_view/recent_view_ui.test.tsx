@@ -218,6 +218,7 @@ describe("RecentView", () => {
             unread: true,
             participated: false,
             topics: "unmuted_topics",
+            folder: "any",
         });
         rendered?.dispose();
         const again = render_recent();
@@ -258,6 +259,53 @@ describe("RecentView", () => {
         expect(headers[1]!.getAttribute("aria-sort")).toBe("descending");
         expect(headers[3]!.hasAttribute("aria-sort")).toBe(false);
         expect(names(container)).toEqual(["lunch", "Othello"]);
+    });
+
+    it("filters by folder, when the user has folders, and remembers it", () => {
+        const plain = render_recent();
+        expect(plain.container.querySelector(".folder-filter-button")).toBeNull();
+        plain.dispose();
+        const state = make_state({
+            channels: {
+                9: make_channel({stream_id: 9, name: "Denmark", folder_id: 1}),
+                10: make_channel({stream_id: 10, name: "Verona"}),
+            },
+            channel_folders: {1: {id: 1, name: "Plays", order: 0, is_archived: false}},
+        });
+        const {container} = render_recent(state);
+        const button = (): HTMLElement => container.querySelector(".folder-filter-button")!;
+        expect(button().getAttribute("aria-label")).toBe("Filter by folder");
+        expect(button().title).toBe("Filter by folder");
+        const menu = button().nextElementSibling;
+        if (!(menu instanceof HTMLElement)) {
+            throw new TypeError("No folder menu.");
+        }
+        const items = (): HTMLElement[] => [
+            ...menu.querySelectorAll<HTMLElement>(".view-menu-item"),
+        ];
+        expect(items().map((item) => item.textContent)).toEqual([
+            "Any folder",
+            "Uncategorized",
+            "Plays",
+        ]);
+        expect(menu.querySelector(".view-menu-item-name-italic")!.textContent).toBe("Any folder");
+        menu.showPopover();
+        click(items()[2]!);
+        expect(names(container)).toEqual(["lunch"]);
+        expect(button().title).toBe("Viewing channels in Plays");
+        expect(button().classList.contains("folder-filter-button-active")).toBe(true);
+        expect(JSON.parse(localStorage.getItem(RECENT_VIEW_FILTERS_KEY)!)).toMatchObject({
+            folder: 1,
+        });
+        menu.showPopover();
+        click(items()[1]!);
+        expect(button().title).toBe("Viewing uncategorized channels");
+        expect(names(container)).toEqual(["plays"]);
+        rendered?.dispose();
+        const again = render_recent(state);
+        expect(again.container.querySelector(".folder-filter-button")!.getAttribute("title")).toBe(
+            "Viewing uncategorized channels",
+        );
     });
 
     it("marks as read and sets visibility", () => {

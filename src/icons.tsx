@@ -697,6 +697,26 @@ export function FolderIcon(props: IconProps): JSX.Element {
     );
 }
 
+// A folder with a chevron, for a menu of folders.
+export function FolderChevronIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-folder-chevron">
+            <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
+            <path d="m9 11.5 3 3 3-3" />
+        </Icon>
+    );
+}
+
+export function FolderSearchIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-folder-search">
+            <path d="M10.7 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v4.1" />
+            <circle cx="17" cy="17" r="3" />
+            <path d="m21 21-1.9-1.9" />
+        </Icon>
+    );
+}
+
 export function HelpIcon(props: IconProps): JSX.Element {
     return (
         <Icon class={props.class} icon_class="zulip-icon-help">

@@ -14,6 +14,8 @@ import {
     BellRingIcon,
     CheckIcon,
     ChevronDownIcon,
+    FolderChevronIcon,
+    FolderSearchIcon,
     FollowIcon,
 } from "../icons.tsx";
 import {end_popover, focus_popover, place_popover} from "../popovers/popover_sheet.ts";
@@ -22,7 +24,15 @@ import type {VisibilityPolicy} from "../state/types.ts";
 import type {TopicsFilter} from "./views_util.ts";
 import {topics_filter_description, topics_filter_name, topics_filters} from "./views_util.ts";
 
-type MenuOption<T> = {value: T; name: string; description?: string; icon?: JSX.Element};
+type MenuOption<T> = {
+    value: T;
+    name: string;
+    description?: string;
+    icon?: JSX.Element;
+    // Shown in italics, as the web app's dropdown shows options that
+    // are not names, such as "Any folder".
+    italic?: boolean;
+};
 
 function OptionsMenu<T>(props: {
     id: string;
@@ -110,7 +120,14 @@ function OptionsMenu<T>(props: {
                             <span class="view-menu-item-icon">{option.icon}</span>
                         </Show>
                         <span class="view-menu-item-text">
-                            <span class="view-menu-item-name">{option.name}</span>
+                            <span
+                                class={[
+                                    "view-menu-item-name",
+                                    {"view-menu-item-name-italic": option.italic === true},
+                                ]}
+                            >
+                                {option.name}
+                            </span>
                             <Show when={option.description}>
                                 <span class="view-menu-item-description">{option.description}</span>
                             </Show>
@@ -158,6 +175,54 @@ export function TopicsFilterDropdown(props: {
                     description: topics_filter_description(value, props.channel_view),
                 }))}
                 current={props.filter}
+                on_select={(value) => {
+                    props.on_change(value);
+                    button?.focus();
+                }}
+            />
+        </>
+    );
+}
+
+// The button that filters a view by channel folder, with its menu,
+// as the web app's folder_dropdown_widget. It shows a folder with a
+// magnifier, in the accent color, while a folder is chosen.
+export function FolderFilterDropdown<T>(props: {
+    current: T;
+    // Whether the current option is a filter, not "Any folder".
+    active: boolean;
+    // The button's tooltip, which names the current option.
+    tooltip: string;
+    options: MenuOption<T>[];
+    on_change: (value: T) => void;
+}): JSX.Element {
+    const menu_id = createUniqueId();
+    let button: HTMLButtonElement | undefined;
+    return (
+        <>
+            <button
+                ref={(element) => {
+                    button = element;
+                }}
+                type="button"
+                class={["folder-filter-button", {"folder-filter-button-active": props.active}]}
+                data-nav-tool=""
+                popovertarget={menu_id}
+                aria-haspopup="menu"
+                aria-label={$t({defaultMessage: "Filter by folder"})}
+                title={props.tooltip}
+            >
+                <Show when={props.active} fallback={<FolderChevronIcon class="app-icon" />}>
+                    <FolderSearchIcon class="app-icon" />
+                </Show>
+            </button>
+            <OptionsMenu
+                id={menu_id}
+                label={$t({defaultMessage: "Filter by folder"})}
+                button={() => button}
+                align="start"
+                options={props.options}
+                current={props.current}
                 on_select={(value) => {
                     props.on_change(value);
                     button?.focus();

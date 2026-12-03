@@ -34,6 +34,49 @@
     color: var(--color-text-muted);
 }
 
+.folder-filter-button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    color: var(--color-text-muted);
+    background-color: var(--color-background-input);
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--border-radius-field);
+    cursor: pointer;
+    transition:
+        border-color 150ms,
+        color 150ms;
+
+    &:hover {
+        color: var(--color-text-default);
+        border-color: color-mix(in srgb, var(--color-accent) 40%, transparent);
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: var(--focus-ring-outline-offset);
+    }
+
+    .app-icon {
+        width: 17px;
+        height: 17px;
+    }
+}
+
+/* A folder is chosen: the accent look of a pressed filter chip. */
+.folder-filter-button-active {
+    color: var(--color-accent-text);
+    background-color: color-mix(in srgb, var(--color-accent) 10%, transparent);
+    border-color: color-mix(in srgb, var(--color-accent) 50%, transparent);
+
+    &:hover {
+        color: var(--color-accent-text);
+    }
+}
+
 .view-menu {
     /* Placed under its button when opened. */
     position: fixed;
@@ -109,6 +152,10 @@
 
 .view-menu-item-name {
     font-weight: 500;
+}
+
+.view-menu-item-name-italic {
+    font-style: italic;
 }
 
 .view-menu-item-description {
