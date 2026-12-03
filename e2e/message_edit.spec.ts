@@ -1,3 +1,5 @@
+import type {JSHandle} from "@playwright/test";
+
 import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
 import {get_raw_content, send_channel_message} from "./zulip_api.ts";
 
@@ -43,6 +45,43 @@ test("edits a message with the compose box's tools", async ({page, me}) => {
     await expect
         .poll(async () => get_raw_content(me, message_id))
         .toBe("Hello :octopus: **world**");
+});
+
+test("uploads files dropped on or pasted into the edit form", async ({page, me}) => {
+    const topic = unique_topic("edit upload");
+    const message_id = await send_channel_message(me, {channel: CHANNEL, topic}, "Files:");
+    await open_topic(page, me, topic);
+    const row = page.locator(`.message-feed .message-row[data-message-id="${message_id}"]`);
+    await row.hover();
+    await row.getByRole("button", {name: "Edit message (e)"}).click();
+    const field = row.getByRole("textbox", {name: "Message"});
+    await expect(field).toHaveValue("Files:");
+    await field.press("End");
+
+    const files = async (name: string): Promise<JSHandle<DataTransfer>> =>
+        page.evaluateHandle((filename) => {
+            const transfer = new DataTransfer();
+            transfer.items.add(new File(["text"], filename, {type: "text/plain"}));
+            return transfer;
+        }, name);
+    await row
+        .locator(".message-edit-form")
+        .dispatchEvent("drop", {dataTransfer: await files("dropped.txt")});
+    await expect(field).toHaveValue(/\[dropped\.txt\]\(\/user_uploads\/.+\)\n$/);
+    const pasted = await files("pasted.txt");
+    await field.evaluate((element, clipboard_data) => {
+        element.dispatchEvent(
+            new ClipboardEvent("paste", {
+                bubbles: true,
+                cancelable: true,
+                clipboardData: clipboard_data,
+            }),
+        );
+    }, pasted);
+    await expect(field).toHaveValue(/\[pasted\.txt\]\(\/user_uploads\/.+\)\n$/);
+
+    await row.getByRole("button", {name: "Save", exact: true}).click();
+    await expect(row.locator(".message-body a")).toHaveText(["dropped.txt", "pasted.txt"]);
 });
 
 test("copies another user's message source and closes it", async ({page, me, othello}) => {
