@@ -32,8 +32,14 @@ function render_layer(state: AppState): RenderedApp {
     return rendered;
 }
 
-function open_more_views(): HTMLElement | null {
-    toggle_popover({kind: "more_views", anchor: anchor!, placement: "right-start"});
+function open_more_views(condensed: boolean, in_home_view = true): HTMLElement | null {
+    toggle_popover({
+        kind: "more_views",
+        condensed,
+        in_home_view,
+        anchor: anchor!,
+        placement: "right-start",
+    });
     flush();
     return document.querySelector(".more-views-popover");
 }
@@ -43,6 +49,10 @@ function views(menu: HTMLElement): [string | null, string | null][] {
         link.querySelector(".more-views-label")!.textContent,
         link.getAttribute("href"),
     ]);
+}
+
+function labels(menu: HTMLElement): (string | null)[] {
+    return [...menu.querySelectorAll(".popover-menu-item-label")].map((label) => label.textContent);
 }
 
 function unpinned(...fragments: string[]): AppState["navigation_views"] {
@@ -57,7 +67,7 @@ describe("the More views menu", () => {
         state.unread_mention_count = 3;
         state.navigation_views = unpinned("narrow/is/mentioned", "drafts");
         const app = render_layer(state);
-        const menu = open_more_views()!;
+        const menu = open_more_views(false)!;
         expect(menu.getAttribute("aria-label")).toBe("More views");
         expect(views(menu)).toEqual([
             ["Mentions", "#narrow/is/mentioned"],
@@ -79,5 +89,33 @@ describe("the More views menu", () => {
             Reflect.deleteProperty(draft.navigation_views, "drafts");
         });
         expect(document.querySelector(".more-views-popover")).toBeNull();
+    });
+});
+
+describe("the collapsed views' menu", () => {
+    it("lists the views that are not icons, with the home view's options", () => {
+        const state = make_app_state();
+        state.unread_message_ids = {5: true};
+        state.navigation_views = unpinned("inbox");
+        const app = render_layer(state);
+        const menu = open_more_views(true, false)!;
+        expect(menu.getAttribute("aria-label")).toBe("Other views");
+        expect(views(menu).map(([name]) => name)).toEqual(["Inbox", "Drafts"]);
+        expect(menu.querySelectorAll(".more-views-pin-button")).toHaveLength(1);
+        expect(labels(menu).slice(-2)).toEqual(["Mark messages as read", "Hide unread counter"]);
+        [...menu.querySelectorAll<HTMLElement>(".popover-menu-item")].at(-1)!.click();
+        flush();
+        expect(app.actions.calls).toEqual([
+            ["update_view_settings", {web_left_sidebar_unreads_count_summary: false}],
+        ]);
+    });
+
+    it("has no home view options in the home view", () => {
+        const state = make_app_state();
+        state.navigation_views = unpinned("inbox");
+        render_layer(state);
+        const menu = open_more_views(true, true)!;
+        expect(labels(menu)).not.toContain("Show unread counter");
+        expect(labels(menu)).not.toContain("Hide unread counter");
     });
 });
