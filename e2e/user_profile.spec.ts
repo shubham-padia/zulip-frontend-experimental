@@ -50,7 +50,11 @@ test("the personal menu opens the user's own profile", async ({page, me}) => {
 });
 
 test("an administrator renames a user from the profile", async ({page, me}) => {
-    const user = await dev_login("extrauser42@zulip.com");
+    // The server's API cannot create users without a permission that
+    // only a management command grants. So this renames a user that
+    // `populate_db` always creates, and whose name no other spec
+    // checks.
+    const user = await dev_login("imported-user@zulip.com");
     const new_name = `${user.full_name} renamed`;
     try {
         await page.goto(`/#user/${String(user.user_id)}`);
