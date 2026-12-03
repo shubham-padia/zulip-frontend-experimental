@@ -231,6 +231,26 @@ describe("postprocess_content", () => {
         expect(upload_paths).toEqual(["/user_uploads/2/ab/b.mp4", "/user_uploads/2/ab/b.png"]);
     });
 
+    it("gives audio files a player and a download button", () => {
+        const {root, upload_paths} = process(
+            '<p><audio controls preload="metadata" src="/user_uploads/2/ab/song.mp3" title="song.mp3"></audio> <audio src="https://example.com/a.ogg"></audio></p>',
+        );
+        const [uploaded, external] = root.querySelectorAll(".media-audio-wrapper");
+        const audio = uploaded!.querySelector("audio")!;
+        expect(audio.classList.contains("media-audio-element")).toBe(true);
+        expect(audio.hasAttribute("controls")).toBe(true);
+        expect(audio.hasAttribute("src")).toBe(false);
+        const download = uploaded!.querySelector("a.media-audio-download")!;
+        expect(download.getAttribute("href")).toBe("/user_uploads/2/ab/song.mp3");
+        expect(download.getAttribute("aria-label")).toBe("Download");
+        expect(download.getAttribute("title")).toBe("Download song.mp3");
+        expect(download.querySelector(".zulip-icon-download")).not.toBeNull();
+        expect(external!.querySelector("audio")!.getAttribute("src")).toBe(
+            "https://example.com/a.ogg",
+        );
+        expect(upload_paths).toEqual(["/user_uploads/2/ab/song.mp3"]);
+    });
+
     it("highlights mentions of the current user and shows current names", () => {
         const {root} = process(
             '<p><span class="user-mention" data-user-id="11">@Iago</span> <span class="user-mention" data-user-id="8">@Hamlet</span> <span class="user-mention silent" data-user-id="8">Hamlet</span> <span class="user-mention" data-user-id="99">@Gone</span> <span class="user-mention" data-user-email="old@zulip.com">@Old</span></p>',
