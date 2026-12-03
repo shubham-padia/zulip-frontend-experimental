@@ -8,14 +8,17 @@ import {
     avatars_of,
     conversation_passes_filters,
     conversation_unread_count,
+    folder_filter_options,
     get_recent_conversations,
     relative_time_string,
     sort_recent_conversations,
+    user_has_folders,
 } from "../../src/recent_view/recent_view_data.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {
     make_app_state,
     make_channel,
+    make_channel_info,
     make_channel_message,
     make_direct_message,
     make_user,
@@ -62,6 +65,7 @@ const all_filters: RecentViewFilters = {
     unread: false,
     participated: false,
     topics: "all_topics",
+    folder: "any",
     search: "",
 };
 
@@ -129,6 +133,19 @@ describe("conversation_passes_filters", () => {
         expect(shown({topics: "followed_topics"}, state)).toEqual(["9:dinner", "dm:12"]);
     });
 
+    it("filters by channel folder, hiding direct messages", () => {
+        const state = make_state({
+            channels: {
+                9: make_channel({stream_id: 9, name: "Denmark", folder_id: 1}),
+                10: make_channel({stream_id: 10, name: "Verona", is_muted: true}),
+            },
+        });
+        expect(shown({folder: 1}, state)).toEqual(["9:dinner", "9:lunch"]);
+        expect(shown({folder: "uncategorized"}, state)).toEqual(["10:castle"]);
+        expect(shown({folder: 2}, state)).toEqual([]);
+        expect(shown({folder: "any"}, state)).toHaveLength(4);
+    });
+
     it("hides conversations only with muted users", () => {
         expect(shown({}, make_state({muted_user_ids: {12: true}}))).not.toContain("dm:12");
     });
@@ -152,8 +169,11 @@ describe("conversation_passes_filters", () => {
 });
 
 describe("sort_recent_conversations", () => {
-    function sorted(column: "channel" | "conversation" | "time", descending: boolean): string[] {
-        const state = make_state();
+    function sorted(
+        column: "channel" | "conversation" | "time",
+        descending: boolean,
+        state = make_state(),
+    ): string[] {
         return keys(
             sort_recent_conversations(get_recent_conversations(state), {column, descending}, state),
         );
@@ -204,5 +224,48 @@ describe("avatars_of", () => {
     it("shows five senders, or four and a count", () => {
         expect(avatars_of([1, 2, 3, 4, 5])).toEqual({shown: [1, 2, 3, 4, 5], other_count: 0});
         expect(avatars_of([1, 2, 3, 4, 5, 6])).toEqual({shown: [1, 2, 3, 4], other_count: 2});
+    });
+});
+
+describe("folder_filter_options", () => {
+    const folders = {
+        1: {id: 1, name: "Frontend", order: 2, is_archived: false},
+        2: {id: 2, name: "Backend", order: 1, is_archived: false},
+        3: {id: 3, name: "Old", order: 0, is_archived: true},
+        4: {id: 4, name: "Empty", order: 3, is_archived: false},
+    };
+
+    it("lists any folder, uncategorized, then folders with channels, in order", () => {
+        const state = make_state({
+            channels: {
+                9: make_channel({stream_id: 9, name: "Denmark", folder_id: 1}),
+                10: make_channel({stream_id: 10, name: "Verona"}),
+            },
+            unsubscribed_channels: {
+                11: make_channel_info({stream_id: 11, name: "Rome", folder_id: 2}),
+                12: make_channel_info({stream_id: 12, name: "Attic", folder_id: 3}),
+            },
+            channel_folders: folders,
+        });
+        expect(folder_filter_options(state)).toEqual(["any", "uncategorized", 2, 1]);
+        expect(user_has_folders(state)).toBe(true);
+    });
+
+    it("leaves out uncategorized when every channel is in a folder", () => {
+        const state = make_state({
+            channels: {9: make_channel({stream_id: 9, name: "Denmark", folder_id: 1})},
+            channel_folders: folders,
+        });
+        expect(folder_filter_options(state)).toEqual(["any", 1]);
+    });
+
+    it("is not shown when no subscribed channel is in a folder", () => {
+        const state = make_state({
+            unsubscribed_channels: {
+                11: make_channel_info({stream_id: 11, name: "Rome", folder_id: 2}),
+            },
+            channel_folders: folders,
+        });
+        expect(user_has_folders(state)).toBe(false);
     });
 });

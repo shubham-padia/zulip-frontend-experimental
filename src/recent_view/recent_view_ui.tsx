@@ -18,6 +18,7 @@ import {
 import * as z from "zod/mini";
 
 import {vivid_channel_color} from "../channel_color.ts";
+import type {FolderFilter} from "../channels/channels_route.ts";
 import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, CheckIcon, DirectMessageIcon} from "../icons.tsx";
 import {MutedSenderAvatar} from "../message_feed/muted_messages.tsx";
@@ -32,7 +33,11 @@ import type {VisibilityPolicy} from "../state/types.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
 import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
 import {focus_first_row, grid_key_of, handle_view_keydown} from "../views/grid_navigation.ts";
-import {TopicsFilterDropdown, VisibilityPolicyButton} from "../views/view_menu.tsx";
+import {
+    FolderFilterDropdown,
+    TopicsFilterDropdown,
+    VisibilityPolicyButton,
+} from "../views/view_menu.tsx";
 import {MarkAsReadCount, UnreadMentionMarker, ViewSearch} from "../views/view_parts.tsx";
 import {
     go_to_focused_channel_topics,
@@ -53,9 +58,11 @@ import {
     avatars_of,
     conversation_passes_filters,
     conversation_unread_count,
+    folder_filter_options,
     get_recent_conversations,
     relative_time_string,
     sort_recent_conversations,
+    user_has_folders,
 } from "./recent_view_data.ts";
 
 export const RECENT_VIEW_FILTERS_KEY = "zulip_new_frontend.recent_view_filters";
@@ -65,6 +72,8 @@ const saved_filters_schema = z.object({
     unread: z.boolean(),
     participated: z.boolean(),
     topics: topics_filter_schema,
+    // Saved from this version on.
+    folder: z.optional(z.union([z.literal("any"), z.literal("uncategorized"), z.number()])),
 });
 type SavedFilters = z.infer<typeof saved_filters_schema>;
 
@@ -75,6 +84,7 @@ const default_filters: SavedFilters = {
     unread: false,
     participated: false,
     topics: "unmuted_topics",
+    folder: "any",
 };
 
 type ToggleFilter = "include_dms" | "unread" | "participated";
@@ -99,20 +109,49 @@ export function RecentView(): JSX.Element {
     const [sort, set_sort] = createSignal<RecentViewSort>({column: "time", descending: true});
     // The time that relative times count from, updated each minute.
     const [now, set_now] = createSignal(new Date());
-    const filters = (): RecentViewFilters => ({...saved(), search: search()});
+    const show_folder_filter = createMemo(() => user_has_folders(state));
+    const folder_options = createMemo(() => folder_filter_options(state));
+    // The chosen folder, or any folder once the filter is gone or the
+    // folder is no longer an option, such as after it is archived.
+    const folder = (): FolderFilter => {
+        const chosen = saved().folder ?? "any";
+        return show_folder_filter() && folder_options().includes(chosen) ? chosen : "any";
+    };
+    const filters = (): RecentViewFilters => ({...saved(), folder: folder(), search: search()});
 
     const all_conversations = createMemo(() => get_recent_conversations(state));
-    const rows = createMemo(() =>
-        sort_recent_conversations(
-            all_conversations().filter((conversation) =>
-                conversation_passes_filters(conversation, filters(), state),
-            ),
-            sort(),
-            state,
+    const filtered = createMemo(() =>
+        all_conversations().filter((conversation) =>
+            conversation_passes_filters(conversation, filters(), state),
         ),
     );
+    const rows = createMemo(() => sort_recent_conversations(filtered(), sort(), state));
 
     let view: HTMLDivElement | undefined;
+
+    function folder_name(value: FolderFilter): string {
+        if (value === "any") {
+            return $t({defaultMessage: "Any folder"});
+        }
+        if (value === "uncategorized") {
+            return $t({defaultMessage: "Uncategorized"});
+        }
+        return state.channel_folders[value]?.name ?? "";
+    }
+
+    // As folder_dropdown_widget.get_tooltip_text_for_folder_filter.
+    function folder_tooltip(value: FolderFilter): string {
+        if (value === "any") {
+            return $t({defaultMessage: "Filter by folder"});
+        }
+        if (value === "uncategorized") {
+            return $t({defaultMessage: "Viewing uncategorized channels"});
+        }
+        return $t(
+            {defaultMessage: "Viewing channels in {folder_name}"},
+            {folder_name: folder_name(value)},
+        );
+    }
 
     function update_filters(change: Partial<SavedFilters>): void {
         const next = {...saved(), ...change};
@@ -508,6 +547,21 @@ export function RecentView(): JSX.Element {
                             update_filters({topics});
                         }}
                     />
+                    <Show when={show_folder_filter()}>
+                        <FolderFilterDropdown
+                            current={folder()}
+                            active={folder() !== "any"}
+                            tooltip={folder_tooltip(folder())}
+                            options={folder_options().map((value) => ({
+                                value,
+                                name: folder_name(value),
+                                italic: typeof value === "string",
+                            }))}
+                            on_change={(value) => {
+                                update_filters({folder: value});
+                            }}
+                        />
+                    </Show>
                     <ViewSearch
                         value={search()}
                         placeholder={$t({defaultMessage: "Filter topics (t)"})}
