@@ -13,6 +13,8 @@ export type ChannelPopoverData = {
     // Whether clicking the channel opens something other than its
     // feed, so that the menu offers going there.
     show_go_to_channel_feed: boolean;
+    // Likewise, whether the menu offers the channel's list of topics.
+    show_go_to_list_of_topics: boolean;
 };
 
 type ChannelPopoverState = Pick<
@@ -55,10 +57,11 @@ export function channel_popover_data(
         (sum, count) => sum + count,
         0,
     );
+    const default_view = state.user_settings.web_channel_default_view;
+    const has_topics = !is_empty_topic_only_channel(channel, state.realm);
     return {
         has_unread_messages: unread_count > 0,
-        show_go_to_channel_feed:
-            state.user_settings.web_channel_default_view !== "channel_feed" &&
-            !is_empty_topic_only_channel(channel, state.realm),
+        show_go_to_channel_feed: default_view !== "channel_feed" && has_topics,
+        show_go_to_list_of_topics: default_view !== "list_of_topics" && has_topics,
     };
 }

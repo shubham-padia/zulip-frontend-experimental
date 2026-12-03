@@ -85,6 +85,7 @@ describe("ChannelPopover", () => {
         expect(labels(element)).toEqual([
             "Mark all messages as unread",
             "Go to channel feed",
+            "Go to list of topics",
             "Copy link to channel",
             "Channel settings",
             "Pin channel to top",
@@ -101,6 +102,7 @@ describe("ChannelPopover", () => {
         });
         expect(labels(element)).toEqual([
             "Mark all messages as read",
+            "Go to list of topics",
             "Copy link to channel",
             "Channel settings",
             "Unpin channel from top",
@@ -153,6 +155,25 @@ describe("ChannelPopover", () => {
             draft.channels[9]!.topics_policy = "empty_topic_only";
         });
         expect(labels(open_channel(app))).not.toContain("Go to channel feed");
+    });
+
+    it("links to the channel's list of topics unless clicking the channel opens it", () => {
+        const app = render_layer();
+        const link = item(open_channel(app), "Go to list of topics");
+        expect(link.getAttribute("href")).toBe("#topics/channel/9-Denmark");
+        click(link);
+        expect(popover(app)).toBeNull();
+        app.update((draft) => {
+            draft.user_settings.web_channel_default_view = "list_of_topics";
+        });
+        expect(labels(open_channel(app))).not.toContain("Go to list of topics");
+        close_popover();
+        flush();
+        app.update((draft) => {
+            draft.user_settings.web_channel_default_view = "channel_feed";
+            draft.channels[9]!.topics_policy = "empty_topic_only";
+        });
+        expect(labels(open_channel(app))).not.toContain("Go to list of topics");
     });
 
     it("links to the channel's settings, by the user's role", () => {
