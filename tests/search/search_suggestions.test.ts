@@ -2,7 +2,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import type {NarrowCanonicalTerm} from "../../src/narrow_terms.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
-import {try_match_operand_with_date} from "../../src/search/date_suggestions.ts";
+import {date_pill_name, try_match_operand_with_date} from "../../src/search/date_suggestions.ts";
 import {get_search_suggestions, phrase_match} from "../../src/search/search_suggestions.ts";
 import {make_narrow_url_context} from "../../src/state/narrow_url_context.ts";
 import {make_app_state, make_channel, make_user} from "../fixtures/app_state.ts";
@@ -328,6 +328,19 @@ describe("try_match_operand_with_date", () => {
         expect(try_match_operand_with_date("2024-1-", target)).toEqual(new Date(2024, 9, 1));
         expect(try_match_operand_with_date("1969", target)).toBeUndefined();
         expect(try_match_operand_with_date("2026-13", target)).toBeUndefined();
+    });
+});
+
+describe("date_pill_name", () => {
+    it("names the default dates, but the day before yesterday", () => {
+        const now = new Date(2026, 2, 31, 12);
+        expect(date_pill_name("2026-03-31", now)).toBe("today");
+        expect(date_pill_name("2026-03-30", now)).toBe("yesterday");
+        expect(date_pill_name("2026-03-29", now)).toBeUndefined();
+        expect(date_pill_name("2026-03-24", now)).toBe("a_week_ago");
+        expect(date_pill_name("2026-02-28", now)).toBe("a_month_ago");
+        expect(date_pill_name("2026-03-01", now)).toBeUndefined();
+        expect(date_pill_name("2026-3-1", now)).toBeUndefined();
     });
 });
 
