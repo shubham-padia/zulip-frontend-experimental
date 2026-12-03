@@ -44,6 +44,13 @@ function render_layer(state: AppState = make_app_state()): RenderedApp {
     return rendered;
 }
 
+// A server without navigation views, whose menus are the web app's.
+function old_server_state(): AppState {
+    const state = make_app_state();
+    state.realm.zulip_feature_level = 389;
+    return state;
+}
+
 function open_view(view: SidebarMenuView): HTMLElement | null {
     toggle_popover({kind: "view", view, anchor: anchor!, placement: "right-start"});
     flush();
@@ -78,7 +85,7 @@ function submit_dialog(): void {
 
 describe("the home view's menu", () => {
     it("marks messages as read and hides the unread counter, live", () => {
-        const state = make_app_state();
+        const state = old_server_state();
         state.unread_message_ids = {5: true};
         const app = render_layer(state);
         const menu = open_view("inbox")!;
@@ -97,7 +104,7 @@ describe("the home view's menu", () => {
     });
 
     it("offers another view as the home view", () => {
-        const app = render_layer();
+        const app = render_layer(old_server_state());
         const menu = open_view("recent")!;
         expect(labels(menu)).toEqual(["Make recent conversations my home view"]);
         expect(menu.querySelector(".popover-menu-item-highlight")!.textContent).toBe(
@@ -112,7 +119,7 @@ describe("the home view's menu", () => {
     });
 
     it("asks which messages to mark as read", () => {
-        const state = make_app_state();
+        const state = old_server_state();
         state.unread_message_ids = {5: true};
         const app = render_layer(state);
         click_item(open_view("inbox")!, "Mark messages as read");
@@ -132,7 +139,7 @@ describe("the home view's menu", () => {
     });
 
     it("closes the dialog without marking on Cancel", () => {
-        const state = make_app_state();
+        const state = old_server_state();
         state.unread_message_ids = {5: true};
         const app = render_layer(state);
         click_item(open_view("inbox")!, "Mark messages as read");
@@ -145,7 +152,7 @@ describe("the home view's menu", () => {
 
 describe("the starred messages' menu", () => {
     it("unstars all messages after asking, and toggles the count", () => {
-        const state = make_app_state();
+        const state = old_server_state();
         state.starred_message_count = 2;
         const app = render_layer(state);
         const menu = open_view("starred")!;
@@ -163,7 +170,7 @@ describe("the starred messages' menu", () => {
     });
 
     it("only shows the count without starred messages", () => {
-        const state = make_app_state();
+        const state = old_server_state();
         state.starred_message_count = 0;
         state.user_settings.starred_message_counts = false;
         render_layer(state);
@@ -173,7 +180,7 @@ describe("the starred messages' menu", () => {
 
 describe("the drafts' menu", () => {
     it("deletes all drafts after asking, and opens only with drafts", () => {
-        const state = make_app_state();
+        const state = old_server_state();
         render_layer(state);
         expect(open_view("drafts")).toBeNull();
         close_popover();
@@ -191,6 +198,43 @@ describe("the drafts' menu", () => {
         expect(dialog()!.querySelector(".view-confirm-submit")!.textContent).toBe("Delete");
         submit_dialog();
         expect(drafts.count()).toBe(0);
+    });
+});
+
+describe("pinning views", () => {
+    it("unpins a view and pins it again, live", () => {
+        const app = render_layer();
+        const menu = open_view("mentions")!;
+        expect(menu.getAttribute("aria-label")).toBe("Mentions options");
+        expect(labels(menu)).toEqual(["Move to more views"]);
+        click_item(menu, "Move to more views");
+        app.update((draft) => {
+            draft.navigation_views["narrow/is/mentioned"] = {
+                fragment: "narrow/is/mentioned",
+                is_pinned: false,
+            };
+        });
+        click_item(open_view("mentions")!, "Pin to views");
+        expect(app.actions.calls).toEqual([
+            ["set_navigation_view_pinned", "narrow/is/mentioned", false],
+            ["set_navigation_view_pinned", "narrow/is/mentioned", true],
+        ]);
+    });
+
+    it("adds the item after the web app's items", () => {
+        const state = make_app_state();
+        state.starred_message_count = 2;
+        render_layer(state);
+        const menu = open_view("starred")!;
+        expect(labels(menu)).toEqual([
+            "Unstar all messages",
+            "Hide starred message count",
+            "Move to more views",
+        ]);
+        expect(menu.querySelectorAll(".popover-menu-separator")).toHaveLength(1);
+        close_popover();
+        flush();
+        expect(labels(open_view("drafts")!)).toEqual(["Move to more views"]);
     });
 });
 

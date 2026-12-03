@@ -6,6 +6,7 @@
 
 import {createSignal} from "solid-js";
 
+import type {BuiltInView} from "../left_sidebar/navigation_views.ts";
 import type {Narrow} from "../narrow_url.ts";
 
 import type {PlaygroundLink} from "./playground_links_popover.tsx";
@@ -22,6 +23,8 @@ export type PopoverRequest = {anchor: PopoverAnchor; placement: PopoverPlacement
     | {kind: "topic_links"; channel_id: number; topic: string}
     | {kind: "buddy_list_menu"}
     | {kind: "view"; view: SidebarMenuView}
+    // The unpinned views, from the left sidebar's "More views" row.
+    | {kind: "more_views"}
     | {kind: "playground_links"; links: PlaygroundLink[]}
     | {kind: "scroll_to_time"; narrow: Narrow; timestamp: number}
     // The left sidebar's menu beside its filter. Its sections'
@@ -30,8 +33,9 @@ export type PopoverRequest = {anchor: PopoverAnchor; placement: PopoverPlacement
     | {kind: "channel_folder"; folder_id: number}
 );
 
-// The left sidebar's views that have a menu, as in the web app.
-export type SidebarMenuView = "inbox" | "recent" | "combined_feed" | "starred" | "drafts";
+// The left sidebar's views that may have a menu: those of the web
+// app, and with navigation views, every view, to pin or unpin it.
+export type SidebarMenuView = BuiltInView;
 
 const [request, set_request] = createSignal<PopoverRequest | undefined>(undefined);
 // The element the open popover moved to, when its anchor was drawn

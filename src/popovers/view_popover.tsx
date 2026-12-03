@@ -13,12 +13,22 @@ import {For, Show, createMemo} from "solid-js";
 
 import {compose_drafts} from "../compose/compose_drafts.ts";
 import {$t, $t_parts} from "../i18n.ts";
-import {EyeIcon, EyeOffIcon, HouseIcon, MarkAsReadIcon, StarIcon, TrashIcon} from "../icons.tsx";
+import {
+    EyeIcon,
+    EyeOffIcon,
+    HouseIcon,
+    MarkAsReadIcon,
+    PinIcon,
+    StarIcon,
+    TrashIcon,
+    UnpinIcon,
+} from "../icons.tsx";
+import {view_fragment} from "../left_sidebar/navigation_views.ts";
 import {use_app} from "../state/app_context.ts";
 
 import {ignore_failure} from "./channel_popover.tsx";
 import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
-import {Popover, PopoverMenuItem} from "./popover.tsx";
+import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "./popover.tsx";
 import type {PopoverPlacement} from "./popover_position.ts";
 import type {SidebarMenuView} from "./popover_state.ts";
 import {open_view_confirm} from "./view_confirm_dialog.tsx";
@@ -35,8 +45,16 @@ export function view_menu_label(view: SidebarMenuView): string {
             return $t({defaultMessage: "Recent conversations options"});
         case "combined_feed":
             return $t({defaultMessage: "Combined feed options"});
+        case "mentions":
+            return $t({defaultMessage: "Mentions options"});
+        case "my_reactions":
+            return $t({defaultMessage: "Reactions options"});
         case "starred":
             return $t({defaultMessage: "Starred messages options"});
+        case "scheduled":
+            return $t({defaultMessage: "Scheduled messages options"});
+        case "reminders":
+            return $t({defaultMessage: "Reminders options"});
     }
     return $t({defaultMessage: "Drafts options"});
 }
@@ -84,6 +102,10 @@ function item_label(item: ViewMenuItem, view: SidebarMenuView): JSX.Element {
             return $t({defaultMessage: "Hide starred message count"});
         case "show_starred_count":
             return $t({defaultMessage: "Show starred message count"});
+        case "pin_view":
+            return $t({defaultMessage: "Pin to views"});
+        case "unpin_view":
+            return $t({defaultMessage: "Move to more views"});
     }
     return $t({defaultMessage: "Delete all drafts"});
 }
@@ -102,6 +124,10 @@ function item_icon(item: ViewMenuItem): IconComponent {
             return HouseIcon;
         case "unstar_all":
             return StarIcon;
+        case "pin_view":
+            return PinIcon;
+        case "unpin_view":
+            return UnpinIcon;
     }
     return TrashIcon;
 }
@@ -141,6 +167,15 @@ export function ViewPopover(props: {
                     }),
                 );
                 return;
+            case "pin_view":
+            case "unpin_view":
+                void ignore_failure(
+                    actions.set_navigation_view_pinned(
+                        view_fragment(props.view),
+                        item === "pin_view",
+                    ),
+                );
+                return;
             case "make_home_view": {
                 const web_home_view = home_view_of[props.view];
                 if (web_home_view !== undefined) {
@@ -161,16 +196,26 @@ export function ViewPopover(props: {
                 on_close={props.on_close}
             >
                 <For each={items()}>
-                    {(item) => {
+                    {(item, index) => {
                         const Icon = item_icon(item);
                         return (
-                            <PopoverMenuItem
-                                icon={<Icon class="popover-menu-item-icon" />}
-                                label={item_label(item, props.view)}
-                                on_click={() => {
-                                    run(item);
-                                }}
-                            />
+                            <>
+                                <Show
+                                    when={
+                                        index() > 0 &&
+                                        (item === "pin_view" || item === "unpin_view")
+                                    }
+                                >
+                                    <PopoverMenuSeparator />
+                                </Show>
+                                <PopoverMenuItem
+                                    icon={<Icon class="popover-menu-item-icon" />}
+                                    label={item_label(item, props.view)}
+                                    on_click={() => {
+                                        run(item);
+                                    }}
+                                />
+                            </>
                         );
                     }}
                 </For>
