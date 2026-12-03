@@ -152,9 +152,13 @@ export function move_grid_focus(container: HTMLElement, key: GridKey): boolean {
     return true;
 }
 
-// The first row's first column, if there is a row.
-export function focus_first_row(container: HTMLElement): void {
-    const first = navigable_rows(container)[0];
+// The first row's first column, if there is a row: the first that
+// matches row_selector, if given and any does.
+export function focus_first_row(container: HTMLElement, row_selector?: string): void {
+    const rows = navigable_rows(container);
+    const first =
+        (row_selector === undefined ? undefined : rows.find((row) => row.matches(row_selector))) ??
+        rows[0];
     if (first !== undefined) {
         focus_row(first);
     }

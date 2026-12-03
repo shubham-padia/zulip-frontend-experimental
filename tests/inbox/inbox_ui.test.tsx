@@ -446,13 +446,14 @@ describe("InboxView", () => {
         outside.remove();
     });
 
-    it("starts at the first row when nothing has focus", () => {
+    it("starts at the first conversation when nothing has focus", () => {
         const {container} = render_inbox();
         if (document.activeElement instanceof HTMLElement) {
             document.activeElement.blur();
         }
         press(document.body, "ArrowDown");
-        expect(document.activeElement).toBe(container.querySelector(".inbox-group-toggle"));
+        expect(document.activeElement).toBe(container.querySelector(".inbox-row-link"));
+        expect(document.activeElement!.textContent).toContain("King Hamlet");
     });
 
     it("updates live", () => {
