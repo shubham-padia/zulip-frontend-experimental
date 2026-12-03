@@ -1,0 +1,6 @@
+/* "More views" reads quieter than the views themselves. */
+.more-views-row {
+    color: var(--color-text-muted);
+    text-align: start;
+    cursor: pointer;
+}

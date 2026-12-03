@@ -15,6 +15,7 @@ import {
     ChannelFolderPopover,
     LeftSidebarMenuPopover,
 } from "./left_sidebar_menu_popover.tsx";
+import {MoreViewsPopover} from "./more_views_popover.tsx";
 import {PlaygroundLinksPopover} from "./playground_links_popover.tsx";
 import type {PopoverRequest} from "./popover_state.ts";
 import {close_popover, open_popover_anchor, open_popover_request} from "./popover_state.ts";
@@ -55,6 +56,15 @@ function render_popover(request: PopoverRequest): JSX.Element {
         return (
             <ViewPopover
                 view={request.view}
+                anchor={anchor()}
+                placement={request.placement}
+                on_close={close_popover}
+            />
+        );
+    }
+    if (request.kind === "more_views") {
+        return (
+            <MoreViewsPopover
                 anchor={anchor()}
                 placement={request.placement}
                 on_close={close_popover}

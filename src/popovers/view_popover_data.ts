@@ -2,24 +2,35 @@
 // left_sidebar_navigation_area_popovers.ts and the templates in
 // templates/popovers/left_sidebar/ (Apache-2.0).
 
+import {is_view_pinned, navigation_views_supported} from "../left_sidebar/navigation_views.ts";
 import type {AppState, MarkAllAsReadScope, WebHomeView} from "../state/types.ts";
 import {get_unread_counts} from "../state/unread_counts.ts";
 
 import type {SidebarMenuView} from "./popover_state.ts";
 
-// The menu of a left sidebar view, if it has one. The drafts' menu
-// has items only while there are drafts.
-export function sidebar_menu_view(view: string, draft_count: number): SidebarMenuView | undefined {
+// Whether a left sidebar view has a menu. With navigation views,
+// every view has one, to pin or unpin it. Otherwise, as in the web
+// app, the drafts' menu has items only while there are drafts, and
+// the mentions, reactions, scheduled messages and reminders have
+// none.
+export function has_view_menu(
+    state: AppState,
+    view: SidebarMenuView,
+    draft_count: number,
+): boolean {
+    if (navigation_views_supported(state)) {
+        return true;
+    }
     switch (view) {
         case "inbox":
         case "recent":
         case "combined_feed":
         case "starred":
-            return view;
+            return true;
         case "drafts":
-            return draft_count > 0 ? view : undefined;
+            return draft_count > 0;
     }
-    return undefined;
+    return false;
 }
 
 export type ViewMenuItem =
@@ -30,7 +41,9 @@ export type ViewMenuItem =
     | "unstar_all"
     | "hide_starred_count"
     | "show_starred_count"
-    | "delete_all_drafts";
+    | "delete_all_drafts"
+    | "pin_view"
+    | "unpin_view";
 
 // The views the user may pick as their home view, by their setting.
 export const home_view_of: Partial<Record<SidebarMenuView, WebHomeView>> = {
@@ -53,9 +66,22 @@ export function mark_all_as_read_counts(state: AppState): Record<MarkAllAsReadSc
     };
 }
 
-// A view's items, in the web app's order. The drafts' menu has no
-// items, and so does not open, without drafts.
+// A view's items, in the web app's order, then, with navigation
+// views, the item that pins or unpins the view. A menu without items
+// does not open.
 export function view_menu_items(
+    state: AppState,
+    view: SidebarMenuView,
+    draft_count: number,
+): ViewMenuItem[] {
+    const items = web_app_view_menu_items(state, view, draft_count);
+    if (navigation_views_supported(state)) {
+        items.push(is_view_pinned(state, view) ? "unpin_view" : "pin_view");
+    }
+    return items;
+}
+
+function web_app_view_menu_items(
     state: AppState,
     view: SidebarMenuView,
     draft_count: number,
@@ -76,6 +102,11 @@ export function view_menu_items(
             if (draft_count > 0) {
                 items.push("delete_all_drafts");
             }
+            return items;
+        case "mentions":
+        case "my_reactions":
+        case "scheduled":
+        case "reminders":
             return items;
     }
     if (state.user_settings.web_home_view !== home_view_of[view]) {
