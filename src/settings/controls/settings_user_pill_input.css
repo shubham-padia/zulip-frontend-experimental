@@ -101,3 +101,15 @@
     font-size: 15px;
     outline: none;
 }
+
+.settings-user-pill-channel-icon {
+    flex: none;
+    width: 14px;
+    height: 14px;
+}
+
+.settings-user-pill-channel-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}

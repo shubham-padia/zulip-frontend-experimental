@@ -365,6 +365,30 @@ describe("ChannelsOverlay", () => {
             flush();
         }
 
+        it("adds the subscribers of a #channel", async () => {
+            const state = creator_state();
+            state.channel_subscribers[9] = {status: "loaded", subscribed: {8: true, 11: true}};
+            const {container, actions} = await render_overlay("#channels/new", {state});
+            type(inputs(container)[0]!, "Elsinore");
+            submit(container);
+            const input = container.querySelector<HTMLInputElement>(
+                ".settings-user-pill-input-text",
+            )!;
+            input.focus();
+            type(input, "#den");
+            input.dispatchEvent(
+                new KeyboardEvent("keydown", {key: "Enter", bubbles: true, cancelable: true}),
+            );
+            await next_task();
+            flush();
+            expect(actions.calls).toContainEqual(["load_channel_subscribers", 9]);
+            expect(
+                [...container.querySelectorAll(".create-channel-subscriber-name")].map(
+                    (row) => row.textContent,
+                ),
+            ).toEqual(["Iago (you)", "King Hamlet"]);
+        });
+
         it("is offered only to users who may create channels", async () => {
             const {container} = await render_overlay("#channels/new");
             // Others see their channels, as in the web app.
