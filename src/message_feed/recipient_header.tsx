@@ -129,9 +129,11 @@ function ChannelHeader(
                     <span class="recipient-header-channel-label">
                         {channel()?.name ?? $t({defaultMessage: "Unknown channel"})}
                     </span>
+                    {/* As Zulip's template, with Zulip's translated word
+                        in parentheses. */}
                     <Show when={channel()?.is_archived}>
                         <i class="recipient-header-channel-archived">
-                            {$t({defaultMessage: "(archived)"})}
+                            ({$t({defaultMessage: "archived"})})
                         </i>
                     </Show>
                 </a>
