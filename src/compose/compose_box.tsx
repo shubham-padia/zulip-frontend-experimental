@@ -581,8 +581,33 @@ export function ComposeBox(props: {
     // What the reply button and r reply to: the narrow, or in Inbox
     // and Recent conversations, the focused row's conversation.
     const reply_target = view_reply_target(state);
-    const reply_narrow = (): Narrow | undefined => props.narrow ?? reply_target.target();
+    // In a narrow, the reply button names and replies to the selected
+    // message's conversation, as Zulip's compose_closed_ui and
+    // respond_to_message.
+    const selected_message = (): Message | undefined => {
+        if (props.narrow === undefined) {
+            return undefined;
+        }
+        const message_id = feed_selection(state).selected_id();
+        return message_id === undefined ? undefined : state.messages[message_id];
+    };
+    const reply_narrow = (): Narrow | undefined => {
+        const message = selected_message();
+        if (message === undefined) {
+            return props.narrow ?? reply_target.target();
+        }
+        if (message.type === "stream") {
+            return {kind: "topic", channel_id: message.stream_id, topic: message.topic};
+        }
+        const others = message.recipient_ids.filter((user_id) => user_id !== state.current_user_id);
+        return {kind: "dm", user_ids: others.length > 0 ? others : [state.current_user_id]};
+    };
     function reply(): void {
+        const message = selected_message();
+        if (message !== undefined) {
+            reply_to_message(message, "reply_button");
+            return;
+        }
         const narrow = props.narrow ?? reply_target.current();
         if (narrow?.kind === "topic" && narrow_archived_channel(narrow, state) !== undefined) {
             show_reply_not_allowed();
