@@ -4,6 +4,7 @@ import type {JSX} from "@solidjs/web";
 import {Match, Show, Switch, createMemo} from "solid-js";
 
 import {vivid_channel_color} from "../channel_color.ts";
+import {is_realm_admin} from "../channels/channel_settings_data.ts";
 import {channel_settings_hash} from "../channels/channels_route.ts";
 import {$t, intl} from "../i18n.ts";
 import {
@@ -28,7 +29,7 @@ import {image_preview_settings} from "../rendered_markdown/thumbnail.ts";
 import {filter_title, search_query} from "../search/filter_narrow_text.ts";
 import {use_app} from "../state/app_context.ts";
 import {get_any_channel, subscribed_channel_color} from "../state/channel_info.ts";
-import type {AppState} from "../state/types.ts";
+import type {AppState, ChannelInfo} from "../state/types.ts";
 import {tab_title_unread_prefix} from "../state/unread_counts.ts";
 
 // The names of a direct message conversation's other participants,
@@ -85,6 +86,23 @@ function narrow_tab_title(narrow: Narrow, state: AppState): string {
     return intl.formatList(get_recipient_names(narrow.user_ids, state));
 }
 
+// As the web app's navbar's tooltip: where the channel's name goes,
+// and how many subscribers the channel has.
+function settings_link_title(channel: ChannelInfo): string {
+    const go_to_settings = $t({defaultMessage: "Go to channel settings"});
+    if (channel.subscriber_count === undefined) {
+        return go_to_settings;
+    }
+    const count = $t(
+        {
+            defaultMessage:
+                "This channel has {sub_count, plural, =0 {no subscribers} one {# subscriber} other {# subscribers}}.",
+        },
+        {sub_count: channel.subscriber_count},
+    );
+    return `${go_to_settings}\n${count}`;
+}
+
 // As the web app's navbar, an archived channel's name is followed
 // by "(archived)".
 function ArchivedTag(props: {channel: {is_archived: boolean}}): JSX.Element {
@@ -136,7 +154,7 @@ function ChannelTitle(props: {channel_id: number; topic: string | undefined}): J
                                 <a
                                     class="narrow-title-settings-link"
                                     href={channel_settings_hash(channel(), "general")}
-                                    title={$t({defaultMessage: "Go to channel settings"})}
+                                    title={settings_link_title(channel())}
                                 >
                                     {channel().name}
                                 </a>
@@ -161,7 +179,18 @@ function ChannelTitle(props: {channel_id: number; topic: string | undefined}): J
                         </h1>
                     </Show>
                     <ArchivedTag channel={channel()} />
-                    <Show when={channel().rendered_description !== ""}>
+                    <Show
+                        when={channel().rendered_description !== ""}
+                        fallback={
+                            <Show when={is_realm_admin(state)}>
+                                <p class="narrow-title-description">
+                                    <a href={channel_settings_hash(channel(), "general")}>
+                                        {$t({defaultMessage: "Add a description"})}
+                                    </a>
+                                </p>
+                            </Show>
+                        }
+                    >
                         <ChannelDescription rendered_description={channel().rendered_description} />
                     </Show>
                 </>
