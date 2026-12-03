@@ -141,6 +141,15 @@
         &:hover {
             background-color: var(--color-background-text-hover-direct-mention);
         }
+
+        /* As Zulip's mention_content_wrapper.hbs, a bot's mention
+           ends in a bot icon. */
+        .zulip-icon-bot {
+            width: 1em;
+            height: 1em;
+            margin-inline-start: 0.25em;
+            vertical-align: -0.125em;
+        }
     }
 
     .user-mention[data-user-id="*"],
