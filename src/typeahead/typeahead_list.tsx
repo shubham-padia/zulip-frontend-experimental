@@ -158,6 +158,8 @@ export function TypeaheadItem(props: {
     secondary?: string | undefined;
     // Server-rendered HTML, such as a channel's description.
     secondary_html?: string | undefined;
+    // A person's pronouns, before the secondary text.
+    pronouns?: string | undefined;
     primary_class?: string;
 }): JSX.Element {
     return (
@@ -167,6 +169,13 @@ export function TypeaheadItem(props: {
                 <strong class={["typeahead-item-primary", props.primary_class]}>
                     {props.primary}
                 </strong>
+                <Show when={props.pronouns}>
+                    {(pronouns) => (
+                        <span class="typeahead-item-secondary typeahead-item-pronouns">
+                            {props.secondary === undefined ? pronouns() : `${pronouns()},`}
+                        </span>
+                    )}
+                </Show>
                 <Show when={props.secondary_html}>
                     {(html) => <span class="typeahead-item-secondary" innerHTML={html()} />}
                 </Show>

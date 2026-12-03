@@ -123,6 +123,41 @@ it("shows a guest's note and the email the user can see", () => {
     app.dispose();
 });
 
+it("shows the user's pronouns before the email, as the web app", () => {
+    const user = make_user({
+        user_id: 5,
+        full_name: "Polonius",
+        delivery_email: "polonius@zulip.com",
+        profile_data: {3: {value: "he/him", rendered_value: null}},
+    });
+    const app = render_with_app(
+        () => <PersonTypeaheadItem item={{type: "user", user}} is_dm={false} />,
+        {
+            state: make_app_state({
+                custom_profile_fields: [
+                    {
+                        id: 3,
+                        type: 8,
+                        order: 1,
+                        name: "Pronouns",
+                        field_data: "",
+                        display_in_profile_summary: false,
+                    },
+                ],
+            }),
+        },
+    );
+    expect(app.container.querySelector(".typeahead-item-pronouns")!.textContent).toBe("he/him,");
+    expect(app.container.querySelector(".typeahead-item-content")!.textContent).toBe(
+        "Poloniushe/him,polonius@zulip.com",
+    );
+    app.update((draft) => {
+        draft.custom_profile_fields = [];
+    });
+    expect(app.container.querySelector(".typeahead-item-pronouns")).toBeNull();
+    app.dispose();
+});
+
 it("shows a user's status emoji, live", () => {
     const user = make_user({user_id: 5, full_name: "Polonius"});
     const app = render_with_app(
