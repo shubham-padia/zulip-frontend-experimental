@@ -2,7 +2,8 @@
 // web/src/compose_paste.ts (Apache-2.0): HTML on the clipboard
 // becomes Markdown, through turndown with Zulip's own rules, and a
 // pasted link to a Zulip channel, topic or message becomes a
-// "#**channel>topic**" link.
+// "#**channel>topic**" link, and a link that a linkifier makes
+// becomes the linkifier's text, such as "#1234".
 
 import TurndownService from "turndown";
 
@@ -10,7 +11,7 @@ import {fence_re} from "../markdown/fenced_code.ts";
 import type {NarrowUrlContext} from "../narrow_url.ts";
 import {narrow_to_hash, parse_narrow_terms} from "../narrow_url.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
-import type {AppState} from "../state/types.ts";
+import type {AppState, Linkifier} from "../state/types.ts";
 import {escape_html} from "../util.ts";
 
 import {minimum_paste_size_to_avoid_direct_paste} from "./compose_long_paste.ts";
@@ -20,6 +21,7 @@ import {
     will_produce_broken_stream_topic_link,
 } from "./compose_typeahead.ts";
 import {is_url} from "./is_url.ts";
+import {reverse_linkify_text} from "./reverse_linkifier.ts";
 
 export const MENTION_SELECTOR = ".user-mention, .user-group-mention, .topic-mention";
 
@@ -27,6 +29,8 @@ export const MENTION_SELECTOR = ".user-mention, .user-group-mention, .topic-ment
 export type PasteConverterContext = {
     user_full_name: (user_id: number) => string | undefined;
     group_name: (group_id: number) => string | undefined;
+    // The organization's linkifiers, for pasted links that they make.
+    linkifiers: readonly Linkifier[];
 };
 
 export type PasteContext = PasteConverterContext & {
@@ -41,6 +45,7 @@ export function paste_context(state: AppState): PasteContext {
     return {
         user_full_name: (user_id) => state.users[user_id]?.full_name,
         group_name: (group_id) => state.user_groups[group_id]?.name,
+        linkifiers: state.realm_linkifiers,
         url_context: make_narrow_url_context(state),
         realm_url: state.realm.realm_url,
         empty_topic_display_name: state.realm.realm_empty_topic_display_name,
@@ -406,6 +411,11 @@ export function paste_handler_converter(
             }
             if (node.childNodes.length === 1 && node.firstChild?.nodeName === "IMG") {
                 // A link around only an image is the image.
+                return content;
+            }
+            if (reverse_linkify_text(node.href, context.linkifiers) === content.trim()) {
+                // The link text is already the linkifier's text for
+                // the URL.
                 return content;
             }
             return `[${content}](${node.href})`;
@@ -793,18 +803,23 @@ export function do_paste_text(
     paste_text: string,
     context: PasteConverterContext,
 ): void {
-    if (paste_html === "") {
-        insert_text(textarea, paste_text);
-        return;
+    let text_to_insert = paste_text;
+    if (paste_html !== "") {
+        text_to_insert = paste_handler_converter(paste_html, context, textarea);
+        const trimmed_paste_text = paste_text.trim();
+        if (trimmed_paste_text !== text_to_insert) {
+            // The plain text goes in first, so that undo gives back
+            // the text without the formatting.
+            add_text_and_select(textarea, trimmed_paste_text);
+        }
     }
-    const text = paste_handler_converter(paste_html, context, textarea);
-    const trimmed_paste_text = paste_text.trim();
-    if (trimmed_paste_text !== text) {
-        // The plain text goes in first, so that undo gives back the
-        // text without the formatting.
-        add_text_and_select(textarea, trimmed_paste_text);
+    const reverse_linkified_text = reverse_linkify_text(text_to_insert, context.linkifiers);
+    if (reverse_linkified_text !== null) {
+        // The URLs go in first, so that undo gives them back.
+        add_text_and_select(textarea, text_to_insert);
+        text_to_insert = reverse_linkified_text;
     }
-    insert_text(textarea, text);
+    insert_text(textarea, text_to_insert);
 }
 
 // Whether Shift is down, so that Ctrl+Shift+V pastes plain text in
@@ -849,6 +864,7 @@ export function paste_handler(
     }
     const paste_text = clipboard_data.getData("text");
     let paste_html = clipboard_data.getData("text/html");
+    const reverse_linkified_text = reverse_linkify_text(paste_text, context.linkifiers);
     const trimmed_paste_text = paste_text.trim();
     // A long paste waits for the choice in its banner.
     const avoid_direct_paste =
@@ -871,11 +887,19 @@ export function paste_handler(
                 event.preventDefault();
                 replace_pasted_text(textarea, trimmed_paste_text, `${syntax_text} `);
             }
+            if (reverse_linkified_text !== null) {
+                event.preventDefault();
+                replace_pasted_text(textarea, paste_text, reverse_linkified_text);
+            }
             return;
         }
     }
-    // No Markdown in a code block, nor with Shift.
-    if (paste_html !== "" && !cursor_inside_code_block(textarea) && !shift_pressed) {
+    // No Markdown nor linkifier text in a code block, nor with Shift.
+    if (
+        (paste_html !== "" || reverse_linkified_text !== null) &&
+        !cursor_inside_code_block(textarea) &&
+        !shift_pressed
+    ) {
         if (is_single_image(paste_html)) {
             // The upload takes an image.
             return;

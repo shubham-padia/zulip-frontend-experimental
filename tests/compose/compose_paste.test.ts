@@ -30,6 +30,7 @@ const channels = new Map([
 const converter_context: PasteConverterContext = {
     user_full_name: (user_id) => users.get(user_id),
     group_name: (group_id) => groups.get(group_id),
+    linkifiers: [],
 };
 
 const url_context: NarrowUrlContext = {
@@ -599,7 +600,11 @@ describe("position_inside_code_block", () => {
 
 type PasteData = {text: string; html?: string};
 
-function paste_into(textarea: HTMLTextAreaElement, data: PasteData): {defaultPrevented: boolean} {
+function paste_into(
+    textarea: HTMLTextAreaElement,
+    data: PasteData,
+    paste_context: PasteContext = context,
+): {defaultPrevented: boolean} {
     const result = {defaultPrevented: false};
     paste_handler(
         {
@@ -611,7 +616,7 @@ function paste_into(textarea: HTMLTextAreaElement, data: PasteData): {defaultPre
             },
         },
         textarea,
-        context,
+        paste_context,
     );
     return result;
 }
@@ -676,5 +681,86 @@ describe("paste_handler", () => {
         const event = paste_into(textarea, {text, html: `<p>${text}</p>`});
         expect(event.defaultPrevented).toBe(true);
         expect(textarea.value).toBe("");
+    });
+});
+
+describe("paste_handler reverse linkify", () => {
+    const linkifier_context: PasteContext = {
+        ...context,
+        linkifiers: [
+            {
+                id: 1,
+                pattern: "#D(?P<id>[0-9]{2,8})",
+                url_template: "https://github.com/zulip/zulip-desktop/pull/{id}",
+                reverse_template: "#D{id}",
+                alternative_url_templates: ["https://github.com/zulip/zulip-desktop/issues/{id}"],
+            },
+        ],
+    };
+
+    function paste(data: PasteData): {value: string; prevented: boolean} {
+        const textarea = textarea_at("", 0);
+        const event = paste_into(textarea, data, linkifier_context);
+        return {value: textarea.value, prevented: event.defaultPrevented};
+    }
+
+    it("keeps the formatting of pasted HTML", () => {
+        expect(
+            paste({
+                text: "test https://github.com/zulip/zulip-desktop/pull/1359",
+                html: '<p><del>test</del> <a href="https://github.com/zulip/zulip-desktop/pull/1359">https://github.com/zulip/zulip-desktop/pull/1359</a></p>',
+            }),
+        ).toEqual({value: "~~test~~ #D1359", prevented: true});
+    });
+
+    it("shortens a pasted URL", () => {
+        expect(paste({text: "https://github.com/zulip/zulip-desktop/pull/1359"})).toEqual({
+            value: "#D1359",
+            prevented: true,
+        });
+    });
+
+    it("shortens URLs in pasted text", () => {
+        expect(
+            paste({text: "https://github.com/zulip/zulip-desktop/pull/1359 dummy text."}),
+        ).toEqual({value: "#D1359 dummy text.", prevented: true});
+    });
+
+    it("shortens the alternative URLs", () => {
+        expect(paste({text: "https://github.com/zulip/zulip-desktop/issues/42"})).toEqual({
+            value: "#D42",
+            prevented: true,
+        });
+    });
+
+    it("pastes a link with the linkifier's text as that text", () => {
+        expect(
+            paste({
+                text: "See #D1359 for details.",
+                html: 'See <a href="https://github.com/zulip/zulip-desktop/pull/1359">#D1359</a> for details.',
+            }),
+        ).toEqual({value: "See #D1359 for details.", prevented: true});
+    });
+
+    it("links other text to the URL", () => {
+        expect(
+            paste({
+                text: "the PR",
+                html: '<a href="https://github.com/zulip/zulip-desktop/pull/1359">the PR</a>',
+            }),
+        ).toEqual({
+            value: "[the PR](https://github.com/zulip/zulip-desktop/pull/1359)",
+            prevented: true,
+        });
+    });
+
+    it("leaves URLs in a code block", () => {
+        const textarea = textarea_at("```\n", 4);
+        const event = paste_into(
+            textarea,
+            {text: "https://github.com/zulip/zulip-desktop/pull/1359"},
+            linkifier_context,
+        );
+        expect(event.defaultPrevented).toBe(false);
     });
 });
