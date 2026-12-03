@@ -59,6 +59,7 @@ describe("register", () => {
             "realm_user_settings_defaults",
             "stream",
             "tenor",
+            "video_calls",
         ]);
         expect(JSON.parse(params["event_types"]!)).toEqual([
             "channel_folder",
@@ -98,6 +99,9 @@ describe("register", () => {
             "realm_export_consent",
             "realm_playgrounds",
             "realm_user_settings_defaults",
+            "has_google_meet_token",
+            "has_webex_token",
+            "has_zoom_token",
         ]);
         expect(JSON.parse(params["client_capabilities"]!)).toMatchObject({
             bulk_message_deletion: true,
