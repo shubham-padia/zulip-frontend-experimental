@@ -528,6 +528,10 @@ export type Linkifier = {
     // In re2 syntax, such as "#(?P<id>[0-9]+)".
     pattern: string;
     url_template: string;
+    // A pasted URL that the URL template, or one of the alternative
+    // ones, expands to becomes this text, such as "#{id}".
+    reverse_template?: string | null | undefined;
+    alternative_url_templates?: string[] | undefined;
 };
 
 export type AppState = {
