@@ -374,8 +374,9 @@ describe("InboxView", () => {
         expect(document.activeElement!.classList.contains("inbox-folder-toggle")).toBe(true);
         press(document.activeElement!, "ArrowUp");
         press(document.activeElement!, "ArrowUp");
+        // As in the web app, up from the first row goes to the filter.
         press(document.activeElement!, "ArrowUp");
-        expect(document.activeElement).toBe(search);
+        expect(document.activeElement).toBe(container.querySelector(".topics-filter-button"));
     });
 
     it("sets the compose box's reply target from the focused row", () => {

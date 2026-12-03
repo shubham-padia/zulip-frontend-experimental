@@ -151,7 +151,11 @@ export function InboxPage(props: {children: JSX.Element; channel_view?: boolean}
     let view: HTMLDivElement | undefined;
 
     function on_keydown(event: KeyboardEvent): void {
-        if (view === undefined || handle_view_keydown(event, view)) {
+        // As in the web app, up from the first row goes to the filter.
+        if (
+            view === undefined ||
+            handle_view_keydown(event, view, {up_to: ".topics-filter-button"})
+        ) {
             return;
         }
         // In the view of one channel, Y focuses the search instead.
