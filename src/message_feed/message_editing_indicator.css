@@ -1,19 +1,19 @@
-/* The dots under a message another user is editing, as the typing
-   line's: Frosted's three blinking dots. */
+/* The dots in the edited notice's place while another user edits
+   the message, as the typing line's: Frosted's three blinking dots. */
 
 .message-editing-indicator {
-    display: flex;
+    display: inline-flex;
+    flex: none;
+    align-self: center;
     align-items: center;
-    gap: 4px;
-    width: fit-content;
-    /* As tall as a line of the smaller typing text. */
-    height: calc(var(--base-font-size-px) - 2.5px);
-    margin-top: 4px;
+    gap: 3px;
+    /* As tall as the notice's line, so the dots sit at its middle. */
+    height: var(--line-height-px);
 }
 
 .message-editing-indicator-dot {
-    width: 5px;
-    height: 5px;
+    width: 4px;
+    height: 4px;
     background-color: var(--color-text-muted);
     border-radius: 50%;
     animation: message-editing-indicator-blink 1.2s infinite;
