@@ -108,16 +108,14 @@ describe("move_grid_focus", () => {
 
     it("moves by a page of rows with Page Up and Page Down", () => {
         setup();
-        const rows = 
-            ["r4", "r5", "r6"].map((id) => {
-                const row = document.createElement("div");
-                row.dataset["navRow"] = "";
-                row.id = id;
-                row.innerHTML = `<a href="#${id}" data-nav-col id="${id}a">x</a><button data-nav-col id="${id}b">y</button>`;
-                container!.append(row);
-                return row;
-            })
-        ;
+        const rows = ["r4", "r5", "r6"].map((id) => {
+            const row = document.createElement("div");
+            row.dataset["navRow"] = "";
+            row.id = id;
+            row.innerHTML = `<a href="#${id}" data-nav-col id="${id}a">x</a><button data-nav-col id="${id}b">y</button>`;
+            container!.append(row);
+            return row;
+        });
         // Rows 30px apart, in a page 60px high.
         for (const [index, row] of [
             document.querySelector<HTMLElement>("#r1")!,
@@ -140,6 +138,20 @@ describe("move_grid_focus", () => {
         expect(focused()).toBe("r4b");
         expect(move_grid_focus(container!, "page_up")).toBe(true);
         expect(move_grid_focus(container!, "page_up")).toBe(true);
+        expect(focused()).toBe("r1b");
+    });
+
+    it("skips the columns a narrow screen hides", () => {
+        setup();
+        for (const id of ["r1a", "r3a"]) {
+            Object.assign(document.querySelector<HTMLElement>(`#${id}`)!, {
+                checkVisibility: () => false,
+            });
+        }
+        document.querySelector<HTMLElement>("#r3b")!.focus();
+        expect(move_grid_focus(container!, "left")).toBe(true);
+        expect(focused()).toBe("r3b");
+        expect(move_grid_focus(container!, "up")).toBe(true);
         expect(focused()).toBe("r1b");
     });
 

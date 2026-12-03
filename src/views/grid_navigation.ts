@@ -55,8 +55,12 @@ export function navigable_rows(container: HTMLElement): HTMLElement[] {
     );
 }
 
+// A row's columns, leaving out those a narrow screen hides. jsdom
+// has no checkVisibility.
 function columns_of(row: HTMLElement): HTMLElement[] {
-    return [...row.querySelectorAll<HTMLElement>("[data-nav-col]")];
+    return [...row.querySelectorAll<HTMLElement>("[data-nav-col]")].filter(
+        (column) => !("checkVisibility" in column) || column.checkVisibility(),
+    );
 }
 
 // Focuses a row's column, by default the one with data-nav-default,
