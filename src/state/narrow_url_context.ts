@@ -1,13 +1,14 @@
 import type {NarrowTermContext} from "../narrow_terms.ts";
 
-import {get_channel_info} from "./channel_info.ts";
+import {find_channel} from "./channel_info.ts";
 import type {AppState} from "./types.ts";
 
 // What narrow URLs and search terms need to know about channels and
 // users, read from the app state when a URL is built or parsed.
 export function make_narrow_url_context(state: AppState): NarrowTermContext {
     return {
-        channel_name: (channel_id) => get_channel_info(state, channel_id)?.name,
+        // Archived channels keep their names in links, as in Zulip.
+        channel_name: (channel_id) => find_channel(state, channel_id)?.name,
         // Zulip looks up channels by name without regard to case.
         channel_id_by_name(name) {
             const key = name.toLowerCase();

@@ -61,3 +61,16 @@ it("finds users by email, or by a full name only one user has", () => {
     state.users[13] = {...state.users[8]!, user_id: 13, email: "other@zulip.com"};
     expect(context.user_id_by_email_or_name("King Hamlet")).toBeUndefined();
 });
+
+it("names archived channels in their URLs", () => {
+    const context = make_narrow_url_context(
+        make_app_state({
+            archived_channels: {
+                21: make_channel_info({stream_id: 21, name: "Troy", is_archived: true}),
+            },
+        }),
+    );
+    expect(narrow_to_hash({kind: "channel", channel_id: 21}, context)).toBe(
+        "#narrow/channel/21-Troy",
+    );
+});
