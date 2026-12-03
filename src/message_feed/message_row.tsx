@@ -215,7 +215,11 @@ export function MessageRow(props: {
                 >
                     <img
                         {...card_tooltip.anchor_props}
-                        class="message-avatar user-card-trigger"
+                        class={[
+                            "message-avatar user-card-trigger",
+                            // As Zulip's inline_profile_picture.deactivated.
+                            {"message-avatar-deactivated": sender()?.is_active === false},
+                        ]}
                         onClick={open_sender_card}
                         src={avatar_url(props.message, sender())}
                         alt=""
