@@ -1,4 +1,4 @@
-// The menu of a channel in the left sidebar, as zulip/zulip's
+// The menu of a channel in the left sidebar or in Inbox, as zulip/zulip's
 // left_sidebar_stream_actions_popover.hbs and color_picker_popover.hbs
 // (Apache-2.0), with the items this client supports, in the Frosted
 // look.
@@ -27,6 +27,7 @@ import {channel_topic_list_hash, narrow_to_hash} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 
+import type {ChannelPopoverContext} from "./channel_popover_data.ts";
 import {channel_popover_data, channel_settings_hash} from "./channel_popover_data.ts";
 import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
 import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "./popover.tsx";
@@ -60,6 +61,7 @@ export async function ignore_failure(action: Promise<void>): Promise<void> {
 
 export function ChannelPopover(props: {
     channel_id: number;
+    context?: ChannelPopoverContext | undefined;
     anchor: PopoverAnchor;
     placement: PopoverPlacement;
     on_close: (reason: PopoverCloseReason) => void;
@@ -70,7 +72,9 @@ export function ChannelPopover(props: {
     const channel = createMemo(() => state.channels[props.channel_id]);
     const data = createMemo(() => {
         const shown_channel = channel();
-        return shown_channel === undefined ? undefined : channel_popover_data(state, shown_channel);
+        return shown_channel === undefined
+            ? undefined
+            : channel_popover_data(state, shown_channel, props.context);
     });
     let popover_root: HTMLElement | undefined;
 

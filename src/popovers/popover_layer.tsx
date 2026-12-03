@@ -35,6 +35,7 @@ function render_popover(request: PopoverRequest): JSX.Element {
         return (
             <ChannelPopover
                 channel_id={request.channel_id}
+                context={request.context}
                 anchor={anchor()}
                 placement={request.placement}
                 on_close={close_popover}
