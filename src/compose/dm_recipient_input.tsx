@@ -12,7 +12,7 @@ import type {JSX} from "@solidjs/web";
 import {For, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {CloseIcon} from "../icons.tsx";
+import {CloseIcon, SquarePlusIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
 import {create_lazy_snapshot} from "../typeahead/lazy_snapshot.ts";
 import {build_recency} from "../typeahead/people_ranking.ts";
@@ -56,11 +56,14 @@ export function DmRecipientInput(props: {
     }
     // Set when Enter or a comma could not make a pill of the text.
     const [invalid, set_invalid] = createSignal(false);
+    // Set by the Add recipient button, to list people before the
+    // user types, as Zulip's lookup of an empty query.
+    const [browsing, set_browsing] = createSignal(false);
     let input: HTMLInputElement | undefined;
     let pills: HTMLElement | undefined;
 
     const suggestions = createMemo((): DmRecipientSuggestion[] =>
-        query().trim() === ""
+        query().trim() === "" && !browsing()
             ? []
             : get_dm_recipient_suggestions(query(), state, {
                   user_ids: props.user_ids,
@@ -82,6 +85,7 @@ export function DmRecipientInput(props: {
 
     function choose(item: DmRecipientSuggestion): void {
         props.on_change(add_dm_recipient(props.user_ids, item, state));
+        set_browsing(false);
         set_query("");
         input!.value = "";
         input!.focus();
@@ -112,6 +116,7 @@ export function DmRecipientInput(props: {
                 if (action === "select") {
                     choose(suggestions()[navigation.active_index()]!);
                 } else if (action === "close") {
+                    set_browsing(false);
                     set_query("");
                 }
                 return;
@@ -254,6 +259,7 @@ export function DmRecipientInput(props: {
                 }
                 onInput={(event) => {
                     set_invalid(false);
+                    set_browsing(false);
                     set_query(event.currentTarget.value);
                 }}
                 onKeyDown={on_input_keydown}
@@ -274,9 +280,28 @@ export function DmRecipientInput(props: {
                     add_from_text(value);
                 }}
                 onBlur={() => {
+                    set_browsing(false);
                     set_query("");
                 }}
             />
+            <button
+                type="button"
+                class="dm-recipient-add-button"
+                // As in Zulip, Tab goes from the recipients to the
+                // message.
+                tabindex="-1"
+                aria-label={$t({defaultMessage: "Add recipient"})}
+                title={$t({defaultMessage: "Add recipient"})}
+                onMouseDown={(event) => {
+                    event.preventDefault();
+                }}
+                onClick={() => {
+                    input!.focus();
+                    set_browsing(true);
+                }}
+            >
+                <SquarePlusIcon class="dm-recipient-add-icon" />
+            </button>
         </div>
     );
 }
