@@ -66,6 +66,12 @@ describe("describe_suggestion", () => {
         );
         expect(describe_suggestion("near:42", context)).toEqual(text("Messages around 42"));
         expect(describe_suggestion("id:42", context)).toEqual(text("Message ID 42"));
+        expect(describe_suggestion("date:", context)).toEqual(
+            text("Messages sent around a specific date"),
+        );
+        expect(describe_suggestion("date:2026-03-05", context)).toEqual(
+            text("Messages sent around March 5, 2026"),
+        );
         expect(describe_suggestion("channel:9", context)).toEqual({
             kind: "channel",
             channel_id: 9,

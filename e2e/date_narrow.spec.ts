@@ -84,3 +84,22 @@ test("a date link opens the channel at the day's first message", async ({page, m
         String(expected.id),
     );
 });
+
+test("the search bar suggests dates", async ({page}) => {
+    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const day = yesterday.toISOString().slice(0, 10);
+    const long_day = yesterday.toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        timeZone: "UTC",
+    });
+    await page.goto("/");
+    const search = page.getByRole("combobox", {name: "Search messages"});
+    await search.click();
+    await search.fill("date:yes");
+    const options = page.getByRole("listbox", {name: "Search suggestions"}).getByRole("option");
+    await expect(options.first()).toHaveText(`date:${day}Messages sent around ${long_day}`);
+    await options.first().click();
+    await expect(page).toHaveURL(new RegExp(`#narrow/date/${day}$`));
+});
