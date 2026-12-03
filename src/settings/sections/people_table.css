@@ -9,6 +9,21 @@
     color: var(--color-text-settings-muted);
 }
 
+/* As the web app, narrower windows leave out the users' emails, and
+   then when they were last active, so that names, roles and actions
+   fit. */
+@media (width < 992px) {
+    .settings-email-column {
+        display: none;
+    }
+}
+
+@media (width < 576px) {
+    .people-last-active-column {
+        display: none;
+    }
+}
+
 .settings-actions-column {
     width: 1%;
     text-align: right;
