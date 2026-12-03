@@ -109,14 +109,19 @@ test("zooms into all direct message conversations", async ({page, me}) => {
     await expect(page.getByRole("heading", {name: "Pinned channels"})).toBeHidden();
     const filter = zoomed.getByRole("textbox", {name: "Filter direct messages"});
     await expect(filter).toBeFocused();
-    await expect(zoomed.locator(".dm-row")).not.toHaveCount(8);
+    await expect
+        .poll(async () => zoomed.locator(".dm-row").count())
+        .toBeGreaterThanOrEqual(emails.length);
 
     // The filter's arrow keys and Enter open a conversation, and the
-    // list stays zoomed.
-    await filter.pressSequentially("o");
+    // list stays zoomed. "d" matches Desdemona, whom this test just
+    // wrote to; the current user's name, Othello, may match no
+    // conversation in the list.
+    await filter.pressSequentially("d");
     await expect(zoomed.locator(".dm-item.is-highlighted")).toHaveCount(1);
     await filter.fill("desdemona");
-    await expect(zoomed.locator(".dm-row")).toHaveText(["Desdemona"]);
+    // The row's name, without the unread count that other tests leave.
+    await expect(zoomed.locator(".dm-row .row-name")).toHaveText(["Desdemona"]);
     await filter.press("ArrowDown");
     await filter.press("Enter");
     await expect(page).toHaveURL(new RegExp(`#narrow/dm/${desdemona.user_id}-Desdemona$`));
