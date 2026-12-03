@@ -160,6 +160,12 @@
     cursor: default;
 }
 
+/* A group direct message pill names each person, with a button for
+   each, so it widens, and each name is cut on its own. */
+.search-pill-group {
+    max-width: none;
+}
+
 .search-pill-operator {
     flex: none;
     font-weight: 500;
@@ -183,6 +189,10 @@
 
     & + & {
         margin-inline-start: 2px;
+    }
+
+    .search-pill-group & {
+        max-width: 11em;
     }
 }
 

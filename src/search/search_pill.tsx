@@ -49,7 +49,25 @@ function term_operand_label(
     return String(term.operand);
 }
 
-function UserPillContent(props: {user_ids: readonly number[]}): JSX.Element {
+// The term without one of the people of a group direct message pill,
+// as the web app's on_pill_exit removes one person from such a pill.
+// Undefined where the term has no one else.
+export function term_without_user(
+    term: NarrowCanonicalTerm,
+    user_id: number,
+): NarrowCanonicalTerm | undefined {
+    if (term.operator !== "dm" && term.operator !== "dm-including") {
+        return undefined;
+    }
+    const operand = term.operand.filter((id) => id !== user_id);
+    return operand.length === 0 ? undefined : {...term, operand};
+}
+
+function UserPillContent(props: {
+    user_ids: readonly number[];
+    // Gives each person a button that removes them from the pill.
+    on_remove_user?: (user_id: number) => void;
+}): JSX.Element {
     const {state} = use_app();
     return (
         <For each={props.user_ids}>
@@ -67,6 +85,15 @@ function UserPillContent(props: {user_ids: readonly number[]}): JSX.Element {
                     <span class="search-pill-value">
                         {state.users[user_id]?.full_name ?? $t({defaultMessage: "Unknown user"})}
                     </span>
+                    <Show when={props.on_remove_user}>
+                        {(on_remove_user) => (
+                            <PillRemoveButton
+                                on_remove={() => {
+                                    on_remove_user()(user_id);
+                                }}
+                            />
+                        )}
+                    </Show>
                 </span>
             )}
         </For>
@@ -119,25 +146,71 @@ export function SearchPillContent(props: {term: NarrowCanonicalTerm}): JSX.Eleme
     );
 }
 
-export function SearchPill(props: {term: NarrowCanonicalTerm; on_remove: () => void}): JSX.Element {
+function PillRemoveButton(props: {on_remove: () => void}): JSX.Element {
     return (
-        <span class="search-pill" role="listitem">
-            <SearchPillContent term={props.term} />
-            <button
-                type="button"
-                class="search-pill-remove"
-                tabindex="-1"
-                aria-label={$t({defaultMessage: "Remove"})}
-                // Keep the focus in the search field.
-                onMouseDown={(event) => {
-                    event.preventDefault();
-                }}
-                onClick={() => {
-                    props.on_remove();
-                }}
+        <button
+            type="button"
+            class="search-pill-remove"
+            tabindex="-1"
+            aria-label={$t({defaultMessage: "Remove"})}
+            // Keep the focus in the search field.
+            onMouseDown={(event) => {
+                event.preventDefault();
+            }}
+            onClick={() => {
+                props.on_remove();
+            }}
+        >
+            <CloseIcon class="search-pill-remove-icon" />
+        </button>
+    );
+}
+
+// A pill of a group direct message names each person with a button
+// that removes only them, as the web app's search_user_pill.hbs.
+export function SearchPill(props: {
+    term: NarrowCanonicalTerm;
+    on_remove: () => void;
+    on_change: (term: NarrowCanonicalTerm) => void;
+}): JSX.Element {
+    const group_user_ids = (): readonly number[] | undefined =>
+        (props.term.operator === "dm" || props.term.operator === "dm-including") &&
+        props.term.operand.length > 1
+            ? props.term.operand
+            : undefined;
+    return (
+        <span
+            class={["search-pill", {"search-pill-group": group_user_ids() !== undefined}]}
+            role="listitem"
+        >
+            <Show
+                when={group_user_ids()}
+                fallback={
+                    <>
+                        <SearchPillContent term={props.term} />
+                        <PillRemoveButton on_remove={props.on_remove} />
+                    </>
+                }
             >
-                <CloseIcon class="search-pill-remove-icon" />
-            </button>
+                {(user_ids) => (
+                    <>
+                        <span class="search-pill-operator">
+                            {`${props.term.negated ? "-" : ""}${props.term.operator}:`}
+                        </span>
+                        <UserPillContent
+                            user_ids={user_ids()}
+                            on_remove_user={(user_id) => {
+                                const term = term_without_user(props.term, user_id);
+                                if (term === undefined) {
+                                    props.on_remove();
+                                } else {
+                                    props.on_change(term);
+                                }
+                            }}
+                        />
+                    </>
+                )}
+            </Show>
         </span>
     );
 }

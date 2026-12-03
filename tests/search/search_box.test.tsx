@@ -4,6 +4,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 import type {Narrow} from "../../src/narrow_url.ts";
 import {format_date_operand} from "../../src/search/date_suggestions.ts";
 import {SearchBox} from "../../src/search/search_box.tsx";
+import {term_without_user} from "../../src/search/search_pill.tsx";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -56,6 +57,22 @@ function pills(container: HTMLElement): string[] {
         (pill) => pill.textContent,
     );
 }
+
+describe("term_without_user", () => {
+    it("removes one person from a group direct message term", () => {
+        expect(term_without_user({operator: "dm", operand: [8, 12], negated: true}, 8)).toEqual({
+            operator: "dm",
+            operand: [12],
+            negated: true,
+        });
+        expect(
+            term_without_user({operator: "dm-including", operand: [8], negated: false}, 8),
+        ).toBeUndefined();
+        expect(
+            term_without_user({operator: "sender", operand: 8, negated: false}, 8),
+        ).toBeUndefined();
+    });
+});
 
 describe("SearchBox", () => {
     it("opens with / and narrows to a picked suggestion", async () => {
@@ -223,6 +240,35 @@ describe("SearchBox", () => {
         container.querySelector<HTMLElement>(".search-pill-remove")!.click();
         flush();
         expect(pills(container)).toEqual(["topic:lunch"]);
+    });
+
+    it("removes one person from a group direct message pill", () => {
+        const {input, container} = render_box({
+            kind: "filter",
+            terms: [
+                {operator: "dm-including", operand: [8, 12], negated: false},
+                {operator: "search", operand: "lunch", negated: false},
+            ],
+        });
+        expect(pills(container)).toEqual(["dm-including:King HamletOthello, the Moor of Venice"]);
+        const remove_buttons = (): HTMLElement[] => [
+            ...container.querySelectorAll<HTMLElement>(
+                ":scope .search-pill-user .search-pill-remove",
+            ),
+        ];
+        expect(remove_buttons()).toHaveLength(2);
+        remove_buttons()[0]!.click();
+        flush();
+        expect(document.activeElement).toBe(input);
+        // A pill of one person has one button, which removes it.
+        expect(pills(container)).toEqual(["dm-including:Othello, the Moor of Venice"]);
+        expect(remove_buttons()).toHaveLength(0);
+        // Removing someone does not search until the user asks to.
+        expect(window.location.hash).toBe("");
+        container.querySelector<HTMLElement>(".search-pill-remove")!.click();
+        flush();
+        expect(pills(container)).toEqual([]);
+        expect(input.value).toBe("lunch");
     });
 
     it("keeps the suggestions open for an operator to fill in", async () => {
