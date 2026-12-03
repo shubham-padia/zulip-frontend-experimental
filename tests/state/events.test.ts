@@ -2045,6 +2045,27 @@ describe("realm events", () => {
             max_file_upload_size_mib: 10,
         });
     });
+
+    it("updates the same settings in a dict update, as the web app", () => {
+        const state = make_app_state();
+        apply(state, {
+            type: "realm",
+            op: "update_dict",
+            property: "default",
+            data: {
+                name: "Elsinore",
+                topics_policy: "disable_empty_topic",
+                enable_guest_user_indicator: false,
+                presence_disabled: true,
+            },
+        });
+        expect(state.realm).toMatchObject({
+            realm_name: "Elsinore",
+            realm_topics_policy: "disable_empty_topic",
+            realm_enable_guest_user_indicator: false,
+            realm_presence_disabled: true,
+        });
+    });
 });
 
 describe("demo organization events", () => {

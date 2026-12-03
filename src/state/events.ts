@@ -922,6 +922,32 @@ function apply_realm_setting(draft: AppState, property: string, value: unknown):
                 draft.realm.realm_enable_read_receipts = enabled.data;
             }
             break;
+        case "name": {
+            const name = z.string().safeParse(value);
+            if (name.success) {
+                draft.realm.realm_name = name.data;
+            }
+            break;
+        }
+        case "enable_guest_user_indicator":
+            if (enabled.success) {
+                draft.realm.realm_enable_guest_user_indicator = enabled.data;
+            }
+            break;
+        case "presence_disabled":
+            if (enabled.success) {
+                draft.realm.realm_presence_disabled = enabled.data;
+            }
+            break;
+        case "topics_policy": {
+            const topics_policy = z
+                .enum(["allow_empty_topic", "disable_empty_topic"])
+                .safeParse(value);
+            if (topics_policy.success) {
+                draft.realm.realm_topics_policy = topics_policy.data;
+            }
+            break;
+        }
         // Before feature level 453, giphy_rating.
         case "gif_rating_policy":
         case "giphy_rating": {
@@ -937,20 +963,6 @@ function apply_realm_setting(draft: AppState, property: string, value: unknown):
 function apply_realm(draft: AppState, event: EventOf<"realm">): void {
     if (event.op === "update") {
         apply_realm_setting(draft, event.property, event.value);
-        const name = z.string().safeParse(event.value);
-        const topics_policy = z
-            .enum(["allow_empty_topic", "disable_empty_topic"])
-            .safeParse(event.value);
-        const enabled = z.boolean().safeParse(event.value);
-        if (event.property === "name" && name.success) {
-            draft.realm.realm_name = name.data;
-        } else if (event.property === "enable_guest_user_indicator" && enabled.success) {
-            draft.realm.realm_enable_guest_user_indicator = enabled.data;
-        } else if (event.property === "presence_disabled" && enabled.success) {
-            draft.realm.realm_presence_disabled = enabled.data;
-        } else if (event.property === "topics_policy" && topics_policy.success) {
-            draft.realm.realm_topics_policy = topics_policy.data;
-        }
         return;
     }
     if (event.property === "default") {
