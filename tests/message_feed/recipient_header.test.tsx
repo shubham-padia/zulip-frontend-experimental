@@ -324,6 +324,21 @@ it("shows a resolved topic's toggle as on, and unresolves it", async () => {
     expect(actions.calls).toEqual([["toggle_topic_resolved", 5, "✔ lunch"]]);
 });
 
+it("offers the links that linkifiers make of the topic", () => {
+    const {header} = render_in_feed(
+        make_channel_message({
+            id: 1,
+            topic: "#D123 crash",
+            topic_links: [{text: "#D123", url: "https://github.com/zulip/zulip-desktop/pull/123"}],
+        }),
+    );
+    const link = header.querySelector<HTMLAnchorElement>("a.recipient-header-topic-link")!;
+    expect(link.href).toBe("https://github.com/zulip/zulip-desktop/pull/123");
+    expect(link.target).toBe("_blank");
+    expect(link.rel).toBe("noopener noreferrer");
+    expect(link.getAttribute("aria-label")).toBe("Open #D123");
+});
+
 it("never offers to resolve general chat", () => {
     const {header} = render_in_feed(make_channel_message({id: 5, stream_id: 9, topic: ""}));
     expect(header.querySelector(".recipient-header-resolve")).toBeNull();

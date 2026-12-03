@@ -9,6 +9,7 @@ import {
     CheckIcon,
     DirectMessageIcon,
     EditIcon,
+    ExternalLinkIcon,
     HashtagIcon,
     LinkIcon,
     MoreVerticalIcon,
@@ -304,6 +305,22 @@ function TopicControls(props: {
 
     return (
         <span class="recipient-header-controls">
+            {/* As Zulip's recipient bar, the links that linkifiers
+                make of the topic, such as an issue number. */}
+            <For each={props.message.topic_links ?? []}>
+                {(link) => (
+                    <a
+                        class="recipient-header-control recipient-header-topic-link"
+                        href={link.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={$t({defaultMessage: "Open {text}"}, {text: link.text})}
+                        title={$t({defaultMessage: "Open {text}"}, {text: link.text})}
+                    >
+                        <ExternalLinkIcon class="recipient-header-control-icon" />
+                    </a>
+                )}
+            </For>
             <Show when={message_actions !== undefined && is_topic_editable(state, props.message)}>
                 <button
                     type="button"
