@@ -4,11 +4,13 @@
 import type {JSX} from "@solidjs/web";
 import {For, Show, onSettled} from "solid-js";
 
+import {info_overlay} from "../help/info_overlay.tsx";
 import {$t} from "../i18n.ts";
 import {
     BoldIcon,
     BulletedListIcon,
     CodeIcon,
+    HelpIcon,
     ItalicIcon,
     LinkIcon,
     MathIcon,
@@ -20,6 +22,7 @@ import {
     StrikethroughIcon,
     TodoListIcon,
 } from "../icons.tsx";
+import {use_app} from "../state/app_context.ts";
 
 import type {FormatType} from "./compose_format.ts";
 
@@ -161,6 +164,7 @@ export function ComposeToolbar(props: {
     // Buttons before the formatting buttons, such as Preview.
     children?: JSX.Element;
 }): JSX.Element {
+    const {state} = use_app();
     let toolbar: HTMLDivElement | undefined;
     onSettled(() => {
         if (toolbar !== undefined) {
@@ -261,6 +265,18 @@ export function ComposeToolbar(props: {
                     </>
                 )}
             </Show>
+            <button
+                type="button"
+                class="compose-toolbar-button compose-help-button"
+                aria-label={$t({defaultMessage: "Message formatting"})}
+                title={$t({defaultMessage: "Message formatting"})}
+                aria-haspopup="dialog"
+                onClick={() => {
+                    info_overlay(state).open("message-formatting");
+                }}
+            >
+                <HelpIcon class="compose-toolbar-icon" />
+            </button>
         </div>
     );
 }

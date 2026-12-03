@@ -6,6 +6,7 @@ import type {EmojiButtonContext} from "../../src/compose/compose_box.tsx";
 import {ComposeBox, reply_button_label, should_enter_send} from "../../src/compose/compose_box.tsx";
 import {compose_controller} from "../../src/compose/compose_state.ts";
 import {global_time_syntax} from "../../src/compose/compose_time_picker.tsx";
+import {info_overlay} from "../../src/help/info_overlay.tsx";
 import {hotkey_feedback} from "../../src/hotkeys/hotkey_feedback.ts";
 import {feed_selection} from "../../src/message_feed/message_selection.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
@@ -1147,6 +1148,15 @@ describe("toolbar", () => {
         expect(textarea(container).value).toBe("hello **world**");
         expect(textarea(container).selectionStart).toBe(8);
         expect(textarea(container).selectionEnd).toBe(13);
+    });
+
+    it("opens the message formatting help, as the web app's ? button", () => {
+        const {container, app} = mount(topic_narrow);
+        const button = container.querySelector<HTMLButtonElement>(".compose-help-button")!;
+        expect(button.getAttribute("aria-label")).toBe("Message formatting");
+        button.click();
+        flush();
+        expect(info_overlay(app.state).tab()).toBe("message-formatting");
     });
 
     it("keeps the formatted text as the draft content", () => {
