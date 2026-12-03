@@ -86,6 +86,9 @@ export const fetch_event_types = [
     // default channels and channel folders settings.
     "stream",
     "tenor",
+    // Whether the user finished the OAuth flow of each call
+    // provider that needs one, for the compose box's call buttons.
+    "video_calls",
 ];
 
 export const event_types = [
@@ -127,6 +130,10 @@ export const event_types = [
     "realm_export_consent",
     "realm_playgrounds",
     "realm_user_settings_defaults",
+    // For the compose box's call buttons; see fetch_event_types.
+    "has_google_meet_token",
+    "has_webex_token",
+    "has_zoom_token",
 ];
 
 export const client_capabilities = {

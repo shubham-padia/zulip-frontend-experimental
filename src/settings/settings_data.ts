@@ -51,6 +51,9 @@ function is_settings_field(key: string): boolean {
             "full_name",
             "giphy_api_key",
             "gif_rating_policy_options",
+            "has_google_meet_token",
+            "has_webex_token",
+            "has_zoom_token",
             "is_admin",
             "is_guest",
             "is_moderator",
@@ -250,6 +253,12 @@ const realm_domain_event_schema = z.discriminatedUnion("op", [
     z.object({op: z.literal("remove"), domain: z.string()}),
 ]);
 
+function apply_token_event(data: SettingsData, event: RawEvent): void {
+    if (typeof event.type === "string" && typeof event["value"] === "boolean") {
+        data[event.type] = event["value"];
+    }
+}
+
 // Handlers for event types whose state is one register field that
 // each event replaces, or that need their own logic. Keyed by event
 // type. A handler changes the draft in place.
@@ -446,6 +455,11 @@ export const settings_event_handlers: Record<
         }
     },
     realm_bot: apply_realm_bot_event,
+    // Each event carries the new value of the register field of its
+    // own name.
+    has_google_meet_token: apply_token_event,
+    has_webex_token: apply_token_event,
+    has_zoom_token: apply_token_event,
     // Register has no data exports; the event carries all of them.
     realm_export(data, event) {
         data["realm_exports"] = event["exports"];

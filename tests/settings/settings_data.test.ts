@@ -89,6 +89,22 @@ describe("apply_settings_events", () => {
         });
     });
 
+    it("keeps whether the user has each call provider's token", () => {
+        const data = build_settings_data({has_zoom_token: false, has_webex_token: true});
+        expect(data).toEqual({has_zoom_token: false, has_webex_token: true});
+        apply_settings_events(data, [
+            {id: 1, type: "has_zoom_token", value: true},
+            {id: 2, type: "has_webex_token", value: false},
+            {id: 3, type: "has_google_meet_token", value: true},
+            {id: 4, type: "has_zoom_token", value: "yes"},
+        ]);
+        expect(data).toEqual({
+            has_zoom_token: true,
+            has_webex_token: false,
+            has_google_meet_token: true,
+        });
+    });
+
     it("replaces lists that each event sends whole", () => {
         const data = build_settings_data({});
         apply_settings_events(data, [
