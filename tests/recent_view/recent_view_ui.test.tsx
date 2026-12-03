@@ -120,6 +120,21 @@ function press(target: Element, key: string, init: KeyboardEventInit = {}): void
 }
 
 describe("RecentView", () => {
+    it("opens a conversation on a click in its cells, outside their controls", () => {
+        window.location.hash = "";
+        const {container} = render_recent();
+        const [dm, lunch] = container.querySelectorAll<HTMLElement>(".recent-row");
+        click(lunch!.querySelector(".view-unread-count"));
+        expect(window.location.hash).toBe("");
+        click(lunch!.querySelector(".recent-cell-conversation"));
+        expect(window.location.hash).toBe("#narrow/channel/9-Denmark/topic/lunch");
+        click(dm!.querySelector(".recent-dm-label"));
+        expect(window.location.hash).toBe("#narrow/dm/12-Othello");
+        window.location.hash = "";
+        click(dm!.querySelector(".recent-cell-participants"));
+        expect(window.location.hash).toBe("");
+    });
+
     it("lists conversations, newest first", () => {
         const {container} = render_recent();
         // The muted channel is left out of the standard view.

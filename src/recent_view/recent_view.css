@@ -156,6 +156,11 @@
     }
 }
 
+.recent-row .recent-cell-channel,
+.recent-row .recent-cell-conversation {
+    cursor: pointer;
+}
+
 .recent-row-unread::before {
     position: absolute;
     top: 8px;

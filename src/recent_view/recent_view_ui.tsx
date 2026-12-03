@@ -276,6 +276,32 @@ export function RecentView(): JSX.Element {
         );
     }
 
+    // As in the web app, a click anywhere in a row's channel or
+    // conversation cell, outside its links and buttons, opens the
+    // conversation.
+    function open_clicked_conversation(event: MouseEvent): void {
+        const target = event.target;
+        if (
+            event.button !== 0 ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey ||
+            !(target instanceof Element) ||
+            target.closest("a, button, [popover]") !== null ||
+            target.closest(".recent-cell-channel, .recent-cell-conversation") === null
+        ) {
+            return;
+        }
+        const link = target
+            .closest(".recent-row")
+            ?.querySelector<HTMLAnchorElement>(".recent-conversation-link");
+        if (link !== null && link !== undefined) {
+            link.focus();
+            window.location.assign(link.href);
+        }
+    }
+
     function FilterChip(chip_props: {filter: ToggleFilter; label: string}): JSX.Element {
         return (
             <button
@@ -656,6 +682,7 @@ export function RecentView(): JSX.Element {
                     class="recent-table"
                     role="table"
                     aria-label={$t({defaultMessage: "Recent conversations"})}
+                    onClick={open_clicked_conversation}
                 >
                     <div class="recent-head recent-grid" role="row">
                         <SortHeader column="channel" />
