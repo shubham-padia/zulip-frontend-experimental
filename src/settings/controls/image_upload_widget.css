@@ -62,11 +62,15 @@
 .image-upload-button:hover,
 .image-upload-button:focus-visible {
     background-color: var(--color-background-image-upload-hover);
-    outline: 0;
 
     .image-upload-text {
         opacity: 1;
     }
+}
+
+.image-upload-button:focus-visible {
+    outline: 2px solid var(--color-border-settings-field-focus);
+    outline-offset: -2px;
 }
 
 .image-upload-busy .image-upload-image {
