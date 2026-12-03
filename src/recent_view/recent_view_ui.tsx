@@ -465,7 +465,8 @@ export function RecentView(): JSX.Element {
                 );
             });
         // The channel's chip, in its column, and in the conversation's
-        // cell on narrow screens, where that column is hidden.
+        // cell on narrow screens, where that column is hidden. As in
+        // the web app, it is no tab stop; the arrow keys reach it.
         const ChannelChip = (chip_props: {in_column: boolean}): JSX.Element => (
             <Show when={channel()}>
                 {(found) => (
@@ -475,7 +476,7 @@ export function RecentView(): JSX.Element {
                             {"recent-narrow-channel-link": !chip_props.in_column},
                         ]}
                         data-nav-col={chip_props.in_column ? "channel" : undefined}
-                        tabindex={chip_props.in_column ? undefined : "-1"}
+                        tabindex="-1"
                         href={narrow_to_hash(
                             {kind: "channel", channel_id: found().stream_id},
                             url_context,

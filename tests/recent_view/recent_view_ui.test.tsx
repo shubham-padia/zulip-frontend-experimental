@@ -156,6 +156,8 @@ describe("RecentView", () => {
         expect(lunch!.querySelector(".recent-channel-link")!.getAttribute("href")).toBe(
             "#narrow/channel/9-Denmark",
         );
+        // As in the web app, the channel is no tab stop.
+        expect(lunch!.querySelector(".recent-channel-link")!.getAttribute("tabindex")).toBe("-1");
         expect(lunch!.querySelector(".recent-conversation-link")!.getAttribute("href")).toBe(
             "#narrow/channel/9-Denmark/topic/lunch",
         );
