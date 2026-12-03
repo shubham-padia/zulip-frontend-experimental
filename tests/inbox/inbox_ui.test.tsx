@@ -256,6 +256,9 @@ describe("InboxView", () => {
         expect(container.querySelector(".view-empty-title")!.textContent).toBe(
             "There are no unread messages in your inbox.",
         );
+        expect(container.querySelector(".view-empty-action")!.textContent).toBe(
+            "You might be interested in recent conversations.",
+        );
         expect(container.querySelector("a.view-empty-link")!.getAttribute("href")).toBe("#recent");
     });
 
@@ -265,6 +268,10 @@ describe("InboxView", () => {
         state.user_topics = {};
         state.unread_direct_messages = {};
         const {container} = render_inbox(state);
+        expect(container.querySelector(".view-empty-action")!.textContent).toBe(
+            "You can include topics you don't follow or view recent conversations.",
+        );
+        expect(container.querySelector("a.view-empty-link")!.getAttribute("href")).toBe("#recent");
         container.querySelector<HTMLButtonElement>("button.view-empty-link")!.click();
         flush();
         expect(texts(container, ".inbox-row-name")).toEqual(["castle", "lunch"]);
