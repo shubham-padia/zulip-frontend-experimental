@@ -76,10 +76,11 @@ function in_key_owning_widget(target: EventTarget | null): boolean {
 }
 
 // An open popover or modal dialog takes the keys, even while focus
-// is outside it; the browser closes it on Esc.
+// is outside it; the browser closes it on Esc. Tooltips are popovers
+// only to show over modal dialogs, and take no keys.
 function popover_or_modal_open(): boolean {
     try {
-        return document.querySelector(":popover-open, dialog:modal") !== null;
+        return document.querySelector(":popover-open:not([role='tooltip']), dialog:modal") !== null;
     } catch {
         // A browser, or the unit tests' DOM, that does not know these
         // selectors has no such popovers.

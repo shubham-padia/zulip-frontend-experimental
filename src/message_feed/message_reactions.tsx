@@ -8,7 +8,7 @@ import {emoji_code_to_text} from "../rendered_markdown/emoji.ts";
 import {use_app} from "../state/app_context.ts";
 import {is_in_archived_channel} from "../state/message_permissions.ts";
 import type {Message} from "../state/types.ts";
-import {FEED_HOVER_DELAY_MS, create_tooltip} from "../tooltips/tooltip.tsx";
+import {create_tooltip} from "../tooltips/tooltip.tsx";
 
 import {
     group_reactions,
@@ -128,10 +128,7 @@ export function MessageReactions(props: {message: Message}): JSX.Element {
                     const vote_list = createMemo(() =>
                         reaction_vote_list(group(), display_reactors(), state),
                     );
-                    const tooltip = create_tooltip({
-                        placement: "bottom",
-                        delay_ms: FEED_HOVER_DELAY_MS,
-                    });
+                    const tooltip = create_tooltip({placement: "bottom"});
                     // A pill the user toggles while it stays bumps,
                     // as Frosted's.
                     const [bumping, set_bumping] = createSignal(false);

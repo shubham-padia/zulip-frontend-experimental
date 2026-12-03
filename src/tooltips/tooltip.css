@@ -1,13 +1,15 @@
-/* Frosted's #tip. */
+/* Frosted's #tip: a dark pill with no arrow. */
 .tooltip {
     position: fixed;
-    top: 0;
-    left: 0;
+    inset: 0 auto auto 0;
     z-index: 400;
     box-sizing: border-box;
     max-width: 260px;
+    margin: 0;
     /* Frosted's 5px 8px, less the border. */
     padding: 4px 7px;
+    overflow: visible;
+    font-family: inherit;
     font-size: 12px;
     font-weight: 500;
     line-height: 1.4;
@@ -17,28 +19,66 @@
     border: 1px solid var(--color-border-tooltip);
     border-radius: 7px;
     pointer-events: none;
-    animation: tooltip-enter 150ms var(--easing-frosted);
+    /* Frosted's transition: opacity 0.12s, transform 0.15s. */
+    animation:
+        tooltip-fade-in 120ms ease,
+        tooltip-rise 150ms var(--easing-frosted);
 }
 
-.tooltip-hotkey {
+.tooltip-closing {
+    animation:
+        tooltip-fade-out 120ms ease forwards,
+        tooltip-sink 150ms var(--easing-frosted) forwards;
+}
+
+.tooltip-hotkeys {
+    display: inline-flex;
+    gap: 3px;
     margin-left: 6px;
-    padding: 0 4px;
+    vertical-align: 1px;
+}
+
+/* Frosted's .kbd, turned for the dark pill. */
+.tooltip-hotkey {
+    /* Frosted's 3px 5px, less 2px each way to keep the pill's height. */
+    padding: 1px 5px;
     font-family: inherit;
     font-size: 11px;
+    font-weight: 500;
+    line-height: 1;
     color: var(--color-text-tooltip-hotkey);
+    background-color: var(--color-background-tooltip-hotkey);
     border: 1px solid var(--color-border-tooltip-hotkey);
-    border-radius: 4px;
+    border-radius: 5px;
 }
 
-@keyframes tooltip-enter {
+@keyframes tooltip-fade-in {
     from {
         opacity: 0;
+    }
+}
+
+@keyframes tooltip-rise {
+    from {
+        transform: translateY(3px);
+    }
+}
+
+@keyframes tooltip-fade-out {
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes tooltip-sink {
+    to {
         transform: translateY(3px);
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .tooltip {
+    .tooltip,
+    .tooltip-closing {
         animation: none;
     }
 }

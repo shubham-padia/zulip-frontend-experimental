@@ -21,7 +21,7 @@ import {
     is_in_archived_channel,
 } from "../state/message_permissions.ts";
 import type {Message} from "../state/types.ts";
-import {FEED_HOVER_DELAY_MS, create_tooltip} from "../tooltips/tooltip.tsx";
+import {create_tooltip} from "../tooltips/tooltip.tsx";
 
 import type {MessageActions} from "./message_actions.ts";
 
@@ -92,8 +92,7 @@ export function MessageControls(props: {
     const menu_open = (): boolean => props.message_actions.menu()?.message_id === props.message.id;
     const picker_open = (): boolean =>
         props.message_actions.reaction_picker()?.message_id === props.message.id;
-    const tooltip = (): ReturnType<typeof create_tooltip> =>
-        create_tooltip({placement: "top", delay_ms: FEED_HOVER_DELAY_MS});
+    const tooltip = (): ReturnType<typeof create_tooltip> => create_tooltip({placement: "top"});
     const react_tooltip = tooltip();
     const edit_tooltip = tooltip();
     const move_tooltip = tooltip();
