@@ -261,6 +261,44 @@ describe("RecentView", () => {
         expect(names(container)).toEqual(["lunch", "Othello"]);
     });
 
+    it("sorts by unread count while a listed conversation is unread", () => {
+        const app = render_recent(
+            make_state({
+                messages: {
+                    ...make_state().messages,
+                    5: make_channel_message({id: 5, stream_id: 9, topic: "lunch", sender_id: 8}),
+                },
+                unread_message_ids: {2: true, 4: true, 5: true},
+                unread_channel_messages: {
+                    2: {stream_id: 9, topic: "lunch"},
+                    5: {stream_id: 9, topic: "lunch"},
+                },
+            }),
+        );
+        const {container} = app;
+        const unread_sort = (): HTMLButtonElement | null =>
+            container.querySelector(".recent-unread-sort-button");
+        expect(unread_sort()!.getAttribute("aria-label")).toBe("Sort by unread message count");
+        expect(names(container)).toEqual(["lunch", "Othello"]);
+        click(unread_sort());
+        const conversation_header = container.querySelectorAll("[role='columnheader']")[1]!;
+        // As the web app, the first click sorts ascending.
+        expect(conversation_header.getAttribute("aria-sort")).toBe("ascending");
+        expect(names(container)).toEqual(["Othello", "lunch"]);
+        click(unread_sort());
+        expect(conversation_header.getAttribute("aria-sort")).toBe("descending");
+        expect(names(container)).toEqual(["lunch", "Othello"]);
+        // With nothing unread, the sort goes away, back to time.
+        app.update((draft) => {
+            draft.unread_topic_counts = {};
+            draft.unread_direct_message_counts = {};
+        });
+        expect(unread_sort()).toBeNull();
+        const time_header = container.querySelectorAll("[role='columnheader']")[3]!;
+        expect(time_header.getAttribute("aria-sort")).toBe("descending");
+        expect(names(container)).toEqual(["lunch", "Othello"]);
+    });
+
     it("filters by folder, when the user has folders, and remembers it", () => {
         const plain = render_recent();
         expect(plain.container.querySelector(".folder-filter-button")).toBeNull();

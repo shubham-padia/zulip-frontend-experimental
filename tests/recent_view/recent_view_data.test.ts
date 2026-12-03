@@ -170,7 +170,7 @@ describe("conversation_passes_filters", () => {
 
 describe("sort_recent_conversations", () => {
     function sorted(
-        column: "channel" | "conversation" | "time",
+        column: "channel" | "conversation" | "unread" | "time",
         descending: boolean,
         state = make_state(),
     ): string[] {
@@ -187,6 +187,30 @@ describe("sort_recent_conversations", () => {
     it("sorts by channel, newest first within one", () => {
         expect(sorted("channel", false)).toEqual(["dm:12", "9:dinner", "9:lunch", "10:castle"]);
         expect(sorted("channel", true)).toEqual(["10:castle", "9:dinner", "9:lunch", "dm:12"]);
+    });
+
+    it("sorts by unread count, unread conversations first either way", () => {
+        // Castle has two unread messages; lunch and the direct
+        // messages one each; dinner none.
+        const state = make_state({
+            messages: {
+                ...make_state().messages,
+                7: make_channel_message({id: 7, stream_id: 10, topic: "castle", sender_id: 12}),
+            },
+            unread_topic_counts: {9: {lunch: 1}, 10: {castle: 2}},
+        });
+        expect(sorted("unread", true, state)).toEqual([
+            "10:castle",
+            "dm:12",
+            "9:lunch",
+            "9:dinner",
+        ]);
+        expect(sorted("unread", false, state)).toEqual([
+            "9:lunch",
+            "dm:12",
+            "10:castle",
+            "9:dinner",
+        ]);
     });
 
     it("sorts by conversation name", () => {

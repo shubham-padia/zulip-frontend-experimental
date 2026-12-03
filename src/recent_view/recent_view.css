@@ -128,6 +128,20 @@
     }
 }
 
+/* The unread sort, an arrow alone, shows its arrow in either state,
+   in the accent color while it sorts. */
+.recent-unread-sort-button {
+    padding-inline: 5px;
+
+    .recent-sort-arrow {
+        visibility: visible;
+    }
+
+    &.recent-sort-button-active {
+        color: var(--color-accent-text);
+    }
+}
+
 .recent-row {
     position: relative;
     padding: 9px 12px;
