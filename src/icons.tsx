@@ -976,6 +976,30 @@ export function ExpandIcon(props: IconProps): JSX.Element {
     );
 }
 
+export function ExpandDiagonalIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-expand-diagonal">
+            <path d="M14 6h4v4M10 18H6v-4M18 6l-4.5 4.5M6 18l4.5-4.5" />
+        </Icon>
+    );
+}
+
+export function MaximizeDiagonalIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-maximize-diagonal">
+            <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+        </Icon>
+    );
+}
+
+export function CollapseDiagonalIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-collapse-diagonal">
+            <path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" />
+        </Icon>
+    );
+}
+
 export function AlarmClockIcon(props: IconProps): JSX.Element {
     return (
         <Icon class={props.class} icon_class="zulip-icon-alarm-clock">

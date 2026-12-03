@@ -50,6 +50,8 @@ import type {ComposeRecipient} from "./compose_recipient.ts";
 import {narrow_compose_defaults} from "./compose_recipient.ts";
 import {reply_options, sender_mention} from "./compose_reply.ts";
 import {EnterSendsMenu} from "./compose_send_menu.tsx";
+import {create_compose_sizing} from "./compose_size.ts";
+import {ComposeSizeButton} from "./compose_size_button.tsx";
 import type {ComposeFocus, ComposeStartOptions} from "./compose_state.ts";
 import {compose_controller} from "./compose_state.ts";
 import {apply_selection, has_mac_keyboard, textarea_selection} from "./compose_textarea.ts";
@@ -174,6 +176,7 @@ export function ComposeBox(props: {
     let compose_element: HTMLElement | undefined;
 
     const open = (): boolean => compose.snapshot().open;
+    const sizing = create_compose_sizing();
     const recipient = (): ComposeRecipient => compose.snapshot().recipient;
     const content = (): string => compose.snapshot().content;
     const channel = (): Channel | undefined => {
@@ -578,15 +581,33 @@ export function ComposeBox(props: {
         },
     );
 
-    // Grow the textarea with its content; CSS caps the height.
+    // As Zulip's make_compose_box_original_size on closing the box.
+    createEffect(open, (is_open) => {
+        if (!is_open) {
+            sizing.set_size("original");
+        }
+    });
+
+    // Grow the textarea with its content; CSS caps the height. The
+    // taller sizes fill the box instead.
     createEffect(
-        () => [content(), open()],
-        () => {
+        () => ({content: content(), open: open(), size: sizing.size()}),
+        ({size}) => {
             if (textarea === undefined) {
                 return;
             }
+            if (size !== "original") {
+                textarea.style.height = "";
+                return;
+            }
             textarea.style.height = "auto";
-            textarea.style.height = `${textarea.scrollHeight + textarea.offsetHeight - textarea.clientHeight}px`;
+            const height = textarea.scrollHeight + textarea.offsetHeight - textarea.clientHeight;
+            textarea.style.height = `${height}px`;
+            // As Zulip's autosize_message_content, with 5px for
+            // Chrome's rounding.
+            sizing.set_automatically_expanded(
+                height + 5 >= Number.parseFloat(getComputedStyle(textarea).maxHeight),
+            );
         },
     );
 
@@ -779,6 +800,8 @@ export function ComposeBox(props: {
         // now rather than when the server answers. The message is
         // kept as a draft until then.
         const draft_id = compose.start_sending();
+        // As Zulip's echo, before the message shows in the feed.
+        sizing.set_size("original");
         banners.on_sending();
         hide_preview();
         update_typing(undefined);
@@ -839,6 +862,7 @@ export function ComposeBox(props: {
             if (draft_id !== undefined) {
                 compose.sent(draft_id);
             }
+            sizing.set_size("original");
             hide_preview();
             update_typing(undefined);
             set_schedule_banner({
@@ -1099,7 +1123,14 @@ export function ComposeBox(props: {
             ref={(element) => {
                 compose_element = element;
             }}
-            class={["compose", {"compose-open": open()}]}
+            class={[
+                "compose",
+                {
+                    "compose-open": open(),
+                    "compose-intermediate": sizing.size() === "intermediate",
+                    "compose-fullscreen": sizing.size() === "full",
+                },
+            ]}
             aria-label={$t({defaultMessage: "Compose"})}
         >
             <Show when={!open()}>
@@ -1525,6 +1556,10 @@ export function ComposeBox(props: {
                                         insert_newline(event.currentTarget);
                                     }
                                 }}
+                            />
+                            <ComposeSizeButton
+                                sizing={sizing}
+                                focus_message={() => textarea?.focus()}
                             />
                         </div>
                         <ComposeDraftsLink />
