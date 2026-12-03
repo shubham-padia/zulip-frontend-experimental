@@ -21,6 +21,7 @@ import {is_user_muted} from "../muted_users.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {get_recipient_names} from "../people.ts";
+import {InboxChannelMenuButton} from "../popovers/inbox_channel_menu_button.tsx";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {User} from "../state/types.ts";
@@ -456,6 +457,9 @@ export function InboxView(): JSX.Element {
                     )}
                 </Show>
                 {header_props.end}
+                <Show when={header_props.channel_id}>
+                    {(channel_id) => <InboxChannelMenuButton channel_id={channel_id()} />}
+                </Show>
             </div>
         );
     }

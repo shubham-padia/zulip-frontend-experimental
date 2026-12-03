@@ -1,0 +1,49 @@
+/* As the views' visibility policy buttons, which it lines up with:
+   shown while its header is hovered or has focus, or its menu is
+   open, as the web app's .inbox-action-button. */
+.inbox-channel-menu-button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    border-radius: 7px;
+    cursor: pointer;
+    transition:
+        background-color 150ms,
+        color 150ms,
+        opacity 150ms;
+
+    .app-icon {
+        width: 15px;
+        height: 15px;
+    }
+
+    &:hover,
+    &:focus-visible,
+    &[aria-expanded="true"] {
+        color: var(--color-text-default);
+        background-color: var(--color-background-hover-glass);
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: -1px;
+    }
+
+    /* A touch screen has no hover, so there it always shows. */
+    @media (hover: hover) {
+        [data-nav-row]:not(:hover, :focus-within)
+            > &:not([aria-expanded="true"]) {
+            opacity: 0;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+    }
+}
