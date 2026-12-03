@@ -2,6 +2,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
 
 import {vivid_channel_color} from "../channel_color.ts";
+import {channel_url_by_user_setting} from "../channels/channel_url.ts";
 import {$t, intl} from "../i18n.ts";
 import {
     ChannelIcon,
@@ -89,11 +90,10 @@ function ChannelHeader(
     // Whether the topic is being renamed in place.
     const [editing, set_editing] = createSignal(false);
     const channel = createMemo(() => get_any_channel(state, props.message.stream_id));
+    // As in the web app, the channel's name leads where the user's
+    // web_channel_default_view setting says a channel link does.
     const channel_url = createMemo(() =>
-        narrow_to_hash(
-            {kind: "channel", channel_id: props.message.stream_id},
-            make_narrow_url_context(state),
-        ),
+        channel_url_by_user_setting(state, props.message.stream_id),
     );
     const topic_url = createMemo(() =>
         narrow_to_hash(

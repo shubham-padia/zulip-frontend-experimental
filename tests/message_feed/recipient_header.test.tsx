@@ -57,6 +57,28 @@ it("names the channel and topic in the combined feed", () => {
     expect(header.querySelector(".recipient-header-date")!.textContent).toBe("Today");
 });
 
+it("links the channel to its list of topics when the setting says so", () => {
+    const state = make_app_state();
+    state.user_settings.web_channel_default_view = "list_of_topics";
+    const app = render_with_app(
+        () => (
+            <RecipientHeader
+                message={make_channel_message({id: 1, stream_id: 9})}
+                narrow={combined_feed}
+                year_changed={false}
+                now={now}
+            />
+        ),
+        {state},
+    );
+    const channel = app.container.querySelector("a.recipient-header-channel-name")!;
+    expect(channel.getAttribute("href")).toBe("#topics/channel/9-Denmark");
+    app.update((draft) => {
+        draft.user_settings.web_channel_default_view = "channel_feed";
+    });
+    expect(channel.getAttribute("href")).toBe("#narrow/channel/9-Denmark");
+});
+
 it("opens the Scroll to popover from the date", () => {
     for (const message of [
         make_channel_message({id: 1, timestamp: today}),

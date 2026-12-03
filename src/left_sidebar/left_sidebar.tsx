@@ -43,7 +43,7 @@ import {
     UsersIcon,
 } from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
-import {narrow_to_hash} from "../narrow_url.ts";
+import {channel_topic_list_hash, narrow_to_hash} from "../narrow_url.ts";
 import {
     SidebarPopoverButton,
     open_sidebar_popover_at_pointer,
@@ -574,7 +574,7 @@ export function LeftSidebar(props: {
             toggle_section(section.id);
         }
         set_search_text("");
-        const target = (): Narrow | "fetch_topics" => {
+        const target = (): Narrow | "list_of_topics" | "fetch_topics" => {
             const channel = state.channels[channel_id];
             const topics = state.topics[channel_id] ?? [];
             return channel_click_narrow({
@@ -603,6 +603,10 @@ export function LeftSidebar(props: {
             });
         };
         let narrow = target();
+        if (narrow === "list_of_topics") {
+            window.location.hash = channel_topic_list_hash(channel_id, url_context);
+            return;
+        }
         if (narrow === "fetch_topics") {
             try {
                 await actions.refresh_topics(channel_id);
@@ -611,7 +615,7 @@ export function LeftSidebar(props: {
                 // The channel feed still shows the channel.
                 narrow = {kind: "channel", channel_id};
             }
-            if (narrow === "fetch_topics") {
+            if (narrow === "fetch_topics" || narrow === "list_of_topics") {
                 narrow = {kind: "channel", channel_id};
             }
         }
