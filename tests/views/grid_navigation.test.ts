@@ -56,7 +56,7 @@ describe("grid_key_of", () => {
         return grid_key_of(event);
     }
 
-    it("reads arrows and vim keys", () => {
+    it("reads arrows, page keys and vim keys", () => {
         expect(key_of("ArrowUp")).toBe("up");
         expect(key_of("ArrowDown")).toBe("down");
         expect(key_of("ArrowLeft")).toBe("left");
@@ -65,11 +65,14 @@ describe("grid_key_of", () => {
         expect(key_of("j")).toBe("down");
         expect(key_of("h")).toBe("left");
         expect(key_of("l")).toBe("right");
+        expect(key_of("PageUp")).toBe("page_up");
+        expect(key_of("PageDown")).toBe("page_down");
         expect(key_of("x")).toBeUndefined();
     });
 
-    it("ignores vim keys in a text field and keys with modifiers", () => {
+    it("ignores page and vim keys in a text field and keys with modifiers", () => {
         expect(key_of("j", {}, document.createElement("input"))).toBeUndefined();
+        expect(key_of("PageDown", {}, document.createElement("input"))).toBeUndefined();
         expect(key_of("ArrowDown", {}, document.createElement("input"))).toBe("down");
         expect(key_of("ArrowDown", {shiftKey: true})).toBeUndefined();
         expect(key_of("j", {ctrlKey: true})).toBeUndefined();
@@ -101,6 +104,43 @@ describe("move_grid_focus", () => {
         expect(move_grid_focus(container!, "up")).toBe(true);
         expect(focused()).toBe("r1b");
         expect(move_grid_focus(container!, "up")).toBe(false);
+    });
+
+    it("moves by a page of rows with Page Up and Page Down", () => {
+        setup();
+        const rows = 
+            ["r4", "r5", "r6"].map((id) => {
+                const row = document.createElement("div");
+                row.dataset["navRow"] = "";
+                row.id = id;
+                row.innerHTML = `<a href="#${id}" data-nav-col id="${id}a">x</a><button data-nav-col id="${id}b">y</button>`;
+                container!.append(row);
+                return row;
+            })
+        ;
+        // Rows 30px apart, in a page 60px high.
+        for (const [index, row] of [
+            document.querySelector<HTMLElement>("#r1")!,
+            document.querySelector<HTMLElement>("#r3")!,
+            ...rows,
+        ].entries()) {
+            vi.spyOn(row, "getBoundingClientRect").mockReturnValue(
+                DOMRect.fromRect({y: index * 30, height: 30}),
+            );
+        }
+        vi.spyOn(container!, "clientHeight", "get").mockReturnValue(60);
+        focus_first_row(container!);
+        expect(move_grid_focus(container!, "page_down")).toBe(true);
+        expect(focused()).toBe("r4b");
+        expect(move_grid_focus(container!, "page_down")).toBe(true);
+        expect(focused()).toBe("r6b");
+        expect(move_grid_focus(container!, "page_down")).toBe(true);
+        expect(focused()).toBe("r6b");
+        expect(move_grid_focus(container!, "page_up")).toBe(true);
+        expect(focused()).toBe("r4b");
+        expect(move_grid_focus(container!, "page_up")).toBe(true);
+        expect(move_grid_focus(container!, "page_up")).toBe(true);
+        expect(focused()).toBe("r1b");
     });
 
     it("does nothing outside the rows", () => {

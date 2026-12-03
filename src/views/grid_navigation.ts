@@ -1,15 +1,15 @@
 // Arrow key navigation of Inbox and Recent conversations, as the web
 // app's inbox_ui.change_focused_element and
 // recent_view_ui.change_focused_element: up and down move between
-// rows, left and right between a row's columns, and the vim keys do
-// the same. A row is an element with data-nav-row, whose columns are
+// rows, left and right between a row's columns, Page Up and Page
+// Down by a page of rows, and the vim keys do the same. A row is an element with data-nav-row, whose columns are
 // its focusable descendants with data-nav-col. Moving up or down
 // keeps to the column of the same name, if the rows name them, or
 // else to the same position.
 
-export type GridKey = "up" | "down" | "left" | "right";
+export type GridKey = "up" | "down" | "left" | "right" | "page_up" | "page_down";
 
-// The key's direction, or undefined for another key. The vim keys
+// The key's direction, or undefined for another key. The page and vim keys
 // count only outside text fields, and keys with a modifier never.
 export function grid_key_of(event: KeyboardEvent): GridKey | undefined {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
@@ -31,6 +31,10 @@ export function grid_key_of(event: KeyboardEvent): GridKey | undefined {
         return undefined;
     }
     switch (event.key) {
+        case "PageUp":
+            return "page_up";
+        case "PageDown":
+            return "page_down";
         case "k":
             return "up";
         case "j":
@@ -70,6 +74,27 @@ export function focus_row(row: HTMLElement, column?: number): void {
     target?.scrollIntoView({block: "nearest"});
 }
 
+// The row a page of the container's height above or below a row, or
+// the first or last row, as the web app's page_up_navigation and
+// page_down_navigation.
+function row_a_page_away(
+    rows: HTMLElement[],
+    index: number,
+    key: "page_up" | "page_down",
+    page_height: number,
+): HTMLElement {
+    const step = key === "page_up" ? -1 : 1;
+    const top = rows[index]!.getBoundingClientRect().top;
+    let target = index;
+    while (rows[target + step] !== undefined) {
+        target += step;
+        if (Math.abs(rows[target]!.getBoundingClientRect().top - top) >= page_height) {
+            break;
+        }
+    }
+    return rows[target]!;
+}
+
 // Moves the focus within the rows, from the focused element. Returns
 // false when the focus is in no row, or up from the first row, for
 // the caller to handle.
@@ -106,6 +131,12 @@ export function move_grid_focus(container: HTMLElement, key: GridKey): boolean {
             if (next !== undefined) {
                 focus_row(next, column_in(next));
             }
+            return true;
+        }
+        case "page_up":
+        case "page_down": {
+            const target = row_a_page_away(rows, row_index, key, container.clientHeight);
+            focus_row(target, column_in(target));
             return true;
         }
         case "left":
