@@ -3,8 +3,10 @@
 // empty, suggesting the current view first; a typeahead suggests
 // operators, channels, topics and people; picking a suggestion turns
 // its terms into pills and narrows; Enter narrows to the pills and
-// the text; Backspace in the empty field removes the last pill; and
-// Esc closes it, leaving a search for the view it searched in.
+// the text; Backspace or the left arrow at the start of the field
+// focuses the last pill, where Backspace removes it and the arrows
+// move between the pills; and Esc closes it, leaving a search for the
+// view it searched in.
 
 import "./search_box.css";
 
@@ -161,6 +163,7 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
     let changed = false;
     let input: HTMLInputElement | undefined;
     let field: HTMLFormElement | undefined;
+    let pill_list: HTMLDivElement | undefined;
 
     const to_term = (suggestion: SearchTermSuggestion): NarrowCanonicalTerm | undefined =>
         convert_suggestion_to_term(suggestion, context);
@@ -349,6 +352,45 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
         input?.focus();
     }
 
+    // The pill at the index, or the field after the last pill.
+    function focus_pill(index: number): void {
+        const pill = pill_list?.querySelectorAll<HTMLElement>(":scope > .search-pill")[index];
+        (pill ?? input)?.focus();
+    }
+
+    // As the web app's input_pill.ts: the arrows move between the
+    // pills, and Backspace removes the focused one.
+    function on_pill_keydown(event: KeyboardEvent): void {
+        const pill = event.target;
+        if (!(pill instanceof HTMLElement) || !pill.classList.contains("search-pill")) {
+            return;
+        }
+        const index = [...(pill_list?.children ?? [])].indexOf(pill);
+        switch (event.key) {
+            case "ArrowLeft":
+                event.preventDefault();
+                focus_pill(Math.max(index - 1, 0));
+                return;
+            case "ArrowRight":
+                event.preventDefault();
+                focus_pill(index + 1);
+                return;
+            case "Backspace":
+                event.preventDefault();
+                remove_pill(index);
+                return;
+            case "Escape":
+                event.preventDefault();
+                event.stopPropagation();
+                exit_search();
+                return;
+        }
+        // Typing goes on in the field, rather than to the hotkeys.
+        if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+            input?.focus();
+        }
+    }
+
     function on_keydown(event: KeyboardEvent): void {
         if (event.isComposing) {
             return;
@@ -389,10 +431,16 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
             search();
             return;
         }
+        // As in the web app, Backspace first focuses the pill, as a
+        // sign that it is next to go.
         const at_start = input?.selectionStart === 0 && input.selectionEnd === 0;
-        if (event.key === "Backspace" && at_start && pills().length > 0) {
+        if (
+            (event.key === "Backspace" || event.key === "ArrowLeft") &&
+            at_start &&
+            pills().length > 0
+        ) {
             event.preventDefault();
-            remove_pill(pills().length - 1);
+            focus_pill(pills().length - 1);
         }
     }
 
@@ -470,9 +518,13 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
                     {/* The list holds only the pills, since a list may
                         hold only list items, not the input. */}
                     <div
+                        ref={(element) => {
+                            pill_list = element;
+                        }}
                         class="search-box-pill-list"
                         role="list"
                         aria-label={$t({defaultMessage: "Search terms"})}
+                        onKeyDown={on_pill_keydown}
                     >
                         <For each={pills()}>
                             {(pill, index) => (

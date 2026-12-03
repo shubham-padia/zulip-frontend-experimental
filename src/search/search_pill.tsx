@@ -182,6 +182,8 @@ export function SearchPill(props: {
         <span
             class={["search-pill", {"search-pill-group": group_user_ids() !== undefined}]}
             role="listitem"
+            // The search bar moves the focus between its pills.
+            tabindex="-1"
         >
             <Show
                 when={group_user_ids()}

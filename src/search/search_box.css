@@ -158,6 +158,17 @@
     border: 1px solid color-mix(in srgb, var(--color-accent) 20%, transparent);
     border-radius: 99px;
     cursor: default;
+
+    /* A pill that the keyboard focused, as the next to remove. */
+    &:focus {
+        background-color: color-mix(
+            in srgb,
+            var(--color-accent) 22%,
+            transparent
+        );
+        border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
+        outline: none;
+    }
 }
 
 /* A group direct message pill names each person, with a button for
