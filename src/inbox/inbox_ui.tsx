@@ -13,6 +13,7 @@ import {ChannelIcon, ChevronDownIcon, DirectMessageIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {get_recipient_names} from "../people.ts";
+import {InboxChannelMenuButton} from "../popovers/inbox_channel_menu_button.tsx";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {focus_first_row, grid_key_of, handle_view_keydown} from "../views/grid_navigation.ts";
@@ -370,6 +371,9 @@ export function InboxView(): JSX.Element {
                             on_mark_as_read={on_mark_as_read()}
                         />
                     )}
+                </Show>
+                <Show when={header_props.channel_id}>
+                    {(channel_id) => <InboxChannelMenuButton channel_id={channel_id()} />}
                 </Show>
             </div>
         );

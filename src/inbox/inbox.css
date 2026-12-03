@@ -94,13 +94,6 @@
     }
 }
 
-/* A channel's topic rows end with a visibility policy button after
-   the unread count, so the header keeps the same room to line its
-   count up with theirs. */
-.inbox-channel-group .inbox-group-header {
-    padding-inline-end: calc(6px + 6px + 26px);
-}
-
 .inbox-channel-group-muted .inbox-group-header {
     opacity: 0.7;
 }

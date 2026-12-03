@@ -194,7 +194,7 @@ describe("InboxView", () => {
         container.querySelector<HTMLButtonElement>(".inbox-expand-all-button")!.click();
         flush();
         expect(note()).toBeNull();
-        expect(texts(container, "[aria-expanded='false']")).toEqual([]);
+        expect(texts(container, "[aria-controls][aria-expanded='false']")).toEqual([]);
         expect(JSON.parse(localStorage.getItem(INBOX_COLLAPSED_KEY)!)).toEqual([
             "inbox-stream-header-10",
         ]);
