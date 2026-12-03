@@ -99,6 +99,16 @@ export function topic_unread_count(
     return counts.topics.get(channel_id)?.get(topic.toLowerCase()) ?? 0;
 }
 
+// As topic_unread_count, read from the state, so that a computation
+// tracks only the one topic's count rather than all the counts.
+export function stored_topic_unread_count(
+    state: Pick<AppState, "unread_topic_counts">,
+    channel_id: number,
+    topic: string,
+): number {
+    return state.unread_topic_counts[channel_id]?.[topic.toLowerCase()] ?? 0;
+}
+
 // A left sidebar section's count, as the web app's
 // stream_list.update_dom_unread_counts_in_section: the unmuted unread
 // messages of its channels, or the muted ones if there are no others.
