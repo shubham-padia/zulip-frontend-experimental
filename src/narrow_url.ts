@@ -301,25 +301,13 @@ function decode_term(
     );
 }
 
-// A view, and the message it opens at for "near" and "with", as
-// links to a message have.
-export type NarrowLocation = {narrow: Narrow; anchor_message_id?: number};
-
-// Returns undefined for a hash that is not a narrow this client
-// supports yet.
-export function parse_narrow_hash(hash: string, context: NarrowUrlContext): Narrow | undefined {
-    return parse_narrow_location(hash, context)?.narrow;
-}
-
-export function parse_narrow_location(
+// The terms of a "#narrow/..." hash, in their order in the URL, or
+// undefined for a hash that is not a valid narrow.
+export function parse_narrow_terms(
     hash: string,
     context: NarrowUrlContext,
-): NarrowLocation | undefined {
+): NarrowCanonicalTerm[] | undefined {
     const path = hash.startsWith("#") ? hash.slice(1) : hash;
-    if (path === "" || path === "feed" || path === "all_messages") {
-        return {narrow: {kind: "combined_feed"}};
-    }
-
     const parts = path.split("/");
     if (parts[0] !== "narrow") {
         return undefined;
@@ -351,6 +339,32 @@ export function parse_narrow_location(
         throw error;
     }
     if (terms.length === 0) {
+        return undefined;
+    }
+    return terms;
+}
+
+// A view, and the message it opens at for "near" and "with", as
+// links to a message have.
+export type NarrowLocation = {narrow: Narrow; anchor_message_id?: number};
+
+// Returns undefined for a hash that is not a narrow this client
+// supports yet.
+export function parse_narrow_hash(hash: string, context: NarrowUrlContext): Narrow | undefined {
+    return parse_narrow_location(hash, context)?.narrow;
+}
+
+export function parse_narrow_location(
+    hash: string,
+    context: NarrowUrlContext,
+): NarrowLocation | undefined {
+    const path = hash.startsWith("#") ? hash.slice(1) : hash;
+    if (path === "" || path === "feed" || path === "all_messages") {
+        return {narrow: {kind: "combined_feed"}};
+    }
+
+    const terms = parse_narrow_terms(hash, context);
+    if (terms === undefined) {
         return undefined;
     }
     const narrow = narrow_from_terms(terms, context.current_user_id);
