@@ -308,22 +308,26 @@ export const settings_event_handlers: Record<
     subscription(data, event) {
         const current = data["subscriptions"];
         const subscriptions: unknown[] = Array.isArray(current) ? current : [];
-        const has_stream_id = (subscription: unknown, stream_ids: unknown[]): boolean =>
-            is_record(subscription) && stream_ids.includes(subscription["stream_id"]);
+        // Changed in place, rather than replaced with a new list, so
+        // that readers of the subscriptions the event leaves alone do
+        // not re-run.
+        const remove_stream_ids = (stream_ids: unknown[]): void => {
+            for (let index = subscriptions.length - 1; index >= 0; index -= 1) {
+                const subscription = subscriptions[index];
+                if (is_record(subscription) && stream_ids.includes(subscription["stream_id"])) {
+                    subscriptions.splice(index, 1);
+                }
+            }
+        };
         const added = subscription_list_event_schema.safeParse(event);
-        if (added.success && event["op"] === "add") {
-            const stream_ids = added.data.subscriptions.map(({stream_id}) => stream_id);
-            data["subscriptions"] = [
-                ...subscriptions.filter((subscription) => !has_stream_id(subscription, stream_ids)),
-                ...added.data.subscriptions,
-            ];
-            return;
-        }
-        if (added.success && event["op"] === "remove") {
-            const stream_ids = added.data.subscriptions.map(({stream_id}) => stream_id);
-            data["subscriptions"] = subscriptions.filter(
-                (subscription) => !has_stream_id(subscription, stream_ids),
-            );
+        if (added.success && (event["op"] === "add" || event["op"] === "remove")) {
+            remove_stream_ids(added.data.subscriptions.map(({stream_id}) => stream_id));
+            if (event["op"] === "add") {
+                subscriptions.push(...added.data.subscriptions);
+            }
+            if (subscriptions !== current) {
+                data["subscriptions"] = subscriptions;
+            }
             return;
         }
         const update = subscription_update_event_schema.safeParse(event);

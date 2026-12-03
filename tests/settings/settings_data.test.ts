@@ -1,4 +1,4 @@
-import {describe, expect, it} from "vitest";
+import {assert, describe, expect, it} from "vitest";
 import * as z from "zod/mini";
 
 import {
@@ -328,6 +328,22 @@ describe("apply_settings_events", () => {
                 {stream_id: 11, push_notifications: true},
             ],
         });
+    });
+
+    it("changes the list of subscriptions in place", () => {
+        const data = build_settings_data({
+            subscriptions: [{stream_id: 9}, {stream_id: 10}, {stream_id: 11}],
+        });
+        const list = data["subscriptions"];
+        assert(Array.isArray(list));
+        const kept: unknown = list[2];
+        apply_settings_events(data, [
+            {id: 1, type: "subscription", op: "remove", subscriptions: [{stream_id: 10}]},
+            {id: 2, type: "subscription", op: "add", subscriptions: [{stream_id: 12}]},
+        ]);
+        expect(data["subscriptions"]).toBe(list);
+        expect(list[1]).toBe(kept);
+        expect(data["subscriptions"]).toEqual([{stream_id: 9}, {stream_id: 11}, {stream_id: 12}]);
     });
 
     it("starts a list of subscriptions if the register had none", () => {
