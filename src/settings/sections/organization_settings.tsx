@@ -195,7 +195,10 @@ function AutomatedMessages(): JSX.Element {
     const digest_enabled = create_realm_field(pending, "digest_emails_enabled", z.boolean(), false);
     const digest_weekday = create_realm_field(pending, "digest_weekday", z.number(), 0);
     const send_digest_emails = use_realm_setting("settings_send_digest_emails", z.boolean(), false);
-    const channels = createMemo(() => Object.values(state.channels));
+    const channels = createMemo(() => [
+        ...Object.values(state.channels),
+        ...Object.values(state.unsubscribed_channels),
+    ]);
     const channel_select = (
         id: string,
         label: string,

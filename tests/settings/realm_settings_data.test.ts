@@ -560,9 +560,14 @@ describe("other settings", () => {
             },
         ]);
         expect(announcement_channel_options(channels, -1, true)).toEqual([disabled, core_team]);
+        const {color: _, ...unsubscribed} = make_channel({stream_id: 12, name: "Rome"});
+        expect(announcement_channel_options([unsubscribed], 12, false)).toEqual([
+            disabled,
+            {value: 12, name: "Rome", channel: {invite_only: false, is_web_public: false}},
+        ]);
         expect(announcement_channel_options(channels, 40, true)).toEqual([
             disabled,
-            {value: 40, name: "Unknown channel"},
+            {value: 40, name: "Cannot view channel"},
             core_team,
         ]);
     });

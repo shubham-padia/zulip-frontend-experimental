@@ -10,7 +10,7 @@ import * as z from "zod/mini";
 
 import {$t} from "../i18n.ts";
 import {build_people_matcher} from "../people.ts";
-import type {AppState, Channel, GroupSettingValue, User, UserGroup} from "../state/types.ts";
+import type {AppState, ChannelInfo, GroupSettingValue, User, UserGroup} from "../state/types.ts";
 import {get_recursive_group_members} from "../state/user_groups.ts";
 import {
     MAX_ITEMS,
@@ -627,12 +627,14 @@ export function empty_group_setting_placeholder(setting_name: string, editable: 
 }
 
 // The channels an announcement setting may name, by name, after
-// "Disabled". Moderation requests go only to private channels. A
-// current channel the user cannot see stays as "Unknown channel".
+// "Disabled": those the user can see, subscribed or not, as the web
+// app's settings page. Moderation requests go only to private
+// channels. A current channel the user cannot see stays as "Cannot
+// view channel".
 export const DISABLED_CHANNEL_ID = -1;
 
 export function announcement_channel_options(
-    channels: readonly Channel[],
+    channels: readonly (ChannelInfo & {color?: string})[],
     current: number,
     private_only: boolean,
 ): SettingsDropdownOption<number>[] {
@@ -645,11 +647,11 @@ export function announcement_channel_options(
             channel: {
                 invite_only: channel.invite_only,
                 is_web_public: channel.is_web_public,
-                color: channel.color,
+                ...(channel.color !== undefined && {color: channel.color}),
             },
         }));
     if (current !== DISABLED_CHANNEL_ID && options.every((o) => o.value !== current)) {
-        options.unshift({value: current, name: $t({defaultMessage: "Unknown channel"})});
+        options.unshift({value: current, name: $t({defaultMessage: "Cannot view channel"})});
     }
     return [
         {
