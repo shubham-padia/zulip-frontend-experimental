@@ -39,7 +39,7 @@ import {scheduled_message_editing} from "../scheduled_messages/scheduled_message
 import {scheduled_message_compose_options} from "../scheduled_messages/scheduled_messages_data.ts";
 import {use_app} from "../state/app_context.ts";
 import {narrow_key} from "../state/narrow_key.ts";
-import type {AppState, Channel, MessageRecipient} from "../state/types.ts";
+import type {AppState, Channel, ChannelInfo, MessageRecipient} from "../state/types.ts";
 
 import {ChannelPicker} from "./channel_picker.tsx";
 import {create_compose_banners} from "./compose_banners.tsx";
@@ -126,6 +126,17 @@ export function should_enter_send(
     return has_non_shift_modifier_key;
 }
 
+// The archived channel that a channel or topic narrow shows, where
+// nobody may post.
+export function narrow_archived_channel(
+    narrow: Narrow | undefined,
+    state: Pick<AppState, "archived_channels">,
+): ChannelInfo | undefined {
+    return narrow?.kind === "channel" || narrow?.kind === "topic"
+        ? state.archived_channels[narrow.channel_id]
+        : undefined;
+}
+
 // The label of the closed compose box's reply button, as Zulip's
 // compose_closed_ui for a narrow to one conversation. With no
 // message selection in this client, a channel narrow names only
@@ -146,7 +157,9 @@ export function reply_button_label(narrow: Narrow | undefined, state: AppState):
         );
     }
     const channel_name =
-        defaults.channel_id === undefined ? undefined : state.channels[defaults.channel_id]?.name;
+        defaults.channel_id === undefined
+            ? narrow_archived_channel(narrow, state)?.name
+            : state.channels[defaults.channel_id]?.name;
     if (channel_name === undefined) {
         return $t({defaultMessage: "Compose message"});
     }
@@ -541,7 +554,10 @@ export function ComposeBox(props: {
     function start(options: ComposeStartOptions): void {
         hide_preview();
         set_error(undefined);
-        focus_field(compose.start(options, props.narrow));
+        const field = compose.start(options, props.narrow);
+        if (field !== undefined) {
+            focus_field(field);
+        }
     }
 
     // Requests from outside the box, such as quoting a message.
@@ -704,6 +720,10 @@ export function ComposeBox(props: {
             if (message === undefined) {
                 if (key === "Shift+R" || key === "@") {
                     return false;
+                }
+                // As the disabled reply button.
+                if (narrow_archived_channel(props.narrow, state) !== undefined) {
+                    return true;
                 }
                 start({
                     message_type: props.narrow?.kind === "dm" ? "dm" : "channel",
@@ -1250,6 +1270,17 @@ export function ComposeBox(props: {
                         }}
                         type="button"
                         class="compose-reply-button"
+                        // As Zulip's compose_closed_ui, the button is
+                        // disabled where the user may not post.
+                        disabled={narrow_archived_channel(props.narrow, state) !== undefined}
+                        title={
+                            narrow_archived_channel(props.narrow, state) === undefined
+                                ? undefined
+                                : $t({
+                                      defaultMessage:
+                                          "You do not have permission to post in this channel.",
+                                  })
+                        }
                         onClick={() => {
                             start({
                                 message_type: props.narrow?.kind === "dm" ? "dm" : "channel",

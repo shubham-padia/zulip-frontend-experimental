@@ -50,6 +50,29 @@ describe("start", () => {
         expect(snapshot().recipient).toEqual({kind: "dm", user_ids: [8]});
     });
 
+    it("leaves the box closed for a reply in an archived channel", () => {
+        const state = make_app_state();
+        state.archived_channels[30] = make_channel({stream_id: 30, is_archived: true});
+        const {compose, snapshot} = setup(state);
+        compose.start({message_type: "channel", trigger: "reply_button"}, lunch);
+        expect(
+            compose.start(
+                {message_type: "channel", trigger: "message_reply", channel_id: 30, topic: "x"},
+                lunch,
+            ),
+        ).toBeUndefined();
+        expect(snapshot().open).toBe(false);
+        // Without a topic, as in Zulip, the box opens to pick
+        // another channel.
+        expect(
+            compose.start(
+                {message_type: "channel", trigger: "new_conversation", channel_id: 30},
+                undefined,
+            ),
+        ).toBe("channel");
+        expect(snapshot().recipient).toEqual({kind: "channel", channel_id: undefined, topic: ""});
+    });
+
     it("focuses the first field to fill in", () => {
         const state = make_app_state();
         state.realm.realm_topics_policy = "disable_empty_topic";
