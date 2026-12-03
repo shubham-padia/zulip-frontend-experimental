@@ -24,13 +24,13 @@ import {ChannelIcon, CloseIcon, PlusIcon, UsersIcon} from "../icons.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {create_location_hash} from "../routing/narrow_route.ts";
 import {use_app} from "../state/app_context.ts";
+import {find_channel} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {ChannelInfo} from "../state/types.ts";
 
 import {browse_channels} from "./browse_channels.ts";
 import {ChannelDescription} from "./channel_description.tsx";
 import {can_create_channels, can_toggle_subscription} from "./channel_permissions.ts";
-import {find_channel} from "./channel_settings_data.ts";
 import {ChannelSettingsPane, remembered_tab} from "./channel_settings_pane.tsx";
 import type {ChannelsRoute, ChannelsTab, FolderFilter} from "./channels_route.ts";
 import {

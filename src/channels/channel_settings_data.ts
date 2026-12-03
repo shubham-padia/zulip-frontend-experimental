@@ -12,18 +12,6 @@ import type {AppState, Channel, ChannelInfo, ChannelNotificationSettings} from "
 import type {ChannelPrivacy} from "./channel_permissions.ts";
 import {creatable_channel_privacies} from "./channel_permissions.ts";
 
-// A channel the user can see, subscribed, not, or archived.
-export function find_channel(
-    state: Pick<AppState, "channels" | "unsubscribed_channels" | "archived_channels">,
-    channel_id: number,
-): ChannelInfo | Channel | undefined {
-    return (
-        state.channels[channel_id] ??
-        state.unsubscribed_channels[channel_id] ??
-        state.archived_channels[channel_id]
-    );
-}
-
 export function channel_privacy(channel: ChannelInfo): ChannelPrivacy {
     if (channel.is_web_public) {
         return "web_public";
