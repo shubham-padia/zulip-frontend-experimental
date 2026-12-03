@@ -25,6 +25,13 @@ export const submessage_schema = z.object({
 });
 export type Submessage = z.infer<typeof submessage_schema>;
 
+// A link that a linkifier makes of the topic, such as an issue
+// number, or a URL in the topic.
+export const topic_link_schema = z.object({
+    text: z.string(),
+    url: z.string(),
+});
+
 const display_recipient_user_schema = z.object({
     id: z.number(),
     email: z.string(),
@@ -59,6 +66,7 @@ export const server_message_schema = z.discriminatedUnion("type", [
         stream_id: z.number(),
         // The topic. The server still calls it "subject" here.
         subject: z.string(),
+        topic_links: z.optional(z.array(topic_link_schema)),
     }),
     z.object({
         ...server_message_base_schema,

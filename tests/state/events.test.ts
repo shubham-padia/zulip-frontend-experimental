@@ -506,6 +506,30 @@ describe("update_message events", () => {
         expect(state.messages[6]!.last_moved_timestamp).toBe(1_764_600_100);
     });
 
+    it("keeps the links of the messages' topic, as the server makes them", () => {
+        const state = moved_state();
+        const link = {text: "#D123", url: "https://example.com/123"};
+        apply(state, message_event(server_stream_message({id: 20, topic_links: [link]})));
+        expect(state.messages[20]).toMatchObject({topic_links: [link]});
+        apply(state, {
+            ...move,
+            subject: "#D123 lunch",
+            topic_links: [link],
+            propagate_mode: "change_one",
+            message_ids: [6],
+        });
+        expect(state.messages[6]).toMatchObject({topic: "#D123 lunch", topic_links: [link]});
+        apply(state, {
+            ...move,
+            orig_subject: "#D123 lunch",
+            subject: "dinner",
+            topic_links: [],
+            propagate_mode: "change_one",
+            message_ids: [6],
+        });
+        expect(state.messages[6]).toMatchObject({topic: "dinner", topic_links: []});
+    });
+
     it("keeps the objects of unread messages it moves", () => {
         const state = moved_state();
         const unread = state.unread_channel_messages[6];

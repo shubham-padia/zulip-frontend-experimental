@@ -28,7 +28,7 @@ import {
 } from "./register.ts";
 import {server_reminder_schema} from "./reminders.ts";
 import {server_scheduled_message_schema} from "./scheduled_messages.ts";
-import {reaction_type_schema, server_message_schema} from "./server_message.ts";
+import {reaction_type_schema, server_message_schema, topic_link_schema} from "./server_message.ts";
 
 const message_event_schema = z.object({
     id: z.number(),
@@ -56,6 +56,8 @@ const update_message_event_schema = z.object({
     // The server sends the topic as "subject".
     orig_subject: z.optional(z.string()),
     subject: z.optional(z.string()),
+    // Sent with a new topic.
+    topic_links: z.optional(z.array(topic_link_schema)),
 });
 export type UpdateMessageEvent = z.infer<typeof update_message_event_schema>;
 

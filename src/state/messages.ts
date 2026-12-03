@@ -58,6 +58,7 @@ export function convert_message(server_message: ServerMessage, flags: string[]):
             type: "stream",
             stream_id: server_message.stream_id,
             topic: server_message.subject,
+            topic_links: server_message.topic_links ?? [],
         };
     }
     return {
