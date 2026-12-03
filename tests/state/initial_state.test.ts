@@ -320,6 +320,15 @@ describe("build_initial_state", () => {
         });
     });
 
+    it("takes the navigation views, by fragment, or none before feature level 390", () => {
+        expect(
+            build({
+                navigation_views: [{fragment: "narrow/is/starred", is_pinned: false}],
+            }).navigation_views,
+        ).toEqual({"narrow/is/starred": {fragment: "narrow/is/starred", is_pinned: false}});
+        expect(build({navigation_views: undefined}).navigation_views).toEqual({});
+    });
+
     it("takes the incoming webhook integrations, with older servers' validator", () => {
         expect(build().incoming_webhook_integrations).toEqual([
             {

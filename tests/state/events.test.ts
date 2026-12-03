@@ -1925,6 +1925,45 @@ describe("saved_snippets events", () => {
     });
 });
 
+describe("navigation_view events", () => {
+    it("adds, updates and removes navigation views", () => {
+        const state = make_app_state();
+        apply(state, {
+            type: "navigation_view",
+            op: "add",
+            navigation_view: {fragment: "inbox", is_pinned: false},
+        });
+        expect(state.navigation_views).toEqual({inbox: {fragment: "inbox", is_pinned: false}});
+        apply(state, {
+            type: "navigation_view",
+            op: "update",
+            fragment: "inbox",
+            data: {is_pinned: true, name: null},
+        });
+        expect(state.navigation_views["inbox"]).toEqual({fragment: "inbox", is_pinned: true});
+        apply(state, {
+            type: "navigation_view",
+            op: "update",
+            fragment: "narrow/is/alerted",
+            data: {is_pinned: true},
+        });
+        apply(state, {
+            type: "navigation_view",
+            op: "add",
+            navigation_view: {fragment: "narrow/is/alerted", is_pinned: true, name: "Alerts"},
+        });
+        apply(state, {
+            type: "navigation_view",
+            op: "update",
+            fragment: "narrow/is/alerted",
+            data: {name: "Alert words"},
+        });
+        expect(state.navigation_views["narrow/is/alerted"]?.name).toBe("Alert words");
+        apply(state, {type: "navigation_view", op: "remove", fragment: "inbox"});
+        expect(Object.keys(state.navigation_views)).toEqual(["narrow/is/alerted"]);
+    });
+});
+
 describe("presence events", () => {
     it("updates users' presence, keeping their server time", () => {
         const state = make_app_state({

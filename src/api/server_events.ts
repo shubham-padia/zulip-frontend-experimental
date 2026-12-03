@@ -8,6 +8,7 @@ import * as z from "zod/mini";
 import type {Account} from "./client.ts";
 import {api_request} from "./client.ts";
 import {server_draft_schema} from "./drafts.ts";
+import {navigation_view_schema} from "./navigation_views.ts";
 import {
     channel_folder_schema,
     custom_profile_field_schema,
@@ -325,6 +326,33 @@ const saved_snippets_event_schema = z.union([
     }),
 ]);
 
+// The current user configured, changed or removed a navigation
+// view.
+const navigation_view_event_schema = z.union([
+    z.object({
+        id: z.number(),
+        type: z.literal("navigation_view"),
+        op: z.literal("add"),
+        navigation_view: navigation_view_schema,
+    }),
+    z.object({
+        id: z.number(),
+        type: z.literal("navigation_view"),
+        op: z.literal("update"),
+        fragment: z.string(),
+        data: z.object({
+            name: z.optional(z.nullable(z.string())),
+            is_pinned: z.optional(z.nullable(z.boolean())),
+        }),
+    }),
+    z.object({
+        id: z.number(),
+        type: z.literal("navigation_view"),
+        op: z.literal("remove"),
+        fragment: z.string(),
+    }),
+]);
+
 const user_group_members_schema = {
     id: z.number(),
     type: z.literal("user_group"),
@@ -549,6 +577,7 @@ export const server_event_schema = z.union([
     realm_emoji_event_schema,
     realm_linkifiers_event_schema,
     saved_snippets_event_schema,
+    navigation_view_event_schema,
     user_group_event_schema,
     user_settings_event_schema,
     drafts_event_schema,

@@ -31,6 +31,7 @@ import {
     update_message_flags_for_narrow,
     update_reaction,
 } from "../api/messages.ts";
+import * as navigation_views_api from "../api/navigation_views.ts";
 import {create_reminder, delete_reminder} from "../api/reminders.ts";
 import * as saved_snippets_api from "../api/saved_snippets.ts";
 import type {ScheduledMessageFields} from "../api/scheduled_messages.ts";
@@ -1185,6 +1186,29 @@ export function create_actions(context: ActionContext): DataActions {
 
         async delete_saved_snippet(saved_snippet_id) {
             await saved_snippets_api.delete_saved_snippet(account, saved_snippet_id, signal);
+        },
+
+        // A built-in view without a configuration is pinned, so
+        // pinning one removes its configuration, and unpinning one
+        // adds it.
+        async set_navigation_view_pinned(fragment, is_pinned) {
+            const view = state.navigation_views[fragment];
+            if (view === undefined) {
+                await navigation_views_api.add_navigation_view(
+                    account,
+                    {fragment, is_pinned},
+                    signal,
+                );
+            } else if (is_pinned && (view.name ?? undefined) === undefined) {
+                await navigation_views_api.remove_navigation_view(account, fragment, signal);
+            } else {
+                await navigation_views_api.update_navigation_view(
+                    account,
+                    fragment,
+                    {is_pinned},
+                    signal,
+                );
+            }
         },
 
         async load_channel_subscribers(channel_id) {

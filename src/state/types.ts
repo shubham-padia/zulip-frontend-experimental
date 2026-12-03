@@ -6,6 +6,7 @@
 import type {NewChannel, SubscriptionProperty} from "../api/channels.ts";
 import type {Invitation} from "../api/invites.ts";
 import type {MessageHistoryEntry} from "../api/messages.ts";
+import type {NavigationView} from "../api/navigation_views.ts";
 import type {Submessage} from "../api/server_message.ts";
 import type {TypingRecipient} from "../api/typing.ts";
 import type {MembershipChange, NewUserGroup, UserGroupChange} from "../api/user_groups.ts";
@@ -631,6 +632,9 @@ export type AppState = {
     realm_linkifiers: Linkifier[];
     // The current user's saved snippets, by id.
     saved_snippets: Record<number, SavedSnippet>;
+    // The current user's navigation views, by fragment: whether each
+    // configured view is pinned. Empty before feature level 390.
+    navigation_views: Record<string, NavigationView>;
     // The server's incoming webhook integrations, which change only
     // with a server upgrade.
     incoming_webhook_integrations: IncomingWebhookIntegration[];
@@ -913,6 +917,10 @@ export type AppActions = {
         snippet: {title: string; content: string},
     ) => Promise<void>;
     delete_saved_snippet: (saved_snippet_id: number) => Promise<void>;
+    // Pins a navigation view to the left sidebar, or moves it to the
+    // "More views" menu. The store changes when the server's
+    // navigation_view event arrives.
+    set_navigation_view_pinned: (fragment: string, is_pinned: boolean) => Promise<void>;
     // Fetches a channel's subscribers, unless they are loaded or
     // loading.
     load_channel_subscribers: (channel_id: number) => Promise<void>;
