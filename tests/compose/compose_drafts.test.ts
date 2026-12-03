@@ -75,6 +75,22 @@ it("shares drafts with other tabs through localStorage", () => {
     expect(drafts.get(draft_id)).toEqual(lunch);
 });
 
+it("parses the stored drafts again only when another tab changed them", () => {
+    const drafts = compose_drafts(make_app_state());
+    const other_tab = compose_drafts(make_app_state());
+    const draft_id = drafts.add(lunch);
+    const parse = vi.spyOn(JSON, "parse");
+    for (const content of ["Pizza? Or", "Pizza? Or soup?"]) {
+        drafts.edit(draft_id, {...drafts.get(draft_id)!, content});
+        expect(drafts.count()).toBe(1);
+    }
+    expect(parse).not.toHaveBeenCalled();
+    other_tab.edit(draft_id, {...lunch, content: "Soup."});
+    parse.mockClear();
+    expect(drafts.get(draft_id)?.content).toBe("Soup.");
+    expect(parse).toHaveBeenCalledOnce();
+});
+
 it("makes drafts restorable and drops unknown users on load", () => {
     localStorage.setItem(
         key,
