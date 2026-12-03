@@ -528,6 +528,32 @@ describe("start_session", () => {
         expect(on_end).toHaveBeenCalledTimes(1);
     });
 
+    it("ends the session when the organization is deactivated", async () => {
+        const server = stub_server({
+            "POST /register": [[200, register_payload()]],
+            "GET /events": [
+                events(
+                    {type: "realm", op: "deactivated", realm_id: 2, id: 0},
+                    {type: "realm", op: "update", property: "name", value: "Gone", id: 1},
+                ),
+            ],
+            "DELETE /events": [ok()],
+        });
+        const on_end = vi.fn();
+        const session = await start_session(account, {on_end});
+        await vi.waitFor(() => {
+            expect(on_end).toHaveBeenCalledWith("realm_deactivated");
+        });
+        // No more polls, and the rest of the batch is not applied.
+        expect(server.params("GET /events")).toHaveLength(1);
+        expect(session.context.state.realm.realm_name).toBe("Zulip Dev");
+        await vi.waitFor(() => {
+            expect(server.params("DELETE /events")).toEqual([{queue_id: "1764500000:1"}]);
+        });
+        session.stop();
+        expect(on_end).toHaveBeenCalledTimes(1);
+    });
+
     it("rejects with the ApiError when register fails", async () => {
         stub_server({
             "POST /register": [

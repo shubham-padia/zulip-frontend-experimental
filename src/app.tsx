@@ -28,8 +28,12 @@ function session_error_message(error: unknown): string {
 }
 
 // Starts a session for the account, and shows the app once it is
-// ready. on_end is called when the account can no longer be used.
-function SessionView(props: {account: Account; on_end: () => void}): JSX.Element {
+// ready. on_end is called when the account can no longer be used,
+// with the server page to go to instead of the login, if any.
+function SessionView(props: {
+    account: Account;
+    on_end: (redirect_url?: string) => void;
+}): JSX.Element {
     const [session_state, set_session_state] = createSignal<SessionState>({kind: "loading"});
     const ready_context = createMemo(() => {
         const state = session_state();
@@ -62,10 +66,18 @@ function SessionView(props: {account: Account; on_end: () => void}): JSX.Element
         set_session_state({kind: "loading"});
         try {
             const session = await start_session(props.account, {
-                on_end() {
-                    if (!attempt.stopped) {
-                        props.on_end();
+                on_end(reason) {
+                    if (attempt.stopped) {
+                        return;
                     }
+                    const realm_url = attempt.session?.context.state.realm.realm_url;
+                    if (reason === "realm_deactivated" && realm_url !== undefined) {
+                        // As the web app, which reloads to the
+                        // server's notice of the deactivation.
+                        props.on_end(new URL("/accounts/deactivated/", realm_url).href);
+                        return;
+                    }
+                    props.on_end();
                 },
             });
             if (attempt.stopped) {
@@ -175,9 +187,13 @@ export function App(): JSX.Element {
             {(current_account) => (
                 <SessionView
                     account={current_account}
-                    on_end={() => {
-                        void set_language(browser_language(navigator.languages));
+                    on_end={(redirect_url) => {
                         clear_account();
+                        if (redirect_url !== undefined) {
+                            window.location.assign(redirect_url);
+                            return;
+                        }
+                        void set_language(browser_language(navigator.languages));
                         set_account(undefined);
                     }}
                 />

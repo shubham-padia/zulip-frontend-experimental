@@ -277,6 +277,12 @@ const realm_event_schema = z.discriminatedUnion("op", [
         property: z.string(),
         data: z.record(z.string(), z.unknown()),
     }),
+    z.object({
+        id: z.number(),
+        type: z.literal("realm"),
+        op: z.literal("deactivated"),
+        realm_id: z.number(),
+    }),
 ]);
 
 const realm_emoji_event_schema = z.discriminatedUnion("op", [

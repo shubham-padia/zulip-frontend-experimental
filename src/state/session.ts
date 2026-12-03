@@ -29,8 +29,9 @@ export type Session = {
 
 export type SessionOptions = {
     // Called when the session can no longer continue, such as when
-    // the API key stops working or the user logs out.
-    on_end: (reason: "log_out" | "unauthorized") => void;
+    // the API key stops working, the user logs out, or an owner
+    // deactivates the organization.
+    on_end: (reason: "log_out" | "unauthorized" | "realm_deactivated") => void;
 };
 
 function queue_of(response: RegisterResponse): EventQueue {
@@ -152,6 +153,11 @@ export async function start_session(account: Account, options: SessionOptions): 
         account,
         queue: queue_of(response),
         on_events(events, raw_events) {
+            if (events.some((event) => event.type === "realm" && event.op === "deactivated")) {
+                stop();
+                options.on_end("realm_deactivated");
+                return;
+            }
             let effects: EventEffects = {
                 stale_topic_channel_ids: new Set(),
                 stale_narrow_keys: new Set(),
