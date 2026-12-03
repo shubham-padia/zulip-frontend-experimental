@@ -1211,6 +1211,10 @@ export function ComposeBox(props: {
     const length_level = (): ReturnType<typeof message_length_status>["level"] =>
         message_length_status(content(), state.realm.max_message_length).level;
 
+    // As in Zulip, Send looks disabled while there is nothing to
+    // send, and its tooltip says why. A click still shows the error.
+    const content_is_empty = (): boolean => /^\s*$/.test(content());
+
     function close_widget_dialog(): void {
         set_widget_dialog(undefined);
         flush();
@@ -1944,9 +1948,15 @@ export function ComposeBox(props: {
                             class={[
                                 "compose-send-button",
                                 {
-                                    "compose-send-button-disabled": length_level() === "over",
+                                    "compose-send-button-disabled":
+                                        length_level() === "over" || content_is_empty(),
                                 },
                             ]}
+                            title={
+                                content_is_empty()
+                                    ? $t({defaultMessage: "Compose a message."})
+                                    : undefined
+                            }
                         >
                             <SendIcon class="compose-send-icon" />
                             <span class="compose-send-label">{$t({defaultMessage: "Send"})}</span>
