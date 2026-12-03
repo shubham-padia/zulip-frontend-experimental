@@ -137,6 +137,14 @@ describe("RecentView", () => {
         expect(lunch!.querySelector(".view-unread-count")!.textContent).toBe("1");
         expect(lunch!.querySelector(".view-unread-mention")).not.toBeNull();
         expect(lunch!.querySelector(".recent-cell-time")!.textContent).toBe("10 min ago");
+        // Names that may be cut off have tooltips.
+        expect(lunch!.querySelector(".recent-channel-name")!.getAttribute("title")).toBe("Denmark");
+        expect(lunch!.querySelector(".recent-conversation-name")!.getAttribute("title")).toBe(
+            "lunch",
+        );
+        expect(dm!.querySelector(".recent-conversation-name")!.getAttribute("title")).toBe(
+            "Othello",
+        );
         // The time opens the conversation at its last message.
         expect(lunch!.querySelector(".recent-time-link")!.getAttribute("href")).toBe(
             "#narrow/channel/9-Denmark/topic/lunch/near/2",

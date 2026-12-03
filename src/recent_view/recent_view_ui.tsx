@@ -412,6 +412,10 @@ export function RecentView(): JSX.Element {
             channel_id: cell_props.conversation.channel_id,
             topic: cell_props.conversation.topic,
         });
+        const topic_name = (): string =>
+            cell_props.conversation.topic === ""
+                ? state.realm.realm_empty_topic_display_name
+                : cell_props.conversation.topic;
         const unread_count = (): number =>
             conversation_unread_count(cell_props.conversation, state);
         const has_mention = (): boolean =>
@@ -440,7 +444,9 @@ export function RecentView(): JSX.Element {
                                 }}
                             >
                                 <ChannelIcon class="recent-channel-icon" channel={found()} />
-                                <span class="recent-channel-name">{found().name}</span>
+                                <span class="recent-channel-name" title={found().name}>
+                                    {found().name}
+                                </span>
                             </a>
                         )}
                     </Show>
@@ -460,10 +466,9 @@ export function RecentView(): JSX.Element {
                                         cell_props.conversation.topic === "",
                                 },
                             ]}
+                            title={topic_name()}
                         >
-                            {cell_props.conversation.topic === ""
-                                ? state.realm.realm_empty_topic_display_name
-                                : cell_props.conversation.topic}
+                            {topic_name()}
                         </span>
                     </a>
                     <UnreadMentionMarker show={has_mention()} />
@@ -494,6 +499,8 @@ export function RecentView(): JSX.Element {
 
     function DirectMessageCells(cell_props: {conversation: RecentDirectMessage}): JSX.Element {
         const narrow = (): Narrow => ({kind: "dm", user_ids: cell_props.conversation.user_ids});
+        const names = (): string =>
+            intl.formatList(get_recipient_names(cell_props.conversation.user_ids, state));
         const has_mention = (): boolean =>
             Object.keys(state.unread_mention_ids).some(
                 (id) =>
@@ -517,10 +524,8 @@ export function RecentView(): JSX.Element {
                         data-nav-default=""
                         href={narrow_to_hash(narrow(), url_context)}
                     >
-                        <span class="recent-conversation-name">
-                            {intl.formatList(
-                                get_recipient_names(cell_props.conversation.user_ids, state),
-                            )}
+                        <span class="recent-conversation-name" title={names()}>
+                            {names()}
                         </span>
                     </a>
                     <UnreadMentionMarker show={has_mention()} />
