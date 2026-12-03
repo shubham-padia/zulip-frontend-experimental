@@ -4,11 +4,11 @@
 :root {
     --color-background-settings-tab-switcher: light-dark(
         hsl(0deg 0% 0% / 7%),
-        hsl(0deg 0% 100% / 7%)
+        hsl(0deg 0% 0% / 30%)
     );
     --color-background-settings-tab-switcher-selected: light-dark(
         hsl(0deg 0% 100%),
-        hsl(0deg 0% 100% / 12%)
+        hsl(0deg 0% 100% / 9%)
     );
     --color-text-settings-tab-switcher-selected: light-dark(
         hsl(264deg 95% 34%),
