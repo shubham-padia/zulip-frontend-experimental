@@ -75,4 +75,17 @@ describe("message length indicator", () => {
         send(app);
         expect(app.actions.calls.filter(([name]) => name === "send_message")).toEqual([]);
     });
+
+    it("shows Send as disabled while the message is empty, as Zulip", () => {
+        const app = mount(1000);
+        const send_button = app.container.querySelector(".compose-send-button")!;
+        type(textarea(app), "");
+        expect(send_button.classList.contains("compose-send-button-disabled")).toBe(true);
+        expect(send_button.getAttribute("title")).toBe("Compose a message.");
+        type(textarea(app), "  \n ");
+        expect(send_button.classList.contains("compose-send-button-disabled")).toBe(true);
+        type(textarea(app), "hi");
+        expect(send_button.classList.contains("compose-send-button-disabled")).toBe(false);
+        expect(send_button.hasAttribute("title")).toBe(false);
+    });
 });
