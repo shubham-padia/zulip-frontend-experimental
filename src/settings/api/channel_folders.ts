@@ -33,14 +33,15 @@ export function read_channel_folders(data: SettingsData): ChannelFolderSettings[
 export async function create_channel_folder(
     account: Account,
     folder: {name: string; description: string},
-): Promise<void> {
-    await api_request({
+): Promise<number> {
+    const response = await api_request({
         account,
         method: "POST",
         path: "/channel_folders/create",
         params: folder,
         schema: z.object({channel_folder_id: z.number()}),
     });
+    return response.channel_folder_id;
 }
 
 export async function update_channel_folder(

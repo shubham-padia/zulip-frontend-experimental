@@ -248,6 +248,44 @@ describe("ChannelSettingsPane", () => {
         ]);
     });
 
+    it("creates a folder and picks it for the channel", async () => {
+        const state = admin_state({
+            channel_folders: {1: {id: 1, name: "Countries", order: 1, is_archived: false}},
+        });
+        const fetch_mock = stub_fetch_sequence([success({channel_folder_id: 7}), success()]);
+        const {container} = await render_pane("#channels/9/Denmark/general", state);
+        button_with_text(pane(container), "Create new folder").click();
+        flush();
+        const name = settings_dialog().querySelector<HTMLInputElement>("input")!;
+        name.value = "Islands";
+        name.dispatchEvent(new Event("input", {bubbles: true}));
+        flush();
+        submit_dialog();
+        await settle();
+        expect(settings_dialog()).toBeNull();
+        button_with_text(pane(container), "Save changes").click();
+        await settle();
+        expect(requests_of(fetch_mock)).toEqual([
+            {
+                method: "POST",
+                path: "/channel_folders/create",
+                params: {name: "Islands", description: ""},
+            },
+            {method: "PATCH", path: "/streams/9", params: {folder_id: "7"}},
+        ]);
+    });
+
+    it("offers to create folders only to administrators", async () => {
+        const state = admin_state();
+        state.current_user_id = 8;
+        const {container} = await render_pane("#channels/9/Denmark/general", state);
+        expect(
+            [...pane(container).querySelectorAll("button")].some(
+                (element) => element.textContent === "Create new folder",
+            ),
+        ).toBe(false);
+    });
+
     it("generates the channel's email address", async () => {
         const state = admin_state();
         state.users[30] = make_user({

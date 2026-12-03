@@ -77,7 +77,12 @@ function use_folder_limits(): {name: () => number; description: () => number} {
     };
 }
 
-function CreateFolderDialog(props: {on_close: () => void}): JSX.Element {
+// Also offered beside a channel's folder in its settings, which then
+// picks the new folder.
+export function CreateFolderDialog(props: {
+    on_close: () => void;
+    on_created?: (folder_id: number) => void;
+}): JSX.Element {
     const {account} = use_app();
     const id = createUniqueId();
     const limits = use_folder_limits();
@@ -88,10 +93,11 @@ function CreateFolderDialog(props: {on_close: () => void}): JSX.Element {
             title={$t({defaultMessage: "Create channel folder"})}
             submit_label={$t({defaultMessage: "Create"})}
             on_submit={async () => {
-                await create_channel_folder(account, {
+                const folder_id = await create_channel_folder(account, {
                     name: name().trim(),
                     description: description().trim(),
                 });
+                props.on_created?.(folder_id);
             }}
             on_close={props.on_close}
         >
