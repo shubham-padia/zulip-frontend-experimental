@@ -128,6 +128,15 @@ describe("report message dialog", () => {
         app.dispose();
     });
 
+    it("closes from the close button in its header", async () => {
+        const app = await render_with_moderation();
+        const dialog = await open_report(app);
+        dialog.querySelector<HTMLButtonElement>(".message-move-close")!.click();
+        flush();
+        expect(document.querySelector(".message-report-dialog")).toBeNull();
+        app.dispose();
+    });
+
     it("asks for details for another reason, and shows the server's error", async () => {
         stub_fetch_routes({
             [report_url]: () => json_response(400, {result: "error", msg: "Not configured"}),

@@ -19,6 +19,7 @@ import type {Message} from "../state/types.ts";
 import type {MessageActions} from "./message_actions.ts";
 import {error_text} from "./message_actions.ts";
 import {report_needs_description, report_types} from "./message_report.ts";
+import {DialogHeader} from "./move_messages_dialog.tsx";
 
 // The server's limit, in Unicode code points.
 const max_description_length = 1000;
@@ -133,9 +134,9 @@ function ReportForm(props: {message: Message; on_close: () => void}): JSX.Elemen
                 aria-labelledby={title_id}
                 onKeyDown={on_keydown}
             >
-                <h2 id={title_id} class="message-move-title">
+                <DialogHeader title_id={title_id} on_close={close}>
                     {$t({defaultMessage: "Report a message"})}
-                </h2>
+                </DialogHeader>
                 <p class="message-move-from">
                     {$t({
                         defaultMessage:

@@ -16,6 +16,7 @@ import {can_use_empty_topic, is_empty_topic_only_channel} from "../compose/compo
 import {TopicInput} from "../compose/topic_input.tsx";
 import {trap_tab} from "../focus_trap.ts";
 import {$t} from "../i18n.ts";
+import {CloseIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {get_channel_info} from "../state/channel_info.ts";
@@ -412,9 +413,9 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
                     when={partial()}
                     fallback={
                         <>
-                            <h2 id={title_id} class="message-move-title">
+                            <DialogHeader title_id={title_id} on_close={close}>
                                 {title()}
-                            </h2>
+                            </DialogHeader>
                             <form
                                 class="message-move-form"
                                 onSubmit={(event) => {
@@ -592,9 +593,9 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
                 >
                     {(current) => (
                         <>
-                            <h2 id={title_id} class="message-move-title">
+                            <DialogHeader title_id={title_id} on_close={close}>
                                 {$t({defaultMessage: "Move some messages?"})}
-                            </h2>
+                            </DialogHeader>
                             <PartialMoveText limit={current().limit} />
                             <Show when={error()}>
                                 {(text) => (
@@ -631,6 +632,33 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
                     )}
                 </Show>
             </div>
+        </div>
+    );
+}
+
+// A modal's title, with the close button that the web app's
+// dialog_widget modals have.
+export function DialogHeader(props: {
+    title_id: string;
+    on_close: () => void;
+    children: JSX.Element;
+}): JSX.Element {
+    return (
+        <div class="message-move-header">
+            <h2 id={props.title_id} class="message-move-title">
+                {props.children}
+            </h2>
+            <button
+                type="button"
+                class="message-move-close"
+                aria-label={$t({defaultMessage: "Close"})}
+                title={$t({defaultMessage: "Close"})}
+                onClick={() => {
+                    props.on_close();
+                }}
+            >
+                <CloseIcon class="message-move-close-icon" />
+            </button>
         </div>
     );
 }
