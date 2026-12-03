@@ -173,7 +173,8 @@ describe("OrganizationPermissions", () => {
         expect(input.getAttribute("aria-expanded")).toBe("true");
         input.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true}));
         flush();
-        expect(document.activeElement).not.toBe(input);
+        expect(input.getAttribute("aria-expanded")).toBe("false");
+        expect(document.activeElement).toBe(input);
     });
 
     it("shows another client's change", () => {
