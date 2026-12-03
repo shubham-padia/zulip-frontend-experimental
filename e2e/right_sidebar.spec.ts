@@ -1,3 +1,5 @@
+import * as z from "zod/mini";
+
 import {expect, test} from "./fixtures.ts";
 import {dev_login, send_direct_message, set_presence, set_user_list_style} from "./zulip_api.ts";
 
@@ -6,7 +8,24 @@ test.use({user_email: "prospero@zulip.com", viewport: {width: 1440, height: 900}
 test("the user list shows presence, filters, and opens a conversation", async ({page, othello}) => {
     const hamlet = await dev_login("hamlet@zulip.com");
     await set_presence(othello, "active");
-    await set_presence(hamlet, "idle");
+    // An idle ping cannot make Hamlet idle while another client, such
+    // as a test running as Hamlet, was active in the last few minutes.
+    // So the register response gets an idle Hamlet instead.
+    await page.route("**/api/v1/register", async (route) => {
+        const response = await route.fetch();
+        const body = z
+            .looseObject({
+                presences: z.record(z.string(), z.unknown()),
+                server_timestamp: z.number(),
+            })
+            .parse(await response.json());
+        const now = Math.floor(body.server_timestamp);
+        body.presences[String(hamlet.user_id)] = {
+            active_timestamp: now - 60 * 60,
+            idle_timestamp: now,
+        };
+        await route.fulfill({response, json: body});
+    });
     await send_direct_message(othello, [(await dev_login("prospero@zulip.com")).user_id], "Hi!");
     await page.goto("/");
 
