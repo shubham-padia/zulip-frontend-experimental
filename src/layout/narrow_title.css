@@ -82,6 +82,14 @@
     font-style: italic;
 }
 
+/* As Zulip's message-header-archived: gray, after the title. */
+.narrow-title-archived {
+    flex: none;
+    /* 5px from the name, as in Zulip. */
+    margin-inline-start: -3px;
+    color: var(--color-text-muted);
+}
+
 .narrow-title-description {
     flex: 1 1 0;
     min-width: 0;
