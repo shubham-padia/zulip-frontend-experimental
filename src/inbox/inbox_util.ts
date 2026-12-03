@@ -8,6 +8,7 @@ import * as z from "zod/mini";
 
 import {get_recipient_names} from "../people.ts";
 import {read_user_setting} from "../settings/settings_data.ts";
+import {is_subscribed_channel} from "../state/initial_state.ts";
 import type {
     AppState,
     Channel,
@@ -74,6 +75,7 @@ export type InboxData = {
 type InboxState = Pick<
     AppState,
     | "channels"
+    | "archived_channels"
     | "users"
     | "current_user_id"
     | "muted_user_ids"
@@ -96,6 +98,14 @@ export function matches_search(search: string, text: string): boolean {
 
 export function topic_display_name(topic: string, state: Pick<AppState, "realm">): string {
     return topic === "" ? state.realm.realm_empty_topic_display_name : topic;
+}
+
+// A subscribed channel, archived or not: the web app's Inbox shows
+// the unread messages of archived channels, while the left sidebar
+// and the unread counts leave them out.
+function inbox_channel_of(state: InboxState, channel_id: number): Channel | undefined {
+    const channel = state.channels[channel_id] ?? state.archived_channels[channel_id];
+    return channel !== undefined && is_subscribed_channel(channel) ? channel : undefined;
 }
 
 function by_newest(a: {latest_message_id: number}, b: {latest_message_id: number}): number {
@@ -159,7 +169,7 @@ export function get_inbox_data(state: InboxState, filter: TopicsFilter, search: 
 
     const channels = new Map<number, InboxChannel>();
     for (const row of topics.values()) {
-        const channel = state.channels[row.channel_id];
+        const channel = inbox_channel_of(state, row.channel_id);
         if (
             channel === undefined ||
             !topic_passes_filter(state, filter, row.channel_id, row.topic) ||
