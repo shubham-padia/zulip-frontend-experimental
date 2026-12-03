@@ -42,10 +42,20 @@ describe("KeyboardShortcutsDialog", () => {
             "Navigation",
             "Composing messages",
             "Message actions",
+            "Recent conversations",
             "Drafts",
             "Menus",
             "Channel settings",
         ]);
+        expect(row_keys(dialog, "Recent conversations", "Filter topics")).toBe("T");
+        expect(row_keys(dialog, "Menus", "Open personal menu")).toBe("G→");
+        expect(row_keys(dialog, "Menus", "Open help menu")).toBe("G←");
+        expect(row_keys(dialog, "Composing messages", "Use or create a saved snippet")).toBe(
+            "Ctrl'",
+        );
+        const link = dialog.querySelector<HTMLAnchorElement>(".info-overlay-docs-link")!;
+        expect(link.href).toBe("http://localhost:9991/help/keyboard-shortcuts");
+        expect(link.textContent).toBe("Detailed keyboard shortcuts documentation");
         expect(row_keys(dialog, "Search", "Initiate a search")).toBe("CtrlKor/");
         expect(row_keys(dialog, "Search", "Filter left sidebar")).toBe("Q");
         expect(row_keys(dialog, "Search", "Filter users")).toBe("W");
