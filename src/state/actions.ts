@@ -2,6 +2,8 @@
 // app's message_fetch.ts, echo.ts, message_flags.ts and
 // reactions.ts (Apache-2.0).
 
+import {untrack} from "solid-js";
+
 import {
     create_channel,
     delete_topic,
@@ -1214,7 +1216,9 @@ export function create_actions(context: ActionContext): DataActions {
         },
 
         async load_channel_subscribers(channel_id) {
-            const existing = state.channel_subscribers[channel_id];
+            // Callers start this from an effect; the check is not a
+            // dependency of theirs.
+            const existing = untrack(() => state.channel_subscribers[channel_id]);
             if (existing !== undefined && existing.status !== "failed") {
                 return;
             }
