@@ -28,7 +28,12 @@ import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
 import {focus_first_row, grid_key_of, handle_view_keydown} from "../views/grid_navigation.ts";
 import {track_reply_target, view_reply_target} from "../views/reply_target.ts";
 import {TopicsFilterDropdown, VisibilityPolicyButton} from "../views/view_menu.tsx";
-import {MarkAsReadCount, UnreadMentionMarker, ViewSearch} from "../views/view_parts.tsx";
+import {
+    MarkAsReadCount,
+    TopicMenuButton,
+    UnreadMentionMarker,
+    ViewSearch,
+} from "../views/view_parts.tsx";
 import type {TopicsFilter} from "../views/views_util.ts";
 import {
     go_to_focused_channel_topics,
@@ -139,6 +144,7 @@ export function InboxTopicRowView(props: {
                     })();
                 }}
             />
+            <TopicMenuButton channel_id={props.row.channel_id} topic={props.row.topic} />
         </div>
     );
 }

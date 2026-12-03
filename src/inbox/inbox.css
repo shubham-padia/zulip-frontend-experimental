@@ -94,16 +94,17 @@
     }
 }
 
-/* A channel's topic rows end with a visibility policy button after
-   the unread count, so the header keeps the same room to line its
-   count up with theirs. */
+/* A channel's topic rows end with a visibility policy button and a
+   menu button after the unread count, so the header keeps the same
+   room to line its count up with theirs. */
 .inbox-channel-group .inbox-group-header {
-    padding-inline-end: calc(6px + 6px + 26px);
+    padding-inline-end: calc(6px + 2 * (6px + 26px));
 }
 
-/* A muted channel's header ends with its unmute button instead. */
+/* A muted channel's header has its unmute button where the rows have
+   their visibility policy button. */
 .inbox-channel-group-muted .inbox-group-header {
-    padding-inline-end: 6px;
+    padding-inline-end: calc(6px + 6px + 26px);
     opacity: 0.7;
 }
 

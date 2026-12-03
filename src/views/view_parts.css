@@ -191,3 +191,13 @@ button.view-unread-count {
         text-decoration: underline;
     }
 }
+
+/* As the web app's row action buttons, the ellipsis shows while its
+   row is hovered or has focus, or while its menu is open, and always
+   on touch screens, which have no hover. */
+@media (hover: hover) {
+    [data-nav-row]:not(:hover, :focus-within)
+        .view-topic-menu-button:not([aria-expanded="true"]) {
+        opacity: 0;
+    }
+}

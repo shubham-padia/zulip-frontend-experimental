@@ -2,6 +2,7 @@ import {flush} from "solid-js";
 import {afterEach, beforeAll, describe, expect, it, vi} from "vitest";
 
 import {INBOX_COLLAPSED_KEY, INBOX_FILTER_KEY, InboxView} from "../../src/inbox/inbox_ui.tsx";
+import {close_popover, open_popover} from "../../src/popovers/popover_state.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {add_unread, remove_unread} from "../../src/state/unread.ts";
 import {view_reply_target} from "../../src/views/reply_target.ts";
@@ -194,7 +195,7 @@ describe("InboxView", () => {
         container.querySelector<HTMLButtonElement>(".inbox-expand-all-button")!.click();
         flush();
         expect(note()).toBeNull();
-        expect(texts(container, "[aria-expanded='false']")).toEqual([]);
+        expect(texts(container, "[aria-controls][aria-expanded='false']")).toEqual([]);
         expect(JSON.parse(localStorage.getItem(INBOX_COLLAPSED_KEY)!)).toEqual([
             "inbox-stream-header-10",
         ]);
@@ -264,6 +265,29 @@ describe("InboxView", () => {
         expect(actions.calls).toEqual([
             ["set_subscription_property", 10, {property: "is_muted", value: false}],
         ]);
+    });
+
+    it("opens a topic's menu from its ellipsis", () => {
+        const {container} = render_inbox();
+        const topic_button = container.querySelector<HTMLButtonElement>(
+            ":scope [data-topic='castle'] .view-topic-menu-button",
+        )!;
+        expect(topic_button.getAttribute("aria-label")).toBe("Topic actions");
+        topic_button.click();
+        flush();
+        expect(open_popover()).toMatchObject({
+            kind: "topic",
+            channel_id: 12,
+            topic: "castle",
+            anchor: topic_button,
+        });
+        expect(
+            container.querySelector(":scope .inbox-group-header .view-topic-menu-button"),
+        ).toBeNull();
+        expect(
+            container.querySelector(":scope .inbox-dm-group .view-topic-menu-button"),
+        ).toBeNull();
+        close_popover();
     });
 
     it("searches conversations", () => {
