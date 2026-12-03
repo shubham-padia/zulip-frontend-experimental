@@ -166,14 +166,47 @@ describe("SearchBox", () => {
         press(input, "ArrowDown");
         press(input, "Enter");
         expect(pills(container)).toEqual(["channel:Denmark", "topic:lunch"]);
+        // The first Backspace focuses the last pill, the next removes it.
         press(input, "Backspace");
+        expect(pills(container)).toEqual(["channel:Denmark", "topic:lunch"]);
+        expect(document.activeElement?.textContent).toBe("topic:lunch");
+        press(document.activeElement!, "Backspace");
         expect(pills(container)).toEqual(["channel:Denmark"]);
+        expect(document.activeElement).toBe(input);
         type(input, "lu");
         expect(options()[0]).toBe("channel:Denmarksearch for lu");
         type(input, "");
         // With nothing typed or highlighted, Enter searches the pills.
         press(input, "Enter");
         expect(window.location.hash).toBe("#narrow/channel/9-Denmark");
+    });
+
+    it("moves between the pills with the arrow keys", async () => {
+        const {input, container} = render_box({kind: "topic", channel_id: 9, topic: "lunch"});
+        press(window, "/");
+        await settle();
+        press(input, "ArrowDown");
+        press(input, "ArrowDown");
+        press(input, "Enter");
+        type(input, "ab");
+        input.setSelectionRange(1, 1);
+        // Away from the start of the field, the arrows move the caret.
+        expect(press(input, "ArrowLeft").defaultPrevented).toBe(false);
+        input.setSelectionRange(0, 0);
+        press(input, "ArrowLeft");
+        expect(document.activeElement?.textContent).toBe("topic:lunch");
+        press(document.activeElement!, "ArrowLeft");
+        expect(document.activeElement?.textContent).toBe("channel:Denmark");
+        press(document.activeElement!, "ArrowLeft");
+        expect(document.activeElement?.textContent).toBe("channel:Denmark");
+        press(document.activeElement!, "ArrowRight");
+        press(document.activeElement!, "ArrowRight");
+        expect(document.activeElement).toBe(input);
+        expect(pills(container)).toEqual(["channel:Denmark", "topic:lunch"]);
+        // Typing on a pill goes on in the field.
+        press(input, "ArrowLeft");
+        press(document.activeElement!, "x");
+        expect(document.activeElement).toBe(input);
     });
 
     it("shakes for an invalid search", async () => {
