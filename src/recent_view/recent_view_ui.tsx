@@ -95,6 +95,8 @@ function sort_label(column: RecentViewSort["column"]): string {
             return $t({defaultMessage: "Channel"});
         case "conversation":
             return $t({defaultMessage: "Conversation"});
+        case "unread":
+            return $t({defaultMessage: "Sort by unread message count"});
     }
     return $t({defaultMessage: "Time"});
 }
@@ -124,6 +126,20 @@ export function RecentView(): JSX.Element {
         all_conversations().filter((conversation) =>
             conversation_passes_filters(conversation, filters(), state),
         ),
+    );
+    // As the web app, sorting by unread count is offered only while a
+    // listed conversation has unread messages, and otherwise falls
+    // back to the default sort by time.
+    const has_visible_unreads = createMemo(() =>
+        filtered().some((conversation) => conversation_unread_count(conversation, state) > 0),
+    );
+    createEffect(
+        () => sort().column === "unread" && !has_visible_unreads(),
+        (fall_back) => {
+            if (fall_back) {
+                set_sort({column: "time", descending: true});
+            }
+        },
     );
     const rows = createMemo(() => sort_recent_conversations(filtered(), sort(), state));
 
@@ -164,7 +180,9 @@ export function RecentView(): JSX.Element {
         set_sort(
             current.column === column
                 ? {column, descending: !current.descending}
-                : {column, descending: true},
+                : // As the web app, the unread sort starts ascending;
+                  // the other columns start with the newest or largest.
+                  {column, descending: column !== "unread"},
         );
     }
 
@@ -268,26 +286,65 @@ export function RecentView(): JSX.Element {
         );
     }
 
-    function SortHeader(header_props: {column: RecentViewSort["column"]}): JSX.Element {
-        const active = (): boolean => sort().column === header_props.column;
+    function SortButton(button_props: {column: RecentViewSort["column"]}): JSX.Element {
+        const active = (): boolean => sort().column === button_props.column;
+        const arrow = (): JSX.Element => (
+            <span class="recent-sort-arrow" aria-hidden="true">
+                {active() && !sort().descending ? "↑" : "↓"}
+            </span>
+        );
+        // The unread sort is an arrow alone, with its name as a
+        // tooltip, as in the web app.
+        return (
+            <Show
+                when={button_props.column === "unread"}
+                fallback={
+                    <button
+                        type="button"
+                        class={["recent-sort-button", {"recent-sort-button-active": active()}]}
+                        onClick={() => {
+                            toggle_sort(button_props.column);
+                        }}
+                    >
+                        {sort_label(button_props.column)}
+                        {arrow()}
+                    </button>
+                }
+            >
+                <button
+                    type="button"
+                    class={[
+                        "recent-sort-button",
+                        "recent-unread-sort-button",
+                        {"recent-sort-button-active": active()},
+                    ]}
+                    aria-label={sort_label("unread")}
+                    title={sort_label("unread")}
+                    onClick={() => {
+                        toggle_sort("unread");
+                    }}
+                >
+                    {arrow()}
+                </button>
+            </Show>
+        );
+    }
+
+    function SortHeader(header_props: {
+        column: RecentViewSort["column"];
+        children?: JSX.Element;
+    }): JSX.Element {
+        const active = (): boolean =>
+            sort().column === header_props.column ||
+            (header_props.column === "conversation" && sort().column === "unread");
         return (
             <div
                 class={["recent-cell", `recent-cell-${header_props.column}`]}
                 role="columnheader"
                 aria-sort={active() ? (sort().descending ? "descending" : "ascending") : undefined}
             >
-                <button
-                    type="button"
-                    class={["recent-sort-button", {"recent-sort-button-active": active()}]}
-                    onClick={() => {
-                        toggle_sort(header_props.column);
-                    }}
-                >
-                    {sort_label(header_props.column)}
-                    <span class="recent-sort-arrow" aria-hidden="true">
-                        {active() && !sort().descending ? "↑" : "↓"}
-                    </span>
-                </button>
+                <SortButton column={header_props.column} />
+                {header_props.children}
             </div>
         );
     }
@@ -576,7 +633,11 @@ export function RecentView(): JSX.Element {
                 >
                     <div class="recent-head recent-grid" role="row">
                         <SortHeader column="channel" />
-                        <SortHeader column="conversation" />
+                        <SortHeader column="conversation">
+                            <Show when={has_visible_unreads()}>
+                                <SortButton column="unread" />
+                            </Show>
+                        </SortHeader>
                         <div class="recent-cell recent-cell-participants" role="columnheader">
                             {$t({defaultMessage: "Participants"})}
                         </div>

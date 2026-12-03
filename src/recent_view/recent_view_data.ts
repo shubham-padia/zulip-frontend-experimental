@@ -51,7 +51,7 @@ export type RecentViewFilters = {
 };
 
 export type RecentViewSort = {
-    column: "channel" | "conversation" | "time";
+    column: "channel" | "conversation" | "unread" | "time";
     descending: boolean;
 };
 
@@ -230,6 +230,19 @@ export function sort_recent_conversations(
         return conversations.toSorted(
             (a, b) => direction * (a.last_message_id - b.last_message_id),
         );
+    }
+    if (sort.column === "unread") {
+        // As the web app's unread_sort: conversations with unread
+        // messages come first in either direction, then by their
+        // count, then by time.
+        return conversations.toSorted((a, b) => {
+            const a_count = conversation_unread_count(a, state);
+            const b_count = conversation_unread_count(b, state);
+            if (a_count > 0 !== b_count > 0) {
+                return a_count > 0 ? -1 : 1;
+            }
+            return direction * (a_count - b_count || a.last_message_id - b.last_message_id);
+        });
     }
     const column = sort.column;
     return conversations.toSorted(
