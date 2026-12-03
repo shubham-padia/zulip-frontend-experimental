@@ -1,0 +1,51 @@
+import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
+import {send_channel_message} from "./zulip_api.ts";
+
+test.use({user_email: "ZOE@zulip.com"});
+
+test("expands, maximizes and collapses the compose box", async ({page, me}) => {
+    const topic = unique_topic("compose size");
+    await send_channel_message(me, {channel: CHANNEL, topic}, "Start of the topic.");
+    await open_topic(page, me, topic);
+    await page.getByRole("button", {name: `Message #${CHANNEL} > ${topic}`}).click();
+
+    const box = page.locator(".compose-box");
+    const textarea = page.getByRole("textbox", {name: "Message"});
+    const viewport = page.viewportSize()!;
+    // The box scales in as it opens.
+    await box.evaluate(async (element) => {
+        await Promise.all(element.getAnimations().map(async (animation) => animation.finished));
+    });
+    const original_height = (await box.boundingBox())!.height;
+
+    await box.hover();
+    await page.getByRole("button", {name: "Expand compose box"}).click();
+    await expect(textarea).toBeFocused();
+    await expect
+        .poll(async () => (await box.boundingBox())!.height)
+        .toBeCloseTo(viewport.height * 0.4, 0);
+
+    await page.getByRole("button", {name: "Maximize compose box"}).click();
+    // The box covers the feed.
+    await expect
+        .poll(async () => (await box.boundingBox())!.height)
+        .toBeGreaterThan(viewport.height * 0.6);
+    const first_message = page.locator(".message-feed").getByText("Start of the topic.");
+    expect((await box.boundingBox())!.y).toBeLessThan((await first_message.boundingBox())!.y);
+
+    await page.getByRole("button", {name: "Collapse compose box"}).click();
+    await expect
+        .poll(async () => (await box.boundingBox())!.height)
+        .toBeCloseTo(original_height, 0);
+
+    // Sending a message from the full size box makes it small again.
+    await page.getByRole("button", {name: "Expand compose box"}).click();
+    await page.getByRole("button", {name: "Maximize compose box"}).click();
+    await textarea.fill("Sent from a big box.");
+    await page.getByRole("button", {name: "Send", exact: true}).click();
+    await expect(page.locator(".message-feed").getByText("Sent from a big box.")).toBeVisible();
+    await expect(page.getByRole("button", {name: "Expand compose box"})).toBeAttached();
+    await expect
+        .poll(async () => (await box.boundingBox())!.height)
+        .toBeCloseTo(original_height, 0);
+});

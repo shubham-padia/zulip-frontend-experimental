@@ -1,0 +1,69 @@
+/* The size button sits at the top right of the message field. As in
+   Zulip, it shows while the pointer is over the box. */
+.compose-toolbar-button.compose-size-button {
+    align-self: flex-start;
+    margin: 4px 4px 0 0;
+    opacity: 0;
+    transition:
+        opacity 150ms,
+        background-color 150ms,
+        color 150ms;
+
+    &:focus-visible {
+        opacity: 1;
+    }
+
+    .compose-box:hover & {
+        opacity: 1;
+    }
+
+    /* Without a pointer that hovers, it always shows. */
+    @media (hover: none) {
+        opacity: 1;
+    }
+}
+
+/* A taller box, as Zulip's compose-intermediate, and one as tall as
+   the message view, as its compose-fullscreen: the message fills the
+   box rather than growing with its text. */
+.compose-intermediate .compose-box {
+    height: 40vh;
+}
+
+.compose-intermediate,
+.compose-fullscreen {
+    .compose-box {
+        min-height: 0;
+    }
+
+    .compose-main {
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+
+    .compose-textarea,
+    .compose-preview {
+        max-height: none;
+    }
+}
+
+/* The full size box covers the feed, which keeps its scroll
+   position under it. */
+.compose-area:has(> .compose-fullscreen) {
+    position: absolute;
+    inset: var(--main-column-padding);
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+}
+
+.compose-fullscreen {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+
+    .compose-box {
+        flex: 1 1 auto;
+    }
+}
