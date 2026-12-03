@@ -107,6 +107,10 @@ describe("get_search_suggestions", () => {
         expect(suggest("sender:ham")).toEqual(["sender:8"]);
         expect(suggest("sender:King Ha")).toEqual(["sender:8"]);
         expect(suggest("dm:oth")).toEqual(["dm:12"]);
+        // Each word typed starts a word of the name.
+        expect(suggest("sender:ven")).toEqual(["sender:12"]);
+        expect(suggest("sender:enice")).toEqual([]);
+        expect(suggest("sender:moor oth")).toEqual(["sender:12"]);
         expect(suggest("mentions:")).toEqual(["mentions:11", "mentions:8", "mentions:12"]);
     });
 
