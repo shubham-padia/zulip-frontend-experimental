@@ -1205,6 +1205,9 @@ function apply_user_settings(draft: AppState, event: EventOf<"user_settings">): 
         case "enable_drafts_synchronization":
             draft.user_settings.enable_drafts_synchronization = value.data;
             break;
+        case "web_navigate_to_sent_message":
+            draft.user_settings.web_navigate_to_sent_message = value.data;
+            break;
     }
 }
 

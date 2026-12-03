@@ -416,6 +416,7 @@ describe("build_initial_state", () => {
             desktop_icon_count_display: "all_messages",
             user_list_style: "with_avatar",
             web_channel_default_view: "top_topic",
+            web_navigate_to_sent_message: true,
             default_language: "en",
         });
     });

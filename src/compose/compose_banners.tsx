@@ -30,6 +30,8 @@ import {
     get_muted_narrow,
     is_outside_narrow,
     notice_after_send,
+    sent_message_conversation,
+    should_jump_to_sent_message,
     visibility_policy_notice,
 } from "./compose_notifications.ts";
 import type {ComposeRecipient} from "./compose_recipient.ts";
@@ -823,8 +825,21 @@ export function create_compose_banners(options: {
                     });
                 }
             }
-            const message = state.messages[sent.message_id];
             const narrow = options.narrow();
+            // The message may not have reached the client yet, so
+            // the move goes by where it was sent.
+            const conversation = sent_message_conversation(to, state.current_user_id);
+            if (
+                conversation !== undefined &&
+                should_jump_to_sent_message(conversation, narrow, state)
+            ) {
+                window.location.hash = `${narrow_to_hash(
+                    conversation,
+                    make_narrow_url_context(state),
+                )}/near/${sent.message_id}`;
+                return;
+            }
+            const message = state.messages[sent.message_id];
             // A view that is not a narrow shows no messages.
             if (
                 message !== undefined &&

@@ -131,6 +131,23 @@ test("starts a new topic with c and sends to it", async ({page, me}) => {
         .toHaveLength(1);
 });
 
+test("moves to the conversation of a message sent from elsewhere", async ({page, me}) => {
+    const topic = unique_topic("jump");
+    await open_topic(page, me, unique_topic("elsewhere"));
+    await expect(page.getByRole("button", {name: /^Message #/})).toBeVisible();
+    await page.keyboard.press("c");
+    const topic_input = page.getByRole("combobox", {name: "Topic"});
+    await topic_input.fill(topic);
+    await topic_input.press("Enter");
+    await page.getByRole("textbox", {name: "Message"}).fill("Sent to another topic");
+    await page.getByRole("button", {name: "Send", exact: true}).click();
+    // As the web app with web_navigate_to_sent_message on, its
+    // default, the view moves to the new topic.
+    await expect(page).toHaveURL(/\/topic\/.+\/near\/\d+$/);
+    await expect(page.locator(".narrow-title-topic")).toHaveText(topic);
+    await expect(page.locator(".message-feed").getByText("Sent to another topic")).toBeVisible();
+});
+
 test("starts a new topic from a channel's row in the left sidebar", async ({page, me}) => {
     const topic = unique_topic("sidebar topic");
     await open_topic(page, me, unique_topic("elsewhere"));
