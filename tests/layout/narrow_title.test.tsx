@@ -125,13 +125,13 @@ describe("NarrowTitle", () => {
         update((draft) => {
             draft.channels[9]!.subscriber_count = 1;
         });
-        expect(link().getAttribute("title")).toBe(
+        expect(link().getAttribute("data-tooltip")).toBe(
             "Go to channel settings\nThis channel has 1 subscriber.",
         );
         update((draft) => {
             draft.channels[9]!.subscriber_count = 0;
         });
-        expect(link().getAttribute("title")).toBe(
+        expect(link().getAttribute("data-tooltip")).toBe(
             "Go to channel settings\nThis channel has no subscribers.",
         );
     });

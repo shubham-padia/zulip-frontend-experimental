@@ -184,12 +184,12 @@ function RemoveButton(props: {
     on_click: () => void;
 }): JSX.Element {
     return (
-        <span class="user-profile-row-remove-wrapper" title={props.title}>
+        <span class="user-profile-row-remove-wrapper" data-tooltip={props.title}>
             <button
                 type="button"
                 class="user-profile-row-remove"
                 aria-label={props.label}
-                title={props.title === undefined ? props.label : undefined}
+                data-tooltip={props.title === undefined ? props.label : undefined}
                 disabled={props.disabled === true || props.pending}
                 aria-busy={props.pending ? "true" : undefined}
                 onClick={() => {

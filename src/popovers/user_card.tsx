@@ -141,7 +141,7 @@ function UserCardEmail(props: {email: string}): JSX.Element {
                     text_element = element;
                 }}
                 class="user-card-email-text"
-                title={overflows() ? props.email : undefined}
+                data-tooltip={overflows() ? props.email : undefined}
             >
                 {props.email}
             </span>
@@ -421,7 +421,7 @@ export function UserCard(props: {
                                         type="button"
                                         class="user-card-clear-status"
                                         aria-label={$t({defaultMessage: "Clear status"})}
-                                        title={$t({defaultMessage: "Clear your status"})}
+                                        data-tooltip={$t({defaultMessage: "Clear your status"})}
                                         onClick={() => {
                                             void clear_status();
                                         }}

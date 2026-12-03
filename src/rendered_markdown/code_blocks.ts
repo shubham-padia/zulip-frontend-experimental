@@ -19,7 +19,7 @@ export function add_copy_buttons(content: DocumentFragment): void {
         button.className = "copy-code-button";
         const label = $t({defaultMessage: "Copy code"});
         button.setAttribute("aria-label", label);
-        button.title = label;
+        button.dataset["tooltip"] = label;
         button.append(copy_icon(), check_icon());
         block.prepend(button);
     }
@@ -45,12 +45,12 @@ async function copy_code(button: HTMLButtonElement, code: string): Promise<void>
     }
     const label = $t({defaultMessage: "Copied!"});
     button.classList.add("copy-code-button-copied");
-    button.title = label;
+    button.dataset["tooltip"] = label;
     button.setAttribute("aria-label", label);
     setTimeout(() => {
         const default_label = $t({defaultMessage: "Copy code"});
         button.classList.remove("copy-code-button-copied");
-        button.title = default_label;
+        button.dataset["tooltip"] = default_label;
         button.setAttribute("aria-label", default_label);
     }, COPIED_DURATION_MS);
 }
@@ -115,7 +115,7 @@ export function update_playground_buttons(
             button.setAttribute("aria-expanded", "false");
         }
         button.setAttribute("aria-label", label);
-        button.title = label;
+        button.dataset["tooltip"] = label;
         button.append(external_link_icon());
         const copy_button = block.querySelector(":scope > .copy-code-button");
         if (copy_button === null) {

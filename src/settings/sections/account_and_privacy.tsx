@@ -347,7 +347,7 @@ function ApiKeyDialog(props: {on_close: () => void}): JSX.Element {
                                 type="button"
                                 class="settings-icon-button account-api-key-copy"
                                 aria-label={$t({defaultMessage: "Copy API key"})}
-                                title={
+                                data-tooltip={
                                     copied()
                                         ? $t({defaultMessage: "Copied!"})
                                         : $t({defaultMessage: "Copy API key"})
@@ -494,7 +494,7 @@ export function AccountAndPrivacySection(): JSX.Element {
                                 "account-email",
                                 {"account-email-editable": can_change_email(state)},
                             ]}
-                            title={
+                            data-tooltip={
                                 can_change_email(state)
                                     ? undefined
                                     : $t({
@@ -515,7 +515,7 @@ export function AccountAndPrivacySection(): JSX.Element {
                                     type="button"
                                     class="account-email-edit"
                                     aria-label={$t({defaultMessage: "Change your email"})}
-                                    title={$t({defaultMessage: "Change your email"})}
+                                    data-tooltip={$t({defaultMessage: "Change your email"})}
                                     onClick={() => {
                                         set_dialog("email");
                                     }}
@@ -560,7 +560,7 @@ export function AccountAndPrivacySection(): JSX.Element {
                 >
                     <span
                         class="account-role-container"
-                        title={
+                        data-tooltip={
                             is_only_owner(state)
                                 ? $t({
                                       defaultMessage:
@@ -596,7 +596,7 @@ export function AccountAndPrivacySection(): JSX.Element {
                 </SettingsField>
                 <div
                     class="account-deactivate"
-                    title={
+                    data-tooltip={
                         is_only_owner(state)
                             ? $t({
                                   defaultMessage:
@@ -693,7 +693,7 @@ export function AccountAndPrivacySection(): JSX.Element {
                 >
                     <span
                         class="account-email-visibility-container"
-                        title={
+                        data-tooltip={
                             email_not_configured(state)
                                 ? $t({
                                       defaultMessage:
@@ -735,7 +735,7 @@ export function AccountAndPrivacySection(): JSX.Element {
                 </p>
                 <span
                     class="account-api-key-button-container"
-                    title={
+                    data-tooltip={
                         email_not_configured(state)
                             ? $t({defaultMessage: "Add an email to access your API key."})
                             : undefined

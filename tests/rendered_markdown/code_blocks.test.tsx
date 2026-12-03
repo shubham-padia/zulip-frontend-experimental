@@ -97,7 +97,7 @@ it("opens a code block in its language's playground", () => {
     // After the copy button, as in Zulip.
     expect(button.previousElementSibling!.classList.contains("copy-code-button")).toBe(true);
     expect(button.getAttribute("aria-label")).toBe("View in Python tutor");
-    expect(button.title).toBe("View in Python tutor");
+    expect(button.dataset["tooltip"]).toBe("View in Python tutor");
     expect(button.hasAttribute("aria-haspopup")).toBe(false);
 
     button.querySelector("svg")!.dispatchEvent(new MouseEvent("click", {bubbles: true}));

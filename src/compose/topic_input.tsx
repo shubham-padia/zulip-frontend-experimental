@@ -261,7 +261,7 @@ export function TopicInput(props: {
                     // As in Zulip, Tab goes from the topic to the message.
                     tabindex="-1"
                     aria-label={new_topic_label()}
-                    title={new_topic_label()}
+                    data-tooltip={new_topic_label()}
                     onMouseDown={(event) => {
                         event.preventDefault();
                     }}

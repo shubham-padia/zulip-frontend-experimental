@@ -72,9 +72,9 @@ describe("OrganizationProfile", () => {
         const name = profile.querySelector<HTMLInputElement>("#id_realm_name")!;
         type_into(name, " ");
         expect(button(profile, "Save changes").disabled).toBe(true);
-        expect(profile.querySelector(".settings-save-button-wrapper")!.getAttribute("title")).toBe(
-            "Organization name cannot be empty.",
-        );
+        expect(
+            profile.querySelector(".settings-save-button-wrapper")!.getAttribute("data-tooltip"),
+        ).toBe("Organization name cannot be empty.");
         type_into(name, "Zulip Test");
         change_select(profile.querySelector("#id_realm_org_type")!, "20");
         toggle(checkbox(profile, "Advertise organization"));

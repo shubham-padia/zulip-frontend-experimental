@@ -40,7 +40,7 @@ export function ComposeBannerRow(props: {
                         type="button"
                         class="compose-banner-close"
                         aria-label={$t({defaultMessage: "Dismiss"})}
-                        title={$t({defaultMessage: "Dismiss"})}
+                        data-tooltip={$t({defaultMessage: "Dismiss"})}
                         onClick={() => {
                             props.on_close();
                         }}

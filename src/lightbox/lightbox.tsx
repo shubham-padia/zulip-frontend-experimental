@@ -238,7 +238,7 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                     <>
                         <header class="lightbox-header">
                             <div class="lightbox-description">
-                                <span class="lightbox-title" title={media().title}>
+                                <span class="lightbox-title" data-tooltip={media().title}>
                                     {media().title}
                                 </span>
                                 <Show when={sender()}>
@@ -258,7 +258,7 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                                         type="button"
                                         class="lightbox-button lightbox-zoom-out"
                                         aria-label={$t({defaultMessage: "Zoom out"})}
-                                        title={$t({defaultMessage: "Zoom out"})}
+                                        data-tooltip={$t({defaultMessage: "Zoom out"})}
                                         disabled={zoom() === MIN_ZOOM}
                                         onClick={() => {
                                             zoom_by(1 / ZOOM_STEP);
@@ -270,7 +270,7 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                                         type="button"
                                         class="lightbox-button lightbox-zoom-in"
                                         aria-label={$t({defaultMessage: "Zoom in"})}
-                                        title={$t({defaultMessage: "Zoom in"})}
+                                        data-tooltip={$t({defaultMessage: "Zoom in"})}
                                         disabled={zoom() === MAX_ZOOM}
                                         onClick={() => {
                                             zoom_by(ZOOM_STEP);
@@ -282,7 +282,7 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                                         type="button"
                                         class="lightbox-button lightbox-zoom-reset"
                                         aria-label={$t({defaultMessage: "Reset zoom"})}
-                                        title={$t({defaultMessage: "Reset zoom"})}
+                                        data-tooltip={$t({defaultMessage: "Reset zoom"})}
                                         disabled={zoom() === MIN_ZOOM}
                                         onClick={reset_zoom}
                                     >
@@ -294,7 +294,7 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                                     type="button"
                                     class="lightbox-button lightbox-open"
                                     aria-label={$t({defaultMessage: "Open"})}
-                                    title={$t({defaultMessage: "Open"})}
+                                    data-tooltip={$t({defaultMessage: "Open"})}
                                     onClick={open_original}
                                 >
                                     {external_link_icon()}
@@ -305,7 +305,7 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                                             type="button"
                                             class="lightbox-button lightbox-download"
                                             aria-label={$t({defaultMessage: "Download"})}
-                                            title={$t({defaultMessage: "Download"})}
+                                            data-tooltip={$t({defaultMessage: "Download"})}
                                             onClick={() => {
                                                 void open_upload(path(), true);
                                             }}
@@ -318,7 +318,8 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                                     type="button"
                                     class="lightbox-button lightbox-close"
                                     aria-label={$t({defaultMessage: "Close"})}
-                                    title={$t({defaultMessage: "Close (Esc)"})}
+                                    data-tooltip={$t({defaultMessage: "Close"})}
+                                    data-tooltip-hotkey="Esc"
                                     onClick={close}
                                     autofocus
                                 >
@@ -331,7 +332,7 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                                 type="button"
                                 class="lightbox-arrow lightbox-arrow-prev"
                                 aria-label={$t({defaultMessage: "Previous"})}
-                                title={$t({defaultMessage: "Previous"})}
+                                data-tooltip={$t({defaultMessage: "Previous"})}
                                 disabled={index() === 0}
                                 onClick={() => {
                                     show(index() - 1);
@@ -421,7 +422,7 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                                 type="button"
                                 class="lightbox-arrow lightbox-arrow-next"
                                 aria-label={$t({defaultMessage: "Next"})}
-                                title={$t({defaultMessage: "Next"})}
+                                data-tooltip={$t({defaultMessage: "Next"})}
                                 disabled={index() === props.media.length - 1}
                                 onClick={() => {
                                     show(index() + 1);

@@ -61,7 +61,7 @@ function WeeklyTraffic(props: {traffic: number | null}): JSX.Element {
             fallback={
                 <span
                     class="channels-overlay-row-count"
-                    title={$t({defaultMessage: "Channel created recently"})}
+                    data-tooltip={$t({defaultMessage: "Channel created recently"})}
                 >
                     {$t({defaultMessage: "New"})}
                 </span>
@@ -69,7 +69,7 @@ function WeeklyTraffic(props: {traffic: number | null}): JSX.Element {
         >
             <span
                 class="channels-overlay-row-count"
-                title={$t({defaultMessage: "Estimated messages per week"})}
+                data-tooltip={$t({defaultMessage: "Estimated messages per week"})}
             >
                 <TrafficIcon class="channels-overlay-count-icon" />
                 <span aria-hidden="true">{intl.formatNumber(props.traffic ?? 0)}</span>
@@ -118,7 +118,7 @@ function SortToggle(props: {
                         type="button"
                         class="channels-overlay-sort-button"
                         aria-label={option.label}
-                        title={option.label}
+                        data-tooltip={option.label}
                         aria-pressed={props.sort === option.sort ? "true" : "false"}
                         onClick={() => {
                             props.on_change(option.sort);
@@ -196,7 +196,7 @@ function ChannelRow(props: {
                     <Show when={props.channel.subscriber_count !== undefined}>
                         <span
                             class="channels-overlay-row-count"
-                            title={$t({defaultMessage: "Subscriber count"})}
+                            data-tooltip={$t({defaultMessage: "Subscriber count"})}
                         >
                             <UsersIcon class="channels-overlay-count-icon" />
                             <span aria-hidden="true">{intl.formatNumber(subscriber_count())}</span>
@@ -222,7 +222,7 @@ function ChannelRow(props: {
                 ]}
                 disabled={props.is_pending || !can_toggle()}
                 aria-busy={props.is_pending ? "true" : undefined}
-                title={
+                data-tooltip={
                     can_toggle()
                         ? undefined
                         : $t({

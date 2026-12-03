@@ -147,7 +147,7 @@ export function ComposeWidgetDialog(props: {
                         type="button"
                         class="compose-widget-close"
                         aria-label={$t({defaultMessage: "Close"})}
-                        title={$t({defaultMessage: "Close"})}
+                        data-tooltip={$t({defaultMessage: "Close"})}
                         onClick={() => {
                             props.on_close();
                         }}
@@ -232,7 +232,7 @@ export function ComposeWidgetDialog(props: {
                                     type="button"
                                     class="compose-widget-row-delete"
                                     aria-label={$t({defaultMessage: "Delete"})}
-                                    title={$t({defaultMessage: "Delete"})}
+                                    data-tooltip={$t({defaultMessage: "Delete"})}
                                     onClick={() => {
                                         set_rows((draft) => {
                                             const index = draft.findIndex(

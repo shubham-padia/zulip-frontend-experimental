@@ -360,7 +360,7 @@ export function RecentView(): JSX.Element {
                         {"recent-sort-button-active": active()},
                     ]}
                     aria-label={sort_label("unread")}
-                    title={sort_label("unread")}
+                    data-tooltip={sort_label("unread")}
                     onClick={() => {
                         toggle_sort("unread");
                     }}
@@ -413,7 +413,7 @@ export function RecentView(): JSX.Element {
                                         class="recent-avatar recent-avatar-user"
                                         src={user_avatar_url(user())}
                                         alt={user().full_name}
-                                        title={user().full_name}
+                                        data-tooltip={user().full_name}
                                         loading="lazy"
                                         onClick={(event) => {
                                             toggle_popover({
@@ -432,7 +432,7 @@ export function RecentView(): JSX.Element {
                 <Show when={avatars().others.length > 0}>
                     <span
                         class="recent-avatar recent-avatar-others"
-                        title={other_senders_tooltip(avatars().others, state)}
+                        data-tooltip={other_senders_tooltip(avatars().others, state)}
                     >
                         +{avatars().others.length}
                     </span>
@@ -491,7 +491,7 @@ export function RecentView(): JSX.Element {
                         }}
                     >
                         <ChannelIcon class="recent-channel-icon" channel={found()} />
-                        <span class="recent-channel-name" title={found().name}>
+                        <span class="recent-channel-name" data-tooltip={found().name}>
                             {found().name}
                         </span>
                     </a>
@@ -519,7 +519,7 @@ export function RecentView(): JSX.Element {
                                         cell_props.conversation.topic === "",
                                 },
                             ]}
-                            title={topic_name()}
+                            data-tooltip={topic_name()}
                         >
                             {topic_name()}
                         </span>
@@ -581,7 +581,7 @@ export function RecentView(): JSX.Element {
                         data-nav-default=""
                         href={narrow_to_hash(narrow(), url_context)}
                     >
-                        <span class="recent-conversation-name" title={names()}>
+                        <span class="recent-conversation-name" data-tooltip={names()}>
                             {names()}
                         </span>
                     </a>
@@ -627,7 +627,7 @@ export function RecentView(): JSX.Element {
                 <div
                     class="recent-cell recent-cell-time"
                     role="cell"
-                    title={format_full_time(
+                    data-tooltip={format_full_time(
                         row_props.conversation.last_timestamp,
                         state.user_settings.twenty_four_hour_time,
                     )}

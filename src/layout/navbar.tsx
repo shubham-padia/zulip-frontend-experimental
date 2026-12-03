@@ -51,6 +51,7 @@ export function Navbar(props: {
                         type="button"
                         class="navbar-icon-button left-sidebar-toggle-button"
                         aria-label={$t({defaultMessage: "Channels and topics"})}
+                        data-tooltip={$t({defaultMessage: "Channels and topics"})}
                         aria-expanded={props.left_sidebar_open ? "true" : "false"}
                         aria-controls={props.left_sidebar_id}
                         onClick={() => {
@@ -104,6 +105,7 @@ export function Navbar(props: {
                                 type="button"
                                 class="navbar-icon-button right-sidebar-toggle-button"
                                 aria-label={$t({defaultMessage: "Users"})}
+                                data-tooltip={$t({defaultMessage: "Users"})}
                                 aria-expanded={right_sidebar().open ? "true" : "false"}
                                 aria-controls={right_sidebar().id}
                                 onClick={() => {

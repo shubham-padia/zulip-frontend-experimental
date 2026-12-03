@@ -107,7 +107,7 @@ describe("size button", () => {
         const {container} = mount(lunch);
         expect(size_classes(container)).toEqual([]);
         expect(size_button(container).getAttribute("aria-label")).toBe("Expand compose box");
-        expect(size_button(container).title).toBe("Expand compose box");
+        expect(size_button(container).dataset["tooltip"]).toBe("Expand compose box");
 
         size_button(container).click();
         flush();

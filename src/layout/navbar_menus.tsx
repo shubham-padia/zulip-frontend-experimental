@@ -150,6 +150,7 @@ export function GearMenu(): JSX.Element {
             }}
             label={$t({defaultMessage: "Main menu"})}
             button_class="navbar-icon-button gear-menu-button"
+            tooltip_hotkey="G"
             menu_class="gear-menu"
             button={<GearIcon class="app-icon" />}
             header={

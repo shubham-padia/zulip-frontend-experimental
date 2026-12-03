@@ -544,7 +544,7 @@ export function MessageEditForm(props: {
                         type="button"
                         class="message-edit-copy"
                         aria-label={$t({defaultMessage: "Copy and close"})}
-                        title={$t({defaultMessage: "Copy and close"})}
+                        data-tooltip={$t({defaultMessage: "Copy and close"})}
                         disabled={original() === undefined}
                         onClick={() => {
                             void copy_and_close();
@@ -605,7 +605,7 @@ export function MessageEditForm(props: {
                             type="button"
                             class="compose-toolbar-button message-edit-preview-button"
                             aria-label={$t({defaultMessage: "Preview mode"})}
-                            title={$t({defaultMessage: "Preview mode"})}
+                            data-tooltip={$t({defaultMessage: "Preview mode"})}
                             aria-pressed={preview() === undefined ? "false" : "true"}
                             onClick={toggle_preview}
                         >
@@ -616,7 +616,7 @@ export function MessageEditForm(props: {
                                 type="button"
                                 class="compose-toolbar-button message-edit-upload-button"
                                 aria-label={$t({defaultMessage: "Upload files"})}
-                                title={$t({defaultMessage: "Upload files"})}
+                                data-tooltip={$t({defaultMessage: "Upload files"})}
                                 disabled={preview() !== undefined}
                                 onClick={() => {
                                     file_input?.click();
@@ -682,7 +682,7 @@ export function MessageEditForm(props: {
                                 "message-edit-timer",
                                 {"message-edit-timer-expired": time_is_up()},
                             ]}
-                            title={edit_limit_tooltip(limit_seconds() ?? 0)}
+                            data-tooltip={edit_limit_tooltip(limit_seconds() ?? 0)}
                         >
                             {edit_timer_text(seconds_left() ?? 0)}
                         </span>

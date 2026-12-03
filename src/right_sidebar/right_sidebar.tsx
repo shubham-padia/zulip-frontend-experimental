@@ -249,7 +249,7 @@ function BuddyListMenuButton(): JSX.Element {
             type="button"
             class="buddy-list-menu-button"
             aria-label={$t({defaultMessage: "User list menu"})}
-            title={$t({defaultMessage: "User list menu"})}
+            data-tooltip={$t({defaultMessage: "User list menu"})}
             aria-haspopup="menu"
             aria-expanded={is_popover_open_from(button) ? "true" : "false"}
             onClick={(event) => {

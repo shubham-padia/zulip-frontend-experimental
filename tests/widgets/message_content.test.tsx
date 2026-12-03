@@ -118,7 +118,7 @@ it("adds poll options, but not duplicates", () => {
 
     type_into(input, " Tacos ");
     expect(add.disabled).toBe(true);
-    expect(add.title).toBe("Option already present.");
+    expect(add.dataset["tooltip"]).toBe("Option already present.");
     press(input, "Enter");
 
     type_into(input, "Salad");
@@ -206,11 +206,11 @@ it("adds tasks, but not unnamed or duplicate ones", () => {
     const desc = app.container.querySelector<HTMLInputElement>(".todo-new-desc")!;
     const add = app.container.querySelector<HTMLButtonElement>(".todo-add-task")!;
     expect(add.disabled).toBe(true);
-    expect(add.title).toBe("Name the task before adding.");
+    expect(add.dataset["tooltip"]).toBe("Name the task before adding.");
     press(task, "Enter");
 
     type_into(task, "Dishes");
-    expect(add.title).toBe("Cannot add duplicate task.");
+    expect(add.dataset["tooltip"]).toBe("Cannot add duplicate task.");
     type_into(task, "Laundry");
     type_into(desc, " whites ");
     expect(add.disabled).toBe(false);

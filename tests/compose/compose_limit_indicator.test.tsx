@@ -81,11 +81,11 @@ describe("message length indicator", () => {
         const send_button = app.container.querySelector(".compose-send-button")!;
         type(textarea(app), "");
         expect(send_button.classList.contains("compose-send-button-disabled")).toBe(true);
-        expect(send_button.getAttribute("title")).toBe("Compose a message.");
+        expect(send_button.getAttribute("data-tooltip")).toBe("Compose a message.");
         type(textarea(app), "  \n ");
         expect(send_button.classList.contains("compose-send-button-disabled")).toBe(true);
         type(textarea(app), "hi");
         expect(send_button.classList.contains("compose-send-button-disabled")).toBe(false);
-        expect(send_button.hasAttribute("title")).toBe(false);
+        expect(send_button.hasAttribute("data-tooltip")).toBe(false);
     });
 });

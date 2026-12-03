@@ -220,7 +220,10 @@ export function SaveDiscardButtons(props: {
         <>
             <Show when={props.pending.has_changes()}>
                 <div class="settings-save-discard">
-                    <span class="settings-save-button-wrapper" title={props.save_disabled_reason}>
+                    <span
+                        class="settings-save-button-wrapper"
+                        data-tooltip={props.save_disabled_reason}
+                    >
                         <SettingsButton
                             variant="brand"
                             size="compact"
@@ -508,7 +511,7 @@ export function SettingsButtonGroup(props: {
                             "settings-button-group-option",
                             {"settings-button-group-option-selected": option.value === props.value},
                         ]}
-                        title={option.icon === undefined ? undefined : option.label}
+                        data-tooltip={option.icon === undefined ? undefined : option.label}
                     >
                         <input
                             type="radio"

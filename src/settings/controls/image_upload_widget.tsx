@@ -110,7 +110,7 @@ export function ImageUploadWidget(props: {
                             type="button"
                             class="image-upload-delete"
                             aria-label={props.delete_text}
-                            title={props.delete_text}
+                            data-tooltip={props.delete_text}
                             onClick={() => {
                                 void run(props.on_delete);
                             }}

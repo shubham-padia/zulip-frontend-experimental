@@ -291,7 +291,7 @@ export function DmRecipientInput(props: {
                 // message.
                 tabindex="-1"
                 aria-label={$t({defaultMessage: "Add recipient"})}
-                title={$t({defaultMessage: "Add recipient"})}
+                data-tooltip={$t({defaultMessage: "Add recipient"})}
                 onMouseDown={(event) => {
                     event.preventDefault();
                 }}

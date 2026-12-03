@@ -46,7 +46,7 @@ export function ComposeSizeButton(props: {
                 `compose-${props.sizing.button()}-button`,
             ]}
             aria-label={button().label()}
-            title={button().label()}
+            data-tooltip={button().label()}
             onClick={() => {
                 const size = compose_size_after(props.sizing.button());
                 props.sizing.set_size(size);

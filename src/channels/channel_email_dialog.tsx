@@ -227,7 +227,7 @@ export function ChannelEmailDialog(props: {
                                             ? $t({defaultMessage: "Copied!"})
                                             : $t({defaultMessage: "Copy email address"})
                                     }
-                                    title={
+                                    data-tooltip={
                                         copied()
                                             ? $t({defaultMessage: "Copied!"})
                                             : $t({defaultMessage: "Copy email address"})

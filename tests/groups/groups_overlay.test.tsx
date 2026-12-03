@@ -189,7 +189,7 @@ describe("GroupsOverlay", () => {
             draft.user_groups[24]!.members.push(11);
         });
         expect(join.getAttribute("aria-pressed")).toBe("true");
-        expect(join.title).toBe("Leave group hamletcharacters");
+        expect(join.dataset["tooltip"]).toBe("Leave group hamletcharacters");
     });
 
     it("shows a group's settings and members", async () => {

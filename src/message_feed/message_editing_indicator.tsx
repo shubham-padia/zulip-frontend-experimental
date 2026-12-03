@@ -12,7 +12,7 @@ export function MessageEditingIndicator(): JSX.Element {
             class="message-editing-indicator"
             role="img"
             aria-label={$t({defaultMessage: "This message is being edited."})}
-            title={$t({defaultMessage: "This message is being edited."})}
+            data-tooltip={$t({defaultMessage: "This message is being edited."})}
         >
             <span class="message-editing-indicator-dot" />
             <span class="message-editing-indicator-dot" />

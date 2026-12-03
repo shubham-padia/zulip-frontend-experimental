@@ -62,7 +62,7 @@ function DraftHeader(props: {draft: Draft}): JSX.Element {
     const time = (): JSX.Element => (
         <span
             class="recipient-header-date"
-            title={format_full_time(
+            data-tooltip={format_full_time(
                 props.draft.updated_at / 1000,
                 state.user_settings.twenty_four_hour_time,
             )}

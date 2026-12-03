@@ -48,7 +48,7 @@ export function MarkReadBanner(props: {
                 type="button"
                 class="mark-read-banner-dismiss"
                 aria-label={$t({defaultMessage: "Dismiss"})}
-                title={$t({defaultMessage: "Dismiss"})}
+                data-tooltip={$t({defaultMessage: "Dismiss"})}
                 onClick={() => {
                     props.on_dismiss();
                 }}

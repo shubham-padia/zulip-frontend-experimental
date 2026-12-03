@@ -192,7 +192,7 @@ describe("the edit time limit", () => {
         const timer = (): HTMLElement => row(app, 2).querySelector(".message-edit-timer")!;
         // Message 2 was sent 10 seconds ago.
         expect(timer().textContent).toBe("1 min to edit");
-        expect(timer().title).toBe(
+        expect(timer().dataset["tooltip"]).toBe(
             "This organization is configured to restrict editing of message content to 1 minutes after it is sent.",
         );
         type(field, "Edited");

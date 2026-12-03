@@ -497,7 +497,7 @@ export function InboxView(): JSX.Element {
                                 class="visibility-policy-button inbox-unmute-channel-button"
                                 data-nav-col=""
                                 aria-label={$t({defaultMessage: "Unmute channel"})}
-                                title={[
+                                data-tooltip={[
                                     $t({defaultMessage: "You have muted this channel."}),
                                     $t({defaultMessage: "Click to unmute this channel."}),
                                 ].join("\n")}

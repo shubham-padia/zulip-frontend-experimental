@@ -86,7 +86,7 @@ function Version(props: {version: EditHistoryVersion}): JSX.Element {
                 <time
                     class="edit-history-version-time"
                     datetime={new Date(props.version.timestamp * 1000).toISOString()}
-                    title={format_full_time(
+                    data-tooltip={format_full_time(
                         props.version.timestamp,
                         state.user_settings.twenty_four_hour_time,
                     )}
@@ -249,7 +249,7 @@ function EditHistoryDialog(props: {message: Message}): JSX.Element {
                         type="button"
                         class="edit-history-close"
                         aria-label={$t({defaultMessage: "Close"})}
-                        title={$t({defaultMessage: "Close"})}
+                        data-tooltip={$t({defaultMessage: "Close"})}
                         onClick={() => {
                             close_edit_history();
                         }}

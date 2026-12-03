@@ -38,7 +38,7 @@ export function UserCardCopyButton(props: {text: string; label: string}): JSX.El
             type="button"
             class="user-card-copy-button"
             aria-label={props.label}
-            title={copied() ? undefined : props.label}
+            data-tooltip={copied() ? undefined : props.label}
             onClick={() => {
                 void copy();
             }}

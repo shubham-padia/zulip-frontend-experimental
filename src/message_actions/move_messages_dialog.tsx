@@ -494,7 +494,7 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
                                             type="button"
                                             class="message-move-clear-topic"
                                             aria-label={$t({defaultMessage: "Clear topic"})}
-                                            title={$t({defaultMessage: "Clear topic"})}
+                                            data-tooltip={$t({defaultMessage: "Clear topic"})}
                                             onClick={() => {
                                                 set_topic("");
                                                 topic_input?.focus();
@@ -668,7 +668,7 @@ export function DialogHeader(props: {
                 type="button"
                 class="message-move-close"
                 aria-label={$t({defaultMessage: "Close"})}
-                title={$t({defaultMessage: "Close"})}
+                data-tooltip={$t({defaultMessage: "Close"})}
                 onClick={() => {
                     props.on_close();
                 }}

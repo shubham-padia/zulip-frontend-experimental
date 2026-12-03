@@ -225,7 +225,7 @@ export function FolderFilterDropdown<T>(props: {
                 popovertarget={menu_id}
                 aria-haspopup="menu"
                 aria-label={$t({defaultMessage: "Filter by folder"})}
-                title={props.tooltip}
+                data-tooltip={props.tooltip}
             >
                 <Show when={props.active} fallback={<FolderChevronIcon class="app-icon" />}>
                     <FolderSearchIcon class="app-icon" />
@@ -330,7 +330,7 @@ export function VisibilityPolicyButton(props: {
                 popovertarget={menu_id}
                 aria-haspopup="menu"
                 aria-label={visibility_policy_label(props.policy)}
-                title={visibility_policy_label(props.policy)}
+                data-tooltip={visibility_policy_label(props.policy)}
             >
                 <VisibilityPolicyIcon policy={props.policy} class="app-icon" />
             </button>

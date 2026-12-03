@@ -160,7 +160,7 @@ export function EnterSendsMenu(props: {
                 aria-haspopup="menu"
                 aria-expanded={open() ? "true" : "false"}
                 aria-controls={open() ? menu_id : undefined}
-                title={$t({defaultMessage: "Send options"})}
+                data-tooltip={$t({defaultMessage: "Send options"})}
                 onClick={() => {
                     if (open()) {
                         close_menu(false);

@@ -974,7 +974,9 @@ describe("keyboard shortcuts", () => {
         const button = container.querySelector<HTMLButtonElement>(".compose-reply-button")!;
         expect(button.textContent).toBe("Message #Old > lunch");
         expect(button.disabled).toBe(true);
-        expect(button.title).toBe("You do not have permission to post in this channel.");
+        expect(button.dataset["tooltip"]).toBe(
+            "You do not have permission to post in this channel.",
+        );
         const feedback = hotkey_feedback(app.state);
         expect(press_key(document.body, "r").defaultPrevented).toBe(true);
         expect(is_open(container)).toBe(false);
@@ -1018,7 +1020,7 @@ describe("keyboard shortcuts", () => {
         });
         const button = container.querySelector<HTMLButtonElement>(".compose-reply-button")!;
         expect(button.disabled).toBe(false);
-        expect(button.title).toBe("");
+        expect(button.dataset["tooltip"]).toBeUndefined();
         click(container, ".compose-reply-button");
         expect(is_open(container)).toBe(true);
     });
@@ -1403,7 +1405,7 @@ describe("poll and to-do list buttons", () => {
         type(textarea(container), "Some text");
         const button = container.querySelector<HTMLButtonElement>(".compose-add-poll-button")!;
         expect(button.getAttribute("aria-disabled")).toBe("true");
-        expect(button.title).toBe("A poll must be an entire message.");
+        expect(button.dataset["tooltip"]).toBe("A poll must be an entire message.");
         button.click();
         flush();
         expect(dialog()).toBeNull();
@@ -1466,9 +1468,9 @@ describe("preview", () => {
             "<p><em>hi</em></p>",
         );
         expect(preview(container)?.getAttribute("aria-busy")).toBe("true");
-        expect(container.querySelector(".compose-preview-button")!.getAttribute("title")).toBe(
-            "Exit preview mode",
-        );
+        expect(
+            container.querySelector(".compose-preview-button")!.getAttribute("data-tooltip"),
+        ).toBe("Exit preview mode");
         await settle();
         expect(preview(container)?.querySelector(".rendered-markdown")?.innerHTML).toBe(
             "<p>*hi*</p>",
