@@ -16,7 +16,13 @@ import {is_user_in_setting_group} from "./user_groups.ts";
 
 export type PermissionState = Pick<
     AppState,
-    "realm" | "channels" | "unsubscribed_channels" | "users" | "user_groups" | "current_user_id"
+    | "realm"
+    | "channels"
+    | "unsubscribed_channels"
+    | "archived_channels"
+    | "users"
+    | "user_groups"
+    | "current_user_id"
 >;
 
 // As the web app's move_limit_buffer: the move dialog still lets the
@@ -135,10 +141,16 @@ export function can_delete_topic(state: PermissionState): boolean {
     return role !== undefined && role <= administrator_role;
 }
 
+// Messages in archived channels can no longer be edited or deleted.
+function is_in_archived_channel(state: PermissionState, message: Message): boolean {
+    return message.type === "stream" && state.archived_channels[message.stream_id] !== undefined;
+}
+
 // As message_edit.is_content_editable.
 export function is_content_editable(state: PermissionState, message: Message): boolean {
     return (
         is_editable_ignoring_permissions(message) &&
+        !is_in_archived_channel(state, message) &&
         state.realm.realm_allow_message_editing &&
         sent_by_me(state, message) &&
         within_limit(message, state.realm.realm_message_content_edit_limit_seconds)
@@ -292,6 +304,9 @@ export function can_move_message(state: PermissionState, message: Message): bool
 // owner of a bot delete the bot's messages; this client does not
 // know bots' owners yet.
 export function can_delete_message(state: PermissionState, message: Message): boolean {
+    if (is_in_archived_channel(state, message)) {
+        return false;
+    }
     if (has_permission(state, state.realm.realm_can_delete_any_message_group, false)) {
         return true;
     }
