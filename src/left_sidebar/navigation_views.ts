@@ -8,6 +8,7 @@ import {
     AlarmClockIcon,
     AllMessagesIcon,
     AtSignIcon,
+    CalendarDaysIcon,
     DraftsIcon,
     InboxIcon,
     RecentIcon,
@@ -29,6 +30,7 @@ export type BuiltInView =
     | "my_reactions"
     | "starred"
     | "drafts"
+    | "scheduled"
     | "reminders";
 
 const home_views: Record<WebHomeView, BuiltInView> = {
@@ -52,8 +54,9 @@ export type SidebarView = {
 };
 
 // The views the sidebar can show, with their counts. As in Zulip, the
-// reminders show only while there are some, and the home view shows
-// the combined unread count, unless the user hid it.
+// scheduled messages and the reminders show only while there are
+// some, and the home view shows the combined unread count, unless
+// the user hid it.
 export function get_sidebar_views(
     state: AppState,
     options: {counts: UnreadCounts; draft_count: number; url_context: NarrowTermContext},
@@ -116,6 +119,14 @@ export function get_sidebar_views(
             quiet: true,
         },
         {
+            id: "scheduled",
+            href: "#scheduled",
+            label: $t({defaultMessage: "Scheduled messages"}),
+            icon: CalendarDaysIcon,
+            count: Object.keys(state.scheduled_messages).length,
+            quiet: true,
+        },
+        {
             id: "reminders",
             href: "#reminders",
             label: $t({defaultMessage: "Reminders"}),
@@ -127,7 +138,7 @@ export function get_sidebar_views(
     const home = home_view(state);
     const show_home_count = state.user_settings.web_left_sidebar_unreads_count_summary;
     return views
-        .filter((view) => view.id !== "reminders" || view.count > 0)
+        .filter((view) => (view.id !== "scheduled" && view.id !== "reminders") || view.count > 0)
         .map((view) => ({
             ...view,
             count:

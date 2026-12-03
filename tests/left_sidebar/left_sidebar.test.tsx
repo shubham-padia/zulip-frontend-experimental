@@ -220,6 +220,30 @@ it("has a menu on the views that have one in Zulip", () => {
     expect(menus().at(-1)).toBe("Drafts options");
 });
 
+it("lists the scheduled messages while there are some", () => {
+    const {container, set_state} = render_sidebar(undefined, make_state(), "#scheduled");
+    const names = (): string[] => view_rows(container).map((row) => row_text(row).name);
+    expect(names()).not.toContain("Scheduled messages");
+    set_state((draft) => {
+        draft.scheduled_messages = {
+            3: {
+                scheduled_message_id: 3,
+                type: "stream",
+                stream_id: 9,
+                topic: "lunch",
+                content: "Soon",
+                rendered_content: "<p>Soon</p>",
+                scheduled_delivery_timestamp: 1_764_600_000,
+                failed: false,
+            },
+        };
+    });
+    const row = view_row(container, "Scheduled messages");
+    expect(row.getAttribute("href")).toBe("#scheduled");
+    expect(row.getAttribute("aria-current")).toBe("page");
+    expect(row_text(row).count).toBe("1");
+});
+
 it("hides the starred count unless the user shows it", () => {
     const state = make_state();
     state.starred_message_count = 7;
