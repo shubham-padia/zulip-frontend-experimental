@@ -17,12 +17,14 @@ import {
     AtSignIcon,
     BotIcon,
     ClockIcon,
+    DismissIcon,
     EyeIcon,
     EyeOffIcon,
     IdCardIcon,
     MailIcon,
     MessageSquareIcon,
     SendDirectMessageIcon,
+    SmileIcon,
     UserCogIcon,
     UserGroupIcon,
     UserIcon,
@@ -38,6 +40,8 @@ import type {Message} from "../state/types.ts";
 import {open_user_profile} from "../user_profile/user_profile.tsx";
 import {is_current_user_admin, reactivation_text} from "../user_profile/user_profile_data.ts";
 import {user_profile_hash} from "../user_profile/user_profile_route.ts";
+import {cleared_status} from "../user_status/user_status_data.ts";
+import {user_status_overlay} from "../user_status/user_status_dialog.tsx";
 
 import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
 import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "./popover.tsx";
@@ -277,6 +281,16 @@ export function UserCard(props: {
         }
     }
 
+    const has_status = (): boolean =>
+        status_text() !== undefined || state.user_status_emoji[props.user_id] !== undefined;
+    async function clear_status(): Promise<void> {
+        try {
+            await actions.update_user_status(cleared_status);
+        } catch {
+            // The status stays, and the card shows it.
+        }
+    }
+
     const invisible = (): boolean => !state.user_settings.presence_enabled;
     async function toggle_invisible(): Promise<void> {
         try {
@@ -388,7 +402,33 @@ export function UserCard(props: {
                                         </span>
                                     )}
                                 </Show>
-                                <span class="user-card-meta-text">{status_text()}</span>
+                                <Show
+                                    when={status_text()}
+                                    fallback={
+                                        <Show when={is_me()}>
+                                            <i class="user-card-meta-text user-card-no-status-text">
+                                                {$t({defaultMessage: "No status text"})}
+                                            </i>
+                                        </Show>
+                                    }
+                                >
+                                    {(text) => <span class="user-card-meta-text">{text()}</span>}
+                                </Show>
+                                {/* As the web app, the user's own card
+                                    clears their status. */}
+                                <Show when={is_me()}>
+                                    <button
+                                        type="button"
+                                        class="user-card-clear-status"
+                                        aria-label={$t({defaultMessage: "Clear status"})}
+                                        title={$t({defaultMessage: "Clear your status"})}
+                                        onClick={() => {
+                                            void clear_status();
+                                        }}
+                                    >
+                                        <DismissIcon class="user-card-clear-status-icon" />
+                                    </button>
+                                </Show>
                             </div>
                         </Show>
                         <Show
@@ -605,6 +645,18 @@ export function UserCard(props: {
                                         icon={<WrenchIcon class="popover-menu-item-icon" />}
                                         label={$t({defaultMessage: "Edit your profile"})}
                                         href="#settings/profile"
+                                    />
+                                    <PopoverMenuItem
+                                        icon={<SmileIcon class="popover-menu-item-icon" />}
+                                        label={
+                                            has_status()
+                                                ? $t({defaultMessage: "Edit status"})
+                                                : $t({defaultMessage: "Set status"})
+                                        }
+                                        hotkey="Shift Y"
+                                        on_click={() => {
+                                            user_status_overlay(state).set_open(true);
+                                        }}
                                     />
                                     <PopoverMenuItem
                                         icon={
