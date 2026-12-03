@@ -846,6 +846,25 @@ describe("keyboard shortcuts", () => {
         feed_selection(app.state).set_selected_id(message.id);
     }
 
+    it("names and replies to the selected message's conversation from the bar", () => {
+        const {container, app} = mount({kind: "channel", channel_id: 10}, {open: false});
+        const label = (): string | null | undefined =>
+            container.querySelector(".compose-reply-button-label")?.textContent;
+        expect(label()).toBe("Message #Verona");
+        select_message(app, make_channel_message({id: 5, stream_id: 10, topic: "plays"}));
+        flush();
+        expect(label()).toBe("Message #Verona > plays");
+        click(container, ".compose-reply-button");
+        expect(topic_input(container).value).toBe("plays");
+
+        click(container, ".compose-close-button");
+        select_message(app, make_direct_message({id: 6, sender_id: 8, recipient_ids: [8, 11]}));
+        flush();
+        expect(label()).toBe("Message King Hamlet");
+        click(container, ".compose-reply-button");
+        expect(pills(container)).toEqual(["King Hamlet"]);
+    });
+
     it("replies to the selected message with r and Enter", () => {
         const {container, app} = mount({kind: "combined_feed"}, {open: false});
         select_message(app, make_channel_message({id: 5, stream_id: 10, topic: "plays"}));
