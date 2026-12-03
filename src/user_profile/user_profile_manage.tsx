@@ -1,18 +1,43 @@
 // The user profile's tab to manage a user or bot: the name, the
-// role, and deactivating or reactivating them, as zulip/zulip's
+// role, and deactivating or reactivating them; for a bot also its
+// email, owner, service, avatar, zuliprc and API key; as zulip/zulip's
 // admin_human_form.hbs, edit_bot_form.hbs, user_deactivation_ui.ts
 // and user_profile.ts's show_edit_user_info_modal and
 // show_edit_bot_info_modal (Apache-2.0).
 
 import type {JSX} from "@solidjs/web";
 import {For, Show, createEffect, createMemo, createSignal, createUniqueId} from "solid-js";
+import * as z from "zod/mini";
 
 import {ApiError} from "../api/client.ts";
 import type {UserChange} from "../api/user_profile.ts";
 import {$t} from "../i18n.ts";
 import {user_role_label} from "../layout/personal_menu.tsx";
+import type {BotChanges} from "../settings/api/bots.ts";
+import {EMBEDDED_BOT_TYPE, OUTGOING_WEBHOOK_BOT_TYPE, update_bot} from "../settings/api/bots.ts";
+import {SettingsDropdown} from "../settings/controls/settings_dropdown.tsx";
+import {SettingsIconButton} from "../settings/controls/settings_list.tsx";
+import {
+    ApiKeyDialog,
+    AvatarPicker,
+    CopyButton,
+    ShortNameInput,
+    bot_short_name_feature_level,
+    bot_zuliprc,
+    download_zuliprc,
+} from "../settings/sections/bot_dialogs.tsx";
+import {
+    bot_short_name,
+    bot_type_label,
+    embedded_bot_config,
+    is_valid_bot_short_name,
+    outgoing_webhook_service,
+} from "../settings/sections/bots_data.ts";
+import {DownloadIcon} from "../settings/sections/personal_list_icons.tsx";
+import {HelpLink, error_message} from "../settings/settings_controls.tsx";
+import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
-import type {User} from "../state/types.ts";
+import type {AppState, User} from "../state/types.ts";
 
 import {
     is_current_user_admin,
@@ -44,6 +69,65 @@ export function user_changes(user: User, full_name: string, role: number): UserC
         change.role = role;
     }
     return change;
+}
+
+// A bot's fields beyond a user's, as the web app's edit_bot_form.hbs.
+type BotFields = {
+    short_name: string;
+    owner_id: number | null;
+    payload_url: string;
+    interface_type: number;
+    config_data: Record<string, string>;
+};
+
+function bot_fields(state: AppState, bot: User): BotFields {
+    const service = outgoing_webhook_service(state, bot.user_id);
+    return {
+        short_name: bot_short_name(bot.email),
+        owner_id: bot.bot_owner_id,
+        payload_url: service?.base_url ?? "",
+        interface_type: service?.interface ?? 1,
+        config_data: embedded_bot_config(state, bot.user_id) ?? {},
+    };
+}
+
+// The changes to send for a bot: only what differs from the server's
+// values, with the avatar if one was chosen.
+export function bot_changes(
+    state: AppState,
+    bot: User,
+    change: UserChange,
+    fields: BotFields,
+    avatar: File | undefined,
+): BotChanges {
+    const initial = bot_fields(state, bot);
+    const result: BotChanges = {...change};
+    if (fields.short_name.trim() !== initial.short_name) {
+        result.short_name = fields.short_name.trim();
+    }
+    if (fields.owner_id !== null && fields.owner_id !== initial.owner_id) {
+        result.bot_owner_id = fields.owner_id;
+    }
+    if (bot.bot_type === OUTGOING_WEBHOOK_BOT_TYPE) {
+        if (fields.payload_url.trim() !== initial.payload_url) {
+            result.service_payload_url = fields.payload_url.trim();
+        }
+        if (fields.interface_type !== initial.interface_type) {
+            result.service_interface = fields.interface_type;
+        }
+    }
+    if (
+        bot.bot_type === EMBEDDED_BOT_TYPE &&
+        Object.entries(fields.config_data).some(
+            ([key, value]) => value !== initial.config_data[key],
+        )
+    ) {
+        result.config_data = fields.config_data;
+    }
+    if (avatar !== undefined) {
+        result.avatar = avatar;
+    }
+    return result;
 }
 
 // Asks before deactivating or reactivating, in place of the web
@@ -138,7 +222,7 @@ function ActiveConfirm(props: {
 }
 
 export function UserProfileManage(props: {user: User; on_cancel: () => void}): JSX.Element {
-    const {state, actions} = use_app();
+    const {state, actions, account} = use_app();
     const user = (): User => props.user;
     const is_me = (): boolean => user().user_id === state.current_user_id;
     const [full_name, set_full_name] = createSignal(user().full_name);
@@ -161,12 +245,53 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
             }
         },
     );
+    const initial_bot = bot_fields(state, user());
+    const [short_name, set_short_name] = createSignal(initial_bot.short_name);
+    const [owner_id, set_owner_id] = createSignal(initial_bot.owner_id);
+    const [payload_url, set_payload_url] = createSignal(initial_bot.payload_url);
+    const [interface_type, set_interface_type] = createSignal(initial_bot.interface_type);
+    const [config_data, set_config_data] = createSignal(initial_bot.config_data);
+    const [avatar, set_avatar] = createSignal<File | undefined>(undefined);
+    const [show_api_key, set_show_api_key] = createSignal(false);
+    const feature_level = (): number =>
+        read_setting(state.settings_data, "zulip_feature_level", z.number()) ?? 0;
+    const is_outgoing = (): boolean => user().bot_type === OUTGOING_WEBHOOK_BOT_TYPE;
+    const is_bot_owner = (): boolean => user().bot_owner_id === state.current_user_id;
+    // Active humans, and the current owner even if deactivated, as
+    // the web app's owner dropdown.
+    const owner_options = createMemo(() =>
+        Object.values(state.users)
+            .filter(
+                (candidate) =>
+                    (!candidate.is_bot && candidate.is_active) ||
+                    candidate.user_id === user().bot_owner_id,
+            )
+            .toSorted((a, b) => a.full_name.localeCompare(b.full_name))
+            .map((candidate) => ({value: candidate.user_id, name: candidate.full_name})),
+    );
     const [saving, set_saving] = createSignal(false);
     const [saved, set_saved] = createSignal(false);
     const [error, set_error] = createSignal<string>();
     const [confirming, set_confirming] = createSignal(false);
 
-    const changes = createMemo(() => user_changes(user(), full_name(), role()));
+    const changes = createMemo((): BotChanges => {
+        const change = user_changes(user(), full_name(), role());
+        return user().is_bot
+            ? bot_changes(
+                  state,
+                  user(),
+                  change,
+                  {
+                      short_name: short_name(),
+                      owner_id: owner_id(),
+                      payload_url: payload_url(),
+                      interface_type: interface_type(),
+                      config_data: config_data(),
+                  },
+                  avatar(),
+              )
+            : change;
+    });
     const can_save = (): boolean =>
         !saving() && full_name().trim() !== "" && Object.keys(changes()).length > 0;
 
@@ -192,12 +317,34 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
     const email_id = createUniqueId();
     const user_id_id = createUniqueId();
     const role_id = createUniqueId();
+    const type_id = createUniqueId();
+    const owner_id_id = createUniqueId();
+    const payload_url_id = createUniqueId();
+    const interface_id = createUniqueId();
 
     async function save(): Promise<void> {
         set_saving(true);
         set_error(undefined);
         try {
-            await actions.update_user(user().user_id, changes());
+            const current = changes();
+            if (user().is_bot) {
+                if (
+                    current.short_name !== undefined &&
+                    !is_valid_bot_short_name(current.short_name)
+                ) {
+                    set_error(
+                        $t({
+                            defaultMessage:
+                                "Please only use characters that are valid in an email address",
+                        }),
+                    );
+                    return;
+                }
+                await update_bot(account, user().user_id, current);
+                set_avatar(undefined);
+            } else {
+                await actions.update_user(user().user_id, current);
+            }
             set_saved(true);
             setTimeout(() => {
                 set_saved(false);
@@ -210,164 +357,325 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
     }
 
     return (
-        <form
-            class="user-profile-manage"
-            onSubmit={(event) => {
-                event.preventDefault();
-                if (can_save()) {
-                    void save();
-                }
-            }}
-        >
-            <div class="user-profile-manage-fields">
-                <Show when={error()}>
-                    {(text) => (
-                        <p class="user-profile-notice user-profile-notice-error" role="alert">
-                            {text()}
-                        </p>
-                    )}
-                </Show>
-                <div class="user-profile-manage-field">
-                    <label class="user-profile-manage-label" for={name_id}>
-                        {$t({defaultMessage: "Name"})}
-                    </label>
-                    <input
-                        id={name_id}
-                        type="text"
-                        class="user-profile-input"
-                        autocomplete="off"
-                        maxlength={MAX_USER_NAME_LENGTH}
-                        value={full_name()}
-                        aria-invalid={full_name().trim() === "" ? "true" : undefined}
-                        onInput={(event) => {
-                            set_full_name(event.currentTarget.value);
-                        }}
-                    />
-                </div>
-                <Show when={user().is_bot ? user().email : user().delivery_email}>
-                    {(email) => (
+        <>
+            <form
+                class="user-profile-manage"
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    if (can_save()) {
+                        void save();
+                    }
+                }}
+            >
+                <div class="user-profile-manage-fields">
+                    <Show when={error()}>
+                        {(text) => (
+                            <p class="user-profile-notice user-profile-notice-error" role="alert">
+                                {text()}
+                            </p>
+                        )}
+                    </Show>
+                    <div class="user-profile-manage-field">
+                        <label class="user-profile-manage-label" for={name_id}>
+                            {$t({defaultMessage: "Name"})}
+                        </label>
+                        <input
+                            id={name_id}
+                            type="text"
+                            class="user-profile-input"
+                            autocomplete="off"
+                            maxlength={MAX_USER_NAME_LENGTH}
+                            value={full_name()}
+                            aria-invalid={full_name().trim() === "" ? "true" : undefined}
+                            onInput={(event) => {
+                                set_full_name(event.currentTarget.value);
+                            }}
+                        />
+                    </div>
+                    <Show when={user().is_bot}>
                         <div class="user-profile-manage-field">
                             <label class="user-profile-manage-label" for={email_id}>
-                                {$t({defaultMessage: "Email"})}
+                                {$t({defaultMessage: "Bot email (a-z, 0-9, and dashes only)"})}
+                            </label>
+                            <ShortNameInput
+                                id={email_id}
+                                value={short_name()}
+                                disabled={feature_level() < bot_short_name_feature_level}
+                                on_input={set_short_name}
+                            />
+                        </div>
+                    </Show>
+                    <Show when={!user().is_bot && user().delivery_email}>
+                        {(email) => (
+                            <div class="user-profile-manage-field">
+                                <label class="user-profile-manage-label" for={email_id}>
+                                    {$t({defaultMessage: "Email"})}
+                                </label>
+                                <input
+                                    id={email_id}
+                                    type="text"
+                                    class="user-profile-input"
+                                    value={email()}
+                                    readonly
+                                />
+                            </div>
+                        )}
+                    </Show>
+                    <div class="user-profile-manage-field">
+                        <label class="user-profile-manage-label" for={user_id_id}>
+                            {$t({defaultMessage: "User ID"})}
+                        </label>
+                        <input
+                            id={user_id_id}
+                            type="text"
+                            class="user-profile-input"
+                            value={String(user().user_id)}
+                            readonly
+                        />
+                    </div>
+                    <div class="user-profile-manage-field">
+                        <label class="user-profile-manage-label" for={role_id}>
+                            {user().is_bot
+                                ? $t({defaultMessage: "Bot role"})
+                                : $t({defaultMessage: "User role"})}
+                        </label>
+                        <select
+                            id={role_id}
+                            class="user-profile-input user-profile-select"
+                            value={String(role())}
+                            disabled={role_disabled()}
+                            onChange={(event) => {
+                                set_role(Number(event.currentTarget.value));
+                            }}
+                        >
+                            <For each={role_options()}>
+                                {(value) => (
+                                    <option value={String(value)}>{user_role_label(value)}</option>
+                                )}
+                            </For>
+                        </select>
+                        <Show when={only_owner()}>
+                            <p class="user-profile-manage-hint">
+                                {$t({
+                                    defaultMessage:
+                                        "Because you are the only organization owner, you cannot change your role.",
+                                })}
+                            </p>
+                        </Show>
+                    </div>
+                    <Show when={user().is_bot}>
+                        <div class="user-profile-manage-field">
+                            <label class="user-profile-manage-label" for={type_id}>
+                                {$t({defaultMessage: "Bot type"})}
                             </label>
                             <input
-                                id={email_id}
+                                id={type_id}
                                 type="text"
                                 class="user-profile-input"
-                                value={email()}
+                                value={bot_type_label(user().bot_type)}
                                 readonly
                             />
                         </div>
-                    )}
-                </Show>
-                <div class="user-profile-manage-field">
-                    <label class="user-profile-manage-label" for={user_id_id}>
-                        {$t({defaultMessage: "User ID"})}
-                    </label>
-                    <input
-                        id={user_id_id}
-                        type="text"
-                        class="user-profile-input"
-                        value={String(user().user_id)}
-                        readonly
-                    />
-                </div>
-                <div class="user-profile-manage-field">
-                    <label class="user-profile-manage-label" for={role_id}>
-                        {user().is_bot
-                            ? $t({defaultMessage: "Bot role"})
-                            : $t({defaultMessage: "User role"})}
-                    </label>
-                    <select
-                        id={role_id}
-                        class="user-profile-input user-profile-select"
-                        value={String(role())}
-                        disabled={role_disabled()}
-                        onChange={(event) => {
-                            set_role(Number(event.currentTarget.value));
-                        }}
-                    >
-                        <For each={role_options()}>
-                            {(value) => (
-                                <option value={String(value)}>{user_role_label(value)}</option>
-                            )}
-                        </For>
-                    </select>
-                    <Show when={only_owner()}>
-                        <p class="user-profile-manage-hint">
-                            {$t({
-                                defaultMessage:
-                                    "Because you are the only organization owner, you cannot change your role.",
-                            })}
-                        </p>
-                    </Show>
-                </div>
-                <Show when={show_active_button()}>
-                    <Show
-                        when={confirming()}
-                        fallback={
-                            <div class="user-profile-manage-active">
-                                <button
-                                    type="button"
-                                    class={[
-                                        "user-profile-button",
-                                        user().is_active
-                                            ? "user-profile-button-danger-subtle"
-                                            : "user-profile-button-success-subtle",
-                                    ]}
-                                    disabled={only_owner()}
-                                    onClick={() => {
-                                        set_confirming(true);
+                        <div class="user-profile-manage-field">
+                            <label class="user-profile-manage-label" for={owner_id_id}>
+                                {$t({defaultMessage: "Bot owner"})}
+                            </label>
+                            <SettingsDropdown
+                                id={owner_id_id}
+                                value={owner_id() ?? undefined}
+                                options={owner_options()}
+                                disabled={!is_current_user_admin(state)}
+                                text_if_value_not_in_options={$t({defaultMessage: "No owner"})}
+                                on_change={set_owner_id}
+                            />
+                        </div>
+                        <Show when={is_outgoing()}>
+                            <div class="user-profile-manage-field">
+                                <label class="user-profile-manage-label" for={payload_url_id}>
+                                    {$t({defaultMessage: "Endpoint URL"})}
+                                </label>
+                                <input
+                                    id={payload_url_id}
+                                    type="url"
+                                    class="user-profile-input"
+                                    maxlength={2083}
+                                    value={payload_url()}
+                                    onInput={(event) => {
+                                        set_payload_url(event.currentTarget.value);
+                                    }}
+                                />
+                            </div>
+                            <div class="user-profile-manage-field">
+                                <label class="user-profile-manage-label" for={interface_id}>
+                                    {$t({defaultMessage: "Webhook format"})}
+                                </label>
+                                <select
+                                    id={interface_id}
+                                    class="user-profile-input user-profile-select"
+                                    value={String(interface_type())}
+                                    onChange={(event) => {
+                                        set_interface_type(Number(event.currentTarget.value));
                                     }}
                                 >
-                                    {user().is_bot
-                                        ? user().is_active
-                                            ? $t({defaultMessage: "Deactivate bot"})
-                                            : $t({defaultMessage: "Reactivate bot"})
-                                        : user().is_active
-                                          ? $t({defaultMessage: "Deactivate user"})
-                                          : $t({defaultMessage: "Reactivate user"})}
-                                </button>
+                                    <option value="1">Zulip</option>
+                                    <option value="2">
+                                        {$t({defaultMessage: "Slack-compatible"})}
+                                    </option>
+                                </select>
                             </div>
-                        }
-                    >
-                        <ActiveConfirm
-                            user={user()}
-                            on_cancel={() => {
-                                set_confirming(false);
-                            }}
-                            on_done={() => {
-                                set_confirming(false);
-                            }}
-                        />
+                        </Show>
+                        <Show when={user().bot_type === EMBEDDED_BOT_TYPE}>
+                            <For each={Object.keys(initial_bot.config_data)}>
+                                {(key) => {
+                                    const id = createUniqueId();
+                                    return (
+                                        <div class="user-profile-manage-field">
+                                            <label class="user-profile-manage-label" for={id}>
+                                                {key}
+                                            </label>
+                                            <input
+                                                id={id}
+                                                type="text"
+                                                class="user-profile-input"
+                                                value={config_data()[key] ?? ""}
+                                                onInput={(event) => {
+                                                    set_config_data({
+                                                        ...config_data(),
+                                                        [key]: event.currentTarget.value,
+                                                    });
+                                                }}
+                                            />
+                                        </div>
+                                    );
+                                }}
+                            </For>
+                        </Show>
+                        <div class="user-profile-manage-field">
+                            <span class="user-profile-manage-label">
+                                {$t({defaultMessage: "Avatar"})}
+                            </span>
+                            <AvatarPicker
+                                file={avatar()}
+                                on_change={set_avatar}
+                                upload_label={$t({defaultMessage: "Change avatar"})}
+                                current_url={user().avatar_url ?? `/avatar/${user().user_id}`}
+                            />
+                        </div>
+                        <Show when={user().is_active && is_bot_owner()}>
+                            <div class="user-profile-manage-field">
+                                <span class="user-profile-manage-label">
+                                    {$t({defaultMessage: "Zuliprc configuration"})}{" "}
+                                    <HelpLink url="/api/api-keys" />
+                                </span>
+                                <div class="user-profile-manage-bot-buttons">
+                                    <SettingsIconButton
+                                        label={$t({defaultMessage: "Download zuliprc"})}
+                                        icon={DownloadIcon}
+                                        class="settings-icon-button-brand"
+                                        on_click={() => {
+                                            void (async () => {
+                                                set_error(undefined);
+                                                try {
+                                                    await download_zuliprc(state, account, user());
+                                                } catch (request_error) {
+                                                    set_error(error_message(request_error));
+                                                }
+                                            })();
+                                        }}
+                                    />
+                                    <CopyButton
+                                        label={$t({defaultMessage: "Copy zuliprc"})}
+                                        text={async () => bot_zuliprc(state, account, user())}
+                                        on_error={set_error}
+                                    />
+                                    <button
+                                        type="button"
+                                        class="user-profile-button"
+                                        onClick={() => {
+                                            set_show_api_key(true);
+                                        }}
+                                    >
+                                        {$t({defaultMessage: "API key"})}
+                                    </button>
+                                </div>
+                            </div>
+                        </Show>
                     </Show>
-                </Show>
-            </div>
-            <footer class="user-profile-manage-footer">
-                <Show when={saved()}>
-                    <span class="user-profile-saved" role="status">
-                        {$t({defaultMessage: "Saved"})}
-                    </span>
-                </Show>
-                <button
-                    type="button"
-                    class="user-profile-button"
-                    disabled={saving()}
-                    onClick={() => {
-                        props.on_cancel();
+                    <Show when={show_active_button()}>
+                        <Show
+                            when={confirming()}
+                            fallback={
+                                <div class="user-profile-manage-active">
+                                    <button
+                                        type="button"
+                                        class={[
+                                            "user-profile-button",
+                                            user().is_active
+                                                ? "user-profile-button-danger-subtle"
+                                                : "user-profile-button-success-subtle",
+                                        ]}
+                                        disabled={only_owner()}
+                                        onClick={() => {
+                                            set_confirming(true);
+                                        }}
+                                    >
+                                        {user().is_bot
+                                            ? user().is_active
+                                                ? $t({defaultMessage: "Deactivate bot"})
+                                                : $t({defaultMessage: "Reactivate bot"})
+                                            : user().is_active
+                                              ? $t({defaultMessage: "Deactivate user"})
+                                              : $t({defaultMessage: "Reactivate user"})}
+                                    </button>
+                                </div>
+                            }
+                        >
+                            <ActiveConfirm
+                                user={user()}
+                                on_cancel={() => {
+                                    set_confirming(false);
+                                }}
+                                on_done={() => {
+                                    set_confirming(false);
+                                }}
+                            />
+                        </Show>
+                    </Show>
+                </div>
+                <footer class="user-profile-manage-footer">
+                    <Show when={saved()}>
+                        <span class="user-profile-saved" role="status">
+                            {$t({defaultMessage: "Saved"})}
+                        </span>
+                    </Show>
+                    <button
+                        type="button"
+                        class="user-profile-button"
+                        disabled={saving()}
+                        onClick={() => {
+                            props.on_cancel();
+                        }}
+                    >
+                        {$t({defaultMessage: "Cancel"})}
+                    </button>
+                    <button
+                        type="submit"
+                        class="user-profile-button user-profile-button-primary"
+                        disabled={!can_save()}
+                        aria-busy={saving() ? "true" : undefined}
+                    >
+                        {$t({defaultMessage: "Save changes"})}
+                    </button>
+                </footer>
+            </form>
+            <Show when={show_api_key()}>
+                <ApiKeyDialog
+                    bot={user()}
+                    on_close={() => {
+                        set_show_api_key(false);
                     }}
-                >
-                    {$t({defaultMessage: "Cancel"})}
-                </button>
-                <button
-                    type="submit"
-                    class="user-profile-button user-profile-button-primary"
-                    disabled={!can_save()}
-                    aria-busy={saving() ? "true" : undefined}
-                >
-                    {$t({defaultMessage: "Save changes"})}
-                </button>
-            </footer>
-        </form>
+                />
+            </Show>
+        </>
     );
 }

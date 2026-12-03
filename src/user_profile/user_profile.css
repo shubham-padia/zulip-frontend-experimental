@@ -791,6 +791,25 @@
     display: flex;
 }
 
+/* The settings controls that the bot fields share fill the field, at
+   the height of the profile's inputs. */
+.user-profile-manage .settings-dropdown {
+    width: 100%;
+}
+
+.user-profile-manage .settings-input-with-suffix .settings-text-input,
+.user-profile-manage .settings-input-suffix {
+    box-sizing: border-box;
+    height: 34px;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+}
+
+.user-profile-manage-bot-buttons {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
 .user-profile-manage-footer {
     position: sticky;
     bottom: 0;

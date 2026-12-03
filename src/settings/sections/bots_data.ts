@@ -96,10 +96,13 @@ export function allowed_bot_types(state: BotsState): number[] {
     return [];
 }
 
+// An outgoing webhook's service, or an embedded bot's, which has
+// config_data in place of the URL and interface.
 const service_schema = z.looseObject({
     base_url: z.optional(z.string()),
     interface: z.optional(z.number()),
     token: z.optional(z.string()),
+    config_data: z.optional(z.record(z.string(), z.string())),
 });
 
 const realm_bot_schema = z.looseObject({
@@ -116,6 +119,14 @@ export type RealmBot = z.infer<typeof realm_bot_schema>;
 export function realm_bot(state: BotsState, user_id: number): RealmBot | undefined {
     const bots = read_setting(state.settings_data, "realm_bots", z.array(realm_bot_schema));
     return bots?.find((bot) => bot.user_id === user_id);
+}
+
+// An embedded bot's configuration, as its service's config_data.
+export function embedded_bot_config(
+    state: BotsState,
+    user_id: number,
+): Record<string, string> | undefined {
+    return realm_bot(state, user_id)?.services?.[0]?.config_data;
 }
 
 export function outgoing_webhook_service(
