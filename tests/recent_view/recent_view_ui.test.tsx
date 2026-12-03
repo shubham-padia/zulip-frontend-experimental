@@ -137,6 +137,13 @@ describe("RecentView", () => {
         expect(lunch!.querySelector(".view-unread-count")!.textContent).toBe("1");
         expect(lunch!.querySelector(".view-unread-mention")).not.toBeNull();
         expect(lunch!.querySelector(".recent-cell-time")!.textContent).toBe("10 min ago");
+        // The time opens the conversation at its last message.
+        expect(lunch!.querySelector(".recent-time-link")!.getAttribute("href")).toBe(
+            "#narrow/channel/9-Denmark/topic/lunch/near/2",
+        );
+        expect(dm!.querySelector(".recent-time-link")!.getAttribute("href")).toBe(
+            "#narrow/dm/12-Othello/near/4",
+        );
         expect(
             [...lunch!.querySelectorAll<HTMLImageElement>(".recent-avatar")].map((img) => img.alt),
         ).toEqual(["Iago", "King Hamlet"]);
