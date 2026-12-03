@@ -169,6 +169,34 @@ it("names the other people in a direct message conversation", () => {
     );
 });
 
+it("marks bots and guests among the other people, live", () => {
+    const app = render_with_app(() => (
+        <RecipientHeader
+            message={make_direct_message({id: 1, recipient_ids: [8, 11, 12]})}
+            narrow={combined_feed}
+            year_changed={false}
+            now={now}
+        />
+    ));
+    const link = (): HTMLElement => app.container.querySelector("a.recipient-header-dm-label")!;
+    expect(link().textContent).toBe("You and King Hamlet, Othello, the Moor of Venice");
+    app.update((draft) => {
+        draft.users[8]!.is_bot = true;
+        draft.users[12]!.is_guest = true;
+    });
+    expect(link().textContent).toBe(
+        "You and King Hamlet, Othello, the Moor of Venice\u{A0}(guest)",
+    );
+    const bot = link().querySelector(".recipient-header-dm-bot")!;
+    expect(bot.getAttribute("aria-label")).toBe("Bot");
+    expect(bot.previousSibling?.textContent).toBe("King Hamlet");
+    app.update((draft) => {
+        draft.realm.realm_enable_guest_user_indicator = false;
+    });
+    expect(link().textContent).toBe("You and King Hamlet, Othello, the Moor of Venice");
+    app.dispose();
+});
+
 it("says when the conversation is with yourself", () => {
     const header = render_header(make_direct_message({id: 1, recipient_ids: [11]}));
     expect(header.querySelector("a")!.textContent).toBe("Messages with yourself");

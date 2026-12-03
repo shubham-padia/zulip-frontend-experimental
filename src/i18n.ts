@@ -156,10 +156,11 @@ export function $t(
 
 // A message with tags, such as "<z-link>Learn more</z-link>", as the
 // parts the caller renders, the way Zulip's $t_html fills tags with
-// HTML. Each tag's function gets the parts inside the tag.
+// HTML. Each tag's function gets the parts inside the tag. A value
+// may be a part too, such as names with icons.
 export function $t_parts<T>(
     descriptor: {defaultMessage: string; description?: string},
-    values: Record<string, PrimitiveType | FormatXMLElementFn<T>>,
+    values: Record<string, PrimitiveType | T | FormatXMLElementFn<T>>,
 ): (string | T)[] {
     const current_intl = active_intl();
     const source = current_intl.messages[descriptor.defaultMessage] ?? descriptor.defaultMessage;

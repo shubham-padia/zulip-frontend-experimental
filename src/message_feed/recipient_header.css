@@ -220,6 +220,25 @@
     opacity: 0.5;
 }
 
+/* As Zulip's DM recipient bar, a bot's icon and a guest's marker
+   after their names. */
+.recipient-header-dm-bot {
+    display: inline-flex;
+    margin-inline-start: 3px;
+    vertical-align: -2px;
+    color: var(--color-text-muted);
+}
+
+.recipient-header-dm-bot-icon {
+    width: 14px;
+    height: 14px;
+}
+
+.recipient-header-dm-guest {
+    font-weight: 400;
+    color: var(--color-text-muted);
+}
+
 .recipient-header-dm-icon {
     flex: none;
     width: 16px;
