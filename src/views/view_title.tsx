@@ -36,8 +36,11 @@ function view_description(view: ViewKind): string | undefined {
 
 // The browser tab's title, as narrow_document_title's, such as
 // "(3) Inbox - Zulip Dev - Zulip".
-export function view_document_title(view: ViewKind, state: AppState): string {
-    const prefix = tab_title_unread_prefix(state);
+export function view_document_title(
+    view: ViewKind,
+    state: AppState,
+    prefix = tab_title_unread_prefix(state),
+): string {
     return `${prefix}${view_name(view)} - ${state.realm.realm_name} - Zulip`;
 }
 

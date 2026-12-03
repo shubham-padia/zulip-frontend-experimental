@@ -49,6 +49,7 @@ import {read_user_setting} from "../settings/settings_data.ts";
 import {SettingsOverlay} from "../settings/settings_overlay.tsx";
 import {create_settings_route} from "../settings/settings_route.ts";
 import {use_app} from "../state/app_context.ts";
+import {shared_unread_counts} from "../state/unread_counts.ts";
 import type {HiddenSidebars} from "../storage/sidebar_storage.ts";
 import {load_hidden_sidebars, save_hidden_sidebars} from "../storage/sidebar_storage.ts";
 import {UserProfileOverlay} from "../user_profile/user_profile.tsx";
@@ -116,6 +117,7 @@ export function AppLayout(): JSX.Element {
     const notification_api = browser_notification_api();
     use_message_notifications({narrow, api: notification_api});
     use_unread_favicon(state);
+    const {tab_title_prefix} = shared_unread_counts(state);
     // The last narrow shown, whose drafts the drafts view lists first.
     const [previous_narrow, set_previous_narrow] = createSignal<Narrow | undefined>(undefined);
     createEffect(
@@ -163,9 +165,10 @@ export function AppLayout(): JSX.Element {
     createEffect(
         () => {
             const current_view = view();
+            const prefix = tab_title_prefix();
             return current_view === undefined
-                ? narrow_document_title(narrow() ?? channel_topics_narrow(), state)
-                : view_document_title(current_view, state);
+                ? narrow_document_title(narrow() ?? channel_topics_narrow(), state, prefix)
+                : view_document_title(current_view, state, prefix);
         },
         (title) => {
             const previous_title = document.title;

@@ -1,6 +1,7 @@
+import {createRoot, createStore, flush} from "solid-js";
 import {describe, expect, it} from "vitest";
 
-import type {DesktopIconCountDisplay} from "../../src/state/types.ts";
+import type {AppState, DesktopIconCountDisplay} from "../../src/state/types.ts";
 import {
     add_unread,
     remove_all_unreads,
@@ -15,6 +16,7 @@ import {
     get_unread_counts,
     notifiable_unread_count,
     section_unread_count,
+    shared_unread_counts,
     tab_title_unread_prefix,
     topic_unread_count,
 } from "../../src/state/unread_counts.ts";
@@ -251,5 +253,26 @@ describe("notifiable_unread_count", () => {
         expect(tab_title_unread_prefix(state)).toBe("(6) ");
         state.user_settings.desktop_icon_count_display = "none";
         expect(tab_title_unread_prefix(state)).toBe("");
+    });
+});
+
+describe("shared_unread_counts", () => {
+    it("counts once for every reader, and outlives the first", () => {
+        const [state, set_state] = createStore<AppState>(make_app_state());
+        const dispose_first = createRoot((dispose) => {
+            shared_unread_counts(state);
+            return dispose;
+        });
+        dispose_first();
+        const shared = shared_unread_counts(state);
+        expect(shared_unread_counts(state)).toBe(shared);
+        expect(shared.tab_title_prefix()).toBe("");
+        set_state((draft) => {
+            add_unread(draft, 41, {conversation: "8"});
+            add_unread(draft, 42, {stream_id: 9, topic: "lunch"});
+        });
+        flush();
+        expect(shared.counts().direct_messages).toBe(1);
+        expect(shared.tab_title_prefix()).toBe("(2) ");
     });
 });
