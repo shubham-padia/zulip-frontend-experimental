@@ -106,6 +106,19 @@ describe("TopicPopover actions", () => {
         ]);
     });
 
+    it("offers an archived channel's topic no visibility or changes", () => {
+        const state = make_state();
+        const channel = state.channels[9]!;
+        channel.is_archived = true;
+        state.archived_channels[9] = channel;
+        Reflect.deleteProperty(state.channels, 9);
+        open_topic({state});
+        expect(document.querySelector(".topic-visibility-picker")).toBeNull();
+        expect(labels()).toEqual(["Mark all messages as unread", "Copy link to topic"]);
+        // One separator, between the header and the items.
+        expect(popover()!.querySelectorAll("[role=separator]")).toHaveLength(1);
+    });
+
     it("marks the topic as unread", () => {
         const app = open_topic();
         click(item("Mark all messages as unread"));
