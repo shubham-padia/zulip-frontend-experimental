@@ -28,11 +28,12 @@ import {find_channel, is_subscribed_to, subscription_color} from "../state/chann
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {ChannelInfo} from "../state/types.ts";
 
-import type {ArchivedFilter} from "./browse_channels.ts";
+import type {ArchivedFilter, ChannelSort} from "./browse_channels.ts";
 import {browse_channels, in_archived_filter} from "./browse_channels.ts";
 import {ChannelDescription} from "./channel_description.tsx";
 import {can_create_channels, can_toggle_subscription} from "./channel_permissions.ts";
 import {ChannelSettingsPane, remembered_tab} from "./channel_settings_pane.tsx";
+import {SortByNameIcon, TrafficIcon} from "./channels_overlay_icons.tsx";
 import type {ChannelsRoute, ChannelsTab, FolderFilter} from "./channels_route.ts";
 import {
     channel_settings_hash,
@@ -49,6 +50,86 @@ function error_text(error: unknown): string {
     return error instanceof ApiError
         ? error.message
         : $t({defaultMessage: "Could not reach the Zulip server."});
+}
+
+// As the web app's row: the estimated messages per week, or "New"
+// for a channel too recent for an estimate.
+function WeeklyTraffic(props: {traffic: number | null}): JSX.Element {
+    return (
+        <Show
+            when={props.traffic !== null}
+            fallback={
+                <span
+                    class="channels-overlay-row-count"
+                    title={$t({defaultMessage: "Channel created recently"})}
+                >
+                    {$t({defaultMessage: "New"})}
+                </span>
+            }
+        >
+            <span
+                class="channels-overlay-row-count"
+                title={$t({defaultMessage: "Estimated messages per week"})}
+            >
+                <TrafficIcon class="channels-overlay-count-icon" />
+                <span aria-hidden="true">{intl.formatNumber(props.traffic ?? 0)}</span>
+                <span class="channels-overlay-visually-hidden">
+                    {$t(
+                        {
+                            defaultMessage:
+                                "{count, plural, one {# message per week} other {# messages per week}}",
+                        },
+                        {count: props.traffic ?? 0},
+                    )}
+                </span>
+            </span>
+        </Show>
+    );
+}
+
+// As the web app's stream_sorter_toggle: icon buttons that sort the
+// list by name, subscribers or weekly traffic.
+function SortToggle(props: {
+    sort: ChannelSort;
+    on_change: (sort: ChannelSort) => void;
+}): JSX.Element {
+    const options = (): {sort: ChannelSort; label: string; icon: JSX.Element}[] => [
+        {
+            sort: "name",
+            label: $t({defaultMessage: "Sort by name"}),
+            icon: <SortByNameIcon class="channels-overlay-sort-icon" />,
+        },
+        {
+            sort: "subscribers",
+            label: $t({defaultMessage: "Sort by number of subscribers"}),
+            icon: <UsersIcon class="channels-overlay-sort-icon" />,
+        },
+        {
+            sort: "weekly_traffic",
+            label: $t({defaultMessage: "Sort by estimated weekly traffic"}),
+            icon: <TrafficIcon class="channels-overlay-sort-icon" />,
+        },
+    ];
+    return (
+        <div class="channels-overlay-sort" role="group" aria-label={$t({defaultMessage: "Sort"})}>
+            <For each={options()}>
+                {(option) => (
+                    <button
+                        type="button"
+                        class="channels-overlay-sort-button"
+                        aria-label={option.label}
+                        title={option.label}
+                        aria-pressed={props.sort === option.sort ? "true" : "false"}
+                        onClick={() => {
+                            props.on_change(option.sort);
+                        }}
+                    >
+                        {option.icon}
+                    </button>
+                )}
+            </For>
+        </div>
+    );
 }
 
 function ChannelRow(props: {
@@ -111,24 +192,27 @@ function ChannelRow(props: {
                         />
                     </Show>
                 </span>
-                <Show when={props.channel.subscriber_count !== undefined}>
-                    <span
-                        class="channels-overlay-row-count"
-                        title={$t({defaultMessage: "Subscriber count"})}
-                    >
-                        <UsersIcon class="channels-overlay-count-icon" />
-                        <span aria-hidden="true">{intl.formatNumber(subscriber_count())}</span>
-                        <span class="channels-overlay-visually-hidden">
-                            {$t(
-                                {
-                                    defaultMessage:
-                                        "{count, plural, one {# subscriber} other {# subscribers}}",
-                                },
-                                {count: subscriber_count()},
-                            )}
+                <span class="channels-overlay-row-stats">
+                    <Show when={props.channel.subscriber_count !== undefined}>
+                        <span
+                            class="channels-overlay-row-count"
+                            title={$t({defaultMessage: "Subscriber count"})}
+                        >
+                            <UsersIcon class="channels-overlay-count-icon" />
+                            <span aria-hidden="true">{intl.formatNumber(subscriber_count())}</span>
+                            <span class="channels-overlay-visually-hidden">
+                                {$t(
+                                    {
+                                        defaultMessage:
+                                            "{count, plural, one {# subscriber} other {# subscribers}}",
+                                    },
+                                    {count: subscriber_count()},
+                                )}
+                            </span>
                         </span>
-                    </span>
-                </Show>
+                    </Show>
+                    <WeeklyTraffic traffic={props.channel.stream_weekly_traffic} />
+                </span>
             </a>
             <button
                 type="button"
@@ -286,6 +370,8 @@ function ChannelList(props: {
         return subscribed ? "subscribed" : "all";
     });
     const [filter, set_filter] = createSignal("");
+    // As the web app, the list opens sorted by name.
+    const [sort, set_sort] = createSignal<ChannelSort>("name");
     // As the web app, the list opens on all folders, or on the
     // folder that a channel folder's menu asks for.
     const [folder, set_folder] = createSignal<FolderFilter>("any");
@@ -336,6 +422,7 @@ function ChannelList(props: {
             folder: folder(),
             archived: archived(),
             always_show: toggled_ids(),
+            sort: sort(),
         }),
     );
 
@@ -496,6 +583,7 @@ function ChannelList(props: {
         <>
             <div class="channels-overlay-toolbar">
                 <ChannelsTabs tab={tab()} />
+                <SortToggle sort={sort()} on_change={set_sort} />
                 <input
                     type="search"
                     class="channels-overlay-filter"

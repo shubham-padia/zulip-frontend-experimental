@@ -196,6 +196,31 @@ describe("ChannelsOverlay", () => {
         );
     });
 
+    it("sorts by name, subscribers or weekly traffic, and shows the traffic", async () => {
+        const state = overlay_state();
+        state.unsubscribed_channels[12]!.stream_weekly_traffic = 30;
+        state.unsubscribed_channels[11]!.subscriber_count = 5;
+        const {container} = await render_overlay("#channels/all", {state});
+        const sort_button = (label: string): HTMLButtonElement =>
+            container.querySelector<HTMLButtonElement>(
+                `.channels-overlay-sort-button[aria-label="${CSS.escape(label)}"]`,
+            )!;
+        sort_button("Sort by number of subscribers").click();
+        flush();
+        expect(rows(container)).toEqual(["Denmark", "Scotland", "Rome"]);
+        expect(sort_button("Sort by number of subscribers").getAttribute("aria-pressed")).toBe(
+            "true",
+        );
+        sort_button("Sort by estimated weekly traffic").click();
+        flush();
+        expect(rows(container)[0]).toBe("Rome");
+        sort_button("Sort by name").click();
+        flush();
+        expect(rows(container)).toEqual(["Denmark", "Rome", "Scotland"]);
+        expect(row(container, 12).textContent).toContain("30 messages per week");
+        expect(row(container, 11).textContent).toContain("New");
+    });
+
     it("subscribes at once, and settles with the server's event", async () => {
         const {container, actions, update} = await render_overlay("#channels/available");
         button(container, 11).click();

@@ -28,6 +28,21 @@ export function in_archived_filter(channel: ChannelInfo, filter: ArchivedFilter)
     return filter === "all" || channel.is_archived === (filter === "archived");
 }
 
+// As the web app's stream_sorter_toggle: the order of the list.
+export type ChannelSort = "name" | "subscribers" | "weekly_traffic";
+
+// As stream_settings_data.sort_for_stream_settings: the largest
+// first, then by name. Channels too new for an estimate of their
+// traffic go after those with none, so that they are not mixed in.
+function sort_compare(sort: ChannelSort): (a: ChannelInfo, b: ChannelInfo) => number {
+    const by_name = (a: ChannelInfo, b: ChannelInfo): number => strcmp(a.name, b.name);
+    const size = (channel: ChannelInfo): number =>
+        sort === "subscribers"
+            ? (channel.subscriber_count ?? 0)
+            : (channel.stream_weekly_traffic ?? -1);
+    return sort === "name" ? by_name : (a, b) => size(b) - size(a) || by_name(a, b);
+}
+
 function in_tab(state: BrowseState, channel: ChannelInfo, tab: ChannelsTab): boolean {
     const is_subscribed = is_subscribed_to(state, channel.stream_id);
     if (tab === "subscribed") {
@@ -43,7 +58,7 @@ function in_tab(state: BrowseState, channel: ChannelInfo, tab: ChannelsTab): boo
 // The channels of a tab that match a filter, by name, of which
 // comma-separated alternatives are any part. Channels whose name
 // matches come first, then those whose description matches, each
-// sorted by name. Channels in always_show stay listed, such as one
+// sorted by name or as asked. Channels in always_show stay listed, such as one
 // the user just unsubscribed from, so that rows do not move under
 // the pointer.
 export function browse_channels(
@@ -54,6 +69,7 @@ export function browse_channels(
         folder?: FolderFilter;
         archived?: ArchivedFilter;
         always_show?: ReadonlySet<number>;
+        sort?: ChannelSort;
     },
 ): ChannelInfo[] {
     const folder = options.folder ?? "any";
@@ -90,6 +106,6 @@ export function browse_channels(
             by_description.push(channel);
         }
     }
-    const compare = (a: ChannelInfo, b: ChannelInfo): number => strcmp(a.name, b.name);
+    const compare = sort_compare(options.sort ?? "name");
     return [...by_name.toSorted(compare), ...by_description.toSorted(compare)];
 }
