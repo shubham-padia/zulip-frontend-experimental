@@ -172,9 +172,14 @@ function is_text_input(element: EventTarget | null): element is HTMLInputElement
 // carry data-nav-tool, above rows as for move_grid_focus. As in the
 // web app, left and right move between the tools, leaving the search
 // box only from the ends of its text; down and Escape in the search
-// box go to the rows; up from the first row goes to the search box.
+// box go to the rows; up from the first row goes to the search box,
+// or to the tool that up_to selects.
 // Returns whether the key was handled, after preventing its default.
-export function handle_view_keydown(event: KeyboardEvent, container: HTMLElement): boolean {
+export function handle_view_keydown(
+    event: KeyboardEvent,
+    container: HTMLElement,
+    options: {up_to?: string} = {},
+): boolean {
     const target = event.target;
     // A menu handles its own keys.
     if (!(target instanceof HTMLElement) || target.closest("[popover]") !== null) {
@@ -210,7 +215,10 @@ export function handle_view_keydown(event: KeyboardEvent, container: HTMLElement
     }
     event.preventDefault();
     if (!move_grid_focus(container, key) && key === "up") {
-        tools.find((tool) => is_text_input(tool))?.focus();
+        const up_to = options.up_to;
+        tools
+            .find((tool) => (up_to === undefined ? is_text_input(tool) : tool.matches(up_to)))
+            ?.focus();
     }
     return true;
 }

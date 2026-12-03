@@ -194,6 +194,12 @@ describe("handle_view_keydown", () => {
         expect(focused()).toBe("r1b");
         expect(press("ArrowUp")).toBe(true);
         expect(focused()).toBe("search");
+        document.querySelector<HTMLElement>("#r1a")!.focus();
+        const event = new KeyboardEvent("keydown", {key: "ArrowUp", cancelable: true});
+        Object.defineProperty(event, "target", {value: document.activeElement});
+        expect(handle_view_keydown(event, container!, {up_to: "#tool"})).toBe(true);
+        expect(focused()).toBe("tool");
+        document.querySelector<HTMLElement>("#search")!.focus();
         expect(press("Escape")).toBe(true);
         expect(focused()).toBe("r1b");
         expect(press("j")).toBe(true);
