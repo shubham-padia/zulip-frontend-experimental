@@ -90,6 +90,29 @@
     opacity: 0.5;
 }
 
+/* Zulip's deactivated badge, at the picture's bottom right, ringed
+   in the sheet's color. */
+.message-avatar-deactivated-badge {
+    grid-area: left;
+    place-self: start start;
+    display: grid;
+    place-items: center;
+    width: 14px;
+    height: 14px;
+    margin-top: calc(2px + var(--avatar-size) - 12px);
+    margin-inline-start: calc(var(--avatar-size) - 12px);
+    color: var(--color-user-circle-deactivated);
+    background: var(--color-background-sheet);
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.message-avatar-deactivated-icon {
+    width: 12px;
+    height: 12px;
+    stroke-width: 2.4;
+}
+
 .message-left-column {
     grid-area: left;
     place-self: start end;

@@ -165,6 +165,13 @@ it("fades a deactivated sender's avatar, live", () => {
         draft.users[8]!.is_active = false;
     });
     expect(avatar().classList.contains("message-avatar-deactivated")).toBe(true);
+    const badge = app.container.querySelector(".message-avatar-deactivated-badge")!;
+    expect(badge.getAttribute("aria-label")).toBe("This user has been deactivated.");
+    expect(badge.querySelector("svg.zulip-icon-deactivated-circle")).not.toBeNull();
+    app.update((draft) => {
+        draft.users[8]!.is_active = true;
+    });
+    expect(app.container.querySelector(".message-avatar-deactivated-badge")).toBeNull();
     app.dispose();
 });
 
