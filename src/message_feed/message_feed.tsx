@@ -637,9 +637,11 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
     }
 
     // Scrolls to the end of the typing line, the list's last item.
+    // Effects call it and scroll_to_message, which read the list as
+    // it is now, untracked, as no computation depends on them.
     function scroll_to_bottom(): void {
         if (list !== undefined) {
-            list.scrollToIndex(list_items().length - 1, {align: "end"});
+            list.scrollToIndex(untrack(list_items).length - 1, {align: "end"});
         }
     }
 
@@ -648,7 +650,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
     // can move it, until it stays still for some frames.
     let center_frame: number | undefined;
     function scroll_to_message(message_id: number): void {
-        const index = blocks().findIndex((block) =>
+        const index = untrack(blocks).findIndex((block) =>
             block.sender_runs.some((run) => run.message_ids.includes(message_id)),
         );
         if (list === undefined || index === -1) {
@@ -754,7 +756,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                     selection.set_selected_id(target);
                     scroll_to_message(target);
                 }
-            } else if (at_bottom && is_newest_loaded() && last !== previous?.last) {
+            } else if (at_bottom && untrack(is_newest_loaded) && last !== previous?.last) {
                 scroll_to_bottom();
             }
             // A feed shorter than its viewport cannot be scrolled up
