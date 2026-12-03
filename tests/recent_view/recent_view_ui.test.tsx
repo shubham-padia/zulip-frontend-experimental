@@ -1,6 +1,7 @@
 import {flush} from "solid-js";
 import {afterEach, beforeAll, describe, expect, it, vi} from "vitest";
 
+import {format_full_time} from "../../src/message_feed/time_format.ts";
 import {RECENT_VIEW_FILTERS_KEY, RecentView} from "../../src/recent_view/recent_view_ui.tsx";
 import type {AppState} from "../../src/state/types.ts";
 import {add_unread} from "../../src/state/unread.ts";
@@ -181,8 +182,9 @@ describe("RecentView", () => {
         expect(lunch!.querySelector<HTMLImageElement>("img[alt='King Hamlet']")!.src).toContain(
             "/hamlet.png",
         );
-        expect(container.querySelector(".recent-load-more-text")!.textContent).toContain(
-            "Showing messages since",
+        // With the time, as the oldest message may be from today.
+        expect(container.querySelector(".recent-load-more-text")!.textContent).toBe(
+            `Showing messages since ${format_full_time(now - 3600, false)}.`,
         );
     });
 

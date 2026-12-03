@@ -744,13 +744,14 @@ export function RecentView(): JSX.Element {
                                 {(timestamp) => (
                                     <p class="recent-load-more-text">
                                         {$t(
-                                            {defaultMessage: "Showing messages since {time}."},
                                             {
-                                                time: intl.formatDate(
-                                                    new Date(timestamp() * 1000),
-                                                    {
-                                                        dateStyle: "medium",
-                                                    },
+                                                defaultMessage:
+                                                    "Showing messages since {time_string}.",
+                                            },
+                                            {
+                                                time_string: format_full_time(
+                                                    timestamp(),
+                                                    state.user_settings.twenty_four_hour_time,
                                                 ),
                                             },
                                         )}
