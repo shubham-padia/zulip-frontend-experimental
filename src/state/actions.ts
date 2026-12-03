@@ -62,6 +62,8 @@ import {is_subscribed_channel, user_list_style_codes, web_home_view_code} from "
 import {
     add_to_narrows,
     convert_fetched_message,
+    echo_edit,
+    end_pending_edit,
     forget_search_matches,
     in_loaded_range,
     insert_sorted,
@@ -1448,8 +1450,31 @@ export function create_actions(context: ActionContext): DataActions {
             return get_read_receipts(account, message_id, signal);
         },
 
-        async edit_message(message_id, content) {
-            await update_message({account, message_id, content, signal});
+        async edit_message(message_id, content, options) {
+            // As the web app's save_message_row_edit, show the edit
+            // at once where the client renders it as the server would.
+            const echo = render_local_echo(
+                content,
+                state,
+                get_loaded_server_emoji_data(state.realm.server_emoji_data_url),
+            );
+            if (echo !== undefined) {
+                update((draft) => {
+                    echo_edit(draft, message_id, echo);
+                });
+                options?.on_echo?.();
+            }
+            try {
+                await update_message({account, message_id, content, signal});
+            } catch (error) {
+                update((draft) => {
+                    end_pending_edit(draft, message_id, {restore: true});
+                });
+                throw error;
+            }
+            update((draft) => {
+                end_pending_edit(draft, message_id, {restore: false});
+            });
         },
 
         async move_messages(message_id, move) {

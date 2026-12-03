@@ -395,6 +395,10 @@ describe("reaction pills", () => {
 describe("editing", () => {
     it("edits the message in place", async () => {
         const app = await render_feed();
+        const edits = (): unknown[][] =>
+            app.actions.calls
+                .filter(([name]) => name === "edit_message")
+                .map((call) => call.slice(1, 3));
         control(app, 2, "edit").click();
         await settle();
         const textarea = row(app, 2).querySelector<HTMLTextAreaElement>(".message-edit-textarea")!;
@@ -408,10 +412,10 @@ describe("editing", () => {
         flush();
         // Enter alone adds a line, as in the compose box.
         press("Enter", {}, textarea);
-        expect(app.actions.calls).not.toContainEqual(["edit_message", 2, "Edited"]);
+        expect(edits()).not.toContainEqual([2, "Edited"]);
         press("Enter", {ctrlKey: true}, textarea);
         await settle();
-        expect(app.actions.calls).toContainEqual(["edit_message", 2, "Edited"]);
+        expect(edits()).toContainEqual([2, "Edited"]);
         expect(row(app, 2).querySelector(".message-edit-form")).toBeNull();
         app.dispose();
     });

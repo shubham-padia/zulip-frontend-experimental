@@ -190,6 +190,16 @@ export type Reaction = {
     user_id: number;
 };
 
+// The parts of a message that its Markdown renders to.
+export type RenderedMessageContent = Pick<
+    MessageBase,
+    | "content"
+    | "is_me_message"
+    | "is_mentioned"
+    | "is_stream_wildcard_mentioned"
+    | "is_topic_wildcard_mentioned"
+>;
+
 type MessageBase = {
     id: number;
     sender_id: number;
@@ -232,6 +242,10 @@ type MessageBase = {
     is_local_echo: boolean;
     // Whether sending the local echo failed.
     failed_request?: boolean;
+    // A content edit shown before the server confirmed it, as the web
+    // app's local_edit_timestamp: what the message showed before, to
+    // show again if the edit fails.
+    pending_edit?: RenderedMessageContent;
     // Seconds since the epoch, when the content was last edited.
     // Before feature level 365, also when the message last moved.
     last_edit_timestamp: number | undefined;
@@ -1009,9 +1023,18 @@ export type AppActions = {
     // Who has read the message, by user ID, as far as they share
     // it.
     get_read_receipts: (message_id: number) => Promise<number[]>;
-    // Replaces a message's content. The server's update_message event
-    // shows the edit.
-    edit_message: (message_id: number, content: string) => Promise<void>;
+    // Replaces a message's content. Where the client renders the
+    // Markdown as the server would, the message shows the edit at
+    // once, as pending_edit, until the server confirms it; it shows
+    // its old content again if the edit fails. The server's
+    // update_message event shows the edit as the server rendered it.
+    // on_echo runs, before this returns, if the message shows the
+    // edit at once.
+    edit_message: (
+        message_id: number,
+        content: string,
+        options?: {on_echo?: () => void},
+    ) => Promise<void>;
     // Moves a message, and the messages of its topic that
     // propagate_mode names, to another topic or channel.
     move_messages: (message_id: number, move: MessageMove) => Promise<void>;

@@ -108,12 +108,14 @@ export function MessageRow(props: {
     );
     const is_hidden = createMemo(() => sender_muted() && !is_revealed());
     const include_sender = (): boolean => props.include_sender || is_revealed();
-    // As the web app's edited_notice.hbs, edited or moved.
+    // As the web app's edited_notice.hbs, edited, moved or saving an
+    // edit.
     const is_modified = createMemo(
         () =>
             !is_hidden() &&
             (props.message.last_edit_timestamp !== undefined ||
-                props.message.last_moved_timestamp !== undefined),
+                props.message.last_moved_timestamp !== undefined ||
+                props.message.pending_edit !== undefined),
     );
     const mention = createMemo(() =>
         is_hidden()

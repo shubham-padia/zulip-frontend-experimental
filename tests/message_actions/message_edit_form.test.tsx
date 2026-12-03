@@ -1,9 +1,12 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
+import {ApiError} from "../../src/api/client.ts";
+import {plain_text_local_echo} from "../../src/markdown/local_echo.ts";
 import {edit_seconds_left, edit_timer_text} from "../../src/message_actions/message_edit_timer.ts";
 import {MessageFeed} from "../../src/message_feed/message_feed.tsx";
-import type {AppState} from "../../src/state/types.ts";
+import {echo_edit, end_pending_edit} from "../../src/state/messages.ts";
+import type {AppActions, AppState} from "../../src/state/types.ts";
 import {
     clean_up_feed_environment,
     control,
@@ -246,6 +249,110 @@ describe("a message's source", () => {
         vi.advanceTimersByTime(1000);
         flush();
         expect(row(app, 1).querySelector(".message-edit-form")).toBeNull();
+        app.dispose();
+    });
+});
+
+describe("local echo of an edit", () => {
+    // Edits that echo as the data layer does, and finish when the test
+    // says.
+    function echoing_edits(): {
+        actions: Partial<AppActions>;
+        bind: (app: RenderedApp) => void;
+        finish: (error?: Error) => Promise<void>;
+    } {
+        let app: RenderedApp | undefined;
+        let pending: PromiseWithResolvers<void> | undefined;
+        return {
+            actions: {
+                async edit_message(message_id, content, options) {
+                    app!.update((draft) => {
+                        echo_edit(draft, message_id, plain_text_local_echo(content));
+                    });
+                    options?.on_echo?.();
+                    pending = Promise.withResolvers();
+                    try {
+                        await pending.promise;
+                    } catch (error) {
+                        app!.update((draft) => {
+                            end_pending_edit(draft, message_id, {restore: true});
+                        });
+                        throw error;
+                    }
+                    app!.update((draft) => {
+                        end_pending_edit(draft, message_id, {restore: false});
+                    });
+                },
+            },
+            bind(rendered) {
+                app = rendered;
+            },
+            async finish(error) {
+                if (error === undefined) {
+                    pending!.resolve();
+                } else {
+                    pending!.reject(error);
+                }
+                await settle();
+            },
+        };
+    }
+
+    async function edit(
+        edits: ReturnType<typeof echoing_edits>,
+    ): Promise<{app: RenderedApp; field: HTMLTextAreaElement}> {
+        const app = render_with_app(() => <MessageFeed narrow={narrow} />, {
+            state: make_state(),
+            actions: edits.actions,
+        });
+        edits.bind(app);
+        await settle();
+        control(app, 2, "edit").click();
+        await settle();
+        const field = row(app, 2).querySelector<HTMLTextAreaElement>(".message-edit-textarea")!;
+        type(field, "Edited");
+        row(app, 2).querySelector<HTMLButtonElement>(".message-edit-save")!.click();
+        await settle();
+        return {app, field};
+    }
+
+    const notice = (app: RenderedApp): string | null | undefined =>
+        row(app, 2).querySelector(".message-edited-notice")?.textContent;
+
+    it("closes the form at once, and shows the edit as saving", async () => {
+        const edits = echoing_edits();
+        const {app} = await edit(edits);
+        expect(row(app, 2).querySelector(".message-edit-form")).toBeNull();
+        expect(row(app, 2).querySelector(".message-body")!.textContent).toBe("Edited");
+        expect(notice(app)).toBe("(saving…)");
+        await edits.finish();
+        expect(row(app, 2).querySelector(".message-body")!.textContent).toBe("Edited");
+        expect(notice(app)).toBeUndefined();
+        app.dispose();
+    });
+
+    it("opens the form again with the edit and its error when it fails", async () => {
+        const edits = echoing_edits();
+        const {app} = await edit(edits);
+        await edits.finish(
+            new ApiError({
+                msg: "Message was edited by another client.",
+                code: "BAD_REQUEST",
+                http_status: 400,
+            }),
+        );
+        expect(app.state.messages[2]?.content).toBe("<p>Me</p>");
+        expect(notice(app)).toBeUndefined();
+        const field = row(app, 2).querySelector<HTMLTextAreaElement>(".message-edit-textarea")!;
+        expect(field.value).toBe("Edited");
+        expect(row(app, 2).querySelector(".message-edit-error")!.textContent).toBe(
+            "Message was edited by another client.",
+        );
+        // Cancel leaves the message as it was.
+        row(app, 2).querySelector<HTMLButtonElement>(".message-edit-cancel")!.click();
+        flush();
+        expect(row(app, 2).querySelector(".message-edit-form")).toBeNull();
+        expect(row(app, 2).querySelector(".message-body")!.textContent).toBe("Me");
         app.dispose();
     });
 });

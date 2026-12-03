@@ -11,7 +11,13 @@ import {
     narrow_from_key,
     place_matches_narrow,
 } from "./narrow_filter.ts";
-import type {AppState, Message, NarrowMessages, TopicSummary} from "./types.ts";
+import type {
+    AppState,
+    Message,
+    NarrowMessages,
+    RenderedMessageContent,
+    TopicSummary,
+} from "./types.ts";
 
 export function is_mentioned(flags: string[]): boolean {
     return (
@@ -307,4 +313,45 @@ export function set_channel_topics(
         return existing;
     });
     current.splice(0, current.length, ...merged);
+}
+
+function rendered_content_of(message: Message): RenderedMessageContent {
+    return {
+        content: message.content,
+        is_me_message: message.is_me_message,
+        is_mentioned: message.is_mentioned,
+        is_stream_wildcard_mentioned: message.is_stream_wildcard_mentioned,
+        is_topic_wildcard_mentioned: message.is_topic_wildcard_mentioned,
+    };
+}
+
+// Shows an edit of the message's content before the server confirms
+// it, as the web app's echo.edit_locally, keeping what it showed
+// before.
+export function echo_edit(draft: AppState, message_id: number, echo: RenderedMessageContent): void {
+    const message = draft.messages[message_id];
+    if (message === undefined) {
+        return;
+    }
+    message.pending_edit ??= rendered_content_of(message);
+    Object.assign(message, echo);
+}
+
+// Ends the message's echoed edit: the server confirmed it, or its
+// own rendering arrived. A failed edit restores what the message
+// showed before, unless the server's rendering already replaced it.
+export function end_pending_edit(
+    draft: AppState,
+    message_id: number,
+    options: {restore: boolean},
+): void {
+    const message = draft.messages[message_id];
+    const before = message?.pending_edit;
+    if (message === undefined || before === undefined) {
+        return;
+    }
+    if (options.restore) {
+        Object.assign(message, before);
+    }
+    delete message.pending_edit;
 }

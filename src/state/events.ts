@@ -221,6 +221,7 @@ function apply_update_message(
         message.is_mentioned_directly = event.flags.includes("mentioned");
         message.has_alert_word = event.flags.includes("has_alert_word");
         if (event.rendered_content !== undefined) {
+            delete message.pending_edit;
             message.content = event.rendered_content;
             message.is_me_message = event.is_me_message ?? message.is_me_message;
             // rendering_only events come from server-side rendering

@@ -36,6 +36,14 @@ const UNREAD_COUNT_STEP_SIZE = 25;
 
 export type EditMode = "edit" | "source";
 
+export type EditingMessage = {
+    message_id: number;
+    mode: EditMode;
+    // An edit that failed after the editor closed: the text to edit
+    // again, and why it failed.
+    failed_edit?: {content: string; error: string};
+};
+
 // What the message actions menu shows: its items, a question to
 // confirm before deleting the message or marking many messages as
 // unread, or the times to be reminded of the message at.
@@ -57,11 +65,17 @@ export type MessageActions = {
     // A tap on a message shows its controls, and hides them again.
     toggle_touch_controls: (message_id: number) => void;
 
-    editing: Accessor<{message_id: number; mode: EditMode} | undefined>;
+    editing: Accessor<EditingMessage | undefined>;
     // Opens the message's editor, or its source where the user may
     // not edit it.
     start_edit: (message_id: number) => void;
     stop_edit: () => void;
+    // Saves an edit. Where the message shows the edit at once, this
+    // returns at once, so that the editor closes; if the edit then
+    // fails, the editor opens again with the edited text and the
+    // error, as in the web app. Otherwise it returns once the server
+    // has the edit, or throws its error.
+    save_edit: (message_id: number, content: string) => Promise<void>;
 
     // The open menu, by the control it opened from, if any.
     menu: Accessor<
@@ -173,9 +187,7 @@ export function create_message_actions(options: {
 }): MessageActions {
     const {narrow, state, actions} = options;
     const {selection} = options;
-    const [editing, set_editing] = createSignal<{message_id: number; mode: EditMode} | undefined>(
-        undefined,
-    );
+    const [editing, set_editing] = createSignal<EditingMessage | undefined>(undefined);
     const [menu, set_menu] = createSignal<
         {message_id: number; view: MenuView; anchor: HTMLElement | undefined} | undefined
     >(undefined);
@@ -252,6 +264,39 @@ export function create_message_actions(options: {
         },
         stop_edit() {
             set_editing(undefined);
+        },
+        async save_edit(message_id, content) {
+            let echoed = false;
+            const saved = actions.edit_message(message_id, content, {
+                on_echo() {
+                    echoed = true;
+                },
+            });
+            if (!echoed) {
+                await saved;
+                return;
+            }
+            void (async () => {
+                try {
+                    await saved;
+                } catch (error) {
+                    const text = error_text(
+                        error,
+                        $t({defaultMessage: "Could not save the message."}),
+                    );
+                    // The user may be editing another message by now.
+                    if (editing() === undefined) {
+                        selection.set_selected_id(message_id);
+                        set_editing({
+                            message_id,
+                            mode: "edit",
+                            failed_edit: {content, error: text},
+                        });
+                    } else {
+                        show_notice(text);
+                    }
+                }
+            })();
         },
 
         menu,

@@ -9,7 +9,17 @@
 import "./message_edit_form.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Match, Show, Switch, createSignal, flush, onCleanup, onSettled} from "solid-js";
+import {
+    For,
+    Match,
+    Show,
+    Switch,
+    createSignal,
+    flush,
+    onCleanup,
+    onSettled,
+    untrack,
+} from "solid-js";
 
 import {should_enter_send} from "../compose/compose_box.tsx";
 import {create_compose_emoji_picker} from "../compose/compose_emoji_picker.tsx";
@@ -77,6 +87,13 @@ export function MessageEditForm(props: {
     const message = (): (typeof state.messages)[number] | undefined =>
         state.messages[props.message_id];
 
+    // An edit that failed after the form closed opens the form again
+    // with its text, as in the web app.
+    const failed_edit = untrack(() => {
+        const current = props.message_actions.editing();
+        return current?.message_id === props.message_id ? current.failed_edit : undefined;
+    });
+
     onSettled(() => {
         // The field takes the focus at once, so that Escape cancels
         // while the message loads.
@@ -89,14 +106,18 @@ export function MessageEditForm(props: {
                     return;
                 }
                 set_original(raw);
-                set_content(raw);
+                const text = failed_edit?.content ?? raw;
+                set_content(text);
+                if (failed_edit !== undefined) {
+                    set_error(failed_edit.error);
+                }
                 queueMicrotask(() => {
                     if (textarea === undefined) {
                         return;
                     }
                     fit_height(textarea);
                     textarea.focus();
-                    textarea.setSelectionRange(raw.length, raw.length);
+                    textarea.setSelectionRange(text.length, text.length);
                 });
             } catch (error_) {
                 if (current) {
@@ -248,7 +269,7 @@ export function MessageEditForm(props: {
         set_saving(true);
         set_error(undefined);
         try {
-            await actions.edit_message(props.message_id, text);
+            await props.message_actions.save_edit(props.message_id, text);
             cancel();
         } catch (error_) {
             set_error(error_text(error_, $t({defaultMessage: "Could not save the message."})));

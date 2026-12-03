@@ -2088,13 +2088,70 @@ describe("message edits, moves and deletes", () => {
         const fetch_mock = stub_fetch_sequence([success(), success()]);
         const state = make_app_state({messages: {30: make_channel_message({id: 30})}});
         const {actions} = setup(state);
-        await actions.edit_message(30, "Edited");
+        // Only the server renders a widget.
+        const on_echo = vi.fn();
+        await actions.edit_message(30, "/poll Lunch?", {on_echo});
+        expect(on_echo).not.toHaveBeenCalled();
         await actions.delete_message(30);
         expect(requests_of(fetch_mock)).toEqual([
-            {method: "PATCH", path: "/messages/30", params: {content: "Edited"}},
+            {method: "PATCH", path: "/messages/30", params: {content: "/poll Lunch?"}},
             {method: "DELETE", path: "/messages/30", params: {}},
         ]);
         expect(state.messages[30]?.content).toBe("<p>Hello</p>");
+        expect(state.messages[30]?.pending_edit).toBeUndefined();
+    });
+
+    describe("local echo of an edit", () => {
+        it("shows the edit at once, saving until the server confirms it", async () => {
+            stub_fetch_sequence([success()]);
+            const state = make_app_state({messages: {30: make_channel_message({id: 30})}});
+            const {actions} = setup(state);
+            const on_echo = vi.fn();
+            const saved = actions.edit_message(30, "Edited *now*", {on_echo});
+            expect(on_echo).toHaveBeenCalledOnce();
+            expect(state.messages[30]).toMatchObject({
+                content: "<p>Edited <em>now</em></p>",
+                pending_edit: {content: "<p>Hello</p>"},
+            });
+            await saved;
+            expect(state.messages[30]?.content).toBe("<p>Edited <em>now</em></p>");
+            expect(state.messages[30]?.pending_edit).toBeUndefined();
+        });
+
+        it("shows the old content again when the edit fails", async () => {
+            stub_fetch_sequence([error_reply("BAD_REQUEST")]);
+            const state = make_app_state({
+                messages: {30: make_channel_message({id: 30, content: "<p>Old</p>"})},
+            });
+            const {actions} = setup(state);
+            const saved = actions.edit_message(30, "New");
+            expect(state.messages[30]?.content).toBe("<p>New</p>");
+            await expect(saved).rejects.toThrow();
+            expect(state.messages[30]?.content).toBe("<p>Old</p>");
+            expect(state.messages[30]?.pending_edit).toBeUndefined();
+        });
+
+        it("keeps the server's rendering, which ends the echo", async () => {
+            stub_fetch_sequence([new Error("offline")]);
+            const state = make_app_state({messages: {30: make_channel_message({id: 30})}});
+            const {actions} = setup(state);
+            const saved = actions.edit_message(30, "New");
+            apply_events(state, [
+                {
+                    id: 1,
+                    type: "update_message",
+                    edit_timestamp: 1_764_600_000,
+                    message_id: 30,
+                    message_ids: [30],
+                    flags: [],
+                    rendering_only: false,
+                    rendered_content: "<p>From the server</p>",
+                },
+            ]);
+            expect(state.messages[30]?.pending_edit).toBeUndefined();
+            await expect(saved).rejects.toThrow();
+            expect(state.messages[30]?.content).toBe("<p>From the server</p>");
+        });
     });
 
     it("moves messages, sending the channel only when it changes", async () => {
