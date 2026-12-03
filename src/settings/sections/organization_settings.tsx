@@ -12,7 +12,7 @@ import {Show, createMemo, createSignal} from "solid-js";
 import * as z from "zod/mini";
 
 import {$t} from "../../i18n.ts";
-import {narrow_to_hash} from "../../narrow_url.ts";
+import {narrow_near_hash} from "../../narrow_url.ts";
 import {use_app} from "../../state/app_context.ts";
 import {make_narrow_url_context} from "../../state/narrow_url_context.ts";
 import pygments_data from "../../typeahead/pygments_data.json";
@@ -437,8 +437,9 @@ function OnboardingSettings(): JSX.Element {
                                         href={
                                             bot_id === undefined
                                                 ? undefined
-                                                : narrow_to_hash(
+                                                : narrow_near_hash(
                                                       {kind: "dm", user_ids: [bot_id]},
+                                                      current.message_id,
                                                       make_narrow_url_context(state),
                                                   )
                                         }

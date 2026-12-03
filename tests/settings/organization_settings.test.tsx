@@ -164,9 +164,9 @@ describe("OrganizationSettings", () => {
         button(section, "Send me a test message").click();
         await settle();
         expect(request_params(fetch_mock)).toEqual({welcome_message_custom_text: "Welcome!"});
-        expect(section.querySelector(".realm-welcome-message-view")!.textContent).toBe(
-            "View message",
-        );
+        const view = section.querySelector<HTMLAnchorElement>(".realm-welcome-message-view")!;
+        expect(view.textContent).toBe("View message");
+        expect(view.getAttribute("href")).toMatch(/^#narrow\/dm\/5-.*\/near\/42$/);
         toggle(checkbox(section, "Send emails introducing Zulip"));
         button(section, "Save changes").click();
         await settle();
