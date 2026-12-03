@@ -218,6 +218,38 @@ export function create_message_actions(options: {
         })();
     }
 
+    // Where the focus goes back to when a dialog of a message closes,
+    // as Zulip's modals return it to what had it before they opened.
+    // The message's menu goes away as the dialog opens, so a dialog
+    // opened from it returns the focus to the button that opens it.
+    let focus_after_dialog: HTMLElement | undefined;
+
+    function remember_focus(message_id: number): void {
+        const focused = document.activeElement;
+        if (menu()?.message_id === message_id) {
+            focus_after_dialog =
+                menu()?.anchor ??
+                document.querySelector<HTMLElement>(
+                    `.message-row[data-message-id="${CSS.escape(String(message_id))}"] .message-control-menu`,
+                ) ??
+                undefined;
+            return;
+        }
+        focus_after_dialog =
+            focused instanceof HTMLElement && focused !== document.body ? focused : undefined;
+    }
+
+    function restore_focus(): void {
+        const target = focus_after_dialog;
+        focus_after_dialog = undefined;
+        // After the dialog has gone, with the focus that it had.
+        queueMicrotask(() => {
+            if (target?.isConnected === true) {
+                target.focus();
+            }
+        });
+    }
+
     function message_of(message_id: number): Message | undefined {
         const message = state.messages[message_id];
         return message?.is_local_echo === false ? message : undefined;
@@ -335,12 +367,14 @@ export function create_message_actions(options: {
 
         moving,
         start_move(message_id) {
+            remember_focus(message_id);
             set_menu(undefined);
             selection.set_selected_id(message_id);
             set_moving(message_id);
         },
         stop_move() {
             set_moving(undefined);
+            restore_focus();
         },
 
         read_receipts,
@@ -360,11 +394,13 @@ export function create_message_actions(options: {
 
         reporting,
         start_report(message_id) {
+            remember_focus(message_id);
             set_menu(undefined);
             set_reporting(message_id);
         },
         stop_report() {
             set_reporting(undefined);
+            restore_focus();
         },
 
         notice,

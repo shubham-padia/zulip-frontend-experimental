@@ -636,6 +636,25 @@ describe("moving", () => {
         app.dispose();
     });
 
+    it("returns the focus to the menu's button when the dialog closes", async () => {
+        const app = await render_feed();
+        const button = control(app, 1, "menu");
+        button.focus();
+        button.click();
+        await settle();
+        document.querySelector<HTMLButtonElement>(".message-menu-move")!.click();
+        await settle();
+        const dialog = document.querySelector<HTMLElement>(".message-move-dialog")!;
+        expect(dialog.contains(document.activeElement)).toBe(true);
+        dialog.dispatchEvent(
+            new KeyboardEvent("keydown", {key: "Escape", bubbles: true, cancelable: true}),
+        );
+        await settle();
+        expect(document.querySelector(".message-move-dialog")).toBeNull();
+        expect(document.activeElement).toBe(control(app, 1, "menu"));
+        app.dispose();
+    });
+
     it("follows the selected message to its new topic", async () => {
         const replace = vi.fn();
         const assign = vi.fn();
