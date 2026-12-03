@@ -349,6 +349,20 @@ describe("InboxView", () => {
         expect(document.activeElement).toBe(container.querySelector(".inbox-group-toggle"));
     });
 
+    it("tabs into the first row when nothing has focus", () => {
+        const {container} = render_inbox();
+        if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+        }
+        press(document.body, "Tab", {shiftKey: true});
+        expect(document.activeElement).toBe(container.querySelector(".inbox-group-toggle"));
+
+        // From a focused element, the browser moves the focus.
+        const tab = new KeyboardEvent("keydown", {key: "Tab", bubbles: true, cancelable: true});
+        document.activeElement!.dispatchEvent(tab);
+        expect(tab.defaultPrevented).toBe(false);
+    });
+
     it("updates live", () => {
         const {container, update} = render_inbox();
         update((draft) => {

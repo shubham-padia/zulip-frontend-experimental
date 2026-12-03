@@ -392,6 +392,32 @@ describe("RecentView", () => {
         expect(document.activeElement).toBe(container.querySelector(".view-search-input"));
     });
 
+    it("tabs into the first row when nothing has focus, or else to the search box", () => {
+        const {container} = render_recent();
+        const tab = new KeyboardEvent("keydown", {key: "Tab", bubbles: true, cancelable: true});
+        document.body.dispatchEvent(tab);
+        flush();
+        expect(tab.defaultPrevented).toBe(true);
+        expect(document.activeElement!.textContent).toBe("Othello");
+
+        // From a focused element, the browser moves the focus.
+        const next_tab = new KeyboardEvent("keydown", {
+            key: "Tab",
+            bubbles: true,
+            cancelable: true,
+        });
+        document.activeElement!.dispatchEvent(next_tab);
+        expect(next_tab.defaultPrevented).toBe(false);
+
+        const search = container.querySelector<HTMLInputElement>(".view-search-input")!;
+        search.value = "zzz";
+        search.dispatchEvent(new Event("input", {bubbles: true}));
+        flush();
+        search.blur();
+        press(document.body, "Tab", {shiftKey: true});
+        expect(document.activeElement).toBe(search);
+    });
+
     it("updates live", () => {
         const {container, update} = render_recent();
         update((draft) => {
