@@ -40,6 +40,7 @@ import {scheduled_message_compose_options} from "../scheduled_messages/scheduled
 import {use_app} from "../state/app_context.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import type {AppState, Channel, MessageRecipient} from "../state/types.ts";
+import {view_reply_target} from "../views/reply_target.ts";
 
 import {ChannelPicker} from "./channel_picker.tsx";
 import {create_compose_banners} from "./compose_banners.tsx";
@@ -133,8 +134,17 @@ export function should_enter_send(
 // The label of the closed compose box's reply button, as Zulip's
 // compose_closed_ui for a narrow to one conversation. With no
 // message selection in this client, a channel narrow names only
-// the channel.
-export function reply_button_label(narrow: Narrow | undefined, state: AppState): string {
+// the channel. In Inbox and Recent conversations, the narrow is the
+// focused row's, and a channel's header row keeps the standard
+// label, as the web app's set_standard_text_for_reply_button.
+export function reply_button_label(
+    narrow: Narrow | undefined,
+    state: AppState,
+    in_view = false,
+): string {
+    if (in_view && narrow?.kind === "channel") {
+        return $t({defaultMessage: "Compose message"});
+    }
     const defaults = narrow_compose_defaults(narrow, state);
     if (defaults.user_ids !== undefined) {
         if (is_conversation_with_self(defaults.user_ids, state)) {
@@ -541,10 +551,22 @@ export function ComposeBox(props: {
         };
     });
 
-    function start(options: ComposeStartOptions): void {
+    function start(options: ComposeStartOptions, narrow = props.narrow): void {
         hide_preview();
         set_error(undefined);
-        focus_field(compose.start(options, props.narrow));
+        focus_field(compose.start(options, narrow));
+    }
+
+    // What the reply button and r reply to: the narrow, or in Inbox
+    // and Recent conversations, the focused row's conversation.
+    const reply_target = view_reply_target(state);
+    const reply_narrow = (): Narrow | undefined => props.narrow ?? reply_target.target();
+    function reply(): void {
+        const narrow = props.narrow ?? reply_target.current();
+        start(
+            {message_type: narrow?.kind === "dm" ? "dm" : "channel", trigger: "reply_button"},
+            narrow,
+        );
     }
 
     // Requests from outside the box, such as quoting a message.
@@ -690,9 +712,14 @@ export function ComposeBox(props: {
         priority: hotkey_priority.compose,
         run(key, event) {
             // A view that is not a narrow has its own Enter, and no
-            // messages to reply to.
+            // messages to reply to. In Inbox and Recent conversations,
+            // r replies to the focused row.
             if (props.narrow === undefined) {
-                return false;
+                if (key !== "R" || open() || !reply_target.is_taken()) {
+                    return false;
+                }
+                reply();
+                return true;
             }
             // Enter on a link or button is the browser's.
             if (
@@ -1240,15 +1267,10 @@ export function ComposeBox(props: {
                         }}
                         type="button"
                         class="compose-reply-button"
-                        onClick={() => {
-                            start({
-                                message_type: props.narrow?.kind === "dm" ? "dm" : "channel",
-                                trigger: "reply_button",
-                            });
-                        }}
+                        onClick={reply}
                     >
                         <span class="compose-reply-button-label">
-                            {reply_button_label(props.narrow, state)}
+                            {reply_button_label(reply_narrow(), state, props.narrow === undefined)}
                         </span>
                     </button>
                     <button

@@ -134,3 +134,35 @@ test("Inbox starts a new conversation from its compose box", async ({page, me}) 
     // The view stays the inbox.
     await expect(page.locator(".narrow-title-name")).toHaveText("Inbox");
 });
+
+test("Inbox and Recent reply to the focused row's conversation", async ({page, othello}) => {
+    const topic = unique_topic("reply target");
+    await send_channel_message(othello, {channel: CHANNEL, topic}, "Reply here.");
+    await page.goto("/#inbox");
+    const search = page.getByRole("textbox", {name: "Filter conversations"});
+    await search.fill(topic);
+    const reply_button = page.locator(".compose-reply-button");
+    await expect(reply_button).toHaveText("Compose message");
+
+    // The label follows the focus as it moves to the topic's row.
+    const row = page.locator(".inbox-row", {hasText: topic});
+    await row.locator(".inbox-row-link").focus();
+    await expect(reply_button).toHaveText(`Message #${CHANNEL} > ${topic}`);
+    await page.keyboard.press("r");
+    const topic_input = page.getByRole("combobox", {name: "Topic"});
+    await expect(topic_input).toHaveValue(topic);
+    await expect(page.getByRole("textbox", {name: "Message"})).toBeFocused();
+    await page.keyboard.press("Escape");
+
+    // Recent conversations does the same, and the reply button opens
+    // the box to the row it names.
+    await page.goto("/#recent");
+    await page.getByRole("textbox", {name: "Filter conversations"}).fill(topic);
+    await page
+        .locator(".recent-row", {hasText: topic})
+        .locator(".recent-conversation-link")
+        .focus();
+    await expect(reply_button).toHaveText(`Message #${CHANNEL} > ${topic}`);
+    await reply_button.click();
+    await expect(topic_input).toHaveValue(topic);
+});

@@ -16,6 +16,7 @@ import {get_recipient_names} from "../people.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {focus_first_row, grid_key_of, handle_view_keydown} from "../views/grid_navigation.ts";
+import {update_reply_target_on_focus, view_reply_target} from "../views/reply_target.ts";
 import {TopicsFilterDropdown, VisibilityPolicyButton} from "../views/view_menu.tsx";
 import {MarkAsReadCount, UnreadMentionMarker, ViewSearch} from "../views/view_parts.tsx";
 import type {TopicsFilter} from "../views/views_util.ts";
@@ -182,6 +183,8 @@ export function InboxPage(props: {children: JSX.Element; channel_view?: boolean}
     // With nothing focused, as when the view opens, the arrow keys
     // start at the first row.
     onSettled(() => {
+        const reply_target = view_reply_target(state);
+        const owner = reply_target.take();
         const on_document_keydown = (event: KeyboardEvent): void => {
             const key = grid_key_of(event);
             if (
@@ -196,6 +199,7 @@ export function InboxPage(props: {children: JSX.Element; channel_view?: boolean}
         document.addEventListener("keydown", on_document_keydown);
         return () => {
             document.removeEventListener("keydown", on_document_keydown);
+            reply_target.give_up(owner);
         };
     });
 
@@ -206,6 +210,9 @@ export function InboxPage(props: {children: JSX.Element; channel_view?: boolean}
             }}
             class="view-page inbox-view"
             onKeyDown={on_keydown}
+            onFocusIn={(event) => {
+                update_reply_target_on_focus(state, event);
+            }}
         >
             <div class="view-page-content">{props.children}</div>
         </div>
@@ -255,7 +262,7 @@ export function InboxView(): JSX.Element {
         const names = (): string =>
             intl.formatList(get_recipient_names(row_props.row.user_ids, state));
         return (
-            <div class="inbox-row" data-nav-row="">
+            <div class="inbox-row" data-nav-row="" data-user-ids={row_props.row.user_ids.join(",")}>
                 <a
                     class="inbox-row-link"
                     data-nav-col=""
@@ -284,9 +291,15 @@ export function InboxView(): JSX.Element {
         unread_count: number;
         has_unread_mention: boolean;
         on_mark_as_read?: () => void;
+        // A channel's header, which r replies to in that channel.
+        channel_id?: number;
     }): JSX.Element {
         return (
-            <div class="inbox-group-header" data-nav-row="">
+            <div
+                class="inbox-group-header"
+                data-nav-row=""
+                data-reply-channel-id={header_props.channel_id}
+            >
                 <button
                     type="button"
                     class="inbox-group-toggle"
@@ -338,6 +351,7 @@ export function InboxView(): JSX.Element {
             >
                 <GroupHeader
                     section_id={section_id()}
+                    channel_id={channel().stream_id}
                     title={channel().name}
                     icon={<ChannelIcon class="inbox-group-icon" channel={channel()} />}
                     unread_count={group_props.item.unread_count}

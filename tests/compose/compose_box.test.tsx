@@ -11,6 +11,7 @@ import type {Narrow} from "../../src/narrow_url.ts";
 import {scheduled_message_editing} from "../../src/scheduled_messages/scheduled_message_editing.ts";
 import {use_app} from "../../src/state/app_context.ts";
 import type {AppActions, AppState, Message} from "../../src/state/types.ts";
+import {view_reply_target} from "../../src/views/reply_target.ts";
 import {
     make_app_state,
     make_channel,
@@ -727,6 +728,49 @@ describe("opening and closing", () => {
         expect(pills(container)).toEqual([]);
     });
 
+    it("replies to the focused row's conversation in a view that is not a narrow", () => {
+        const {container, app} = mount(undefined, {open: false});
+        const target = view_reply_target(app.state);
+        // As Inbox or Recent conversations does when it mounts.
+        target.take();
+        const label = (): string | null =>
+            container.querySelector(".compose-reply-button")!.textContent;
+        expect(label()).toBe("Compose message");
+
+        target.set({kind: "topic", channel_id: 9, topic: "lunch"});
+        flush();
+        expect(label()).toBe("Message #Denmark > lunch");
+        click(container, ".compose-reply-button");
+        expect(container.querySelector(".channel-picker-button")!.textContent).toBe("Denmark");
+        expect(topic_input(container).value).toBe("lunch");
+        expect(document.activeElement).toBe(textarea(container));
+        click(container, ".compose-close-button");
+
+        target.set({kind: "dm", user_ids: [8]});
+        flush();
+        expect(label()).toBe("Message King Hamlet");
+        press_key(document.body, "r");
+        expect(pills(container)).toEqual(["King Hamlet"]);
+        click(container, ".compose-close-button");
+
+        // A channel's header row keeps the standard label, and r
+        // starts a topic in the channel.
+        target.set({kind: "channel", channel_id: 9});
+        flush();
+        expect(label()).toBe("Compose message");
+        press_key(document.body, "r");
+        expect(container.querySelector(".channel-picker-button")!.textContent).toBe("Denmark");
+        expect(topic_input(container).value).toBe("");
+        click(container, ".compose-close-button");
+
+        target.set(undefined);
+        flush();
+        press_key(document.body, "r");
+        expect(container.querySelector(".channel-picker-button")!.textContent).toBe(
+            "Select a channel",
+        );
+    });
+
     it("closes with Esc and the close button", () => {
         const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"});
         press_key(document.body, "Escape");
@@ -854,15 +898,24 @@ describe("keyboard shortcuts", () => {
         expect(is_open(container)).toBe(false);
     });
 
-    it("leaves r and Enter to a view that is not a narrow", () => {
+    it("leaves Enter, and r outside Inbox and Recent, to a view that is not a narrow", () => {
         const {container, app} = mount(undefined, {open: false});
         select_message(app, make_channel_message({id: 5}));
-        expect(press_key(document.body, "r").defaultPrevented).toBe(false);
         expect(press_key(document.body, "Enter").defaultPrevented).toBe(false);
         expect(is_open(container)).toBe(false);
         expect(container.querySelector(".compose-reply-button")!.textContent).toBe(
             "Compose message",
         );
+        // Other views, such as Drafts, leave r alone.
+        expect(press_key(document.body, "r").defaultPrevented).toBe(false);
+        expect(is_open(container)).toBe(false);
+        // In Inbox and Recent conversations, r with no focused row
+        // opens an empty box, as the web app's respond_to_message.
+        view_reply_target(app.state).take();
+        expect(press_key(document.body, "r").defaultPrevented).toBe(true);
+        expect(container.querySelector(".channel-picker-name")).toBeNull();
+        expect(topic_input(container).value).toBe("");
+        click(container, ".compose-close-button");
         click(container, ".compose-reply-button");
         expect(container.querySelector(".channel-picker-name")).toBeNull();
         expect(topic_input(container).value).toBe("");

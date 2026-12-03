@@ -4,6 +4,7 @@ import {afterEach, beforeAll, describe, expect, it, vi} from "vitest";
 import {INBOX_COLLAPSED_KEY, INBOX_FILTER_KEY, InboxView} from "../../src/inbox/inbox_ui.tsx";
 import type {AppState} from "../../src/state/types.ts";
 import {add_unread, remove_unread} from "../../src/state/unread.ts";
+import {view_reply_target} from "../../src/views/reply_target.ts";
 import {make_app_state, make_channel, make_user} from "../fixtures/app_state.ts";
 import {is_popover_open, stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
@@ -300,6 +301,31 @@ describe("InboxView", () => {
         press(document.activeElement!, "ArrowUp");
         press(document.activeElement!, "ArrowUp");
         expect(document.activeElement).toBe(search);
+    });
+
+    it("sets the compose box's reply target from the focused row", () => {
+        const {container, state, dispose} = render_inbox();
+        const target = view_reply_target(state);
+        press(container.querySelector(".view-search-input")!, "ArrowDown");
+        // The direct messages header has no conversation.
+        expect(target.current()).toBeUndefined();
+        press(document.activeElement!, "ArrowDown");
+        expect(target.current()).toEqual({kind: "dm", user_ids: [8]});
+        container.querySelector<HTMLElement>(":scope [data-topic='castle'] a")!.focus();
+        expect(target.current()).toEqual({kind: "topic", channel_id: 12, topic: "castle"});
+        container
+            .querySelector<HTMLElement>(":scope .inbox-channel-group .inbox-group-toggle")!
+            .focus();
+        expect(target.current()).toEqual({kind: "channel", channel_id: 12});
+        // Focus leaving the view keeps it, for the reply button.
+        document.body.focus();
+        expect(target.current()).toEqual({kind: "channel", channel_id: 12});
+        container.querySelector<HTMLElement>(".view-search-input")!.focus();
+        expect(target.current()).toBeUndefined();
+        container.querySelector<HTMLElement>(":scope [data-topic='castle'] a")!.focus();
+        dispose();
+        rendered = undefined;
+        expect(target.current()).toBeUndefined();
     });
 
     it("starts at the first row when nothing has focus", () => {
