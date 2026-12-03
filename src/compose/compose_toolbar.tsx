@@ -2,7 +2,7 @@
 // compose_control_buttons.hbs (Apache-2.0).
 
 import type {JSX} from "@solidjs/web";
-import {For, onSettled} from "solid-js";
+import {For, Show, onSettled} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {
@@ -154,10 +154,10 @@ export function ComposeToolbar(props: {
     on_emoji: (anchor: HTMLButtonElement) => void;
     // Buttons after the emoji button, such as Add global time.
     tools?: JSX.Element;
-    // Polls and to-do lists must be whole messages, so their buttons
+    // The poll and to-do list buttons, which the edit form has none
+    // of, as in Zulip. They must be whole messages, so their buttons
     // work only in an empty box.
-    has_content: boolean;
-    on_widget: (kind: "poll" | "todo") => void;
+    widgets?: {has_content: boolean; on_widget: (kind: "poll" | "todo") => void};
     // Buttons before the formatting buttons, such as Preview.
     children?: JSX.Element;
 }): JSX.Element {
@@ -230,27 +230,37 @@ export function ComposeToolbar(props: {
                     </>
                 )}
             </For>
-            <span class="compose-toolbar-divider" aria-hidden="true" />
-            <For each={widget_buttons}>
-                {(button) => (
-                    <button
-                        type="button"
-                        class={`compose-toolbar-button compose-add-${button.kind}-button`}
-                        aria-label={button.label()}
-                        title={props.has_content ? button.disabled_title() : button.label()}
-                        aria-haspopup="dialog"
-                        aria-disabled={props.has_content ? "true" : undefined}
-                        disabled={props.preview_mode}
-                        onClick={() => {
-                            if (!props.has_content) {
-                                props.on_widget(button.kind);
-                            }
-                        }}
-                    >
-                        {button.icon({class: "compose-toolbar-icon"})}
-                    </button>
+            <Show when={props.widgets}>
+                {(widgets) => (
+                    <>
+                        <span class="compose-toolbar-divider" aria-hidden="true" />
+                        <For each={widget_buttons}>
+                            {(button) => (
+                                <button
+                                    type="button"
+                                    class={`compose-toolbar-button compose-add-${button.kind}-button`}
+                                    aria-label={button.label()}
+                                    title={
+                                        widgets().has_content
+                                            ? button.disabled_title()
+                                            : button.label()
+                                    }
+                                    aria-haspopup="dialog"
+                                    aria-disabled={widgets().has_content ? "true" : undefined}
+                                    disabled={props.preview_mode}
+                                    onClick={() => {
+                                        if (!widgets().has_content) {
+                                            widgets().on_widget(button.kind);
+                                        }
+                                    }}
+                                >
+                                    {button.icon({class: "compose-toolbar-icon"})}
+                                </button>
+                            )}
+                        </For>
+                    </>
                 )}
-            </For>
+            </Show>
         </div>
     );
 }

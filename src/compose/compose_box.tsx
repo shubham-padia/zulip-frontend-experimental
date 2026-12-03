@@ -1701,8 +1701,10 @@ export function ComposeBox(props: {
                                     is_mac={is_mac}
                                 />
                             }
-                            has_content={content() !== ""}
-                            on_widget={set_widget_dialog}
+                            widgets={{
+                                has_content: content() !== "",
+                                on_widget: set_widget_dialog,
+                            }}
                         >
                             <button
                                 ref={(element) => {
