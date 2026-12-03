@@ -7,7 +7,7 @@ import {
     topic_display_name,
 } from "../../src/inbox/inbox_util.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {make_app_state, make_channel, make_user} from "../fixtures/app_state.ts";
+import {make_app_state, make_channel, make_channel_info, make_user} from "../fixtures/app_state.ts";
 
 // Unread messages in Denmark (9, pinned), Verona (10), Rome (11,
 // muted) and Athens (12, pinned), and direct messages.
@@ -145,6 +145,25 @@ describe("get_inbox_data", () => {
         expect(
             folders.flatMap((folder) => folder.channels.map((item) => item.channel.stream_id)),
         ).toEqual([12, 9, 10]);
+    });
+
+    it("shows the subscribed archived channels, as the web app does", () => {
+        const state = make_state({
+            archived_channels: {
+                13: make_channel({stream_id: 13, name: "Elsinore", is_archived: true}),
+                14: make_channel_info({stream_id: 14, name: "Paris", is_archived: true}),
+            },
+            unread_channel_messages: {
+                1: {stream_id: 13, topic: "ghost"},
+                2: {stream_id: 14, topic: "court"},
+            },
+        });
+        const {folders} = get_inbox_data(state, "unmuted_topics", "");
+        // Only Elsinore: the user is not subscribed to Paris.
+        expect(
+            folders.flatMap((folder) => folder.channels.map((item) => item.channel.name)),
+        ).toEqual(["Elsinore"]);
+        expect(folders[0]!.channels[0]!.channel.is_archived).toBe(true);
     });
 
     it("searches channel and topic names, and people's names", () => {

@@ -86,6 +86,9 @@ function Fold(props: {id: string; collapsed: boolean; children: JSX.Element}): J
 export function InboxTopicRowView(props: {
     row: InboxTopicRow;
     channel_muted: boolean;
+    // As in the web app, an archived channel's topics have no
+    // visibility button.
+    channel_archived?: boolean;
 }): JSX.Element {
     const {state, actions} = use_app();
     const url_context = make_narrow_url_context(state);
@@ -126,24 +129,29 @@ export function InboxTopicRowView(props: {
                     })();
                 }}
             />
-            <VisibilityPolicyButton
-                policy={props.row.visibility_policy}
-                channel_muted={props.channel_muted}
-                on_change={(policy) => {
-                    void (async () => {
-                        try {
-                            await actions.set_topic_visibility_policy(
-                                props.row.channel_id,
-                                props.row.topic,
-                                policy,
-                            );
-                        } catch {
-                            // The icon keeps showing the policy the
-                            // server has.
-                        }
-                    })();
-                }}
-            />
+            <Show
+                when={!props.channel_archived}
+                fallback={<span class="inbox-row-visibility-spacer" />}
+            >
+                <VisibilityPolicyButton
+                    policy={props.row.visibility_policy}
+                    channel_muted={props.channel_muted}
+                    on_change={(policy) => {
+                        void (async () => {
+                            try {
+                                await actions.set_topic_visibility_policy(
+                                    props.row.channel_id,
+                                    props.row.topic,
+                                    policy,
+                                );
+                            } catch {
+                                // The icon keeps showing the policy the
+                                // server has.
+                            }
+                        })();
+                    }}
+                />
+            </Show>
             <TopicMenuButton channel_id={props.row.channel_id} topic={props.row.topic} />
         </div>
     );
@@ -404,6 +412,7 @@ export function InboxView(): JSX.Element {
         on_mark_as_read?: () => void;
         // A channel's header, which r replies to in that channel.
         channel_id?: number;
+        archived?: boolean;
     }): JSX.Element {
         return (
             <div
@@ -424,6 +433,9 @@ export function InboxView(): JSX.Element {
                     <ChevronDownIcon class="inbox-chevron" />
                     {header_props.icon}
                     <span class="inbox-group-name">{header_props.title}</span>
+                    <Show when={header_props.archived}>
+                        <i class="inbox-group-archived">({$t({defaultMessage: "archived"})})</i>
+                    </Show>
                 </button>
                 <UnreadMentionMarker show={header_props.has_unread_mention} />
                 <Show
@@ -465,6 +477,7 @@ export function InboxView(): JSX.Element {
                     section_id={section_id()}
                     channel_id={channel().stream_id}
                     title={channel().name}
+                    archived={channel().is_archived}
                     icon={<ChannelIcon class="inbox-group-icon" channel={channel()} />}
                     unread_count={group_props.item.unread_count}
                     has_unread_mention={group_props.item.has_unread_mention}
@@ -494,7 +507,11 @@ export function InboxView(): JSX.Element {
                 <Fold id={`${section_id()}-rows`} collapsed={is_collapsed(section_id())}>
                     <For each={group_props.item.topics} keyed={(row) => row.key}>
                         {(row) => (
-                            <InboxTopicRowView row={row()} channel_muted={channel().is_muted} />
+                            <InboxTopicRowView
+                                row={row()}
+                                channel_muted={channel().is_muted}
+                                channel_archived={channel().is_archived}
+                            />
                         )}
                     </For>
                 </Fold>

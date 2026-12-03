@@ -267,6 +267,23 @@ describe("InboxView", () => {
         ]);
     });
 
+    it("marks an archived channel, whose topics have no visibility button", () => {
+        const state = make_state();
+        state.archived_channels = {
+            13: make_channel({stream_id: 13, name: "Elsinore", is_archived: true}),
+        };
+        state.unread_channel_messages[1] = {stream_id: 13, topic: "ghost"};
+        const {container} = render_inbox(state);
+        const header = container.querySelector(":scope [data-reply-channel-id='13']")!;
+        expect(header.querySelector(".inbox-group-archived")?.textContent).toBe("(archived)");
+        const row = container.querySelector(":scope [data-topic='ghost']")!;
+        expect(
+            row.querySelector(".visibility-policy-button:not(.view-topic-menu-button)"),
+        ).toBeNull();
+        expect(row.querySelector(".view-topic-menu-button")).not.toBeNull();
+        expect(container.querySelectorAll(":scope .inbox-group-archived")).toHaveLength(1);
+    });
+
     it("opens a topic's menu from its ellipsis", () => {
         const {container} = render_inbox();
         const topic_button = container.querySelector<HTMLButtonElement>(

@@ -78,6 +78,19 @@
     white-space: nowrap;
 }
 
+/* As Zulip's inbox-header-stream-archived: gray, after the name. */
+.inbox-group-archived {
+    flex: none;
+    font-weight: 400;
+    color: var(--color-text-muted);
+}
+
+/* Keeps an archived channel's counts in line with the others. */
+.inbox-row-visibility-spacer {
+    flex: none;
+    width: 26px;
+}
+
 .inbox-chevron {
     flex: none;
     width: 15px;
