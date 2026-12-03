@@ -121,3 +121,29 @@
         color: var(--color-text-muted);
     }
 }
+
+/* Zulip's "Add recipient" button, at the field's right end. */
+.dm-recipient-add-button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    margin-left: auto;
+    padding: 0;
+    color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+
+    &:hover {
+        color: var(--color-text-default);
+        background-color: var(--color-background-hover-popover-menu);
+    }
+}
+
+.dm-recipient-add-icon {
+    width: 16px;
+    height: 16px;
+}

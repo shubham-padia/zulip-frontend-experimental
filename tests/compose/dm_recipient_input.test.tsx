@@ -118,6 +118,25 @@ describe("DmRecipientInput", () => {
         app.dispose();
     });
 
+    it("lists people with the Add recipient button, as the web app", () => {
+        const {app, input, user_ids} = setup([]);
+        const button = app.container.querySelector<HTMLButtonElement>(".dm-recipient-add-button")!;
+        expect(button.getAttribute("aria-label")).toBe("Add recipient");
+        expect(options(app)).toEqual([]);
+        button.click();
+        flush();
+        expect(document.activeElement).toBe(input);
+        expect(options(app)).toContain("Cordelia");
+        press(input, "Escape");
+        expect(options(app)).toEqual([]);
+        button.click();
+        flush();
+        press(input, "Enter");
+        expect(user_ids()).toHaveLength(1);
+        expect(options(app)).toEqual([]);
+        app.dispose();
+    });
+
     it("adds a group's members, and hides the user once someone is chosen", () => {
         const {app, input, user_ids} = setup([]);
         type(input, "iago");
