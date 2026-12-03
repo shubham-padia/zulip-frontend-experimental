@@ -40,6 +40,12 @@ Comment: The icons are Lucide's (https://lucide.dev): copy, check, x,
  chevron-left, chevron-right, zoom-in, zoom-out, rotate-ccw,
  external-link, download, clock and pencil.
 
+Files: src/channels/channels_overlay_icons.tsx
+Copyright: 2013-2022 Cole Bemis, 2022-2025 Lucide Contributors
+License: ISC License
+Comment: The icons are Lucide's (https://lucide.dev): arrow-down-a-z
+ and chart-column.
+
 Files: src/compose/is_url.ts
 Copyright: Segment.io, Inc.
 License: Expat

@@ -90,3 +90,32 @@ it("lists archived channels by the archived filter", () => {
         "Troy",
     ]);
 });
+
+it("sorts by subscribers or by weekly traffic, then by name", () => {
+    const sized = make_app_state({
+        channels: {
+            1: make_channel({
+                stream_id: 1,
+                name: "a",
+                subscriber_count: 5,
+                stream_weekly_traffic: 0,
+            }),
+            2: make_channel({
+                stream_id: 2,
+                name: "b",
+                subscriber_count: 9,
+                stream_weekly_traffic: null,
+            }),
+            3: make_channel({
+                stream_id: 3,
+                name: "c",
+                subscriber_count: 5,
+                stream_weekly_traffic: 40,
+            }),
+        },
+    });
+    expect(names(sized, {tab: "all", filter: "", sort: "subscribers"})).toEqual(["b", "a", "c"]);
+    // A channel too new for an estimate goes after those with none.
+    expect(names(sized, {tab: "all", filter: "", sort: "weekly_traffic"})).toEqual(["c", "a", "b"]);
+    expect(names(sized, {tab: "all", filter: "", sort: "name"})).toEqual(["a", "b", "c"]);
+});
