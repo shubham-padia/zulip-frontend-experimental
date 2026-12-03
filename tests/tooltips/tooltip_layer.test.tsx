@@ -1,0 +1,190 @@
+import {render} from "@solidjs/web";
+import {flush} from "solid-js";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
+
+import {TOOLTIP_DELAY_MS, tooltip_hotkey_label} from "../../src/tooltips/tooltip.tsx";
+import {TooltipLayer, tooltip_anchor} from "../../src/tooltips/tooltip_layer.tsx";
+
+let dispose: (() => void) | undefined;
+
+function pointer(type: string, target: EventTarget, pointer_type = "mouse"): void {
+    const event = new Event(type, {bubbles: true});
+    Object.defineProperties(event, {
+        pointerType: {value: pointer_type},
+        relatedTarget: {value: null},
+    });
+    target.dispatchEvent(event);
+}
+
+function tooltip(): HTMLElement | null {
+    return document.querySelector<HTMLElement>("[role='tooltip']");
+}
+
+function add_button(attributes: Record<string, string>): HTMLButtonElement {
+    const button = document.createElement("button");
+    button.type = "button";
+    for (const [name, value] of Object.entries(attributes)) {
+        button.setAttribute(name, value);
+    }
+    const icon = document.createElement("span");
+    icon.className = "icon";
+    button.append(icon);
+    document.body.append(button);
+    return button;
+}
+
+beforeEach(() => {
+    vi.useFakeTimers();
+    const container = document.createElement("div");
+    document.body.append(container);
+    dispose = render(() => <TooltipLayer />, container);
+    flush();
+});
+
+afterEach(() => {
+    dispose?.();
+    dispose = undefined;
+    document.body.replaceChildren();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+});
+
+describe("TooltipLayer", () => {
+    it("shows a control's tooltip after Frosted's delay, and hides when the pointer leaves", () => {
+        const star = add_button({"aria-label": "Star message", "data-tooltip": "Star message"});
+        const other = add_button({});
+        pointer("pointerover", star.querySelector(".icon")!);
+        vi.advanceTimersByTime(TOOLTIP_DELAY_MS - 1);
+        flush();
+        expect(tooltip()).toBeNull();
+        vi.advanceTimersByTime(1);
+        flush();
+        expect(tooltip()?.textContent).toBe("Star message");
+        // Moving within the control keeps the tooltip.
+        pointer("pointerover", star);
+        flush();
+        expect(tooltip()).not.toBeNull();
+
+        pointer("pointerover", other);
+        flush();
+        expect(tooltip()).toBeNull();
+    });
+
+    it("shows the hotkey hint in key chips", () => {
+        const button = add_button({"data-tooltip": "Edit message", "data-tooltip-hotkey": "E"});
+        pointer("pointerover", button);
+        vi.advanceTimersByTime(TOOLTIP_DELAY_MS);
+        flush();
+        expect(tooltip()?.querySelector(".tooltip-hotkey")?.textContent).toBe("E");
+        expect(tooltip()?.firstChild?.textContent).toBe("Edit message");
+    });
+
+    it("skips touch, empty tooltips, and controls whose menu is open", () => {
+        const button = add_button({"data-tooltip": "Message actions"});
+        pointer("pointerover", button, "touch");
+        vi.advanceTimersByTime(TOOLTIP_DELAY_MS);
+        flush();
+        expect(tooltip()).toBeNull();
+
+        expect(tooltip_anchor(add_button({"data-tooltip": ""}))).toBeUndefined();
+        button.setAttribute("aria-expanded", "true");
+        // A disclosure, such as a sidebar toggle, keeps its tooltip.
+        expect(tooltip_anchor(button)).toBe(button);
+        button.setAttribute("aria-haspopup", "menu");
+        expect(tooltip_anchor(button)).toBeUndefined();
+        button.setAttribute("aria-expanded", "false");
+        expect(tooltip_anchor(button.querySelector(".icon"))).toBe(button);
+        expect(tooltip_anchor(null)).toBeUndefined();
+    });
+
+    it("follows a label that changes, and hides when the control goes", async () => {
+        const button = add_button({"data-tooltip": "Star message"});
+        pointer("pointerover", button);
+        vi.advanceTimersByTime(TOOLTIP_DELAY_MS);
+        flush();
+        button.dataset["tooltip"] = "Unstar message";
+        await Promise.resolve();
+        flush();
+        expect(tooltip()?.textContent).toBe("Unstar message");
+
+        button.remove();
+        await Promise.resolve();
+        flush();
+        expect(tooltip()).toBeNull();
+    });
+
+    it("hides on a press until the pointer comes back", () => {
+        const button = add_button({"data-tooltip": "Reply"});
+        pointer("pointerover", button);
+        vi.advanceTimersByTime(TOOLTIP_DELAY_MS);
+        flush();
+        pointer("pointerdown", button);
+        flush();
+        expect(tooltip()).toBeNull();
+        pointer("pointerover", button.querySelector(".icon")!);
+        vi.advanceTimersByTime(TOOLTIP_DELAY_MS);
+        flush();
+        expect(tooltip()).toBeNull();
+    });
+
+    it("hides when the pointer leaves the window", () => {
+        const button = add_button({"data-tooltip": "Reply"});
+        pointer("pointerover", button);
+        vi.advanceTimersByTime(TOOLTIP_DELAY_MS);
+        flush();
+        pointer("pointerout", button);
+        flush();
+        expect(tooltip()).toBeNull();
+    });
+
+    it("shows at once on keyboard focus, not on focus from a click", () => {
+        const button = add_button({"data-tooltip": "Search", "data-tooltip-hotkey": "/"});
+        const matches = vi.spyOn(button, "matches").mockReturnValue(false);
+        button.focus();
+        flush();
+        expect(tooltip()).toBeNull();
+        button.blur();
+        matches.mockReturnValue(true);
+        button.focus();
+        flush();
+        expect(tooltip()?.textContent).toBe("Search/");
+        button.blur();
+        flush();
+        expect(tooltip()).toBeNull();
+    });
+
+    it("fades out over Frosted's transition, unless motion is reduced", () => {
+        const reduce = {matches: false};
+        vi.stubGlobal("matchMedia", () => reduce);
+        const button = add_button({"data-tooltip": "Reply"});
+        pointer("pointerover", button);
+        vi.advanceTimersByTime(TOOLTIP_DELAY_MS);
+        flush();
+        pointer("pointerdown", button);
+        flush();
+        expect(tooltip()?.classList.contains("tooltip-closing")).toBe(true);
+        vi.advanceTimersByTime(150);
+        flush();
+        expect(tooltip()).toBeNull();
+
+        reduce.matches = true;
+        const other = add_button({"data-tooltip": "Close"});
+        pointer("pointerover", other);
+        vi.advanceTimersByTime(TOOLTIP_DELAY_MS);
+        flush();
+        pointer("pointerdown", other);
+        flush();
+        expect(tooltip()).toBeNull();
+    });
+});
+
+describe("tooltip_hotkey_label", () => {
+    it("names keys as a Mac keyboard does, as the web app", () => {
+        expect(tooltip_hotkey_label("Ctrl", true)).toBe("⌘");
+        expect(tooltip_hotkey_label("Alt", true)).toBe("⌥");
+        expect(tooltip_hotkey_label("Enter", true)).toBe("Return");
+        expect(tooltip_hotkey_label("Backspace", true)).toBe("Delete");
+        expect(tooltip_hotkey_label("E", true)).toBe("E");
+        expect(tooltip_hotkey_label("Ctrl", false)).toBe("Ctrl");
+    });
+});

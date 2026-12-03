@@ -1,0 +1,169 @@
+// One tooltip for every element with a data-tooltip attribute, as
+// Frosted's single #tip for its [data-tip] controls and the web app's
+// delegated tippy.js tooltips. Controls name their tooltip in markup
+// in place of the browser's own title tooltip, which cannot be styled:
+//
+//     <button aria-label="Reply" data-tooltip="Reply" data-tooltip-hotkey="R">
+//
+// data-tooltip-hotkey lists the keys of the hint, separated by spaces,
+// as "Ctrl Enter". The text is read from the element while the tooltip
+// shows, so a control that changes its label updates its tooltip.
+
+import type {JSX} from "@solidjs/web";
+import {Show, createSignal, onCleanup, onSettled} from "solid-js";
+
+import {TOOLTIP_DELAY_MS, TooltipHotkeys, create_tooltip} from "./tooltip.tsx";
+
+const anchor_selector = "[data-tooltip]";
+
+export function tooltip_anchor(target: EventTarget | null): HTMLElement | undefined {
+    if (!(target instanceof Element)) {
+        return undefined;
+    }
+    const anchor = target.closest<HTMLElement>(anchor_selector);
+    // As the web app, no tooltip for a control whose menu is open.
+    if (
+        anchor === null ||
+        (anchor.dataset["tooltip"] ?? "") === "" ||
+        (anchor.hasAttribute("aria-haspopup") && anchor.getAttribute("aria-expanded") === "true")
+    ) {
+        return undefined;
+    }
+    return anchor;
+}
+
+export function tooltip_hotkeys(anchor: HTMLElement): string[] {
+    return (anchor.dataset["tooltipHotkey"] ?? "").split(" ").filter((key) => key !== "");
+}
+
+export function TooltipLayer(): JSX.Element {
+    const tooltip = create_tooltip({placement: "bottom"});
+    const [label, set_label] = createSignal("");
+    const [hotkeys, set_hotkeys] = createSignal<string[]>([]);
+    // The element under the pointer, whose tooltip shows or waits.
+    let hovered: HTMLElement | undefined;
+    // The element whose tooltip shows.
+    let current: HTMLElement | undefined;
+    let observer: MutationObserver | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    function read(anchor: HTMLElement): void {
+        set_label(anchor.dataset["tooltip"] ?? "");
+        set_hotkeys(tooltip_hotkeys(anchor));
+    }
+
+    function hide(): void {
+        clearTimeout(timer);
+        tooltip.hide();
+        current = undefined;
+        observer?.disconnect();
+    }
+
+    function watch(anchor: HTMLElement): void {
+        observer?.disconnect();
+        if (typeof MutationObserver === "undefined") {
+            return;
+        }
+        observer = new MutationObserver(() => {
+            if (current === undefined) {
+                return;
+            }
+            if (tooltip_anchor(current) !== current || !current.isConnected) {
+                hide();
+                return;
+            }
+            read(current);
+        });
+        observer.observe(anchor, {
+            attributes: true,
+            attributeFilter: ["data-tooltip", "data-tooltip-hotkey", "aria-expanded"],
+        });
+        // The element may leave the page under a still pointer.
+        observer.observe(document.body, {childList: true, subtree: true});
+    }
+
+    function show(anchor: HTMLElement): void {
+        clearTimeout(timer);
+        current = anchor;
+        read(anchor);
+        watch(anchor);
+        tooltip.show(anchor);
+    }
+
+    function on_pointer_over(event: PointerEvent): void {
+        const anchor = event.pointerType === "touch" ? undefined : tooltip_anchor(event.target);
+        if (anchor === hovered) {
+            return;
+        }
+        hovered = anchor;
+        hide();
+        if (anchor !== undefined) {
+            timer = setTimeout(() => {
+                show(anchor);
+            }, TOOLTIP_DELAY_MS);
+        }
+    }
+
+    function on_pointer_out(event: PointerEvent): void {
+        // The pointer left the window.
+        if (event.relatedTarget === null) {
+            hovered = undefined;
+            hide();
+        }
+    }
+
+    // A press dismisses the tooltip until the pointer leaves the
+    // element, as the hover delay starts only on entering one.
+    function on_pointer_down(): void {
+        hide();
+    }
+
+    function on_focus_in(event: FocusEvent): void {
+        const anchor = tooltip_anchor(event.target);
+        if (
+            anchor !== undefined &&
+            event.target instanceof Element &&
+            event.target.matches(":focus-visible")
+        ) {
+            show(anchor);
+        } else if (current !== undefined && current !== hovered) {
+            hide();
+        }
+    }
+
+    function on_focus_out(event: FocusEvent): void {
+        if (current !== undefined && current !== hovered && event.target === current) {
+            hide();
+        }
+    }
+
+    onSettled(() => {
+        document.addEventListener("pointerover", on_pointer_over, {capture: true});
+        document.addEventListener("pointerout", on_pointer_out, {capture: true});
+        document.addEventListener("pointerdown", on_pointer_down, {capture: true});
+        document.addEventListener("focusin", on_focus_in);
+        document.addEventListener("focusout", on_focus_out);
+    });
+    onCleanup(() => {
+        document.removeEventListener("pointerover", on_pointer_over, true);
+        document.removeEventListener("pointerout", on_pointer_out, true);
+        document.removeEventListener("pointerdown", on_pointer_down, true);
+        document.removeEventListener("focusin", on_focus_in);
+        document.removeEventListener("focusout", on_focus_out);
+        clearTimeout(timer);
+        observer?.disconnect();
+    });
+
+    return (
+        <tooltip.Tooltip>
+            {() => (
+                <>
+                    {label()}
+                    <Show when={hotkeys().length > 0}>
+                        <TooltipHotkeys keys={hotkeys()} />
+                    </Show>
+                </>
+            )}
+        </tooltip.Tooltip>
+    );
+}
