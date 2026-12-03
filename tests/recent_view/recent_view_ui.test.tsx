@@ -152,6 +152,14 @@ describe("RecentView", () => {
         expect(lunch!.querySelector(".view-unread-count")!.textContent).toBe("1");
         expect(lunch!.querySelector(".view-unread-mention")).not.toBeNull();
         expect(lunch!.querySelector(".recent-cell-time")!.textContent).toBe("10 min ago");
+        // On narrow screens, the channel shows in the conversation's
+        // cell, out of the Tab order.
+        const narrow_link = lunch!.querySelector(
+            ":scope .recent-cell-conversation .recent-narrow-channel-link",
+        )!;
+        expect(narrow_link.getAttribute("href")).toBe("#narrow/channel/9-Denmark");
+        expect(narrow_link.getAttribute("tabindex")).toBe("-1");
+        expect(narrow_link.hasAttribute("data-nav-col")).toBe(false);
         // Names that may be cut off have tooltips.
         expect(lunch!.querySelector(".recent-channel-name")!.getAttribute("title")).toBe("Denmark");
         expect(lunch!.querySelector(".recent-conversation-name")!.getAttribute("title")).toBe(

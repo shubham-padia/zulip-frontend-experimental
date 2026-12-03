@@ -455,31 +455,41 @@ export function RecentView(): JSX.Element {
                     message.topic.toLowerCase() === cell_props.conversation.topic.toLowerCase()
                 );
             });
+        // The channel's chip, in its column, and in the conversation's
+        // cell on narrow screens, where that column is hidden.
+        const ChannelChip = (chip_props: {in_column: boolean}): JSX.Element => (
+            <Show when={channel()}>
+                {(found) => (
+                    <a
+                        class={[
+                            "recent-channel-link",
+                            {"recent-narrow-channel-link": !chip_props.in_column},
+                        ]}
+                        data-nav-col={chip_props.in_column ? "channel" : undefined}
+                        tabindex={chip_props.in_column ? undefined : "-1"}
+                        href={narrow_to_hash(
+                            {kind: "channel", channel_id: found().stream_id},
+                            url_context,
+                        )}
+                        style={{
+                            "--color-recent-channel": vivid_channel_color(found().color),
+                        }}
+                    >
+                        <ChannelIcon class="recent-channel-icon" channel={found()} />
+                        <span class="recent-channel-name" title={found().name}>
+                            {found().name}
+                        </span>
+                    </a>
+                )}
+            </Show>
+        );
         return (
             <>
                 <div class="recent-cell recent-cell-channel" role="cell">
-                    <Show when={channel()}>
-                        {(found) => (
-                            <a
-                                class="recent-channel-link"
-                                data-nav-col="channel"
-                                href={narrow_to_hash(
-                                    {kind: "channel", channel_id: found().stream_id},
-                                    url_context,
-                                )}
-                                style={{
-                                    "--color-recent-channel": vivid_channel_color(found().color),
-                                }}
-                            >
-                                <ChannelIcon class="recent-channel-icon" channel={found()} />
-                                <span class="recent-channel-name" title={found().name}>
-                                    {found().name}
-                                </span>
-                            </a>
-                        )}
-                    </Show>
+                    <ChannelChip in_column={true} />
                 </div>
                 <div class="recent-cell recent-cell-conversation" role="cell">
+                    <ChannelChip in_column={false} />
                     <a
                         class="recent-conversation-link"
                         data-nav-col="conversation"
