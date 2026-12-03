@@ -163,6 +163,22 @@ describe("App", () => {
         },
     );
 
+    it("goes to the server's notice when the organization is deactivated", async () => {
+        const assign = vi.fn();
+        vi.stubGlobal("location", {...window.location, assign});
+        save_account(account);
+        const container = render_app();
+        const session = await wait_for_session();
+        session.resolve();
+        await vi.waitFor(() => {
+            expect(container.querySelector(".stub-app-layout")).not.toBeNull();
+        });
+
+        session.options.on_end("realm_deactivated");
+        expect(assign).toHaveBeenCalledWith("http://localhost:9991/accounts/deactivated/");
+        expect(localStorage.getItem(ACCOUNT_STORAGE_KEY)).toBeNull();
+    });
+
     it("shows a failed start, and tries again", async () => {
         save_account(account);
         const container = render_app();

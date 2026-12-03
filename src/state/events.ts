@@ -965,6 +965,10 @@ function apply_realm(draft: AppState, event: EventOf<"realm">): void {
         apply_realm_setting(draft, event.property, event.value);
         return;
     }
+    // The session ends on it; see session.ts.
+    if (event.op === "deactivated") {
+        return;
+    }
     if (event.property === "default") {
         for (const [property, value] of Object.entries(event.data)) {
             apply_realm_setting(draft, property, value);

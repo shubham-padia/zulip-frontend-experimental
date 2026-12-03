@@ -2066,6 +2066,13 @@ describe("realm events", () => {
             realm_presence_disabled: true,
         });
     });
+
+    it("leaves the state alone when the organization is deactivated", () => {
+        const state = make_app_state();
+        const before = structuredClone(state);
+        apply(state, {type: "realm", op: "deactivated", realm_id: 2});
+        expect(state).toEqual(before);
+    });
 });
 
 describe("demo organization events", () => {
