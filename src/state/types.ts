@@ -655,7 +655,8 @@ export type AppState = {
     // conversation, by dm_conversation_key(), from register and new
     // messages.
     recent_dm_conversations: Record<string, number>;
-    // The users typing in each conversation, sorted, by typing_key().
+    // The users typing in each conversation, sorted, by typing_key(),
+    // and the users editing each message, by "edit:" and its id.
     // Conversations without typists may be missing or empty.
     typing_user_ids: Record<string, number[]>;
     // The history that Recent conversations fetched, over all

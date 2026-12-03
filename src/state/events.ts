@@ -1386,6 +1386,7 @@ function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects)
             draft.custom_profile_fields = convert_custom_profile_fields(event.fields);
             return;
         case "typing":
+        case "typing_edit_message":
             apply_typing(draft, event);
             return;
         case "scheduled_messages":

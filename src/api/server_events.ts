@@ -482,6 +482,18 @@ const typing_event_schema = z.union([
     }),
 ]);
 export type TypingEvent = z.infer<typeof typing_event_schema>;
+
+// A user started or stopped editing a message the current user can
+// see. The server also sends the editor their own events. New in
+// feature level 351.
+const typing_edit_message_event_schema = z.object({
+    id: z.number(),
+    type: z.literal("typing_edit_message"),
+    op: z.enum(["start", "stop"]),
+    sender_id: z.number(),
+    message_id: z.number(),
+});
+export type TypingEditMessageEvent = z.infer<typeof typing_edit_message_event_schema>;
 const scheduled_messages_event_schema = z.discriminatedUnion("op", [
     z.object({
         id: z.number(),
@@ -559,6 +571,7 @@ export const server_event_schema = z.union([
     user_status_event_schema,
     custom_profile_fields_event_schema,
     typing_event_schema,
+    typing_edit_message_event_schema,
     scheduled_messages_event_schema,
     default_streams_event_schema,
     restart_event_schema,

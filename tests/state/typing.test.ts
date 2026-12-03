@@ -1,6 +1,6 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
-import type {TypingEvent} from "../../src/api/server_events.ts";
+import type {TypingEditMessageEvent, TypingEvent} from "../../src/api/server_events.ts";
 import {server_event_schema} from "../../src/api/server_events.ts";
 import {apply_events} from "../../src/state/events.ts";
 import type {AppState} from "../../src/state/types.ts";
@@ -23,6 +23,20 @@ function typing_event(fields: Record<string, unknown>): TypingEvent {
     });
     if (event.type !== "typing") {
         throw new Error("Expected a typing event");
+    }
+    return event;
+}
+
+function edit_typing_event(fields: Record<string, unknown>): TypingEditMessageEvent {
+    const event = server_event_schema.parse({
+        id: 0,
+        type: "typing_edit_message",
+        message_id: 31,
+        recipient: {type: "direct", user_ids: [8, 11]},
+        ...fields,
+    });
+    if (event.type !== "typing_edit_message") {
+        throw new Error("Expected a message edit typing event");
     }
     return event;
 }
@@ -80,7 +94,10 @@ describe("create_typing_expiry", () => {
 
     // Applies events as the session does: to the state, then to the
     // expiry timers.
-    function setup(): {state: AppState; receive: (...events: TypingEvent[]) => void} {
+    function setup(): {
+        state: AppState;
+        receive: (...events: (TypingEvent | TypingEditMessageEvent)[]) => void;
+    } {
         const state = make_app_state();
         const expiry = create_typing_expiry({
             state,
@@ -143,6 +160,22 @@ describe("create_typing_expiry", () => {
         receive(typing_event({...direct, op: "start", sender: hamlet}));
         vi.advanceTimersByTime(5000);
         expect(state.typing_user_ids).toEqual({"dm:8": [8]});
+    });
+
+    it("removes a message's editor when no start comes for the expiry period", () => {
+        const {state, receive} = setup();
+        receive(
+            edit_typing_event({op: "start", sender_id: 8}),
+            typing_event({op: "start", sender: hamlet}),
+        );
+        vi.advanceTimersByTime(10_000);
+        receive(edit_typing_event({op: "start", sender_id: 8}));
+        vi.advanceTimersByTime(5000);
+        expect(state.typing_user_ids).toEqual({"edit:31": [8]});
+        vi.advanceTimersByTime(10_000);
+        expect(state.typing_user_ids).toEqual({});
+        receive(edit_typing_event({op: "start", sender_id: 11}));
+        expect(vi.getTimerCount()).toBe(0);
     });
 
     it("sets no timer for the current user's own typing", () => {
