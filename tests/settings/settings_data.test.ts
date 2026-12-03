@@ -58,6 +58,35 @@ describe("apply_settings_events", () => {
         });
     });
 
+    it("keeps the register names of a plan or demo organization change", () => {
+        const data = build_settings_data({
+            max_file_upload_size_mib: 25,
+            demo_organization_scheduled_deletion_date: 1_800_000_000,
+        });
+        apply_settings_events(data, [
+            {
+                id: 1,
+                type: "realm",
+                op: "update_dict",
+                property: "default",
+                data: {plan_type: 3, upload_quota_mib: null, max_file_upload_size_mib: 1024},
+            },
+            {
+                id: 2,
+                type: "realm",
+                op: "update_dict",
+                property: "default",
+                data: {demo_organization_scheduled_deletion_date: null},
+            },
+        ]);
+        expect(data).toEqual({
+            realm_plan_type: 3,
+            realm_upload_quota_mib: null,
+            max_file_upload_size_mib: 1024,
+            demo_organization_scheduled_deletion_date: null,
+        });
+    });
+
     it("ignores realm events of another shape", () => {
         const data = build_settings_data({realm_name: "Zulip"});
         apply_settings_events(data, [

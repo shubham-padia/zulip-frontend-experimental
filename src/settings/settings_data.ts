@@ -263,7 +263,16 @@ export const settings_event_handlers: Record<
             // Such as property "default", whose keys are realm
             // fields without the "realm_" prefix.
             for (const [key, value] of Object.entries(dict.data.data)) {
-                data[`realm_${key}`] = value;
+                // These two keep their register names, which have
+                // no prefix.
+                if (
+                    key === "max_file_upload_size_mib" ||
+                    key === "demo_organization_scheduled_deletion_date"
+                ) {
+                    data[key] = value;
+                } else {
+                    data[`realm_${key}`] = value;
+                }
             }
             return;
         }
