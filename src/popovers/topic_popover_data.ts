@@ -96,11 +96,7 @@ function is_topic_definitely_empty(
 }
 
 // The items about reading the topic, and its link.
-function read_items(
-    state: AppState,
-    channel_id: number,
-    topic: string,
-): TopicPopoverItem[] {
+function read_items(state: AppState, channel_id: number, topic: string): TopicPopoverItem[] {
     const has_unread = (state.unread_topic_counts[channel_id]?.[topic.toLowerCase()] ?? 0) > 0;
     // As in the web app, "View links" shows while the loaded
     // messages link to or from the topic.
