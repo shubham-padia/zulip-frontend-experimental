@@ -14,6 +14,7 @@ import {For, createMemo, createSignal, createUniqueId} from "solid-js";
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
+import {create_lazy_snapshot} from "../typeahead/lazy_snapshot.ts";
 import {build_recency} from "../typeahead/people_ranking.ts";
 import {PersonTypeaheadItem, user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
 import {
@@ -43,19 +44,27 @@ export function DmRecipientInput(props: {
 }): JSX.Element {
     const {state} = use_app();
     const list_id = createUniqueId();
-    const [query, set_query] = createSignal("");
+    const [query, set_query_signal] = createSignal("");
+    // How recently people wrote, worked out when the user starts
+    // typing a name, and kept until the input is empty again.
+    const recency = create_lazy_snapshot(() => build_recency(state));
+    function set_query(value: string): void {
+        if (value.trim() === "") {
+            recency.clear();
+        }
+        set_query_signal(value);
+    }
     // Set when Enter or a comma could not make a pill of the text.
     const [invalid, set_invalid] = createSignal(false);
     let input: HTMLInputElement | undefined;
     let pills: HTMLElement | undefined;
 
-    const recency = createMemo(() => build_recency(state));
     const suggestions = createMemo((): DmRecipientSuggestion[] =>
         query().trim() === ""
             ? []
             : get_dm_recipient_suggestions(query(), state, {
                   user_ids: props.user_ids,
-                  recency: recency(),
+                  recency: recency.get(),
                   stream_id: undefined,
                   topic: undefined,
               }),
