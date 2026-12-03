@@ -276,6 +276,21 @@ describe("can_delete_message", () => {
     });
 });
 
+describe("messages in archived channels", () => {
+    it("can no longer be edited or deleted, even by administrators", () => {
+        const state = make_state();
+        const channel = state.channels[9]!;
+        channel.is_archived = true;
+        state.archived_channels[9] = channel;
+        Reflect.deleteProperty(state.channels, 9);
+        expect(is_content_editable(as_user(state, 8), sent_ago(10))).toBe(false);
+        expect(can_delete_message(as_user(state, 8), sent_ago(10))).toBe(false);
+        expect(can_delete_message(as_user(state, 11), sent_ago(10))).toBe(false);
+        expect(can_move_message(as_user(state, 11), sent_ago(10))).toBe(false);
+        expect(can_delete_message(as_user(state, 11), make_direct_message({id: 5}))).toBe(true);
+    });
+});
+
 describe("can_mark_as_unread", () => {
     it("offers read messages of subscribed channels and direct messages", () => {
         const state = make_state({unread_message_ids: {6: true}});

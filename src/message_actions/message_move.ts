@@ -214,7 +214,13 @@ export type MoveBlocker = "unchanged" | "empty_topic" | "new_topic_not_allowed";
 export function move_blocker(
     state: Pick<
         AppState,
-        "realm" | "channels" | "unsubscribed_channels" | "users" | "user_groups" | "current_user_id"
+        | "realm"
+        | "channels"
+        | "unsubscribed_channels"
+        | "archived_channels"
+        | "users"
+        | "user_groups"
+        | "current_user_id"
     >,
     options: {
         from: TopicRef;
