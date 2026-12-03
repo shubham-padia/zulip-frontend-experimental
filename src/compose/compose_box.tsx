@@ -308,12 +308,15 @@ export function ComposeBox(props: {
     };
 
     // A field to focus once the box has rendered it.
-    const [focus_request, set_focus_request] = createSignal<{field: ComposeFocus; done: boolean}>(
-        {field: "content", done: true},
-        {equals: false},
-    );
-    function focus_field(field: ComposeFocus): void {
-        set_focus_request({field, done: false});
+    // open_picker: also opens the channel picker, as Zulip does when
+    // the box opens with no channel.
+    const [focus_request, set_focus_request] = createSignal<{
+        field: ComposeFocus;
+        done: boolean;
+        open_picker?: boolean;
+    }>({field: "content", done: true}, {equals: false});
+    function focus_field(field: ComposeFocus, open_picker = false): void {
+        set_focus_request({field, done: false, open_picker});
     }
     createEffect(
         () => [focus_request(), open()] as const,
@@ -332,6 +335,10 @@ export function ComposeBox(props: {
             }
             request.done = true;
             element.focus();
+            const picker_id = channel_button?.getAttribute("popovertarget");
+            if (request.open_picker === true && element === channel_button && picker_id) {
+                document.querySelector<HTMLElement>(`[id="${CSS.escape(picker_id)}"]`)?.showPopover();
+            }
             if (element === textarea) {
                 textarea.selectionStart = textarea.value.length;
                 textarea.selectionEnd = textarea.value.length;
@@ -574,7 +581,7 @@ export function ComposeBox(props: {
         if (field === undefined) {
             return false;
         }
-        focus_field(field);
+        focus_field(field, field === "channel");
         return true;
     }
 

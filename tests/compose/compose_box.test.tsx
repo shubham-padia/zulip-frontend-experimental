@@ -285,7 +285,13 @@ describe("recipient row", () => {
         expect(container.querySelector(".channel-picker-button")!.textContent).toBe(
             "Select a channel",
         );
-        expect(document.activeElement).toBe(container.querySelector(".channel-picker-button"));
+        // As the web app, the picker opens to choose one.
+        expect(
+            container.querySelector(".channel-picker-button")!.getAttribute("aria-expanded"),
+        ).toBe("true");
+        expect(
+            document.querySelector(".channel-picker-popover")!.contains(document.activeElement),
+        ).toBe(true);
         expect(textarea(container).placeholder).toBe("Compose your message here");
     });
 
@@ -717,7 +723,7 @@ describe("opening and closing", () => {
         click(container, ".compose-new-conversation-button");
         expect(channel_picker().textContent).toBe("Select a channel");
         expect(topic_input(container).value).toBe("");
-        expect(document.activeElement).toBe(channel_picker());
+        expect(channel_picker().getAttribute("aria-expanded")).toBe("true");
         click(container, ".compose-close-button");
         press_key(document.body, "c");
         expect(channel_picker().textContent).toBe("Select a channel");

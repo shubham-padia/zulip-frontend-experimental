@@ -315,7 +315,13 @@ describe("forward_message", () => {
             topic: "lunch",
         });
         expect(textarea(app.container).value).toBe("[Quoting…]");
-        expect(document.activeElement).toBe(app.container.querySelector(".channel-picker-button"));
+        // As the web app, the channel picker opens to choose one.
+        expect(
+            app.container.querySelector(".channel-picker-button")!.getAttribute("aria-expanded"),
+        ).toBe("true");
+        expect(
+            document.querySelector(".channel-picker-popover")!.contains(document.activeElement),
+        ).toBe(true);
         raw_content.resolve("Hello");
         await forwarding;
         flush();

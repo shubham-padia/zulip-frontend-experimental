@@ -119,11 +119,11 @@ test("Inbox starts a new conversation from its compose box", async ({page, me}) 
     await page.goto("/#inbox");
     await expect(page.locator(".narrow-title-name")).toHaveText("Inbox");
     await page.locator(".compose-new-conversation-button").click();
-    const picker = page.getByRole("button", {name: "Select a channel"});
-    await expect(picker).toBeFocused();
-    await picker.click();
+    // As in the web app, the channel picker opens by itself.
     const popover = page.getByRole("dialog", {name: "Choose a channel"});
-    await popover.getByRole("combobox", {name: "Filter channels"}).fill(CHANNEL);
+    const filter = popover.getByRole("combobox", {name: "Filter channels"});
+    await expect(filter).toBeFocused();
+    await filter.fill(CHANNEL);
     await popover.getByRole("option", {name: CHANNEL, exact: true}).click();
     const topic = unique_topic("from inbox");
     const topic_input = page.getByRole("combobox", {name: "Topic"});
@@ -134,8 +134,9 @@ test("Inbox starts a new conversation from its compose box", async ({page, me}) 
     await expect
         .poll(async () => get_topic_message_ids(me, {channel: CHANNEL, topic}))
         .toHaveLength(1);
-    // The view stays the inbox.
-    await expect(page.locator(".narrow-title-name")).toHaveText("Inbox");
+    // As Zulip's web_navigate_to_sent_message, on by default, the view
+    // moves to the new conversation.
+    await expect(page.locator(".narrow-title-topic")).toHaveText(topic);
 });
 
 test("Inbox and Recent reply to the focused row's conversation", async ({page, othello}) => {
