@@ -854,9 +854,6 @@ export function paste_handler(
     event: PasteEvent,
     textarea: HTMLTextAreaElement,
     context: PasteContext,
-    // Whether a long paste waits for the choice in the compose box's
-    // banner; the message edit form has no such banner.
-    has_long_paste_banner = true,
 ): void {
     const clipboard_data = event.clipboardData;
     if (clipboard_data === null || textarea.readOnly || textarea.disabled) {
@@ -867,8 +864,7 @@ export function paste_handler(
     const reverse_linkified_text = reverse_linkify_text(paste_text, context.linkifiers);
     const trimmed_paste_text = paste_text.trim();
     // A long paste waits for the choice in its banner.
-    const avoid_direct_paste =
-        has_long_paste_banner && paste_text.length >= minimum_paste_size_to_avoid_direct_paste;
+    const avoid_direct_paste = paste_text.length >= minimum_paste_size_to_avoid_direct_paste;
 
     // Links only, over a selection that a link can take.
     if (is_url(trimmed_paste_text)) {

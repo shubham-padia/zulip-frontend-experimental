@@ -10,6 +10,8 @@ import {Show, createSignal, onSettled} from "solid-js";
 import {should_enter_send} from "../compose/compose_box.tsx";
 import {paste_context, paste_handler} from "../compose/compose_paste.ts";
 import {has_mac_keyboard} from "../compose/compose_textarea.ts";
+import {create_long_paste_banner} from "../compose/long_paste_banner.tsx";
+import {create_textarea_uploads} from "../compose/textarea_upload.ts";
 import {$t} from "../i18n.ts";
 import {use_app} from "../state/app_context.ts";
 
@@ -34,6 +36,13 @@ export function MessageEditForm(props: {
     const [error, set_error] = createSignal<string | undefined>(undefined);
     let textarea: HTMLTextAreaElement | undefined;
     const read_only = (): boolean => props.mode === "source";
+    // As Zulip, a long paste can become a file here too.
+    const uploads = create_textarea_uploads({get_textarea: () => textarea, on_error: set_error});
+    const long_paste = create_long_paste_banner({
+        get_textarea: () => textarea,
+        upload_file: uploads.upload_file,
+        paste_context: () => paste_context(state),
+    });
 
     onSettled(() => {
         // The field takes the focus at once, so that Escape cancels
@@ -79,7 +88,7 @@ export function MessageEditForm(props: {
 
     async function save(): Promise<void> {
         const text = content();
-        if (read_only() || saving() || text.trim() === "") {
+        if (read_only() || saving() || uploads.uploading() || text.trim() === "") {
             return;
         }
         if (text === original()) {
@@ -111,6 +120,7 @@ export function MessageEditForm(props: {
                 void save();
             }}
         >
+            {long_paste.view()}
             <textarea
                 ref={(element) => {
                     textarea = element;
@@ -129,9 +139,11 @@ export function MessageEditForm(props: {
                 onInput={(event) => {
                     set_content(event.currentTarget.value);
                     fit_height(event.currentTarget);
+                    long_paste.on_input();
                 }}
                 onPaste={(event) => {
-                    paste_handler(event, event.currentTarget, paste_context(state), false);
+                    long_paste.on_paste(event, event.currentTarget);
+                    paste_handler(event, event.currentTarget, paste_context(state));
                 }}
                 onKeyDown={(event) => {
                     if (event.key === "Escape") {
@@ -172,7 +184,12 @@ export function MessageEditForm(props: {
                     <button
                         type="submit"
                         class="message-action-button message-action-button-primary message-edit-save"
-                        disabled={saving() || original() === undefined || content().trim() === ""}
+                        disabled={
+                            saving() ||
+                            uploads.uploading() ||
+                            original() === undefined ||
+                            content().trim() === ""
+                        }
                     >
                         {saving() ? $t({defaultMessage: "Saving…"}) : $t({defaultMessage: "Save"})}
                     </button>

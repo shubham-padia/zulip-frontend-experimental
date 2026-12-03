@@ -24,6 +24,7 @@ import {
     settle,
     setup_feed_environment,
 } from "../fixtures/message_actions_feed.tsx";
+import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {stub_fetch_sequence} from "../fixtures/server_payloads.ts";
 
 beforeEach(setup_feed_environment);
@@ -452,6 +453,135 @@ describe("editing", () => {
         row(app, 1).querySelector<HTMLButtonElement>(".message-action-button")!.click();
         flush();
         expect(row(app, 1).querySelector(".message-edit-form")).toBeNull();
+        app.dispose();
+    });
+});
+
+describe("long paste while editing", () => {
+    function paste(field: HTMLTextAreaElement, text: string): Event {
+        const event = new Event("paste", {bubbles: true, cancelable: true});
+        Object.defineProperty(event, "clipboardData", {
+            value: {files: [], getData: (format: string) => (format === "text" ? text : "")},
+        });
+        field.dispatchEvent(event);
+        flush();
+        return event;
+    }
+
+    function banner_button(app: RenderedApp, label: string): HTMLButtonElement {
+        const button = [
+            ...row(app, 2).querySelectorAll<HTMLButtonElement>(".compose-banner-long-paste button"),
+        ].find((candidate) => candidate.textContent === label);
+        if (button === undefined) {
+            throw new Error(`No ${label} button`);
+        }
+        return button;
+    }
+
+    async function edit(app: RenderedApp): Promise<HTMLTextAreaElement> {
+        control(app, 2, "edit").click();
+        await settle();
+        return row(app, 2).querySelector<HTMLTextAreaElement>(".message-edit-textarea")!;
+    }
+
+    it("offers to turn long pasted text into a file", async () => {
+        const app = await render_feed();
+        const textarea = await edit(app);
+        const text = "x".repeat(2500);
+        expect(paste(textarea, text).defaultPrevented).toBe(false);
+        // The browser pastes.
+        textarea.value = `Raw content of 2${text}`;
+        textarea.dispatchEvent(new InputEvent("input", {bubbles: true}));
+        await settle();
+        expect(row(app, 2).querySelector(".compose-banner-text")!.textContent).toBe(
+            "Do you want to convert the pasted text into a file?",
+        );
+        banner_button(app, "Yes, convert").click();
+        flush();
+        expect(textarea.value).toBe("Raw content of 2\n[Uploading PastedText.txt…]()\n");
+        expect(row(app, 2).querySelector(".compose-banner")).toBeNull();
+        expect(row(app, 2).querySelector<HTMLButtonElement>(".message-edit-save")!.disabled).toBe(
+            true,
+        );
+        await settle();
+        expect(app.actions.calls).toContainEqual(["upload_file", "PastedText.txt"]);
+        expect(textarea.value).toBe(
+            "Raw content of 2\n[PastedText.txt](/user_uploads/2/ab/PastedText.txt)\n",
+        );
+        expect(row(app, 2).querySelector<HTMLButtonElement>(".message-edit-save")!.disabled).toBe(
+            false,
+        );
+        app.dispose();
+    });
+
+    it("shows why the file did not upload", async () => {
+        const app = await render_feed({
+            async upload_file() {
+                await Promise.resolve();
+                throw new Error("offline");
+            },
+        });
+        const textarea = await edit(app);
+        const text = "x".repeat(2500);
+        paste(textarea, text);
+        textarea.value = `Raw content of 2${text}`;
+        textarea.dispatchEvent(new InputEvent("input", {bubbles: true}));
+        await settle();
+        banner_button(app, "Yes, convert").click();
+        await settle();
+        expect(textarea.value).toBe("Raw content of 2\n\n");
+        expect(row(app, 2).querySelector(".message-edit-error")!.textContent).toBe(
+            "An unknown error occurred.",
+        );
+        app.dispose();
+    });
+
+    it("does not upload when uploads are off", async () => {
+        const app = await render_feed();
+        app.update((draft) => {
+            draft.realm.max_file_upload_size_mib = 0;
+        });
+        const textarea = await edit(app);
+        const text = "x".repeat(2500);
+        paste(textarea, text);
+        textarea.value = `Raw content of 2${text}`;
+        textarea.dispatchEvent(new InputEvent("input", {bubbles: true}));
+        await settle();
+        banner_button(app, "Yes, convert").click();
+        flush();
+        expect(textarea.value).toBe("Raw content of 2");
+        expect(row(app, 2).querySelector(".message-edit-error")!.textContent).toBe(
+            "File and image uploads have been disabled for this organization.",
+        );
+        expect(app.actions.calls).not.toContainEqual(["upload_file", "PastedText.txt"]);
+        app.dispose();
+    });
+
+    it("asks before pasting very long text", async () => {
+        const app = await render_feed();
+        const textarea = await edit(app);
+        const text = "y".repeat(6000);
+        expect(paste(textarea, text).defaultPrevented).toBe(true);
+        await settle();
+        expect(textarea.value).toBe("Raw content of 2");
+        expect(document.activeElement).toBe(banner_button(app, "Paste"));
+        banner_button(app, "Paste").click();
+        flush();
+        expect(textarea.value).toBe(`Raw content of 2${text}`);
+        expect(row(app, 2).querySelector(".compose-banner")).toBeNull();
+        app.dispose();
+    });
+
+    it("offers nothing for a read-only source", async () => {
+        const app = await render_feed();
+        control(app, 1, "menu").click();
+        await settle();
+        document.querySelector<HTMLButtonElement>(".message-menu-source")!.click();
+        await settle();
+        const textarea = row(app, 1).querySelector<HTMLTextAreaElement>(".message-edit-textarea")!;
+        paste(textarea, "z".repeat(6000));
+        await settle();
+        expect(row(app, 1).querySelector(".compose-banner")).toBeNull();
         app.dispose();
     });
 });
