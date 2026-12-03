@@ -10,7 +10,7 @@ test("starts a group direct message from the sidebar", async ({page}) => {
     const prospero = await dev_login("prospero@zulip.com");
     const text = `Group hello ${Date.now().toString(36)}`;
 
-    await page.goto("/#drafts");
+    await page.goto("/#scheduled");
     const dm_section = page.locator(".left-sidebar-section", {
         has: page.getByRole("heading", {name: "Direct messages"}),
     });

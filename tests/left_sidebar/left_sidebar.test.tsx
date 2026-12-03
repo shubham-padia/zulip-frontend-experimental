@@ -501,9 +501,22 @@ it("links to the direct message feed and starts a new direct message", () => {
     ]);
 });
 
-it("starts a new direct message from a view without a compose box in the feed", async () => {
+it("starts a new direct message in place in a view with a compose box", () => {
     window.location.hash = "#inbox";
     const {container, state} = render_sidebar(undefined, make_state(), "#inbox");
+    const requests: unknown[] = [];
+    compose_controller(state).handle_requests((request) => {
+        requests.push(request);
+    });
+    container.querySelector<HTMLButtonElement>(".dm-section-new-dm")!.click();
+    expect(window.location.hash).toBe("#inbox");
+    expect(requests).toHaveLength(1);
+    window.location.hash = "";
+});
+
+it("starts a new direct message from a view without a compose box in the feed", async () => {
+    window.location.hash = "#scheduled";
+    const {container, state} = render_sidebar(undefined, make_state(), "#scheduled");
     container.querySelector<HTMLButtonElement>(".dm-section-new-dm")!.click();
     expect(window.location.hash).toBe("#narrow/is/dm");
     const requests: unknown[] = [];

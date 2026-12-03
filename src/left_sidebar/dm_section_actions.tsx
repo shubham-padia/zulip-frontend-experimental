@@ -6,6 +6,7 @@ import "./dm_section_actions.css";
 
 import type {JSX} from "@solidjs/web";
 
+import type {ComposeRequest} from "../compose/compose_state.ts";
 import {compose_controller} from "../compose/compose_state.ts";
 import {$t} from "../i18n.ts";
 import {AllMessagesIcon, PlusIcon} from "../icons.tsx";
@@ -44,20 +45,25 @@ export function DmSectionActions(props: {narrow: Narrow | undefined}): JSX.Eleme
                 aria-label={new_label()}
                 title={new_label()}
                 onClick={() => {
-                    // Views such as the inbox have no compose box, so
-                    // the message is composed in the feed of direct
-                    // messages.
-                    if (props.narrow === undefined) {
-                        window.location.hash = dm_feed_hash;
-                    }
-                    compose_controller(state).request_when_shown({
+                    const request: ComposeRequest = {
                         kind: "start",
                         options: {
                             message_type: "dm",
                             trigger: "new_direct_message",
                             keep_composebox_empty: true,
                         },
-                    });
+                    };
+                    const controller = compose_controller(state);
+                    // A view with a compose box, such as Inbox, composes
+                    // in place. A view without one, such as Scheduled
+                    // messages, composes in the direct message feed.
+                    if (controller.request(request)) {
+                        return;
+                    }
+                    if (props.narrow === undefined) {
+                        window.location.hash = dm_feed_hash;
+                    }
+                    controller.request_when_shown(request);
                 }}
             >
                 <PlusIcon class="dm-section-action-icon" />
