@@ -24,6 +24,7 @@ import type {AppState, Message} from "../state/types.ts";
 import type {ViewKind} from "../views/view_title.tsx";
 
 import {adjacent_channel_id, narrow_channel_id} from "./channel_cycle.ts";
+import {DeprecationNoticeDialog, maybe_show_deprecation_notice} from "./deprecation_notice.tsx";
 import {hotkey_priority, is_typing_target, use_hotkeys} from "./hotkey_dispatcher.ts";
 import {next_unread_direct_message, next_unread_topic} from "./next_unread.ts";
 
@@ -253,6 +254,25 @@ export function AppHotkeys(props: {
             return true;
         },
     });
+    // Keys that Zulip replaced, which say what replaced them, as
+    // Zulip's C_deprecated and toggle_stream_subscription. Shift+S
+    // does so only with a message selected, since it subscribes in
+    // the Channels overlay.
+    use_hotkeys({
+        keys: ["Shift+C", "Shift+S"],
+        priority: hotkey_priority.app,
+        run(key) {
+            if (key === "Shift+S") {
+                if (selected_message() === undefined) {
+                    return false;
+                }
+                maybe_show_deprecation_notice("Shift + S");
+                return true;
+            }
+            maybe_show_deprecation_notice("Shift + C");
+            return true;
+        },
+    });
     use_hotkeys({
         keys: ["Ctrl+@", "Cmd+@"],
         priority: hotkey_priority.app,
@@ -291,6 +311,7 @@ export function AppHotkeys(props: {
     return (
         <>
             <InfoOverlayDialog overlay={overlay} />
+            <DeprecationNoticeDialog />
             <div class="hotkey-feedback-region" role="status" aria-live="polite">
                 <Show when={feedback()}>
                     {(current) => (

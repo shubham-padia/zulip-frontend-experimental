@@ -7,6 +7,10 @@ import {
     message_narrow,
     toggle_conversation_narrow,
 } from "../../src/hotkeys/app_hotkeys.tsx";
+import {
+    SHOWN_NOTICES_STORAGE_KEY,
+    clear_deprecation_notices_for_testing,
+} from "../../src/hotkeys/deprecation_notice.tsx";
 import {feed_selection} from "../../src/message_feed/message_selection.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {AppState} from "../../src/state/types.ts";
@@ -28,6 +32,8 @@ afterEach(() => {
     rendered = undefined;
     window.location.hash = "";
     vi.useRealTimers();
+    clear_deprecation_notices_for_testing();
+    localStorage.removeItem(SHOWN_NOTICES_STORAGE_KEY);
 });
 
 function render(
@@ -147,6 +153,36 @@ describe("AppHotkeys", () => {
         feed_selection(app.state).set_selected_id(4);
         press("s");
         expect(window.location.hash).toBe("#narrow/channel/10-Verona/topic/plays");
+    });
+
+    it("says which keys replaced Shift+C and Shift+S, once each", () => {
+        const state = make_app_state();
+        state.messages[4] = make_channel_message({id: 4, stream_id: 10, topic: "plays"});
+        const app = render({kind: "combined_feed"}, state);
+        const notice = (): string | null | undefined =>
+            document.querySelector(".deprecation-notice-dialog .view-confirm-text")?.textContent;
+        const got_it = (): void => {
+            document.querySelector<HTMLButtonElement>(".deprecation-notice-dialog button")!.click();
+            flush();
+        };
+        expect(press("C", {shiftKey: true}).defaultPrevented).toBe(true);
+        expect(notice()).toBe(
+            'We\'ve replaced the "Shift + C" hotkey with "X" to make this common shortcut easier to trigger.',
+        );
+        got_it();
+        expect(notice()).toBeUndefined();
+        press("C", {shiftKey: true});
+        expect(notice()).toBeUndefined();
+        // Shift+S needs a selected message.
+        expect(press("S", {shiftKey: true}).defaultPrevented).toBe(false);
+        feed_selection(app.state).set_selected_id(4);
+        press("S", {shiftKey: true});
+        expect(notice()).toContain('"Shift + S" hotkey with "S"');
+        got_it();
+        expect(JSON.parse(localStorage.getItem(SHOWN_NOTICES_STORAGE_KEY)!)).toEqual([
+            "Shift + C",
+            "Shift + S",
+        ]);
     });
 
     it("goes to the list of topics of the current channel with y", () => {
