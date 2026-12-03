@@ -80,8 +80,20 @@ test("uploads files dropped on or pasted into the edit form", async ({page, me})
     }, pasted);
     await expect(field).toHaveValue(/\[pasted\.txt\]\(\/user_uploads\/.+\)\n$/);
 
+    // As Zulip, files dropped elsewhere in the app go to the open
+    // edit form, rather than opening the compose box.
+    await page
+        .locator(".message-feed")
+        .dispatchEvent("drop", {dataTransfer: await files("elsewhere.txt")});
+    await expect(field).toHaveValue(/\[elsewhere\.txt\]\(\/user_uploads\/.+\)\n$/);
+    await expect(page.locator(".compose-box")).toHaveCount(0);
+
     await row.getByRole("button", {name: "Save", exact: true}).click();
-    await expect(row.locator(".message-body a")).toHaveText(["dropped.txt", "pasted.txt"]);
+    await expect(row.locator(".message-body a")).toHaveText([
+        "dropped.txt",
+        "pasted.txt",
+        "elsewhere.txt",
+    ]);
 });
 
 test("copies another user's message source and closes it", async ({page, me, othello}) => {
