@@ -9,7 +9,7 @@ import {createIntl} from "@formatjs/intl";
 import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
 import type {FormatXMLElementFn, PrimitiveType} from "intl-messageformat";
-import {For, Show, createEffect, createMemo, createSignal, untrack} from "solid-js";
+import {For, Show, createEffect, createMemo, createSignal} from "solid-js";
 
 import {$t, intl} from "../i18n.ts";
 import {message_hash} from "../message_link.ts";
@@ -24,8 +24,6 @@ import {get_display_group_name} from "../typeahead/people_ranking.ts";
 import type {BannerType} from "./compose_banner_row.tsx";
 import {BannerButton, ComposeBannerRow} from "./compose_banner_row.tsx";
 import "./compose_banners.css";
-import type {TextSelection} from "./compose_format.ts";
-import {long_paste_options, pasted_text_file} from "./compose_long_paste.ts";
 import type {SentNotice} from "./compose_notifications.ts";
 import {
     get_muted_narrow,
@@ -33,25 +31,17 @@ import {
     notice_after_send,
     visibility_policy_notice,
 } from "./compose_notifications.ts";
-import {do_paste_text, paste_context} from "./compose_paste.ts";
+import {paste_context} from "./compose_paste.ts";
 import type {ComposeRecipient} from "./compose_recipient.ts";
-import {apply_selection, textarea_selection} from "./compose_textarea.ts";
 import type {ComposeError, ComposeErrorBanner} from "./compose_validate.ts";
 import type {ComposeWarning} from "./compose_warnings.ts";
 import {channels_needing_subscribers, compose_warnings, warning_key} from "./compose_warnings.ts";
+import type {LongPaste} from "./long_paste_banner.tsx";
+import {create_long_paste_banner} from "./long_paste_banner.tsx";
 
 // How long the toast for a message sent outside the view stays,
 // as Frosted's toast with an action.
 const sent_toast_duration_ms = 5000;
-
-type LongPaste = {
-    show_paste_button: boolean;
-    pasted_text: string;
-    pasted_html: string;
-    // The message before the paste, to go back to when the text
-    // becomes a file.
-    before: TextSelection;
-};
 
 type ComposeBanner =
     | {key: string; source: "error"; banner: ComposeErrorBanner}
@@ -159,12 +149,13 @@ export function create_compose_banners(options: {
     const {state, actions} = use_app();
     const [dismissed, set_dismissed] = createSignal<ReadonlySet<string>>(new Set());
     const [notice, set_notice] = createSignal<SentNotice | undefined>(undefined);
-    const [long_paste, set_long_paste] = createSignal<LongPaste | undefined>(undefined);
+    const long_paste = create_long_paste_banner({
+        get_textarea: options.get_textarea,
+        upload_file: options.upload_file,
+        paste_context: () => paste_context(state),
+    });
     const [sent_toast, set_sent_toast] = createSignal<SentToast | undefined>(undefined);
     let toast_count = 0;
-    // Whether input after a long paste is the user's next edit, rather
-    // than the paste itself.
-    let long_paste_input_armed = false;
     // The names of channels the user composed to, for when one is
     // archived.
     const known_channel_names = new Map<number, string>();
@@ -178,7 +169,7 @@ export function create_compose_banners(options: {
         if (!open) {
             set_dismissed(new Set<string>());
             set_notice(undefined);
-            set_long_paste(undefined);
+            long_paste.close();
         }
     });
     // And the notices about a sent message when the view changes.
@@ -275,7 +266,7 @@ export function create_compose_banners(options: {
         if (sent_notice !== undefined && !dismissed().has(`notice:${sent_notice.kind}`)) {
             list.push({key: `notice:${sent_notice.kind}`, source: "notice", notice: sent_notice});
         }
-        const paste = long_paste();
+        const paste = long_paste.current();
         if (paste !== undefined) {
             list.push({key: "long_paste", source: "long_paste", long_paste: paste});
         }
@@ -298,7 +289,7 @@ export function create_compose_banners(options: {
         if (banner.source === "error") {
             options.clear_error();
         } else if (banner.source === "long_paste") {
-            set_long_paste(undefined);
+            long_paste.close();
         } else {
             dismiss(banner.key);
         }
@@ -310,25 +301,6 @@ export function create_compose_banners(options: {
             await action();
         } catch {
             // The banner stays, to try again.
-        }
-    }
-
-    function convert_to_file(paste: LongPaste): void {
-        set_long_paste(undefined);
-        const textarea = options.get_textarea();
-        if (textarea !== undefined) {
-            // As Zulip, this undoes the paste only while the message is
-            // as the paste left it; any further input closes the banner.
-            apply_selection(textarea, paste.before);
-        }
-        options.upload_file(pasted_text_file(paste.pasted_text));
-    }
-
-    function paste_text(paste: LongPaste): void {
-        set_long_paste(undefined);
-        const textarea = options.get_textarea();
-        if (textarea !== undefined) {
-            do_paste_text(textarea, paste.pasted_html, paste.pasted_text, paste_context(state));
         }
     }
 
@@ -354,9 +326,7 @@ export function create_compose_banners(options: {
                 return render_notice(banner.notice);
             // "long_paste"
             default:
-                return banner.long_paste.show_paste_button
-                    ? $t({defaultMessage: "Paste text directly or convert to a file?"})
-                    : $t({defaultMessage: "Do you want to convert the pasted text into a file?"});
+                return long_paste.text(banner.long_paste);
         }
     }
 
@@ -595,37 +565,8 @@ export function create_compose_banners(options: {
                 );
             }
             // "long_paste"
-            default: {
-                const paste = banner.long_paste;
-                return paste.show_paste_button ? (
-                    <>
-                        <BannerButton
-                            primary
-                            class="compose-banner-paste-button"
-                            on_click={() => {
-                                paste_text(paste);
-                            }}
-                        >
-                            {$t({defaultMessage: "Paste"})}
-                        </BannerButton>
-                        <BannerButton
-                            on_click={() => {
-                                convert_to_file(paste);
-                            }}
-                        >
-                            {$t({defaultMessage: "Convert"})}
-                        </BannerButton>
-                    </>
-                ) : (
-                    <BannerButton
-                        on_click={() => {
-                            convert_to_file(paste);
-                        }}
-                    >
-                        {$t({defaultMessage: "Yes, convert"})}
-                    </BannerButton>
-                );
-            }
+            default:
+                return long_paste.actions(banner.long_paste);
         }
     }
 
@@ -740,40 +681,8 @@ export function create_compose_banners(options: {
                 />
             </>
         ),
-        on_paste(event, textarea) {
-            const transfer = event.clipboardData;
-            if (transfer === null || transfer.files.length > 0) {
-                return;
-            }
-            const pasted_text = transfer.getData("text");
-            const paste_options = long_paste_options(pasted_text);
-            if (paste_options === undefined) {
-                return;
-            }
-            set_long_paste({
-                ...paste_options,
-                pasted_text,
-                pasted_html: transfer.getData("text/html"),
-                before: textarea_selection(textarea),
-            });
-            long_paste_input_armed = false;
-            if (paste_options.show_paste_button) {
-                event.preventDefault();
-            }
-            setTimeout(() => {
-                long_paste_input_armed = true;
-                if (paste_options.show_paste_button) {
-                    document
-                        .querySelector<HTMLButtonElement>(".compose-banner-paste-button")
-                        ?.focus({focusVisible: true});
-                }
-            }, 0);
-        },
-        on_input() {
-            if (long_paste_input_armed && untrack(long_paste) !== undefined) {
-                set_long_paste(undefined);
-            }
-        },
+        on_paste: long_paste.on_paste,
+        on_input: long_paste.on_input,
         on_sending() {
             // As Zulip's clear_message_sent_banners.
             set_notice(undefined);
