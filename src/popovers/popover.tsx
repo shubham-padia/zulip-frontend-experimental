@@ -13,6 +13,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createEffect, onSettled} from "solid-js";
 
 import {trap_tab} from "../focus_trap.ts";
+import {is_typing_target} from "../hotkeys/hotkey_dispatcher.ts";
 
 import type {PopoverPlacement, Rect} from "./popover_position.ts";
 import {compute_popover_position} from "./popover_position.ts";
@@ -39,15 +40,45 @@ export function popover_menu_items(popover: HTMLElement): HTMLElement[] {
     return [...popover.querySelectorAll<HTMLElement>(ITEM_SELECTOR)];
 }
 
+// Whether an element shows its focus, as it does after a key press,
+// but not after a press of the mouse.
+function shows_focus(element: Element): boolean {
+    try {
+        return element.matches(":focus-visible");
+    } catch {
+        // A DOM that does not know the selector, such as the unit
+        // tests', shows all focus.
+        return true;
+    }
+}
+
+// The key that moves the menu focus for a key press: the arrow
+// keys, Home and End, and as in Zulip, J and K for down and up.
+function menu_focus_key(event: KeyboardEvent): string {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+        return event.key;
+    }
+    switch (event.key.toLowerCase()) {
+        case "j":
+            return "ArrowDown";
+        case "k":
+            return "ArrowUp";
+    }
+    return event.key;
+}
+
 // Moves focus between the items for the arrow, Home and End keys,
-// wrapping around, as Zulip's popover menus do. Returns whether it
-// handled the key.
-export function move_menu_focus(popover: HTMLElement, key: string): boolean {
+// wrapping around. Returns whether it handled the key. As in
+// Zulip's popover_items_handle_keyboard, an item whose focus the
+// user has not seen, such as the first item of a menu opened with
+// the mouse, counts as no item, so that the first arrow key press
+// shows the first or last item rather than skip one.
+export function move_menu_focus(popover: HTMLElement, key: string, focus_unseen = false): boolean {
     const items = popover_menu_items(popover);
     if (items.length === 0) {
         return false;
     }
-    const index = items.findIndex((item) => item === document.activeElement);
+    const index = focus_unseen ? -1 : items.findIndex((item) => item === document.activeElement);
     let next: number;
     switch (key) {
         case "ArrowDown":
@@ -84,6 +115,9 @@ export function Popover(props: {
 }): JSX.Element {
     let popover: HTMLDivElement | undefined;
     let shown = false;
+    // The item focused on opening, while the user has not seen that
+    // focus. A key press shows focus, so this lasts until the first.
+    let unseen_focus: Element | undefined;
 
     function place_anchored(): void {
         if (popover === undefined) {
@@ -121,13 +155,18 @@ export function Popover(props: {
         if (popover === undefined) {
             return;
         }
+        const focus_unseen = unseen_focus !== undefined && unseen_focus === document.activeElement;
+        unseen_focus = undefined;
         if (event.key === "Escape" || props.closes_on_key?.(event) === true) {
             event.preventDefault();
             event.stopPropagation();
             close("escape");
         } else if (event.key === "Tab") {
             trap_tab(popover, event);
-        } else if (move_menu_focus(popover, event.key)) {
+        } else if (
+            !is_typing_target(event.target) &&
+            move_menu_focus(popover, menu_focus_key(event), focus_unseen)
+        ) {
             event.preventDefault();
         }
     }
@@ -141,6 +180,10 @@ export function Popover(props: {
         shown = true;
         place();
         focus_popover(element, popover_menu_items(element)[0]);
+        const focused = document.activeElement;
+        if (focused !== null && focused !== element && !shows_focus(focused)) {
+            unseen_focus = focused;
+        }
 
         // A press on the anchor is left to the anchor, which toggles
         // the popover.

@@ -195,6 +195,19 @@ describe("Popover", () => {
         expect(press("x").defaultPrevented).toBe(false);
     });
 
+    it("moves between items with J and K, as Zulip does", () => {
+        const {popover} = setup();
+        const menu_items = items(popover()!);
+        expect(press("j").defaultPrevented).toBe(true);
+        expect(document.activeElement).toBe(menu_items[1]);
+        press("J");
+        expect(document.activeElement).toBe(menu_items[2]);
+        press("k");
+        expect(document.activeElement).toBe(menu_items[1]);
+        expect(press("j", {ctrlKey: true}).defaultPrevented).toBe(false);
+        expect(document.activeElement).toBe(menu_items[1]);
+    });
+
     it("keeps Tab inside the popover", () => {
         const {popover} = setup();
         const menu_items = items(popover()!);
