@@ -43,6 +43,7 @@ import type {AppState, Channel, MessageRecipient} from "../state/types.ts";
 
 import {ChannelPicker} from "./channel_picker.tsx";
 import {create_compose_banners} from "./compose_banners.tsx";
+import {ComposeCallButtons} from "./compose_call_buttons.tsx";
 import "./compose_box.css";
 import type {FormatType} from "./compose_format.ts";
 import {
@@ -1751,6 +1752,12 @@ export function ComposeBox(props: {
                                     }}
                                 />
                             </Show>
+                            <ComposeCallButtons
+                                disabled={preview() !== undefined || dm_error() !== undefined}
+                                recipient={recipient}
+                                insert_block={insert_block_syntax}
+                                on_error={add_upload_error}
+                            />
                         </ComposeToolbar>
                         <EnterSendsMenu
                             enter_sends={state.user_settings.enter_sends}

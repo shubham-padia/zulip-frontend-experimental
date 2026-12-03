@@ -14,6 +14,8 @@ const zulip_server_url = process.env["ZULIP_SERVER_URL"] ?? "http://localhost:99
 const zulip_server_paths = [
     "/api/",
     "/avatar/",
+    // The OAuth flows of call providers, which open in a popup.
+    "/calls/",
     "/external_content/",
     "/static/",
     "/thumbnail",
