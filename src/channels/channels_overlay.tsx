@@ -24,11 +24,12 @@ import {ChannelIcon, CloseIcon, PlusIcon, UsersIcon} from "../icons.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {create_location_hash} from "../routing/narrow_route.ts";
 import {use_app} from "../state/app_context.ts";
-import {find_channel} from "../state/channel_info.ts";
+import {find_channel, is_subscribed_to, subscription_color} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {ChannelInfo} from "../state/types.ts";
 
-import {browse_channels} from "./browse_channels.ts";
+import type {ArchivedFilter} from "./browse_channels.ts";
+import {browse_channels, in_archived_filter} from "./browse_channels.ts";
 import {ChannelDescription} from "./channel_description.tsx";
 import {can_create_channels, can_toggle_subscription} from "./channel_permissions.ts";
 import {ChannelSettingsPane, remembered_tab} from "./channel_settings_pane.tsx";
@@ -94,7 +95,9 @@ function ChannelRow(props: {
                 <span
                     class="channels-overlay-row-icon"
                     style={{
-                        color: vivid_channel_color(state.channels[props.channel.stream_id]?.color),
+                        color: vivid_channel_color(
+                            subscription_color(state, props.channel.stream_id),
+                        ),
                     }}
                 >
                     <ChannelIcon class="channels-overlay-icon" channel={props.channel} />
@@ -202,7 +205,7 @@ function SettingsPane(props: {route: ChannelsRoute}): JSX.Element {
     const channel = (): ChannelInfo | undefined =>
         props.route.kind === "channel" ? find_channel(state, props.route.channel_id) : undefined;
     const back_tab = (): ChannelsTab =>
-        state.channels[channel()?.stream_id ?? -1] === undefined ? "all" : "subscribed";
+        is_subscribed_to(state, channel()?.stream_id ?? -1) ? "subscribed" : "all";
     return (
         <Show
             when={channel()}
@@ -271,7 +274,7 @@ function ChannelList(props: {
             return "subscribed";
         }
         // Choosing a row keeps the list it is in.
-        const subscribed = state.channels[route.channel_id] !== undefined;
+        const subscribed = is_subscribed_to(state, route.channel_id);
         const listed = toggled_ids().has(route.channel_id);
         if (
             previous === "all" ||
@@ -292,6 +295,26 @@ function ChannelList(props: {
             clear_folder_filter_request();
         }
     });
+    // As the web app, the list opens on the channels that are not
+    // archived, and offers the filter only where some are.
+    const [archived, set_archived] = createSignal<ArchivedFilter>("non_archived");
+    const has_archived_channels = (): boolean => Object.keys(state.archived_channels).length > 0;
+    createEffect(has_archived_channels, (has_archived) => {
+        if (!has_archived) {
+            set_archived("non_archived");
+        }
+    });
+    // A link to a channel's settings shows it, as the web app's
+    // show_right_section switches the filter to include it.
+    createEffect(
+        () => (props.route.kind === "channel" ? props.route.channel_id : undefined),
+        (channel_id) => {
+            const channel = channel_id === undefined ? undefined : find_channel(state, channel_id);
+            if (channel !== undefined && !in_archived_filter(channel, archived())) {
+                set_archived(channel.is_archived ? "archived" : "non_archived");
+            }
+        },
+    );
     const folders = createMemo(() =>
         Object.values(state.channel_folders)
             .filter((each) => !each.is_archived)
@@ -311,6 +334,7 @@ function ChannelList(props: {
             tab: tab(),
             filter: filter(),
             folder: folder(),
+            archived: archived(),
             always_show: toggled_ids(),
         }),
     );
@@ -319,7 +343,7 @@ function ChannelList(props: {
     // subscription event makes the store agree.
     const [pending, set_pending] = createSignal<Readonly<Record<number, boolean>>>({});
     const [error, set_error] = createSignal<string>();
-    const is_subscribed = (channel_id: number): boolean => state.channels[channel_id] !== undefined;
+    const is_subscribed = (channel_id: number): boolean => is_subscribed_to(state, channel_id);
     createEffect(
         () =>
             Object.entries(pending())
@@ -485,6 +509,28 @@ function ChannelList(props: {
                         set_filter(event.currentTarget.value);
                     }}
                 />
+                <Show when={has_archived_channels()}>
+                    <select
+                        class="channels-overlay-archived-filter"
+                        aria-label={$t({defaultMessage: "Filter by archived status"})}
+                        onChange={(event) => {
+                            const value = event.currentTarget.value;
+                            set_archived(
+                                value === "archived" || value === "all" ? value : "non_archived",
+                            );
+                        }}
+                    >
+                        <option value="non_archived" selected={archived() === "non_archived"}>
+                            {$t({defaultMessage: "Non-archived channels"})}
+                        </option>
+                        <option value="archived" selected={archived() === "archived"}>
+                            {$t({defaultMessage: "Archived channels"})}
+                        </option>
+                        <option value="all" selected={archived() === "all"}>
+                            {$t({defaultMessage: "Archived and non-archived"})}
+                        </option>
+                    </select>
+                </Show>
                 <Show when={folders().length > 0}>
                     <select
                         class="channels-overlay-folder-filter"

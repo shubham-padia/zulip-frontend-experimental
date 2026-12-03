@@ -182,7 +182,8 @@
     }
 }
 
-.channels-overlay-folder-filter {
+.channels-overlay-folder-filter,
+.channels-overlay-archived-filter {
     box-sizing: border-box;
     flex: 0 1 180px;
     min-width: 0;

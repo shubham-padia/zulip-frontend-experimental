@@ -31,3 +31,15 @@ export function subscription_color(
     const channel = state.channels[channel_id] ?? state.archived_channels[channel_id];
     return channel !== undefined && is_subscribed_channel(channel) ? channel.color : undefined;
 }
+
+// Whether the user is subscribed to the channel, archived or not.
+export function is_subscribed_to(
+    state: Pick<AppState, "channels" | "archived_channels">,
+    channel_id: number,
+): boolean {
+    const archived = state.archived_channels[channel_id];
+    return (
+        state.channels[channel_id] !== undefined ||
+        (archived !== undefined && is_subscribed_channel(archived))
+    );
+}
