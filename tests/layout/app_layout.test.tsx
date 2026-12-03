@@ -594,9 +594,8 @@ describe("AppLayout", () => {
         const {container} = await render_at("#narrow/channel/9-Denmark");
         const brand = container.querySelector<HTMLAnchorElement>(".navbar-brand")!;
         expect(brand.getAttribute("href")).toBe("#");
-        expect(brand.textContent).toBe("Zulip Dev");
-        expect(brand.querySelector("img")!.getAttribute("src")).toBe(
-            "/static/images/logo/zulip-icon-square.svg",
-        );
+        expect(brand.querySelector(".navbar-brand-name")!.textContent).toBe("Zulip Dev");
+        // The organization has no uploaded icon.
+        expect(brand.querySelector(".realm-icon-tile")!.textContent).toBe("Z");
     });
 });

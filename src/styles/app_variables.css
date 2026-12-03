@@ -120,6 +120,19 @@
     --box-shadow-navbar-brand-icon:
         0 3px 8px light-dark(hsl(231deg 47% 29% / 18%), hsl(0deg 0% 0% / 45%)),
         inset 0 1px 0 hsl(0deg 0% 100% / 35%);
+    /* Frosted's logo tile, for an organization without an uploaded
+       icon. The prototype has no dark theme; the tile keeps its
+       gradient there, with a deeper shadow. */
+    --background-realm-icon-tile: linear-gradient(
+        140deg,
+        hsl(222deg 100% 68%),
+        hsl(222deg 100% 59%) 55%,
+        hsl(252deg 100% 65%)
+    );
+    --box-shadow-realm-icon-tile:
+        0 4px 10px light-dark(hsl(222deg 100% 59% / 35%), hsl(0deg 0% 0% / 45%)),
+        inset 0 1px 0 hsl(0deg 0% 100% / 35%);
+    --color-text-realm-icon-tile: hsl(0deg 0% 100%);
     --color-background-sidebar: light-dark(
         hsl(0deg 0% 100% / 35%),
         hsl(230deg 30% 14% / 40%)

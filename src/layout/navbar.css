@@ -115,6 +115,11 @@
     box-shadow: var(--box-shadow-navbar-brand-icon);
 }
 
+.navbar-brand-icon.realm-icon-tile {
+    font-size: 15px;
+    box-shadow: var(--box-shadow-realm-icon-tile);
+}
+
 .navbar-brand-name {
     white-space: nowrap;
     overflow: hidden;

@@ -1,0 +1,14 @@
+/* Frosted's logo tile: the accent gradient, lifted off the glass,
+   with the initial in white at about three fifths of its size. The
+   element that holds it sets its width and height. */
+.realm-icon-tile {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--color-text-realm-icon-tile);
+    background: var(--background-realm-icon-tile);
+    box-shadow: var(--box-shadow-realm-icon-tile);
+    user-select: none;
+}
