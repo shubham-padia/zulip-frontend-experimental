@@ -2,14 +2,10 @@
 // dot for unread direct messages, as zulip/zulip's web/src/favicon.ts
 // and web/templates/favicon.svg.hbs draw it (Apache-2.0).
 
-import {createEffect} from "solid-js";
+import {createEffect, createMemo} from "solid-js";
 
 import type {AppState} from "../state/types.ts";
-import {
-    get_mention_counts,
-    get_unread_counts,
-    notifiable_unread_count,
-} from "../state/unread_counts.ts";
+import {notifiable_unread_count, shared_unread_counts} from "../state/unread_counts.ts";
 
 const zulip_logo_path =
     "M688.52 150.67c0 33.91-15.23 64.04-38.44 82.31L424.79 434.17c-4.18 3.59-9.62-2.19-6.61-7.03l82.64-165.46c2.31-4.63-.69-10.33-5.44-10.33H174.86c-49.64 0-90.26-45.31-90.26-100.68 0-55.37 40.62-100.68 90.26-100.68h423.39c49.65 0 90.27 45.31 90.27 100.68zM174.86 723.13h423.39c49.64 0 90.26-45.31 90.26-100.68 0-55.37-40.62-100.68-90.26-100.68H277.73c-4.75 0-7.76-5.7-5.44-10.33l82.64-165.46c3.01-4.83-2.42-10.62-6.61-7.03L123.04 540.14c-23.21 18.27-38.44 48.4-38.44 82.31 0 55.37 40.62 100.68 90.26 100.68z";
@@ -49,15 +45,19 @@ export function favicon_svg(unread_count: number, has_unread_direct_messages: bo
 // Keeps the tab's icon up to date with the unread counts. Must be
 // called in a reactive owner, which removes the icon when disposed.
 export function use_unread_favicon(state: AppState): void {
+    const {counts, mentions} = shared_unread_counts(state);
+    const notifiable_count = createMemo(() =>
+        notifiable_unread_count(
+            counts(),
+            mentions(),
+            state.user_settings.desktop_icon_count_display,
+        ),
+    );
     createEffect(
         () =>
             favicon_svg(
                 // The same count as the tab's title.
-                notifiable_unread_count(
-                    get_unread_counts(state),
-                    get_mention_counts(state),
-                    state.user_settings.desktop_icon_count_display,
-                ),
+                notifiable_count(),
                 state.unread_direct_message_count > 0,
             ),
         (svg) => {

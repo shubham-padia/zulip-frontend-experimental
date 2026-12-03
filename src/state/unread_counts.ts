@@ -2,6 +2,9 @@
 // The left sidebar, Inbox, Recent conversations and the browser
 // tab's title all count from here.
 
+import type {Accessor} from "solid-js";
+import {createMemo, createRoot, runWithOwner} from "solid-js";
+
 import type {AppState, DesktopIconCountDisplay, StreamUnreadsCountDisplayPolicy} from "./types.ts";
 import {get_visibility_policy, is_topic_visible_in_home} from "./user_topics.ts";
 
@@ -239,4 +242,42 @@ export function tab_title_unread_prefix(
         state.user_settings.desktop_icon_count_display,
     );
     return count > 0 ? `(${count}) ` : "";
+}
+
+// A store's counts, memoized once for all their readers: the left
+// sidebar, the browser tab's title and its icon. Each count reads
+// one value per unread topic or mention, so that computing it in
+// each reader would track thousands of values several times over.
+export type SharedUnreadCounts = {
+    counts: Accessor<UnreadCounts>;
+    mentions: Accessor<MentionCounts>;
+    // As tab_title_unread_prefix.
+    tab_title_prefix: Accessor<string>;
+};
+
+const shared_counts = new WeakMap<AppState, SharedUnreadCounts>();
+
+export function shared_unread_counts(state: AppState): SharedUnreadCounts {
+    let shared = shared_counts.get(state);
+    if (shared === undefined) {
+        // Owned by no component, so that the counts outlive the
+        // first one to read them; they go with the store.
+        shared = runWithOwner(null, () =>
+            createRoot(() => {
+                const counts = createMemo(() => get_unread_counts(state));
+                const mentions = createMemo(() => get_mention_counts(state));
+                const tab_title_prefix = createMemo(() => {
+                    const count = notifiable_unread_count(
+                        counts(),
+                        mentions(),
+                        state.user_settings.desktop_icon_count_display,
+                    );
+                    return count > 0 ? `(${count}) ` : "";
+                });
+                return {counts, mentions, tab_title_prefix};
+            }),
+        );
+        shared_counts.set(state, shared);
+    }
+    return shared;
 }

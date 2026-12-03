@@ -45,8 +45,11 @@ export function direct_message_title(user_ids: number[], state: AppState): strin
 // by concatenation too, so translations keep its shape. As in its
 // narrow_title.redraw_title, the count follows the user's
 // desktop_icon_count_display setting.
-export function narrow_document_title(narrow: Narrow | undefined, state: AppState): string {
-    const prefix = tab_title_unread_prefix(state);
+export function narrow_document_title(
+    narrow: Narrow | undefined,
+    state: AppState,
+    prefix = tab_title_unread_prefix(state),
+): string {
     const suffix = `${state.realm.realm_name} - Zulip`;
     if (narrow === undefined) {
         return prefix + suffix;

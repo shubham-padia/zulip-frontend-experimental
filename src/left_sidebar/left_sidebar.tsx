@@ -45,12 +45,11 @@ import {use_app} from "../state/app_context.ts";
 import {dm_conversation_key} from "../state/dm_conversations.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Channel} from "../state/types.ts";
-import type {ChannelCountDisplay, MentionCounts, UnreadCounts} from "../state/unread_counts.ts";
+import type {ChannelCountDisplay} from "../state/unread_counts.ts";
 import {
     channel_count_display,
-    get_mention_counts,
-    get_unread_counts,
     section_unread_count,
+    shared_unread_counts,
     topic_unread_count,
 } from "../state/unread_counts.ts";
 import {topics_with_unread_mentions} from "../state/unread_mention_topics.ts";
@@ -206,8 +205,7 @@ export function LeftSidebar(props: {
     let topic_filter_input: HTMLInputElement | undefined;
     let filter_input: HTMLInputElement | undefined;
 
-    const counts = createMemo((): UnreadCounts => get_unread_counts(state));
-    const mentions = createMemo((): MentionCounts => get_mention_counts(state));
+    const {counts, mentions} = shared_unread_counts(state);
     const current = createMemo(() => sidebar_narrow(props.narrow, state), {
         equals: (a, b) => a?.channel_id === b?.channel_id && a?.topic === b?.topic,
     });
