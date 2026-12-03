@@ -133,3 +133,29 @@ test("a link to a message opens its topic at that message", async ({page, me, ot
     await expect(selected).toContainText("Message 3.");
     await expect(feed.getByText("Message 20.")).not.toBeInViewport();
 });
+
+test("scrolling while a topic opens at a message is not undone", async ({page, me, othello}) => {
+    const channel_id = await get_channel_id(me, CHANNEL);
+    const topic = unique_topic("scroll");
+    const content = Array.from({length: 80}, (_, index) => `Line ${index + 1}.`).join("\n\n");
+    await send_channel_message(othello, {channel: CHANNEL, topic}, content);
+    // The message is unread, so the topic opens at it.
+    await page.goto(`/#narrow/channel/${channel_id}-${CHANNEL}/topic/${encodeURIComponent(topic)}`);
+    const feed = page.locator(".message-feed");
+    await feed.getByRole("button", {name: "Show more"}).click();
+    await feed.locator(".message-feed-list").hover();
+    await page.mouse.wheel(0, 1000);
+    // The feed would move back to the message within a second.
+    await page.evaluate(
+        async () =>
+            new Promise((resolve) => {
+                let frames = 90;
+                const next = (): void => {
+                    frames -= 1;
+                    requestAnimationFrame(frames > 0 ? next : resolve);
+                };
+                next();
+            }),
+    );
+    await expect(feed.getByText("Line 1.", {exact: true})).not.toBeInViewport();
+});

@@ -586,8 +586,11 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
         is_hovered: () => scroll_button_element?.matches(":hover") === true,
     });
     let user_scroll_until = 0;
+    // The user's own scrolling also ends the move to a linked
+    // message, which would undo it.
     function note_user_input(): void {
         user_scroll_until = performance.now() + USER_SCROLL_WINDOW_MS;
+        stop_positioning();
     }
     // As in the web app, keyboard users scroll with keys, so any key
     // but a modifier combination hides the button.
