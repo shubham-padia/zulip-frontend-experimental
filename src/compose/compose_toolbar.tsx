@@ -244,7 +244,7 @@ export function ComposeToolbar(props: {
                                     type="button"
                                     class={`compose-toolbar-button compose-add-${button.kind}-button`}
                                     aria-label={button.label()}
-                                    title={
+                                    data-tooltip={
                                         widgets().has_content
                                             ? button.disabled_title()
                                             : button.label()
@@ -269,7 +269,7 @@ export function ComposeToolbar(props: {
                 type="button"
                 class="compose-toolbar-button compose-help-button"
                 aria-label={$t({defaultMessage: "Message formatting"})}
-                title={$t({defaultMessage: "Message formatting"})}
+                data-tooltip={$t({defaultMessage: "Message formatting"})}
                 aria-haspopup="dialog"
                 onClick={() => {
                     info_overlay(state).open("message-formatting");

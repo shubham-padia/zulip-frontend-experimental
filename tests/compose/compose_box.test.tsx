@@ -1403,7 +1403,7 @@ describe("poll and to-do list buttons", () => {
         type(textarea(container), "Some text");
         const button = container.querySelector<HTMLButtonElement>(".compose-add-poll-button")!;
         expect(button.getAttribute("aria-disabled")).toBe("true");
-        expect(button.title).toBe("A poll must be an entire message.");
+        expect(button.dataset["tooltip"]).toBe("A poll must be an entire message.");
         button.click();
         flush();
         expect(dialog()).toBeNull();

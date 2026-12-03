@@ -1252,6 +1252,24 @@ export function ComposeBox(props: {
     // As in Zulip, Send looks disabled while there is nothing to
     // send, and its tooltip says why. A click still shows the error.
     const content_is_empty = (): boolean => /^\s*$/.test(content());
+    // Why Send is disabled, which its tooltip shows instead of the
+    // key that sends, as the web app's.
+    const send_disabled_reason = (): string | undefined => {
+        if (content_is_empty()) {
+            return $t({defaultMessage: "Compose a message."});
+        }
+        if (length_level() === "over") {
+            return $t(
+                {
+                    defaultMessage:
+                        "Message length shouldn't be greater than {max_length} characters.",
+                },
+                {max_length: state.realm.max_message_length},
+            );
+        }
+        return undefined;
+    };
+    const send_tooltip = (): string => send_disabled_reason() ?? $t({defaultMessage: "Send"});
 
     function close_widget_dialog(): void {
         set_widget_dialog(undefined);
@@ -2000,13 +2018,16 @@ export function ComposeBox(props: {
                                 "compose-send-button",
                                 {
                                     "compose-send-button-disabled":
-                                        length_level() === "over" || content_is_empty(),
+                                        send_disabled_reason() !== undefined,
                                 },
                             ]}
-                            title={
-                                content_is_empty()
-                                    ? $t({defaultMessage: "Compose a message."})
-                                    : undefined
+                            data-tooltip={send_tooltip()}
+                            data-tooltip-hotkey={
+                                send_disabled_reason() !== undefined
+                                    ? undefined
+                                    : state.user_settings.enter_sends
+                                      ? "Enter"
+                                      : "Ctrl Enter"
                             }
                         >
                             <SendIcon class="compose-send-icon" />
