@@ -115,6 +115,24 @@
     }
 }
 
+.message-sender-guest-indicator {
+    font-weight: 400;
+    color: var(--color-text-muted);
+}
+
+/* As Zulip's zulip-icon-bot after a bot sender's name. */
+.message-sender-bot {
+    flex: none;
+    align-self: center;
+    display: flex;
+    color: var(--color-text-muted);
+}
+
+.message-sender-bot-icon {
+    width: 15px;
+    height: 15px;
+}
+
 /* A /me message's status follows the sender's name, in normal
    weight, as in Zulip. */
 .message-status-text {
