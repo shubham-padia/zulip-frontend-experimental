@@ -104,6 +104,38 @@ describe("NarrowTitle", () => {
         expect(container.querySelector(".narrow-title-description")).toBeNull();
     });
 
+    it("offers administrators to add a missing description", () => {
+        const {container, update} = render_title({kind: "channel", channel_id: 9});
+        update((draft) => {
+            draft.channels[9]!.rendered_description = "";
+            draft.users[draft.current_user_id]!.role = 400;
+        });
+        expect(container.querySelector(".narrow-title-description")).toBeNull();
+        update((draft) => {
+            draft.users[draft.current_user_id]!.role = 200;
+        });
+        const link = container.querySelector(".narrow-title-description")!.querySelector("a")!;
+        expect(link.textContent).toBe("Add a description");
+        expect(link.getAttribute("href")).toBe("#channels/9/Denmark/general");
+    });
+
+    it("tells the subscriber count in the settings link's tooltip", () => {
+        const {container, update} = render_title({kind: "channel", channel_id: 9});
+        const link = (): Element => container.querySelector(".narrow-title-settings-link")!;
+        update((draft) => {
+            draft.channels[9]!.subscriber_count = 1;
+        });
+        expect(link().getAttribute("title")).toBe(
+            "Go to channel settings\nThis channel has 1 subscriber.",
+        );
+        update((draft) => {
+            draft.channels[9]!.subscriber_count = 0;
+        });
+        expect(link().getAttribute("title")).toBe(
+            "Go to channel settings\nThis channel has no subscribers.",
+        );
+    });
+
     it("shows a lock for a private channel", () => {
         const {container, update} = render_title({kind: "channel", channel_id: 9});
         const public_icon = container.querySelector(".narrow-title-icon")!.innerHTML;
