@@ -1,5 +1,11 @@
 import {expect, test} from "./fixtures.ts";
-import {archive_channel, get_channel_id, get_subscriptions} from "./zulip_api.ts";
+import {
+    archive_channel,
+    create_channel,
+    get_channel_id,
+    get_subscriptions,
+    send_channel_message,
+} from "./zulip_api.ts";
 
 // Iago is an administrator, who may create channels and archive them
 // again afterwards.
@@ -55,4 +61,20 @@ test("creates a channel, leaves it and joins it again", async ({page, me}) => {
     } finally {
         await archive_channel(me, channel_id);
     }
+});
+
+test("names an archived channel in its narrow and its messages", async ({page, me}) => {
+    const name = `e2e archived ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    const channel_id = await create_channel(me, name);
+    await send_channel_message(me, {channel: name, topic: "old news"}, "Before the archive.");
+    await archive_channel(me, channel_id);
+    await page.goto(`/#narrow/channel/${channel_id}-x`);
+    const title = page.locator(".narrow-title");
+    await expect(title.locator(".narrow-title-name")).toHaveText(name);
+    await expect(title.locator(".narrow-title-archived")).toHaveText("(archived)");
+    await expect(page.locator(".message-feed").getByText("Before the archive.")).toBeVisible();
+
+    await page.goto(`/#narrow/channel/${channel_id}-x/search/archive`);
+    const header = page.locator(".recipient-header-channel-name", {hasText: name});
+    await expect(header).toHaveText(`${name}(archived)`);
 });
