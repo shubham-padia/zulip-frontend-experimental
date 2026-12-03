@@ -27,6 +27,7 @@ import {is_user_muted} from "../muted_users.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_near_hash, narrow_to_hash} from "../narrow_url.ts";
 import {get_recipient_names} from "../people.ts";
+import {toggle_popover} from "../popovers/popover_state.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {VisibilityPolicy} from "../state/types.ts";
@@ -404,11 +405,19 @@ export function RecentView(): JSX.Element {
                                     }
                                 >
                                     <img
-                                        class="recent-avatar"
+                                        class="recent-avatar recent-avatar-user"
                                         src={user_avatar_url(user())}
                                         alt={user().full_name}
                                         title={user().full_name}
                                         loading="lazy"
+                                        onClick={(event) => {
+                                            toggle_popover({
+                                                kind: "user_card",
+                                                user_id: sender_id,
+                                                anchor: event.currentTarget,
+                                                placement: "bottom-start",
+                                            });
+                                        }}
                                     />
                                 </Show>
                             )}
