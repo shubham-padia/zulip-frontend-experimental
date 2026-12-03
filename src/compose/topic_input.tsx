@@ -13,6 +13,7 @@ import {$t} from "../i18n.ts";
 import {CornerDownRightIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {Channel} from "../state/types.ts";
+import {create_lazy_snapshot} from "../typeahead/lazy_snapshot.ts";
 import {build_recency} from "../typeahead/people_ranking.ts";
 import {PersonTypeaheadItem} from "../typeahead/person_typeahead_item.tsx";
 import {get_final_topic_display_name} from "../typeahead/typeahead_helper.ts";
@@ -63,7 +64,16 @@ export function TopicInput(props: {
     const list_id = createUniqueId();
     // The list shows only while the user types in the field, as a
     // typeahead looks up on keyup.
-    const [open, set_open] = createSignal(false);
+    const [open, set_open_signal] = createSignal(false);
+    // How recently people wrote, for the people it offers, worked
+    // out when first needed and kept while the list is open.
+    const recency = create_lazy_snapshot(() => build_recency(state));
+    function set_open(value: boolean): void {
+        if (!value) {
+            recency.clear();
+        }
+        set_open_signal(value);
+    }
 
     const channel = (): Channel | undefined =>
         props.channel_id === undefined ? undefined : state.channels[props.channel_id];
@@ -77,7 +87,6 @@ export function TopicInput(props: {
         }
         return (state.topics[props.channel_id] ?? []).map((summary) => summary.topic);
     };
-    const recency = createMemo(() => build_recency(state));
     const options = createMemo((): TopicOption[] => {
         if (!open()) {
             return [];
@@ -86,7 +95,7 @@ export function TopicInput(props: {
             props.on_select_person !== undefined && wants_people(props.value)
                 ? get_topic_person_suggestions(props.value, state, {
                       participant_ids: props.participant_ids ?? [],
-                      recency: recency(),
+                      recency: recency.get(),
                       stream_id: props.channel_id,
                       topic: props.value,
                   })

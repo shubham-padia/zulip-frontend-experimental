@@ -9,16 +9,7 @@
 // the textarea; the list opens above it.
 
 import type {JSX} from "@solidjs/web";
-import {
-    Match,
-    Show,
-    Switch,
-    createEffect,
-    createMemo,
-    createSignal,
-    createUniqueId,
-    onCleanup,
-} from "solid-js";
+import {Match, Show, Switch, createEffect, createSignal, createUniqueId, onCleanup} from "solid-js";
 
 import {vivid_channel_color} from "../channel_color.ts";
 import {get_frequently_used_emojis} from "../emoji/emoji_frequency.ts";
@@ -29,6 +20,7 @@ import {ChannelIcon, CornerDownRightIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Channel} from "../state/types.ts";
+import {create_lazy_snapshot} from "../typeahead/lazy_snapshot.ts";
 import {build_recency} from "../typeahead/people_ranking.ts";
 import {PersonTypeaheadItem} from "../typeahead/person_typeahead_item.tsx";
 import {get_caret_coordinates} from "../typeahead/textarea_caret.ts";
@@ -149,8 +141,10 @@ export function place_at_caret(menu: HTMLElement, textarea: HTMLTextAreaElement)
 export function create_compose_typeahead(options: ComposeTypeaheadOptions): ComposeTypeahead {
     const {state, actions} = use_app();
     const emoji_data = use_emoji_data(state);
-    const frequently_used_emojis = createMemo(() => get_frequently_used_emojis(state));
-    const recency = createMemo(() => build_recency(state));
+    // Worked out when a mention or emoji is first completed, and
+    // kept while the list is open.
+    const frequently_used_emojis = create_lazy_snapshot(() => get_frequently_used_emojis(state));
+    const recency = create_lazy_snapshot(() => build_recency(state));
     const url_context = make_narrow_url_context(state);
     const list_id = createUniqueId();
 
@@ -164,8 +158,12 @@ export function create_compose_typeahead(options: ComposeTypeaheadOptions): Comp
         return {
             state,
             emoji_data: emoji_data(),
-            frequently_used_emojis: frequently_used_emojis(),
-            recency: recency(),
+            get frequently_used_emojis() {
+                return frequently_used_emojis.get();
+            },
+            get recency() {
+                return recency.get();
+            },
             url_context,
             channel_id: target.channel_id,
             topic: target.topic,
@@ -193,8 +191,16 @@ export function create_compose_typeahead(options: ComposeTypeaheadOptions): Comp
     // the user's typing.
     let selecting = false;
 
+    function show(result: Completion | undefined): void {
+        if (result === undefined) {
+            frequently_used_emojis.clear();
+            recency.clear();
+        }
+        set_completion(result);
+    }
+
     function hide(): void {
-        set_completion(undefined);
+        show(undefined);
     }
 
     function lookup(): void {
@@ -229,7 +235,7 @@ export function create_compose_typeahead(options: ComposeTypeaheadOptions): Comp
             select(result, result.items[0]!, {});
             return;
         }
-        set_completion(result);
+        show(result);
     }
 
     function select(
