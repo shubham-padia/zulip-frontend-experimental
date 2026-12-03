@@ -15,6 +15,7 @@ import {
 } from "../../src/popovers/user_card_data.ts";
 import {RightSidebar} from "../../src/right_sidebar/right_sidebar.tsx";
 import type {CustomProfileField} from "../../src/state/types.ts";
+import {user_status_overlay} from "../../src/user_status/user_status_dialog.tsx";
 import {
     make_app_state,
     make_channel_message,
@@ -651,6 +652,7 @@ describe("UserCard", () => {
         expect(labels(card()!)).toEqual([
             "View your profile",
             "Edit your profile",
+            "Set statusShiftY",
             "Go invisible",
             "View messages with yourself",
             "View messages sent",
@@ -658,7 +660,7 @@ describe("UserCard", () => {
         expect(card()!.querySelectorAll("a.popover-menu-item")[1]!.getAttribute("href")).toBe(
             "#settings/profile",
         );
-        [...card()!.querySelectorAll<HTMLElement>(".popover-menu-item")][2]!.click();
+        [...card()!.querySelectorAll<HTMLElement>(".popover-menu-item")][3]!.click();
         flush();
         expect(app.actions.calls).toEqual([["set_presence_enabled", false]]);
         app.update((draft) => {
@@ -671,7 +673,38 @@ describe("UserCard", () => {
             placement: "bottom-start",
         });
         flush();
-        expect(labels(card()!)[2]).toBe("Turn off invisible mode");
+        expect(labels(card()!)[3]).toBe("Turn off invisible mode");
+    });
+
+    it("sets, edits and clears the current user's status from their card", () => {
+        const {app, card} = open_card(11);
+        expect(card()!.querySelector(".user-card-clear-status")).toBeNull();
+        const status_item = (): HTMLElement =>
+            [...card()!.querySelectorAll<HTMLElement>(".popover-menu-item")][2]!;
+        status_item().click();
+        flush();
+        expect(user_status_overlay(app.state).is_open()).toBe(true);
+        user_status_overlay(app.state).set_open(false);
+        app.update((draft) => {
+            draft.user_status_emoji[11] = {
+                emoji_name: "smile",
+                emoji_code: "1f604",
+                reaction_type: "unicode_emoji",
+            };
+        });
+        toggle_popover({
+            kind: "user_card",
+            user_id: 11,
+            anchor: anchor!,
+            placement: "bottom-start",
+        });
+        flush();
+        expect(status_item().textContent).toBe("Edit statusShiftY");
+        // An emoji alone says there is no text, as in the web app.
+        expect(text_of(card()!, ".user-card-no-status-text")).toBe("No status text");
+        card()!.querySelector<HTMLElement>(".user-card-clear-status")!.click();
+        flush();
+        expect(app.actions.calls.at(-1)?.[0]).toBe("update_user_status");
     });
 
     it("shows deactivated users and bots", () => {

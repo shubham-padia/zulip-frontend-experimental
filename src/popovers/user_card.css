@@ -118,6 +118,40 @@
     text-align: center;
 }
 
+.user-card-no-status-text {
+    color: var(--color-text-muted);
+}
+
+/* As the personal menu's, a quiet icon button at the row's end. */
+.user-card-clear-status {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    margin: -4px -4px -4px auto;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    background: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    transition:
+        background-color 150ms,
+        color 150ms;
+
+    &:hover,
+    &:focus-visible {
+        background: var(--color-background-hover-glass);
+        color: var(--color-text-default);
+    }
+}
+
+.user-card-clear-status-icon {
+    width: 14px;
+    height: 14px;
+}
+
 .user-card-deactivated,
 .user-card-imported-stub {
     font-style: italic;
