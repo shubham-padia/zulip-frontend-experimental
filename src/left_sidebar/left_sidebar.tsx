@@ -66,7 +66,11 @@ import type {DmListItem} from "./dm_list_data.ts";
 import {get_dm_list} from "./dm_list_data.ts";
 import {DmSectionActions} from "./dm_section_actions.tsx";
 import "./left_sidebar.css";
-import {FolderMenuButton, LeftSidebarMenuButton} from "./left_sidebar_menu_buttons.tsx";
+import {
+    AddChannelsButton,
+    FolderMenuButton,
+    LeftSidebarMenuButton,
+} from "./left_sidebar_menu_buttons.tsx";
 import type {BuiltInView, SidebarView} from "./navigation_views.ts";
 import {get_sidebar_views} from "./navigation_views.ts";
 import {NewTopicButton} from "./new_topic_button.tsx";
@@ -879,6 +883,7 @@ export function LeftSidebar(props: {
                         }}
                     />
                 </label>
+                <AddChannelsButton />
                 <LeftSidebarMenuButton set_all_collapsed={set_all_collapsed} />
             </div>
             <Show when={zoomed_channel() !== undefined}>

@@ -1153,7 +1153,7 @@ it("expands and collapses all sections from its menu", () => {
     state.channels[11]!.folder_id = 1;
     const {container} = render_sidebar(undefined, state);
     const button = container.querySelector<HTMLButtonElement>(
-        ":scope .left-sidebar-top .left-sidebar-menu-button",
+        ":scope .left-sidebar-top .left-sidebar-filter-menu-button",
     )!;
     expect(button.getAttribute("aria-label")).toBe("Show channel folders");
     button.click();
@@ -1364,6 +1364,26 @@ it("leads to the Channels overlay", () => {
     expect(container.querySelector(".browse-channels-link")?.getAttribute("href")).toBe(
         "#channels/new",
     );
+});
+
+it("offers to browse or create channels beside its filter", () => {
+    const state = make_state();
+    const {container, set_state} = render_sidebar(undefined, state);
+    const add_button = (): HTMLElement =>
+        container.querySelector<HTMLElement>(
+            ":scope .left-sidebar-top .left-sidebar-add-channels-button",
+        )!;
+    // Users who may not create channels browse them at once.
+    expect(add_button().getAttribute("href")).toBe("#channels/all");
+    expect(add_button().getAttribute("aria-label")).toBe("Browse channels");
+    set_state((draft) => {
+        draft.user_groups[14] = make_user_group({id: 14, name: "role:members", members: [11]});
+    });
+    expect(add_button().getAttribute("href")).toBeNull();
+    expect(add_button().getAttribute("aria-label")).toBe("Browse or create channels");
+    add_button().click();
+    flush();
+    expect(open_popover()?.kind).toBe("add_channels");
 });
 
 function blur_focus(): void {
