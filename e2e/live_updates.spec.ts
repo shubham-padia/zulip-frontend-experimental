@@ -30,10 +30,8 @@ test("a message from another user appears live and is marked as read once seen",
         .locator(`.message-row[data-message-id="${tall_id}"]`)
         .getByRole("button", {name: "Show more"})
         .click();
-    // Scroll up, so that the feed no longer follows new messages.
-    const scroller = feed.locator(".message-feed-list");
-    await scroller.hover();
-    await page.mouse.wheel(0, -100_000);
+    // The feed stays where the user is reading, and as it no longer
+    // shows its bottom, no longer follows new messages.
     await expect(feed.getByText("Line 1", {exact: true})).toBeInViewport();
 
     const message_id = await send_channel_message(
@@ -49,6 +47,7 @@ test("a message from another user appears live and is marked as read once seen",
     await expect(row).not.toBeInViewport();
     expect(await get_message_flags(me, message_id)).not.toContain("read");
 
+    await feed.locator(".message-feed-list").hover();
     await page.mouse.wheel(0, 100_000);
     await expect(row).toBeInViewport();
     await expect(row).toContainText("A message from Othello.");
