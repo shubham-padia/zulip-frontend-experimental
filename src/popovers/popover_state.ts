@@ -8,6 +8,7 @@ import {createSignal} from "solid-js";
 
 import type {Narrow} from "../narrow_url.ts";
 
+import type {ChannelPopoverContext} from "./channel_popover_data.ts";
 import type {PlaygroundLink} from "./playground_links_popover.tsx";
 import type {PopoverAnchor} from "./popover.tsx";
 import type {PopoverPlacement} from "./popover_position.ts";
@@ -17,7 +18,7 @@ import type {PopoverPlacement} from "./popover_position.ts";
 export type PopoverRequest = {anchor: PopoverAnchor; placement: PopoverPlacement} & (
     | {kind: "user_card"; user_id: number; message_id?: number | undefined}
     | {kind: "user_group"; group_id: number}
-    | {kind: "channel"; channel_id: number}
+    | {kind: "channel"; channel_id: number; context?: ChannelPopoverContext | undefined}
     | {kind: "topic"; channel_id: number; topic: string}
     | {kind: "topic_links"; channel_id: number; topic: string}
     | {kind: "buddy_list_menu"}

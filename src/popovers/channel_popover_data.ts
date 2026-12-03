@@ -47,9 +47,15 @@ export function channel_settings_hash(state: ChannelPopoverState, channel: Chann
     return channel_tab_hash(channel, section);
 }
 
+// Where the menu opened from. As in the web app, the menu of an
+// Inbox channel header offers both of the channel's views, since
+// that header leads to neither of them.
+export type ChannelPopoverContext = "left_sidebar" | "inbox";
+
 export function channel_popover_data(
     state: ChannelPopoverState,
     channel: Channel,
+    context: ChannelPopoverContext = "left_sidebar",
 ): ChannelPopoverData {
     // Muted topics count too, as the web app's unmuted_count plus
     // muted_count.
@@ -59,9 +65,10 @@ export function channel_popover_data(
     );
     const default_view = state.user_settings.web_channel_default_view;
     const has_topics = !is_empty_topic_only_channel(channel, state.realm);
+    const from_inbox = context === "inbox";
     return {
         has_unread_messages: unread_count > 0,
-        show_go_to_channel_feed: default_view !== "channel_feed" && has_topics,
-        show_go_to_list_of_topics: default_view !== "list_of_topics" && has_topics,
+        show_go_to_channel_feed: (from_inbox || default_view !== "channel_feed") && has_topics,
+        show_go_to_list_of_topics: (from_inbox || default_view !== "list_of_topics") && has_topics,
     };
 }
