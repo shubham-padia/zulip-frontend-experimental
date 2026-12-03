@@ -162,7 +162,11 @@ describe("OrganizationSettings", () => {
         const moderation = dropdown_button(section, "id_realm_moderation_request_channel_id");
         expect(moderation.textContent).toBe("Disabled");
         open_dropdown(moderation);
-        const private_names = Object.values(rendered!.state.channels)
+        // Iago is not subscribed to "core team", but can see it.
+        const private_names = [
+            ...Object.values(rendered!.state.channels),
+            ...Object.values(rendered!.state.unsubscribed_channels),
+        ]
             .filter((channel) => channel.invite_only)
             .map((channel) => channel.name)
             .toSorted((a, b) => a.localeCompare(b));
