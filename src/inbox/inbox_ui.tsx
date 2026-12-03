@@ -206,7 +206,9 @@ export function InboxPage(props: {children: JSX.Element; channel_view?: boolean}
                 (key === "down" || key === "up")
             ) {
                 event.preventDefault();
-                focus_first_row(view);
+                // As the web app, skip the headers to the first
+                // conversation.
+                focus_first_row(view, ".inbox-row");
             }
         };
         document.addEventListener("keydown", on_document_keydown);

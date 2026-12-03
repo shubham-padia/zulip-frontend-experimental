@@ -88,6 +88,10 @@ describe("move_grid_focus", () => {
         setup();
         focus_first_row(container!);
         expect(focused()).toBe("r1b");
+        focus_first_row(container!, "#r3");
+        expect(focused()).toBe("r3a");
+        focus_first_row(container!, ".nothing");
+        expect(focused()).toBe("r1b");
     });
 
     it("moves between rows, keeping the column, and wraps along a row", () => {
