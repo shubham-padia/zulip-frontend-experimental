@@ -58,6 +58,31 @@ function pills(container: HTMLElement): string[] {
 }
 
 describe("SearchBox", () => {
+    it("names its buttons in tooltips, as the web app", async () => {
+        const {container} = render_box({kind: "combined_feed"});
+        vi.useFakeTimers();
+        const tooltip_after = (button: HTMLElement, ms: number): string | undefined => {
+            button.dispatchEvent(new PointerEvent("pointerenter", {bubbles: true}));
+            vi.advanceTimersByTime(ms);
+            flush();
+            const text = document.querySelector(".tooltip")?.textContent;
+            button.dispatchEvent(new PointerEvent("pointerleave"));
+            flush();
+            return text;
+        };
+        const open_button = container.querySelector<HTMLElement>(".search-box-open-button")!;
+        expect(tooltip_after(open_button, 100)).toBe("Search/");
+        vi.useRealTimers();
+        press(window, "/");
+        await settle();
+        vi.useFakeTimers();
+        const clear = container.querySelector<HTMLElement>(".search-box-clear")!;
+        expect(clear.getAttribute("aria-label")).toBe("Exit search");
+        expect(tooltip_after(clear, 100)).toBeUndefined();
+        expect(tooltip_after(clear, 750)).toBe("Close");
+        vi.useRealTimers();
+    });
+
     it("opens with / and narrows to a picked suggestion", async () => {
         const {input, container} = render_box({kind: "combined_feed"});
         expect(container.querySelector(".search-box-shortcut")?.textContent).toBe("/");
