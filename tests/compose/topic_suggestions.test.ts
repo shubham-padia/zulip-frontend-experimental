@@ -106,6 +106,7 @@ describe("get_topic_person_suggestions", () => {
         latest_dm_message_id: new Map(),
         channel_senders: new Map(),
         topic_senders: new Map(),
+        message_user_ids: new Set<number>(),
     };
     const suggest = (query: string, participant_ids: number[]): string[] =>
         get_topic_person_suggestions(query, state, {

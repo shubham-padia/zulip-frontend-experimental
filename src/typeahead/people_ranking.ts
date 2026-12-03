@@ -27,6 +27,10 @@ export type Recency = {
     channel_senders: Map<number, Map<number, number>>;
     // The newest message each user sent to a topic, by topic_key().
     topic_senders: Map<string, Map<number, number>>;
+    // The senders of the loaded messages and the participants of
+    // their direct messages, as the web app's
+    // people.get_message_people.
+    message_user_ids: Set<number>;
 };
 
 // Topics are compared without regard to case, as in Zulip.
@@ -56,6 +60,7 @@ export function build_recency(
         latest_dm_message_id: new Map(),
         channel_senders: new Map(),
         topic_senders: new Map(),
+        message_user_ids: new Set(),
     };
     for (const [key, message_id] of Object.entries(state.recent_dm_conversations)) {
         for (const user_id of key.split(",")) {
@@ -65,6 +70,12 @@ export function build_recency(
         }
     }
     for (const message of Object.values(state.messages)) {
+        recency.message_user_ids.add(message.sender_id);
+        if (message.type === "private") {
+            for (const user_id of message.recipient_ids) {
+                recency.message_user_ids.add(user_id);
+            }
+        }
         if (message.is_local_echo) {
             continue;
         }

@@ -26,7 +26,12 @@ import {
 } from "../fixtures/app_state.ts";
 
 function empty_recency(): Recency {
-    return {latest_dm_message_id: new Map(), channel_senders: new Map(), topic_senders: new Map()};
+    return {
+        latest_dm_message_id: new Map(),
+        channel_senders: new Map(),
+        topic_senders: new Map(),
+        message_user_ids: new Set(),
+    };
 }
 
 function user_item(user: User): UserItem {
@@ -80,6 +85,8 @@ describe("build_recency", () => {
         ]);
         expect([...recency.channel_senders.get(9)!]).toEqual([[1, 81]]);
         expect([...recency.topic_senders.get("9:lunch")!]).toEqual([[1, 81]]);
+        // Local echoes count among the people of the loaded messages.
+        expect([...recency.message_user_ids].toSorted((a, b) => a - b)).toEqual([1, 2, 3, 8, 11]);
     });
 });
 

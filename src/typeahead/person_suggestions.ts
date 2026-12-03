@@ -261,18 +261,9 @@ export function make_dm_permission_check(
 // The people of the loaded messages: their senders and the
 // participants of direct messages. The web app prefers them, as
 // people who are active in the user's conversations.
-function get_message_people(state: SuggestionState): User[] {
-    const user_ids = new Set<number>();
-    for (const message of Object.values(state.messages)) {
-        user_ids.add(message.sender_id);
-        if (message.type === "private") {
-            for (const user_id of message.recipient_ids) {
-                user_ids.add(user_id);
-            }
-        }
-    }
+function get_message_people(state: SuggestionState, recency: Recency): User[] {
     const people: User[] = [];
-    for (const user_id of user_ids) {
+    for (const user_id of recency.message_user_ids) {
         const user = state.users[user_id];
         if (user?.is_active === true) {
             people.push(user);
@@ -377,7 +368,7 @@ export function get_person_suggestions(
     // Searching only the people of the loaded messages is cheaper in
     // large organizations, and finds the people the user most likely
     // wants.
-    let filtered_persons = filter(get_message_people(state));
+    let filtered_persons = filter(get_message_people(state, options.recency));
     if (filtered_persons.length < MAX_ITEMS) {
         filtered_persons = filter(Object.values(state.users).filter((user) => user.is_active));
     }

@@ -1,7 +1,7 @@
 import {describe, expect, it} from "vitest";
 
 import type {GroupItem, PersonItem, Recency} from "../../src/typeahead/people_ranking.ts";
-import {MAX_ITEMS} from "../../src/typeahead/people_ranking.ts";
+import {MAX_ITEMS, build_recency} from "../../src/typeahead/people_ranking.ts";
 import type {PersonSuggestionOptions} from "../../src/typeahead/person_suggestions.ts";
 import {
     broadcast_description,
@@ -23,7 +23,12 @@ import {
 } from "../fixtures/app_state.ts";
 
 function empty_recency(): Recency {
-    return {latest_dm_message_id: new Map(), channel_senders: new Map(), topic_senders: new Map()};
+    return {
+        latest_dm_message_id: new Map(),
+        channel_senders: new Map(),
+        topic_senders: new Map(),
+        message_user_ids: new Set(),
+    };
 }
 
 function names(items: (PersonItem | GroupItem)[]): string[] {
@@ -323,7 +328,10 @@ describe("get_person_suggestions", () => {
         }
         many[99] = make_user({user_id: 99, full_name: "Sender quiet"});
         const big_state = make_app_state({users: many, messages});
-        const suggestions = get_person_suggestions("sender", big_state, mention_options);
+        const suggestions = get_person_suggestions("sender", big_state, {
+            ...mention_options,
+            recency: build_recency(big_state),
+        });
         expect(suggestions).toHaveLength(MAX_ITEMS);
         expect(names(suggestions)).not.toContain("Sender quiet");
     });
