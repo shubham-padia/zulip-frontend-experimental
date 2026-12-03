@@ -38,6 +38,7 @@ import type {Narrow} from "../narrow_url.ts";
 import {narrow_from_terms, narrow_to_hash} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
+import {LONG_HOVER_DELAY_MS, create_tooltip} from "../tooltips/tooltip.tsx";
 import type {TypeaheadNavigation} from "../typeahead/typeahead_list.tsx";
 import {
     TypeaheadList,
@@ -465,10 +466,15 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
     });
 
     const has_contents = (): boolean => pills().length > 0 || text() !== "";
+    // As the web app's: the search button names its key, and the
+    // close button has a delayed tooltip.
+    const open_tooltip = create_tooltip({placement: "bottom"});
+    const clear_tooltip = create_tooltip({placement: "bottom", delay_ms: LONG_HOVER_DELAY_MS});
 
     return (
         <div class={["search-box", {"search-box-expanded": expanded() || focused()}]}>
             <button
+                {...open_tooltip.anchor_props}
                 type="button"
                 class="navbar-icon-button search-box-open-button"
                 aria-label={$t({defaultMessage: "Search"})}
@@ -477,6 +483,14 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
                 }}
             >
                 <SearchIcon class="app-icon" />
+                <open_tooltip.Tooltip>
+                    {() => (
+                        <>
+                            {$t({defaultMessage: "Search"})}
+                            <kbd class="tooltip-hotkey">/</kbd>
+                        </>
+                    )}
+                </open_tooltip.Tooltip>
             </button>
             <form
                 ref={(element) => {
@@ -577,10 +591,10 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
                     }
                 >
                     <button
+                        {...clear_tooltip.anchor_props}
                         type="button"
                         class="search-box-clear"
                         aria-label={$t({defaultMessage: "Exit search"})}
-                        title={$t({defaultMessage: "Exit search"})}
                         onMouseDown={(event) => {
                             event.preventDefault();
                         }}
@@ -589,6 +603,9 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
                         }}
                     >
                         <CloseIcon class="search-box-clear-icon" />
+                        <clear_tooltip.Tooltip>
+                            {() => $t({defaultMessage: "Close"})}
+                        </clear_tooltip.Tooltip>
                     </button>
                 </Show>
             </form>
