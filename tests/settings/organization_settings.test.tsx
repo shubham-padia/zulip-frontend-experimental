@@ -89,6 +89,41 @@ describe("OrganizationSettings", () => {
         });
     });
 
+    it("leaves Tab and a second Esc to the page in a group picker", async () => {
+        const {container} = render(DESDEMONA);
+        const billing = subsection(container, "Billing");
+        const input = billing.querySelector<HTMLInputElement>(".group-setting-picker-input")!;
+        const pill_count = billing.querySelectorAll(".group-setting-pill").length;
+        input.focus();
+        await settle();
+        expect(input.getAttribute("aria-expanded")).toBe("true");
+
+        // With nothing typed, Tab moves on instead of picking.
+        const tab = new KeyboardEvent("keydown", {key: "Tab", bubbles: true, cancelable: true});
+        input.dispatchEvent(tab);
+        await settle();
+        expect(tab.defaultPrevented).toBe(false);
+        expect(billing.querySelectorAll(".group-setting-pill")).toHaveLength(pill_count);
+
+        // The first Esc hides the suggestions and keeps the focus; the
+        // hotkey dispatcher skips a handled key, so the second one is
+        // left to close the overlay.
+        const escape = (): KeyboardEvent => {
+            const event = new KeyboardEvent("keydown", {
+                key: "Escape",
+                bubbles: true,
+                cancelable: true,
+            });
+            input.dispatchEvent(event);
+            return event;
+        };
+        expect(escape().defaultPrevented).toBe(true);
+        await settle();
+        expect(input.getAttribute("aria-expanded")).toBe("false");
+        expect(document.activeElement).toBe(input);
+        expect(escape().defaultPrevented).toBe(false);
+    });
+
     it("lets administrators change all but billing and retention", () => {
         const {container} = render(IAGO, {realm_plan_type: 2});
         const billing = subsection(container, "Billing");

@@ -56,12 +56,14 @@ export function GroupSettingPicker(props: {
     const list_id = createUniqueId();
     const [query, set_query] = createSignal("");
     const [focused, set_focused] = createSignal(false);
+    // Esc hides the suggestions until the next keystroke or focus.
+    const [dismissed, set_dismissed] = createSignal(false);
     const [invalid, set_invalid] = createSignal(false);
     let input: HTMLInputElement | undefined;
 
     const pills = createMemo(() => pills_from_value(props.value, state));
     const suggestions = createMemo((): GroupSettingSuggestion[] =>
-        focused() && props.disabled !== true
+        focused() && !dismissed() && props.disabled !== true
             ? get_group_setting_suggestions(query(), {
                   state,
                   config: props.config,
@@ -74,6 +76,7 @@ export function GroupSettingPicker(props: {
 
     function set_text(text: string): void {
         set_query(text);
+        set_dismissed(false);
         set_invalid(false);
         props.on_text_change?.(text.trim() !== "");
     }
@@ -99,6 +102,16 @@ export function GroupSettingPicker(props: {
     }
 
     function on_keydown(event: KeyboardEvent): void {
+        // With nothing typed, Tab moves on to the next control, as in
+        // the web app, rather than picking the first suggestion.
+        if (event.key === "Tab" && query().trim() === "") {
+            return;
+        }
+        if (event.key === "ArrowDown" && dismissed()) {
+            event.preventDefault();
+            set_dismissed(false);
+            return;
+        }
         const action = navigation.handle_key(event);
         if (action === "select") {
             const item = suggestions()[navigation.active_index()];
@@ -109,10 +122,12 @@ export function GroupSettingPicker(props: {
             return;
         }
         if (action === "close") {
-            // Escape closes the suggestions, not the settings overlay.
+            // Esc closes the suggestions, not the settings overlay, and
+            // the focus stays in the field. A second Esc closes the
+            // overlay.
             event.preventDefault();
             event.stopPropagation();
-            input!.blur();
+            set_dismissed(true);
             return;
         }
         if (action === "moved") {
@@ -217,6 +232,7 @@ export function GroupSettingPicker(props: {
                     }
                     onFocus={() => {
                         set_focused(true);
+                        set_dismissed(false);
                     }}
                     onBlur={() => {
                         set_focused(false);
