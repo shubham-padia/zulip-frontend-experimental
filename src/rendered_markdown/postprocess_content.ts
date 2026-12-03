@@ -14,7 +14,7 @@ import {escape_html} from "../util.ts";
 
 import {highlight_alert_words} from "./alert_words.ts";
 import {add_copy_buttons} from "./code_blocks.ts";
-import {clock_icon, download_icon} from "./dom_icons.ts";
+import {bot_icon, clock_icon, download_icon} from "./dom_icons.ts";
 import {process_embeds} from "./embeds.ts";
 import {animate_spoiler} from "./spoilers.ts";
 import type {ImagePreviewSettings} from "./thumbnail.ts";
@@ -30,6 +30,9 @@ export type PostprocessContext = {
     // Whether to mark the user "(guest)", as the realm's
     // enable_guest_user_indicator setting asks.
     show_guest_indicator: (user_id: number) => boolean;
+    // Whether the user is a bot, whose mentions end in a bot icon,
+    // as in Zulip.
+    is_bot?: (user_id: number) => boolean;
     // A user group's display name, and whether the current user is
     // in it, directly or through a subgroup.
     user_group: (group_id: number) => {name: string; has_current_user: boolean} | undefined;
@@ -311,6 +314,13 @@ function process_mentions(content: DocumentFragment, context: PostprocessContext
                 : $t({defaultMessage: "@{name} (guest)"}, {name: full_name});
         } else {
             mention.textContent = silent ? full_name : `@${full_name}`;
+        }
+        if (context.is_bot?.(Number(user_id)) === true) {
+            const icon = bot_icon();
+            icon.setAttribute("aria-hidden", "false");
+            icon.setAttribute("role", "img");
+            icon.setAttribute("aria-label", $t({defaultMessage: "Bot"}));
+            mention.append(icon);
         }
     }
     for (const mention of content.querySelectorAll(".topic-mention")) {

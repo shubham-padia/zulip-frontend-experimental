@@ -272,6 +272,27 @@ describe("postprocess_content", () => {
         ]);
     });
 
+    it("ends a bot's mention in a bot icon", () => {
+        const {root} = process(
+            '<p><span class="user-mention" data-user-id="8">@Hamlet</span> <span class="user-mention silent" data-user-id="8">Hamlet</span> <span class="user-mention" data-user-id="11">@Iago</span></p>',
+            {
+                user_full_name: (user_id) => (user_id === 8 ? "Welcome Bot" : "Iago"),
+                is_bot: (user_id) => user_id === 8,
+            },
+        );
+        const mentions = [...root.querySelectorAll(".user-mention")];
+        expect(mentions.map((mention) => mention.textContent)).toEqual([
+            "@Welcome Bot",
+            "Welcome Bot",
+            "@Iago",
+        ]);
+        expect(
+            mentions.map((mention) =>
+                mention.querySelector(".zulip-icon-bot")?.getAttribute("aria-label"),
+            ),
+        ).toEqual(["Bot", "Bot", undefined]);
+    });
+
     it("highlights each wildcard mention only with its own flag", () => {
         const html =
             '<p><span class="user-mention" data-user-id="*">@all</span> <span class="topic-mention">@topic</span></p>';

@@ -104,3 +104,11 @@ export function pencil_icon(): SVGSVGElement {
         ),
     ]);
 }
+
+export function bot_icon(): SVGSVGElement {
+    return lucide_icon("zulip-icon-bot", [
+        path("M12 8V4H8"),
+        {tag: "rect", attributes: {width: "16", height: "12", x: "4", y: "8", rx: "2"}},
+        path("M2 14h2M20 14h2M15 13v2M9 13v2"),
+    ]);
+}
