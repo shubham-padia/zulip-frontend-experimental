@@ -7,11 +7,12 @@
 import type {JSX} from "@solidjs/web";
 import {For, Show} from "solid-js";
 
-import {$t, $t_parts} from "../i18n.ts";
+import {$t, $t_parts, intl} from "../i18n.ts";
 import {ChannelIcon, CloseIcon} from "../icons.tsx";
 import type {NarrowCanonicalTerm, NarrowTermContext} from "../narrow_terms.ts";
 import {
     convert_suggestion_to_term,
+    parse_date_operand,
     parse_search_string,
     unparse_search_terms,
 } from "../narrow_terms.ts";
@@ -228,6 +229,10 @@ const operator_descriptions: Record<string, Phrases> = {
         () => $t({defaultMessage: "Messages around"}),
         () => $t({defaultMessage: "Exclude messages around"}),
     ],
+    date: [
+        () => $t({defaultMessage: "Messages sent around a specific date"}),
+        () => $t({defaultMessage: "Exclude messages sent around a specific date"}),
+    ],
 };
 
 function phrase(phrases: Phrases | undefined, negated: boolean): string | undefined {
@@ -296,6 +301,23 @@ export function describe_suggestion(
             return text_description(
                 $t({defaultMessage: "Messages around {message_id}"}, {message_id: term.operand}),
             );
+        case "date": {
+            const date = parse_date_operand(term.operand);
+            return date === undefined
+                ? undefined
+                : text_description(
+                      $t(
+                          {defaultMessage: "Messages sent around {date}"},
+                          {
+                              date: intl.formatDate(date, {
+                                  year: "numeric",
+                                  month: "long",
+                                  day: "numeric",
+                              }),
+                          },
+                      ),
+                  );
+        }
         case "id":
             return text_description(
                 $t({defaultMessage: "Message ID {message_id}"}, {message_id: term.operand}),

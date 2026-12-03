@@ -26,6 +26,8 @@ import {query_matches_person} from "../typeahead/person_suggestions.ts";
 import {sorter, strcmp, triage} from "../typeahead/typeahead.ts";
 import {get_final_topic_display_name} from "../typeahead/typeahead_helper.ts";
 
+import {get_matching_default_date_suggestions} from "./date_suggestions.ts";
+
 export type SearchSuggestionState = Pick<
     AppState,
     | "channels"
@@ -109,6 +111,9 @@ const incompatible_patterns: Record<string, TermPattern[]> = {
         {operator: "is", operand: "muted"},
         {operator: "in", operand: "home"},
     ],
+    // With both, the narrow uses only the date, which would confuse.
+    date: [{operator: "date"}, {operator: "near"}],
+    near: [{operator: "date"}],
     "has:link": [{operator: "has", operand: "link"}],
     "has:image": [{operator: "has", operand: "image"}],
     "has:attachment": [{operator: "has", operand: "attachment"}],
@@ -209,6 +214,10 @@ function operator_suggestions(last: SearchTermSuggestion, terms: NarrowCanonical
         last.operator === ""
             ? ["channels", "channel"]
             : ["channels", "channel", "topic", "dm", "dm-including", "sender", "near", "mentions"];
+    // A date cannot be excluded.
+    if (!negated) {
+        choices.push("date");
+    }
     // The old names find the operators too.
     const legacy_names: Partial<Record<NarrowOperator, string[]>> =
         last.operator === ""
@@ -255,6 +264,17 @@ function has_filter_suggestions(
         last,
         compatible(terms, ["has:link", "has:image", "has:attachment", "has:reaction"]),
     );
+}
+
+function date_suggestions(last: SearchTermSuggestion, terms: NarrowCanonicalTerm[]): string[] {
+    if (
+        (last.operator !== "date" && last.operator !== "search") ||
+        last.negated ||
+        matches_pattern(terms, incompatible_patterns["date"]!)
+    ) {
+        return [];
+    }
+    return get_matching_default_date_suggestions(last.operand);
 }
 
 function sent_by_me_suggestions(state: SearchSuggestionState): Filterer {
@@ -667,6 +687,7 @@ function build_filterers(options: SearchSuggestionOptions, last: SearchTermSugge
         person_suggestions(people, "mentions"),
         topic_suggestions(state, context, current_channel_id, options.load_channel_topics),
         has_filter_suggestions,
+        date_suggestions,
     ];
 }
 

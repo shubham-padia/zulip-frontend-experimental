@@ -1,7 +1,8 @@
-import {describe, expect, it, vi} from "vitest";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import type {NarrowCanonicalTerm} from "../../src/narrow_terms.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
+import {try_match_operand_with_date} from "../../src/search/date_suggestions.ts";
 import {get_search_suggestions, phrase_match} from "../../src/search/search_suggestions.ts";
 import {make_narrow_url_context} from "../../src/state/narrow_url_context.ts";
 import {make_app_state, make_channel, make_user} from "../fixtures/app_state.ts";
@@ -54,6 +55,7 @@ describe("get_search_suggestions", () => {
         expect(suggest("")).toEqual([
             "channels:",
             "channel:",
+            "date:",
             "is:dm",
             "is:starred",
             "is:mentioned",
@@ -131,8 +133,8 @@ describe("get_search_suggestions", () => {
         ]);
         expect(suggest("", {pill_terms: [channel_9]})).not.toContain("channel:9 channel:10");
         expect(suggest("", {pill_terms: [channel_9]}).slice(0, 2)).toEqual([
+            "channel:9 date:",
             "channel:9 is:starred",
-            "channel:9 is:mentioned",
         ]);
     });
 
@@ -213,11 +215,7 @@ describe("get_search_suggestions", () => {
             });
         const dm_8: NarrowCanonicalTerm = {operator: "dm", operand: [8], negated: false};
         // The pill is replaced, and the recent group comes first.
-        expect(suggest_group("", [dm_8]).slice(0, 3)).toEqual([
-            "dm:8,12",
-            "dm:8,13",
-            "dm:8 is:starred",
-        ]);
+        expect(suggest_group("", [dm_8]).slice(0, 3)).toEqual(["dm:8,12", "dm:8,13", "dm:8 date:"]);
         expect(suggest_group("cor", [dm_8]).slice(0, 2)).toEqual(["dm:8 cor", "dm:8,13"]);
         expect(
             suggest_group("", [{operator: "dm-including", operand: [8], negated: false}])[0],
@@ -283,6 +281,53 @@ describe("get_search_suggestions", () => {
 
     it("keeps valid terms typed before the last one", () => {
         expect(suggest("is:starred has:li")).toEqual(["is:starred has:link"]);
+    });
+});
+
+describe("date suggestions", () => {
+    beforeEach(() => {
+        vi.useFakeTimers({now: new Date(2026, 2, 31, 12)});
+    });
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it("offers the default dates, and completes typed ones", () => {
+        expect(suggest("date:")).toEqual([
+            "date:2026-03-31",
+            "date:2026-03-30",
+            "date:2026-03-29",
+            "date:2026-03-24",
+            "date:2026-02-28",
+        ]);
+        expect(suggest("date:yes")).toEqual(["date:2026-03-30"]);
+        expect(suggest("date:a ")).toEqual(["date:2026-03-24", "date:2026-02-28"]);
+        expect(suggest("date:2026-02")).toEqual(["date:2026-02-01", "date:2026-02-28"]);
+        expect(suggest("date:2025-1")).toEqual(["date:2025-10-01"]);
+        expect(suggest("today")).toEqual(["today", "date:2026-03-31"]);
+        expect(suggest("dat")).toContain("date:");
+    });
+
+    it("leaves out a date with a date or a near, and negated dates", () => {
+        const date: NarrowCanonicalTerm = {operator: "date", operand: "2026-03-01", negated: false};
+        const near: NarrowCanonicalTerm = {operator: "near", operand: 5, negated: false};
+        expect(suggest("date:", {pill_terms: [date]})).toEqual([]);
+        expect(suggest("dat", {pill_terms: [near]})).toEqual(["near:5 dat"]);
+        expect(suggest("nea", {pill_terms: [date]})).not.toContain("date:2026-03-01 near:");
+        expect(suggest("-date:")).toEqual([]);
+        expect(suggest("-dat")).not.toContain("-date:");
+    });
+});
+
+describe("try_match_operand_with_date", () => {
+    it("matches the target while it can, then pads", () => {
+        const target = new Date(2026, 11, 3);
+        expect(try_match_operand_with_date("", target)).toBeUndefined();
+        expect(try_match_operand_with_date("2", target)).toEqual(new Date(2026, 11, 3));
+        expect(try_match_operand_with_date("2026-0", target)).toEqual(new Date(2026, 0, 1));
+        expect(try_match_operand_with_date("2024-1-", target)).toEqual(new Date(2024, 9, 1));
+        expect(try_match_operand_with_date("1969", target)).toBeUndefined();
+        expect(try_match_operand_with_date("2026-13", target)).toBeUndefined();
     });
 });
 
