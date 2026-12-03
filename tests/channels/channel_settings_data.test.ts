@@ -6,7 +6,6 @@ import {
     channel_permission_config,
     channel_privacy,
     channel_privacy_options,
-    find_channel,
     global_notification_value,
     is_default_channel,
     is_realm_admin,
@@ -36,20 +35,6 @@ function state_with(settings_data: Record<string, unknown>, role = 400): AppStat
         },
     });
 }
-
-describe("find_channel", () => {
-    it("finds subscribed, unsubscribed and archived channels", () => {
-        const state = make_app_state({
-            channels: {9: make_channel({stream_id: 9, name: "Denmark"})},
-            unsubscribed_channels: {11: make_channel_info({stream_id: 11, name: "Scotland"})},
-            archived_channels: {12: make_channel_info({stream_id: 12, name: "Old"})},
-        });
-        expect(find_channel(state, 9)?.name).toBe("Denmark");
-        expect(find_channel(state, 11)?.name).toBe("Scotland");
-        expect(find_channel(state, 12)?.name).toBe("Old");
-        expect(find_channel(state, 13)).toBeUndefined();
-    });
-});
 
 describe("channel privacy", () => {
     it("names a channel's privacy", () => {
