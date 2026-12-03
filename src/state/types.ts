@@ -260,7 +260,12 @@ export type ChannelMessage = MessageBase & {
     type: "stream";
     stream_id: number;
     topic: string;
+    // The links the server's linkifiers make of the topic, which
+    // its recipient header offers. None for a local echo.
+    topic_links?: TopicLink[];
 };
+
+export type TopicLink = {text: string; url: string};
 
 export type DirectMessage = MessageBase & {
     type: "private";

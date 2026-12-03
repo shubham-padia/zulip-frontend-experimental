@@ -167,6 +167,9 @@ function apply_move(draft: AppState, event: UpdateMessageEvent, effects: EventEf
             }
             message.stream_id = new_stream_id;
             message.topic = new_topic;
+            if (event.topic_links !== undefined) {
+                message.topic_links = event.topic_links;
+            }
         }
         if (draft.unread_channel_messages[message_id] !== undefined) {
             set_unread_channel(draft, message_id, {stream_id: new_stream_id, topic: new_topic});
