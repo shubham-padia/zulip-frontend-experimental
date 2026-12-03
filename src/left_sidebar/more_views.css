@@ -1,3 +1,98 @@
+/* With the views section collapsed, its title takes only its width,
+   and the main views' icons fill the rest of the heading, as in the
+   web app. */
+.views-section.left-sidebar-section-collapsed .left-sidebar-section-toggle {
+    flex: none;
+    width: auto;
+}
+
+.condensed-views {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 0;
+    margin: 6px 2px 0 0;
+}
+
+.condensed-views-list {
+    display: flex;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.condensed-view {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 24px;
+    border-radius: 7px;
+    color: var(--color-text-muted);
+    transition:
+        background-color 150ms,
+        color 150ms;
+
+    &:hover,
+    &[aria-current="page"] {
+        background: var(--color-background-hover-glass);
+        color: var(--color-text-default);
+    }
+
+    &[aria-current="page"] {
+        color: var(--color-accent-text);
+    }
+
+    &:focus-visible {
+        outline-offset: -2px;
+    }
+
+    /* The count sits on the icon's corner, as a badge. */
+    & .unread-count {
+        position: absolute;
+        top: -5px;
+        right: -4px;
+        min-width: 0;
+        height: auto;
+        padding: 0 3px;
+        border-radius: 6px;
+        background: var(--color-background-section-count);
+        font-size: 10px;
+        line-height: 13px;
+    }
+}
+
+.condensed-view-icon {
+    width: 15px;
+    height: 15px;
+}
+
+.condensed-views-menu-button {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    background: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
+
+    &:hover,
+    &[aria-expanded="true"] {
+        background: var(--color-background-hover-glass);
+        color: var(--color-text-default);
+    }
+}
+
+.condensed-views-menu-icon {
+    width: 15px;
+    height: 15px;
+}
+
 /* "More views" reads quieter than the views themselves. */
 .more-views-row {
     color: var(--color-text-muted);

@@ -59,6 +59,8 @@ function render_popover(request: PopoverRequest): JSX.Element {
     if (request.kind === "more_views") {
         return (
             <MoreViewsPopover
+                condensed={request.condensed}
+                in_home_view={request.in_home_view}
                 anchor={anchor()}
                 placement={request.placement}
                 on_close={close_popover}

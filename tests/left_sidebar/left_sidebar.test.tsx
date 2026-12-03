@@ -305,6 +305,43 @@ it("lists the scheduled messages while there are some", () => {
     expect(row_text(row).count).toBe("1");
 });
 
+it("shows the main views' icons while the views are collapsed", () => {
+    const {container, set_state, set_narrow} = render_sidebar(undefined);
+    const icons = (): (string | null)[] =>
+        [...container.querySelectorAll(".condensed-view")].map((icon) =>
+            icon.getAttribute("aria-label"),
+        );
+    expect(icons()).toEqual([]);
+    section_toggle(container, "Views").click();
+    flush();
+    expect(icons()).toEqual([
+        "Inbox",
+        "Recent conversations",
+        "Combined feed",
+        "Mentions",
+        "Starred messages",
+    ]);
+    expect(container.querySelector(".condensed-views-menu-button")).not.toBeNull();
+    const shown_rows = (): string[] =>
+        view_rows(container)
+            .filter((row) => row.closest("[hidden]") === null)
+            .map((row) => row_text(row).name);
+    expect(shown_rows()).toEqual([]);
+    set_state((draft) => {
+        unpin(draft, "inbox");
+    });
+    expect(icons()).toEqual([
+        "Recent conversations",
+        "Combined feed",
+        "Mentions",
+        "Starred messages",
+        "Reactions",
+    ]);
+    // As in Zulip, the current view's row stays.
+    set_narrow({kind: "mentions"});
+    expect(shown_rows()).toEqual(["Mentions"]);
+});
+
 it("hides the starred count unless the user shows it", () => {
     const state = make_state();
     state.starred_message_count = 7;

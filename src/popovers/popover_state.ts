@@ -23,8 +23,10 @@ export type PopoverRequest = {anchor: PopoverAnchor; placement: PopoverPlacement
     | {kind: "topic_links"; channel_id: number; topic: string}
     | {kind: "buddy_list_menu"}
     | {kind: "view"; view: SidebarMenuView}
-    // The unpinned views, from the left sidebar's "More views" row.
-    | {kind: "more_views"}
+    // The views that are not in the left sidebar's views section:
+    // the unpinned ones, from its "More views" row, or with the
+    // section collapsed, those not among its icons.
+    | {kind: "more_views"; condensed: boolean; in_home_view: boolean}
     | {kind: "playground_links"; links: PlaygroundLink[]}
     | {kind: "scroll_to_time"; narrow: Narrow; timestamp: number}
     // The left sidebar's menu beside its filter. Its sections'

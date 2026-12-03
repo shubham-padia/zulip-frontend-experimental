@@ -1,5 +1,6 @@
 // The left sidebar's built-in views, and which of them the user
-// pinned, as zulip/zulip's navigation_views.ts (Apache-2.0).
+// pinned, as zulip/zulip's navigation_views.ts and
+// left_sidebar_navigation_area.ts (Apache-2.0).
 
 import type {JSX} from "@solidjs/web";
 
@@ -35,17 +36,24 @@ export type BuiltInView =
     | "reminders";
 
 // Each view's fragment, which names it to the navigation views API,
-// as the web app's built_in_views_meta_data.
-const fragments: Record<BuiltInView, string> = {
-    inbox: "inbox",
-    recent: "recent",
-    combined_feed: "feed",
-    mentions: "narrow/is/mentioned",
-    my_reactions: "narrow/has/reaction/sender/me",
-    starred: "narrow/is/starred",
-    drafts: "drafts",
-    scheduled: "scheduled",
-    reminders: "reminders",
+// and whether the condensed views show it before the others, as the
+// web app's built_in_views_meta_data.
+const built_in_views: Record<
+    BuiltInView,
+    {fragment: string; prioritize_in_condensed_view: boolean}
+> = {
+    inbox: {fragment: "inbox", prioritize_in_condensed_view: true},
+    recent: {fragment: "recent", prioritize_in_condensed_view: true},
+    combined_feed: {fragment: "feed", prioritize_in_condensed_view: true},
+    mentions: {fragment: "narrow/is/mentioned", prioritize_in_condensed_view: true},
+    my_reactions: {
+        fragment: "narrow/has/reaction/sender/me",
+        prioritize_in_condensed_view: false,
+    },
+    starred: {fragment: "narrow/is/starred", prioritize_in_condensed_view: true},
+    drafts: {fragment: "drafts", prioritize_in_condensed_view: false},
+    scheduled: {fragment: "scheduled", prioritize_in_condensed_view: false},
+    reminders: {fragment: "reminders", prioritize_in_condensed_view: false},
 };
 
 const home_views: Record<WebHomeView, BuiltInView> = {
@@ -59,7 +67,7 @@ export function home_view(state: AppState): BuiltInView {
 }
 
 export function view_fragment(view: BuiltInView): string {
-    return fragments[view];
+    return built_in_views[view].fragment;
 }
 
 // Whether the server keeps which views are pinned.
@@ -177,4 +185,24 @@ export function get_sidebar_views(
                     : view.count,
             is_pinned: is_view_pinned(state, view.id),
         }));
+}
+
+// The views that the collapsed views section shows as icons beside
+// its title, as the web app's get_built_in_primary_condensed_views:
+// the first five, the prioritized ones first. Unpinned views are in
+// the "More views" menu instead.
+export function primary_condensed_views(views: SidebarView[]): SidebarView[] {
+    const score = (view: SidebarView): number =>
+        built_in_views[view.id].prioritize_in_condensed_view ? 1 : 0;
+    return views
+        .filter((view) => view.is_pinned)
+        .toSorted((view1, view2) => score(view2) - score(view1))
+        .slice(0, 5);
+}
+
+// The views of the menu beside the collapsed views section's icons:
+// the others, as the web app's get_built_in_popover_condensed_views.
+export function popover_condensed_views(views: SidebarView[]): SidebarView[] {
+    const primary = new Set(primary_condensed_views(views).map((view) => view.id));
+    return views.filter((view) => !primary.has(view.id));
 }

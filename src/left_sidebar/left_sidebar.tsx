@@ -67,9 +67,9 @@ import {get_dm_list} from "./dm_list_data.ts";
 import {DmSectionActions} from "./dm_section_actions.tsx";
 import "./left_sidebar.css";
 import {FolderMenuButton, LeftSidebarMenuButton} from "./left_sidebar_menu_buttons.tsx";
-import {MoreViewsRow} from "./more_views.tsx";
+import {CondensedViews, MoreViewsRow} from "./more_views.tsx";
 import type {BuiltInView, SidebarView} from "./navigation_views.ts";
-import {get_sidebar_views} from "./navigation_views.ts";
+import {get_sidebar_views, home_view, primary_condensed_views} from "./navigation_views.ts";
 import {NewTopicButton} from "./new_topic_button.tsx";
 import {sidebar_narrow} from "./sidebar_narrow.ts";
 import {UnreadCount} from "./sidebar_row_parts.tsx";
@@ -449,6 +449,10 @@ export function LeftSidebar(props: {
     );
     const has_more_views = (): boolean =>
         search_term() === "" && all_views().some((view) => !view.is_pinned);
+    const condensed_views = createMemo((): SidebarView[] => primary_condensed_views(all_views()));
+    // The empty hash opens the home view.
+    const in_home_view = (): boolean =>
+        current_view() === home_view(state) || (props.narrow === undefined && props.hash === "");
 
     function ViewRow(row_props: {view: SidebarView}): JSX.Element {
         const is_current = (): boolean => current_view() === row_props.view.id;
@@ -957,10 +961,33 @@ export function LeftSidebar(props: {
                                 <Show when={views().length > 0 || has_more_views()}>
                                     <SidebarSection
                                         title={$t({defaultMessage: "Views"})}
+                                        class="views-section"
                                         collapsed={is_collapsed("views")}
                                         on_toggle={() => {
                                             toggle_section("views");
                                         }}
+                                        action={
+                                            <Show when={is_collapsed("views")}>
+                                                <CondensedViews
+                                                    views={condensed_views()}
+                                                    current_view={current_view()}
+                                                    in_home_view={in_home_view()}
+                                                />
+                                            </Show>
+                                        }
+                                        pinned_rows={
+                                            <Show
+                                                when={views().find(
+                                                    (view) => view.id === current_view(),
+                                                )}
+                                            >
+                                                {(view) => (
+                                                    <ul class="left-sidebar-list">
+                                                        <ViewRow view={view()} />
+                                                    </ul>
+                                                )}
+                                            </Show>
+                                        }
                                     >
                                         <ul class="left-sidebar-list">
                                             <For each={views()} keyed={(view) => view.id}>
