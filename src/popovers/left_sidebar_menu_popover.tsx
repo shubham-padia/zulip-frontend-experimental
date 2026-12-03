@@ -8,7 +8,7 @@
 import "./left_sidebar_menu_popover.css";
 
 import type {JSX} from "@solidjs/web";
-import {For} from "solid-js";
+import {For, Show} from "solid-js";
 
 import {
     channels_tab_hash,
@@ -17,6 +17,8 @@ import {
 } from "../channels/channels_route.ts";
 import {$t} from "../i18n.ts";
 import {CheckIcon, CollapseIcon, ExpandIcon, FolderIcon, HashtagIcon, PlusIcon} from "../icons.tsx";
+import {FolderCogIcon} from "../settings/controls/settings_list_icons.tsx";
+import {is_organization_admin} from "../settings/settings_permissions.ts";
 import {use_app} from "../state/app_context.ts";
 import type {
     StreamUnreadsCountDisplayPolicy,
@@ -25,6 +27,7 @@ import type {
 } from "../state/types.ts";
 
 import {ignore_failure} from "./channel_popover.tsx";
+import {open_folder_manage} from "./folder_manage_dialog.tsx";
 import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
 import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "./popover.tsx";
 import type {PopoverPlacement} from "./popover_position.ts";
@@ -158,8 +161,8 @@ export function LeftSidebarMenuPopover(props: {
     );
 }
 
-// A channel folder's menu. The web app's "Manage folder" opens the
-// folder's settings, which this client does not have yet.
+// A channel folder's menu. As the web app, only administrators may
+// manage a folder.
 export function ChannelFolderPopover(props: {
     folder_id: number;
     anchor: PopoverAnchor;
@@ -185,6 +188,18 @@ export function ChannelFolderPopover(props: {
                     request_folder_filter(props.folder_id);
                 }}
             />
+            <Show when={is_organization_admin(state)}>
+                <PopoverMenuItem
+                    icon={<FolderCogIcon class="popover-menu-item-icon" />}
+                    label={$t({defaultMessage: "Manage folder"})}
+                    on_click={() => {
+                        open_folder_manage(
+                            props.folder_id,
+                            props.anchor instanceof HTMLElement ? props.anchor : undefined,
+                        );
+                    }}
+                />
+            </Show>
         </Popover>
     );
 }

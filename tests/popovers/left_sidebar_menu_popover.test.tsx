@@ -145,6 +145,56 @@ describe("a channel folder's menu", () => {
             "#channels/subscribed",
         );
     });
+
+    it("offers to manage the folder only to administrators", () => {
+        render_layer();
+        expect(open_folder_menu().textContent).not.toContain("Manage folder");
+    });
+
+    it("opens the folder's settings dialog, which outlives the menu", () => {
+        HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
+            this.open = true;
+        });
+        HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
+            this.open = false;
+        });
+        const state = make_app_state({
+            settings_data: {
+                channel_folders: [
+                    {
+                        id: 3,
+                        name: "Engineering",
+                        description: "",
+                        rendered_description: "",
+                        order: 0,
+                        is_archived: false,
+                        creator_id: null,
+                        date_created: 1,
+                    },
+                ],
+                streams: [],
+            },
+        });
+        state.users[state.current_user_id] = make_user({
+            user_id: state.current_user_id,
+            role: 200,
+        });
+        const app = render_layer(state);
+        item(open_folder_menu(), "Manage folder").click();
+        flush();
+        expect(document.querySelector(".channel-folder-popover")).toBeNull();
+        const dialog = document.querySelector<HTMLDialogElement>("dialog.settings-dialog")!;
+        expect(dialog.open).toBe(true);
+        expect(dialog.textContent).toContain("Manage channel folder");
+        expect(dialog.querySelector<HTMLInputElement>("input")!.value).toBe("Engineering");
+
+        // As the folder goes, so does the dialog.
+        app.update((draft) => {
+            draft.settings_data["channel_folders"] = [];
+        });
+        flush();
+        expect(document.querySelector("dialog.settings-dialog")).toBeNull();
+    });
 });
 
 describe("the menu to add channels", () => {
