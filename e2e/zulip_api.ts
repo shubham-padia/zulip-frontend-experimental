@@ -239,6 +239,36 @@ export async function delete_playground(user: ZulipUser, playground_id: number):
     });
 }
 
+// Adds a linkifier, which an administrator may do, and returns its
+// id.
+export async function add_linkifier(
+    user: ZulipUser,
+    linkifier: {
+        pattern: string;
+        url_template: string;
+        example_input: string;
+        reverse_template: string;
+    },
+): Promise<number> {
+    const {id} = await request({
+        auth: user,
+        method: "POST",
+        path: "/realm/filters",
+        params: linkifier,
+        schema: z.object({id: z.number()}),
+    });
+    return id;
+}
+
+export async function delete_linkifier(user: ZulipUser, linkifier_id: number): Promise<void> {
+    await request({
+        auth: user,
+        method: "DELETE",
+        path: `/realm/filters/${linkifier_id}`,
+        schema: success_schema,
+    });
+}
+
 // Archives a channel, which an administrator may do.
 export async function archive_channel(user: ZulipUser, channel_id: number): Promise<void> {
     await request({
