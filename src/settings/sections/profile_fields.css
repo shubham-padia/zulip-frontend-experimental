@@ -11,6 +11,14 @@
     width: 22%;
 }
 
+/* Where there is room, short labels such as "Phone number" stay on
+   one line, as the redesign; the hint wraps first. */
+@media (width >= 992px) {
+    .profile-fields-label-column {
+        min-width: 11em;
+    }
+}
+
 /* As the redesign, a type such as "External account" wraps between
    its words when the label and hint need the room. */
 .settings-table-cell-wrap.profile-fields-type-column {
