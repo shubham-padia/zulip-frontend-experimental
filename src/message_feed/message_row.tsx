@@ -312,7 +312,8 @@ export function MessageRow(props: {
                 </span>
             </Show>
             {/* As Zulip's message_body.hbs, the time links to the
-                message, once the server has it. */}
+                message, once the server has it. Zulip's tooltip with
+                the full time shows only then too. */}
             <a
                 class="message-time"
                 href={
@@ -320,10 +321,14 @@ export function MessageRow(props: {
                         ? undefined
                         : message_hash(props.message, make_narrow_url_context(state))
                 }
-                title={format_full_time(
-                    props.message.timestamp,
-                    state.user_settings.twenty_four_hour_time,
-                )}
+                title={
+                    props.message.is_local_echo
+                        ? undefined
+                        : format_full_time(
+                              props.message.timestamp,
+                              state.user_settings.twenty_four_hour_time,
+                          )
+                }
             >
                 <time datetime={new Date(props.message.timestamp * 1000).toISOString()}>
                     {format_message_time(

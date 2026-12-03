@@ -74,7 +74,7 @@ it("shows the time in 24-hour time when the user prefers it", () => {
     app.dispose();
 });
 
-it("links the time to the message, except while it is sent", () => {
+it("links the time to the message, with its tooltip, except while it is sent", () => {
     const app = render_row(make_channel_message({id: 30}));
     const time = (): Element => app.container.querySelector(".message-time")!;
     expect(time().tagName).toBe("A");
@@ -84,6 +84,7 @@ it("links the time to the message, except while it is sent", () => {
         draft.messages[30]!.is_local_echo = true;
     });
     expect(time().hasAttribute("href")).toBe(false);
+    expect(time().hasAttribute("title")).toBe(false);
     app.dispose();
 });
 
