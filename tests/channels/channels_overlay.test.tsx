@@ -691,3 +691,74 @@ describe("the Channels overlay's folder filter", () => {
         expect(container.querySelector(".channels-overlay-folder-filter")).toBeNull();
     });
 });
+
+describe("the Channels overlay's archived filter", () => {
+    function archived_state(): AppState {
+        return overlay_state({
+            archived_channels: {
+                20: make_channel({stream_id: 20, name: "Athens", is_archived: true}),
+                21: make_channel_info({stream_id: 21, name: "Troy", is_archived: true}),
+            },
+        });
+    }
+
+    function choose(container: HTMLElement, value: string): void {
+        const select = container.querySelector<HTMLSelectElement>(
+            ".channels-overlay-archived-filter",
+        )!;
+        select.value = value;
+        select.dispatchEvent(new Event("change"));
+        flush();
+    }
+
+    it("lists archived channels only when asked", async () => {
+        const {container} = await render_overlay("#channels/all", {state: archived_state()});
+        const select = container.querySelector<HTMLSelectElement>(
+            ".channels-overlay-archived-filter",
+        )!;
+        expect(select.getAttribute("aria-label")).toBe("Filter by archived status");
+        expect([...select.options].map((option) => option.textContent)).toEqual([
+            "Non-archived channels",
+            "Archived channels",
+            "Archived and non-archived",
+        ]);
+        expect(select.value).toBe("non_archived");
+        expect(rows(container)).toEqual(["Denmark", "Rome", "Scotland"]);
+        choose(container, "archived");
+        expect(rows(container)).toEqual(["Athens", "Troy"]);
+        expect(row(container, 20).querySelector(".zulip-icon-archive")).not.toBeNull();
+        expect(button(container, 20).textContent).toBe("Unsubscribe");
+        choose(container, "all");
+        expect(rows(container)).toEqual(["Athens", "Denmark", "Rome", "Scotland", "Troy"]);
+    });
+
+    it("lists subscribed archived channels among the subscribed ones", async () => {
+        const {container} = await render_overlay("#channels/subscribed", {
+            state: archived_state(),
+        });
+        choose(container, "archived");
+        expect(rows(container)).toEqual(["Athens"]);
+    });
+
+    it("switches to show a channel from a link to its settings", async () => {
+        const {container} = await render_overlay("#channels/21/Troy/general", {
+            state: archived_state(),
+        });
+        expect(
+            container.querySelector<HTMLSelectElement>(".channels-overlay-archived-filter")!.value,
+        ).toBe("archived");
+        expect(rows(container)).toEqual(["Athens", "Troy"]);
+    });
+
+    it("has no archived filter without archived channels, live", async () => {
+        const {container, update} = await render_overlay("#channels/all", {
+            state: archived_state(),
+        });
+        choose(container, "archived");
+        update((draft) => {
+            draft.archived_channels = {};
+        });
+        expect(container.querySelector(".channels-overlay-archived-filter")).toBeNull();
+        expect(rows(container)).toEqual(["Denmark", "Rome", "Scotland"]);
+    });
+});
