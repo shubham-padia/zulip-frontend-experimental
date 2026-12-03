@@ -52,6 +52,22 @@ it("lists what Tab can reach", () => {
     ]);
 });
 
+it("stops once in a group of radio buttons", () => {
+    const container = make_container(`
+        <input type="radio" name="theme" id="auto" />
+        <input type="radio" name="theme" id="light" checked />
+        <input type="radio" name="theme" id="dark" />
+        <input type="radio" name="emoji" id="google" />
+        <input type="radio" name="emoji" id="twitter" />
+        <input type="radio" id="unnamed" />
+    `);
+    expect(focusable_elements(container).map((element) => element.id)).toEqual([
+        "light",
+        "google",
+        "unnamed",
+    ]);
+});
+
 it("cycles Tab and Shift+Tab inside the container", () => {
     const container = make_container(`
         <button id="first">First</button>
