@@ -1,7 +1,13 @@
 import type {Page} from "@playwright/test";
 
 import {CHANNEL, expect, test, unique_topic} from "./fixtures.ts";
-import {get_channel_id, send_channel_message} from "./zulip_api.ts";
+import {
+    add_linkifier,
+    delete_linkifier,
+    dev_login,
+    get_channel_id,
+    send_channel_message,
+} from "./zulip_api.ts";
 
 test.use({user_email: "ZOE@zulip.com"});
 
@@ -168,6 +174,83 @@ test("pastes HTML as Markdown and Zulip links as channel links", async ({page, m
     });
     await paste(page, {text: "https://zulip.com/help/"});
     await expect(textarea).toHaveValue("the [docs](https://zulip.com/help/) here");
+});
+
+test("pastes a linkifier's URL as its text, once the linkifier exists", async ({page, me}) => {
+    const iago = await dev_login("iago@zulip.com");
+    const topic = unique_topic("reverse linkifier");
+    await send_channel_message(me, {channel: CHANNEL, topic}, "Linkifier paste test.");
+    const channel_id = await get_channel_id(me, CHANNEL);
+    await page.goto(`/#narrow/channel/${channel_id}-${CHANNEL}/topic/${encodeURIComponent(topic)}`);
+    await expect(page.locator(".message-feed").getByText("Linkifier paste test.")).toBeVisible();
+    await page.getByRole("button", {name: `Message #${CHANNEL} > ${topic}`}).click();
+    const textarea = page.getByRole("textbox", {name: "Message"});
+    await expect(textarea).toBeFocused();
+
+    // A name of its own, so that the linkifiers of other tests do not
+    // reverse the same URL.
+    const name = `e2epaste${Date.now()}`;
+    const url = `https://tracker.example.com/${name}/issues/1234`;
+    await paste(page, {text: url});
+    await expect(textarea).toHaveValue(url);
+
+    const linkifier_id = await add_linkifier(iago, {
+        pattern: `${name}#(?P<id>[0-9]+)`,
+        // {id} is the templates' variable, not an interpolation.
+        // eslint-disable-next-line unicorn/no-incorrect-template-string-interpolation
+        url_template: `https://tracker.example.com/${name}/issues/{id}`,
+        example_input: `${name}#1234`,
+        // eslint-disable-next-line unicorn/no-incorrect-template-string-interpolation
+        reverse_template: `${name}#{id}`,
+    });
+    try {
+        // The realm_linkifiers event brings the linkifier.
+        await expect(async () => {
+            await textarea.fill("See ");
+            await paste(page, {text: url});
+            await expect(textarea).toHaveValue(`See ${name}#1234`, {timeout: 500});
+        }).toPass();
+
+        // Undo gives back the URL.
+        await textarea.press("ControlOrMeta+z");
+        await expect(textarea).toHaveValue(`See ${url}`);
+
+        // A link with other text stays a link.
+        await textarea.fill("");
+        await paste(page, {
+            text: "the issue",
+            html: `<a href="${url}">the issue</a>`,
+        });
+        await expect(textarea).toHaveValue(`[the issue](${url})`);
+    } finally {
+        await delete_linkifier(iago, linkifier_id);
+    }
+});
+
+test("offers to turn a long paste into a file in the message edit form", async ({page, me}) => {
+    const topic = unique_topic("edit paste");
+    const message_id = await send_channel_message(me, {channel: CHANNEL, topic}, "Short.");
+    const channel_id = await get_channel_id(me, CHANNEL);
+    await page.goto(`/#narrow/channel/${channel_id}-${CHANNEL}/topic/${encodeURIComponent(topic)}`);
+    const row = page.locator(`.message-feed .message-row[data-message-id="${message_id}"]`);
+    await row.hover();
+    await row.getByRole("button", {name: "Edit message (e)"}).click();
+    const field = row.getByRole("textbox", {name: "Message"});
+    await expect(field).toHaveValue("Short.");
+    await field.press("End");
+
+    const text = "z".repeat(6000);
+    await paste(page, {text});
+    const banner = row.locator(".compose-banner-long-paste");
+    await expect(banner).toHaveText(/Paste text directly or convert to a file\?/);
+    await expect(banner.getByRole("button", {name: "Paste"})).toBeFocused();
+    await expect(field).toHaveValue("Short.");
+
+    await banner.getByRole("button", {name: "Convert"}).click();
+    await expect(banner).toBeHidden();
+    await expect(field).toHaveValue(/^Short\.\n\[PastedText\.txt\]\(\/user_uploads\/.+\)\n$/);
+    await row.getByRole("button", {name: "Save"}).click();
+    await expect(row.locator(".message-body a")).toHaveText("PastedText.txt");
 });
 
 test("prints the messages without the rest of the app", async ({page, me}) => {
