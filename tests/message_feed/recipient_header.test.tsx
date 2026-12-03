@@ -110,6 +110,33 @@ it("handles the empty topic and unknown channels", () => {
     expect(header.style.getPropertyValue("--color-recipient-channel")).toBe("");
 });
 
+it("marks an archived channel, as it is archived", () => {
+    const app = render_with_app(() => (
+        <RecipientHeader
+            message={make_channel_message({id: 1, stream_id: 9, topic: "lunch"})}
+            narrow={combined_feed}
+            year_changed={false}
+            now={now}
+        />
+    ));
+    const header = app.container.querySelector<HTMLElement>(".recipient-header")!;
+    expect(header.querySelector(".recipient-header-channel-archived")).toBeNull();
+    app.update((draft) => {
+        const channel = draft.channels[9]!;
+        channel.is_archived = true;
+        draft.archived_channels[9] = channel;
+        Reflect.deleteProperty(draft.channels, 9);
+    });
+    const name = header.querySelector(".recipient-header-channel-name")!;
+    expect(name.querySelector(".recipient-header-channel-label")!.textContent).toBe("Denmark");
+    expect(name.querySelector(".recipient-header-channel-archived")!.textContent).toBe(
+        "(archived)",
+    );
+    expect(name.querySelector(".zulip-icon-archive")).not.toBeNull();
+    // The user's color for it stays.
+    expect(header.style.getPropertyValue("--color-recipient-channel")).toBe("#42c071");
+});
+
 it("names the empty topic as the realm does", () => {
     const app = render_with_app(() => (
         <RecipientHeader

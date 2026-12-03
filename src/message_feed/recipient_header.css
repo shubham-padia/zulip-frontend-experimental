@@ -84,6 +84,14 @@
     text-overflow: ellipsis;
 }
 
+/* As Zulip's message-header-stream-archived: gray, beside the
+   name. */
+.recipient-header-channel-archived {
+    flex: none;
+    font-weight: 400;
+    color: var(--color-text-muted);
+}
+
 .recipient-header-divider {
     flex: none;
     width: 1px;

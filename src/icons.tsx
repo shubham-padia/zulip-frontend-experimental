@@ -6,7 +6,7 @@
 // labels.
 
 import type {JSX} from "@solidjs/web";
-import {Match, Show, Switch} from "solid-js";
+import {Match, Switch} from "solid-js";
 
 import type {ChannelInfo} from "./state/types.ts";
 
@@ -60,23 +60,26 @@ export function GlobeIcon(props: IconProps): JSX.Element {
 
 // The icon of a channel's privacy, as in Zulip: a lock for a private
 // channel, a globe for a web-public one, and a hashtag otherwise.
+// As Zulip's stream_privacy: archived channels show an archive box,
+// whatever their privacy.
 export function ChannelIcon(
-    props: IconProps & {channel: Pick<ChannelInfo, "invite_only" | "is_web_public">},
+    props: IconProps & {
+        channel: Pick<ChannelInfo, "invite_only" | "is_web_public"> &
+            Partial<Pick<ChannelInfo, "is_archived">>;
+    },
 ): JSX.Element {
     return (
-        <Show
-            when={props.channel.invite_only}
-            fallback={
-                <Show
-                    when={props.channel.is_web_public}
-                    fallback={<HashtagIcon class={props.class} />}
-                >
-                    <GlobeIcon class={props.class} />
-                </Show>
-            }
-        >
-            <LockIcon class={props.class} />
-        </Show>
+        <Switch fallback={<HashtagIcon class={props.class} />}>
+            <Match when={props.channel.is_archived === true}>
+                <ArchiveIcon class={props.class} />
+            </Match>
+            <Match when={props.channel.invite_only}>
+                <LockIcon class={props.class} />
+            </Match>
+            <Match when={props.channel.is_web_public}>
+                <GlobeIcon class={props.class} />
+            </Match>
+        </Switch>
     );
 }
 
