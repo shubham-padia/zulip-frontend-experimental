@@ -1,0 +1,30 @@
+import {flush} from "solid-js";
+import {afterEach, expect, it, vi} from "vitest";
+
+import {hotkey_feedback} from "../../src/hotkeys/hotkey_feedback.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+
+afterEach(() => {
+    vi.useRealTimers();
+});
+
+it("shows one notice per app for a few seconds", () => {
+    vi.useFakeTimers();
+    const state = make_app_state();
+    const feedback = hotkey_feedback(state);
+    expect(hotkey_feedback(state)).toBe(feedback);
+    expect(hotkey_feedback(make_app_state())).not.toBe(feedback);
+    feedback.show({title: "A", text: "first"});
+    vi.advanceTimersByTime(3000);
+    feedback.show({title: "B", text: "second"});
+    vi.advanceTimersByTime(3000);
+    flush();
+    expect(feedback.current()).toEqual({title: "B", text: "second"});
+    vi.advanceTimersByTime(1000);
+    flush();
+    expect(feedback.current()).toBeUndefined();
+    feedback.show({title: "C", text: "third"});
+    feedback.hide();
+    flush();
+    expect(feedback.current()).toBeUndefined();
+});
