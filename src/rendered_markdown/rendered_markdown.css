@@ -332,6 +332,48 @@
         display: none;
     }
 
+    /* An audio file: the browser's player, then a download button
+       styled as the code block buttons, as Zulip's
+       markdown_audio.hbs. */
+    .media-audio-wrapper {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        max-width: 100%;
+        vertical-align: middle;
+    }
+
+    .media-audio-element {
+        flex: 0 1 auto;
+        /* Native players shrink in narrow viewports. */
+        max-width: calc(100% - 32px);
+    }
+
+    .media-audio-download {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 1.8571em; /* 26px at 14px/1em */
+        height: 1.8571em;
+        border: 1px solid var(--color-border-popover-menu);
+        border-radius: 7px;
+        color: var(--color-text-muted);
+        background: var(--color-background-popover-menu);
+        backdrop-filter: var(--backdrop-filter-glass);
+        box-shadow: 0 1px 3px
+            light-dark(hsl(233deg 50% 31% / 12%), hsl(0deg 0% 0% / 35%));
+        text-decoration: none;
+
+        &:hover {
+            color: var(--color-text-default);
+        }
+
+        .content-icon {
+            width: 1.1em;
+            height: 1.1em;
+        }
+    }
+
     /* A play button over videos and still animated images, as in
        Zulip. */
     .message-media-preview-video,

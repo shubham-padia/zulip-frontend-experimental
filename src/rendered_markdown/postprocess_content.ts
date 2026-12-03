@@ -14,7 +14,7 @@ import {escape_html} from "../util.ts";
 
 import {highlight_alert_words} from "./alert_words.ts";
 import {add_copy_buttons} from "./code_blocks.ts";
-import {clock_icon} from "./dom_icons.ts";
+import {clock_icon, download_icon} from "./dom_icons.ts";
 import {process_embeds} from "./embeds.ts";
 import {animate_spoiler} from "./spoilers.ts";
 import type {ImagePreviewSettings} from "./thumbnail.ts";
@@ -50,7 +50,7 @@ export type PostprocessContext = {
 
 // An image or video of an uploaded file, waiting for its URL.
 export type UploadMedia = {
-    element: HTMLImageElement | HTMLVideoElement;
+    element: HTMLImageElement | HTMLVideoElement | HTMLAudioElement;
     attribute: "src" | "poster";
     // The path to ask a URL for, such as
     // "/user_uploads/thumbnail/2/ab/xyz/photo.png/840x560.webp".
@@ -166,7 +166,7 @@ function process_links(content: DocumentFragment): void {
 }
 
 function take_upload_source(
-    element: HTMLImageElement | HTMLVideoElement,
+    element: HTMLImageElement | HTMLVideoElement | HTMLAudioElement,
     attribute: "src" | "poster",
     upload_media: UploadMedia[],
 ): UploadMedia | undefined {
@@ -180,6 +180,32 @@ function take_upload_source(
     const media = {element, attribute, path};
     upload_media.push(media);
     return media;
+}
+
+// An audio file gets the browser's player and a download button, as
+// Zulip's markdown_audio.hbs. The button is a link to the file, so
+// it opens as other upload links do.
+function process_audio(content: DocumentFragment): void {
+    for (const audio of content.querySelectorAll("audio")) {
+        const source = audio.getAttribute("src");
+        audio.setAttribute("controls", "");
+        audio.setAttribute("preload", "metadata");
+        audio.classList.add("media-audio-element");
+        const wrapper = document.createElement("span");
+        wrapper.className = "media-audio-wrapper";
+        audio.replaceWith(wrapper);
+        wrapper.append(audio);
+        if (source === null) {
+            continue;
+        }
+        const download = document.createElement("a");
+        download.className = "media-audio-download";
+        download.setAttribute("href", source);
+        download.setAttribute("download", "");
+        download.setAttribute("aria-label", $t({defaultMessage: "Download"}));
+        download.append(download_icon());
+        wrapper.append(download);
+    }
 }
 
 function process_media(
@@ -251,6 +277,9 @@ function process_media(
     for (const video of content.querySelectorAll("video")) {
         take_upload_source(video, "src", upload_media);
         take_upload_source(video, "poster", upload_media);
+    }
+    for (const audio of content.querySelectorAll("audio")) {
+        take_upload_source(audio, "src", upload_media);
     }
     return upload_media;
 }
@@ -493,6 +522,7 @@ export function postprocess_content(html: string, context: PostprocessContext): 
     const content = template.content;
 
     remove_scripts(content);
+    process_audio(content);
     process_links(content);
     const upload_media = process_media(content, context.image_previews);
     process_mentions(content, context);
