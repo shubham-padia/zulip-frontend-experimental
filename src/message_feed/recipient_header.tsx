@@ -90,6 +90,11 @@ function ChannelHeader(
     const [editing, set_editing] = createSignal(false);
     // Archived channels too, which Zulip still names and marks.
     const channel = createMemo(() => find_channel(state, props.message.stream_id));
+    const channel_name = (): string => channel()?.name ?? $t({defaultMessage: "Unknown channel"});
+    const topic_name = (): string =>
+        props.message.topic === ""
+            ? state.realm.realm_empty_topic_display_name
+            : props.message.topic;
     const channel_url = createMemo(() =>
         narrow_to_hash(
             {kind: "channel", channel_id: props.message.stream_id},
@@ -114,7 +119,14 @@ function ChannelHeader(
             {/* The header's tint names the channel, so only views that
                 mix channels also name it in words. */}
             <Show when={props.narrow.kind !== "channel" && props.narrow.kind !== "topic"}>
-                <a class="recipient-header-channel-name" href={channel_url()}>
+                <a
+                    class="recipient-header-channel-name"
+                    href={channel_url()}
+                    title={$t(
+                        {defaultMessage: "Go to #{display_recipient}"},
+                        {display_recipient: channel_name()},
+                    )}
+                >
                     <Show
                         when={channel()}
                         fallback={<HashtagIcon class="recipient-header-channel-icon" />}
@@ -126,9 +138,7 @@ function ChannelHeader(
                             />
                         )}
                     </Show>
-                    <span class="recipient-header-channel-label">
-                        {channel()?.name ?? $t({defaultMessage: "Unknown channel"})}
-                    </span>
+                    <span class="recipient-header-channel-label">{channel_name()}</span>
                     {/* As Zulip's template, with Zulip's translated word
                         in parentheses. */}
                     <Show when={channel()?.is_archived}>
@@ -160,14 +170,16 @@ function ChannelHeader(
                             {"recipient-header-topic-empty": props.message.topic === ""},
                         ]}
                         href={topic_url()}
+                        title={$t(
+                            {
+                                defaultMessage: "Go to #{display_recipient} > {topic_display_name}",
+                            },
+                            {display_recipient: channel_name(), topic_display_name: topic_name()},
+                        )}
                     >
                         <Show
                             when={props.message.topic !== "" && props.match_topic}
-                            fallback={
-                                props.message.topic === ""
-                                    ? state.realm.realm_empty_topic_display_name
-                                    : props.message.topic
-                            }
+                            fallback={topic_name()}
                         >
                             {(match_topic) => (
                                 <For each={highlighted_topic_parts(match_topic())}>
@@ -362,17 +374,29 @@ function DirectMessageHeader(
     props: Omit<HeaderProps, "message"> & {message: DirectMessage},
 ): JSX.Element {
     const {state} = use_app();
-    const label = createMemo(() => {
-        if (is_conversation_with_self(props.message.recipient_ids, state)) {
-            return $t({defaultMessage: "Messages with yourself"});
-        }
-        // Zulip joins these names with commas, after "You and".
-        const names = intl.formatList(get_recipient_names(props.message.recipient_ids, state), {
+    const with_self = createMemo(() =>
+        is_conversation_with_self(props.message.recipient_ids, state),
+    );
+    // Zulip joins these names with commas.
+    const names = createMemo(() =>
+        intl.formatList(get_recipient_names(props.message.recipient_ids, state), {
             style: "long",
             type: "unit",
-        });
-        return $t({defaultMessage: "You and {recipients}"}, {recipients: names});
-    });
+        }),
+    );
+    const label = createMemo(() =>
+        with_self()
+            ? $t({defaultMessage: "Messages with yourself"})
+            : $t({defaultMessage: "You and {recipients}"}, {recipients: names()}),
+    );
+    const tooltip = createMemo(() =>
+        with_self()
+            ? $t({defaultMessage: "Go to direct messages with yourself"})
+            : $t(
+                  {defaultMessage: "Go to direct messages with {display_reply_to_for_tooltip}"},
+                  {display_reply_to_for_tooltip: names()},
+              ),
+    );
     const url = createMemo(() =>
         narrow_to_hash(
             {
@@ -385,7 +409,7 @@ function DirectMessageHeader(
     return (
         <div class="recipient-header recipient-header-dm">
             <DirectMessageIcon class="recipient-header-dm-icon" />
-            <a class="recipient-header-dm-label" href={url()}>
+            <a class="recipient-header-dm-label" href={url()} title={tooltip()}>
                 {label()}
             </a>
             <HeaderDate
