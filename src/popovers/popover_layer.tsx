@@ -9,7 +9,11 @@ import {For} from "solid-js";
 
 import {BuddyListPopover} from "./buddy_list_popover.tsx";
 import {ChannelPopover} from "./channel_popover.tsx";
-import {ChannelFolderPopover, LeftSidebarMenuPopover} from "./left_sidebar_menu_popover.tsx";
+import {
+    AddChannelsPopover,
+    ChannelFolderPopover,
+    LeftSidebarMenuPopover,
+} from "./left_sidebar_menu_popover.tsx";
 import {PlaygroundLinksPopover} from "./playground_links_popover.tsx";
 import type {PopoverRequest} from "./popover_state.ts";
 import {close_popover, open_popover_anchor, open_popover_request} from "./popover_state.ts";
@@ -69,6 +73,15 @@ function render_popover(request: PopoverRequest): JSX.Element {
         return (
             <ChannelFolderPopover
                 folder_id={request.folder_id}
+                anchor={request.anchor}
+                placement={request.placement}
+                on_close={close_popover}
+            />
+        );
+    }
+    if (request.kind === "add_channels") {
+        return (
+            <AddChannelsPopover
                 anchor={request.anchor}
                 placement={request.placement}
                 on_close={close_popover}

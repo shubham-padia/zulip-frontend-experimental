@@ -1,16 +1,22 @@
-// The left sidebar's menu beside its filter, and a channel folder's
-// menu, as zulip/zulip's channel_folders_popover.ts with its
-// templates left_sidebar_menu_popover.hbs and
-// left_sidebar_folder_popover.hbs (Apache-2.0), in the Frosted look.
+// The left sidebar's menus beside its filter, and a channel folder's
+// menu, as zulip/zulip's channel_folders_popover.ts and
+// add_stream_options_popover.ts with their templates
+// left_sidebar_menu_popover.hbs, left_sidebar_folder_popover.hbs and
+// left_sidebar_stream_setting_popover.hbs (Apache-2.0), in the
+// Frosted look.
 
 import "./left_sidebar_menu_popover.css";
 
 import type {JSX} from "@solidjs/web";
 import {For} from "solid-js";
 
-import {channels_tab_hash, request_folder_filter} from "../channels/channels_route.ts";
+import {
+    channels_tab_hash,
+    new_channel_hash,
+    request_folder_filter,
+} from "../channels/channels_route.ts";
 import {$t} from "../i18n.ts";
-import {CheckIcon, CollapseIcon, ExpandIcon, FolderIcon, HashtagIcon} from "../icons.tsx";
+import {CheckIcon, CollapseIcon, ExpandIcon, FolderIcon, HashtagIcon, PlusIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {
     StreamUnreadsCountDisplayPolicy,
@@ -178,6 +184,36 @@ export function ChannelFolderPopover(props: {
                 on_click={() => {
                     request_folder_filter(props.folder_id);
                 }}
+            />
+        </Popover>
+    );
+}
+
+// The menu of the plus beside the filter, for users who may create
+// channels; for others, the plus browses channels at once.
+export function AddChannelsPopover(props: {
+    anchor: PopoverAnchor;
+    placement: PopoverPlacement;
+    on_close: (reason: PopoverCloseReason) => void;
+}): JSX.Element {
+    return (
+        <Popover
+            anchor={props.anchor}
+            placement={props.placement}
+            label={$t({defaultMessage: "Browse or create channels"})}
+            role="menu"
+            class="add-channels-popover"
+            on_close={props.on_close}
+        >
+            <PopoverMenuItem
+                icon={<HashtagIcon class="popover-menu-item-icon" />}
+                label={$t({defaultMessage: "Browse channels"})}
+                href={channels_tab_hash("available")}
+            />
+            <PopoverMenuItem
+                icon={<PlusIcon class="popover-menu-item-icon" />}
+                label={$t({defaultMessage: "Create a channel"})}
+                href={new_channel_hash}
             />
         </Popover>
     );

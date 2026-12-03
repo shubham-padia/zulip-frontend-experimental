@@ -146,3 +146,19 @@ describe("a channel folder's menu", () => {
         );
     });
 });
+
+describe("the menu to add channels", () => {
+    it("browses channels or creates one", () => {
+        render_layer();
+        toggle_popover({kind: "add_channels", anchor: anchor!, placement: "right-start"});
+        flush();
+        const menu = document.querySelector<HTMLElement>(".add-channels-popover")!;
+        expect(menu.getAttribute("aria-label")).toBe("Browse or create channels");
+        expect(item(menu, "Browse channels").getAttribute("href")).toBe("#channels/available");
+        const create = item(menu, "Create a channel");
+        expect(create.getAttribute("href")).toBe("#channels/new");
+        create.click();
+        flush();
+        expect(document.querySelector(".add-channels-popover")).toBeNull();
+    });
+});

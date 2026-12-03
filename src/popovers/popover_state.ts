@@ -28,6 +28,8 @@ export type PopoverRequest = {anchor: PopoverAnchor; placement: PopoverPlacement
     // collapsed state is the sidebar's own.
     | {kind: "left_sidebar_menu"; set_all_collapsed: (collapsed: boolean) => void}
     | {kind: "channel_folder"; folder_id: number}
+    // The menu of the plus beside the left sidebar's filter.
+    | {kind: "add_channels"}
 );
 
 // The left sidebar's views that have a menu, as in the web app.
