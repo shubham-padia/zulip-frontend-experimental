@@ -7,6 +7,7 @@ import {
     create_message_actions,
 } from "../../src/message_actions/message_actions.ts";
 import type {MessageActions} from "../../src/message_actions/message_actions.ts";
+import {take_pending_selection} from "../../src/message_feed/follow_moved_messages.ts";
 import {RecipientHeader} from "../../src/message_feed/recipient_header.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
 import {close_popover, open_popover} from "../../src/popovers/popover_state.ts";
@@ -225,6 +226,31 @@ function render_in_feed(
         actions,
     };
 }
+
+it("opens the topic at the block's message, or at the selected one in it", () => {
+    const lunch: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
+    const state = make_app_state();
+    state.messages[5] = make_channel_message({id: 5, stream_id: 9, topic: "LUNCH"});
+    state.messages[6] = make_channel_message({id: 6, stream_id: 9, topic: "dinner"});
+    const {header, message_actions} = render_in_feed(
+        make_channel_message({id: 1, stream_id: 9, topic: "lunch"}),
+        {state},
+    );
+    const topic = header.querySelector<HTMLAnchorElement>("a.recipient-header-topic")!;
+    topic.click();
+    expect(take_pending_selection(lunch)).toBe(1);
+    message_actions.select(5);
+    flush();
+    topic.click();
+    expect(take_pending_selection(lunch)).toBe(5);
+    message_actions.select(6);
+    flush();
+    topic.click();
+    expect(take_pending_selection(lunch)).toBe(1);
+    // A click that opens a new tab leaves the selection alone.
+    topic.dispatchEvent(new MouseEvent("click", {bubbles: true, ctrlKey: true}));
+    expect(take_pending_selection(lunch)).toBeUndefined();
+});
 
 it("offers the topic's actions in a channel header", () => {
     const {header} = render_in_feed(
