@@ -19,6 +19,7 @@ import {MessageContent} from "../widgets/message_content.tsx";
 
 import {CondensedContent} from "./condensed_content.tsx";
 import {mention_class} from "./mention_class.ts";
+import {MessageEditingIndicator} from "./message_editing_indicator.tsx";
 import {MessageReactions} from "./message_reactions.tsx";
 import {HiddenMessageNotice, MutedSenderAvatar, RehideMessageButton} from "./muted_messages.tsx";
 import type {RevealedMessages} from "./muted_messages.tsx";
@@ -296,6 +297,9 @@ export function MessageRow(props: {
                             message_actions={actions()}
                         />
                     )}
+                </Show>
+                <Show when={!is_hidden()}>
+                    <MessageEditingIndicator message_id={props.message.id} />
                 </Show>
                 <div class="message-reactions-row">
                     <MessageReactions message={props.message} />

@@ -83,6 +83,7 @@ describe("register", () => {
             "submessage",
             "subscription",
             "typing",
+            "typing_edit_message",
             "update_message",
             "update_message_flags",
             "user_group",

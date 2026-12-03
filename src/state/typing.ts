@@ -4,7 +4,7 @@
 // indicators docs:
 // https://zulip.readthedocs.io/en/latest/subsystems/typing-indicators.html
 
-import type {TypingEvent} from "../api/server_events.ts";
+import type {TypingEditMessageEvent, TypingEvent} from "../api/server_events.ts";
 import type {Narrow} from "../narrow_url.ts";
 
 import type {AppState} from "./types.ts";
@@ -35,6 +35,22 @@ export function typing_key(event: TypingEvent, current_user_id: number): string 
     );
 }
 
+// Names the message of a message edit typing event.
+function message_edit_typing_key(message_id: number): string {
+    return `edit:${message_id}`;
+}
+
+// The conversation or message, and the typist, of a typing event.
+function typist_of(
+    event: TypingEvent | TypingEditMessageEvent,
+    current_user_id: number,
+): {key: string; user_id: number} {
+    if (event.type === "typing_edit_message") {
+        return {key: message_edit_typing_key(event.message_id), user_id: event.sender_id};
+    }
+    return {key: typing_key(event, current_user_id), user_id: event.sender.user_id};
+}
+
 export function add_typist(draft: AppState, key: string, user_id: number): void {
     const typists = (draft.typing_user_ids[key] ??= []);
     if (!typists.includes(user_id)) {
@@ -57,19 +73,28 @@ export function remove_typist(draft: AppState, key: string, user_id: number): vo
     }
 }
 
-// Applies a typing event. The server sends the typist their own
-// events too, which the client ignores, as the web app does.
-export function apply_typing(draft: AppState, event: TypingEvent): void {
-    const user_id = event.sender.user_id;
+// Applies a typing event, or a message edit typing event, as
+// Zulip's server_events_dispatch. The server sends the typist their
+// own events too, which the client ignores, as the web app does.
+export function apply_typing(draft: AppState, event: TypingEvent | TypingEditMessageEvent): void {
+    const {key, user_id} = typist_of(event, draft.current_user_id);
     if (user_id === draft.current_user_id) {
         return;
     }
-    const key = typing_key(event, draft.current_user_id);
     if (event.op === "start") {
         add_typist(draft, key, user_id);
     } else {
         remove_typist(draft, key, user_id);
     }
+}
+
+// Whether another user is editing the message, as Zulip's
+// typing_data.is_message_editing.
+export function is_message_being_edited(
+    state: Pick<AppState, "typing_user_ids">,
+    message_id: number,
+): boolean {
+    return state.typing_user_ids[message_edit_typing_key(message_id)] !== undefined;
 }
 
 // The users typing in a narrow, sorted by id, as
@@ -93,7 +118,7 @@ export function narrow_typists(state: TypingState, narrow: Narrow): number[] {
 export type TypingExpiry = {
     // Starts, restarts or cancels the timers of a poll's typing
     // events, after they were applied.
-    note_events: (events: readonly TypingEvent[]) => void;
+    note_events: (events: readonly (TypingEvent | TypingEditMessageEvent)[]) => void;
     // Cancels every timer.
     stop: () => void;
 };
@@ -117,11 +142,10 @@ export function create_typing_expiry(options: {
     return {
         note_events(events) {
             for (const event of events) {
-                const user_id = event.sender.user_id;
+                const {key, user_id} = typist_of(event, state.current_user_id);
                 if (user_id === state.current_user_id) {
                     continue;
                 }
-                const key = typing_key(event, state.current_user_id);
                 const timer_key = `${key} ${user_id}`;
                 cancel(timer_key);
                 if (event.op === "stop") {

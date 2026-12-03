@@ -111,6 +111,8 @@ export const event_types = [
     "submessage",
     "subscription",
     "typing",
+    // From feature level 351.
+    "typing_edit_message",
     "update_message",
     "update_message_flags",
     "user_group",
