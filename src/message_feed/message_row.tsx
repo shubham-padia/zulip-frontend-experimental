@@ -18,6 +18,7 @@ import {is_in_archived_channel} from "../state/message_permissions.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Message, User} from "../state/types.ts";
 import {is_message_being_edited} from "../state/typing.ts";
+import {LONG_HOVER_DELAY_MS, create_tooltip} from "../tooltips/tooltip.tsx";
 import {UserStatusEmoji} from "../user_status/user_status_emoji.tsx";
 import {MessageContent} from "../widgets/message_content.tsx";
 
@@ -148,7 +149,7 @@ export function MessageRow(props: {
             : undefined,
     );
     // As in Zulip, the sender's avatar and name open their user card.
-    const open_sender_card = (event: MouseEvent & {currentTarget: HTMLElement}): void => {
+    const open_sender_card = (event: Event & {currentTarget: HTMLElement}): void => {
         toggle_popover({
             kind: "user_card",
             user_id: props.message.sender_id,
@@ -157,6 +158,8 @@ export function MessageRow(props: {
             placement: "bottom-start",
         });
     };
+    // As Zulip's view_user_card_tooltip, with the U shortcut.
+    const card_tooltip = create_tooltip({placement: "top", delay_ms: LONG_HOVER_DELAY_MS});
     const message_actions = use_message_actions();
     const popover_open = (): boolean =>
         message_actions?.menu()?.message_id === props.message.id ||
@@ -211,6 +214,7 @@ export function MessageRow(props: {
                     }
                 >
                     <img
+                        {...card_tooltip.anchor_props}
                         class="message-avatar user-card-trigger"
                         onClick={open_sender_card}
                         src={avatar_url(props.message, sender())}
@@ -221,12 +225,25 @@ export function MessageRow(props: {
                     />
                 </Show>
                 <span class="message-sender">
+                    {/* As Zulip's sender_name, a button that the
+                        keyboard reaches too. */}
                     <span
+                        {...card_tooltip.anchor_props}
                         class={[
                             "message-sender-name user-card-trigger",
                             {"message-sender-name-muted": is_hidden()},
                         ]}
+                        role="button"
+                        tabindex="0"
+                        aria-describedby={card_tooltip.described_by()}
                         onClick={open_sender_card}
+                        onKeyDown={(event) => {
+                            if (event.key === "Enter" || event.key === " ") {
+                                event.preventDefault();
+                                card_tooltip.hide();
+                                open_sender_card(event);
+                            }
+                        }}
                     >
                         {is_hidden()
                             ? $t({defaultMessage: "Muted user"})
@@ -245,6 +262,16 @@ export function MessageRow(props: {
                             </i>
                         </Show>
                     </span>
+                    <card_tooltip.Tooltip>
+                        {() => (
+                            <>
+                                {sender()?.is_bot === true
+                                    ? $t({defaultMessage: "View bot card"})
+                                    : $t({defaultMessage: "View user card"})}
+                                <kbd class="tooltip-hotkey">U</kbd>
+                            </>
+                        )}
+                    </card_tooltip.Tooltip>
                     <Show when={status_message() === undefined}>
                         <UserStatusEmoji user_id={props.message.sender_id} />
                     </Show>
