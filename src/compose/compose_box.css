@@ -269,6 +269,18 @@
     box-shadow: 0 0 0 3px var(--color-compose-missing-field-ring);
 }
 
+/* Near and over the length limit, the field's border takes the
+   colour of the characters left, as Zulip's does. */
+.compose-content-field.compose-approaching-limit {
+    border-color: var(--color-compose-limit-approaching);
+}
+
+.compose-content-field.compose-over-limit {
+    border-color: var(--color-danger);
+    box-shadow: 0 0 0 3px
+        color-mix(in srgb, var(--color-danger) 15%, transparent);
+}
+
 .compose-shake {
     animation: compose-missing-field-shake 0.35s ease-in-out;
 

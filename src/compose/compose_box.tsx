@@ -1055,6 +1055,9 @@ export function ComposeBox(props: {
         undefined,
     );
 
+    const length_level = (): ReturnType<typeof message_length_status>["level"] =>
+        message_length_status(content(), state.realm.max_message_length).level;
+
     function close_widget_dialog(): void {
         set_widget_dialog(undefined);
         flush();
@@ -1499,6 +1502,8 @@ export function ComposeBox(props: {
                                 "compose-content-field",
                                 {
                                     "compose-missing-field": field_error("content") !== undefined,
+                                    "compose-approaching-limit": length_level() === "approaching",
+                                    "compose-over-limit": length_level() === "over",
                                 },
                             ]}
                         >
@@ -1767,11 +1772,7 @@ export function ComposeBox(props: {
                             class={[
                                 "compose-send-button",
                                 {
-                                    "compose-send-button-disabled":
-                                        message_length_status(
-                                            content(),
-                                            state.realm.max_message_length,
-                                        ).level === "over",
+                                    "compose-send-button-disabled": length_level() === "over",
                                 },
                             ]}
                         >

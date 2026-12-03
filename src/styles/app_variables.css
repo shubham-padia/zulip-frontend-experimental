@@ -380,6 +380,8 @@
 
     /* Compose. */
     --color-compose-missing-field-border: var(--color-danger);
+    /* Zulip's message field border near the length limit. */
+    --color-compose-limit-approaching: hsl(38deg 70% 50%);
     --color-compose-missing-field-ring: light-dark(
         hsl(350deg 69% 51% / 15%),
         hsl(350deg 90% 68% / 25%)

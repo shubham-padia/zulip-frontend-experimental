@@ -60,6 +60,8 @@ describe("message length indicator", () => {
         type(textarea(app), "a".repeat(150));
         expect(indicator()).toBe("850");
         expect(send_button.classList.contains("compose-send-button-disabled")).toBe(false);
+        const field = app.container.querySelector(".compose-content-field")!;
+        expect(field.classList.contains("compose-approaching-limit")).toBe(true);
         type(textarea(app), "a".repeat(1001));
         expect(indicator()).toBe("-1");
         expect(
@@ -68,6 +70,8 @@ describe("message length indicator", () => {
                 ?.classList.contains("compose-limit-indicator-over"),
         ).toBe(true);
         expect(send_button.classList.contains("compose-send-button-disabled")).toBe(true);
+        expect(field.classList.contains("compose-over-limit")).toBe(true);
+        expect(field.classList.contains("compose-approaching-limit")).toBe(false);
         send(app);
         expect(app.actions.calls.filter(([name]) => name === "send_message")).toEqual([]);
     });
