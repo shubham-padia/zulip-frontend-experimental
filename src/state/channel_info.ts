@@ -1,3 +1,4 @@
+import {is_subscribed_channel} from "./initial_state.ts";
 import type {AppState, Channel, ChannelInfo} from "./types.ts";
 
 // A channel the current user can see, whether or not they are
@@ -19,4 +20,14 @@ export function find_channel(
         state.unsubscribed_channels[channel_id] ??
         state.archived_channels[channel_id]
     );
+}
+
+// The color the user gave a channel they are subscribed to, archived
+// or not.
+export function subscription_color(
+    state: Pick<AppState, "channels" | "archived_channels">,
+    channel_id: number,
+): string | undefined {
+    const channel = state.channels[channel_id] ?? state.archived_channels[channel_id];
+    return channel !== undefined && is_subscribed_channel(channel) ? channel.color : undefined;
 }

@@ -22,6 +22,7 @@ import {is_resolving, toggle_topic_resolved} from "../popovers/topic_actions.ts"
 import {is_resolved} from "../resolved_topic.ts";
 import {highlighted_topic_parts} from "../search/search_highlight.ts";
 import {use_app} from "../state/app_context.ts";
+import {find_channel, subscription_color} from "../state/channel_info.ts";
 import {can_resolve_topics, is_topic_editable} from "../state/message_permissions.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {ChannelMessage, DirectMessage, Message} from "../state/types.ts";
@@ -87,7 +88,8 @@ function ChannelHeader(
     const message_actions = use_message_actions();
     // Whether the topic is being renamed in place.
     const [editing, set_editing] = createSignal(false);
-    const channel = createMemo(() => state.channels[props.message.stream_id]);
+    // Archived channels too, which Zulip still names and marks.
+    const channel = createMemo(() => find_channel(state, props.message.stream_id));
     const channel_url = createMemo(() =>
         narrow_to_hash(
             {kind: "channel", channel_id: props.message.stream_id},
@@ -103,7 +105,11 @@ function ChannelHeader(
     return (
         <div
             class="recipient-header recipient-header-channel"
-            style={{"--color-recipient-channel": vivid_channel_color(channel()?.color)}}
+            style={{
+                "--color-recipient-channel": vivid_channel_color(
+                    subscription_color(state, props.message.stream_id),
+                ),
+            }}
         >
             {/* The header's tint names the channel, so only views that
                 mix channels also name it in words. */}
@@ -123,6 +129,11 @@ function ChannelHeader(
                     <span class="recipient-header-channel-label">
                         {channel()?.name ?? $t({defaultMessage: "Unknown channel"})}
                     </span>
+                    <Show when={channel()?.is_archived}>
+                        <i class="recipient-header-channel-archived">
+                            {$t({defaultMessage: "(archived)"})}
+                        </i>
+                    </Show>
                 </a>
                 <span class="recipient-header-divider" aria-hidden="true" />
             </Show>
