@@ -231,11 +231,14 @@
     max-width: min(28em, calc(100vw - 16px));
 }
 
+/* As the web app's narrow search bar: a description too long for
+   the row goes under the pills. */
 .search-suggestion {
     display: flex;
     flex: 1 1 auto;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 0 6px;
     min-width: 0;
     overflow: hidden;
     white-space: nowrap;
