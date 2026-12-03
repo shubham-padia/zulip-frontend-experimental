@@ -24,11 +24,13 @@ import {highlighted_topic_parts} from "../search/search_highlight.ts";
 import {use_app} from "../state/app_context.ts";
 import {find_channel, subscription_color} from "../state/channel_info.ts";
 import {can_resolve_topics, is_topic_editable} from "../state/message_permissions.ts";
+import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {ChannelMessage, DirectMessage, Message} from "../state/types.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
 import {VisibilityPolicyButton} from "../views/view_menu.tsx";
 
+import {select_when_opened} from "./follow_moved_messages.ts";
 import {InlineTopicEdit} from "./inline_topic_edit.tsx";
 import {format_recipient_date} from "./time_format.ts";
 import "./recipient_header.css";
@@ -101,12 +103,36 @@ function ChannelHeader(
             make_narrow_url_context(state),
         ),
     );
+    const topic_narrow = (): Narrow => ({
+        kind: "topic",
+        channel_id: props.message.stream_id,
+        topic: props.message.topic,
+    });
     const topic_url = createMemo(() =>
-        narrow_to_hash(
-            {kind: "topic", channel_id: props.message.stream_id, topic: props.message.topic},
-            make_narrow_url_context(state),
-        ),
+        narrow_to_hash(topic_narrow(), make_narrow_url_context(state)),
     );
+    // As Zulip's narrows_by_topic click handler, the topic opens at
+    // the selected message, when it is in this conversation, or else
+    // at the block's first message, rather than at the first unread.
+    function open_topic_here(event: MouseEvent): void {
+        if (
+            event.button !== 0 ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey ||
+            narrow_key(topic_narrow()) === narrow_key(props.narrow)
+        ) {
+            return;
+        }
+        const selected_id = message_actions?.selected_id();
+        const selected = selected_id === undefined ? undefined : state.messages[selected_id];
+        const in_conversation =
+            selected?.type === "stream" &&
+            selected.stream_id === props.message.stream_id &&
+            selected.topic.toLowerCase() === props.message.topic.toLowerCase();
+        select_when_opened(topic_narrow(), in_conversation ? selected.id : props.message.id);
+    }
     return (
         <div
             class="recipient-header recipient-header-channel"
@@ -170,6 +196,7 @@ function ChannelHeader(
                             {"recipient-header-topic-empty": props.message.topic === ""},
                         ]}
                         href={topic_url()}
+                        onClick={open_topic_here}
                         title={$t(
                             {
                                 defaultMessage: "Go to #{display_recipient} > {topic_display_name}",
