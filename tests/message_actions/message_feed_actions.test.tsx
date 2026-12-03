@@ -2,6 +2,7 @@ import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {LONG_PRESS_MS} from "../../src/message_actions/long_press.ts";
+import {control_tooltip_keys} from "../../src/message_actions/message_controls.tsx";
 import {
     close_edit_history,
     edit_history_message_id,
@@ -58,6 +59,32 @@ describe("message controls", () => {
         flush();
         expect(star.querySelector(".message-control-star-pop")).toBeNull();
         app.dispose();
+    });
+
+    it("names each control and its keys in a tooltip, as the web app", async () => {
+        const app = await render_feed();
+        vi.useFakeTimers();
+        const tooltip_on = (button: HTMLButtonElement): string | null | undefined => {
+            button.dispatchEvent(new PointerEvent("pointerenter", {bubbles: true}));
+            vi.advanceTimersByTime(380);
+            flush();
+            const text = document.querySelector(".tooltip")?.textContent;
+            button.dispatchEvent(new PointerEvent("pointerleave"));
+            flush();
+            return text;
+        };
+        expect(tooltip_on(control(app, 1, "react"))).toBe("Add emoji reaction:");
+        expect(tooltip_on(control(app, 2, "edit"))).toBe("Edit messageE");
+        expect(tooltip_on(control(app, 1, "menu"))).toBe("Message actionsI");
+        expect(tooltip_on(control(app, 1, "star"))).toMatch(/^Star this message(Ctrl|⌘)S$/);
+        expect(document.querySelector(".tooltip")).toBeNull();
+        vi.useRealTimers();
+        app.dispose();
+    });
+
+    it("shows Ctrl as ⌘ in a control's keys on a Mac", () => {
+        expect(control_tooltip_keys(["Ctrl", "S"], true)).toEqual(["⌘", "S"]);
+        expect(control_tooltip_keys(["Ctrl", "S"], false)).toEqual(["Ctrl", "S"]);
     });
 
     it("selects a message on click", async () => {
