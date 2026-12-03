@@ -49,3 +49,23 @@ test("expands, maximizes and collapses the compose box", async ({page, me}) => {
         .poll(async () => (await box.boundingBox())!.height)
         .toBeCloseTo(original_height, 0);
 });
+
+test("goes to the conversation of the compose box with Ctrl+.", async ({page, me}) => {
+    const topic = unique_topic("compose target");
+    await send_channel_message(me, {channel: CHANNEL, topic}, "Start of the topic.");
+    await open_topic(page, me, topic);
+    await page.getByRole("button", {name: `Message #${CHANNEL} > ${topic}`}).click();
+    const textarea = page.getByRole("textbox", {name: "Message"});
+    await textarea.fill("Still writing");
+
+    // Text keeps the box open in another view.
+    await page.goto("/#feed");
+    await expect(textarea).toHaveValue("Still writing");
+    // The shortcut works while typing.
+    await textarea.press("ControlOrMeta+.");
+
+    await expect(page).toHaveURL(/\/topic\//);
+    await expect(page.locator(".message-feed").getByText("Start of the topic.")).toBeVisible();
+    await expect(textarea).toHaveValue("Still writing");
+    await expect(textarea).toBeFocused();
+});

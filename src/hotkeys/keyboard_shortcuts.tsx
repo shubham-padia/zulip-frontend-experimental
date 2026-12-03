@@ -166,6 +166,11 @@ const sections: ShortcutSection[] = [
             {description: () => $t({defaultMessage: "Go to combined feed"}), keys: [["A"]]},
             {description: () => $t({defaultMessage: "Go to mentions"}), keys: [["Ctrl", "@"]]},
             {description: () => $t({defaultMessage: "Go to starred messages"}), keys: [["*"]]},
+            {
+                description: () =>
+                    $t({defaultMessage: "Go to the conversation you are composing to"}),
+                keys: [["Ctrl", "."]],
+            },
         ],
     },
     {
