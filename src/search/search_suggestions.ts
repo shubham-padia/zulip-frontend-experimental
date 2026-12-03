@@ -22,8 +22,13 @@ import {display_parts} from "../resolved_topic.ts";
 import {dm_conversation_key} from "../state/dm_conversations.ts";
 import type {AppState, Channel, User} from "../state/types.ts";
 import {MAX_ITEMS, build_recency, compare_users_for_dms} from "../typeahead/people_ranking.ts";
-import {query_matches_person} from "../typeahead/person_suggestions.ts";
-import {sorter, strcmp, triage} from "../typeahead/typeahead.ts";
+import {
+    contains_diacritics,
+    remove_diacritics,
+    sorter,
+    strcmp,
+    triage,
+} from "../typeahead/typeahead.ts";
 import {get_final_topic_display_name} from "../typeahead/typeahead_helper.ts";
 
 import {get_matching_default_date_suggestions} from "./date_suggestions.ts";
@@ -375,6 +380,32 @@ function person_suggestions(
     };
 }
 
+// As the web app's people.build_person_matcher: each word of the
+// query starts a word of the name, or the query starts the email the
+// user can see, or is the user's id.
+function person_matcher(raw_query: string): (user: User) => boolean {
+    const query = raw_query.trim().toLowerCase();
+    const termlets = query.split(/\s+/).map((termlet) => ({
+        termlet,
+        strip: !contains_diacritics(termlet),
+    }));
+    return (user) => {
+        if (String(user.user_id) === query) {
+            return true;
+        }
+        if ((user.delivery_email ?? user.email).toLowerCase().startsWith(query)) {
+            return true;
+        }
+        return termlets.every(({termlet, strip}) => {
+            const name = strip ? remove_diacritics(user.full_name) : user.full_name;
+            return name
+                .toLowerCase()
+                .split(" ")
+                .some((word) => word.startsWith(termlet));
+        });
+    };
+}
+
 function make_people_getter(
     state: SearchSuggestionState,
     last: SearchTermSuggestion,
@@ -387,10 +418,7 @@ function make_people_getter(
         const query = last.operator === "is" && last.operand === "dm" ? "" : last.operand;
         const recency = build_recency(state);
         people = Object.values(state.users)
-            .filter(
-                (user) =>
-                    user.is_active && query_matches_person(query.trim(), {type: "user", user}),
-            )
+            .filter((user) => user.is_active && person_matcher(query)(user))
             .toSorted((a, b) => compare_users_for_dms(a, b, recency, query));
         return people;
     };
@@ -419,6 +447,7 @@ function group_suggestions(
         if (existing.some((user_id) => state.users[user_id] === undefined)) {
             return [];
         }
+        const matches = person_matcher(query);
         const recency = build_recency(state);
         const group_message_id = (user_id: number): number =>
             state.recent_dm_conversations[
@@ -430,7 +459,7 @@ function group_suggestions(
                     user.is_active &&
                     user.user_id !== state.current_user_id &&
                     !existing.includes(user.user_id) &&
-                    (query === "" || query_matches_person(query, {type: "user", user})),
+                    (query === "" || matches(user)),
             )
             .toSorted(
                 (a, b) =>
