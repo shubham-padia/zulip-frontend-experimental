@@ -736,9 +736,10 @@ export function ComposeBox(props: {
     });
 
     // As Zulip's upload.initialize: files dropped anywhere else in
-    // the app go into the message, opening the box to reply to the
-    // selected message, or to the narrow, where it is closed. An
-    // image dragged from within the page is not a file to upload.
+    // the app go into the message, or into an open message edit
+    // form, else opening the box to reply to the selected message, or
+    // to the narrow. An image dragged from within the page is not a
+    // file to upload.
     onSettled(() => {
         let dragging_from_page = false;
         const on_dragstart = (): void => {
@@ -764,6 +765,18 @@ export function ComposeBox(props: {
             }
             event.preventDefault();
             if (!open()) {
+                // As Zulip, a message edit form that is open takes the
+                // files instead, the last one if there are several.
+                const edit_forms = document.querySelectorAll<HTMLFormElement>(
+                    ".message-edit-form:has(.message-edit-textarea:not([readonly]))",
+                );
+                const edit_form = edit_forms[edit_forms.length - 1];
+                if (edit_form !== undefined) {
+                    edit_form.dispatchEvent(
+                        new DragEvent("drop", {cancelable: true, dataTransfer: transfer}),
+                    );
+                    return;
+                }
                 const selected_id = selection.current_id();
                 const message = selected_id === undefined ? undefined : state.messages[selected_id];
                 start(
