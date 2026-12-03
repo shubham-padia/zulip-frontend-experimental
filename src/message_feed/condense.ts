@@ -83,6 +83,9 @@ export type MessageCondense = {
     condense: (message: Message) => void;
     // The multi-way toggle of "-" and the message actions menu.
     toggle_collapse: (message: Message) => void;
+    // Calls the listener with the message's ID whenever the user
+    // changes how a message shows, until the returned function runs.
+    on_user_change: (listener: (message_id: number) => void) => () => void;
 };
 
 // The viewport height, which the cutoffs follow.
@@ -101,6 +104,13 @@ export function create_message_condense(
     });
     const [viewport_height, set_viewport_height] = createSignal(window_height());
     let current_narrow: string | undefined;
+    const user_change_listeners = new Set<(message_id: number) => void>();
+
+    function notify_user_change(message_id: number): void {
+        for (const listener of user_change_listeners) {
+            listener(message_id);
+        }
+    }
 
     function update(change: (draft: CondenseStore) => void): void {
         set_store((draft) => {
@@ -208,12 +218,17 @@ export function create_message_condense(
         },
         expand(message) {
             if (message.is_collapsed) {
+                notify_user_change(message.id);
                 set_collapsed(message, false);
             } else if (length(message) === "condensed") {
+                notify_user_change(message.id);
                 set_condensed(message.id, false);
             }
         },
         condense(message) {
+            if (length(message) === "expanded") {
+                notify_user_change(message.id);
+            }
             set_condensed(message.id, true);
         },
         // As Zulip's toggle_collapse: a message that shows "Show
@@ -225,6 +240,7 @@ export function create_message_condense(
             if (message.is_me_message || message.is_local_echo) {
                 return;
             }
+            notify_user_change(message.id);
             switch (length(message)) {
                 case "collapsed":
                     if (is_long(message.id)) {
@@ -240,6 +256,12 @@ export function create_message_condense(
                     set_collapsed(message, true);
                     break;
             }
+        },
+        on_user_change(listener) {
+            user_change_listeners.add(listener);
+            return () => {
+                user_change_listeners.delete(listener);
+            };
         },
     };
 }

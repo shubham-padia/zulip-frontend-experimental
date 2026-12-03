@@ -221,6 +221,33 @@ describe("create_message_condense", () => {
         expect(condense.length(make_channel_message({id: 1}))).toBe("full");
     });
 
+    it("tells its listeners when the user changes how a message shows", async () => {
+        const {condense} = setup();
+        const changed: number[] = [];
+        const stop_listening = condense.on_user_change((message_id) => {
+            changed.push(message_id);
+        });
+        const message = make_channel_message({id: 1});
+        await show(condense, message, TALL);
+        const short_message = make_channel_message({id: 2});
+        await show(condense, short_message, SHORT);
+        // Changes nothing: the message shows in full.
+        condense.expand(short_message);
+        condense.expand(message);
+        flush();
+        condense.condense(message);
+        flush();
+        // Changes nothing: the message is condensed.
+        condense.condense(message);
+        condense.toggle_collapse(message);
+        condense.expand(make_channel_message({id: 3, is_collapsed: true}));
+        condense.toggle_collapse(make_channel_message({id: 4, is_me_message: true}));
+        expect(changed).toEqual([1, 1, 1, 3]);
+        stop_listening();
+        condense.toggle_collapse(message);
+        expect(changed).toEqual([1, 1, 1, 3]);
+    });
+
     it("measures nothing without ResizeObserver", () => {
         vi.unstubAllGlobals();
         vi.stubGlobal("ResizeObserver", undefined);

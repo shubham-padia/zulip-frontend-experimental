@@ -20,6 +20,26 @@ test("condenses a long message, with Show more and Show less", async ({page, me,
     await expect(clip).toHaveClass(/message-length-condensed/);
 });
 
+test("Show more on the newest message keeps the feed still", async ({page, me, othello}) => {
+    const topic = unique_topic("condense");
+    const message_id = await send_channel_message(othello, {channel: CHANNEL, topic}, LONG_CONTENT);
+    await open_topic(page, me, topic);
+    const row = page.locator(`.message-feed .message-row[data-message-id="${message_id}"]`);
+    // Condensed, the message fits, so the feed shows its bottom.
+    await expect(row.getByText("Line 1.", {exact: true})).toBeInViewport();
+    await row.getByRole("button", {name: "Show more"}).click();
+    await expect(row.getByRole("button", {name: "Show less"})).toBeVisible();
+    // The feed would move in the frames after the message grows.
+    await page.evaluate(
+        async () =>
+            new Promise((resolve) => {
+                requestAnimationFrame(() => requestAnimationFrame(resolve));
+            }),
+    );
+    await expect(row.getByText("Line 1.", {exact: true})).toBeInViewport();
+    await expect(row.getByText("Line 80.")).not.toBeInViewport();
+});
+
 test("collapses a message from its menu and with -, saved on the server", async ({
     page,
     me,

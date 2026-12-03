@@ -37,6 +37,7 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Message, SearchMatch} from "../state/types.ts";
 import {same_ids} from "../util.ts";
 
+import {message_condense} from "./condense.ts";
 import {DateDivider} from "./date_divider.tsx";
 import {EmptyNarrowNotice} from "./empty_narrow_help.tsx";
 import {create_feed_navigation} from "./feed_navigation.ts";
@@ -770,14 +771,40 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
     // layout the browser is still reporting, which it reports as a
     // "ResizeObserver loop" error.
     let bottom_frame: number | undefined;
+    // A row the user shows more or less of changes size where the
+    // user is reading it. As in the web app, the feed then stays
+    // still, rather than move to the bottom, and once the row has its
+    // new size, knows whether it is still at the bottom.
+    let user_resized_row = false;
     function keep_at_bottom(): void {
         bottom_frame ??= requestAnimationFrame(() => {
             bottom_frame = undefined;
-            if (at_bottom && is_newest_loaded() && block_count > 0) {
+            if (user_resized_row) {
+                user_resized_row = false;
+                if (!positioning) {
+                    at_bottom =
+                        list.scrollOffset >=
+                        list.scrollSize - list.viewportSize - AT_BOTTOM_TOLERANCE_PX;
+                }
+            } else if (at_bottom && is_newest_loaded() && block_count > 0) {
                 scroll_to_bottom();
             }
         });
     }
+    onCleanup(
+        message_condense({state, actions}).on_user_change((message_id) => {
+            if (!message_ids().includes(message_id)) {
+                return;
+            }
+            user_resized_row = true;
+            // A resize from before the change would end the wait
+            // before the row has its new size.
+            if (bottom_frame !== undefined) {
+                cancelAnimationFrame(bottom_frame);
+                bottom_frame = undefined;
+            }
+        }),
+    );
     // The blocks are watched, not the list's content element: the
     // list resizes that element while it handles its own resize
     // callbacks for the blocks' items, which would report the same
