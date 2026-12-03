@@ -2471,12 +2471,18 @@ describe("realm_linkifiers events", () => {
             pattern: "PR(?P<id>[0-9]+)",
             url_template: "https://example.com/{id}",
             example_input: null,
-            reverse_template: null,
-            alternative_url_templates: [],
+            reverse_template: "PR{id}",
+            alternative_url_templates: ["https://example.com/pull/{id}"],
         };
         apply(state, {type: "realm_linkifiers", realm_linkifiers: [linkifier]});
         expect(state.realm_linkifiers).toEqual([
-            {id: 2, pattern: "PR(?P<id>[0-9]+)", url_template: "https://example.com/{id}"},
+            {
+                id: 2,
+                pattern: "PR(?P<id>[0-9]+)",
+                url_template: "https://example.com/{id}",
+                reverse_template: "PR{id}",
+                alternative_url_templates: ["https://example.com/pull/{id}"],
+            },
         ]);
     });
 });
