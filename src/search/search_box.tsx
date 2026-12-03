@@ -34,6 +34,7 @@ import {
 } from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_from_terms, narrow_to_hash} from "../narrow_url.ts";
+import {home_view_hash} from "../routing/home_view.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {LONG_HOVER_DELAY_MS, create_tooltip} from "../tooltips/tooltip.tsx";
@@ -266,7 +267,10 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
             const keeps_view =
                 without_search.length > 0 &&
                 (target.kind !== "filter" || filter_title(target.terms, state) !== undefined);
-            window.location.hash = keeps_view ? narrow_to_hash(target, context) : "#feed";
+            // As the web app's "#", other searches go to the home view.
+            window.location.hash = keeps_view
+                ? narrow_to_hash(target, context)
+                : home_view_hash(state);
         }
         changed = false;
         close();

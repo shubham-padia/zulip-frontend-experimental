@@ -227,7 +227,7 @@ describe("SearchBox", () => {
         expect(pills(container)).toEqual(["channel:Denmark", "date:today"]);
     });
 
-    it("goes to the combined feed when leaving a search with no view", () => {
+    it("goes to the home view when leaving a search with no view", () => {
         const {input} = render_box({
             kind: "filter",
             terms: [{operator: "search", operand: "lunch", negated: false}],
@@ -235,7 +235,8 @@ describe("SearchBox", () => {
         input.focus();
         flush();
         press(input, "Escape");
-        expect(window.location.hash).toBe("#feed");
+        // The fixture user's home view is Inbox.
+        expect(window.location.hash).toBe("#inbox");
     });
 
     it("removes a pill with its button", async () => {

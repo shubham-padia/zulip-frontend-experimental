@@ -18,6 +18,7 @@ import {message_hash} from "../message_link.ts";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {channel_topic_list_hash, narrow_to_hash} from "../narrow_url.ts";
+import {home_view_hash} from "../routing/home_view.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState, Message} from "../state/types.ts";
@@ -256,8 +257,8 @@ export function AppHotkeys(props: {
 
     // Esc, when nothing else took it: it leaves a text field, and
     // otherwise goes to the home view, unless the user turned that
-    // off. Ctrl+[ goes there either way, as in Zulip. This client's
-    // home view is the combined feed.
+    // off. Ctrl+[ goes there either way, as in Zulip. The home view
+    // is the user's web_home_view.
     use_hotkeys({
         keys: ["Escape"],
         priority: hotkey_priority.fallback,
@@ -268,13 +269,18 @@ export function AppHotkeys(props: {
                 focused.blur();
                 return true;
             }
+            const home = home_view_hash(state);
+            const at_home =
+                home === "#feed"
+                    ? props.narrow?.kind === "combined_feed"
+                    : `#${props.view ?? ""}` === home;
             if (
                 (key === "Escape" && !state.user_settings.web_escape_navigates_to_home_view) ||
-                props.narrow?.kind === "combined_feed"
+                at_home
             ) {
                 return false;
             }
-            go_to({kind: "combined_feed"}, state);
+            window.location.hash = home;
             return true;
         },
     });

@@ -13,15 +13,10 @@ import {$t} from "../i18n.ts";
 import {ArrowLeftIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
+import {home_view_hash} from "../routing/home_view.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
-import type {AppState, WebHomeView} from "../state/types.ts";
-
-const home_view_hashes: Record<WebHomeView, string> = {
-    inbox: "#inbox",
-    recent_topics: "#recent",
-    all_messages: "#feed",
-};
+import type {AppState} from "../state/types.ts";
 
 // Where up from the narrow is, or undefined where the narrow is the
 // home view.
@@ -32,7 +27,7 @@ export function up_hash(narrow: Narrow, state: AppState): string | undefined {
             make_narrow_url_context(state),
         );
     }
-    const home = home_view_hashes[state.user_settings.web_home_view];
+    const home = home_view_hash(state);
     return narrow.kind === "combined_feed" && home === "#feed" ? undefined : home;
 }
 
