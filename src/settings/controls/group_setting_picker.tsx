@@ -55,15 +55,16 @@ export function GroupSettingPicker(props: {
     const {state} = use_app();
     const list_id = createUniqueId();
     const [query, set_query] = createSignal("");
-    const [focused, set_focused] = createSignal(false);
-    // Esc hides the suggestions until the next keystroke or focus.
-    const [dismissed, set_dismissed] = createSignal(false);
+    // As in the web app, the suggestions open on a click in the field
+    // or on typing, not when the field takes the focus, so that Tab
+    // passes through quietly.
+    const [open, set_open] = createSignal(false);
     const [invalid, set_invalid] = createSignal(false);
     let input: HTMLInputElement | undefined;
 
     const pills = createMemo(() => pills_from_value(props.value, state));
     const suggestions = createMemo((): GroupSettingSuggestion[] =>
-        focused() && !dismissed() && props.disabled !== true
+        open() && props.disabled !== true
             ? get_group_setting_suggestions(query(), {
                   state,
                   config: props.config,
@@ -76,7 +77,6 @@ export function GroupSettingPicker(props: {
 
     function set_text(text: string): void {
         set_query(text);
-        set_dismissed(false);
         set_invalid(false);
         props.on_text_change?.(text.trim() !== "");
     }
@@ -93,11 +93,13 @@ export function GroupSettingPicker(props: {
         change_pills([...pills(), pill]);
         input!.value = "";
         set_text("");
+        set_open(false);
         input!.focus();
     }
 
     function remove(index: number): void {
         change_pills(pills().filter((_pill, i) => i !== index));
+        set_open(false);
         input?.focus();
     }
 
@@ -107,9 +109,11 @@ export function GroupSettingPicker(props: {
         if (event.key === "Tab" && query().trim() === "") {
             return;
         }
-        if (event.key === "ArrowDown" && dismissed()) {
+        // The down arrow also opens the closed list, as a combobox's
+        // does, for a keyboard user who has typed nothing yet.
+        if (event.key === "ArrowDown" && !open()) {
             event.preventDefault();
-            set_dismissed(false);
+            set_open(true);
             return;
         }
         const action = navigation.handle_key(event);
@@ -127,7 +131,7 @@ export function GroupSettingPicker(props: {
             // overlay.
             event.preventDefault();
             event.stopPropagation();
-            set_dismissed(true);
+            set_open(false);
             return;
         }
         if (action === "moved") {
@@ -175,6 +179,7 @@ export function GroupSettingPicker(props: {
             onClick={(event) => {
                 if (event.target === event.currentTarget) {
                     input?.focus();
+                    set_open(true);
                 }
             }}
         >
@@ -230,15 +235,15 @@ export function GroupSettingPicker(props: {
                             ? typeahead_option_id(list_id, navigation.active_index())
                             : undefined
                     }
-                    onFocus={() => {
-                        set_focused(true);
-                        set_dismissed(false);
+                    onClick={() => {
+                        set_open(true);
                     }}
                     onBlur={() => {
-                        set_focused(false);
+                        set_open(false);
                     }}
                     onInput={(event) => {
                         set_text(event.currentTarget.value);
+                        set_open(true);
                     }}
                     onKeyDown={on_keydown}
                 />
