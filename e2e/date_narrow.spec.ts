@@ -56,9 +56,10 @@ test("a date link opens the channel at the day's first message", async ({page, m
         "data-message-id",
         String(expected.id),
     );
+    // A recent day can show as a name, such as "a week ago".
     await expect(page.locator(".search-box-pills .search-pill")).toHaveText([
         `channel:${CHANNEL}`,
-        `date:${day}`,
+        /^date:/,
     ]);
     // As in Zulip, the channel is current in the left sidebar, and
     // the view is titled as a search.
@@ -99,7 +100,9 @@ test("the search bar suggests dates", async ({page}) => {
     await search.click();
     await search.fill("date:yes");
     const options = page.getByRole("listbox", {name: "Search suggestions"}).getByRole("option");
-    await expect(options.first()).toHaveText(`date:${day}Messages sent around ${long_day}`);
+    // As in the web app, the pill names a default date.
+    await expect(options.first()).toHaveText(`date:yesterdayMessages sent around ${long_day}`);
     await options.first().click();
     await expect(page).toHaveURL(new RegExp(`#narrow/date/${day}$`));
+    await expect(page.locator(".search-box-pills .search-pill")).toHaveText("date:yesterday");
 });

@@ -2,6 +2,7 @@ import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import type {Narrow} from "../../src/narrow_url.ts";
+import {format_date_operand} from "../../src/search/date_suggestions.ts";
 import {SearchBox} from "../../src/search/search_box.tsx";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -187,6 +188,18 @@ describe("SearchBox", () => {
         flush();
         press(input, "Escape");
         expect(window.location.hash).toBe("#narrow/channel/9-Denmark");
+    });
+
+    it("names a date pill for a default date, as the web app", () => {
+        const today = format_date_operand(new Date());
+        const {container} = render_box({
+            kind: "filter",
+            terms: [
+                {operator: "channel", operand: 9, negated: false},
+                {operator: "date", operand: today, negated: false},
+            ],
+        });
+        expect(pills(container)).toEqual(["channel:Denmark", "date:today"]);
     });
 
     it("goes to the combined feed when leaving a search with no view", () => {

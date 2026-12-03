@@ -111,3 +111,39 @@ export function get_matching_default_date_suggestions(
     }
     return [...dates, ...by_name];
 }
+
+function same_day(a: Date, b: Date): boolean {
+    return (
+        a.getFullYear() === b.getFullYear() &&
+        a.getMonth() === b.getMonth() &&
+        a.getDate() === b.getDate()
+    );
+}
+
+export type DatePillName = "today" | "yesterday" | "a_week_ago" | "a_month_ago";
+
+// As the web app's get_search_pill_value: the name a date pill shows
+// for a default date. The day before yesterday has none, and shows
+// the date.
+export function date_pill_name(operand: string, now: Date = new Date()): DatePillName | undefined {
+    const date = parse_date_operand(operand);
+    if (date === undefined) {
+        return undefined;
+    }
+    if (same_day(date, now)) {
+        return "today";
+    }
+    if (same_day(date, days_before(now, 1))) {
+        return "yesterday";
+    }
+    if (same_day(date, days_before(now, 2))) {
+        return undefined;
+    }
+    if (same_day(date, a_month_before(now))) {
+        return "a_month_ago";
+    }
+    if (same_day(date, days_before(now, 7))) {
+        return "a_week_ago";
+    }
+    return undefined;
+}
