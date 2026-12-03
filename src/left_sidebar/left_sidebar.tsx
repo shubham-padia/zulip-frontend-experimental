@@ -26,20 +26,12 @@ import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {
-    AlarmClockIcon,
-    AllMessagesIcon,
     ArrowLeftIcon,
-    AtSignIcon,
     BotIcon,
     ChannelIcon,
     ChevronDownIcon,
     CloseIcon,
-    DraftsIcon,
-    InboxIcon,
-    RecentIcon,
     SearchIcon,
-    SmileIcon,
-    StarIcon,
     UsersIcon,
 } from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
@@ -52,11 +44,10 @@ import {sidebar_menu_view} from "../popovers/view_popover_data.ts";
 import {use_app} from "../state/app_context.ts";
 import {dm_conversation_key} from "../state/dm_conversations.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
-import type {Channel, WebHomeView} from "../state/types.ts";
+import type {Channel} from "../state/types.ts";
 import type {ChannelCountDisplay, MentionCounts, UnreadCounts} from "../state/unread_counts.ts";
 import {
     channel_count_display,
-    combined_feed_unread_count,
     get_mention_counts,
     get_unread_counts,
     section_unread_count,
@@ -76,6 +67,8 @@ import {get_dm_list} from "./dm_list_data.ts";
 import {DmSectionActions} from "./dm_section_actions.tsx";
 import "./left_sidebar.css";
 import {FolderMenuButton, LeftSidebarMenuButton} from "./left_sidebar_menu_buttons.tsx";
+import type {BuiltInView, SidebarView} from "./navigation_views.ts";
+import {get_sidebar_views} from "./navigation_views.ts";
 import {NewTopicButton} from "./new_topic_button.tsx";
 import {sidebar_narrow} from "./sidebar_narrow.ts";
 import {UnreadCount} from "./sidebar_row_parts.tsx";
@@ -87,31 +80,13 @@ import {ZoomedTopicsHeader} from "./zoomed_topics.tsx";
 
 export const DM_SECTION_COLLAPSED_KEY = "zulip_new_frontend.dm_section_collapsed";
 
-// The views of the left sidebar, as Zulip's built-in views, in its
-// order.
-type ViewId =
-    | "inbox"
-    | "recent"
-    | "combined_feed"
-    | "mentions"
-    | "my_reactions"
-    | "starred"
-    | "drafts"
-    | "reminders";
-
 // The hashes of the views that are not narrows, as the web app's.
-const view_hashes: [ViewId, string[]][] = [
+const view_hashes: [BuiltInView, string[]][] = [
     ["inbox", ["#inbox"]],
     ["recent", ["#recent", "#recent_topics"]],
     ["drafts", ["#drafts"]],
     ["reminders", ["#reminders"]],
 ];
-
-const home_views: Record<WebHomeView, ViewId> = {
-    inbox: "inbox",
-    recent_topics: "recent",
-    all_messages: "combined_feed",
-};
 
 // A collapsible section. A collapsed section shows its unread count
 // beside its title, and keeps the rows passed as pinned_rows, such as
@@ -248,7 +223,7 @@ export function LeftSidebar(props: {
             set_zoomed_channel_id(undefined);
         }
     });
-    const current_view = createMemo((): ViewId | undefined => {
+    const current_view = createMemo((): BuiltInView | undefined => {
         const narrow = props.narrow;
         if (narrow === undefined) {
             for (const [view, hashes] of view_hashes) {
@@ -453,98 +428,15 @@ export function LeftSidebar(props: {
         set_dm_cursor({active: true, key: next?.key, visible: true});
     }
 
-    const views = createMemo(() => {
-        const home_view = home_views[state.user_settings.web_home_view];
-        const home_count = combined_feed_unread_count(counts());
-        const all: {
-            id: ViewId;
-            href: string;
-            label: string;
-            icon: (icon_props: {class: string}) => JSX.Element;
-            count: number;
-            quiet: boolean;
-        }[] = [
-            {
-                id: "inbox",
-                href: "#inbox",
-                label: $t({defaultMessage: "Inbox"}),
-                icon: InboxIcon,
-                count: 0,
-                quiet: false,
-            },
-            {
-                id: "recent",
-                href: "#recent",
-                label: $t({defaultMessage: "Recent conversations"}),
-                icon: RecentIcon,
-                count: 0,
-                quiet: false,
-            },
-            {
-                id: "combined_feed",
-                href: narrow_to_hash({kind: "combined_feed"}, url_context),
-                label: $t({defaultMessage: "Combined feed"}),
-                icon: AllMessagesIcon,
-                count: 0,
-                quiet: false,
-            },
-            {
-                id: "mentions",
-                href: narrow_to_hash({kind: "mentions"}, url_context),
-                label: $t({defaultMessage: "Mentions"}),
-                icon: AtSignIcon,
-                count: state.unread_mention_count,
-                quiet: false,
-            },
-            {
-                id: "my_reactions",
-                href: narrow_to_hash({kind: "my_reactions"}, url_context),
-                label: $t({defaultMessage: "Reactions"}),
-                icon: SmileIcon,
-                count: 0,
-                quiet: false,
-            },
-            {
-                id: "starred",
-                href: narrow_to_hash({kind: "starred"}, url_context),
-                label: $t({defaultMessage: "Starred messages"}),
-                icon: StarIcon,
-                count: state.user_settings.starred_message_counts ? state.starred_message_count : 0,
-                quiet: true,
-            },
-            {
-                id: "drafts",
-                href: "#drafts",
-                label: $t({defaultMessage: "Drafts"}),
-                icon: DraftsIcon,
-                count: drafts.count(),
-                quiet: true,
-            },
-            {
-                id: "reminders",
-                href: "#reminders",
-                label: $t({defaultMessage: "Reminders"}),
-                icon: AlarmClockIcon,
-                count: Object.keys(state.reminders).length,
-                quiet: true,
-            },
-        ];
-        // As Zulip, the home view shows the combined unread count,
-        // unless the user hid it.
-        const show_home_count = state.user_settings.web_left_sidebar_unreads_count_summary;
-        return (
-            all
-                // As Zulip, the reminders show only while there are some.
-                .filter((view) => view.id !== "reminders" || view.count > 0)
-                .map((view) =>
-                    view.id === home_view && show_home_count ? {...view, count: home_count} : view,
-                )
-                .filter(
-                    (view) =>
-                        search_term() === "" || name_matches_search_term(view.label, search_term()),
-                )
-        );
-    });
+    const views = createMemo((): SidebarView[] =>
+        get_sidebar_views(state, {
+            counts: counts(),
+            draft_count: drafts.count(),
+            url_context,
+        }).filter(
+            (view) => search_term() === "" || name_matches_search_term(view.label, search_term()),
+        ),
+    );
 
     const section_count = (section: ChannelSection): number =>
         section_unread_count(
