@@ -18,6 +18,7 @@ import {ApiError} from "../api/client.ts";
 import {ComposeDraftsLink} from "../drafts/compose_drafts_link.tsx";
 import {get_loaded_server_emoji_data} from "../emoji/use_emoji_data.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
+import {hotkey_feedback} from "../hotkeys/hotkey_feedback.ts";
 import {$t, intl} from "../i18n.ts";
 import {
     AttachmentIcon,
@@ -551,13 +552,16 @@ export function ComposeBox(props: {
         };
     });
 
-    function start(options: ComposeStartOptions): void {
+    // Returns whether the box opened.
+    function start(options: ComposeStartOptions): boolean {
         hide_preview();
         set_error(undefined);
         const field = compose.start(options, props.narrow);
-        if (field !== undefined) {
-            focus_field(field);
+        if (field === undefined) {
+            return false;
         }
+        focus_field(field);
+        return true;
     }
 
     // Requests from outside the box, such as quoting a message.
@@ -698,6 +702,16 @@ export function ComposeBox(props: {
             // The feed marks it read once the user sees it.
         }
     }
+    // As Zulip's compose_actions, for a reply the user may not send.
+    function show_reply_not_allowed(): void {
+        hotkey_feedback(state).show({
+            title: $t({defaultMessage: "Reply not allowed"}),
+            text: $t({
+                defaultMessage: "You don't have permission to reply to this conversation.",
+            }),
+        });
+    }
+
     use_hotkeys({
         keys: ["R", "Enter", "Shift+R", "@"],
         priority: hotkey_priority.compose,
@@ -721,12 +735,20 @@ export function ComposeBox(props: {
                 if (key === "Shift+R" || key === "@") {
                     return false;
                 }
-                // As the disabled reply button.
-                if (narrow_archived_channel(props.narrow, state) !== undefined) {
+                // As Zulip's respond_to_message in an empty view: an
+                // archived channel's topic may not get a reply, and
+                // in its channel the box opens for another channel.
+                if (
+                    props.narrow.kind === "topic" &&
+                    narrow_archived_channel(props.narrow, state) !== undefined
+                ) {
+                    if (key === "R") {
+                        show_reply_not_allowed();
+                    }
                     return true;
                 }
                 start({
-                    message_type: props.narrow?.kind === "dm" ? "dm" : "channel",
+                    message_type: props.narrow.kind === "dm" ? "dm" : "channel",
                     trigger: "reply_button",
                 });
                 return true;
@@ -734,7 +756,7 @@ export function ComposeBox(props: {
             if (state.unread_message_ids[message.id] !== undefined && !message.is_local_echo) {
                 void mark_as_read(message.id);
             }
-            start({
+            const opened = start({
                 ...reply_options(
                     message,
                     key === "Shift+R" ? "personal" : "conversation",
@@ -742,6 +764,13 @@ export function ComposeBox(props: {
                 ),
                 ...(key === "@" && {keep_composebox_empty: true}),
             });
+            if (!opened) {
+                // As Zulip, only the r and @ keys say why.
+                if (key === "R" || key === "@") {
+                    show_reply_not_allowed();
+                }
+                return true;
+            }
             if (key === "@") {
                 flush();
                 if (textarea?.isConnected === true) {

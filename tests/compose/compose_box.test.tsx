@@ -6,6 +6,7 @@ import type {EmojiButtonContext} from "../../src/compose/compose_box.tsx";
 import {ComposeBox, reply_button_label, should_enter_send} from "../../src/compose/compose_box.tsx";
 import {compose_controller} from "../../src/compose/compose_state.ts";
 import {global_time_syntax} from "../../src/compose/compose_time_picker.tsx";
+import {hotkey_feedback} from "../../src/hotkeys/hotkey_feedback.ts";
 import {feed_selection} from "../../src/message_feed/message_selection.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import {scheduled_message_editing} from "../../src/scheduled_messages/scheduled_message_editing.ts";
@@ -857,11 +858,35 @@ describe("keyboard shortcuts", () => {
         expect(button.textContent).toBe("Message #Old > lunch");
         expect(button.disabled).toBe(true);
         expect(button.title).toBe("You do not have permission to post in this channel.");
+        const feedback = hotkey_feedback(app.state);
         expect(press_key(document.body, "r").defaultPrevented).toBe(true);
         expect(is_open(container)).toBe(false);
+        expect(feedback.current()).toEqual({
+            title: "Reply not allowed",
+            text: "You don't have permission to reply to this conversation.",
+        });
+        feedback.hide();
         select_message(app, make_channel_message({id: 5, stream_id: 30, topic: "lunch"}));
-        press_key(document.body, "r");
+        // As Zulip, Enter says nothing; r and @ say why.
+        press_key(document.body, "Enter");
         expect(is_open(container)).toBe(false);
+        flush();
+        expect(feedback.current()).toBeUndefined();
+        press_key(document.body, "@", {shiftKey: true});
+        expect(is_open(container)).toBe(false);
+        expect(feedback.current()?.title).toBe("Reply not allowed");
+        feedback.hide();
+    });
+
+    it("opens the box for another channel from an archived channel's view", () => {
+        const state = make_app_state();
+        state.archived_channels[30] = make_channel({stream_id: 30, name: "Old", is_archived: true});
+        const {container} = mount({kind: "channel", channel_id: 30}, {state, open: false});
+        press_key(document.body, "r");
+        expect(is_open(container)).toBe(true);
+        expect(container.querySelector(".channel-picker-button")!.textContent).toBe(
+            "Select a channel",
+        );
     });
 
     it("enables the reply button again when the channel is unarchived", () => {
