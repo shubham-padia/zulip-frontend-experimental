@@ -1482,6 +1482,17 @@ describe("a click on a channel", () => {
         });
     });
 
+    it("opens the channel's list of topics when the setting says so", async () => {
+        const {container} = render_sidebar(
+            {kind: "topic", channel_id: 9, topic: "lunch"},
+            with_default_view("list_of_topics"),
+        );
+        click_channel(container, "Denmark");
+        await vi.waitFor(() => {
+            expect(window.location.hash).toBe("#topics/channel/9-Denmark");
+        });
+    });
+
     it("keeps modified clicks for the browser", async () => {
         const {container} = render_sidebar({kind: "combined_feed"});
         const prevented: boolean[] = [];

@@ -45,8 +45,9 @@ describe("channel_click_narrow", () => {
 
     it("opens the channel feed when the setting says so", () => {
         expect(channel_click_narrow(options({default_view: "channel_feed"}))).toEqual(feed);
-        // This client has no list of topics view.
-        expect(channel_click_narrow(options({default_view: "list_of_topics"}))).toEqual(feed);
+        expect(channel_click_narrow(options({default_view: "list_of_topics"}))).toBe(
+            "list_of_topics",
+        );
     });
 
     it("leads from a topic of the channel to its feed", () => {

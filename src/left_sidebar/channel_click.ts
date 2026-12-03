@@ -19,9 +19,12 @@ export type ChannelClickOptions = {
     topics: {topic: string; unread_count: number}[] | undefined;
 };
 
-// The narrow to open, or "fetch_topics" when the channel's topics
-// must be fetched first.
-export function channel_click_narrow(options: ChannelClickOptions): Narrow | "fetch_topics" {
+// The narrow to open, "list_of_topics" for the channel's list of
+// topics, or "fetch_topics" when the channel's topics must be
+// fetched first.
+export function channel_click_narrow(
+    options: ChannelClickOptions,
+): Narrow | "list_of_topics" | "fetch_topics" {
     const {channel_id, current_narrow} = options;
     const channel_feed: Narrow = {kind: "channel", channel_id};
     // A channel that does not support topics opens its only topic,
@@ -29,11 +32,8 @@ export function channel_click_narrow(options: ChannelClickOptions): Narrow | "fe
     if (options.is_empty_topic_only) {
         return {kind: "topic", channel_id, topic: ""};
     }
-    // This client has no list of topics view (the web app's
-    // #topics/channel/ hash), so that setting opens the channel feed,
-    // which is where the web app's list of topics links lead.
     if (options.default_view === "list_of_topics") {
-        return channel_feed;
+        return "list_of_topics";
     }
     // From a topic of the channel, a click leads to the channel feed.
     if (current_narrow?.kind === "topic" && current_narrow.channel_id === channel_id) {
