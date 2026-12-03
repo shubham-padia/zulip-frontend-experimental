@@ -236,6 +236,21 @@ describe("InboxView", () => {
         expect(texts(container, ".inbox-group-name")).toEqual(["Direct messages", "Denmark"]);
     });
 
+    it("shows a direct message's picture, or a group icon", () => {
+        const state = make_state();
+        state.users[8]!.avatar_url = "/hamlet.png";
+        state.unread_message_ids = {...state.unread_message_ids, 6: true, 7: true};
+        state.unread_direct_messages = {5: "8", 6: "8,11", 7: "11"};
+        state.muted_user_ids = {11: true};
+        const {container} = render_inbox(state);
+        const rows = container.querySelectorAll(":scope .inbox-dm-group .inbox-row");
+        expect(rows[0]!.querySelector(".inbox-dm-avatar.muted-sender-avatar")).not.toBeNull();
+        expect(rows[1]!.querySelector(".inbox-dm-group-icon")).not.toBeNull();
+        expect(rows[2]!.querySelector("img.inbox-dm-avatar")!.getAttribute("src")).toBe(
+            "/hamlet.png",
+        );
+    });
+
     it("searches conversations", () => {
         const {container} = render_inbox();
         const search = container.querySelector<HTMLInputElement>(".view-search-input")!;

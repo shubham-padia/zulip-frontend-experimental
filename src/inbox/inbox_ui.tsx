@@ -9,12 +9,16 @@ import * as z from "zod/mini";
 
 import {vivid_channel_color} from "../channel_color.ts";
 import {$t, $t_parts, intl} from "../i18n.ts";
-import {ChannelIcon, ChevronDownIcon, DirectMessageIcon} from "../icons.tsx";
+import {ChannelIcon, ChevronDownIcon, DirectMessageIcon, UsersIcon} from "../icons.tsx";
+import {MutedSenderAvatar} from "../message_feed/muted_messages.tsx";
+import {is_user_muted} from "../muted_users.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {get_recipient_names} from "../people.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
+import type {User} from "../state/types.ts";
+import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
 import {focus_first_row, grid_key_of, handle_view_keydown} from "../views/grid_navigation.ts";
 import {track_reply_target, view_reply_target} from "../views/reply_target.ts";
 import {TopicsFilterDropdown, VisibilityPolicyButton} from "../views/view_menu.tsx";
@@ -302,6 +306,32 @@ export function InboxView(): JSX.Element {
         );
     }
 
+    // As Frosted: the other participant's picture, or a group icon.
+    function DirectMessageAvatar(icon_props: {user_ids: number[]}): JSX.Element {
+        const user = (): User | undefined =>
+            icon_props.user_ids.length === 1 ? state.users[icon_props.user_ids[0]!] : undefined;
+        return (
+            <Show
+                when={user()}
+                fallback={<UsersIcon class="inbox-dm-avatar inbox-dm-group-icon" />}
+            >
+                {(found) => (
+                    <Show
+                        when={!is_user_muted(state, found().user_id)}
+                        fallback={<MutedSenderAvatar class="inbox-dm-avatar" />}
+                    >
+                        <img
+                            class="inbox-dm-avatar"
+                            src={user_avatar_url(found())}
+                            alt=""
+                            loading="lazy"
+                        />
+                    </Show>
+                )}
+            </Show>
+        );
+    }
+
     function DirectMessageRow(row_props: {row: InboxDirectMessageRow}): JSX.Element {
         const names = (): string =>
             intl.formatList(get_recipient_names(row_props.row.user_ids, state));
@@ -320,6 +350,7 @@ export function InboxView(): JSX.Element {
                         url_context,
                     )}
                 >
+                    <DirectMessageAvatar user_ids={row_props.row.user_ids} />
                     <span class="inbox-row-name">{names()}</span>
                 </a>
                 <UnreadMentionMarker show={row_props.row.has_unread_mention} />
