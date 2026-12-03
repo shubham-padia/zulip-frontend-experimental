@@ -12,6 +12,7 @@ import type {AppState, Linkifier, Message} from "../state/types.ts";
 import {is_user_group_mention_disallowed, is_user_in_setting_group} from "../state/user_groups.ts";
 import {escape_html} from "../util.ts";
 
+import {linkifier_regex} from "./linkifier_regex.ts";
 import type {MarkdownHelpers} from "./markdown.ts";
 import {
     BackendOnlySyntaxError,
@@ -44,34 +45,6 @@ function emoji_code_by_name(server_emoji_data: ServerEmojiData): Map<string, str
         codes_by_name.set(server_emoji_data, codes);
     }
     return codes;
-}
-
-// A linkifier's pattern as a JavaScript regular expression, which
-// matches wherever re2 would. Undefined if it has syntax that
-// JavaScript lacks.
-function linkifier_regex(pattern: string): RegExp | undefined {
-    const source = pattern.replaceAll("(?P<", "(?<");
-    try {
-        // Unicode mode understands re2's \pL and \x{NNNN}.
-        return new RegExp(
-            source
-                .replaceAll(/\\x\{([\da-fA-F]+)\}/g, String.raw`\u{$1}`)
-                .replaceAll(/\\([pP])([A-Za-z])/g, "\\$1{$2}"),
-            "u",
-        );
-    } catch {
-        // Unicode mode rejects some syntax that re2 accepts, such as
-        // the escape \_.
-    }
-    // Without Unicode mode, \pL and \x{NNNN} would match other text.
-    if (/\\[pPx]/.test(source)) {
-        return undefined;
-    }
-    try {
-        return new RegExp(source);
-    } catch {
-        return undefined;
-    }
 }
 
 // Whether a linkifier might link some of the content. The server
