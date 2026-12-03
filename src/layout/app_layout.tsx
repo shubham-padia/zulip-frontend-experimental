@@ -252,9 +252,12 @@ export function AppLayout(): JSX.Element {
             return true;
         },
     });
+    // As in the web app, the closed compose box shows in these views
+    // too, to start a new conversation.
+    const has_compose_view = (): boolean =>
+        view() === "inbox" || view() === "recent" || view() === "drafts";
     // As in the web app, an organization that turned off presence
     // has no user list.
-    const has_compose_view = (): boolean => view() === "inbox" || view() === "recent";
     const show_user_list = (): boolean => !state.realm.realm_presence_disabled;
     // Q and W show a hidden left sidebar or user list first, as the
     // web app's sidebar_ui.initiate_search and
@@ -422,9 +425,7 @@ export function AppLayout(): JSX.Element {
                                         </Match>
                                     </Switch>
                                 </div>
-                                {/* Phones have no other way to start a
-                                conversation from these views. */}
-                                <Show when={has_compose_view() && !left_sidebar_is_column()}>
+                                <Show when={has_compose_view()}>
                                     <div class="compose-area">
                                         <ComposeBox
                                             narrow={undefined}
