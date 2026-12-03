@@ -8,6 +8,7 @@ import type {JSX} from "@solidjs/web";
 import {Show, createSignal, onSettled} from "solid-js";
 
 import {should_enter_send} from "../compose/compose_box.tsx";
+import {paste_context, paste_handler} from "../compose/compose_paste.ts";
 import {has_mac_keyboard} from "../compose/compose_textarea.ts";
 import {$t} from "../i18n.ts";
 import {use_app} from "../state/app_context.ts";
@@ -128,6 +129,9 @@ export function MessageEditForm(props: {
                 onInput={(event) => {
                     set_content(event.currentTarget.value);
                     fit_height(event.currentTarget);
+                }}
+                onPaste={(event) => {
+                    paste_handler(event, event.currentTarget, paste_context(state), false);
                 }}
                 onKeyDown={(event) => {
                     if (event.key === "Escape") {

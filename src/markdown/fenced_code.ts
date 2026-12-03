@@ -23,7 +23,7 @@ const languages: Record<string, {priority: number; pretty_name: string} | undefi
     pygments_data.langs;
 
 // See the backend's fenced_code.py for the associated regex.
-const fence_re = new RegExp(
+export const fence_re = new RegExp(
     "^(~{3,}|`{3,})" + // Opening fence
         "[ ]*" + // Spaces
         "(" +

@@ -46,6 +46,7 @@ import {format_shortcut, format_text, insert_block, insert_inline} from "./compo
 import {ComposeInsertTools} from "./compose_insert_tools.tsx";
 import {message_length_status} from "./compose_limit.ts";
 import {ComposeLimitIndicator} from "./compose_limit_indicator.tsx";
+import {paste_context, paste_handler, track_shift_key} from "./compose_paste.ts";
 import type {ComposeRecipient} from "./compose_recipient.ts";
 import {narrow_compose_defaults} from "./compose_recipient.ts";
 import {reply_options, sender_mention} from "./compose_reply.ts";
@@ -162,6 +163,7 @@ export function ComposeBox(props: {
     on_emoji_button?: (context: EmojiButtonContext) => void;
 }): JSX.Element {
     const {state, actions} = use_app();
+    track_shift_key();
     const compose = compose_controller(state);
     const recipient_hint_id = createUniqueId();
     const content_hint_id = createUniqueId();
@@ -1487,6 +1489,7 @@ export function ComposeBox(props: {
                                 }}
                                 onPaste={(event) => {
                                     banners.on_paste(event, event.currentTarget);
+                                    paste_handler(event, event.currentTarget, paste_context(state));
                                     const files = event.clipboardData?.files;
                                     if (files !== undefined && files.length > 0) {
                                         event.preventDefault();
