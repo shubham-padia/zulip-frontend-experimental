@@ -8,7 +8,7 @@ import {For, Show, createMemo, createSignal, onSettled} from "solid-js";
 import * as z from "zod/mini";
 
 import {vivid_channel_color} from "../channel_color.ts";
-import {$t, intl} from "../i18n.ts";
+import {$t, $t_parts, intl} from "../i18n.ts";
 import {ChannelIcon, ChevronDownIcon, DirectMessageIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
@@ -294,6 +294,14 @@ export function InboxView(): JSX.Element {
         })();
     }
 
+    function recent_link(parts: (string | JSX.Element)[]): JSX.Element {
+        return (
+            <a class="view-empty-link" href="#recent">
+                {parts}
+            </a>
+        );
+    }
+
     function DirectMessageRow(row_props: {row: InboxDirectMessageRow}): JSX.Element {
         const names = (): string =>
             intl.formatList(get_recipient_names(row_props.row.user_ids, state));
@@ -488,32 +496,39 @@ export function InboxView(): JSX.Element {
                                 defaultMessage: "There are no unread messages in your inbox.",
                             })}
                         </p>
-                        <Show
-                            when={filter() === "followed_topics"}
-                            fallback={
-                                <p class="view-empty-action">
-                                    {$t({defaultMessage: "You might be interested in"})}{" "}
-                                    <a class="view-empty-link" href="#recent">
-                                        {$t({defaultMessage: "recent conversations"})}
-                                    </a>
-                                </p>
-                            }
-                        >
-                            <p class="view-empty-action">
-                                <button
-                                    type="button"
-                                    class="view-empty-link"
-                                    onClick={() => {
-                                        change_filter("unmuted_topics");
-                                    }}
-                                >
-                                    {$t({defaultMessage: "Include topics you don't follow"})}
-                                </button>{" "}
-                                <a class="view-empty-link" href="#recent">
-                                    {$t({defaultMessage: "View recent conversations"})}
-                                </a>
-                            </p>
-                        </Show>
+                        <p class="view-empty-action">
+                            <Show
+                                when={filter() === "followed_topics"}
+                                fallback={$t_parts(
+                                    {
+                                        defaultMessage:
+                                            "You might be interested in <z-link>recent conversations</z-link>.",
+                                    },
+                                    {"z-link": recent_link},
+                                )}
+                            >
+                                {$t_parts(
+                                    {
+                                        defaultMessage:
+                                            "You can <z-link-unfollowed>include topics you don't follow</z-link-unfollowed> or <z-link>view recent conversations</z-link>.",
+                                    },
+                                    {
+                                        "z-link-unfollowed": (parts) => (
+                                            <button
+                                                type="button"
+                                                class="view-empty-link"
+                                                onClick={() => {
+                                                    change_filter("unmuted_topics");
+                                                }}
+                                            >
+                                                {parts}
+                                            </button>
+                                        ),
+                                        "z-link": recent_link,
+                                    },
+                                )}
+                            </Show>
+                        </p>
                     </div>
                 </Show>
             </Show>

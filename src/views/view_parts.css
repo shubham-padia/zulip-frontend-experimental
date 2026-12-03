@@ -174,10 +174,6 @@ button.view-unread-count {
 }
 
 .view-empty-action {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 4px 12px;
     margin: 0;
 }
 
