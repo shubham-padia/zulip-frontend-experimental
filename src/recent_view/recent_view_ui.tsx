@@ -25,7 +25,7 @@ import {MutedSenderAvatar} from "../message_feed/muted_messages.tsx";
 import {format_full_time} from "../message_feed/time_format.ts";
 import {is_user_muted} from "../muted_users.ts";
 import type {Narrow} from "../narrow_url.ts";
-import {narrow_to_hash} from "../narrow_url.ts";
+import {narrow_near_hash, narrow_to_hash} from "../narrow_url.ts";
 import {get_recipient_names} from "../people.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
@@ -575,7 +575,23 @@ export function RecentView(): JSX.Element {
                         state.user_settings.twenty_four_hour_time,
                     )}
                 >
-                    {relative_time_string(row_props.conversation.last_timestamp, now())}
+                    <a
+                        class="recent-time-link"
+                        href={narrow_near_hash(
+                            row_props.conversation.kind === "topic"
+                                ? {
+                                      kind: "topic",
+                                      channel_id: row_props.conversation.channel_id,
+                                      topic: row_props.conversation.topic,
+                                  }
+                                : {kind: "dm", user_ids: row_props.conversation.user_ids},
+                            row_props.conversation.last_message_id,
+                            url_context,
+                        )}
+                        tabindex="-1"
+                    >
+                        {relative_time_string(row_props.conversation.last_timestamp, now())}
+                    </a>
                 </div>
             </div>
         );
