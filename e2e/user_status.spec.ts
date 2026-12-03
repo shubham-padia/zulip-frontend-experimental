@@ -35,7 +35,7 @@ test("sets, shows and clears the user's status", async ({page, me}) => {
     await personal.click();
     await expect(menu.locator(".personal-menu-status")).toHaveText("In a meeting");
     await expect(menu.locator(".personal-menu-status .user-status-emoji")).toHaveAttribute(
-        "title",
+        "data-tooltip",
         ":calendar:",
     );
     await expect(menu.getByRole("menuitem", {name: "Edit status"})).toBeVisible();
@@ -63,7 +63,7 @@ test("sets, shows and clears the user's status", async ({page, me}) => {
     await personal.click();
     await expect(menu.locator(".personal-menu-status")).toHaveText("Vacationing");
     await expect(menu.locator(".personal-menu-status .user-status-emoji")).toHaveAttribute(
-        "title",
+        "data-tooltip",
         ":palm_tree:",
     );
 

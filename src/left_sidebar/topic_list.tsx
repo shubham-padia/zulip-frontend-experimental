@@ -52,7 +52,7 @@ function TopicMarker(props: {item: TopicListItem}): JSX.Element {
                 <Show when={props.item.is_followed}>
                     <span
                         class="topic-followed-marker"
-                        title={$t({defaultMessage: "You follow this topic."})}
+                        data-tooltip={$t({defaultMessage: "You follow this topic."})}
                         aria-label={$t({defaultMessage: "You follow this topic."})}
                         role="img"
                     >

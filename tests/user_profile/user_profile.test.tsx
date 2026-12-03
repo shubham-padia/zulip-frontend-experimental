@@ -381,7 +381,9 @@ describe("User groups tab", () => {
         const indirect = rows[1]!.querySelector<HTMLButtonElement>(".user-profile-row-remove")!;
         expect(indirect.disabled).toBe(true);
         expect(
-            rows[1]!.querySelector(".user-profile-row-remove-wrapper")?.getAttribute("title"),
+            rows[1]!
+                .querySelector(".user-profile-row-remove-wrapper")
+                ?.getAttribute("data-tooltip"),
         ).toBe(
             "This user is a member of leadership because they are a member of a subgroup (hamletcharacters).",
         );
@@ -427,13 +429,13 @@ describe("Manage tab", () => {
     it("is only for administrators and bot owners", async () => {
         await render_profile("#user/8");
         expect(tab_labels()).not.toContain("Manage user");
-        expect(dialog()?.querySelector("[title='Manage user']")).toBeNull();
+        expect(dialog()?.querySelector("[data-tooltip='Manage user']")).toBeNull();
     });
 
     it("saves the name and role, and deactivates", async () => {
         const app = await render_profile("#user/8", {state: profile_state({admin: true})});
         expect(tab_labels()).toContain("Manage user");
-        click(".user-profile-header-actions button[title='Manage user']");
+        click(".user-profile-header-actions button[data-tooltip='Manage user']");
         const save = (): HTMLButtonElement =>
             dialog()!.querySelector<HTMLButtonElement>("button[type='submit']")!;
         expect(save().disabled).toBe(true);

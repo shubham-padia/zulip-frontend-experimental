@@ -131,7 +131,7 @@ export function PersonalMenu(): JSX.Element {
                             class="navbar-menu-item personal-menu-clear-status"
                             role="menuitem"
                             aria-label={$t({defaultMessage: "Clear status"})}
-                            title={$t({defaultMessage: "Clear your status"})}
+                            data-tooltip={$t({defaultMessage: "Clear your status"})}
                             onClick={() => {
                                 void clear_status();
                             }}

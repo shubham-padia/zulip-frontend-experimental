@@ -33,7 +33,7 @@ function CopyVersionButton(props: {text: string}): JSX.Element {
             type="button"
             class="about-zulip-copy"
             aria-label={label()}
-            title={label()}
+            data-tooltip={label()}
             onClick={() => {
                 void (async () => {
                     try {
@@ -101,7 +101,7 @@ export function AboutZulipDialog(props: {on_close: () => void}): JSX.Element {
                         type="button"
                         class="info-overlay-close"
                         aria-label={$t({defaultMessage: "Close"})}
-                        title={$t({defaultMessage: "Close"})}
+                        data-tooltip={$t({defaultMessage: "Close"})}
                         onClick={() => {
                             dialog?.close();
                         }}

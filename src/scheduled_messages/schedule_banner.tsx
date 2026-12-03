@@ -164,7 +164,7 @@ export function ScheduleBanner(props: {
                 type="button"
                 class="compose-schedule-banner-dismiss"
                 aria-label={$t({defaultMessage: "Dismiss"})}
-                title={$t({defaultMessage: "Dismiss"})}
+                data-tooltip={$t({defaultMessage: "Dismiss"})}
                 onClick={() => {
                     props.on_dismiss();
                 }}

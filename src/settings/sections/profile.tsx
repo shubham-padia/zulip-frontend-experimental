@@ -238,7 +238,7 @@ export function ProfileSection(): JSX.Element {
                     >
                         <span
                             class="profile-name-container"
-                            title={
+                            data-tooltip={
                                 can_change_name(state)
                                     ? undefined
                                     : $t({

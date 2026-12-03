@@ -1151,7 +1151,7 @@ export function ComposeBox(props: {
                         type="button"
                         class="compose-bar-icon-button"
                         aria-label={$t({defaultMessage: "Start new conversation"})}
-                        title={$t({defaultMessage: "Start new conversation"})}
+                        data-tooltip={$t({defaultMessage: "Start new conversation"})}
                         onClick={() => {
                             // As Zulip's mobile button: no channel or
                             // topic assumed.
@@ -1290,7 +1290,8 @@ export function ComposeBox(props: {
                             type="button"
                             class="compose-close-button"
                             aria-label={$t({defaultMessage: "Close compose box"})}
-                            title={$t({defaultMessage: "Close (Esc)"})}
+                            data-tooltip={$t({defaultMessage: "Close"})}
+                            data-tooltip-hotkey="Esc"
                             onClick={close}
                         >
                             <CloseIcon class="compose-close-icon" />
@@ -1366,7 +1367,7 @@ export function ComposeBox(props: {
                                             type="button"
                                             class="compose-upload-dismiss"
                                             aria-label={$t({defaultMessage: "Dismiss"})}
-                                            title={$t({defaultMessage: "Dismiss"})}
+                                            data-tooltip={$t({defaultMessage: "Dismiss"})}
                                             onClick={() => {
                                                 set_upload_errors((errors) =>
                                                     errors.filter(
@@ -1562,7 +1563,12 @@ export function ComposeBox(props: {
                                 type="button"
                                 class="compose-toolbar-button compose-preview-button"
                                 aria-label={$t({defaultMessage: "Preview mode"})}
-                                title={$t({defaultMessage: "Preview mode"})}
+                                data-tooltip={
+                                    preview() === undefined
+                                        ? $t({defaultMessage: "Preview mode"})
+                                        : $t({defaultMessage: "Exit preview mode"})
+                                }
+                                data-tooltip-hotkey="Alt P"
                                 aria-pressed={preview() === undefined ? "false" : "true"}
                                 aria-keyshortcuts="Alt+P"
                                 onClick={toggle_preview}
@@ -1574,7 +1580,7 @@ export function ComposeBox(props: {
                                     type="button"
                                     class="compose-toolbar-button compose-upload-files-button"
                                     aria-label={$t({defaultMessage: "Upload files"})}
-                                    title={$t({defaultMessage: "Upload files"})}
+                                    data-tooltip={$t({defaultMessage: "Upload files"})}
                                     disabled={preview() !== undefined || dm_error() !== undefined}
                                     onClick={() => {
                                         file_input?.click();

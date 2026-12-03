@@ -58,7 +58,7 @@ function ReminderCard(props: {reminder: Reminder; on_delete: () => void}): JSX.E
                     <span
                         class="scheduled-message-failed"
                         role="img"
-                        title={$t({
+                        data-tooltip={$t({
                             defaultMessage:
                                 "This reminder could not be sent at the scheduled time.",
                         })}
@@ -86,7 +86,8 @@ function ReminderCard(props: {reminder: Reminder; on_delete: () => void}): JSX.E
                     class="scheduled-message-delete"
                     data-nav-col="delete"
                     aria-label={$t({defaultMessage: "Delete"})}
-                    title={$t({defaultMessage: "Delete reminder"})}
+                    data-tooltip={$t({defaultMessage: "Delete reminder"})}
+                    data-tooltip-hotkey="Backspace"
                     onClick={() => {
                         props.on_delete();
                     }}

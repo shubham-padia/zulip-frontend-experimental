@@ -62,7 +62,7 @@ function HeaderDate(props: {
             }}
             type="button"
             class="recipient-header-date"
-            title={date().title}
+            data-tooltip={date().title}
             aria-haspopup="menu"
             aria-expanded={is_popover_open_from(button) ? "true" : "false"}
             onClick={(event) => {
@@ -253,7 +253,7 @@ function TopicControls(props: {
                     type="button"
                     class="recipient-header-control recipient-header-edit-topic"
                     aria-label={$t({defaultMessage: "Edit topic"})}
-                    title={$t({defaultMessage: "Edit topic"})}
+                    data-tooltip={$t({defaultMessage: "Edit topic"})}
                     onClick={() => {
                         props.on_edit();
                     }}
@@ -270,7 +270,7 @@ function TopicControls(props: {
                         {"recipient-header-control-on": resolved()},
                     ]}
                     aria-label={resolve_label()}
-                    title={resolve_label()}
+                    data-tooltip={resolve_label()}
                     aria-pressed={resolved() ? "true" : "false"}
                     disabled={is_resolving(topic())}
                     onClick={toggle_resolved}
@@ -282,7 +282,7 @@ function TopicControls(props: {
                 type="button"
                 class="recipient-header-control recipient-header-copy-link"
                 aria-label={$t({defaultMessage: "Copy link to topic"})}
-                title={$t({defaultMessage: "Copy link to topic"})}
+                data-tooltip={$t({defaultMessage: "Copy link to topic"})}
                 onClick={copy_link}
             >
                 <LinkIcon class="recipient-header-control-icon" />
@@ -319,7 +319,7 @@ function TopicControls(props: {
                             type="button"
                             class="recipient-header-control recipient-header-topic-menu"
                             aria-label={$t({defaultMessage: "Topic actions"})}
-                            title={$t({defaultMessage: "Topic actions"})}
+                            data-tooltip={$t({defaultMessage: "Topic actions"})}
                             aria-haspopup="menu"
                             aria-expanded={is_popover_open_from(menu_button) ? "true" : "false"}
                             onClick={(event) => {

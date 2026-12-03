@@ -175,7 +175,7 @@ function ReadReceiptsContent(props: {
                     type="button"
                     class="read-receipts-close"
                     aria-label={$t({defaultMessage: "Close"})}
-                    title={$t({defaultMessage: "Close"})}
+                    data-tooltip={$t({defaultMessage: "Close"})}
                     onClick={close}
                 >
                     <CloseIcon class="read-receipts-close-icon" />

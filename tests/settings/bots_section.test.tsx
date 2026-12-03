@@ -112,7 +112,7 @@ describe("BotsSection", () => {
             "[aria-label='Manage bot']",
         )!;
         expect(system_manage.disabled).toBe(true);
-        expect(system_manage.parentElement!.title).toBe("This bot cannot be managed.");
+        expect(system_manage.parentElement!.dataset["tooltip"]).toBe("This bot cannot be managed.");
         // Only the owner downloads the zuliprc of a generic bot.
         expect(
             row(container, "Commit Bot").querySelector("[aria-label='Download zuliprc']"),

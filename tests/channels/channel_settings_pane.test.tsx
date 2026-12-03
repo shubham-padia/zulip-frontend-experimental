@@ -297,7 +297,9 @@ describe("ChannelSettingsPane", () => {
         const {container, actions} = await render_pane("#channels/9/Denmark/personal");
         checkbox_with_label(pane(container), "Pin channel to top").click();
         pane(container)
-            .querySelector<HTMLButtonElement>('.channel-settings-color-swatch[title="#e4523d"]')!
+            .querySelector<HTMLButtonElement>(
+                '.channel-settings-color-swatch[data-tooltip="#e4523d"]',
+            )!
             .click();
         // The desktop setting follows the global one.
         const desktop = checkbox_with_label(pane(container), "Visual desktop notifications");

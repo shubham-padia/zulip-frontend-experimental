@@ -69,7 +69,7 @@ it("shows the time in 24-hour time when the user prefers it", () => {
     const app = render_row(make_channel_message({id: 1, timestamp}), true, true);
     const time = app.container.querySelector(".message-time")!;
     expect(time.textContent).toBe("13:05");
-    expect(time.getAttribute("title")).toBe("Monday, July 27, 2026 at 13:05");
+    expect(time.getAttribute("data-tooltip")).toBe("Monday, July 27, 2026 at 13:05");
     app.dispose();
 });
 
@@ -91,7 +91,7 @@ it("shows the sender's status emoji after the name, live, but not on a /me messa
     });
     const emoji = app.container.querySelector(":scope .message-sender .user-status-emoji")!;
     expect(text_with_emoji(emoji)).toBe("🌴");
-    expect(emoji.getAttribute("title")).toBe(":palm_tree:");
+    expect(emoji.getAttribute("data-tooltip")).toBe(":palm_tree:");
     app.update((draft) => {
         draft.messages[1]!.content = "<p>/me waves</p>";
         draft.messages[1]!.is_me_message = true;
@@ -164,7 +164,7 @@ it("shows a spinner for a message that takes long to send, until it fails", () =
     flush();
     const spinner = row.querySelector(".message-slow-send-spinner")!;
     expect(spinner.getAttribute("aria-label")).toBe("Sending…");
-    expect(spinner.getAttribute("title")).toBe(
+    expect(spinner.getAttribute("data-tooltip")).toBe(
         "This message will remain saved in your drafts until it is successfully sent.",
     );
     app.update((state) => {

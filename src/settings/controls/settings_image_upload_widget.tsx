@@ -130,7 +130,7 @@ export function SettingsImageUploadWidget(props: {
                             type="button"
                             class="settings-image-upload-delete"
                             aria-label={props.delete_text}
-                            title={props.delete_text}
+                            data-tooltip={props.delete_text}
                             disabled={uploading() || props.busy === true}
                             onClick={() => {
                                 props.on_delete();

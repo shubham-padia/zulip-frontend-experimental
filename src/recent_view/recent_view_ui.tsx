@@ -276,7 +276,7 @@ export function RecentView(): JSX.Element {
                                         class="recent-avatar"
                                         src={user_avatar_url(user())}
                                         alt={user().full_name}
-                                        title={user().full_name}
+                                        data-tooltip={user().full_name}
                                         loading="lazy"
                                     />
                                 </Show>
@@ -287,7 +287,7 @@ export function RecentView(): JSX.Element {
                 <Show when={avatars().other_count > 0}>
                     <span
                         class="recent-avatar recent-avatar-others"
-                        title={$t(
+                        data-tooltip={$t(
                             {
                                 defaultMessage:
                                     "{count, plural, one {# other sender} other {# other senders}}",
@@ -466,7 +466,7 @@ export function RecentView(): JSX.Element {
                 <div
                     class="recent-cell recent-cell-time"
                     role="cell"
-                    title={format_full_time(
+                    data-tooltip={format_full_time(
                         row_props.conversation.last_timestamp,
                         state.user_settings.twenty_four_hour_time,
                     )}

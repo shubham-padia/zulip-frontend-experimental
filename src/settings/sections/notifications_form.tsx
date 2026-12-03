@@ -161,7 +161,7 @@ function NotificationTriggersSubsection(props: {source: SettingsSource}): JSX.El
                                         class={{
                                             "notification-table-header-disabled": !push_enabled(),
                                         }}
-                                        title={
+                                        data-tooltip={
                                             push_enabled()
                                                 ? undefined
                                                 : $t({
@@ -183,7 +183,7 @@ function NotificationTriggersSubsection(props: {source: SettingsSource}): JSX.El
                                     {column_label("all_mentions")}
                                     <span
                                         class="notification-table-info"
-                                        title={$t({
+                                        data-tooltip={$t({
                                             defaultMessage:
                                                 "Whether wildcard mentions like @all are treated as mentions for the purpose of notifications.",
                                         })}
@@ -427,7 +427,7 @@ function ChannelNotificationRows(props: {
                                                     type="button"
                                                     class="notification-table-icon-button notification-table-unmute"
                                                     aria-label={$t({defaultMessage: "Unmute"})}
-                                                    title={$t({defaultMessage: "Unmute"})}
+                                                    data-tooltip={$t({defaultMessage: "Unmute"})}
                                                     onClick={() => {
                                                         void save([
                                                             {
@@ -451,7 +451,7 @@ function ChannelNotificationRows(props: {
                                                     defaultMessage:
                                                         "Reset to default notifications",
                                                 })}
-                                                title={$t({
+                                                data-tooltip={$t({
                                                     defaultMessage:
                                                         "Reset to default notifications",
                                                 })}
@@ -754,7 +754,7 @@ function DesktopNotificationsSubsection(props: {source: SettingsSource}): JSX.El
                     type="button"
                     class="notifications-play-sound"
                     aria-label={$t({defaultMessage: "Play sound"})}
-                    title={$t({defaultMessage: "Play sound"})}
+                    data-tooltip={$t({defaultMessage: "Play sound"})}
                     disabled={!sound_enabled() || sound() === "none"}
                     onClick={() => {
                         play_sound(sound());

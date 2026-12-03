@@ -33,7 +33,8 @@ export function DmSectionActions(props: {narrow: Narrow | undefined}): JSX.Eleme
                 class="dm-section-action"
                 href={dm_feed_hash}
                 aria-label={feed_label()}
-                title={feed_label()}
+                data-tooltip={feed_label()}
+                data-tooltip-hotkey="Shift P"
                 aria-current={is_dm_feed(props.narrow) ? "page" : undefined}
             >
                 <AllMessagesIcon class="dm-section-action-icon" />
@@ -42,7 +43,8 @@ export function DmSectionActions(props: {narrow: Narrow | undefined}): JSX.Eleme
                 type="button"
                 class="dm-section-action dm-section-new-dm"
                 aria-label={new_label()}
-                title={new_label()}
+                data-tooltip={new_label()}
+                data-tooltip-hotkey="X"
                 onClick={() => {
                     // Views such as the inbox have no compose box, so
                     // the message is composed in the feed of direct

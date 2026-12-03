@@ -111,7 +111,7 @@ function ChannelRow(props: {
                 <Show when={props.channel.subscriber_count !== undefined}>
                     <span
                         class="channels-overlay-row-count"
-                        title={$t({defaultMessage: "Subscriber count"})}
+                        data-tooltip={$t({defaultMessage: "Subscriber count"})}
                     >
                         <UsersIcon class="channels-overlay-count-icon" />
                         <span aria-hidden="true">{intl.formatNumber(subscriber_count())}</span>
@@ -135,7 +135,7 @@ function ChannelRow(props: {
                 ]}
                 disabled={props.is_pending || !can_toggle()}
                 aria-busy={props.is_pending ? "true" : undefined}
-                title={
+                data-tooltip={
                     can_toggle()
                         ? undefined
                         : $t({

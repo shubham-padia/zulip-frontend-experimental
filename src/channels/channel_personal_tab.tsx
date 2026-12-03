@@ -110,7 +110,7 @@ export function ChannelPersonalTab(props: {channel: Channel}): JSX.Element {
                                             : "false"
                                     }
                                     aria-label={color}
-                                    title={color}
+                                    data-tooltip={color}
                                     style={{"--color-swatch": color}}
                                     onClick={() => {
                                         set_personal({property: "color", value: color});

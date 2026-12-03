@@ -318,7 +318,9 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
                                                             },
                                                             {name: user.full_name},
                                                         )}
-                                                        title={$t({defaultMessage: "Unsubscribe"})}
+                                                        data-tooltip={$t({
+                                                            defaultMessage: "Unsubscribe",
+                                                        })}
                                                         onClick={() => {
                                                             on_remove(user.user_id);
                                                         }}

@@ -18,7 +18,8 @@ export function ScrollToBottomButtonView(props: {
             ref={props.ref}
             type="button"
             class={["scroll-to-bottom-button", {"scroll-to-bottom-button-shown": props.shown}]}
-            title={$t({defaultMessage: "Scroll to bottom"})}
+            data-tooltip={$t({defaultMessage: "Scroll to bottom"})}
+            data-tooltip-hotkey="End"
             aria-hidden="true"
             tabindex="-1"
             onClick={(event) => {

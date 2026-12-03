@@ -125,7 +125,9 @@ export function PollWidget(props: {
                     type="button"
                     class="widget-button poll-add-option"
                     disabled={option_exists()}
-                    title={option_exists() ? $t({defaultMessage: "Option already present."}) : ""}
+                    data-tooltip={
+                        option_exists() ? $t({defaultMessage: "Option already present."}) : ""
+                    }
                     onClick={add_option}
                 >
                     {$t({defaultMessage: "Add option"})}

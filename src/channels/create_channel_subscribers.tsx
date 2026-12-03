@@ -124,7 +124,7 @@ export function CreateChannelSubscribers(props: {
                                         {defaultMessage: "Remove {name}"},
                                         {name: user.full_name},
                                     )}
-                                    title={$t({defaultMessage: "Remove"})}
+                                    data-tooltip={$t({defaultMessage: "Remove"})}
                                     onClick={() => {
                                         props.on_change(
                                             props.subscriber_ids.filter(

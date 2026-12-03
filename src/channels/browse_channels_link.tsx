@@ -29,7 +29,7 @@ export function BrowseChannelsButton(): JSX.Element {
             class="browse-channels-button"
             href={can_create() ? new_channel_hash : channels_tab_hash("all")}
             aria-label={label()}
-            title={label()}
+            data-tooltip={label()}
         >
             <PlusIcon class="browse-channels-button-icon" />
         </a>

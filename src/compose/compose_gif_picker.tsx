@@ -304,7 +304,7 @@ export function ComposeGifButton(props: {
                         type="button"
                         class="compose-toolbar-button compose-gif-button"
                         aria-label={$t({defaultMessage: "Add GIF"})}
-                        title={$t({defaultMessage: "Add GIF"})}
+                        data-tooltip={$t({defaultMessage: "Add GIF"})}
                         aria-haspopup="dialog"
                         disabled={props.disabled}
                         onClick={() => {

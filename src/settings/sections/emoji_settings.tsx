@@ -390,7 +390,7 @@ export function EmojiSettings(): JSX.Element {
                                     <Show when={is_default_emoji(emoji.name)}>
                                         <span
                                             class="emoji-settings-override-warning"
-                                            title={$t({
+                                            data-tooltip={$t({
                                                 defaultMessage:
                                                     "This custom emoji overrides a default emoji with the same name.",
                                             })}

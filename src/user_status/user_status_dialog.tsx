@@ -167,7 +167,7 @@ function StatusForm(props: {title_id: string; on_close: () => void}): JSX.Elemen
                         type="button"
                         class="user-status-close"
                         aria-label={$t({defaultMessage: "Close"})}
-                        title={$t({defaultMessage: "Close"})}
+                        data-tooltip={$t({defaultMessage: "Close"})}
                         onClick={() => {
                             props.on_close();
                         }}
@@ -183,7 +183,7 @@ function StatusForm(props: {title_id: string; on_close: () => void}): JSX.Elemen
                         type="button"
                         class="user-status-emoji-button"
                         aria-label={$t({defaultMessage: "Select emoji"})}
-                        title={$t({defaultMessage: "Select emoji"})}
+                        data-tooltip={$t({defaultMessage: "Select emoji"})}
                         aria-haspopup="dialog"
                         aria-expanded={picker_open() ? "true" : "false"}
                         onClick={() => {
@@ -225,7 +225,7 @@ function StatusForm(props: {title_id: string; on_close: () => void}): JSX.Elemen
                             type="button"
                             class="user-status-clear"
                             aria-label={$t({defaultMessage: "Clear status"})}
-                            title={$t({defaultMessage: "Clear status"})}
+                            data-tooltip={$t({defaultMessage: "Clear status"})}
                             onClick={() => {
                                 set_status_text("");
                                 set_emoji(undefined);

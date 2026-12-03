@@ -329,7 +329,7 @@ export function EmojiPicker(props: {
                             class="emoji-picker-tab"
                             tabindex="-1"
                             aria-label={section_label(section.name)}
-                            title={section_label(section.name)}
+                            data-tooltip={section_label(section.name)}
                             aria-current={
                                 !searching() && visible_section() === index() ? "true" : undefined
                             }

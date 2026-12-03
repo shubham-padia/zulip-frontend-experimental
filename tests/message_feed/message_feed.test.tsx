@@ -519,7 +519,7 @@ it("offers to scroll to the bottom after the user scrolls up", async () => {
     const list = app.container.querySelector(".message-feed-list")!;
     const button = app.container.querySelector<HTMLButtonElement>(".scroll-to-bottom-button")!;
     expect(button.getAttribute("aria-hidden")).toBe("true");
-    expect(button.title).toBe("Scroll to bottom");
+    expect(button.dataset["tooltip"]).toBe("Scroll to bottom");
     let offset = 100;
     const scroll_up = async (): Promise<void> => {
         list.dispatchEvent(new Event("wheel", {bubbles: true}));

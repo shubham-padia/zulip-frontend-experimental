@@ -91,7 +91,7 @@ function ProfileHeader(props: {
                     <Show when={user().is_active && !user().is_bot}>
                         <span
                             class={["user-profile-presence", `user-profile-presence-${status()}`]}
-                            title={last_seen_status(state, user().user_id, props.now)}
+                            data-tooltip={last_seen_status(state, user().user_id, props.now)}
                             aria-hidden="true"
                         />
                     </Show>
@@ -110,7 +110,7 @@ function ProfileHeader(props: {
                                 type="button"
                                 class="user-profile-copy"
                                 aria-label={manage_tab_label(state, user())}
-                                title={manage_tab_label(state, user())}
+                                data-tooltip={manage_tab_label(state, user())}
                                 onClick={() => {
                                     props.on_manage();
                                 }}

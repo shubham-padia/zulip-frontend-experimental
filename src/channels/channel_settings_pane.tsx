@@ -135,7 +135,7 @@ export function ChannelSettingsPane(props: {
                 <a
                     class="channel-settings-title"
                     href={narrow_url()}
-                    title={$t({defaultMessage: "View channel"})}
+                    data-tooltip={$t({defaultMessage: "View channel"})}
                 >
                     <ChannelIcon class="channel-settings-title-icon" channel={props.channel} />
                     <span class="channel-settings-title-name">{props.channel.name}</span>
@@ -145,7 +145,7 @@ export function ChannelSettingsPane(props: {
                         type="button"
                         class="settings-icon-button channel-settings-edit-button"
                         aria-label={$t({defaultMessage: "Edit channel name and description"})}
-                        title={$t({defaultMessage: "Edit channel name and description"})}
+                        data-tooltip={$t({defaultMessage: "Edit channel name and description"})}
                         onClick={() => {
                             set_dialog("edit");
                         }}
@@ -171,7 +171,7 @@ export function ChannelSettingsPane(props: {
                             class="settings-button settings-button-neutral channel-settings-view-button"
                             href={narrow_url()}
                             aria-label={$t({defaultMessage: "View channel"})}
-                            title={$t({defaultMessage: "View channel"})}
+                            data-tooltip={$t({defaultMessage: "View channel"})}
                         >
                             <EyeIcon class="channel-settings-button-icon" />
                         </a>
@@ -181,7 +181,7 @@ export function ChannelSettingsPane(props: {
                             type="button"
                             class="settings-icon-button channel-settings-archive-button"
                             aria-label={$t({defaultMessage: "Archive channel"})}
-                            title={$t({defaultMessage: "Archive channel"})}
+                            data-tooltip={$t({defaultMessage: "Archive channel"})}
                             onClick={() => {
                                 set_dialog("archive");
                             }}
@@ -199,7 +199,7 @@ export function ChannelSettingsPane(props: {
                             type="button"
                             class="settings-icon-button channel-settings-unarchive-button"
                             aria-label={$t({defaultMessage: "Unarchive channel"})}
-                            title={$t({defaultMessage: "Unarchive channel"})}
+                            data-tooltip={$t({defaultMessage: "Unarchive channel"})}
                             onClick={() => {
                                 set_dialog("unarchive");
                             }}

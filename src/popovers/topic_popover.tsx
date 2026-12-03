@@ -237,7 +237,7 @@ export function TopicPopover(props: {
                                                         : "false"
                                                 }
                                                 aria-label={visibility_label(option)}
-                                                title={visibility_label(option)}
+                                                data-tooltip={visibility_label(option)}
                                                 onClick={() => {
                                                     void ignore_failure(
                                                         actions.set_topic_visibility_policy(

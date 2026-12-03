@@ -683,7 +683,7 @@ export function LeftSidebar(props: {
                         type="button"
                         class="channel-search-topics-button"
                         aria-label={$t({defaultMessage: "Search topics"})}
-                        title={$t({defaultMessage: "Search topics"})}
+                        data-tooltip={$t({defaultMessage: "Search topics"})}
                         onClick={() => {
                             zoom_in(channel().stream_id);
                         }}
@@ -869,7 +869,7 @@ export function LeftSidebar(props: {
                     <Show when={item().has_unread_mention}>
                         <span
                             class="dm-unread-mention"
-                            title={$t({defaultMessage: "You have unread mentions"})}
+                            data-tooltip={$t({defaultMessage: "You have unread mentions"})}
                             aria-label={$t({defaultMessage: "You have unread mentions"})}
                             role="img"
                         >

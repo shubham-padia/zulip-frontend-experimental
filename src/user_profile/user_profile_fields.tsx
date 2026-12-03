@@ -66,7 +66,7 @@ export function CopyButton(props: {text: string; label: string; is_link?: boolea
             type="button"
             class="user-profile-copy"
             aria-label={props.label}
-            title={copied() ? $t({defaultMessage: "Copied!"}) : props.label}
+            data-tooltip={copied() ? $t({defaultMessage: "Copied!"}) : props.label}
             onClick={() => {
                 void (async () => {
                     try {

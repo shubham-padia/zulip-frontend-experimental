@@ -417,6 +417,8 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
                 type="button"
                 class="navbar-icon-button search-box-open-button"
                 aria-label={$t({defaultMessage: "Search"})}
+                data-tooltip={$t({defaultMessage: "Search"})}
+                data-tooltip-hotkey="/"
                 onClick={() => {
                     open();
                 }}
@@ -518,7 +520,7 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
                         type="button"
                         class="search-box-clear"
                         aria-label={$t({defaultMessage: "Exit search"})}
-                        title={$t({defaultMessage: "Exit search"})}
+                        data-tooltip={$t({defaultMessage: "Exit search"})}
                         onMouseDown={(event) => {
                             event.preventDefault();
                         }}

@@ -259,7 +259,7 @@ describe("ChannelsOverlay", () => {
     it("only lets the user subscribe where they may", async () => {
         const {container, update} = await render_overlay("#channels/all");
         expect(button(container, 12).disabled).toBe(true);
-        expect(button(container, 12).title).toBe(
+        expect(button(container, 12).dataset["tooltip"]).toBe(
             "You do not have permission to subscribe to this channel.",
         );
         update((draft) => {

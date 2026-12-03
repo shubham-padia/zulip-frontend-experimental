@@ -236,7 +236,7 @@ export function UploadedFilesSection(): JSX.Element {
                                             <a
                                                 class="settings-personal-list-link"
                                                 href={`/user_uploads/${attachment.path_id}`}
-                                                title={$t({defaultMessage: "View file"})}
+                                                data-tooltip={$t({defaultMessage: "View file"})}
                                                 onClick={(event) => {
                                                     event.preventDefault();
                                                     void open_file(attachment, false);

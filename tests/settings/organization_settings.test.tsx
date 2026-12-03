@@ -223,9 +223,9 @@ describe("OrganizationSettings", () => {
         )!;
         type_into(url, "not a url");
         expect(button(section, "Save changes").disabled).toBe(true);
-        expect(section.querySelector(".settings-save-button-wrapper")!.getAttribute("title")).toBe(
-            "Cannot save invalid Jitsi server URL.",
-        );
+        expect(
+            section.querySelector(".settings-save-button-wrapper")!.getAttribute("data-tooltip"),
+        ).toBe("Cannot save invalid Jitsi server URL.");
         type_into(url, "https://jitsi.example.com");
         change_select(select(section, "id_realm_topics_policy"), "disable_empty_topic");
         button(section, "Save changes").click();
@@ -299,9 +299,9 @@ describe("OrganizationSettings", () => {
         change_select(section.querySelector("select")!, "custom_period");
         const days = section.querySelector<HTMLInputElement>(".realm-time-limit-custom-input")!;
         expect(button(section, "Save changes").disabled).toBe(true);
-        expect(section.querySelector(".settings-save-button-wrapper")!.getAttribute("title")).toBe(
-            "Cannot save invalid message retention period.",
-        );
+        expect(
+            section.querySelector(".settings-save-button-wrapper")!.getAttribute("data-tooltip"),
+        ).toBe("Cannot save invalid message retention period.");
         type_into(days, "30");
         button(section, "Save changes").click();
         await settle();

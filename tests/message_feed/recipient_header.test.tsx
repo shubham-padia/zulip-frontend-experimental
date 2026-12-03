@@ -448,7 +448,7 @@ describe("renaming a topic in place", () => {
         type_topic(start_edit(header), "dinner");
         const save = header.querySelector<HTMLButtonElement>(".topic-edit-save")!;
         expect(save.disabled).toBe(true);
-        expect(save.title).toBe(
+        expect(save.dataset["tooltip"]).toBe(
             "You are not allowed to start new topics in this channel. Choose an existing topic from the typeahead.",
         );
     });

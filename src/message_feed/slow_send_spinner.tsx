@@ -24,7 +24,7 @@ export function SlowSendSpinner(): JSX.Element {
                 class="message-slow-send-spinner"
                 role="img"
                 aria-label={$t({defaultMessage: "Sending…"})}
-                title={$t({
+                data-tooltip={$t({
                     defaultMessage:
                         "This message will remain saved in your drafts until it is successfully sent.",
                 })}

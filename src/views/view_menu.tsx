@@ -250,7 +250,7 @@ export function VisibilityPolicyButton(props: {
                 popovertarget={menu_id}
                 aria-haspopup="menu"
                 aria-label={visibility_policy_label(props.policy)}
-                title={visibility_policy_label(props.policy)}
+                data-tooltip={visibility_policy_label(props.policy)}
             >
                 <VisibilityPolicyIcon policy={props.policy} class="app-icon" />
             </button>

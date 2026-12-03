@@ -132,7 +132,7 @@ export function TodoWidget(props: {
                     type="button"
                     class="widget-button todo-add-task"
                     disabled={add_task_title() !== ""}
-                    title={add_task_title()}
+                    data-tooltip={add_task_title()}
                     onClick={add_task}
                 >
                     {$t({defaultMessage: "Add task"})}

@@ -45,7 +45,7 @@ export function MarkAsReadCount(props: {
                     },
                     {count: props.count},
                 )}
-                title={$t({defaultMessage: "Mark as read"})}
+                data-tooltip={$t({defaultMessage: "Mark as read"})}
                 onAnimationEnd={(event) => {
                     event.currentTarget.classList.remove("view-unread-count-pop");
                 }}
@@ -67,7 +67,7 @@ export function UnreadMentionMarker(props: {show: boolean}): JSX.Element {
         <Show when={props.show}>
             <span
                 class="view-unread-mention"
-                title={$t({defaultMessage: "You have unread mentions"})}
+                data-tooltip={$t({defaultMessage: "You have unread mentions"})}
                 aria-label={$t({defaultMessage: "You have unread mentions"})}
                 role="img"
             >

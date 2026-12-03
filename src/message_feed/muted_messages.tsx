@@ -53,7 +53,7 @@ export function MutedSenderAvatar(props: {
             class={[props.class, "muted-sender-avatar"]}
             role={props.label === undefined ? undefined : "img"}
             aria-label={props.label}
-            title={props.label}
+            data-tooltip={props.label}
             aria-hidden={props.label === undefined ? "true" : undefined}
             onClick={(event) => props.on_click?.(event)}
         >

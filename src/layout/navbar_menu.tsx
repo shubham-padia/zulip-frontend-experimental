@@ -18,6 +18,8 @@ const MENU_OFFSET_PX = 6;
 export function NavbarMenu(props: {
     label: string;
     button_class: string;
+    // The keys of the hotkey that opens the menu, for its tooltip.
+    tooltip_hotkey?: string;
     menu_class: string;
     button: JSX.Element;
     // Shown above the items, such as the user's name.
@@ -94,6 +96,8 @@ export function NavbarMenu(props: {
                 class={props.button_class}
                 popovertarget={menu_id}
                 aria-label={props.label}
+                data-tooltip={props.label}
+                data-tooltip-hotkey={props.tooltip_hotkey}
                 aria-haspopup="menu"
                 aria-expanded={open() ? "true" : "false"}
             >

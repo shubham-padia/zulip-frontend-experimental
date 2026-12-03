@@ -564,7 +564,7 @@ describe("UserCard", () => {
         }
         flush();
         expect(button()!.getAttribute("aria-label")).toBe("Copy email");
-        expect(card()!.querySelector(".user-card-email-text")!.getAttribute("title")).toBe(
+        expect(card()!.querySelector(".user-card-email-text")!.getAttribute("data-tooltip")).toBe(
             "hamlet.prince.of.denmark@elsinore.example.com",
         );
         vi.useFakeTimers({toFake: ["Date", "setInterval", "clearInterval", "setTimeout"]});

@@ -51,7 +51,7 @@ export function NavbarBackButton(props: {
                 // The link goes up, for a new tab.
                 href={up() ?? "#feed"}
                 aria-label={$t({defaultMessage: "Back"})}
-                title={$t({defaultMessage: "Back"})}
+                data-tooltip={$t({defaultMessage: "Back"})}
                 onClick={(event) => {
                     if (props.history_depth > 0) {
                         event.preventDefault();

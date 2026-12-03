@@ -148,7 +148,9 @@ describe("UsersSection", () => {
         )!;
         const deactivate = row.querySelector<HTMLButtonElement>("[aria-label=Deactivate]")!;
         expect(deactivate.disabled).toBe(true);
-        expect(deactivate.parentElement!.title).toBe("This user cannot be deactivated.");
+        expect(deactivate.parentElement!.dataset["tooltip"]).toBe(
+            "This user cannot be deactivated.",
+        );
     });
 
     it("hides actions from members", () => {

@@ -90,7 +90,7 @@ export function UnreadMentionMarker(props: {muted?: boolean}): JSX.Element {
     return (
         <span
             class={["unread-mention-marker", {"unread-mention-marker-muted": props.muted === true}]}
-            title={$t({defaultMessage: "You have unread mentions"})}
+            data-tooltip={$t({defaultMessage: "You have unread mentions"})}
             aria-label={$t({defaultMessage: "You have unread mentions"})}
             role="img"
         >

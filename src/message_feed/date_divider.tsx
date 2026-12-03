@@ -16,7 +16,7 @@ export function DateDivider(props: {
     );
     return (
         <div class="date-divider">
-            <span class="date-divider-text" title={date().title}>
+            <span class="date-divider-text" data-tooltip={date().title}>
                 {date().text}
             </span>
         </div>

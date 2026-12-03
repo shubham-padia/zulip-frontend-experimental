@@ -64,7 +64,8 @@ export function MessageControls(props: {
                     type="button"
                     class="message-control message-control-react"
                     aria-label={$t({defaultMessage: "Add emoji reaction (:)"})}
-                    title={$t({defaultMessage: "Add emoji reaction (:)"})}
+                    data-tooltip={$t({defaultMessage: "Add emoji reaction"})}
+                    data-tooltip-hotkey=":"
                     aria-haspopup="dialog"
                     aria-expanded={picker_open() ? "true" : "false"}
                     onClick={(event) => {
@@ -82,7 +83,8 @@ export function MessageControls(props: {
                     type="button"
                     class="message-control message-control-edit"
                     aria-label={$t({defaultMessage: "Edit message (e)"})}
-                    title={$t({defaultMessage: "Edit message (e)"})}
+                    data-tooltip={$t({defaultMessage: "Edit message"})}
+                    data-tooltip-hotkey="E"
                     onClick={() => {
                         props.message_actions.start_edit(props.message.id);
                     }}
@@ -95,7 +97,8 @@ export function MessageControls(props: {
                     type="button"
                     class="message-control message-control-move"
                     aria-label={$t({defaultMessage: "Move message (m)"})}
-                    title={$t({defaultMessage: "Move message (m)"})}
+                    data-tooltip={$t({defaultMessage: "Move message"})}
+                    data-tooltip-hotkey="M"
                     onClick={() => {
                         props.message_actions.start_move(props.message.id);
                     }}
@@ -107,7 +110,8 @@ export function MessageControls(props: {
                 type="button"
                 class="message-control message-control-menu"
                 aria-label={$t({defaultMessage: "Message actions"})}
-                title={$t({defaultMessage: "Message actions"})}
+                data-tooltip={$t({defaultMessage: "Message actions"})}
+                data-tooltip-hotkey="I"
                 aria-haspopup="menu"
                 aria-expanded={menu_open() ? "true" : "false"}
                 onClick={(event) => {
@@ -127,11 +131,12 @@ export function MessageControls(props: {
                         ? $t({defaultMessage: "Unstar message"})
                         : $t({defaultMessage: "Star message"})
                 }
-                title={
+                data-tooltip={
                     starred()
                         ? $t({defaultMessage: "Unstar message"})
                         : $t({defaultMessage: "Star message"})
                 }
+                data-tooltip-hotkey="Ctrl S"
                 aria-pressed={starred() ? "true" : "false"}
                 onAnimationEnd={() => {
                     set_popping(false);

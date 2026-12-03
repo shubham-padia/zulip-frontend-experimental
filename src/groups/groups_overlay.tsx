@@ -132,7 +132,7 @@ function GroupRow(props: {
                     disabled={!can_toggle() || pending()}
                     aria-pressed={is_member() ? "true" : "false"}
                     aria-label={toggle_title()}
-                    title={toggle_title()}
+                    data-tooltip={toggle_title()}
                     onClick={() => {
                         void toggle();
                     }}

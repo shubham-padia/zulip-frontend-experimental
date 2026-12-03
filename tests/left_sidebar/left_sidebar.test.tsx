@@ -526,7 +526,7 @@ it("starts a new topic in a channel from its row", () => {
         return row!.parentElement!.querySelector<HTMLButtonElement>(".channel-new-topic-button")!;
     };
     expect(button(9).getAttribute("aria-label")).toBe("Start a new topic");
-    expect(button(9).title).toBe("Start a new topic");
+    expect(button(9).dataset["tooltip"]).toBe("Start a new topic");
     expect(button(11).getAttribute("aria-label")).toBe("New message");
 
     const requests: unknown[] = [];

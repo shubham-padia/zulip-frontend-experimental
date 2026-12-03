@@ -200,7 +200,7 @@ function ResetUsersButton(props: {
                 type="button"
                 class="settings-icon-button settings-reset-users-button"
                 aria-label={$t({defaultMessage: "Reset users to default"})}
-                title={$t({defaultMessage: "Reset users to default"})}
+                data-tooltip={$t({defaultMessage: "Reset users to default"})}
                 onClick={(event) => {
                     event.preventDefault();
                     set_users_to_reset("everyone");

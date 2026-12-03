@@ -114,7 +114,7 @@ export function SettingsIconButton(props: {
     class?: string;
 }): JSX.Element {
     return (
-        <span class="settings-icon-button-wrapper" title={props.title ?? props.label}>
+        <span class="settings-icon-button-wrapper" data-tooltip={props.title ?? props.label}>
             <button
                 type="button"
                 class={[

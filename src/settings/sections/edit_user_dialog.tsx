@@ -208,7 +208,7 @@ export function EditUserDialog(props: {
                             }
                         >
                             <span
-                                title={
+                                data-tooltip={
                                     only_owner()
                                         ? $t({
                                               defaultMessage:

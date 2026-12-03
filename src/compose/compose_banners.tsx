@@ -746,7 +746,9 @@ export function create_compose_banners(options: {
                                                             aria-label={$t({
                                                                 defaultMessage: "Dismiss",
                                                             })}
-                                                            title={$t({defaultMessage: "Dismiss"})}
+                                                            data-tooltip={$t({
+                                                                defaultMessage: "Dismiss",
+                                                            })}
                                                             onClick={() => {
                                                                 close(current());
                                                             }}

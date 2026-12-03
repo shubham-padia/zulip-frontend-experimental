@@ -124,7 +124,7 @@ function ChannelTitle(props: {channel_id: number; topic: string | undefined}): J
                                 <a
                                     class="narrow-title-settings-link"
                                     href={channel_settings_hash(channel(), "general")}
-                                    title={$t({defaultMessage: "Go to channel settings"})}
+                                    data-tooltip={$t({defaultMessage: "Go to channel settings"})}
                                 >
                                     {channel().name}
                                 </a>

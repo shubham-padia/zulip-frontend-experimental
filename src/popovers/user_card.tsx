@@ -137,7 +137,7 @@ function UserCardEmail(props: {email: string}): JSX.Element {
                     text_element = element;
                 }}
                 class="user-card-email-text"
-                title={overflows() ? props.email : undefined}
+                data-tooltip={overflows() ? props.email : undefined}
             >
                 {props.email}
             </span>

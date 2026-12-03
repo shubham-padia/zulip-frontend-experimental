@@ -261,7 +261,7 @@ export function ChannelPopover(props: {
                                                     : "false"
                                             }
                                             aria-label={color}
-                                            title={color}
+                                            data-tooltip={color}
                                             style={{"--color-swatch": color}}
                                             onClick={() => {
                                                 void ignore_failure(

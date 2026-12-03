@@ -184,9 +184,9 @@ describe("AccountAndPrivacySection", () => {
             container.querySelector<HTMLSelectElement>(":scope .account-role-container select")!
                 .disabled,
         ).toBe(true);
-        expect(container.querySelector(".account-role-container")!.getAttribute("title")).toMatch(
-            /only organization owner/,
-        );
+        expect(
+            container.querySelector(".account-role-container")!.getAttribute("data-tooltip"),
+        ).toMatch(/only organization owner/);
         expect(button(container, "Deactivate account").disabled).toBe(true);
     });
 

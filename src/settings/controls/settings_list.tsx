@@ -49,7 +49,7 @@ export function SettingsIconButton(props: {
                 props.class,
             ]}
             aria-label={props.label}
-            title={props.label}
+            data-tooltip={props.label}
             disabled={props.disabled}
             onClick={() => {
                 props.on_click();
@@ -128,7 +128,7 @@ export function create_row_reorder(options: {
                     class="settings-list-move-handle"
                     draggable="true"
                     aria-label={props.label}
-                    title={$t({defaultMessage: "Drag to reorder"})}
+                    data-tooltip={$t({defaultMessage: "Drag to reorder"})}
                     onDragStart={(event) => {
                         set_dragged(props.id);
                         set_preview([...options.ids()]);
