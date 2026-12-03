@@ -376,8 +376,10 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
 
     const selection = feed_selection(state);
     const selection_owner = selection.take();
+    // The narrow once, since MessageFeed opens a new feed for another
+    // narrow, and the actions only need its key and its operands.
     const message_actions = create_message_actions({
-        narrow: props.narrow,
+        narrow: untrack(() => props.narrow),
         state,
         actions,
         selection,
