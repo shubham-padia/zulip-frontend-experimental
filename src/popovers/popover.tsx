@@ -5,7 +5,8 @@
 // narrow screen, it is a sheet along the bottom instead. It
 // closes on Esc and on a press outside it, keeps Tab inside it, and
 // moves between its items with the arrow keys. Closing with the
-// keyboard, or by choosing an item, returns focus to the anchor.
+// keyboard, or by choosing an item, returns focus to the anchor,
+// unless the item moved it elsewhere.
 
 import "./popover.css";
 
@@ -145,8 +146,21 @@ export function Popover(props: {
 
     function close(reason: PopoverCloseReason): void {
         const anchor = props.anchor;
+        // An item may have moved focus on purpose, such as to the
+        // compose box, which keeps it.
+        const active = document.activeElement;
+        const focus_moved_away =
+            reason === "item" &&
+            active !== null &&
+            active !== document.body &&
+            popover?.contains(active) !== true;
         props.on_close(reason);
-        if (reason !== "outside" && anchor instanceof HTMLElement && anchor.isConnected) {
+        if (
+            reason !== "outside" &&
+            !focus_moved_away &&
+            anchor instanceof HTMLElement &&
+            anchor.isConnected
+        ) {
             anchor.focus({preventScroll: true});
         }
     }
