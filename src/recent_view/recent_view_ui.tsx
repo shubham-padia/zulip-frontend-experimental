@@ -40,6 +40,7 @@ import {
     VisibilityPolicyButton,
 } from "../views/view_menu.tsx";
 import {MarkAsReadCount, UnreadMentionMarker, ViewSearch} from "../views/view_parts.tsx";
+import {use_view_tab_focus} from "../views/view_tab_focus.ts";
 import {
     go_to_focused_channel_topics,
     load_saved,
@@ -209,6 +210,7 @@ export function RecentView(): JSX.Element {
         },
     );
 
+    use_view_tab_focus(() => view, "search");
     onSettled(() => {
         const reply_target = view_reply_target(state);
         const owner = reply_target.take();

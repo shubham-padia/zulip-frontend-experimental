@@ -19,6 +19,7 @@ import {focus_first_row, grid_key_of, handle_view_keydown} from "../views/grid_n
 import {track_reply_target, view_reply_target} from "../views/reply_target.ts";
 import {TopicsFilterDropdown, VisibilityPolicyButton} from "../views/view_menu.tsx";
 import {MarkAsReadCount, UnreadMentionMarker, ViewSearch} from "../views/view_parts.tsx";
+import {use_view_tab_focus} from "../views/view_tab_focus.ts";
 import type {TopicsFilter} from "../views/views_util.ts";
 import {
     go_to_focused_channel_topics,
@@ -181,7 +182,8 @@ export function InboxPage(props: {children: JSX.Element; channel_view?: boolean}
     }
 
     // With nothing focused, as when the view opens, the arrow keys
-    // start at the first row.
+    // and Tab start at the first row.
+    use_view_tab_focus(() => view, "stay");
     onSettled(() => {
         const reply_target = view_reply_target(state);
         const owner = reply_target.take();
