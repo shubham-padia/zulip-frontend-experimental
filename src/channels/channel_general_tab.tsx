@@ -1,10 +1,10 @@
 // The "General" tab of a channel's settings, as zulip/zulip's
 // web/templates/stream_settings/stream_settings.hbs (Apache-2.0):
 // the channel's description, who created it and when, its id, and
-// its folder.
+// its folder, and its email address.
 
 import type {JSX} from "@solidjs/web";
-import {Show, createMemo} from "solid-js";
+import {Show, createMemo, createSignal} from "solid-js";
 import * as z from "zod/mini";
 
 import {update_channel} from "../api/channels.ts";
@@ -18,9 +18,11 @@ import {
     create_pending_changes,
 } from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
+import {can_post_messages_in_channel} from "../state/message_permissions.ts";
 import type {ChannelInfo} from "../state/types.ts";
 
 import {ChannelDescription} from "./channel_description.tsx";
+import {ChannelEmailDialog} from "./channel_email_dialog.tsx";
 import {can_administer_channel} from "./channel_permissions.ts";
 
 export function ChannelGeneralTab(props: {channel: ChannelInfo; on_edit: () => void}): JSX.Element {
@@ -38,6 +40,13 @@ export function ChannelGeneralTab(props: {channel: ChannelInfo; on_edit: () => v
             year: "numeric",
         });
     const may_edit = (): boolean => can_administer_channel(state, props.channel);
+    // As stream_ui_updates.update_channel_email_section: only users
+    // who may post in the channel may get its address.
+    const may_email = (): boolean =>
+        state.realm.zulip_feature_level >= 226 &&
+        can_post_messages_in_channel(state, props.channel);
+    const [email_open, set_email_open] = createSignal(false);
+    const has_folders_feature = (): boolean => state.realm.zulip_feature_level >= 389;
 
     // Folders by their order, with the channel's own folder even if it
     // is archived.
@@ -98,7 +107,7 @@ export function ChannelGeneralTab(props: {channel: ChannelInfo; on_edit: () => v
                     )}
                 </p>
             </SettingsSubsection>
-            <Show when={state.realm.zulip_feature_level >= 389}>
+            <Show when={has_folders_feature() || may_email()}>
                 <SettingsSubsection
                     title={$t({defaultMessage: "Settings"})}
                     status={
@@ -116,22 +125,49 @@ export function ChannelGeneralTab(props: {channel: ChannelInfo; on_edit: () => v
                         />
                     }
                 >
-                    <SettingsField
-                        label={$t({defaultMessage: "Channel folder"})}
-                        for_id="channel_folder_id"
-                        help_url="/help/channel-folders"
-                    >
-                        <SettingsSelect
-                            id="channel_folder_id"
-                            value={folder()}
-                            options={folder_options()}
-                            disabled={!may_edit()}
-                            on_change={(value) => {
-                                pending.set("folder_id", value, server_folder());
-                            }}
-                        />
-                    </SettingsField>
+                    <Show when={has_folders_feature()}>
+                        <SettingsField
+                            label={$t({defaultMessage: "Channel folder"})}
+                            for_id="channel_folder_id"
+                            help_url="/help/channel-folders"
+                        >
+                            <SettingsSelect
+                                id="channel_folder_id"
+                                value={folder()}
+                                options={folder_options()}
+                                disabled={!may_edit()}
+                                on_change={(value) => {
+                                    pending.set("folder_id", value, server_folder());
+                                }}
+                            />
+                        </SettingsField>
+                    </Show>
+                    <Show when={may_email()}>
+                        <SettingsField
+                            label={$t({defaultMessage: "Email address"})}
+                            help_url="/help/message-a-channel-by-email"
+                        >
+                            <div>
+                                <SettingsButton
+                                    variant="neutral"
+                                    on_click={() => {
+                                        set_email_open(true);
+                                    }}
+                                >
+                                    {$t({defaultMessage: "Generate email address"})}
+                                </SettingsButton>
+                            </div>
+                        </SettingsField>
+                    </Show>
                 </SettingsSubsection>
+            </Show>
+            <Show when={email_open()}>
+                <ChannelEmailDialog
+                    channel={props.channel}
+                    on_close={() => {
+                        set_email_open(false);
+                    }}
+                />
             </Show>
         </>
     );
