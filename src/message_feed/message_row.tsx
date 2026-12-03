@@ -282,7 +282,14 @@ export function MessageRow(props: {
             <Show when={props.message.is_local_echo && props.message.failed_request !== true}>
                 <SlowSendSpinner />
             </Show>
-            <Show when={props.message.is_local_echo ? undefined : message_actions}>
+            {/* As Zulip, a message being edited has no controls. */}
+            <Show
+                when={
+                    props.message.is_local_echo || editing() !== undefined
+                        ? undefined
+                        : message_actions
+                }
+            >
                 {(actions) => (
                     <MessageControls message={props.message} message_actions={actions()} />
                 )}
