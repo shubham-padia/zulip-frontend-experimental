@@ -1,6 +1,7 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
+import {close_invite_dialog, is_invite_dialog_open} from "../../src/invite/invite_state.ts";
 import {user_changes} from "../../src/settings/sections/edit_user_dialog.tsx";
 import {UsersSection} from "../../src/settings/sections/users.tsx";
 import type {AppState} from "../../src/state/types.ts";
@@ -280,5 +281,27 @@ describe("UsersSection", () => {
         });
         await settle();
         expect(fetch_mock.mock.calls.filter(([url]) => url === "/api/v1/invites")).toHaveLength(2);
+    });
+
+    it("opens the invite dialog only for those who may invite", async () => {
+        window.location.hash = "#organization/users/invitations";
+        stub_fetch_routes({"/api/v1/invites": () => success_response({invites: []})});
+        const state = people_state();
+        state.realm.realm_can_invite_users_group = {direct_members: [11], direct_subgroups: []};
+        rendered = render_with_app(() => <UsersSection />, {state});
+        await settle();
+        const invite_button = (): HTMLButtonElement | null =>
+            rendered!.container.querySelector(".users-invite-button");
+        expect(invite_button()!.textContent).toBe("Invite users to organization");
+        invite_button()!.click();
+        flush();
+        expect(is_invite_dialog_open()).toBe(true);
+        close_invite_dialog();
+
+        // Nobody may invite: the fixture has no system groups.
+        rendered.update((draft) => {
+            draft.realm.realm_can_invite_users_group = {direct_members: [], direct_subgroups: []};
+        });
+        expect(invite_button()).toBeNull();
     });
 });

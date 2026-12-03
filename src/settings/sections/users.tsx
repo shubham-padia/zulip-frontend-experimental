@@ -12,6 +12,8 @@ import {For, Match, Show, Switch, createEffect, createMemo, createSignal} from "
 
 import {group_setting_value_schema} from "../../api/register.ts";
 import {$t, intl} from "../../i18n.ts";
+import {can_invite_users} from "../../invite/invite_form.ts";
+import {open_invite_dialog} from "../../invite/invite_state.ts";
 import {create_location_hash} from "../../routing/narrow_route.ts";
 import {use_app} from "../../state/app_context.ts";
 import type {User} from "../../state/types.ts";
@@ -25,6 +27,7 @@ import {SettingsTabSwitcher} from "../controls/settings_tab_switcher.tsx";
 import {SettingsUserPill} from "../controls/settings_user_pill.tsx";
 import {
     SettingsBanner,
+    SettingsButton,
     SettingsFilterInput,
     SettingsSelect,
     error_message,
@@ -405,6 +408,15 @@ function InvitationList(): JSX.Element {
                 <SettingsBanner variant="info">
                     {$t({defaultMessage: "You can only view or manage invitations that you sent."})}
                 </SettingsBanner>
+            </Show>
+            <Show when={can_invite_users(state)}>
+                <SettingsButton
+                    variant="quiet"
+                    class="users-invite-button"
+                    on_click={open_invite_dialog}
+                >
+                    {$t({defaultMessage: "Invite users to organization"})}
+                </SettingsButton>
             </Show>
             <SettingsListHeader title={$t({defaultMessage: "Invitations"})}>
                 <SettingsFilterInput value={text()} on_input={set_text} />
