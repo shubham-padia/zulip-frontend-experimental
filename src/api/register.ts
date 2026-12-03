@@ -6,6 +6,7 @@ import * as z from "zod/mini";
 import type {Account} from "./client.ts";
 import {api_request} from "./client.ts";
 import {server_draft_schema} from "./drafts.ts";
+import {navigation_view_schema} from "./navigation_views.ts";
 import {server_reminder_schema} from "./reminders.ts";
 import {server_scheduled_message_schema} from "./scheduled_messages.ts";
 import {reaction_type_schema} from "./server_message.ts";
@@ -47,6 +48,8 @@ export const fetch_event_types = [
     "klipy",
     "message",
     "muted_users",
+    // From feature level 390.
+    "navigation_views",
     "onboarding_steps",
     "presence",
     "realm",
@@ -99,6 +102,7 @@ export const event_types = [
     "drafts",
     "message",
     "muted_users",
+    "navigation_view",
     "onboarding_steps",
     "presence",
     "reaction",
@@ -618,6 +622,8 @@ export const register_response_schema = z.object({
     realm_linkifiers: z.array(realm_linkifier_schema),
     // From "saved_snippets".
     saved_snippets: z.array(saved_snippet_schema),
+    // From "navigation_views", from feature level 390.
+    navigation_views: z.optional(z.array(navigation_view_schema)),
     // From "realm_incoming_webhook_bots".
     realm_incoming_webhook_bots: z.array(incoming_webhook_integration_schema),
     // From "realm_user_groups", with the include_deactivated_groups

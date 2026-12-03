@@ -595,6 +595,9 @@ export function build_initial_state(response: RegisterResponse): AppState {
         saved_snippets: Object.fromEntries(
             response.saved_snippets.map((snippet) => [snippet.id, snippet]),
         ),
+        navigation_views: Object.fromEntries(
+            (response.navigation_views ?? []).map((view) => [view.fragment, view]),
+        ),
         incoming_webhook_integrations: response.realm_incoming_webhook_bots.map(
             ({name, display_name, all_event_types, url_options}) => ({
                 name,

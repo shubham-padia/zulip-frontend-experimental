@@ -2656,6 +2656,37 @@ describe("saved snippets", () => {
     });
 });
 
+describe("navigation views", () => {
+    it("unpins a view by adding it, and pins it again by removing it", async () => {
+        const fetch_mock = stub_fetch_sequence([success(), success(), success()]);
+        const state = make_app_state();
+        const {actions} = setup(state);
+        await actions.set_navigation_view_pinned("narrow/is/mentioned", false);
+        state.navigation_views["narrow/is/mentioned"] = {
+            fragment: "narrow/is/mentioned",
+            is_pinned: false,
+        };
+        await actions.set_navigation_view_pinned("narrow/is/mentioned", true);
+        state.navigation_views["narrow/is/alerted"] = {
+            fragment: "narrow/is/alerted",
+            is_pinned: true,
+            name: "Alerts",
+        };
+        await actions.set_navigation_view_pinned("narrow/is/alerted", false);
+        expect(
+            requests_of(fetch_mock).map((request) => [
+                request.method,
+                request.path,
+                request.params,
+            ]),
+        ).toEqual([
+            ["POST", "/navigation_views", {fragment: "narrow/is/mentioned", is_pinned: "false"}],
+            ["DELETE", "/navigation_views/narrow%2Fis%2Fmentioned", {}],
+            ["PATCH", "/navigation_views/narrow%2Fis%2Falerted", {is_pinned: "false"}],
+        ]);
+    });
+});
+
 describe("search narrows", () => {
     const narrow: Narrow = {
         kind: "filter",

@@ -980,6 +980,32 @@ function apply_realm(draft: AppState, event: EventOf<"realm">): void {
     }
 }
 
+// As the web app's navigation_views. A field the update leaves null
+// does not change.
+function apply_navigation_view(draft: AppState, event: EventOf<"navigation_view">): void {
+    switch (event.op) {
+        case "add":
+            draft.navigation_views[event.navigation_view.fragment] = event.navigation_view;
+            break;
+        case "update": {
+            const view = draft.navigation_views[event.fragment];
+            if (view === undefined) {
+                break;
+            }
+            if (event.data.is_pinned !== undefined && event.data.is_pinned !== null) {
+                view.is_pinned = event.data.is_pinned;
+            }
+            if (event.data.name !== undefined && event.data.name !== null) {
+                view.name = event.data.name;
+            }
+            break;
+        }
+        case "remove":
+            Reflect.deleteProperty(draft.navigation_views, event.fragment);
+            break;
+    }
+}
+
 function apply_realm_emoji(draft: AppState, event: EventOf<"realm_emoji">): void {
     switch (event.op) {
         case "add":
@@ -1360,6 +1386,9 @@ function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects)
             } else {
                 draft.saved_snippets[event.saved_snippet.id] = event.saved_snippet;
             }
+            return;
+        case "navigation_view":
+            apply_navigation_view(draft, event);
             return;
         case "user_group":
             apply_user_group(draft, event);
