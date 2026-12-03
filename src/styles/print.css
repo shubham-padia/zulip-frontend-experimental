@@ -1,0 +1,138 @@
+/* Printing, as zulip/zulip's web/styles/print.css (Apache-2.0):
+   Ctrl+P prints the current view's messages without the rest of
+   the app, and the help overlay's current tab when it is open. */
+
+/* The container that print_info_pane fills with the help overlay's
+   current tab. Hidden on screen; the rules below print only it. This
+   rule must come before them, so that they win. */
+#zulip-print-container {
+    display: none;
+}
+
+@media print {
+    /* Hide unnecessary blocks. */
+    .navbar-alerts,
+    .notifications-banner,
+    .app-left-column,
+    .app-right-column,
+    .sidebar-backdrop,
+    .compose-area,
+    .message-feed-loading-older,
+    .mark-read-banner,
+    .scroll-to-bottom-button,
+    .typing-notifications,
+    .trailing-bookend {
+        display: none;
+    }
+
+    /* The page grows to its messages, rather than scrolling them in
+       a window-high frame. */
+    html,
+    body,
+    .app-layout,
+    .app-body,
+    .app-main-column,
+    .message-sheet,
+    .message-feed {
+        height: auto;
+        min-height: 0;
+        overflow: visible;
+    }
+
+    .app-layout {
+        display: block;
+    }
+
+    .app-body {
+        display: block;
+        max-width: none;
+    }
+
+    /* The message list scrolls and positions its rows itself on
+       screen; on paper they follow one another. */
+    .message-feed-list {
+        height: auto !important;
+        overflow: visible !important;
+        contain: none !important;
+
+        > div {
+            position: static !important;
+            height: auto !important;
+            overflow: visible !important;
+        }
+
+        > div > div {
+            position: static !important;
+            transform: none !important;
+        }
+    }
+
+    /* Headers do not repeat on every page. */
+    .app-navbar,
+    .recipient-header {
+        position: static;
+    }
+
+    /* Hide unnecessary controls, but leave them in the flow. */
+    .navbar-icon-button,
+    .recipient-header-controls,
+    .message-controls {
+        visibility: hidden;
+    }
+
+    /* Keep a recipient line with the messages that follow it. */
+    .recipient-header {
+        break-after: avoid;
+    }
+
+    /* Don't highlight the selected message. */
+    .message-row-selected {
+        outline: 0;
+        box-shadow: none;
+    }
+
+    /* Show condensed messages whole. */
+    .message-length-condensed {
+        max-height: none;
+        overflow: visible;
+        mask-image: none;
+    }
+
+    .message-length-toggle {
+        display: none;
+    }
+
+    /* Links print in the text's color, with full URLs after them. */
+    .message-content a {
+        color: inherit;
+
+        &[href^="http"]::after {
+            content: " (" attr(href) ")";
+        }
+    }
+
+    /* Emoji are background images, which do not print by default. */
+    .emoji {
+        print-color-adjust: exact;
+    }
+
+    /* With the help overlay's container in the page, print only it. */
+    body:has(#zulip-print-container) > *:not(#zulip-print-container) {
+        display: none !important;
+    }
+
+    #zulip-print-container {
+        display: block;
+        print-color-adjust: exact;
+    }
+
+    /* Keep each row of a table together across a page break. */
+    #zulip-print-container tr {
+        break-inside: avoid;
+    }
+
+    .zulip-print-title {
+        font-size: 1.5714em; /* 22px at 14px/1em */
+        margin: 0 0 12px;
+    }
+}

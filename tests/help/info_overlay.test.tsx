@@ -1,6 +1,6 @@
 import type {JSX} from "@solidjs/web";
 import {flush} from "solid-js";
-import {afterEach, beforeEach, describe, expect, it} from "vitest";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {InfoOverlayDialog, info_overlay} from "../../src/help/info_overlay.tsx";
 import {use_app} from "../../src/state/app_context.ts";
@@ -91,5 +91,33 @@ describe("InfoOverlayDialog", () => {
         dialog.dispatchEvent(new MouseEvent("click", {bubbles: true}));
         flush();
         expect(dialog.open).toBe(false);
+    });
+
+    it("prints the current tab with Ctrl+P", () => {
+        const {app, dialog} = render_overlay();
+        info_overlay(app.state).open("search-filters");
+        flush();
+        let printed: Element | null = null;
+        const print = vi.spyOn(window, "print").mockImplementation(() => {
+            printed = document.querySelector("#zulip-print-container");
+        });
+
+        const event = new KeyboardEvent("keydown", {
+            key: "p",
+            code: "KeyP",
+            ctrlKey: true,
+            bubbles: true,
+            cancelable: true,
+        });
+        dialog.querySelector(".info-overlay-body")!.dispatchEvent(event);
+        expect(event.defaultPrevented).toBe(true);
+        expect(print).toHaveBeenCalledOnce();
+        expect(printed!.querySelector(".zulip-print-title")?.textContent).toBe("Search filters");
+        expect(printed!.querySelector(":scope .zulip-print-body .search-filters")).not.toBeNull();
+
+        // The container goes once printing is done.
+        window.dispatchEvent(new Event("afterprint"));
+        expect(document.querySelector("#zulip-print-container")).toBeNull();
+        print.mockRestore();
     });
 });
