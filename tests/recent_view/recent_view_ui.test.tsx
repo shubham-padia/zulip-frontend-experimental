@@ -2,6 +2,7 @@ import {flush} from "solid-js";
 import {afterEach, beforeAll, describe, expect, it, vi} from "vitest";
 
 import {format_full_time} from "../../src/message_feed/time_format.ts";
+import {close_popover, open_popover} from "../../src/popovers/popover_state.ts";
 import {RECENT_VIEW_FILTERS_KEY, RecentView} from "../../src/recent_view/recent_view_ui.tsx";
 import type {AppState} from "../../src/state/types.ts";
 import {add_unread} from "../../src/state/unread.ts";
@@ -121,6 +122,14 @@ function press(target: Element, key: string, init: KeyboardEventInit = {}): void
 }
 
 describe("RecentView", () => {
+    it("opens a participant's user card from their picture", () => {
+        const {container} = render_recent();
+        const avatar = container.querySelector<HTMLImageElement>("img.recent-avatar-user")!;
+        click(avatar);
+        expect(open_popover()).toMatchObject({kind: "user_card", user_id: 12, anchor: avatar});
+        close_popover();
+    });
+
     it("opens a conversation on a click in its cells, outside their controls", () => {
         window.location.hash = "";
         const {container} = render_recent();
