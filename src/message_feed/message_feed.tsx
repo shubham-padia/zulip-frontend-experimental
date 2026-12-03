@@ -38,6 +38,7 @@ import type {Message, SearchMatch} from "../state/types.ts";
 import {same_ids} from "../util.ts";
 
 import {message_condense} from "./condense.ts";
+import {copy_context, install_copy_handler} from "./copy_messages.ts";
 import {DateDivider} from "./date_divider.tsx";
 import {EmptyNarrowNotice} from "./empty_narrow_help.tsx";
 import {create_feed_navigation} from "./feed_navigation.ts";
@@ -819,6 +820,9 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
             block_observer.unobserve(element);
         };
     }
+    onSettled(() =>
+        root === undefined ? undefined : install_copy_handler(root, copy_context(state)),
+    );
     onSettled(() => () => {
         block_observer.disconnect();
         if (bottom_frame !== undefined) {
