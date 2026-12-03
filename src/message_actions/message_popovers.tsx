@@ -11,6 +11,7 @@ import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, onCleanup, onSettled, untrack} from "solid-js";
 
+import {paste_context} from "../compose/compose_paste.ts";
 import {emoji_reaction_details} from "../emoji/emoji_data.ts";
 import type {EmojiData, EmojiDict} from "../emoji/emoji_data.ts";
 import {EmojiPicker} from "../emoji/emoji_picker.tsx";
@@ -56,6 +57,7 @@ import {can_toggle_link_previews} from "./link_previews.ts";
 import type {MenuView, MessageActions} from "./message_actions.ts";
 import {first_control} from "./message_controls.tsx";
 import {can_report_messages} from "./message_report.ts";
+import {message_selection_markdown} from "./quote_selection.ts";
 
 const GAP = 4;
 const EDGE = 8;
@@ -143,24 +145,34 @@ export function menu_items(
 ): MenuItem[][] {
     const id = message.id;
     const editable = is_content_editable(state, message);
+    // As the web app's get_quote_menu_labels: the items say when they
+    // act on the part of the message that the user selected, as it
+    // was when the menu opened.
+    const selection = message_selection_markdown(id, paste_context(state));
     const groups: MenuItem[][] = [
         [
             {
                 key: "quote",
-                label: $t({defaultMessage: "Quote message"}),
+                label:
+                    selection === undefined
+                        ? $t({defaultMessage: "Quote message"})
+                        : $t({defaultMessage: "Quote selection"}),
                 hotkey: ">",
                 icon: QuoteIcon,
                 run() {
-                    message_actions.quote(id);
+                    message_actions.quote(id, selection);
                 },
             },
             {
                 key: "forward",
-                label: $t({defaultMessage: "Forward message"}),
+                label:
+                    selection === undefined
+                        ? $t({defaultMessage: "Forward message"})
+                        : $t({defaultMessage: "Forward selection"}),
                 hotkey: "<",
                 icon: ForwardIcon,
                 run() {
-                    message_actions.forward(id);
+                    message_actions.forward(id, selection);
                 },
             },
         ],

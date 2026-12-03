@@ -89,6 +89,9 @@ type QuoteOptions = {
     state: AppState;
     compose: ComposeController;
     get_raw_content: (message_id: number) => Promise<string>;
+    // The Markdown to quote instead of the whole message, such as the
+    // part of it that the user selected.
+    quote_markdown?: string | undefined;
 };
 
 function quoting_placeholder(): string {
@@ -139,7 +142,11 @@ async function replace_placeholder_with_quote(options: QuoteOptions): Promise<vo
     const placeholder = quoting_placeholder();
     let replacement: string;
     try {
-        replacement = quote_content(message, await options.get_raw_content(message.id), state);
+        replacement = quote_content(
+            message,
+            options.quote_markdown ?? (await options.get_raw_content(message.id)),
+            state,
+        );
     } catch {
         // The web app quotes the message's HTML converted to
         // Markdown instead. This client has no converter, so the

@@ -121,9 +121,11 @@ export type MessageActions = {
     react_thumbs_up: (message_id: number) => void;
     // Toggles the user's vote on the message's first reaction.
     upvote_first_reaction: (message_id: number) => void;
-    quote: (message_id: number) => void;
+    // Quotes or forwards the message, or the part of it given as
+    // Markdown, such as the user's selection.
+    quote: (message_id: number, quote_markdown?: string) => void;
     // Starts a new message quoting this one, to choose where it goes.
-    forward: (message_id: number) => void;
+    forward: (message_id: number, quote_markdown?: string) => void;
     copy_link: (message_id: number) => void;
     // Marks the message and those after it as unread, asking first
     // where the web app asks.
@@ -444,7 +446,7 @@ export function create_message_actions(options: {
                 });
             }
         },
-        quote(message_id) {
+        quote(message_id, quote_markdown) {
             const message = message_of(message_id);
             if (message === undefined) {
                 return;
@@ -455,9 +457,10 @@ export function create_message_actions(options: {
                 state,
                 compose: compose_controller(state),
                 get_raw_content: actions.get_raw_content,
+                quote_markdown,
             });
         },
-        forward(message_id) {
+        forward(message_id, quote_markdown) {
             const message = message_of(message_id);
             if (message === undefined) {
                 return;
@@ -468,6 +471,7 @@ export function create_message_actions(options: {
                 state,
                 compose: compose_controller(state),
                 get_raw_content: actions.get_raw_content,
+                quote_markdown,
             });
         },
         copy_link(message_id) {

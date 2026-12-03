@@ -263,6 +263,36 @@ describe("message actions menu", () => {
     });
 });
 
+describe("quoting a selection", () => {
+    it("quotes and forwards only the selected part of the message", async () => {
+        const app = await render_feed();
+        app.update((draft) => {
+            draft.messages[1]!.content = "<p>Hello <strong>bold</strong> world</p>";
+        });
+        const paragraph = row(app, 1).querySelector(":scope .message-content p")!;
+        const range = document.createRange();
+        range.setStart(paragraph.firstChild!, 6);
+        range.setEnd(paragraph.lastChild!, 0);
+        window.getSelection()!.removeAllRanges();
+        window.getSelection()!.addRange(range);
+        control(app, 1, "menu").click();
+        await settle();
+        expect(menu_labels().slice(0, 2)).toEqual(["Quote selection", "Forward selection"]);
+        document.querySelector<HTMLButtonElement>(".message-menu-quote")!.click();
+        await settle();
+        expect(app.actions.calls).not.toContainEqual(["get_raw_content", 1]);
+        window.getSelection()!.removeAllRanges();
+        // A selection in another message leaves this one whole.
+        const other = row(app, 2).querySelector(":scope .message-content p")!;
+        window.getSelection()!.selectAllChildren(other);
+        control(app, 1, "menu").click();
+        await settle();
+        expect(menu_labels().slice(0, 2)).toEqual(["Quote message", "Forward message"]);
+        window.getSelection()!.removeAllRanges();
+        app.dispose();
+    });
+});
+
 describe("reactions", () => {
     it("adds a reaction picked in the emoji picker", async () => {
         stub_fetch_sequence([[200, server_emoji_data]]);
