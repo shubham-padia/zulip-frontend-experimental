@@ -421,7 +421,10 @@ export function DraftsView(props: {
                       content: draft.content,
                       draft_id,
                   };
-        compose.request_focus(compose.start(options, narrow));
+        const field = compose.start(options, narrow);
+        if (field !== undefined) {
+            compose.request_focus(field);
+        }
         window.location.hash = exit_hash(narrow);
     }
 

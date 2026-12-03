@@ -89,7 +89,9 @@ export type ComposeController = {
     // Whether the box is open now, before a flush shows it in
     // snapshot.
     is_open: () => boolean;
-    start: (options: ComposeStartOptions, narrow: Narrow | undefined) => ComposeFocus;
+    // Returns the field to focus, or undefined where the box stays
+    // closed, as for a reply in an archived channel.
+    start: (options: ComposeStartOptions, narrow: Narrow | undefined) => ComposeFocus | undefined;
     // Asks the compose box to focus a field once it shows, for code
     // that opens the box from elsewhere, such as the drafts view.
     request_focus: (field: ComposeFocus) => void;
@@ -266,7 +268,10 @@ function create_compose_controller(state: AppState): ComposeController {
         return recipient.user_ids.length === 0 ? "dm" : "content";
     }
 
-    function start(options: ComposeStartOptions, narrow: Narrow | undefined): ComposeFocus {
+    function start(
+        options: ComposeStartOptions,
+        narrow: Narrow | undefined,
+    ): ComposeFocus | undefined {
         const opts = {
             channel_id: undefined,
             topic: "",
@@ -283,6 +288,17 @@ function create_compose_controller(state: AppState): ComposeController {
         ) {
             opts.topic = "";
             opts.user_ids = [];
+        }
+        // As Zulip's compose_actions.start, nobody may post to an
+        // archived channel, so a reply there leaves the box closed.
+        if (
+            opts.message_type === "channel" &&
+            opts.channel_id !== undefined &&
+            opts.topic !== "" &&
+            state.archived_channels[opts.channel_id] !== undefined
+        ) {
+            cancel();
+            return undefined;
         }
         const channels = Object.values(state.channels);
         const [only_channel] = channels;

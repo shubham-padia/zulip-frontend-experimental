@@ -37,7 +37,12 @@
         background-color 150ms,
         box-shadow 150ms;
 
-    &:hover {
+    &:disabled {
+        color: var(--color-text-faint);
+        cursor: not-allowed;
+    }
+
+    &:hover:not(:disabled) {
         background-color: var(--color-background-input);
         box-shadow: 0 0 0 3px
             color-mix(in srgb, var(--color-accent) 10%, transparent);

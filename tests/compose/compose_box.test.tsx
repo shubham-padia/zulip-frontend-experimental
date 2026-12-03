@@ -825,6 +825,41 @@ describe("keyboard shortcuts", () => {
         expect(document.activeElement).toBe(textarea(container));
     });
 
+    it("keeps the box closed in an archived channel", () => {
+        const state = make_app_state();
+        state.archived_channels[30] = make_channel({stream_id: 30, name: "Old", is_archived: true});
+        const {container, app} = mount(
+            {kind: "topic", channel_id: 30, topic: "lunch"},
+            {state, open: false},
+        );
+        const button = container.querySelector<HTMLButtonElement>(".compose-reply-button")!;
+        expect(button.textContent).toBe("Message #Old > lunch");
+        expect(button.disabled).toBe(true);
+        expect(button.title).toBe("You do not have permission to post in this channel.");
+        expect(press_key(document.body, "r").defaultPrevented).toBe(true);
+        expect(is_open(container)).toBe(false);
+        select_message(app, make_channel_message({id: 5, stream_id: 30, topic: "lunch"}));
+        press_key(document.body, "r");
+        expect(is_open(container)).toBe(false);
+    });
+
+    it("enables the reply button again when the channel is unarchived", () => {
+        const state = make_app_state();
+        state.archived_channels[30] = make_channel({stream_id: 30, name: "Old", is_archived: true});
+        const {container, app} = mount({kind: "channel", channel_id: 30}, {state, open: false});
+        app.update((draft) => {
+            const channel = draft.archived_channels[30]!;
+            channel.is_archived = false;
+            Reflect.deleteProperty(draft.archived_channels, 30);
+            draft.channels[30] = make_channel({stream_id: 30, name: "Old"});
+        });
+        const button = container.querySelector<HTMLButtonElement>(".compose-reply-button")!;
+        expect(button.disabled).toBe(false);
+        expect(button.title).toBe("");
+        click(container, ".compose-reply-button");
+        expect(is_open(container)).toBe(true);
+    });
+
     it("leaves Enter on buttons to the browser", () => {
         const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"}, {open: false});
         const button = container.querySelector<HTMLButtonElement>(".compose-new-dm-button")!;
