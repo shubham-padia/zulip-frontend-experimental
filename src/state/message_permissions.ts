@@ -150,14 +150,19 @@ export function is_in_archived_channel(
     return message.type === "stream" && state.archived_channels[message.stream_id] !== undefined;
 }
 
-// As message_edit.is_content_editable.
-export function is_content_editable(state: PermissionState, message: Message): boolean {
+// As message_edit.is_content_editable, buffer_seconds after the time
+// limit.
+export function is_content_editable(
+    state: PermissionState,
+    message: Message,
+    buffer_seconds = 0,
+): boolean {
     return (
         is_editable_ignoring_permissions(message) &&
         !is_in_archived_channel(state, message) &&
         state.realm.realm_allow_message_editing &&
         sent_by_me(state, message) &&
-        within_limit(message, state.realm.realm_message_content_edit_limit_seconds)
+        within_limit(message, state.realm.realm_message_content_edit_limit_seconds, buffer_seconds)
     );
 }
 
