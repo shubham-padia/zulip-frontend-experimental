@@ -1,15 +1,51 @@
 /* Settings lists, as the redesign's settings_panel_list_header and
    its intro text. */
 
-.settings-list-intro {
-    max-width: 37em;
-    margin: 0 0 12px;
-    font-size: 15px;
-    line-height: 24px;
+:root {
+    --color-background-settings-list-intro: light-dark(
+        hsl(230deg 25% 98.5%),
+        hsl(0deg 0% 100% / 4%)
+    );
 }
 
-.settings-list-intro:last-of-type {
+/* A section's intro reads as one tinted card, as the redesign's
+   section lead: each run of intro paragraphs, and parts such as a
+   worked example between them, draws one box, the first paragraph in
+   the default text color and the rest as secondary text, with a
+   clear gap before the controls. */
+:is(.settings-list-intro, .settings-list-intro-part) {
+    box-sizing: border-box;
+    max-width: 760px;
+    margin: 0;
+    padding: 8px 16px 0;
+    border: solid var(--color-border-settings-table);
+    border-width: 0 1px;
+    border-radius: 0;
+    background-color: var(--color-background-settings-list-intro);
+    color: var(--color-text-settings-muted);
+    font-size: 15px;
+    line-height: 22px;
+    text-wrap: pretty;
+}
+
+.settings-list-intro:not(
+    :has(+ :is(.settings-list-intro, .settings-list-intro-part))
+) {
     margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom-width: 1px;
+    border-bottom-left-radius: 8px;
+    border-bottom-right-radius: 8px;
+}
+
+.settings-list-intro:not(
+    :is(.settings-list-intro, .settings-list-intro-part) + .settings-list-intro
+) {
+    padding-top: 12px;
+    border-top-width: 1px;
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
+    color: var(--color-text-default);
 }
 
 .settings-list-header {

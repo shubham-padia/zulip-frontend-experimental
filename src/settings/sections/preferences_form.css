@@ -212,13 +212,6 @@
     align-items: center;
 }
 
-.organization-level-user-defaults-intro {
-    max-width: 480px;
-    margin: 0 0 24px;
-    font-size: 15px;
-    line-height: 25px;
-}
-
 .organization-level-user-defaults-intro a,
 .settings-subsection-description a {
     color: var(--color-accent-settings);

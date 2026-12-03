@@ -23,6 +23,7 @@ import {
 import {rich_t} from "../controls/rich_message.tsx";
 import {SettingsIconButton} from "../controls/settings_action_icons.tsx";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
+import {SettingsListIntro} from "../controls/settings_list.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {SettingsTabSwitcher} from "../controls/settings_tab_switcher.tsx";
 import {SettingsUserPill} from "../controls/settings_user_pill.tsx";
@@ -261,7 +262,7 @@ export function DataExportsSection(): JSX.Element {
                     {$t({defaultMessage: "Export organization"})}
                     <HelpLink url="/help/export-your-organization" />
                 </h3>
-                <p class="data-exports-text">
+                <SettingsListIntro>
                     {$t({
                         defaultMessage:
                             "Your organization’s data will be exported in a format designed for imports into Zulip Cloud or a self-hosted installation of Zulip.",
@@ -288,13 +289,13 @@ export function DataExportsSection(): JSX.Element {
                             ),
                         },
                     )}
-                </p>
-                <p class="data-exports-text">
+                </SettingsListIntro>
+                <SettingsListIntro>
                     {$t({
                         defaultMessage:
                             "Depending on the size of your organization, an export can take anywhere from seconds to an hour.",
                     })}
-                </p>
+                </SettingsListIntro>
                 <Show when={status()}>
                     {(message) => <SettingsBanner variant="success">{message()}</SettingsBanner>}
                 </Show>

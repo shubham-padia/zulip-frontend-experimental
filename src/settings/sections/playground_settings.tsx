@@ -237,6 +237,7 @@ export function PlaygroundSettings(): JSX.Element {
                 })}
             </SettingsListIntro>
             <ExampleCard
+                class="settings-list-intro-part"
                 rows={[
                     {label: $t({defaultMessage: "Language"}), code: "Rust"},
                     {label: $t({defaultMessage: "Name"}), code: "Rust playground"},

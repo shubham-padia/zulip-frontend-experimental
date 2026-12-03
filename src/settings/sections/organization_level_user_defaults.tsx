@@ -7,6 +7,7 @@ import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 
 import {use_app} from "../../state/app_context.ts";
+import {SettingsListIntro} from "../controls/settings_list.tsx";
 import {$t_jsx} from "../controls/t_jsx.tsx";
 import {is_organization_admin} from "../settings_permissions.ts";
 
@@ -18,7 +19,7 @@ export function OrganizationLevelUserDefaultsSection(): JSX.Element {
     return (
         <div class="organization-level-user-defaults">
             <Show when={is_organization_admin(state)}>
-                <p class="organization-level-user-defaults-intro">
+                <SettingsListIntro class="organization-level-user-defaults-intro">
                     {$t_jsx(
                         {
                             defaultMessage:
@@ -36,7 +37,7 @@ export function OrganizationLevelUserDefaultsSection(): JSX.Element {
                             ),
                         },
                     )}
-                </p>
+                </SettingsListIntro>
             </Show>
             <PreferencesForm source="realm_default" />
             <NotificationsForm source="realm_default" />

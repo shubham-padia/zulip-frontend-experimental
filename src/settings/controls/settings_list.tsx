@@ -14,9 +14,9 @@ import type {SettingsTableColumn} from "../settings_table.tsx";
 
 import {GripIcon} from "./settings_list_icons.tsx";
 
-// A paragraph above a list.
-export function SettingsListIntro(props: {children: JSX.Element}): JSX.Element {
-    return <p class="settings-list-intro">{props.children}</p>;
+// A paragraph of a section's intro. Adjacent ones draw one box.
+export function SettingsListIntro(props: {children: JSX.Element; class?: string}): JSX.Element {
+    return <p class={["settings-list-intro", props.class]}>{props.children}</p>;
 }
 
 // The title of a list, with its buttons and filter at the right.
