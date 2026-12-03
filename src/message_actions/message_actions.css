@@ -549,6 +549,48 @@
         flex: 1 1 auto;
         min-width: 0;
     }
+
+    /* Room for the button that clears the topic. */
+    &:has(> .message-move-clear-topic) .topic-input {
+        padding-inline-end: 34px;
+    }
+}
+
+.message-move-clear-topic {
+    /* Over the topic field, which it overlaps. */
+    position: relative;
+    z-index: 1;
+    display: grid;
+    flex: none;
+    place-items: center;
+    align-self: center;
+    width: 26px;
+    height: 26px;
+    margin-inline-start: -32px;
+    padding: 0;
+    color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    border-radius: 7px;
+    cursor: pointer;
+    transition:
+        background-color 150ms,
+        color 150ms;
+
+    &:hover {
+        color: var(--color-text-default);
+        background-color: var(--color-background-hover-popover-menu);
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: -2px;
+    }
+}
+
+.message-move-clear-topic-icon {
+    width: 14px;
+    height: 14px;
 }
 
 .message-move-warning {

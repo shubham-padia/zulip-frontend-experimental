@@ -411,6 +411,21 @@ describe("time limits", () => {
         app.dispose();
     });
 
+    it("clears the topic with its button, which shows only for a topic", async () => {
+        const app = await render_form({});
+        const clear = (): HTMLButtonElement | null =>
+            app.dialog().querySelector<HTMLButtonElement>(".message-move-clear-topic");
+        expect(topic_input(app).value).toBe("lunch");
+        clear()!.click();
+        flush();
+        expect(topic_input(app).value).toBe("");
+        expect(document.activeElement).toBe(topic_input(app));
+        expect(clear()).toBeNull();
+        type_topic(app, "dinner");
+        expect(clear()).not.toBeNull();
+        app.dispose();
+    });
+
     it("closes from the close button in its header", async () => {
         const app = await render_form({});
         const close = app.dialog().querySelector<HTMLButtonElement>(".message-move-close")!;
