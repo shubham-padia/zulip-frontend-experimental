@@ -487,6 +487,22 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
                                             void submit();
                                         }}
                                     />
+                                    {/* As the web app's move dialog, a
+                                        button empties the topic. */}
+                                    <Show when={can_change_topic() && typed_topic() !== ""}>
+                                        <button
+                                            type="button"
+                                            class="message-move-clear-topic"
+                                            aria-label={$t({defaultMessage: "Clear topic"})}
+                                            title={$t({defaultMessage: "Clear topic"})}
+                                            onClick={() => {
+                                                set_topic("");
+                                                topic_input?.focus();
+                                            }}
+                                        >
+                                            <CloseIcon class="message-move-clear-topic-icon" />
+                                        </button>
+                                    </Show>
                                 </div>
                                 <Show when={blocker() === "new_topic_not_allowed"}>
                                     <p id={topic_error_id} class="message-move-error">
