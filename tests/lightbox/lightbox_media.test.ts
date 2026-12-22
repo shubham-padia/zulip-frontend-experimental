@@ -1,4 +1,4 @@
-import {afterEach, describe, expect, it} from "vitest";
+import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {
     clicked_lightbox_media,
@@ -8,6 +8,7 @@ import {
 } from "../../src/lightbox/lightbox_media.ts";
 
 afterEach(() => {
+    vi.unstubAllGlobals();
     document.body.replaceChildren();
 });
 
@@ -63,6 +64,23 @@ describe("parse_lightbox_media", () => {
             upload_path: "/user_uploads/thumbnail/2/ab/photo.heic/full.webp",
             title: "/user_uploads/2/ab/photo.heic",
         });
+    });
+
+    it("shows the original of an iPhone's photo in Safari 17 and newer", () => {
+        const img = first_media(
+            '<div class="message-media-preview-image"><a class="media-anchor-element" href="/user_uploads/2/ab/photo.heic"><img data-transcoded-image="full.webp" data-original-content-type="image/heic" data-upload_src="/user_uploads/thumbnail/2/ab/photo.heic/840x560.webp"></a></div>',
+        );
+        const original = "/user_uploads/2/ab/photo.heic";
+        const transcoded = "/user_uploads/thumbnail/2/ab/photo.heic/full.webp";
+        const safari = (version: string): string =>
+            `Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/${version} Safari/605.1.15`;
+        expect(parse_lightbox_media(img)?.upload_path).toBe(transcoded);
+        vi.stubGlobal("GestureEvent", Event);
+        expect(parse_lightbox_media(img)?.upload_path).toBe(transcoded);
+        vi.stubGlobal("navigator", {userAgent: safari("17.5")});
+        expect(parse_lightbox_media(img)?.upload_path).toBe(original);
+        vi.stubGlobal("navigator", {userAgent: safari("16.6")});
+        expect(parse_lightbox_media(img)?.upload_path).toBe(transcoded);
     });
 
     it("shows other images through the image proxy, as their preview does", () => {
