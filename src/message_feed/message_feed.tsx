@@ -1187,19 +1187,23 @@ function NarrowFeed(props: {
         }
     }
     // A row the user shows more or less of changes size where the
-    // user is reading it. As in the web app, the feed then stays
-    // still, rather than move to the bottom, and once the row has its
-    // new size, knows whether it is still at the bottom.
-    let user_resized_row = false;
+    // user is reading it. As in the web app, the feed then does not
+    // move to the bottom, and once the row has its new size, knows
+    // whether it is still at the bottom, and shows the row from its
+    // top if part of it is off the screen, such as after "Show less"
+    // at the end of a long message.
+    let user_resized_id: number | undefined;
     function keep_at_bottom(): void {
         bottom_frame ??= requestAnimationFrame(() => {
             bottom_frame = undefined;
             if (list !== undefined) {
                 update_stuck_header();
             }
-            if (user_resized_row) {
-                user_resized_row = false;
+            if (user_resized_id !== undefined) {
+                const resized_id = user_resized_id;
+                user_resized_id = undefined;
                 if (!positioning) {
+                    navigation.show(resized_id);
                     set_at_bottom(
                         list.scrollOffset >=
                             list.scrollSize - list.viewportSize - AT_BOTTOM_TOLERANCE_PX,
@@ -1218,7 +1222,7 @@ function NarrowFeed(props: {
             if (!message_ids().includes(message_id)) {
                 return;
             }
-            user_resized_row = true;
+            user_resized_id = message_id;
             // A resize from before the change would end the wait
             // before the row has its new size.
             if (bottom_frame !== undefined) {

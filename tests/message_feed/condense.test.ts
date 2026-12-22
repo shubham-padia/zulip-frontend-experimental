@@ -73,13 +73,21 @@ async function settle(): Promise<void> {
 
 describe("height_cutoff", () => {
     it("allows unread messages most of the screen, and others two thirds", () => {
-        expect(height_cutoff(1200, false)).toBe(780);
-        expect(height_cutoff(1200, true)).toBe(1020);
+        expect(
+            height_cutoff({viewport_height: 1200, font_size: 15, unread_when_shown: false}),
+        ).toBe(780);
+        expect(height_cutoff({viewport_height: 1200, font_size: 15, unread_when_shown: true})).toBe(
+            1020,
+        );
     });
 
     it("never cuts below 35 lines of text", () => {
-        expect(height_cutoff(300, false)).toBe(525);
-        expect(height_cutoff(300, true)).toBe(525);
+        expect(height_cutoff({viewport_height: 300, font_size: 15, unread_when_shown: false})).toBe(
+            525,
+        );
+        expect(height_cutoff({viewport_height: 300, font_size: 15, unread_when_shown: true})).toBe(
+            525,
+        );
     });
 });
 
