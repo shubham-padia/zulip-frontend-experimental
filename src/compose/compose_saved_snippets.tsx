@@ -21,11 +21,11 @@ import {
     onSettled,
 } from "solid-js";
 
-import {error_text} from "../api/error_text.ts";
 import {create_form_value} from "../forms/form_value.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {EditIcon, MessageSquareTextIcon, PlusIcon, TrashIcon} from "../icons.tsx";
+import {FormDialog} from "../layout/dialog.tsx";
 import {Popover} from "../popovers/popover.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {SavedSnippet} from "../state/types.ts";
@@ -41,106 +41,6 @@ export function sorted_saved_snippets(snippets: Record<number, SavedSnippet>): S
         }
         return title_a < title_b ? -1 : 1;
     });
-}
-
-// A modal dialog with a form, as the web app's dialog_widget.
-function SnippetDialog(props: {
-    title: string;
-    submit_label: string;
-    submit_variant?: "primary" | "danger";
-    submit_disabled?: boolean;
-    // Rejects with the error to show; resolves to close.
-    on_submit: () => Promise<void>;
-    on_close: () => void;
-    children: JSX.Element;
-}): JSX.Element {
-    const title_id = createUniqueId();
-    const [submitting, set_submitting] = createSignal(false);
-    const [error, set_error] = createSignal<string | undefined>(undefined);
-    let dialog: HTMLDialogElement | undefined;
-
-    onSettled(() => {
-        dialog?.showModal();
-        return () => {
-            dialog?.close();
-        };
-    });
-
-    const submit = async (): Promise<void> => {
-        set_submitting(true);
-        set_error(undefined);
-        try {
-            await props.on_submit();
-            props.on_close();
-        } catch (error_) {
-            set_error(error_text(error_));
-        } finally {
-            set_submitting(false);
-        }
-    };
-
-    return (
-        <dialog
-            ref={(element) => {
-                dialog = element;
-            }}
-            class="saved-snippet-dialog"
-            aria-labelledby={title_id}
-            onCancel={(event) => {
-                event.preventDefault();
-                props.on_close();
-            }}
-            onClick={(event) => {
-                if (event.target === event.currentTarget) {
-                    props.on_close();
-                }
-            }}
-        >
-            <form
-                class="saved-snippet-dialog-form"
-                onSubmit={(event) => {
-                    event.preventDefault();
-                    if (props.submit_disabled !== true && !submitting()) {
-                        void submit();
-                    }
-                }}
-            >
-                <h2 id={title_id} class="saved-snippet-dialog-title">
-                    {props.title}
-                </h2>
-                {props.children}
-                <Show when={error()}>
-                    {(message) => (
-                        <p class="saved-snippet-dialog-error" role="alert">
-                            {message()}
-                        </p>
-                    )}
-                </Show>
-                <div class="saved-snippet-dialog-buttons">
-                    <button
-                        type="button"
-                        class="saved-snippet-dialog-button saved-snippet-dialog-cancel"
-                        onClick={() => {
-                            props.on_close();
-                        }}
-                    >
-                        {$t({defaultMessage: "Cancel"})}
-                    </button>
-                    <button
-                        type="submit"
-                        class={[
-                            "saved-snippet-dialog-button",
-                            "saved-snippet-dialog-submit",
-                            {"saved-snippet-dialog-danger": props.submit_variant === "danger"},
-                        ]}
-                        disabled={submitting() || props.submit_disabled === true}
-                    >
-                        {props.submit_label}
-                    </button>
-                </div>
-            </form>
-        </dialog>
-    );
 }
 
 // The title and content fields of creating or editing a snippet. As
@@ -173,41 +73,41 @@ function SnippetForm(props: {
     };
 
     return (
-        <SnippetDialog
+        <FormDialog
+            class="saved-snippet-dialog"
             title={props.dialog_title}
             submit_label={$t({defaultMessage: "Save"})}
             submit_disabled={!can_save()}
             on_submit={async () => props.on_save(trimmed())}
             on_close={props.on_close}
         >
-            <label class="saved-snippet-dialog-label" for={title_id}>
+            <label class="field-label" for={title_id}>
                 {$t({defaultMessage: "Title"})}
             </label>
             <input
                 id={title_id}
                 type="text"
-                class="saved-snippet-dialog-input saved-snippet-title"
+                class="field-input saved-snippet-title"
                 value={title()}
                 autocomplete="off"
                 spellcheck="false"
-                autofocus
                 onInput={(event) => {
                     set_title(event.currentTarget.value);
                 }}
             />
-            <label class="saved-snippet-dialog-label" for={content_id}>
+            <label class="field-label" for={content_id}>
                 {$t({defaultMessage: "Content"})}
             </label>
             <textarea
                 id={content_id}
-                class="saved-snippet-dialog-input saved-snippet-content"
+                class="field-input saved-snippet-content"
                 rows={4}
                 value={content()}
                 onInput={(event) => {
                     set_content(event.currentTarget.value);
                 }}
             />
-        </SnippetDialog>
+        </FormDialog>
     );
 }
 
@@ -384,17 +284,16 @@ export function ComposeSavedSnippetsButton(props: {
                         })()}
                     >
                         {(snippet) => (
-                            <SnippetDialog
+                            <FormDialog
+                                class="saved-snippet-dialog"
                                 title={$t({defaultMessage: "Delete saved snippet?"})}
                                 submit_label={$t({defaultMessage: "Confirm"})}
                                 submit_variant="danger"
                                 on_submit={async () => actions.delete_saved_snippet(snippet().id)}
                                 on_close={close_dialog}
                             >
-                                <p class="saved-snippet-dialog-text">
-                                    {$t({defaultMessage: "This action cannot be undone."})}
-                                </p>
-                            </SnippetDialog>
+                                <p>{$t({defaultMessage: "This action cannot be undone."})}</p>
+                            </FormDialog>
                         )}
                     </Match>
                 </Switch>
