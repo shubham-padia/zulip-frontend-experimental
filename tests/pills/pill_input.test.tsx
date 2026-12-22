@@ -201,7 +201,10 @@ describe("PillInput", () => {
         expect(on_submit).not.toHaveBeenCalled();
         key(input(), "Enter");
         expect(on_submit).toHaveBeenCalledOnce();
-        expect(document.activeElement).toBe(document.body);
+        flush();
+        expect(input().hidden).toBe(true);
+        // As browsers do with a focused input that is disabled.
+        input().blur();
         set_chosen([]);
         set_disabled(false);
         flush();

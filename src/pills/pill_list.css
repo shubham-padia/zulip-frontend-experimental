@@ -95,6 +95,11 @@
         white-space: nowrap;
     }
 
+    .pill-count {
+        color: var(--color-text-muted);
+        font-weight: 400;
+    }
+
     .pill-deactivated .pill-name {
         color: var(--color-text-muted);
         text-decoration: line-through;

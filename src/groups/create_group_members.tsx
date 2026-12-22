@@ -16,7 +16,7 @@ import type {AppState} from "../state/types.ts";
 
 import type {ChosenMembers, MemberSelection} from "./browse_groups.ts";
 import {can_be_subgroup, get_tab_groups} from "./browse_groups.ts";
-import {AddMembersHint, MemberPillInput} from "./member_pill_input.tsx";
+import {AddMembersHint, GroupMemberInput} from "./group_member_input.tsx";
 
 // The users that the pills stand for, with the loaded subscribers of
 // their channels.
@@ -74,7 +74,7 @@ export function CreateGroupMembers(props: {
                 <label class="create-channel-label" for={props.input_id}>
                     {$t({defaultMessage: "Choose members"})}
                 </label>
-                <MemberPillInput
+                <GroupMemberInput
                     id={props.input_id}
                     selection={props.chosen.selection}
                     excluded_user_ids={user_ids()}
