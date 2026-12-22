@@ -43,7 +43,14 @@
 }
 
 .channel-folder-channel-name {
+    display: flex;
     flex: 1 1 auto;
+    gap: 6px;
+    align-items: center;
+    min-width: 0;
+}
+
+.channel-folder-channel-name-text {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;

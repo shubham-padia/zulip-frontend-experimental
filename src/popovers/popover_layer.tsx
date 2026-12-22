@@ -5,11 +5,13 @@
 // folders' menus, which outlive their popovers.
 
 import type {JSX} from "@solidjs/web";
+import {Portal} from "@solidjs/web";
 import {For} from "solid-js";
 
 import {DetachedUploadsDialog} from "../message_actions/detached_uploads_dialog.tsx";
 
 import {BuddyListPopover} from "./buddy_list_popover.tsx";
+import {ChannelCard} from "./channel_card.tsx";
 import {ChannelPopover} from "./channel_popover.tsx";
 import {FolderManageDialog} from "./folder_manage_dialog.tsx";
 import {
@@ -46,6 +48,16 @@ function render_popover(request: PopoverRequest): JSX.Element {
             <ChannelPopover
                 channel_id={request.channel_id}
                 context={request.context}
+                anchor={anchor()}
+                placement={request.placement}
+                on_close={close_popover}
+            />
+        );
+    }
+    if (request.kind === "channel_card") {
+        return (
+            <ChannelCard
+                channel_id={request.channel_id}
                 anchor={anchor()}
                 placement={request.placement}
                 on_close={close_popover}
@@ -183,6 +195,20 @@ function render_popover(request: PopoverRequest): JSX.Element {
     );
 }
 
+// While a dialog is open, everything outside it is inert, so what
+// opens from inside it is drawn in it.
+function render_beside_anchor(request: PopoverRequest): JSX.Element {
+    const dialog =
+        request.anchor instanceof HTMLElement
+            ? (request.anchor.closest("dialog") ?? undefined)
+            : undefined;
+    return dialog === undefined ? (
+        render_popover(request)
+    ) : (
+        <Portal mount={dialog}>{render_popover(request)}</Portal>
+    );
+}
+
 export function PopoverLayer(): JSX.Element {
     // A new request draws a new popover, even of the same kind.
     const requests = (): PopoverRequest[] => {
@@ -191,7 +217,7 @@ export function PopoverLayer(): JSX.Element {
     };
     return (
         <>
-            <For each={requests()}>{(request) => render_popover(request)}</For>
+            <For each={requests()}>{(request) => render_beside_anchor(request)}</For>
             <TopicMoveDialog />
             <ResolveTopicDialog />
             <TopicSummaryDialog />
