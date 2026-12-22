@@ -106,11 +106,9 @@ export async function start_session(
 
     async function free_queue(): Promise<void> {
         try {
-            await delete_queue(
-                account,
-                loop.queue_id(),
-                AbortSignal.timeout(DELETE_QUEUE_TIMEOUT_MS),
-            );
+            await delete_queue(account, loop.queue_id(), {
+                signal: AbortSignal.timeout(DELETE_QUEUE_TIMEOUT_MS),
+            });
         } catch {
             // The queue expires on its own.
         }
@@ -287,6 +285,31 @@ export async function start_session(
     });
 
     watch_for_wake(loop.wake, controller.signal);
+
+    // As the web app, frees the queue when the user leaves the page.
+    // While the queue exists, the server takes the user to be here,
+    // and holds back email and mobile notifications.
+    window.addEventListener(
+        "pagehide",
+        () => {
+            loop.pause();
+            run_in_background(async () =>
+                delete_queue(account, loop.queue_id(), {keepalive: true}),
+            );
+        },
+        {signal: controller.signal},
+    );
+    // The browser may show the page again as it was, with its Back
+    // button.
+    window.addEventListener(
+        "pageshow",
+        (event) => {
+            if (event.persisted) {
+                loop.reload();
+            }
+        },
+        {signal: controller.signal},
+    );
 
     // Another client, such as the web app, may have signed in as
     // someone else in this browser since the user last looked.

@@ -136,6 +136,8 @@ export async function api_request<T>(options: {
     form_data?: FormData;
     schema: z.ZodMiniType<T>;
     signal?: AbortSignal;
+    // Lets the request finish after the user leaves the page.
+    keepalive?: boolean;
 }): Promise<T> {
     const params = encode_params(options.params ?? {});
     let url = `${options.account === undefined ? "/api/v1" : "/json"}${options.path}`;
@@ -158,6 +160,7 @@ export async function api_request<T>(options: {
         headers,
         body: body ?? null,
         signal: options.signal ?? null,
+        keepalive: options.keepalive ?? false,
     });
 
     let data: unknown;

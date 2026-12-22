@@ -504,6 +504,37 @@ describe("start_session", () => {
         void session.stop();
     });
 
+    it("frees the queue when the user leaves the page, and registers on their return", async () => {
+        const server = stub_server({
+            "POST /register": [
+                [200, register_payload()],
+                [200, register_payload({queue_id: "q2"})],
+            ],
+            "DELETE /events": [ok(), ok()],
+        });
+        const session = await start_session(account, {on_end: vi.fn()});
+        const show = (persisted: boolean): void => {
+            window.dispatchEvent(Object.assign(new Event("pageshow"), {persisted}));
+        };
+        show(false);
+        window.dispatchEvent(new Event("pagehide"));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        const polls = (): number =>
+            server.calls().filter((route) => route === "GET /events").length;
+        expect(polls()).toBe(1);
+        expect(server.params("DELETE /events")).toEqual([
+            {queue_id: register_payload()["queue_id"]},
+        ]);
+
+        show(true);
+        await vi.waitFor(() => {
+            expect(polls()).toBe(2);
+        });
+        expect(server.params("GET /events")[1]).toMatchObject({queue_id: "q2"});
+        await session.stop();
+        expect(server.params("DELETE /events")[1]).toEqual({queue_id: "q2"});
+    });
+
     it("keeps failed sends when it re-registers", async () => {
         const {promise: first_poll, resolve: expire_queue} =
             Promise.withResolvers<[number, unknown]>();
