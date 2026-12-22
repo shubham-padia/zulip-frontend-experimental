@@ -650,6 +650,28 @@ describe("ChannelSettingsPane", () => {
         expect(names()).toContain("Othello");
     });
 
+    it("disables adding subscribers for users who may not", async () => {
+        const state = admin_state({
+            channel_subscribers: {9: {status: "loaded", subscribed: {8: true}}},
+        });
+        state.realm.realm_can_add_subscribers_group = 11;
+        state.channels[9]!.can_add_subscribers_group = 9;
+        state.current_user_id = 12;
+        const {container} = await render_pane("#channels/9/Denmark/subscribers", state);
+        const form = (): HTMLElement | null =>
+            pane(container).querySelector(".channel-settings-add-subscribers");
+        expect(form()?.dataset["tooltip"]).toBe(
+            "You do not have permission to add other users to channels in this organization.",
+        );
+        expect(form()?.querySelector("input")?.disabled).toBe(true);
+        expect(button_with_text(pane(container), "Add").disabled).toBe(true);
+
+        rendered!.update((draft) => {
+            draft.users[12]!.is_guest = true;
+        });
+        expect(form()).toBeNull();
+    });
+
     it("tells which subscribers' emails the user may not see", async () => {
         const state = admin_state({
             channel_subscribers: {9: {status: "loaded", subscribed: {8: true, 11: true}}},

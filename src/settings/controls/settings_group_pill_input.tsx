@@ -33,6 +33,7 @@ export function SettingsGroupPillInput(props: {
     // What the typeahead offers for a query, given the pills.
     suggest: (query: string) => GroupPillSuggestion[];
     on_change: (pills: GroupPill[]) => void;
+    disabled?: boolean;
 }): JSX.Element {
     const {state} = use_app();
     const list_id = createUniqueId();
@@ -80,7 +81,10 @@ export function SettingsGroupPillInput(props: {
 
     return (
         <div
-            class="settings-user-pill-input"
+            class={[
+                "settings-user-pill-input",
+                {"settings-user-pill-input-disabled": props.disabled === true},
+            ]}
             onClick={(event) => {
                 if (event.target === event.currentTarget) {
                     input?.focus();
@@ -125,19 +129,21 @@ export function SettingsGroupPillInput(props: {
                         <span dir="auto" class="settings-user-pill-name">
                             {pill_label(pill)}
                         </span>
-                        <button
-                            type="button"
-                            class="settings-user-pill-remove"
-                            aria-label={$t(
-                                {defaultMessage: "Remove {name}"},
-                                {name: pill_label(pill)},
-                            )}
-                            onClick={() => {
-                                remove(index());
-                            }}
-                        >
-                            <CloseIcon class="settings-user-pill-remove-icon" />
-                        </button>
+                        <Show when={props.disabled !== true}>
+                            <button
+                                type="button"
+                                class="settings-user-pill-remove"
+                                aria-label={$t(
+                                    {defaultMessage: "Remove {name}"},
+                                    {name: pill_label(pill)},
+                                )}
+                                onClick={() => {
+                                    remove(index());
+                                }}
+                            >
+                                <CloseIcon class="settings-user-pill-remove-icon" />
+                            </button>
+                        </Show>
                     </span>
                 )}
             </For>
@@ -150,6 +156,7 @@ export function SettingsGroupPillInput(props: {
                 type="text"
                 autocomplete="off"
                 spellcheck="false"
+                disabled={props.disabled}
                 placeholder={props.pills.length === 0 ? props.placeholder : undefined}
                 aria-label={props.label}
                 role="combobox"

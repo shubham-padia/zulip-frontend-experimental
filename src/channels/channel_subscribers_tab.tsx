@@ -28,6 +28,7 @@ import {
     error_message,
 } from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
+import {has_group_permission, is_current_user_guest} from "../state/permissions.ts";
 import type {ChannelInfo, ChannelSubscribers, User} from "../state/types.ts";
 
 import {
@@ -73,8 +74,20 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
                 ),
             ),
     );
-    const may_add = (): boolean =>
-        !props.channel.is_archived && can_subscribe_others(state, props.channel);
+    const may_add = (): boolean => can_subscribe_others(state, props.channel);
+    const cannot_add_reason = (): string | undefined => {
+        if (may_add()) {
+            return undefined;
+        }
+        return has_group_permission(state, state.realm.realm_can_add_subscribers_group)
+            ? $t({
+                  defaultMessage: "You do not have permission to add other users to this channel.",
+              })
+            : $t({
+                  defaultMessage:
+                      "You do not have permission to add other users to channels in this organization.",
+              });
+    };
     const may_remove = (user_id: number): boolean =>
         user_id === state.current_user_id || can_unsubscribe_others(state, props.channel);
 
@@ -214,9 +227,12 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
 
     return (
         <>
-            <Show when={may_add()}>
+            <Show when={!props.channel.is_archived && !is_current_user_guest(state)}>
                 <SettingsSubsection title={$t({defaultMessage: "Add subscribers"})}>
-                    <div class="channel-settings-add-subscribers">
+                    <div
+                        class="channel-settings-add-subscribers"
+                        data-tooltip={cannot_add_reason()}
+                    >
                         <SettingsGroupPillInput
                             label={$t({defaultMessage: "Add subscribers"})}
                             placeholder={$t({defaultMessage: "Add subscribers"})}
@@ -229,17 +245,18 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
                                 })
                             }
                             on_change={set_pills}
+                            disabled={!may_add()}
                         />
                         <span
                             data-tooltip={
-                                !adding() && pills().length === 0
+                                may_add() && !adding() && pills().length === 0
                                     ? $t({defaultMessage: "Enter who should be added."})
                                     : undefined
                             }
                         >
                             <SettingsButton
                                 variant="quiet"
-                                disabled={adding() || pills().length === 0}
+                                disabled={!may_add() || adding() || pills().length === 0}
                                 on_click={() => {
                                     void add();
                                 }}
@@ -261,6 +278,7 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
                                     "Send notification message to newly subscribed users",
                             })}
                             checked={send_message()}
+                            disabled={!may_add()}
                             on_change={set_send_message}
                         />
                     </Show>
