@@ -586,6 +586,26 @@ describe("UserCard", () => {
         expect(text_of(card()!, ".user-card-status")).toBe("No status text");
     });
 
+    it("copies an account on a site without a page to link to", async () => {
+        const write_text = vi.fn(async () => {
+            await Promise.resolve();
+        });
+        vi.stubGlobal("navigator", {...navigator, clipboard: {writeText: write_text}});
+        const state = make_app_state({
+            custom_profile_fields: [field({id: 1, type: 7, field_data: '{"subtype":"discord"}'})],
+        });
+        state.users[8]!.profile_data = {1: {value: "hamlet#1", rendered_value: null}};
+        const {card} = open_card(8, {state});
+        const button = card()!.querySelector<HTMLElement>(
+            ":scope .user-card-profile-field .user-card-copy-button",
+        )!;
+        expect(button.getAttribute("aria-label")).toBe("Copy value");
+        button.click();
+        await vi.waitFor(() => {
+            expect(write_text).toHaveBeenCalledWith("hamlet#1");
+        });
+    });
+
     it("formats short text fields, and shows the icons of the sites it knows", () => {
         const account = (id: number, subtype: string): CustomProfileField =>
             field({
