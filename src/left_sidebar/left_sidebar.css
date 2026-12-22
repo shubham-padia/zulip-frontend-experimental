@@ -384,6 +384,7 @@
 
 /* Unread counts are plain numbers, with no fill. */
 .unread-count {
+    user-select: none;
     flex: none;
     margin-inline-start: auto;
     min-width: 20px;

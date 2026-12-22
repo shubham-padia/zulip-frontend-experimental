@@ -19,6 +19,8 @@
 
 .inbox-group-header,
 .inbox-folder-header {
+    /* As in Zulip, dragging over the list selects no text. */
+    user-select: none;
     display: flex;
     align-items: center;
     gap: 6px;
@@ -193,6 +195,7 @@
 }
 
 .inbox-row {
+    user-select: none;
     display: flex;
     align-items: center;
     gap: 6px;

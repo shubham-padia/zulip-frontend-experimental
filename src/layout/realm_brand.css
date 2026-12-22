@@ -13,6 +13,7 @@
 }
 
 .realm-brand-icon {
+    -webkit-user-drag: none;
     flex: none;
     width: 26px;
     height: 26px;
@@ -35,6 +36,7 @@
 /* A logo of any shape fits beside the sidebar's button and the back
    button, in proportion. */
 .realm-brand-logo {
+    -webkit-user-drag: none;
     display: block;
     width: auto;
     max-width: 160px;
