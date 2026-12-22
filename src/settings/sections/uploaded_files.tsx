@@ -211,7 +211,11 @@ export function UploadedFilesSection(): JSX.Element {
                                     label: $t({defaultMessage: "Mentioned in"}),
                                     sort: sort.column("mentioned_in"),
                                 },
-                                {label: $t({defaultMessage: "Size"}), sort: sort.column("size")},
+                                {
+                                    label: $t({defaultMessage: "Size"}),
+                                    sort: sort.column("size"),
+                                    class: "settings-attachment-size-column",
+                                },
                                 {
                                     label: $t({defaultMessage: "Actions"}),
                                     class: "settings-table-actions-header",
@@ -265,7 +269,7 @@ export function UploadedFilesSection(): JSX.Element {
                                                 </For>
                                             </span>
                                         </td>
-                                        <td class="settings-table-cell">
+                                        <td class="settings-table-cell settings-attachment-size-column">
                                             {bytes_to_size(attachment().size)}
                                         </td>
                                         <td class="settings-table-cell settings-table-actions-cell">

@@ -68,6 +68,13 @@
     }
 }
 
+/* As in the web app. */
+@media (width < 992px) {
+    .settings-attachment-size-column {
+        display: none;
+    }
+}
+
 .settings-attachment-messages {
     display: flex;
     flex-wrap: wrap;
