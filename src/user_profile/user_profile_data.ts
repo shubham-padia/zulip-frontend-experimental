@@ -3,21 +3,28 @@
 // and settings_data.ts (Apache-2.0) decide. The server checks every
 // change again.
 
-import {has_content_access} from "../channels/channel_permissions.ts";
+import {
+    can_subscribe_others,
+    can_unsubscribe_others,
+    has_content_access,
+    has_metadata_access,
+} from "../channels/channel_permissions.ts";
+import {
+    can_add_members_to_user_group,
+    can_leave_user_group,
+    can_manage_user_group,
+} from "../groups/group_permissions.ts";
 import {$t, intl} from "../i18n.ts";
 import {get_channel_info} from "../state/channel_info.ts";
-import {
-    can_administer_channel,
-    has_group_permission,
-    is_organization_admin,
-} from "../state/permissions.ts";
+import {is_organization_admin} from "../state/permissions.ts";
 import type {AppState, ChannelInfo, User, UserGroup} from "../state/types.ts";
-import {is_user_in_group, is_user_in_setting_group} from "../state/user_groups.ts";
+import {is_user_in_group} from "../state/user_groups.ts";
 import {role_name} from "../user_roles.ts";
 
 type ProfileState = Pick<
     AppState,
     | "realm"
+    | "settings_data"
     | "current_user_id"
     | "users"
     | "user_groups"
@@ -25,10 +32,6 @@ type ProfileState = Pick<
     | "unsubscribed_channels"
     | "user_subscriptions"
 >;
-
-function current_user(state: Pick<AppState, "users" | "current_user_id">): User | undefined {
-    return state.users[state.current_user_id];
-}
 
 // As people.can_admin_user: the user themselves, or the owner of
 // a bot.
@@ -153,23 +156,6 @@ export function user_channels(state: ProfileState, user_id: number): UserChannel
     return {status: "loaded", channels: channels.toSorted(compare_by_name)};
 }
 
-// As stream_data.has_metadata_access: whether the user may see the
-// channel's subscribers.
-export function can_view_subscribers(state: ProfileState, channel: ChannelInfo): boolean {
-    if (channel.is_web_public) {
-        return true;
-    }
-    if (current_user(state)?.is_guest !== true && !channel.invite_only) {
-        return true;
-    }
-    return (
-        state.channels[channel.stream_id] !== undefined ||
-        can_administer_channel(state, channel) ||
-        has_group_permission(state, channel.can_add_subscribers_group) ||
-        has_group_permission(state, channel.can_subscribe_group)
-    );
-}
-
 // As user_profile.format_user_stream_list_item_html, from
 // stream_data.can_unsubscribe_others.
 export function can_unsubscribe_user(
@@ -177,14 +163,7 @@ export function can_unsubscribe_user(
     user: User,
     channel: ChannelInfo,
 ): boolean {
-    if (can_admin_user(state, user)) {
-        return true;
-    }
-    return (
-        can_view_subscribers(state, channel) &&
-        (can_administer_channel(state, channel) ||
-            has_group_permission(state, channel.can_remove_subscribers_group))
-    );
+    return can_admin_user(state, user) || can_unsubscribe_others(state, channel);
 }
 
 // As stream_data.can_subscribe_user, from can_subscribe_others.
@@ -192,14 +171,7 @@ function can_subscribe_user(state: ProfileState, user: User, channel: ChannelInf
     if (user.user_id === state.current_user_id) {
         return has_content_access(state, channel);
     }
-    if (!has_content_access(state, channel)) {
-        return false;
-    }
-    return (
-        has_group_permission(state, state.realm.realm_can_add_subscribers_group) ||
-        can_administer_channel(state, channel) ||
-        has_group_permission(state, channel.can_add_subscribers_group)
-    );
+    return can_subscribe_others(state, channel);
 }
 
 // The channels the profile offers to subscribe the user to, or none
@@ -221,35 +193,10 @@ export function channels_to_subscribe(state: ProfileState, user: User): ChannelI
         .filter(
             (channel) =>
                 !subscribed_ids.has(channel.stream_id) &&
-                can_view_subscribers(state, channel) &&
+                has_metadata_access(state, channel) &&
                 can_subscribe_user(state, user, channel),
         )
         .toSorted(compare_by_name);
-}
-
-// As settings_data.can_manage_user_group.
-function can_manage_group(state: ProfileState, group: UserGroup): boolean {
-    return (
-        has_group_permission(state, state.realm.realm_can_manage_all_groups) ||
-        has_group_permission(state, group.can_manage_group)
-    );
-}
-
-// As settings_data.can_add_members_to_user_group.
-function can_add_members(state: ProfileState, group: UserGroup): boolean {
-    return (
-        has_group_permission(state, group.can_add_members_group) || can_manage_group(state, group)
-    );
-}
-
-// As settings_data.can_leave_user_group; anyone, guests included,
-// may be let leave.
-function can_leave_group(state: ProfileState, group: UserGroup): boolean {
-    return (
-        is_user_in_setting_group(group.can_leave_group, state.current_user_id, state) ||
-        has_group_permission(state, group.can_remove_members_group) ||
-        can_manage_group(state, group)
-    );
 }
 
 export type UserGroupRow = {
@@ -291,7 +238,8 @@ export function user_group_rows(state: ProfileState, user: User): UserGroupRow[]
                 is_direct_member,
                 via_subgroups,
                 can_remove:
-                    can_manage_group(state, group) || (is_me && can_leave_group(state, group)),
+                    can_manage_user_group(state, group) ||
+                    (is_me && can_leave_user_group(state, group)),
             };
         });
 }
@@ -309,7 +257,7 @@ export function groups_to_join(state: ProfileState, user: User): UserGroup[] {
                 !group.is_system_group &&
                 !group.deactivated &&
                 !group.members.includes(user.user_id) &&
-                can_add_members(state, group),
+                can_add_members_to_user_group(state, group),
         )
         .toSorted(compare_by_name);
 }

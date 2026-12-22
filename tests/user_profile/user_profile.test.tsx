@@ -353,6 +353,35 @@ describe("Channels tab", () => {
         expect(text_of(".user-profile-list-empty")).toBe("Failed to load subscribed channels.");
     });
 
+    it("lets guests unsubscribe others where a channel's setting allows it", async () => {
+        const state = profile_state();
+        state.users[11]!.role = 600;
+        state.users[11]!.is_guest = true;
+        state.channels[9]!.can_remove_subscribers_group = {
+            direct_members: [11],
+            direct_subgroups: [],
+        };
+        state.settings_data = {
+            server_supported_permission_settings: {
+                stream: {can_remove_subscribers_group: {allow_everyone_group: true}},
+            },
+        };
+        state.user_subscriptions[8] = {status: "loaded", subscribed: {9: true}};
+        await render_profile("#user/8", {state});
+        tab("channels");
+        expect(dialog()?.querySelector(".user-profile-row-remove")).not.toBeNull();
+    });
+
+    it("lets administrators add others to a private channel they are in", async () => {
+        const state = profile_state({admin: true});
+        state.channels[9]!.invite_only = true;
+        state.user_subscriptions[8] = {status: "loaded", subscribed: {}};
+        await render_profile("#user/8", {state});
+        tab("channels");
+        const select = dialog()!.querySelector<HTMLSelectElement>(".user-profile-add-select")!;
+        expect([...select.options].map((option) => option.textContent)).toContain("Denmark");
+    });
+
     it("lets administrators subscribe and unsubscribe others", async () => {
         const state = profile_state({admin: true});
         state.user_subscriptions[8] = {status: "loaded", subscribed: {9: true}};

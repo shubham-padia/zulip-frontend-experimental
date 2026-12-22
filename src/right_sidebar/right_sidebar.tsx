@@ -16,6 +16,7 @@ import {
 } from "solid-js";
 
 import {move_focus_with_arrow_key} from "../arrow_key_focus.ts";
+import {has_metadata_access} from "../channels/channel_permissions.ts";
 import {channel_settings_hash} from "../channels/channels_route.ts";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {$t, intl} from "../i18n.ts";
@@ -34,7 +35,6 @@ import type {UserListStyle} from "../state/types.ts";
 import type {TooltipController} from "../tooltips/tooltip.tsx";
 import {LONG_HOVER_DELAY_MS, create_tooltip} from "../tooltips/tooltip.tsx";
 import {UserTooltipContent} from "../tooltips/user_tooltip.tsx";
-import {can_view_subscribers} from "../user_profile/user_profile_data.ts";
 import {get_status_emoji} from "../user_status/status_emoji.ts";
 
 import type {BuddyListData} from "./buddy_data.ts";
@@ -613,7 +613,7 @@ export function RightSidebar(props: {
         if (
             channel === undefined ||
             !is_shortened("users_matching_view") ||
-            !can_view_subscribers(state, channel)
+            !has_metadata_access(state, channel)
         ) {
             return undefined;
         }
