@@ -12,7 +12,15 @@
         <link rel="icon" type="image/svg+xml" href="/src/favicon.svg" />
     </head>
     <body>
-        <div id="app"></div>
-        <script type="module" src="/src/main.ts"></script>
+        <div id="app">
+            <!-- As app.tsx's loading screen, whose text waits for the
+                 user's language. -->
+            <div class="app-status">
+                <img class="app-loading-icon" src="/src/favicon.svg" alt="" />
+                <p class="app-status-message">&nbsp;</p>
+            </div>
+        </div>
+        <!-- Scripts that aren't async wait for the stylesheet. -->
+        <script type="module" async src="/src/main.ts"></script>
     </body>
 </html>
