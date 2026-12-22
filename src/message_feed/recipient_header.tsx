@@ -381,7 +381,7 @@ function TopicControls(props: {
                             props.message.stream_id,
                             props.message.topic,
                         )}
-                        channel_muted={current().is_muted}
+                        channel={current()}
                         on_change={(policy) => {
                             void report_failure(
                                 state,

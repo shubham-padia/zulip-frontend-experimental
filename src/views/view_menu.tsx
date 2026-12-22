@@ -20,7 +20,7 @@ import {Popover} from "../popovers/popover.tsx";
 import type {PopoverChoice} from "../popovers/popover_choices.tsx";
 import {PopoverChoices} from "../popovers/popover_choices.tsx";
 import type {PopoverPlacement} from "../popovers/popover_position.ts";
-import type {VisibilityPolicy} from "../state/types.ts";
+import type {Channel, VisibilityPolicy} from "../state/types.ts";
 
 import type {TopicsFilter} from "./views_util.ts";
 import {topics_filter_description, topics_filter_name, topics_filters} from "./views_util.ts";
@@ -178,10 +178,11 @@ export function visibility_policy_label(policy: VisibilityPolicy | undefined): s
 
 // A topic's visibility policy, as an icon that opens a menu of the
 // policies, as the web app's topic visibility popover. Unmuting is
-// offered only in a muted channel.
+// offered only in a muted channel. As in the web app, only the tooltip
+// names the channel.
 export function VisibilityPolicyButton(props: {
     policy: VisibilityPolicy | undefined;
-    channel_muted: boolean;
+    channel: Pick<Channel, "name" | "is_muted"> | undefined;
     on_change: (policy: VisibilityPolicy | undefined) => void;
 }): JSX.Element {
     const choices = (): PopoverChoice<VisibilityPolicy | undefined>[] => {
@@ -196,7 +197,7 @@ export function VisibilityPolicyButton(props: {
                 label: $t({defaultMessage: "Follow"}),
                 icon: <FollowIcon class="popover-menu-item-icon" />,
             },
-            ...(props.channel_muted ? [unmute] : []),
+            ...(props.channel?.is_muted === true ? [unmute] : []),
             {
                 value: undefined,
                 label: $t({defaultMessage: "Default"}),
@@ -209,6 +210,16 @@ export function VisibilityPolicyButton(props: {
             },
         ];
     };
+    const tooltip_note = (): string =>
+        props.policy === undefined && props.channel !== undefined
+            ? $t(
+                  {
+                      defaultMessage:
+                          "Notifications are based on your configuration for #{channel_name}.",
+                  },
+                  {channel_name: props.channel.name},
+              )
+            : visibility_policy_label(props.policy);
     return (
         <ChoiceMenuButton
             class={[
@@ -218,7 +229,7 @@ export function VisibilityPolicyButton(props: {
             data-nav-col=""
             aria-label={visibility_policy_label(props.policy)}
             data-tooltip={$t({defaultMessage: "Configure topic notifications"})}
-            data-tooltip-note={visibility_policy_label(props.policy)}
+            data-tooltip-note={tooltip_note()}
             menu_label={$t({defaultMessage: "Topic visibility"})}
             placement="bottom-end"
             choices={choices()}

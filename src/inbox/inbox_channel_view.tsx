@@ -204,9 +204,7 @@ export function InboxChannelView(props: {channel_id: number | undefined}): JSX.E
                                 {(row) => (
                                     <InboxTopicRowView
                                         row={row()}
-                                        channel_muted={
-                                            state.channels[channel_id()]?.is_muted === true
-                                        }
+                                        channel={state.channels[channel_id()]}
                                     />
                                 )}
                             </LazyRows>

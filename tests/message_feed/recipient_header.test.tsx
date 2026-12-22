@@ -465,7 +465,7 @@ it("changes the topic's visibility policy from the header", () => {
     const button = header.querySelector<HTMLElement>(".visibility-policy-button")!;
     expect(button.dataset).toMatchObject({
         tooltip: "Configure topic notifications",
-        tooltipNote: "Notifications are based on your configuration for this channel.",
+        tooltipNote: "Notifications are based on your configuration for #Denmark.",
     });
     button.click();
     flush();

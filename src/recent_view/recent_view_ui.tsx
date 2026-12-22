@@ -598,7 +598,7 @@ export function RecentView(): JSX.Element {
                     />
                     <VisibilityPolicyButton
                         policy={policy()}
-                        channel_muted={channel()?.is_muted === true}
+                        channel={channel()}
                         on_change={(new_policy) => {
                             run(async () =>
                                 actions.set_topic_visibility_policy(
