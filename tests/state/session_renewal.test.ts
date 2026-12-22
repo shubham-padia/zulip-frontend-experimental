@@ -21,8 +21,14 @@ function stub_home_page(answer: () => Response): ReturnType<typeof vi.fn> {
     return fetch_mock;
 }
 
-async function renew(user_id = 11): Promise<void> {
-    await renew_session({user_id, signal: new AbortController().signal, open_page, on_page_params});
+async function renew(user_id = 11, server_generation = 1700000000): Promise<void> {
+    await renew_session({
+        user_id,
+        server_generation,
+        signal: new AbortController().signal,
+        open_page,
+        on_page_params,
+    });
 }
 
 beforeEach(() => {
@@ -54,6 +60,18 @@ describe("renew_session", () => {
         await renew();
         expect(fetch_mock).toHaveBeenCalledTimes(3);
         expect(open_page).not.toHaveBeenCalled();
+    });
+
+    it("loads the page again after the server restarted", async () => {
+        const fetch_mock = stub_home_page(() => new Response(app_page));
+        await renew();
+        vi.advanceTimersByTime(60_000);
+        const restarted_at = Date.now() / 1000;
+        vi.advanceTimersByTime(60_000);
+        await renew(11, restarted_at);
+        expect(fetch_mock).toHaveBeenCalledTimes(2);
+        await renew(11, restarted_at);
+        expect(fetch_mock).toHaveBeenCalledTimes(2);
     });
 
     it("renews again if the clock was ahead the last time", async () => {

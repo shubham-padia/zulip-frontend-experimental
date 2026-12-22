@@ -226,6 +226,7 @@ export async function start_session(
         await actions.wait_for_first_narrow();
         await renew_session({
             user_id: state.current_user_id,
+            server_generation: response.server_generation,
             signal: controller.signal,
             open_page(path) {
                 window.location.assign(path);

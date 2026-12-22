@@ -26,18 +26,25 @@ export function load_page_params(user_id: number): PageParams | undefined {
     return load_saved(storage_key(user_id), saved_visit_schema)?.page_params;
 }
 
-// Keeps the user signed in, unless that was done in the last day.
+// Keeps the user signed in, unless that was done in the last day. The
+// page may tell something new once an administrator changed the
+// server's settings and restarted it, so it does not wait for a day
+// then.
 // Opens the terms of service if they have yet to accept them.
 export async function renew_session(options: {
     user_id: number;
+    // In seconds since the epoch.
+    server_generation: number;
     signal: AbortSignal;
     open_page: (path: string) => void;
     on_page_params: (page_params: PageParams) => void;
 }): Promise<void> {
     const key = storage_key(options.user_id);
-    const elapsed_ms = Date.now() - (load_saved(key, saved_visit_schema)?.visited_at ?? 0);
+    const visited_at = load_saved(key, saved_visit_schema)?.visited_at ?? 0;
+    const elapsed_ms = Date.now() - visited_at;
+    const restarted_since = options.server_generation * 1000 > visited_at;
     // Negative if the clock was wrong at the time.
-    if (elapsed_ms >= 0 && elapsed_ms < RENEW_AFTER_MS) {
+    if (elapsed_ms >= 0 && elapsed_ms < RENEW_AFTER_MS && !restarted_since) {
         return;
     }
     const page = await fetch_server_page(options.signal);
