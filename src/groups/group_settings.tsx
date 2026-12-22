@@ -1165,7 +1165,20 @@ function PermissionsTab(props: {group: UserGroup}): JSX.Element {
     );
 }
 
+// The tab a group row opens: the last one the user chose, as the web
+// app's select_tab.
+const [remembered_tab, set_remembered_tab] = createSignal<GroupSettingsTab>("general");
+export {remembered_tab};
+
+export function remember_group_settings_tab(tab: GroupSettingsTab): void {
+    set_remembered_tab(tab);
+}
+
 export function GroupSettings(props: {group: UserGroup; tab: GroupSettingsTab}): JSX.Element {
+    // A deactivated group has no permissions.
+    const is_disabled = (tab: GroupSettingsTab): boolean =>
+        tab === "permissions" && props.group.deactivated;
+    const shown_tab = (): GroupSettingsTab => (is_disabled(props.tab) ? "general" : props.tab);
     const tabs = (): {tab: GroupSettingsTab; label: string}[] => [
         {tab: "general", label: $t({defaultMessage: "General"})},
         {tab: "members", label: $t({defaultMessage: "Members"})},
@@ -1177,19 +1190,21 @@ export function GroupSettings(props: {group: UserGroup; tab: GroupSettingsTab}):
             <SegmentedLinks
                 class="group-settings-tabs"
                 label={$t({defaultMessage: "Group settings"})}
-                value={props.tab}
+                value={shown_tab()}
                 tabs={tabs().map(({tab, label}) => ({
                     key: tab,
                     label,
                     href: group_edit_hash(props.group, tab),
+                    disabled: is_disabled(tab),
                 }))}
+                on_click={remember_group_settings_tab}
             />
             <div class="group-settings-body">
                 <Switch>
-                    <Match when={props.tab === "members"}>
+                    <Match when={shown_tab() === "members"}>
                         <MembersTab group={props.group} />
                     </Match>
-                    <Match when={props.tab === "permissions"}>
+                    <Match when={shown_tab() === "permissions"}>
                         <PermissionsTab group={props.group} />
                     </Match>
                     <Match when={true}>

@@ -27,6 +27,7 @@ import {ButtonLink} from "../controls/button.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {CheckIcon, ChevronRightIcon, CloseIcon, PlusIcon} from "../icons.tsx";
+import {overlay_shows_both_panes} from "../layout/media_query.ts";
 import {Modal} from "../layout/modal.tsx";
 import {SegmentedLinks} from "../layout/segmented_tabs.tsx";
 import {create_overlay_hash} from "../routing/overlay_hash.ts";
@@ -50,7 +51,7 @@ import {
     can_join_user_group,
     can_leave_user_group,
 } from "./group_permissions.ts";
-import {GroupSettings} from "./group_settings.tsx";
+import {GroupSettings, remembered_tab} from "./group_settings.tsx";
 import type {GroupsRoute, GroupsTab} from "./groups_route.ts";
 import {
     group_edit_hash,
@@ -115,13 +116,18 @@ function GroupRow(props: {
 
     async function toggle(): Promise<void> {
         const me = [state.current_user_id];
+        const joins = !is_direct_member();
         set_pending(true);
         try {
             await actions.update_user_group_membership(
                 props.group.id,
                 "members",
-                is_direct_member() ? {add: [], delete: me} : {add: me, delete: []},
+                joins ? {add: me, delete: []} : {add: [], delete: me},
             );
+            // As the web app, joining a group opens it.
+            if (joins && !props.is_active && overlay_shows_both_panes()) {
+                window.location.hash = group_edit_hash(props.group, remembered_tab());
+            }
         } catch (error) {
             props.on_error(error_text(error));
         } finally {
@@ -161,7 +167,7 @@ function GroupRow(props: {
                     link = element;
                 }}
                 class="channels-overlay-row-link groups-overlay-row-link"
-                href={group_edit_hash(props.group)}
+                href={group_edit_hash(props.group, remembered_tab())}
                 aria-current={props.is_active ? "true" : undefined}
             >
                 <span class="channels-overlay-row-text">
