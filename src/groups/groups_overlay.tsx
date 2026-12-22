@@ -471,14 +471,18 @@ function GroupsDialog(props: {route: GroupsRoute; on_close: () => void}): JSX.El
                             </Match>
                             <Match when={props.route.kind === "group" ? active_group() : undefined}>
                                 {(group) => (
-                                    <GroupSettings
-                                        group={group()}
-                                        tab={
-                                            props.route.kind === "group"
-                                                ? props.route.settings_tab
-                                                : "general"
-                                        }
-                                    />
+                                    // Another group starts anew, without
+                                    // the unsaved changes of this one.
+                                    <Show when={group().id} keyed>
+                                        <GroupSettings
+                                            group={group()}
+                                            tab={
+                                                props.route.kind === "group"
+                                                    ? props.route.settings_tab
+                                                    : "general"
+                                            }
+                                        />
+                                    </Show>
                                 )}
                             </Match>
                         </Switch>

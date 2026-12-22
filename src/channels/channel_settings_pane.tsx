@@ -21,7 +21,12 @@ import {ArchiveIcon, ChannelIcon, EditIcon, EyeIcon, UnarchiveIcon} from "../ico
 import {SegmentedLinks} from "../layout/segmented_tabs.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
-import {SettingsBanner, SettingsButton} from "../settings/settings_controls.tsx";
+import {
+    KeptChangesContext,
+    SettingsBanner,
+    SettingsButton,
+    create_kept_changes,
+} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import {is_subscribed_channel} from "../state/initial_state.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
@@ -102,6 +107,7 @@ export function ChannelSettingsPane(props: {
     const [dialog, set_dialog] = createSignal<Dialog>();
     const [pending_subscription, set_pending_subscription] = createSignal(false);
     const [error, set_error] = createSignal<string>();
+    const kept_changes = create_kept_changes();
 
     const subscribed = (): boolean => is_subscribed_channel(props.channel);
     const disabled_tabs = createMemo(() => {
@@ -276,31 +282,33 @@ export function ChannelSettingsPane(props: {
                 on_click={remember_channel_settings_tab}
             />
             <div class="channel-settings-content">
-                <Switch>
-                    <Match when={tab() === "general"}>
-                        <ChannelGeneralTab
-                            channel={props.channel}
-                            on_edit={() => {
-                                set_dialog("edit_description");
-                            }}
-                        />
-                    </Match>
-                    <Match
-                        when={
-                            tab() === "personal" &&
-                            is_subscribed_channel(props.channel) &&
-                            props.channel
-                        }
-                    >
-                        {(channel) => <ChannelPersonalTab channel={channel()} />}
-                    </Match>
-                    <Match when={tab() === "subscribers"}>
-                        <ChannelSubscribersTab channel={props.channel} />
-                    </Match>
-                    <Match when={tab() === "permissions"}>
-                        <ChannelPermissionsTab channel={props.channel} />
-                    </Match>
-                </Switch>
+                <KeptChangesContext value={kept_changes}>
+                    <Switch>
+                        <Match when={tab() === "general"}>
+                            <ChannelGeneralTab
+                                channel={props.channel}
+                                on_edit={() => {
+                                    set_dialog("edit_description");
+                                }}
+                            />
+                        </Match>
+                        <Match
+                            when={
+                                tab() === "personal" &&
+                                is_subscribed_channel(props.channel) &&
+                                props.channel
+                            }
+                        >
+                            {(channel) => <ChannelPersonalTab channel={channel()} />}
+                        </Match>
+                        <Match when={tab() === "subscribers"}>
+                            <ChannelSubscribersTab channel={props.channel} />
+                        </Match>
+                        <Match when={tab() === "permissions"}>
+                            <ChannelPermissionsTab channel={props.channel} />
+                        </Match>
+                    </Switch>
+                </KeptChangesContext>
             </div>
             <Switch>
                 <Match when={dialog() === "edit_name" || dialog() === "edit_description"}>
