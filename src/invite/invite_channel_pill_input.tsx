@@ -14,7 +14,7 @@ import {PillInput} from "../pills/pill_input.tsx";
 import {items_from_text} from "../pills/pill_text.ts";
 import {use_app} from "../state/app_context.ts";
 import type {ChannelInfo} from "../state/types.ts";
-import {TypeaheadItem} from "../typeahead/typeahead_list.tsx";
+import {ChannelTypeaheadItem} from "../typeahead/channel_typeahead_item.tsx";
 
 import {invite_channel_suggestions} from "./invite_form.ts";
 
@@ -80,20 +80,7 @@ export function InviteChannelPillInput(props: {
             on_choose={(item) => {
                 props.on_change([...props.channel_ids, item.stream_id]);
             }}
-            render_suggestion={(item) => (
-                <TypeaheadItem
-                    image={
-                        <span
-                            class="typeahead-item-channel-icon"
-                            style={{"--typeahead-icon-color": color(item.stream_id)}}
-                        >
-                            <ChannelIcon channel={item} class="typeahead-item-icon" />
-                        </span>
-                    }
-                    primary={item.name}
-                    secondary_html={item.rendered_description}
-                />
-            )}
+            render_suggestion={(item) => <ChannelTypeaheadItem channel={item} />}
             suggestions_label={$t({defaultMessage: "Channels"})}
             placeholder={$t({defaultMessage: "Add channels"})}
             label={$t({defaultMessage: "Channels they should join"})}

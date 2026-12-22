@@ -929,7 +929,7 @@ describe("ChannelSettingsPane", () => {
         };
         type("#ve");
         expect(
-            [...document.querySelectorAll(".settings-user-pill-channel-item")].map(
+            [...pane(container).querySelectorAll(".typeahead-item-primary")].map(
                 (item) => item.textContent,
             ),
         ).toEqual(["Venice", "Verona"]);
