@@ -3,7 +3,7 @@
 // (Apache-2.0) do it.
 
 import type {Account} from "../api/client.ts";
-import {fetch_user_presence} from "../api/presence.ts";
+import {fetch_presences, fetch_user_presence} from "../api/presence.ts";
 import type {ServerPresence} from "../api/register.ts";
 import {
     get_subscription_status,
@@ -16,8 +16,11 @@ import {
 } from "../api/user_profile.ts";
 
 import {set_channel_subscribers} from "./channel_subscribers.ts";
-import {update_presences} from "./presence.ts";
+import {set_presences, update_presences} from "./presence.ts";
 import type {AppActions, AppState} from "./types.ts";
+
+// As the web app, a thousand years.
+const all_presences_history_days = 365 * 1000;
 
 // The feature level of GET /users/{user_id}/channels.
 const user_channels_feature_level = 440;
@@ -31,6 +34,7 @@ export type PeopleActions = Pick<
     | "update_user"
     | "reactivate_user"
     | "load_user_presence"
+    | "load_all_presences"
 >;
 
 export function create_people_actions(context: {
@@ -167,6 +171,31 @@ export function create_people_actions(context: {
                         server_timestamp ?? Date.now() / 1000,
                     );
                 }
+            });
+        },
+
+        // As settings_users.fetch_presence_user_setting.
+        async load_all_presences() {
+            if (state.has_all_presences) {
+                return;
+            }
+            const response = await fetch_presences({
+                account,
+                // The user just opened what asks for this.
+                status: "active",
+                new_user_input: false,
+                last_update_id: -1,
+                history_limit_days: all_presences_history_days,
+                signal,
+            });
+            update((draft) => {
+                set_presences(
+                    draft,
+                    response.presences,
+                    response.server_timestamp,
+                    response.presence_last_update_id,
+                );
+                draft.has_all_presences = true;
             });
         },
     };

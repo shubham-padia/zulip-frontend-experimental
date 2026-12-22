@@ -10,7 +10,7 @@ import {HelpLink} from "../settings_controls.tsx";
 
 export function SettingsListHeader(props: {
     title: string;
-    help_url?: string;
+    help_url?: string | undefined;
     // Filters and buttons, at the right.
     children?: JSX.Element;
 }): JSX.Element {

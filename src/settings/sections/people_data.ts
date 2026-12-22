@@ -53,13 +53,17 @@ export function read_user_details(data: SettingsData): Map<number, UserDetails> 
     return details;
 }
 
-// When the user was last active, in seconds since the epoch, or when
-// they joined if there is no presence data of theirs.
+// When the user was last active, in seconds since the epoch. Someone
+// without presence data counts from when they joined, once it is sure
+// that they were not just last active long ago.
 export function last_active_or_joined_timestamp(
-    state: Pick<AppState, "presences" | "realm" | "users">,
+    state: Pick<AppState, "has_all_presences" | "presences" | "realm" | "users">,
     user_id: number,
 ): number | undefined {
-    return last_active_timestamp(state, user_id) ?? joined_timestamp(state.users[user_id]);
+    return (
+        last_active_timestamp(state, user_id) ??
+        (state.has_all_presences ? joined_timestamp(state.users[user_id]) : undefined)
+    );
 }
 
 // "Today", "Yesterday", "Jul 27", or "Jul 27, 2016" for another year,
