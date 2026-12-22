@@ -268,9 +268,25 @@ function BuddyListMenuButton(): JSX.Element {
     );
 }
 
+function participants_text(count: number): string {
+    return $t(
+        {defaultMessage: "{N, plural, one {# participant} other {# participants}}"},
+        {N: count},
+    );
+}
+
 function BuddySection(props: {
     // Undefined for the one section of a view without sections.
-    header: {title: string; count: number; collapsed: boolean; on_toggle: () => void} | undefined;
+    header:
+        | {
+              title: string;
+              count: number;
+              // The exact count, and of whom, such as "3 participants".
+              tooltip: string;
+              collapsed: boolean;
+              on_toggle: () => void;
+          }
+        | undefined;
     user_ids: number[];
     empty_message: string | undefined;
     // Leads to all of the section's users, if the list leaves out
@@ -282,6 +298,7 @@ function BuddySection(props: {
     on_open: () => void;
 }): JSX.Element {
     const list_id = createUniqueId();
+    const tooltip = create_tooltip({placement: "left"});
     return (
         <section class="buddy-list-section">
             <Show when={props.header}>
@@ -290,6 +307,8 @@ function BuddySection(props: {
                         <button
                             type="button"
                             class="buddy-list-section-toggle"
+                            {...tooltip.anchor_props}
+                            aria-describedby={tooltip.described_by()}
                             aria-expanded={header().collapsed ? "false" : "true"}
                             aria-controls={list_id}
                             onClick={() => {
@@ -307,6 +326,7 @@ function BuddySection(props: {
                                 )}
                             </span>
                         </button>
+                        <tooltip.Tooltip>{() => header().tooltip}</tooltip.Tooltip>
                     </h2>
                 )}
             </Show>
@@ -595,6 +615,29 @@ export function RightSidebar(props: {
             ? $t({defaultMessage: "No other subscribers."})
             : $t({defaultMessage: "No subscribers."});
     };
+    const users_matching_view_tooltip = (): string => {
+        const count = data().counts.users_matching_view;
+        const id = channel_id();
+        if (id === undefined) {
+            return participants_text(count);
+        }
+        // Without the list of subscribers, the server's count of them
+        // is all that is known.
+        const total = get_channel_info(state, id)?.subscriber_count;
+        if (subscribers_status() === "failed" && total !== undefined) {
+            return $t(
+                {
+                    defaultMessage:
+                        "{N, plural, one {# total subscriber} other {# total subscribers}}",
+                },
+                {N: total},
+            );
+        }
+        return $t(
+            {defaultMessage: "{N, plural, one {# other subscriber} other {# other subscribers}}"},
+            {N: count},
+        );
+    };
     // As the web app's render_view_user_list_links: where the list is
     // short of users who have been away for long, a link to them all.
     const is_shortened = (key: SectionKey): boolean =>
@@ -728,6 +771,7 @@ export function RightSidebar(props: {
                                 header={{
                                     title: $t({defaultMessage: "This conversation"}),
                                     count: data().counts.participants,
+                                    tooltip: participants_text(data().counts.participants),
                                     collapsed: is_collapsed("participants"),
                                     on_toggle() {
                                         toggle("participants");
@@ -747,6 +791,7 @@ export function RightSidebar(props: {
                                     ? $t({defaultMessage: "This channel"})
                                     : $t({defaultMessage: "This conversation"}),
                                 count: data().counts.users_matching_view,
+                                tooltip: users_matching_view_tooltip(),
                                 collapsed: is_collapsed("users_matching_view"),
                                 on_toggle() {
                                     toggle("users_matching_view");
@@ -764,6 +809,13 @@ export function RightSidebar(props: {
                                 header={{
                                     title: $t({defaultMessage: "Others"}),
                                     count: data().counts.others,
+                                    tooltip: $t(
+                                        {
+                                            defaultMessage:
+                                                "{N, plural, one {# other user} other {# other users}}",
+                                        },
+                                        {N: data().counts.others},
+                                    ),
                                     collapsed: is_collapsed("others"),
                                     on_toggle() {
                                         toggle("others");

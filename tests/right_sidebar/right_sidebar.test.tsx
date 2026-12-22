@@ -248,6 +248,33 @@ describe("RightSidebar", () => {
         expect(rows(container)).toEqual(["OthelloActive now", "Polonius (guest)Offline"]);
     });
 
+    it("says in a tooltip how many users of which kind a section has", () => {
+        const {container, set_narrow} = render_sidebar({kind: "channel", channel_id: 9});
+        const toggles = container.querySelectorAll<HTMLButtonElement>(".buddy-list-section-toggle");
+        const tooltip_of = (toggle: HTMLButtonElement): string | undefined => {
+            toggle.focus();
+            flush();
+            const id = toggle.getAttribute("aria-describedby") ?? "";
+            const text = document.querySelector(`[id="${CSS.escape(id)}"]`)?.textContent;
+            toggle.blur();
+            flush();
+            return text;
+        };
+        expect(tooltip_of(toggles[0]!)).toBe("2 other subscribers");
+        expect(tooltip_of(toggles[1]!)).toBe("2 other users");
+        set_narrow({kind: "dm", user_ids: [8]});
+        expect(
+            tooltip_of(container.querySelector<HTMLButtonElement>(".buddy-list-section-toggle")!),
+        ).toBe("2 participants");
+
+        const state = make_state({channel_subscribers: {9: {status: "failed", subscribed: {}}}});
+        state.channels[9]!.subscriber_count = 40;
+        const failed = render_sidebar({kind: "channel", channel_id: 9}, {state}).container;
+        expect(tooltip_of(failed.querySelector(".buddy-list-section-toggle")!)).toBe(
+            "40 total subscribers",
+        );
+    });
+
     it("links to all users where it leaves out those long away", () => {
         const user_ids = Array.from({length: 700}, (_, index) => index + 100);
         const state = make_state({
