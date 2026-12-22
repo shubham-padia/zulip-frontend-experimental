@@ -31,7 +31,7 @@
     display: flex;
     flex-direction: column;
     min-height: 0;
-    border-right: 1px solid var(--color-line);
+    border-inline-end: 1px solid var(--color-line);
 }
 
 .groups-overlay-toolbar {
@@ -65,7 +65,8 @@
 
 .groups-overlay-row {
     gap: 2px;
-    padding: 0 0 0 6px;
+    padding-block: 0;
+    padding-inline: 6px 0;
 
     &.is-highlighted .channels-overlay-row-name {
         color: var(--color-accent-text);
@@ -74,7 +75,7 @@
 
 .groups-overlay-row-link {
     align-items: center;
-    padding-left: 6px;
+    padding-inline-start: 6px;
 }
 
 .groups-overlay-row-description {
@@ -204,7 +205,7 @@
     }
 
     .groups-overlay-left {
-        border-right: 0;
+        border-inline-end: 0;
     }
 
     .groups-overlay-right {
@@ -230,7 +231,7 @@
    button to create a group beside the title. */
 @media (width < 400px) {
     .groups-overlay-back + .channels-overlay-title {
-        margin-left: 4px;
+        margin-inline-start: 4px;
         line-height: 1.2;
     }
 }
@@ -259,7 +260,7 @@
 
 .group-settings-deactivated-tag {
     flex: none;
-    margin-left: 6px;
+    margin-inline-start: 6px;
     padding: 1px 7px;
     border-radius: 99px;
     background: var(--color-background-channels-overlay-tabs);
@@ -546,7 +547,7 @@
 }
 
 .create-group-back {
-    margin-right: auto;
+    margin-inline-end: auto;
     font: inherit;
     font-size: calc(var(--base-font-size-px) - 1.5px);
     font-weight: 600;

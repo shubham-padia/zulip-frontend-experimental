@@ -39,6 +39,25 @@ body {
     white-space: nowrap;
 }
 
+/* What logical properties don't cover in a right-to-left language:
+   the sign of a move or turn along the line, transform-origin, and
+   the edges of a screen with a notch, which stay where they are. */
+:root {
+    --inline-direction: 1;
+    --inline-start-edge: left;
+    --inline-end-edge: right;
+    --safe-area-inline-start: env(safe-area-inset-left);
+    --safe-area-inline-end: env(safe-area-inset-right);
+
+    &:dir(rtl) {
+        --inline-direction: -1;
+        --inline-start-edge: right;
+        --inline-end-edge: left;
+        --safe-area-inline-start: env(safe-area-inset-right);
+        --safe-area-inline-end: env(safe-area-inset-left);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

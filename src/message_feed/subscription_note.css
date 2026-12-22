@@ -24,7 +24,7 @@
 .subscription-note-channel-icon {
     width: 0.95em;
     height: 0.95em;
-    margin-right: 0.15em;
+    margin-inline-end: 0.15em;
     vertical-align: -0.1em;
 }
 

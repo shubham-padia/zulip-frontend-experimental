@@ -34,8 +34,8 @@
     margin-bottom: 20px;
     padding-bottom: 12px;
     border-bottom-width: 1px;
-    border-bottom-left-radius: 8px;
-    border-bottom-right-radius: 8px;
+    border-end-start-radius: 8px;
+    border-end-end-radius: 8px;
 }
 
 .settings-list-intro:not(
@@ -43,8 +43,8 @@
 ) {
     padding-top: 12px;
     border-top-width: 1px;
-    border-top-left-radius: 8px;
-    border-top-right-radius: 8px;
+    border-start-start-radius: 8px;
+    border-start-end-radius: 8px;
     color: var(--color-text-default);
 }
 
@@ -60,7 +60,7 @@
     justify-content: center;
     width: 20px;
     height: 28px;
-    margin-left: -4px;
+    margin-inline-start: -4px;
     padding: 0;
     border: 0;
     border-radius: 4px;

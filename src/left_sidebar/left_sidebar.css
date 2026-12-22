@@ -97,8 +97,7 @@
     position: absolute;
     z-index: 0;
     top: 0;
-    right: 8px;
-    left: 8px;
+    inset-inline: 8px;
     height: 0;
     border-radius: var(--border-radius-row);
     background-color: var(--color-background-selected-glass);
@@ -169,7 +168,7 @@
     }
 
     &[aria-expanded="false"] .left-sidebar-section-chevron {
-        transform: rotate(-90deg);
+        transform: rotate(calc(-90deg * var(--inline-direction)));
     }
 }
 
@@ -318,7 +317,7 @@
 /* Unread counts are plain numbers, with no fill. */
 .unread-count {
     flex: none;
-    margin-left: auto;
+    margin-inline-start: auto;
     min-width: 20px;
     height: max(18px, calc(var(--base-font-size-px) + 3px));
     padding: 0 2px;
@@ -384,20 +383,20 @@
         )
     )
     > .row-name {
-    margin-right: 48px;
+    margin-inline-end: 48px;
 }
 
 /* The "@" of unread mentions, beside the count. */
 .unread-mention-marker {
     flex: none;
-    margin-left: auto;
+    margin-inline-start: auto;
     color: var(--color-unread-count);
     font-size: max(11px, calc(var(--base-font-size-px) - 3px));
     font-weight: 650;
     line-height: 1;
 
     & + .unread-count {
-        margin-left: -6px;
+        margin-inline-start: -6px;
     }
 }
 
@@ -409,11 +408,11 @@
 .topic-followed-marker {
     display: flex;
     flex: none;
-    margin-left: auto;
+    margin-inline-start: auto;
     color: var(--color-text-muted);
 
     & + .unread-count {
-        margin-left: -4px;
+        margin-inline-start: -4px;
     }
 }
 
@@ -469,7 +468,7 @@
 }
 
 .topic-row {
-    padding-left: 34px;
+    padding-inline-start: 34px;
     color: var(--color-text-muted);
     font-size: calc(var(--base-font-size-px) - 1.5px);
 
@@ -478,7 +477,7 @@
         position: absolute;
         top: 0;
         bottom: 0;
-        left: 17px;
+        inset-inline-start: 17px;
         width: 1px;
         background-color: var(--color-topic-guide-line);
         pointer-events: none;
@@ -497,7 +496,7 @@
     position: absolute;
     top: 22%;
     bottom: 22%;
-    left: 16px;
+    inset-inline-start: 16px;
     width: 3px;
     border-radius: 3px;
     background-color: var(--color-sidebar-channel, var(--color-accent));
@@ -506,7 +505,7 @@
 
 .topic-resolved-check {
     flex: none;
-    margin-right: -5px;
+    margin-inline-end: -5px;
     line-height: 1;
 }
 
@@ -631,7 +630,7 @@
     height: 15px;
 
     &:last-child {
-        margin-left: auto;
+        margin-inline-start: auto;
     }
 }
 
@@ -646,7 +645,8 @@
     align-items: center;
     gap: 5px;
     margin: 0 10px;
-    padding: 6px 6px 0 14px;
+    padding-block: 6px 0;
+    padding-inline: 14px 6px;
     color: var(--color-text-muted);
     font-size: var(--font-size-sidebar-heading);
     font-weight: var(--font-weight-sidebar-heading);
@@ -654,7 +654,8 @@
     line-height: var(--base-line-height-unitless);
 
     .dm-section-actions {
-        margin: 0 0 0 auto;
+        margin-block: 0;
+        margin-inline: auto 0;
     }
 }
 
@@ -750,7 +751,7 @@
     place-items: center;
     width: 20px;
     height: 20px;
-    margin-right: -6px;
+    margin-inline-end: -6px;
     padding: 0;
     border: 0;
     border-radius: 6px;
@@ -780,7 +781,7 @@
 .channel-search-topics-button {
     position: absolute;
     top: 0;
-    right: 50px;
+    inset-inline-end: 50px;
     display: grid;
     place-items: center;
     box-sizing: border-box;
@@ -828,7 +829,8 @@
     gap: 2px;
     box-sizing: border-box;
     height: 22px;
-    padding: 0 2px 0 8px;
+    padding-block: 0;
+    padding-inline: 8px 2px;
     border-radius: 99px;
     background-color: color-mix(in srgb, var(--color-accent) 10%, transparent);
     color: var(--color-text-default);
@@ -860,6 +862,5 @@
 }
 
 .topic-filter-typeahead {
-    right: 0;
-    left: 0;
+    inset-inline: 0;
 }

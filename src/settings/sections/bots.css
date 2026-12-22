@@ -48,8 +48,7 @@
         :first-child,
         :last-child
     ) {
-    padding-right: 8px;
-    padding-left: 8px;
+    padding-inline: 8px;
 }
 
 .settings-bots-table .settings-bots-name-column {

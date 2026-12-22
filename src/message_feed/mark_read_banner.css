@@ -6,7 +6,8 @@
     align-items: center;
     gap: 8px;
     margin: 4px 16px 8px;
-    padding: 4px 4px 4px 12px;
+    padding-block: 4px;
+    padding-inline: 12px 4px;
     font-size: calc(var(--base-font-size-px) - 1px);
     color: var(--color-text-default);
     background-color: color-mix(in srgb, var(--color-accent) 8%, transparent);

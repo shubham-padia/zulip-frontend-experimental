@@ -10,7 +10,8 @@
     overflow: hidden;
     /* The recipient block's 8px and the row's 16px, then the avatar
        and the row's 11px column gap. */
-    padding: 0 24px 0 calc(24px + var(--avatar-size) + 11px);
+    padding-block: 0;
+    padding-inline: calc(24px + var(--avatar-size) + 11px) 24px;
     font-size: calc(var(--base-font-size-px) - 2.5px);
     color: var(--color-text-muted);
     opacity: 0;

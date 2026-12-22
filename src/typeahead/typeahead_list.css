@@ -27,12 +27,12 @@
 
 .typeahead-above {
     bottom: calc(100% + 4px);
-    transform-origin: bottom left;
+    transform-origin: bottom var(--inline-start-edge);
 }
 
 .typeahead-below {
     top: calc(100% + 4px);
-    transform-origin: top left;
+    transform-origin: top var(--inline-start-edge);
 }
 
 .typeahead-inline {

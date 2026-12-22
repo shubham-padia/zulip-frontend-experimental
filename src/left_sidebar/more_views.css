@@ -12,7 +12,8 @@
     align-items: center;
     justify-content: flex-end;
     min-width: 0;
-    margin: 6px 2px 0 0;
+    margin-block: 6px 0;
+    margin-inline: 0 2px;
 }
 
 .condensed-views-list {
@@ -53,7 +54,7 @@
     & .unread-count {
         position: absolute;
         top: -5px;
-        right: -4px;
+        inset-inline-end: -4px;
         min-width: 0;
         height: auto;
         padding: 0 3px;

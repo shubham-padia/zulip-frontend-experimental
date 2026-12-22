@@ -33,3 +33,7 @@ Adapted from zulip/zulip `.claude/rules/css.md` (Apache-2.0).
   variables next to it on its root, as `settings_theme.css` does for
   settings. Shared controls inside it then follow, so do not give it
   copies of them.
+- Use logical properties (`margin-inline-start`, `inset-inline-end`,
+  `text-align: start`), so that right-to-left languages mirror;
+  stylelint refuses `left` and `right`. For transforms, multiply by
+  `--inline-direction`.

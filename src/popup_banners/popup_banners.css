@@ -3,8 +3,7 @@
 .popup-banners {
     position: absolute;
     top: 20px;
-    right: 0;
-    left: 0;
+    inset-inline: 0;
     z-index: 30;
     display: flex;
     justify-content: center;
@@ -20,7 +19,8 @@
     align-items: center;
     box-sizing: border-box;
     max-width: min(640px, 100%);
-    padding: 7px 8px 7px 14px;
+    padding-block: 7px;
+    padding-inline: 14px 8px;
     font-size: calc(var(--base-font-size-px) - 1px);
     line-height: 1.35;
     color: var(--color-text-default);
@@ -43,7 +43,7 @@
 }
 
 .popup-banner-info {
-    padding-right: 14px;
+    padding-inline-end: 14px;
 }
 
 .popup-banner-label {

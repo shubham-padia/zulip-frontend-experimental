@@ -202,7 +202,7 @@
 
 /* A help icon right after the title sits close to it. */
 .settings-subsection-title + .settings-help-link {
-    margin-left: -8px;
+    margin-inline-start: -8px;
 }
 
 .settings-help-icon {
@@ -223,7 +223,7 @@
 }
 
 .settings-field-label-row > :not(:first-child) {
-    margin-left: 4px;
+    margin-inline-start: 4px;
     vertical-align: middle;
 }
 
@@ -277,7 +277,8 @@
 
 .settings-select {
     min-width: 0;
-    padding: 0 36px 0 11px;
+    padding-block: 0;
+    padding-inline: 11px 36px;
     appearance: none;
     cursor: pointer;
 }
@@ -294,7 +295,7 @@
     position: absolute;
     top: 50%;
     /* 9px from the right edge, as the redesign's 0.6em at 15px. */
-    right: 9px;
+    inset-inline-end: 9px;
     width: 16px;
     height: 16px;
     color: var(--color-icon-settings-select-chevron);
@@ -566,7 +567,8 @@
     display: inline-flex;
     align-items: center;
     height: 34px;
-    padding: 0 4px 0 8px;
+    padding-block: 0;
+    padding-inline: 8px 4px;
     box-sizing: border-box;
     border: 1px solid var(--color-border-settings-input);
     border-radius: 6px;
@@ -645,7 +647,7 @@
 .settings-banner-buttons {
     display: flex;
     gap: 8px;
-    margin-left: auto;
+    margin-inline-start: auto;
 }
 
 .settings-banner-warning {

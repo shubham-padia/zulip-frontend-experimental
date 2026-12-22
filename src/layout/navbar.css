@@ -7,8 +7,8 @@
     z-index: 30;
     display: flex;
     /* Clear of a phone's notch and rounded corners. */
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0
-        env(safe-area-inset-left);
+    padding-block: env(safe-area-inset-top) 0;
+    padding-inline: var(--safe-area-inline-start) var(--safe-area-inline-end);
     background-color: var(--color-background-navbar);
     backdrop-filter: var(--backdrop-filter-glass);
     border-bottom: 1px solid var(--color-border-navbar);
@@ -43,7 +43,7 @@
     container: navbar-title / inline-size;
     flex: 1;
     min-width: 0;
-    padding-left: 6px;
+    padding-inline-start: 6px;
 }
 
 .app-navbar-right {
@@ -51,7 +51,7 @@
     flex: none;
     align-items: center;
     gap: 2px;
-    margin-left: 6px;
+    margin-inline-start: 6px;
 }
 
 .navbar-icon-button {
@@ -99,7 +99,7 @@
     align-items: center;
     gap: 6px;
     height: 32px;
-    margin-right: 4px;
+    margin-inline-end: 4px;
     padding: 0 14px;
     font: inherit;
     font-size: calc(var(--base-font-size-px) - 1.5px);
@@ -176,11 +176,11 @@
     }
 
     .app-navbar-middle {
-        padding-left: 2px;
+        padding-inline-start: 2px;
     }
 
     .app-navbar-right {
-        margin-left: 0;
+        margin-inline-start: 0;
     }
 
     /* As in Zulip, only an icon, to leave room for the title. */

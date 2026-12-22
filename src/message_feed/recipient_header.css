@@ -12,7 +12,8 @@
     min-width: 0;
     min-height: var(--recipient-header-min-height);
     box-sizing: border-box;
-    padding: 7px 16px 7px 24px;
+    padding-block: 7px;
+    padding-inline: 24px 16px;
     font-size: calc(var(--base-font-size-px) - 0.5px);
     line-height: 1.3;
     white-space: nowrap;
@@ -143,7 +144,7 @@
     }
 
     .topic-input-field {
-        margin-right: 4px;
+        margin-inline-end: 4px;
     }
 
     .topic-input {

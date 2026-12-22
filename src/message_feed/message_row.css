@@ -9,8 +9,8 @@
     /* The time lines up with the first line of the row. */
     --message-row-padding-top: 4px;
     /* Room on the right for the time. */
-    padding: var(--message-row-padding-top)
-        calc(24px + (var(--base-font-size-px) - 3px) * 4.9) 4px 16px;
+    padding-block: var(--message-row-padding-top) 4px;
+    padding-inline: 16px calc(24px + (var(--base-font-size-px) - 3px) * 4.9);
     border-radius: var(--border-radius-message);
     transition: background-color 180ms;
 

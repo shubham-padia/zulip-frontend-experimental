@@ -33,7 +33,8 @@
     gap: 6px;
     align-items: center;
     min-height: 40px;
-    padding: 4px 6px 4px 12px;
+    padding-block: 4px;
+    padding-inline: 12px 6px;
     box-sizing: border-box;
 }
 
