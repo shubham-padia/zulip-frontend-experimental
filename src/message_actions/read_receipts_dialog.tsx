@@ -12,7 +12,7 @@ import {ApiError} from "../api/client.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {Dialog, DialogBody} from "../layout/dialog.tsx";
-import {UserCard} from "../popovers/user_card.tsx";
+import {UserCardTrigger} from "../popovers/user_card_trigger.tsx";
 import {use_server_page_url} from "../routing/server_page_url.ts";
 import {use_app} from "../state/app_context.ts";
 import type {Message} from "../state/types.ts";
@@ -60,9 +60,6 @@ function ReadReceiptsContent(props: {
         user_ids: undefined,
         error: undefined,
     });
-    const [card, set_card] = createSignal<{user_id: number; anchor: HTMLElement} | undefined>(
-        undefined,
-    );
     const is_bot_message = (): boolean => is_notification_bot_message(props.message);
     const enabled = (): boolean => state.realm.realm_enable_read_receipts;
     const users = createMemo(() => read_receipt_users(receipts().user_ids ?? [], state));
@@ -198,24 +195,9 @@ function ReadReceiptsContent(props: {
                                     <For each={users()} keyed={(user) => user.user_id}>
                                         {(user) => (
                                             <li class="read-receipts-list-item">
-                                                <button
-                                                    type="button"
+                                                <UserCardTrigger
                                                     class="read-receipts-user"
-                                                    data-user-id={user().user_id}
-                                                    aria-haspopup="dialog"
-                                                    aria-expanded={
-                                                        card()?.user_id === user().user_id
-                                                            ? "true"
-                                                            : "false"
-                                                    }
-                                                    onClick={(event) => {
-                                                        const anchor = event.currentTarget;
-                                                        set_card((current) =>
-                                                            current?.anchor === anchor
-                                                                ? undefined
-                                                                : {user_id: user().user_id, anchor},
-                                                        );
-                                                    }}
+                                                    user_id={user().user_id}
                                                 >
                                                     <img
                                                         class="read-receipts-avatar"
@@ -225,7 +207,7 @@ function ReadReceiptsContent(props: {
                                                     <span dir="auto" class="read-receipts-name">
                                                         {user().full_name}
                                                     </span>
-                                                </button>
+                                                </UserCardTrigger>
                                             </li>
                                         )}
                                     </For>
@@ -235,20 +217,6 @@ function ReadReceiptsContent(props: {
                     </Match>
                 </Switch>
             </DialogBody>
-            {/* Inside the dialog, so that the card is not inert
-                under it. */}
-            <Show when={card()} keyed>
-                {(current) => (
-                    <UserCard
-                        user_id={current.user_id}
-                        anchor={current.anchor}
-                        placement="right-start"
-                        on_close={() => {
-                            set_card(undefined);
-                        }}
-                    />
-                )}
-            </Show>
         </Dialog>
     );
 }

@@ -53,7 +53,6 @@ import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
 import {Popover, PopoverMenuItem, PopoverMenuSeparator, focus_first_item} from "./popover.tsx";
 import {PopoverConfirm} from "./popover_confirm.tsx";
 import type {PopoverPlacement} from "./popover_position.ts";
-import {replace_popover} from "./popover_state.ts";
 import {UserCardCopyButton} from "./user_card_copy_button.tsx";
 import type {ProfileFieldValue} from "./user_card_data.ts";
 import {
@@ -253,6 +252,8 @@ export function UserCard(props: {
     message_id?: number | undefined;
     anchor: PopoverAnchor;
     placement: PopoverPlacement;
+    // Shows another user's card in place of this one.
+    on_show_user: (user_id: number) => void;
     on_close: (reason: PopoverCloseReason) => void;
 }): JSX.Element {
     const {state, actions} = use_app();
@@ -555,12 +556,7 @@ export function UserCard(props: {
                                             type="button"
                                             class="user-card-user-chip"
                                             onClick={() => {
-                                                replace_popover({
-                                                    kind: "user_card",
-                                                    user_id: owner().user_id,
-                                                    anchor: props.anchor,
-                                                    placement: props.placement,
-                                                });
+                                                props.on_show_user(owner().user_id);
                                             }}
                                         >
                                             <img
