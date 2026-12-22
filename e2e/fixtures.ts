@@ -39,13 +39,23 @@ export const test = base.extend<{
         await use(page);
         await page.unrouteAll({behavior: "ignoreErrors"});
     },
-    async storageState({user_email}, use) {
+    async storageState({user_email, baseURL}, use) {
         if (user_email === undefined) {
             await use(undefined);
             return;
         }
-        await stop_time_zone_offers(await dev_login(user_email));
-        await use({cookies: await dev_login_cookies(user_email), origins: []});
+        const user = await dev_login(user_email);
+        await stop_time_zone_offers(user);
+        // Some of the development server's users have not accepted its
+        // terms of service, which renewing the session would open.
+        const session_renewed_at = {
+            name: `zulip_new_frontend.session_renewed_at.${user.user_id}`,
+            value: String(Date.now()),
+        };
+        await use({
+            cookies: await dev_login_cookies(user_email),
+            origins: [{origin: baseURL!, localStorage: [session_renewed_at]}],
+        });
     },
 });
 
