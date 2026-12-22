@@ -576,65 +576,6 @@ export function SettingsRadioList(props: {
     );
 }
 
-// A number with − and + buttons, such as the font size.
-export function SettingsNumberStepper(props: {
-    label: string;
-    value: number;
-    min: number;
-    max: number;
-    on_change: (value: number) => void;
-    icon?: JSX.Element;
-    disabled?: boolean;
-}): JSX.Element {
-    const clamp = (value: number): number => Math.min(props.max, Math.max(props.min, value));
-    return (
-        <div class="settings-number-stepper">
-            <Show when={props.icon}>
-                <span class="settings-number-stepper-icon">{props.icon}</span>
-            </Show>
-            <input
-                type="number"
-                class="settings-number-stepper-input"
-                value={props.value}
-                min={props.min}
-                max={props.max}
-                disabled={props.disabled}
-                aria-label={props.label}
-                onChange={(event) => {
-                    const value = Number.parseInt(event.currentTarget.value, 10);
-                    if (Number.isNaN(value)) {
-                        event.currentTarget.value = String(props.value);
-                        return;
-                    }
-                    props.on_change(clamp(value));
-                }}
-            />
-            <button
-                type="button"
-                class="settings-number-stepper-button"
-                disabled={props.disabled === true || props.value <= props.min}
-                aria-label={$t({defaultMessage: "Decrease"})}
-                onClick={() => {
-                    props.on_change(clamp(props.value - 1));
-                }}
-            >
-                −
-            </button>
-            <button
-                type="button"
-                class="settings-number-stepper-button"
-                disabled={props.disabled === true || props.value >= props.max}
-                aria-label={$t({defaultMessage: "Increase"})}
-                onClick={() => {
-                    props.on_change(clamp(props.value + 1));
-                }}
-            >
-                +
-            </button>
-        </div>
-    );
-}
-
 // Zulip's names for its action buttons, and the shared button for
 // each.
 const button_variants = {
