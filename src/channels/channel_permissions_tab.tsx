@@ -10,7 +10,7 @@ import {Show, createMemo, createSignal} from "solid-js";
 import * as z from "zod/mini";
 
 import {update_channel} from "../api/channels.ts";
-import {group_setting_value_schema} from "../api/register.ts";
+import {channel_topics_policy_schema, group_setting_value_schema} from "../api/register.ts";
 import {$t} from "../i18n.ts";
 import {GroupSettingPicker} from "../settings/controls/group_setting_picker.tsx";
 import {rich_t} from "../settings/controls/rich_message.tsx";
@@ -26,7 +26,6 @@ import {
     SettingsField,
     SettingsSelect,
     SettingsSubsection,
-    SettingsTextInput,
     create_pending_changes,
 } from "../settings/settings_controls.tsx";
 import {read_setting} from "../settings/settings_data.ts";
@@ -42,6 +41,7 @@ import {
     can_change_permissions_requiring_metadata_access,
     can_set_realm_limited_setting,
 } from "./channel_permissions.ts";
+import {MessageRetentionField, TopicsPolicyField} from "./channel_setting_fields.tsx";
 import type {ChannelGroupSettingName, RetentionChoice} from "./channel_settings_data.ts";
 import {
     can_set_message_retention,
@@ -50,8 +50,8 @@ import {
     channel_privacy_options,
     is_default_channel,
     privacy_request_data,
-    realm_message_retention_days,
     retention_choice,
+    retention_choice_schema,
     retention_request_value,
 } from "./channel_settings_data.ts";
 
@@ -70,14 +70,6 @@ const group_setting_names: readonly ChannelGroupSettingName[] = [
 ];
 
 const privacy_schema = z.enum(["public", "private", "web_public"]);
-const topics_policy_schema = z.enum([
-    "inherit",
-    "allow_empty_topic",
-    "disable_empty_topic",
-    "empty_topic_only",
-]);
-const retention_choice_schema = z.enum(["realm_default", "unlimited", "custom_period"]);
-
 // The PATCH parameters of the group settings among a subsection's
 // changes, each as {new, old}.
 function group_setting_params(
@@ -235,44 +227,11 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
     // Messaging permissions.
     const empty_topic_name = (): string => state.realm.realm_empty_topic_display_name;
     const topics_policy = (): ChannelTopicsPolicy =>
-        messaging.value("topics_policy", () => props.channel.topics_policy, topics_policy_schema);
-    const topics_policy_options = createMemo(() => {
-        const allow = $t(
-            {defaultMessage: "Allow “{empty_topic_name}”"},
-            {empty_topic_name: empty_topic_name()},
+        messaging.value(
+            "topics_policy",
+            () => props.channel.topics_policy,
+            channel_topics_policy_schema,
         );
-        const disable = $t(
-            {defaultMessage: "No “{empty_topic_name}” topic"},
-            {empty_topic_name: empty_topic_name()},
-        );
-        return [
-            {
-                value: "inherit",
-                label: $t(
-                    {defaultMessage: "Organization default ({org_level_topics_policy})"},
-                    {
-                        org_level_topics_policy:
-                            state.realm.realm_topics_policy === "allow_empty_topic"
-                                ? allow
-                                : disable,
-                    },
-                ),
-            },
-            {value: "allow_empty_topic", label: allow},
-            {value: "disable_empty_topic", label: disable},
-            ...(feature_level() >= 404
-                ? [
-                      {
-                          value: "empty_topic_only",
-                          label: $t(
-                              {defaultMessage: "Only “{empty_topic_name}” topic allowed"},
-                              {empty_topic_name: empty_topic_name()},
-                          ),
-                      },
-                  ]
-                : []),
-        ];
-    });
 
     // The server refuses the policy while the channel has other
     // topics, so say so before saving, as the web app.
@@ -294,19 +253,6 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
             : "";
     const custom_days = (): string =>
         administrative.value("retention_days", server_custom_days, z.string());
-    const retention_invalid = (): boolean =>
-        retention() === "custom_period" &&
-        retention_request_value(retention(), custom_days()) === undefined;
-    const realm_retention_text = (): string => {
-        const days = realm_message_retention_days(state);
-        return days === -1
-            ? $t({defaultMessage: "(forever)"})
-            : $t(
-                  {defaultMessage: "({message_retention_days} days)"},
-                  {message_retention_days: days},
-              );
-    };
-
     async function save_administrative(changes: Record<string, unknown>): Promise<void> {
         const params: Record<string, unknown> = group_setting_params(changes, props.channel);
         if (
@@ -538,33 +484,24 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
                     )}
                 </Show>
                 <Show when={feature_level() >= 392}>
-                    <SettingsField
-                        label={$t(
-                            {defaultMessage: "Allow posting to the “{empty_topic_name}” topic?"},
-                            {empty_topic_name: empty_topic_name()},
-                        )}
-                        for_id="id_topics_policy"
-                    >
-                        <SettingsSelect
-                            id="id_topics_policy"
-                            value={topics_policy()}
-                            options={topics_policy_options()}
-                            disabled={
-                                !may_edit() ||
-                                !can_set_realm_limited_setting(
-                                    state,
-                                    props.channel,
-                                    "realm_can_set_topics_policy_group",
-                                )
+                    <TopicsPolicyField
+                        id="id_topics_policy"
+                        value={topics_policy()}
+                        disabled={
+                            !may_edit() ||
+                            !can_set_realm_limited_setting(
+                                state,
+                                props.channel,
+                                "realm_can_set_topics_policy_group",
+                            )
+                        }
+                        on_change={(value) => {
+                            messaging.set("topics_policy", value, props.channel.topics_policy);
+                            if (value === "empty_topic_only") {
+                                actions.load_channel_topics(props.channel.stream_id);
                             }
-                            on_change={(value) => {
-                                messaging.set("topics_policy", value, props.channel.topics_policy);
-                                if (value === "empty_topic_only") {
-                                    actions.load_channel_topics(props.channel.stream_id);
-                                }
-                            }}
-                        />
-                    </SettingsField>
+                        }}
+                    />
                     <Show when={has_other_topics()}>
                         <SettingsBanner variant="danger">
                             {rich_t(
@@ -653,54 +590,18 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
                     $t({defaultMessage: "Who can administer this channel"}),
                     {help_url: "/help/configure-who-can-administer-a-channel"},
                 )}
-                <SettingsField
-                    label={$t({defaultMessage: "Message retention period"})}
-                    for_id="id_message_retention_days"
-                    help_url="/help/message-retention-policy"
-                >
-                    <SettingsSelect
-                        id="id_message_retention_days"
-                        value={retention()}
-                        options={[
-                            {
-                                value: "realm_default",
-                                label: $t(
-                                    {
-                                        defaultMessage:
-                                            "Organization default {org_level_message_retention_setting}",
-                                    },
-                                    {org_level_message_retention_setting: realm_retention_text()},
-                                ),
-                            },
-                            {value: "unlimited", label: $t({defaultMessage: "Retain forever"})},
-                            {value: "custom_period", label: $t({defaultMessage: "Custom"})},
-                        ]}
-                        disabled={!may_edit() || !can_set_message_retention(state)}
-                        on_change={(value) => {
-                            administrative.set("retention_choice", value, server_retention());
-                        }}
-                    />
-                </SettingsField>
-                <Show when={retention() === "custom_period"}>
-                    <SettingsField
-                        label={$t({defaultMessage: "Retention period (days)"})}
-                        for_id="id_message_retention_custom_days"
-                    >
-                        <SettingsTextInput
-                            id="id_message_retention_custom_days"
-                            value={custom_days()}
-                            disabled={!may_edit() || !can_set_message_retention(state)}
-                            on_input={(value) => {
-                                administrative.set("retention_days", value, server_custom_days());
-                            }}
-                        />
-                        <Show when={retention_invalid() && custom_days() !== ""}>
-                            <p class="channel-settings-field-error">
-                                {$t({defaultMessage: "Enter a whole number of days above 0."})}
-                            </p>
-                        </Show>
-                    </SettingsField>
-                </Show>
+                <MessageRetentionField
+                    id="id_message_retention_days"
+                    choice={retention()}
+                    custom_days={custom_days()}
+                    disabled={!may_edit() || !can_set_message_retention(state)}
+                    on_choice_change={(choice) => {
+                        administrative.set("retention_choice", choice, server_retention());
+                    }}
+                    on_custom_days_change={(days) => {
+                        administrative.set("retention_days", days, server_custom_days());
+                    }}
+                />
             </SettingsSubsection>
         </>
     );
