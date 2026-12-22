@@ -841,6 +841,13 @@ export function LeftSidebar(props: {
     let scroll_element: HTMLDivElement | undefined;
     let glide_element: HTMLDivElement | undefined;
     let content_element: HTMLDivElement | undefined;
+    function reveal(element: Element, container: Element): void {
+        const rect = element.getBoundingClientRect();
+        const container_rect = container.getBoundingClientRect();
+        if (rect.top < container_rect.top || rect.bottom > container_rect.bottom) {
+            element.scrollIntoView({block: "nearest"});
+        }
+    }
     function place_glide(reveal_row: boolean): void {
         if (scroll_element === undefined || glide_element === undefined) {
             return;
@@ -862,20 +869,19 @@ export function LeftSidebar(props: {
         glide_element.style.transform = `translateY(${top}px)`;
         glide_element.style.height = `${row_rect.height}px`;
         glide_element.classList.add("left-sidebar-glide-visible");
-        if (
-            reveal_row &&
-            (row_rect.top < scroll_rect.top || row_rect.bottom > scroll_rect.bottom)
-        ) {
-            row.scrollIntoView({block: "nearest"});
+        if (reveal_row) {
+            reveal(row, scroll_element);
         }
     }
     // As the web app's scroll_stream_into_view, a channel the user goes
     // to shows with the topics below it.
     function reveal_channel(): void {
-        scroll_element
+        const channel = scroll_element
             ?.querySelector(".left-sidebar-row[aria-current='page']")
-            ?.closest(".channel-item")
-            ?.scrollIntoView({block: "nearest"});
+            ?.closest(".channel-item");
+        if (scroll_element !== undefined && channel !== null && channel !== undefined) {
+            reveal(channel, scroll_element);
+        }
     }
     createEffect(
         () => {

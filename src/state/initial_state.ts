@@ -251,6 +251,7 @@ export function convert_custom_profile_fields(
             name: field.name,
             field_data: field.field_data,
             display_in_profile_summary: field.display_in_profile_summary ?? false,
+            required: field.required ?? false,
         }))
         .toSorted((a, b) => a.order - b.order);
 }

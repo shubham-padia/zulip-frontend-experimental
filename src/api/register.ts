@@ -299,6 +299,8 @@ export const custom_profile_field_schema = z.object({
     field_data: z.string(),
     // From feature level 146, below the client's minimum.
     display_in_profile_summary: z.optional(z.boolean()),
+    // Added in feature level 244.
+    required: z.optional(z.boolean()),
 });
 export type ServerCustomProfileField = z.infer<typeof custom_profile_field_schema>;
 

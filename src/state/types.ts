@@ -67,6 +67,7 @@ export type CustomProfileField = {
     field_data: string;
     // Whether the user card shows it.
     display_in_profile_summary: boolean;
+    required: boolean;
 };
 
 // A user's presence, as the server last sent it.

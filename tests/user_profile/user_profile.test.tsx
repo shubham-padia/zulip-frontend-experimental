@@ -57,6 +57,7 @@ function profile_state(options: {admin?: boolean} = {}): AppState {
                 name: "Phone",
                 field_data: "",
                 display_in_profile_summary: true,
+                required: false,
             },
             {
                 id: 2,
@@ -65,6 +66,7 @@ function profile_state(options: {admin?: boolean} = {}): AppState {
                 name: "Biography",
                 field_data: "",
                 display_in_profile_summary: false,
+                required: false,
             },
             {
                 id: 3,
@@ -73,6 +75,7 @@ function profile_state(options: {admin?: boolean} = {}): AppState {
                 name: "Website",
                 field_data: "",
                 display_in_profile_summary: false,
+                required: false,
             },
             {
                 id: 4,
@@ -81,6 +84,7 @@ function profile_state(options: {admin?: boolean} = {}): AppState {
                 name: "Mentor",
                 field_data: "",
                 display_in_profile_summary: false,
+                required: false,
             },
             {
                 id: 5,
@@ -89,6 +93,7 @@ function profile_state(options: {admin?: boolean} = {}): AppState {
                 name: "Birthday",
                 field_data: "",
                 display_in_profile_summary: false,
+                required: false,
             },
             {
                 id: 6,
@@ -97,6 +102,7 @@ function profile_state(options: {admin?: boolean} = {}): AppState {
                 name: "GitHub",
                 field_data: '{"subtype":"github"}',
                 display_in_profile_summary: false,
+                required: false,
             },
         ],
         user_groups: {

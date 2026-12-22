@@ -24,6 +24,10 @@
     --color-navbar-alert-intent: var(--color-danger);
 }
 
+.navbar-alert-warning {
+    --color-navbar-alert-intent: var(--color-compose-banner-warning);
+}
+
 .navbar-alert-content {
     display: flex;
     flex: 1;

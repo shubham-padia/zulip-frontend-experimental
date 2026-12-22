@@ -457,6 +457,18 @@ export async function set_user_list_style(
     });
 }
 
+// The offer to update the time zone, above the navbar, depends on the
+// computer that runs the tests.
+export async function stop_time_zone_offers(user: ZulipUser): Promise<void> {
+    await request({
+        auth: user,
+        method: "PATCH",
+        path: "/settings",
+        params: {web_suggest_update_timezone: false},
+        schema: success_schema,
+    });
+}
+
 export async function set_presence_enabled(
     user: ZulipUser,
     presence_enabled: boolean,

@@ -1,6 +1,12 @@
 import {type Page, test as base} from "@playwright/test";
 
-import {type ZulipUser, dev_login, dev_login_cookies, get_channel_id} from "./zulip_api.ts";
+import {
+    type ZulipUser,
+    dev_login,
+    dev_login_cookies,
+    get_channel_id,
+    stop_time_zone_offers,
+} from "./zulip_api.ts";
 
 // The channel the tests post in. Every user the tests use is
 // subscribed to it in the development server's data.
@@ -33,6 +39,7 @@ export const test = base.extend<{
             await use(undefined);
             return;
         }
+        await stop_time_zone_offers(await dev_login(user_email));
         await use({cookies: await dev_login_cookies(user_email), origins: []});
     },
 });
