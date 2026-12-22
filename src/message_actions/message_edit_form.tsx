@@ -39,11 +39,13 @@ import {AttachmentIcon, CheckIcon, CloseIcon, CopyIcon, PreviewIcon} from "../ic
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
 
-import type {EditMode, MessageActions} from "./message_actions.ts";
+import type {MessageActions} from "./message_actions.ts";
 import {edit_error_text, error_text} from "./message_actions.ts";
 import {edit_limit_tooltip, edit_seconds_left, edit_timer_text} from "./message_edit_timer.ts";
 import {use_message_edit_typing} from "./message_edit_typing.ts";
 import {create_edit_uploads} from "./message_edit_uploads.ts";
+import type {EditMode} from "./message_edits.ts";
+import {message_edits} from "./message_edits.ts";
 
 // As Zulip's copy confirmation, before the source closes.
 const COPIED_CLOSE_DELAY_MS = 1000;
@@ -67,10 +69,16 @@ export function MessageEditForm(props: {
     message_actions: MessageActions;
 }): JSX.Element {
     const {state, actions} = use_app();
-    const [original, set_original] = createSignal<string | undefined>(undefined);
-    const [content, set_content] = createSignal("");
+    const edits = message_edits(state);
+    // What the user typed before the form's row went away, or in an
+    // edit that failed after the form closed, as in the web app.
+    const typed = untrack(() =>
+        props.mode === "edit" ? edits.typed(props.message_id) : undefined,
+    );
+    const [original, set_original] = createSignal<string | undefined>(typed?.original);
+    const [content, set_content_signal] = createSignal(typed?.content ?? "");
     const [saving, set_saving] = createSignal(false);
-    const [error, set_error] = createSignal<string | undefined>(undefined);
+    const [error, set_error] = createSignal<string | undefined>(typed?.error);
     const [preview, set_preview] = createSignal<EditPreview | undefined>(undefined);
     const [copied, set_copied] = createSignal(false);
     let textarea: HTMLTextAreaElement | undefined;
@@ -82,17 +90,36 @@ export function MessageEditForm(props: {
     const message = (): (typeof state.messages)[number] | undefined =>
         state.messages[props.message_id];
 
-    // An edit that failed after the form closed opens the form again
-    // with its text, as in the web app.
-    const failed_edit = untrack(() => {
-        const current = props.message_actions.editing();
-        return current?.message_id === props.message_id ? current.failed_edit : undefined;
-    });
+    function set_content(text: string): void {
+        set_content_signal(text);
+        if (!read_only()) {
+            edits.keep_typed(props.message_id, {content: text, original: original()});
+        }
+    }
+
+    // Shows the text to edit, with the cursor at its end.
+    function show_text(take_focus: boolean): void {
+        if (textarea === undefined) {
+            return;
+        }
+        fit_height(textarea);
+        if (take_focus) {
+            textarea.focus();
+            textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+        }
+    }
 
     onSettled(() => {
         // The field takes the focus at once, so that Escape cancels
         // while the message loads.
-        textarea?.focus();
+        const take_focus = edits.take_focus();
+        if (typed?.original !== undefined) {
+            show_text(take_focus);
+            return undefined;
+        }
+        if (take_focus) {
+            textarea?.focus();
+        }
         let current = true;
         void (async () => {
             try {
@@ -101,18 +128,9 @@ export function MessageEditForm(props: {
                     return;
                 }
                 set_original(raw);
-                const text = failed_edit?.content ?? raw;
-                set_content(text);
-                if (failed_edit !== undefined) {
-                    set_error(failed_edit.error);
-                }
+                set_content_signal(typed?.content ?? raw);
                 queueMicrotask(() => {
-                    if (textarea === undefined) {
-                        return;
-                    }
-                    fit_height(textarea);
-                    textarea.focus();
-                    textarea.setSelectionRange(text.length, text.length);
+                    show_text(take_focus);
                 });
             } catch (error_) {
                 if (current) {
