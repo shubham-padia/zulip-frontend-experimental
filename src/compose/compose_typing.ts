@@ -6,6 +6,7 @@
 // changes recipients, sends or closes the box.
 
 import type {TypingRecipient} from "../api/typing.ts";
+import type {TopicsPolicyState} from "../state/topics_policy.ts";
 import {can_use_empty_topic} from "../state/topics_policy.ts";
 import type {AppState} from "../state/types.ts";
 
@@ -17,7 +18,7 @@ import type {ComposeRecipient} from "./compose_recipient.ts";
 export function typing_recipient(
     recipient: ComposeRecipient,
     content: string,
-    state: Pick<AppState, "channels" | "realm" | "user_settings">,
+    state: TopicsPolicyState & Pick<AppState, "channels" | "user_settings">,
 ): TypingRecipient | undefined {
     if (content === "") {
         return undefined;
@@ -39,7 +40,7 @@ export function typing_recipient(
     if (channel === undefined) {
         return undefined;
     }
-    if (recipient.topic === "" && !can_use_empty_topic(channel, state.realm)) {
+    if (recipient.topic === "" && !can_use_empty_topic(state, channel)) {
         return undefined;
     }
     return {type: "stream", stream_id: channel.stream_id, topic: recipient.topic};

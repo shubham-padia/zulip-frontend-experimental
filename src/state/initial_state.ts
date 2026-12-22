@@ -499,6 +499,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
         channel_subscribers: {},
         user_subscriptions: {},
         topics,
+        fetched_topics: {},
         messages: {},
         narrows: {},
         held_from_id: null,

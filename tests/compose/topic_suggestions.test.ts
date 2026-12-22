@@ -20,7 +20,7 @@ function label(option: TopicOption): string {
 }
 
 function names(query: string, topics: string[], people: UserItem[] = []): string[] {
-    return get_topic_suggestions(query, topics, realm, people).map((option) => label(option));
+    return get_topic_suggestions(query, topics, realm, true, people).map((option) => label(option));
 }
 
 describe("get_topic_suggestions", () => {
@@ -45,7 +45,7 @@ describe("get_topic_suggestions", () => {
 
     it("shows at most 50 topics", () => {
         const many = Array.from({length: 60}, (_, i) => `topic ${i}`);
-        expect(get_topic_suggestions("topic", many, realm)).toHaveLength(50);
+        expect(get_topic_suggestions("topic", many, realm, true)).toHaveLength(50);
     });
 
     it("puts people last, in places taken from the topics", () => {
@@ -57,7 +57,7 @@ describe("get_topic_suggestions", () => {
             "@Ham",
         ]);
         const many = Array.from({length: 60}, (_, i) => `topic ${i}`);
-        const options = get_topic_suggestions("topic", many, realm, [hamlet]);
+        const options = get_topic_suggestions("topic", many, realm, true, [hamlet]);
         expect(options).toHaveLength(50);
         expect(label(options.at(-1)!)).toBe("@Ham");
         // A typed topic does not hide people.
@@ -79,7 +79,7 @@ describe("should_suppress_topic_suggestions", () => {
         expect(should_suppress_topic_suggestions("lun", ["lunch"], realm)).toBe(false);
     });
     it("suppresses through get_topic_suggestions", () => {
-        expect(get_topic_suggestions("release", ["release"], realm)).toEqual([]);
+        expect(get_topic_suggestions("release", ["release"], realm, true)).toEqual([]);
     });
 });
 

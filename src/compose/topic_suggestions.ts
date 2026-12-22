@@ -119,16 +119,18 @@ export function get_topic_person_suggestions(
 }
 
 // topics are the channel's, newest first. The list opens only once
-// the user types, as the web app's does where topics can be created.
+// the user types, except where the user may only pick one of the
+// topics there are.
 // The people come last, in the places they need.
 export function get_topic_suggestions(
     query: string,
     topics: string[],
     realm: TopicRealm,
+    can_create_topic: boolean,
     people: readonly UserItem[] = [],
 ): TopicOption[] {
     if (
-        query === "" ||
+        (query === "" && can_create_topic) ||
         (people.length === 0 && should_suppress_topic_suggestions(query, topics, realm))
     ) {
         return [];
@@ -136,7 +138,7 @@ export function get_topic_suggestions(
     const matcher = get_topic_matcher(query, realm);
     const matches = topics.filter((topic) => matcher(topic));
     const sorted = sorter(query, matches, (topic) => topic_display_name(topic, realm));
-    if (sorted.length > 0 && !sorted.includes(query)) {
+    if (can_create_topic && sorted.length > 0 && !sorted.includes(query)) {
         sorted.unshift(query);
     }
     return [

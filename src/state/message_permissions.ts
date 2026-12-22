@@ -28,6 +28,7 @@ export type PermissionState = Pick<
     | "users"
     | "user_groups"
     | "current_user_id"
+    | "topics"
 >;
 
 // As the web app's move_limit_buffer: the move dialog still lets the
@@ -262,7 +263,7 @@ export function channels_for_move(
                 if (from.topic !== "" && is_empty_topic_only_channel(channel, state.realm)) {
                     return false;
                 }
-                if (from.topic === "" && !can_use_empty_topic(channel, state.realm)) {
+                if (from.topic === "" && !can_use_empty_topic(state, channel)) {
                     return false;
                 }
             }

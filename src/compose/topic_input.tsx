@@ -102,15 +102,13 @@ export function TopicInput(props: {
     // As Zulip's update_topic_displayed_text.
     const shows_empty_topic = (): boolean =>
         empty_topic_only() ||
-        (props.names_empty_topic === true &&
-            !focused() &&
-            can_use_empty_topic(channel(), state.realm));
+        (props.names_empty_topic === true && !focused() && can_use_empty_topic(state, channel()));
     const placeholder = (): string => {
         const empty_topic_name = state.realm.realm_empty_topic_display_name;
         if (shows_empty_topic()) {
             return empty_topic_name;
         }
-        if (props.names_empty_topic === true && can_use_empty_topic(channel(), state.realm)) {
+        if (props.names_empty_topic === true && can_use_empty_topic(state, channel())) {
             return $t(
                 {defaultMessage: "Enter a topic (skip for {empty_topic_name})"},
                 {empty_topic_name},
@@ -140,7 +138,13 @@ export function TopicInput(props: {
                       topic: props.value,
                   })
                 : [];
-        return get_topic_suggestions(props.value, topics(), state.realm, people);
+        return get_topic_suggestions(
+            props.value,
+            topics(),
+            state.realm,
+            can_create_topic(),
+            people,
+        );
     });
     const navigation = create_typeahead_navigation(options);
     const shown = (): boolean => options().length > 0;
@@ -166,10 +170,17 @@ export function TopicInput(props: {
         (props.on_pick ?? props.on_enter)();
     }
 
-    // As the web app's topic_typeahead_hint template, where topics
-    // can be created.
+    // As the web app's topic_typeahead_hint template.
     function footer(): string {
         const topic_count = options().filter((option) => option.type === "topic").length;
+        if (!can_create_topic()) {
+            if (topic_count === 0) {
+                return $t({defaultMessage: "Switch to DM."});
+            }
+            return topic_count < options().length
+                ? $t({defaultMessage: "Continue a conversation or switch to DM."})
+                : $t({defaultMessage: "Continue a conversation."});
+        }
         if (topic_count === 0) {
             return $t({defaultMessage: "Start a new topic or switch to DM."});
         }
@@ -268,6 +279,11 @@ export function TopicInput(props: {
                 onKeyDown={on_keydown}
                 onFocus={() => {
                     set_focused(true);
+                    // Where the user may not start a topic, the list
+                    // offers the existing ones at once.
+                    if (!can_create_topic()) {
+                        set_open(true);
+                    }
                     props.on_focus_change?.(true);
                 }}
                 onBlur={() => {
@@ -297,11 +313,6 @@ export function TopicInput(props: {
                     onClick={() => {
                         props.on_input("");
                         input?.focus();
-                        // Where the user may not start a topic, the
-                        // list offers the existing ones.
-                        if (!can_create_topic()) {
-                            set_open(true);
-                        }
                     }}
                 >
                     <SquarePlusIcon class="topic-input-new-icon" />

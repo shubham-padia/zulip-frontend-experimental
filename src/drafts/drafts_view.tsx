@@ -127,7 +127,7 @@ function DraftHeader(props: {draft: Draft}): JSX.Element {
                     }
                     // As Zulip, which can name the empty topic only
                     // in a channel that allows it.
-                    return can_use_empty_topic(channel(), state.realm)
+                    return can_use_empty_topic(state, channel())
                         ? {text: state.realm.realm_empty_topic_display_name, empty: true}
                         : {text: $t({defaultMessage: "No topic entered"}), empty: true};
                 });
@@ -425,7 +425,7 @@ export function DraftsView(props: {
         }
         const narrow =
             restore_narrow(draft, (channel_id) =>
-                can_use_empty_topic(state.channels[channel_id], state.realm),
+                can_use_empty_topic(state, state.channels[channel_id]),
             ) ?? props.previous_narrow;
         const options = draft_compose_options(
             draft_id,

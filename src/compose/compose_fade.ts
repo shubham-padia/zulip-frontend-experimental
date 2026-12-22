@@ -7,6 +7,7 @@ import type {Accessor} from "solid-js";
 import {createMemo} from "solid-js";
 
 import {sorted_other_user_ids} from "../narrow_url.ts";
+import type {TopicsPolicyState} from "../state/topics_policy.ts";
 import {can_use_empty_topic} from "../state/topics_policy.ts";
 import type {AppState, Message} from "../state/types.ts";
 
@@ -16,10 +17,8 @@ import type {ComposeSnapshot} from "./compose_state.ts";
 import {compose_controller} from "./compose_state.ts";
 import {topic_to_send} from "./compose_validate.ts";
 
-type FadeState = Pick<
-    AppState,
-    "channels" | "unsubscribed_channels" | "realm" | "current_user_id" | "messages"
->;
+type FadeState = TopicsPolicyState &
+    Pick<AppState, "channels" | "unsubscribed_channels" | "messages">;
 
 // The conversation whose messages stay as they are while the others
 // fade, or undefined while nothing fades, as want_normal_display:
@@ -53,7 +52,7 @@ export function unfaded_recipient(
     const topic = topic_to_send(recipient.topic);
     // An empty topic is a topic only where the channel allows it, and
     // once the user is done with the topic field.
-    if (topic === "" && (topic_focused || !can_use_empty_topic(channel, state.realm))) {
+    if (topic === "" && (topic_focused || !can_use_empty_topic(state, channel))) {
         return undefined;
     }
     return {kind: "channel", channel_id, topic};

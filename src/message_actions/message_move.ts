@@ -260,6 +260,7 @@ export function move_blocker(
         | "realm"
         | "channels"
         | "unsubscribed_channels"
+        | "topics"
         | "archived_channels"
         | "users"
         | "user_groups"
@@ -277,7 +278,7 @@ export function move_blocker(
 ): MoveBlocker | undefined {
     const channel = get_channel_info(state, options.channel_id);
     const typed = options.typed_topic?.trim();
-    if (!can_use_empty_topic(channel, state.realm) && (typed === "" || typed === "(no topic)")) {
+    if (!can_use_empty_topic(state, channel) && (typed === "" || typed === "(no topic)")) {
         return "empty_topic";
     }
     if (

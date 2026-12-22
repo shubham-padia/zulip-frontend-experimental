@@ -176,6 +176,27 @@ describe("TopicInput", () => {
         app.dispose();
     });
 
+    it("lists the existing topics at once where the user may not start one", () => {
+        const {app, input} = setup({channel_id: 31, participant_ids: [12]});
+        app.update((draft) => {
+            draft.topics[31] = [
+                {topic: "lunch", max_message_id: 2},
+                {topic: "othello", max_message_id: 1},
+            ];
+        });
+        const footer = (): string => app.container.querySelector(".typeahead-footer")!.textContent;
+        input.focus();
+        flush();
+        expect(options(app)).toEqual(["lunch", "othello"]);
+        expect(footer()).toBe("Continue a conversation.");
+        type(input, "lun");
+        expect(options(app)).toEqual(["lunch"]);
+        type(input, "othello");
+        expect(options(app)).toEqual(["othello", "Othello, the Moor of VeniceDM"]);
+        expect(footer()).toBe("Continue a conversation or switch to DM.");
+        app.dispose();
+    });
+
     it("has no New topic button unless asked", () => {
         const {app, input} = setup({channel_id: 9});
         type(input, "lunch");
