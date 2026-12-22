@@ -4,27 +4,8 @@
 // (Apache-2.0).
 
 import {sort_channel_sections} from "../left_sidebar/channel_sort.ts";
-import type {Narrow} from "../narrow_url.ts";
 
 type SortState = Parameters<typeof sort_channel_sections>[0];
-
-// The narrow's channel, as Zulip's narrow_state.stream_id: that of a
-// channel or topic view, or of a search for one channel.
-export function narrow_channel_id(narrow: Narrow | undefined): number | undefined {
-    if (narrow?.kind === "channel" || narrow?.kind === "topic") {
-        return narrow.channel_id;
-    }
-    if (narrow?.kind !== "filter") {
-        return undefined;
-    }
-    const channel_ids: number[] = [];
-    for (const term of narrow.terms) {
-        if (term.operator === "channel" && !term.negated) {
-            channel_ids.push(term.operand);
-        }
-    }
-    return channel_ids.length === 1 ? channel_ids[0] : undefined;
-}
 
 // The channel before (-1) or after (1) a channel in the sidebar's
 // order, wrapping around. A channel not in the sidebar is followed
