@@ -90,18 +90,21 @@ test("Tab goes from the topic to the message, then to Send", async ({page, me}) 
     await page.keyboard.press("Shift+Tab");
     await expect(page.locator(".topic-input")).toBeFocused();
     await page.keyboard.press("Tab");
-    await page.keyboard.type("Sent with Tab and Enter.");
+    const content = `${topic}: sent with Tab and Enter.`;
+    await page.keyboard.type(content);
     await page.keyboard.press("Tab");
     await expect(page.locator(".compose-send-button")).toBeFocused();
     await page.keyboard.press("Enter");
-    await expect(page.locator(".message-row", {hasText: "Sent with Tab"})).toBeVisible();
+    // Sending goes to the message's own topic.
+    await expect(page.locator(".message-row")).toHaveCount(1);
+    await expect(page.locator(".message-row", {hasText: content})).toBeVisible();
 
     // The edit form too.
     await page.keyboard.press("Escape");
     await page.keyboard.press("End");
     await page.keyboard.press("e");
     await expect(page.locator(".message-edit-textarea")).toBeFocused();
-    await expect(page.locator(".message-edit-textarea")).toHaveValue(/Enter\.$/);
+    await expect(page.locator(".message-edit-textarea")).toHaveValue(content);
     await page.keyboard.type(" Edited.");
     await page.keyboard.press("Tab");
     await expect(page.locator(".message-edit-save")).toBeFocused();
