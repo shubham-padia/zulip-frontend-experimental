@@ -11,14 +11,13 @@ import {
     get_candidates,
     get_mention_syntax,
     get_slash_commands,
-    get_stream_link_syntax,
-    get_stream_topic_link_syntax,
     tokenize_compose_str,
     typed_time,
 } from "../../src/compose/compose_typeahead.ts";
 import {build_emoji_data} from "../../src/emoji/emoji_data.ts";
 import {make_narrow_url_context} from "../../src/state/narrow_url_context.ts";
 import type {AppState} from "../../src/state/types.ts";
+import {get_stream_link_syntax, get_stream_topic_link_syntax} from "../../src/topic_link_syntax.ts";
 import {build_recency} from "../../src/typeahead/people_ranking.ts";
 import {
     make_app_state,
