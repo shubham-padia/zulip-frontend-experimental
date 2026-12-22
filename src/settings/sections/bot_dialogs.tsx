@@ -36,8 +36,11 @@ import {
 } from "../settings_controls.tsx";
 import {read_setting} from "../settings_data.ts";
 
+import type {BotConfig} from "./bots_data.ts";
 import {
     bot_type_label,
+    botserver_bots,
+    botserverrc_content,
     is_valid_bot_short_name,
     outgoing_webhook_service,
     realm_bot,
@@ -299,9 +302,9 @@ function download_text(file_name: string, content: string): void {
     link.click();
 }
 
-export async function bot_zuliprc(state: AppState, account: Account, bot: User): Promise<string> {
+async function bot_config(state: AppState, account: Account, bot: User): Promise<BotConfig> {
     const api_key = await fetch_api_key(state, account, bot.user_id);
-    return zuliprc_content({
+    return {
         email: bot.email,
         api_key,
         site: read_setting(state.settings_data, "realm_url", z.string()) ?? window.location.origin,
@@ -309,7 +312,18 @@ export async function bot_zuliprc(state: AppState, account: Account, bot: User):
             bot.bot_type === OUTGOING_WEBHOOK_BOT_TYPE
                 ? outgoing_webhook_service(state, bot.user_id)?.token
                 : undefined,
-    });
+    };
+}
+
+export async function bot_zuliprc(state: AppState, account: Account, bot: User): Promise<string> {
+    return zuliprc_content(await bot_config(state, account, bot));
+}
+
+export async function download_botserverrc(state: AppState, account: Account): Promise<void> {
+    const configs = await Promise.all(
+        botserver_bots(state).map(async (bot) => bot_config(state, account, bot)),
+    );
+    download_text("botserverrc", botserverrc_content(configs));
 }
 
 export async function download_zuliprc(
