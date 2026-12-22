@@ -31,7 +31,9 @@ function open_menu(app: RenderedApp): HTMLElement {
 }
 
 function labels(menu: HTMLElement): string[] {
-    return [...menu.querySelectorAll(".navbar-menu-item")].map((item) => item.textContent);
+    return [...menu.querySelectorAll(".navbar-menu-item")].map(
+        (item) => (item.querySelector(".navbar-menu-item-label") ?? item).textContent,
+    );
 }
 
 describe("PersonalMenu", () => {
@@ -74,6 +76,7 @@ describe("PersonalMenu", () => {
             "Go invisible",
             "View your profile",
             "View messages with yourself",
+            "View messages sent",
             "Settings",
             "Log out",
         ]);
@@ -83,7 +86,12 @@ describe("PersonalMenu", () => {
             [...menu.querySelectorAll<HTMLAnchorElement>("a.navbar-menu-item")].map((link) =>
                 link.getAttribute("href"),
             ),
-        ).toEqual(["#user/11", "#narrow/dm/11-Iago", "#settings/profile"]);
+        ).toEqual([
+            "#user/11",
+            "#narrow/dm/11-Iago",
+            "#narrow/sender/11-Iago",
+            "#settings/profile",
+        ]);
     });
 
     it("turns invisible mode on and off", () => {

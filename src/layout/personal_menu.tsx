@@ -15,6 +15,7 @@ import {
     EyeOffIcon,
     GearIcon,
     LogOutIcon,
+    MessageSquareIcon,
     SmileIcon,
     UserGroupIcon,
     UserIcon,
@@ -132,6 +133,7 @@ export function PersonalMenu(): JSX.Element {
                             ? $t({defaultMessage: "Edit status"})
                             : $t({defaultMessage: "Set status"})
                     }
+                    hotkey="Shift Y"
                     on_click={() => {
                         status_overlay.set_open(true);
                     }}
@@ -166,6 +168,23 @@ export function PersonalMenu(): JSX.Element {
                     )}
                     icon={<UserGroupIcon class="navbar-menu-item-icon" />}
                     label={$t({defaultMessage: "View messages with yourself"})}
+                />
+                <NavbarMenuLink
+                    href={narrow_to_hash(
+                        {
+                            kind: "filter",
+                            terms: [
+                                {
+                                    operator: "sender",
+                                    operand: state.current_user_id,
+                                    negated: false,
+                                },
+                            ],
+                        },
+                        url_context,
+                    )}
+                    icon={<MessageSquareIcon class="navbar-menu-item-icon" />}
+                    label={$t({defaultMessage: "View messages sent"})}
                 />
                 <NavbarMenuSeparator />
                 <NavbarMenuLink

@@ -9,8 +9,8 @@ import {createSignal} from "solid-js";
 import {move_time_limit_of} from "../api/messages.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {parse_narrow_hash} from "../narrow_url.ts";
-import {hash_or_home_view} from "../routing/home_view.ts";
 import {is_resolved, toggled_resolved_name} from "../resolved_topic.ts";
+import {hash_or_home_view} from "../routing/home_view.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppActions, AppState} from "../state/types.ts";
 

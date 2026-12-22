@@ -157,9 +157,11 @@ describe("GearMenu", () => {
             "http://localhost:9991",
         );
         expect(links(menu)).toEqual([
-            {label: "Group settings", href: "#groups/your"},
+            {label: "Channel settings", href: "#channels/subscribed"},
             {label: "Organization settings", href: "#organization"},
+            {label: "Group settings", href: "#groups/your"},
             {label: "Personal settings", href: "#settings"},
+            {label: "Usage statistics", href: "http://localhost:9991/stats"},
             {label: "Desktop & mobile apps", href: "https://zulip.com/apps/"},
             {label: "Integrations", href: "http://localhost:9991/integrations/"},
             {label: "API documentation", href: "http://localhost:9991/api/"},
@@ -169,6 +171,10 @@ describe("GearMenu", () => {
             draft.realm.realm_name = "Zulip Community";
         });
         expect(menu.querySelector(".gear-menu-realm-name")!.textContent).toBe("Zulip Community");
+        rendered.update((draft) => {
+            draft.users[draft.current_user_id]!.is_guest = true;
+        });
+        expect(links(menu).map(({label}) => label)).not.toContain("Usage statistics");
     });
 
     it("focuses its first item when opened, and moves with the arrow keys", () => {
@@ -178,7 +184,7 @@ describe("GearMenu", () => {
             document.activeElement?.querySelector(".navbar-menu-item-label")?.textContent;
         // As the web app's gear menu, whose settings links come
         // first.
-        expect(focused_label()).toBe("Group settings");
+        expect(focused_label()).toBe("Channel settings");
         const press = (key: string): void => {
             document.activeElement!.dispatchEvent(
                 new KeyboardEvent("keydown", {key, bubbles: true}),
@@ -187,16 +193,13 @@ describe("GearMenu", () => {
         press("ArrowDown");
         expect(focused_label()).toBe("Organization settings");
         press("ArrowDown");
-        expect(focused_label()).toBe("Personal settings");
-        press("ArrowDown");
-        expect(focused_label()).toBe("Desktop & mobile apps");
-        press("ArrowUp");
+        expect(focused_label()).toBe("Group settings");
         press("ArrowUp");
         press("ArrowUp");
         press("ArrowUp");
         expect(focused_label()).toBe("API documentation");
         press("j");
-        expect(focused_label()).toBe("Group settings");
+        expect(focused_label()).toBe("Channel settings");
         press("k");
         expect(focused_label()).toBe("API documentation");
     });
@@ -253,9 +256,11 @@ describe("GearMenu", () => {
         );
         // As in the web app, invitations come last.
         expect(items).toEqual([
-            "Group settings",
+            "Channel settings",
             "Organization settings",
+            "Group settings",
             "Personal settings",
+            "Usage statistics",
             "Desktop & mobile apps",
             "Integrations",
             "API documentation",
@@ -285,7 +290,7 @@ describe("GearMenu", () => {
             [...menu.querySelectorAll(".navbar-menu-item")]
                 .slice(0, 2)
                 .map((item) => item.textContent);
-        expect(labels()).toEqual(["Demo organization", "Group settings"]);
+        expect(labels()).toEqual(["Demo organization", "Channel settings"]);
         rendered.update((draft) => {
             draft.users[draft.current_user_id]!.role = 100;
         });
@@ -311,6 +316,7 @@ describe("GearMenu", () => {
             (item) => item.textContent,
         );
         expect(items).toEqual([
+            "Channel settings",
             "Organization settings",
             "Personal settings",
             "Desktop & mobile apps",
