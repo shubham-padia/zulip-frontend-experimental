@@ -198,7 +198,9 @@ export function UserProfileFields(props: {user: User; now: Date}): JSX.Element {
                         name={
                             user().is_bot
                                 ? $t({defaultMessage: "Created"})
-                                : $t({defaultMessage: "Joined"})
+                                : user().is_imported_stub
+                                  ? $t({defaultMessage: "Account imported"})
+                                  : $t({defaultMessage: "Joined"})
                         }
                         class="user-profile-date-joined"
                     >

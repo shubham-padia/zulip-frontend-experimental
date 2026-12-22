@@ -397,6 +397,13 @@ describe("Channels tab", () => {
     });
 });
 
+it("says when an account was imported rather than joined", async () => {
+    const state = profile_state();
+    state.users[8]!.is_imported_stub = true;
+    await render_profile("#user/8", {state});
+    expect(text_of(".user-profile-date-joined")).toContain("Account imported");
+});
+
 describe("unsubscribing from a private channel", () => {
     it("leads to the channel's settings, which ask first", async () => {
         const state = profile_state();
