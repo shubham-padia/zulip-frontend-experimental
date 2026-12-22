@@ -1,5 +1,5 @@
 import type {JSX} from "@solidjs/web";
-import {For, Match, Show, Switch, createMemo, untrack} from "solid-js";
+import {For, Match, Show, Switch, createMemo, flush, untrack} from "solid-js";
 
 import {vivid_channel_color} from "../channel_color.ts";
 import {channel_url_by_user_setting} from "../channels/channel_url.ts";
@@ -37,7 +37,7 @@ import {direct_message_recipients} from "./direct_message_recipients.ts";
 import {select_when_opened} from "./follow_moved_messages.ts";
 import {InlineTopicEdit} from "./inline_topic_edit.tsx";
 import {format_recipient_date} from "./time_format.ts";
-import type {TopicEdits} from "./topic_edits.ts";
+import type {TopicEdit, TopicEdits} from "./topic_edits.ts";
 import {create_topic_edits} from "./topic_edits.ts";
 import "./recipient_header.css";
 
@@ -142,8 +142,22 @@ function ChannelHeader(
             selected.topic.toLowerCase() === props.message.topic.toLowerCase();
         select_when_opened(topic_narrow(), in_conversation ? selected.id : props.message.id);
     }
+    let header: HTMLDivElement | undefined;
+    // The topic's form gives the focus back to the button that opened
+    // it, which is drawn again.
+    function stop_edit(edit: TopicEdit): void {
+        const had_focus = header?.contains(document.activeElement) === true;
+        topic_edits.stop(edit);
+        if (had_focus) {
+            flush();
+            header?.querySelector<HTMLElement>(".recipient-header-edit-topic")?.focus();
+        }
+    }
     return (
         <div
+            ref={(element) => {
+                header = element;
+            }}
             class="recipient-header recipient-header-channel"
             style={{
                 "--color-recipient-channel": vivid_channel_color(
@@ -236,7 +250,7 @@ function ChannelHeader(
                     <InlineTopicEdit
                         edit={edit}
                         on_done={() => {
-                            topic_edits.stop(edit);
+                            stop_edit(edit);
                         }}
                         on_error={(text) => {
                             message_actions?.show_notice(text);

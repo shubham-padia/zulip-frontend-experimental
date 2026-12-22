@@ -712,6 +712,22 @@ describe("moving", () => {
         app.dispose();
     });
 
+    it("keeps Tab in the menu, and returns the focus after an item", async () => {
+        const app = await render_feed();
+        const button = control(app, 1, "menu");
+        button.focus();
+        button.click();
+        await settle();
+        const items = [...menu()!.querySelectorAll<HTMLElement>("[role='menuitem']")];
+        expect(document.activeElement).toBe(items[0]);
+        press("Tab", {}, items[0]);
+        expect(document.activeElement).toBe(items[1]);
+        document.querySelector<HTMLButtonElement>(".message-menu-collapse")!.click();
+        expect(menu()).toBeNull();
+        expect(document.activeElement).toBe(button);
+        app.dispose();
+    });
+
     it("follows the selected message to its new topic", async () => {
         const replace = vi.fn();
         const assign = vi.fn();

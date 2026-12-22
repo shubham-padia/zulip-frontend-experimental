@@ -82,6 +82,13 @@ describe("read receipts dialog", () => {
         dialog()!.querySelector<HTMLButtonElement>(".read-receipts-close")!.click();
         flush();
         expect(dialog()).toBeNull();
+        // The menu is gone, so the focus goes to the button that opens it.
+        await settle();
+        expect(document.activeElement).toBe(
+            app.container.querySelector(
+                ':scope .message-row[data-message-id="1"] .message-control-menu',
+            ),
+        );
         app.dispose();
     });
 

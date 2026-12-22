@@ -486,6 +486,7 @@ describe("renaming a topic in place", () => {
         press(input, "Escape");
         expect(header.querySelector(".recipient-header-topic-edit")).toBeNull();
         expect(header.querySelector("a.recipient-header-topic")!.textContent).toBe("lunch");
+        expect(document.activeElement).toBe(header.querySelector(".recipient-header-edit-topic"));
         expect(moves_of(actions)).toEqual([]);
     });
 

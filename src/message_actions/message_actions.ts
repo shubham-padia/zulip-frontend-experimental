@@ -402,17 +402,20 @@ export function create_message_actions(options: {
 
         read_receipts,
         toggle_read_receipts(message_id) {
-            set_menu(undefined);
-            set_reaction_picker(undefined);
             if (read_receipts() === message_id) {
                 set_read_receipts(undefined);
+                restore_focus();
                 return;
             }
+            remember_focus(message_id);
+            set_menu(undefined);
+            set_reaction_picker(undefined);
             selection.set_selected_id(message_id);
             set_read_receipts(message_id);
         },
         close_read_receipts() {
             set_read_receipts(undefined);
+            restore_focus();
         },
 
         reporting,
