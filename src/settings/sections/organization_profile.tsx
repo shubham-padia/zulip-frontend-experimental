@@ -30,12 +30,12 @@ import {
     SettingsTextInput,
     SettingsTextarea,
 } from "../settings_controls.tsx";
+import {UpgradeBanner} from "../upgrade_banner.tsx";
 
 import {DeactivateOrganization} from "./deactivate_organization.tsx";
 import {
     AdminOnlyBanner,
     RealmSubsection,
-    UpgradeBanner,
     create_realm_field,
     new_pending_changes,
     request_from_changes,

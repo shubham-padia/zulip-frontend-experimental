@@ -82,10 +82,6 @@
     font-size: 14px;
 }
 
-.realm-upgrade-banner a {
-    color: var(--color-accent-settings);
-}
-
 .realm-description-input {
     width: 500px;
 }

@@ -550,6 +550,12 @@
     margin-inline-start: auto;
 }
 
+.settings-banner-neutral {
+    border-color: var(--color-border-settings-subsection);
+    background-color: transparent;
+    color: var(--color-text-settings-muted);
+}
+
 .settings-banner-warning {
     border-color: var(--color-border-settings-banner-warning);
     background-color: var(--color-background-settings-banner-warning);

@@ -35,6 +35,7 @@ import {
 import type {PendingChanges} from "../settings_controls.tsx";
 import {SettingsCheckbox, SettingsField, SettingsSelect} from "../settings_controls.tsx";
 import {read_setting, realm_domains_schema} from "../settings_data.ts";
+import {UpgradeBanner} from "../upgrade_banner.tsx";
 
 import {CallSettings} from "./call_settings.tsx";
 import {RealmDomainsDialog} from "./realm_domains_dialog.tsx";
@@ -45,7 +46,6 @@ import {
     Italicized,
     RealmSubsection,
     TimeLimitField,
-    UpgradeBanner,
     create_group_field,
     create_input_field,
     create_picker_texts,
