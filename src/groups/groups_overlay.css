@@ -221,6 +221,15 @@
     }
 }
 
+/* On a phone the header of an open group has the back button and the
+   button to create a group beside the title. */
+@media (width < 400px) {
+    .groups-overlay-back + .channels-overlay-title {
+        margin-left: 4px;
+        line-height: 1.2;
+    }
+}
+
 /* A group's settings. */
 
 .group-settings {
