@@ -185,6 +185,15 @@ export function AdminOnlyBanner(): JSX.Element {
     );
 }
 
+// Shown above settings that only owners may change, to others.
+export function OwnerOnlyBanner(): JSX.Element {
+    return (
+        <SettingsBanner variant="info">
+            {$t({defaultMessage: "Only organization owners can edit these settings."})}
+        </SettingsBanner>
+    );
+}
+
 // Shown where a setting needs a paid plan, as the web app's
 // upgrade_tip_widget.hbs. Guests do not see it.
 export function UpgradeBanner(): JSX.Element {

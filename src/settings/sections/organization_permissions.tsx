@@ -43,6 +43,7 @@ import {
     AdminOnlyBanner,
     GroupSettingField,
     Italicized,
+    OwnerOnlyBanner,
     RealmSubsection,
     TimeLimitField,
     UpgradeBanner,
@@ -226,6 +227,10 @@ function JoinSettings(): JSX.Element {
                 })
             }
         >
+            {/* Others see that they cannot change any section. */}
+            <Show when={permissions.is_admin() && !permissions.is_owner()}>
+                <OwnerOnlyBanner />
+            </Show>
             <SettingsCheckbox
                 label={$t({
                     defaultMessage: "Invitations are required for joining this organization",

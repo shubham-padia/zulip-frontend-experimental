@@ -326,6 +326,17 @@ describe("OrganizationPermissions", () => {
         );
     });
 
+    it("tells administrators that only owners change how users join", () => {
+        const banner = (user_id: number): string | null | undefined => {
+            const {container} = render(user_id);
+            return subsection(container, "Joining the organization").querySelector(
+                ".settings-banner",
+            )?.textContent;
+        };
+        expect(banner(IAGO)).toBe("Only organization owners can edit these settings.");
+        expect(banner(DESDEMONA)).toBeUndefined();
+    });
+
     it("keeps owners without an email address from requiring invitations", () => {
         const {container} = render(DESDEMONA, {delivery_email: ""});
         expect(
