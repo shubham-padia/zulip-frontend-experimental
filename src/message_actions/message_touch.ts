@@ -7,16 +7,7 @@ import {onSettled} from "solid-js";
 
 import {watch_long_press} from "./long_press.ts";
 import type {MessageActions} from "./message_actions.ts";
-
-const MESSAGE_ROW_SELECTOR = ".message-row[data-message-id]";
-
-// What a tap on a message does not toggle the controls for, as the
-// feed's own clicks.
-const CONTROL_SELECTOR = "a, button, input, textarea, summary, [role='button']";
-
-function message_id_of(row: HTMLElement): number {
-    return Number(row.dataset["messageId"]);
-}
+import {MESSAGE_ROW_SELECTOR, clicked_message_row, message_id_of_row} from "./message_click.ts";
 
 export function use_message_touch(
     root: () => HTMLElement | undefined,
@@ -28,7 +19,7 @@ export function use_message_touch(
             return undefined;
         }
         const stop_watching = watch_long_press(element, MESSAGE_ROW_SELECTOR, (row) => {
-            const message_id = message_id_of(row);
+            const message_id = message_id_of_row(row);
             message_actions.select(message_id);
             if (message_actions.menu()?.message_id !== message_id) {
                 message_actions.toggle_menu(message_id);
@@ -40,18 +31,9 @@ export function use_message_touch(
             touch = event.pointerType === "touch";
         };
         const on_click = (event: MouseEvent): void => {
-            if (
-                !touch ||
-                event.defaultPrevented ||
-                !(event.target instanceof Element) ||
-                event.target.closest(CONTROL_SELECTOR) !== null ||
-                document.getSelection()?.type === "Range"
-            ) {
-                return;
-            }
-            const row = event.target.closest<HTMLElement>(MESSAGE_ROW_SELECTOR);
-            if (row !== null && element.contains(row)) {
-                message_actions.toggle_touch_controls(message_id_of(row));
+            const row = touch ? clicked_message_row(event) : undefined;
+            if (row !== undefined) {
+                message_actions.toggle_touch_controls(message_id_of_row(row));
             }
         };
         element.addEventListener("pointerdown", on_pointerdown);

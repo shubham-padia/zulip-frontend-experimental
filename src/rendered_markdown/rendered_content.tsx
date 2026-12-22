@@ -138,6 +138,7 @@ export function RenderedContent(props: {
             return;
         }
         if (open_mention_popover(event.target, state)) {
+            event.preventDefault();
             return;
         }
         const media = clicked_lightbox_media(event.target);

@@ -31,14 +31,18 @@ test("keyboard shortcuts select, reply, narrow and show help", async ({page, me,
     await expect(selected).toHaveAttribute("data-message-id", String(ids[2]));
     await expect(selected).toHaveCount(1);
 
-    // Clicking a message selects it.
+    // Clicking a message selects it and opens the box to reply, and
+    // Esc closes the box.
+    const textarea = page.locator(".compose-textarea");
     await row(ids[0]!).locator(".message-body").click();
     await expect(selected).toHaveAttribute("data-message-id", String(ids[0]));
+    await expect(textarea).toBeFocused();
+    await expect(row(ids[0]!)).toBeInViewport();
+    await page.keyboard.press("Escape");
+    await expect(textarea).toHaveCount(0);
 
-    // r replies to the selected message's topic, and Esc closes the
-    // box.
+    // r replies to the selected message's topic, too.
     await page.keyboard.press("r");
-    const textarea = page.locator(".compose-textarea");
     await expect(textarea).toBeFocused();
     await expect(page.locator(".topic-input")).toHaveValue(topic);
     // Letters typed in the box are text, not shortcuts.
