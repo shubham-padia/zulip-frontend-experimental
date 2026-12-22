@@ -310,6 +310,7 @@ export function AddProfileFieldDialog(props: {on_close: () => void}): JSX.Elemen
     return (
         <SettingsDialog
             title={$t({defaultMessage: "Add a new custom profile field"})}
+            help_url="/help/custom-profile-fields#add-a-custom-profile-field"
             submit_label={$t({defaultMessage: "Add"})}
             on_submit={async () => {
                 const params: ProfileFieldParams = {
