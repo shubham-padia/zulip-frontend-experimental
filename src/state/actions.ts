@@ -99,6 +99,7 @@ import type {
     NarrowMessages,
     Reaction,
     SentMessage,
+    UserSettings,
 } from "./types.ts";
 import type {UnreadEntry} from "./unread.ts";
 import {
@@ -339,36 +340,84 @@ export function create_actions(context: ActionContext): DataActions {
         });
     }
 
-    // Shows a change before the server's events confirm it, and undoes
-    // it if the request fails. What the change leaves for the server
-    // to tell, such as the messages of a topic no longer muted, is
-    // fetched once the server has it too.
+    // Shows a change before the server confirms it, and undoes it if
+    // the request fails.
+    async function with_echo(
+        change: (draft: AppState) => void,
+        undo: (draft: AppState) => void,
+        request: () => Promise<void>,
+    ): Promise<void> {
+        update(change);
+        try {
+            await request();
+        } catch (error) {
+            if (!signal.aborted) {
+                update(undo);
+            }
+            throw error;
+        }
+    }
+
+    // As with_echo, for a change that events describe. What the
+    // change leaves for the server to tell, such as the messages of a
+    // topic no longer muted, is fetched once the server has it too.
     async function echo_events(
         events: ServerEvent[],
         undo_events: ServerEvent[],
         request: () => Promise<void>,
     ): Promise<void> {
         const stale_narrow_keys = new Set<string>();
-        const apply = (changes: ServerEvent[]): void => {
-            update((draft) => {
+        const apply =
+            (changes: ServerEvent[]) =>
+            (draft: AppState): void => {
                 for (const key of apply_events(draft, changes).stale_narrow_keys) {
                     stale_narrow_keys.add(key);
                 }
-            });
-        };
-        apply(events);
+            };
         try {
-            await request();
-        } catch (error) {
-            if (!signal.aborted) {
-                apply(undo_events);
-            }
-            throw error;
+            await with_echo(apply(events), apply(undo_events), request);
         } finally {
             for (const key of stale_narrow_keys) {
                 void refresh_narrow_in_background(key);
             }
         }
+    }
+
+    async function echo_message_flag(
+        message_ids: number[],
+        op: "add" | "remove",
+        flag: "starred" | "collapsed" | "hide_link_previews",
+    ): Promise<void> {
+        const event_for = (event_op: "add" | "remove"): ServerEvent => ({
+            id: -1,
+            type: "update_message_flags",
+            op: event_op,
+            flag,
+            messages: message_ids,
+            all: false,
+        });
+        await echo_events([event_for(op)], [event_for(op === "add" ? "remove" : "add")], async () =>
+            update_message_flags({account, message_ids, op, flag, signal}),
+        );
+    }
+
+    // Changes settings of the user. The server takes some as codes.
+    async function echo_settings(
+        settings: Partial<UserSettings>,
+        params: Parameters<typeof update_settings>[1],
+    ): Promise<void> {
+        const previous = Object.fromEntries(
+            Object.entries(state.user_settings).filter(([name]) => Object.hasOwn(settings, name)),
+        );
+        await with_echo(
+            (draft) => {
+                Object.assign(draft.user_settings, settings);
+            },
+            (draft) => {
+                Object.assign(draft.user_settings, previous);
+            },
+            async () => update_settings(account, params, signal),
+        );
     }
 
     async function refresh_narrow_in_background(key: string): Promise<void> {
@@ -1350,25 +1399,19 @@ export function create_actions(context: ActionContext): DataActions {
         },
 
         async set_user_muted(user_id, muted) {
-            const apply = (is_muted: boolean): void => {
-                update((draft) => {
+            const apply =
+                (is_muted: boolean) =>
+                (draft: AppState): void => {
                     if (is_muted) {
                         draft.muted_user_ids[user_id] = true;
                     } else {
                         Reflect.deleteProperty(draft.muted_user_ids, user_id);
                     }
-                });
-            };
+                };
             const was_muted = state.muted_user_ids[user_id] === true;
-            apply(muted);
-            try {
-                await update_muted_user(account, user_id, muted, signal);
-            } catch (error) {
-                if (!signal.aborted) {
-                    apply(was_muted);
-                }
-                throw error;
-            }
+            await with_echo(apply(muted), apply(was_muted), async () =>
+                update_muted_user(account, user_id, muted, signal),
+            );
         },
 
         async create_saved_snippet(snippet) {
@@ -1541,37 +1584,15 @@ export function create_actions(context: ActionContext): DataActions {
             if (message === undefined || message.is_local_echo) {
                 return;
             }
-            const op = message.is_starred ? "remove" : "add";
-            const apply = (event_op: "add" | "remove"): void => {
-                update((draft) => {
-                    apply_events(draft, [
-                        {
-                            id: -1,
-                            type: "update_message_flags",
-                            op: event_op,
-                            flag: "starred",
-                            messages: [message_id],
-                            all: false,
-                        },
-                    ]);
-                });
-            };
-            apply(op);
+            const starring = echo_message_flag(
+                [message_id],
+                message.is_starred ? "remove" : "add",
+                "starred",
+            );
             // As the web app, starring a message is reading it, so
             // that every starred message is read.
             void actions.mark_as_read([message_id]);
-            try {
-                await update_message_flags({
-                    account,
-                    message_ids: [message_id],
-                    op,
-                    flag: "starred",
-                    signal,
-                });
-            } catch (error) {
-                apply(op === "add" ? "remove" : "add");
-                throw error;
-            }
+            await starring;
         },
 
         // As the web app's toggle_hide_link_previews, the previews
@@ -1582,34 +1603,11 @@ export function create_actions(context: ActionContext): DataActions {
             if (message === undefined || message.is_local_echo) {
                 return;
             }
-            const op = message.hide_link_previews ? "remove" : "add";
-            const apply = (event_op: "add" | "remove"): void => {
-                update((draft) => {
-                    apply_events(draft, [
-                        {
-                            id: -1,
-                            type: "update_message_flags",
-                            op: event_op,
-                            flag: "hide_link_previews",
-                            messages: [message_id],
-                            all: false,
-                        },
-                    ]);
-                });
-            };
-            apply(op);
-            try {
-                await update_message_flags({
-                    account,
-                    message_ids: [message_id],
-                    op,
-                    flag: "hide_link_previews",
-                    signal,
-                });
-            } catch (error) {
-                apply(op === "add" ? "remove" : "add");
-                throw error;
-            }
+            await echo_message_flag(
+                [message_id],
+                message.hide_link_previews ? "remove" : "add",
+                "hide_link_previews",
+            );
         },
 
         // As Zulip's condense.collapse and uncollapse, the message
@@ -1624,41 +1622,7 @@ export function create_actions(context: ActionContext): DataActions {
             ) {
                 return;
             }
-            const apply = (is_collapsed: boolean): void => {
-                update((draft) => {
-                    apply_events(draft, [
-                        is_collapsed
-                            ? {
-                                  id: -1,
-                                  type: "update_message_flags",
-                                  op: "add",
-                                  flag: "collapsed",
-                                  messages: [message_id],
-                                  all: false,
-                              }
-                            : {
-                                  id: -1,
-                                  type: "update_message_flags",
-                                  op: "remove",
-                                  flag: "collapsed",
-                                  messages: [message_id],
-                              },
-                    ]);
-                });
-            };
-            apply(collapsed);
-            try {
-                await update_message_flags({
-                    account,
-                    message_ids: [message_id],
-                    op: collapsed ? "add" : "remove",
-                    flag: "collapsed",
-                    signal,
-                });
-            } catch (error) {
-                apply(!collapsed);
-                throw error;
-            }
+            await echo_message_flag([message_id], collapsed ? "add" : "remove", "collapsed");
         },
 
         async get_raw_content(message_id) {
@@ -1907,56 +1871,24 @@ export function create_actions(context: ActionContext): DataActions {
         // before the server's user_settings event confirms it. A
         // failed request puts it back.
         async set_enter_sends(enter_sends) {
-            const previous = state.user_settings.enter_sends;
-            update((draft) => {
-                draft.user_settings.enter_sends = enter_sends;
-            });
-            try {
-                await update_settings(account, {enter_sends}, signal);
-            } catch (error) {
-                update((draft) => {
-                    draft.user_settings.enter_sends = previous;
-                });
-                throw error;
-            }
+            await echo_settings({enter_sends}, {enter_sends});
         },
 
         // As Zulip's personal menu turns invisible mode on and off.
         // Like enter_sends, the setting changes at once.
         async set_presence_enabled(presence_enabled) {
-            const previous = state.user_settings.presence_enabled;
-            update((draft) => {
-                draft.user_settings.presence_enabled = presence_enabled;
-            });
-            try {
-                await update_settings(account, {presence_enabled}, signal);
-            } catch (error) {
-                update((draft) => {
-                    draft.user_settings.presence_enabled = previous;
-                });
-                throw error;
-            }
+            await echo_settings({presence_enabled}, {presence_enabled});
         },
 
         // As Zulip's buddy list menu. Like enter_sends, the setting
         // changes at once.
         async set_user_list_style(user_list_style) {
-            const previous = state.user_settings.user_list_style;
-            update((draft) => {
-                draft.user_settings.user_list_style = user_list_style;
-            });
-            try {
-                await update_settings(
-                    account,
-                    {user_list_style: user_list_style_codes[user_list_style]},
-                    signal,
-                );
-            } catch (error) {
-                update((draft) => {
-                    draft.user_settings.user_list_style = previous;
-                });
-                throw error;
-            }
+            await echo_settings(
+                {user_list_style},
+                {
+                    user_list_style: user_list_style_codes[user_list_style],
+                },
+            );
         },
 
         // As the web app's left sidebar menus. Like enter_sends, the
@@ -1968,44 +1900,24 @@ export function create_actions(context: ActionContext): DataActions {
                 web_channel_default_view,
                 ...others
             } = settings;
-            const previous = Object.fromEntries(
-                Object.entries(state.user_settings).filter(([name]) =>
-                    Object.hasOwn(settings, name),
-                ),
-            );
-            update((draft) => {
-                Object.assign(draft.user_settings, settings);
+            await echo_settings(settings, {
+                ...others,
+                ...(web_stream_unreads_count_display_policy !== undefined && {
+                    web_stream_unreads_count_display_policy:
+                        stream_unreads_count_display_policy_code(
+                            web_stream_unreads_count_display_policy,
+                        ),
+                }),
+                ...(web_channel_default_view !== undefined && {
+                    web_channel_default_view: channel_default_view_code(web_channel_default_view),
+                }),
+                ...(web_home_view !== undefined && {
+                    web_home_view: web_home_view_code(
+                        web_home_view,
+                        state.realm.zulip_feature_level,
+                    ),
+                }),
             });
-            try {
-                await update_settings(
-                    account,
-                    {
-                        ...others,
-                        ...(web_stream_unreads_count_display_policy !== undefined && {
-                            web_stream_unreads_count_display_policy:
-                                stream_unreads_count_display_policy_code(
-                                    web_stream_unreads_count_display_policy,
-                                ),
-                        }),
-                        ...(web_channel_default_view !== undefined && {
-                            web_channel_default_view:
-                                channel_default_view_code(web_channel_default_view),
-                        }),
-                        ...(web_home_view !== undefined && {
-                            web_home_view: web_home_view_code(
-                                web_home_view,
-                                state.realm.zulip_feature_level,
-                            ),
-                        }),
-                    },
-                    signal,
-                );
-            } catch (error) {
-                update((draft) => {
-                    Object.assign(draft.user_settings, previous);
-                });
-                throw error;
-            }
         },
 
         async mark_all_as_read(scope) {
@@ -2017,26 +1929,9 @@ export function create_actions(context: ActionContext): DataActions {
         // once, as toggle_starred.
         async unstar_all_messages() {
             const message_ids = Object.keys(state.starred_message_ids).map(Number);
-            if (message_ids.length === 0) {
-                return;
+            if (message_ids.length > 0) {
+                await echo_message_flag(message_ids, "remove", "starred");
             }
-            const event_for = (op: "add" | "remove"): ServerEvent => ({
-                id: -1,
-                type: "update_message_flags",
-                op,
-                flag: "starred",
-                messages: message_ids,
-                all: false,
-            });
-            await echo_events([event_for("remove")], [event_for("add")], async () =>
-                update_message_flags({
-                    account,
-                    message_ids,
-                    op: "remove",
-                    flag: "starred",
-                    signal,
-                }),
-            );
         },
 
         async update_user_status(status) {
