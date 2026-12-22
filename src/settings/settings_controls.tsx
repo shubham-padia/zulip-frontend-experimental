@@ -300,13 +300,20 @@ export function SettingsField(props: {
     help_url?: string;
     // After the label and help link, such as a reset button.
     label_extra?: JSX.Element;
+    label_tooltip?: string | undefined;
+    // Why the field is disabled, as its tooltip.
+    disabled_reason?: string | undefined;
     class?: string;
     children: JSX.Element;
 }): JSX.Element {
     return (
-        <div class={["settings-field", props.class]}>
+        <div class={["settings-field", props.class]} data-tooltip={props.disabled_reason}>
             <div class="settings-field-label-row">
-                <label class="settings-field-label" for={props.for_id}>
+                <label
+                    class="settings-field-label"
+                    for={props.for_id}
+                    data-tooltip={props.label_tooltip}
+                >
                     {props.label}
                 </label>
                 <Show when={props.help_url}>{(url) => <HelpLink url={url()} />}</Show>

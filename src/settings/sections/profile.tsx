@@ -93,6 +93,19 @@ function ProfileFieldInput(props: {
             label={props.field.name}
             for_id={id}
             {...(props.field.hint !== "" && {description: props.field.hint})}
+            label_tooltip={
+                props.field.required
+                    ? $t({defaultMessage: "This profile field is required."})
+                    : undefined
+            }
+            disabled_reason={
+                editable()
+                    ? undefined
+                    : $t({
+                          defaultMessage:
+                              "You are not allowed to change this field. Contact an administrator to update it.",
+                      })
+            }
             class={
                 is_empty_required()
                     ? "profile-custom-field profile-custom-field-empty-required"

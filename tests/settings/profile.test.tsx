@@ -276,7 +276,11 @@ describe("ProfileSection", () => {
             },
         });
         expect(field_control(container, "Name")).toHaveProperty("disabled", true);
-        expect(field_control(container, "Phone number")).toHaveProperty("disabled", true);
+        const phone_number = field_control(container, "Phone number");
+        expect(phone_number).toHaveProperty("disabled", true);
+        expect(
+            phone_number.closest<HTMLElement>(".profile-custom-field")!.dataset["tooltip"],
+        ).toContain("You are not allowed to change this field.");
         expect(container.querySelector(".settings-user-pill-input-text")).toBeNull();
         expect(container.querySelector(".image-upload-disabled")?.textContent).toBe(
             "Avatar changes are disabled in this organization.",
@@ -291,7 +295,10 @@ describe("ProfileSection", () => {
                 profile_data: {},
             },
         });
-        expect(container.querySelector(".profile-custom-field-empty-required")).not.toBeNull();
+        const field = container.querySelector(".profile-custom-field-empty-required")!;
+        expect(field.querySelector("label")!.dataset["tooltip"]).toBe(
+            "This profile field is required.",
+        );
     });
 
     it("uploads an avatar, and checks its size and type first", async () => {

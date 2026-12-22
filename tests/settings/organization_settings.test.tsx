@@ -216,8 +216,11 @@ describe("OrganizationSettings", () => {
         const text = section.querySelector<HTMLTextAreaElement>(
             "#id_realm_welcome_message_custom_text",
         )!;
-        expect(button(section, "Send me a test message").disabled).toBe(true);
+        const send_test = button(section, "Send me a test message");
+        expect(send_test.disabled).toBe(true);
+        expect(send_test.dataset["tooltip"]).toBe("Welcome Bot message text is required.");
         type_into(text, "Welcome!");
+        expect(send_test.dataset["tooltip"]).toBeUndefined();
         button(section, "Send me a test message").click();
         await settle();
         expect(request_params(fetch_mock)).toEqual({welcome_message_custom_text: "Welcome!"});

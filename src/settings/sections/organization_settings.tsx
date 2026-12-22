@@ -384,6 +384,11 @@ function OnboardingSettings(): JSX.Element {
                             variant="neutral"
                             size="compact"
                             disabled={!can_edit() || custom_text.value().trim() === ""}
+                            tooltip={
+                                can_edit() && custom_text.value().trim() === ""
+                                    ? $t({defaultMessage: "Welcome Bot message text is required."})
+                                    : undefined
+                            }
                             on_click={() => {
                                 void (async () => {
                                     try {
