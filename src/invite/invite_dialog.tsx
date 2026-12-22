@@ -26,7 +26,7 @@ import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t, intl} from "../i18n.ts";
 import {CheckIcon, CloseIcon} from "../icons.tsx";
 import {open_modal_dialog} from "../layout/modal_dialog.ts";
-import {create_location_hash} from "../routing/narrow_route.ts";
+import {create_overlay_hash} from "../routing/overlay_hash.ts";
 import {use_app} from "../state/app_context.ts";
 
 import {InviteChannelPillInput} from "./invite_channel_pill_input.tsx";
@@ -704,18 +704,13 @@ function InviteDialogPanel(props: {on_close: () => void}): JSX.Element {
 // #invite, which closing leaves for the view behind it.
 export function InviteDialog(): JSX.Element {
     const {state} = use_app();
-    const hash = create_location_hash();
-    const view_hash = createMemo<string>((previous = "") =>
-        hash() === invite_hash ? previous : hash(),
-    );
-    const opened_by_hash = (): boolean => hash() === invite_hash;
+    const overlay_hash = create_overlay_hash((hash) => hash === invite_hash);
+    const opened_by_hash = (): boolean => overlay_hash.hash() !== undefined;
     const can_invite = (): boolean =>
         can_invite_users_by_email(state) || can_create_multiuse_invite(state);
     const close = (): void => {
         close_invite_dialog();
-        if (opened_by_hash()) {
-            window.location.hash = view_hash() === "" ? "#feed" : view_hash();
-        }
+        overlay_hash.leave();
     };
     createEffect(
         () => (is_invite_dialog_open() || opened_by_hash()) && !can_invite(),
