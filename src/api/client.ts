@@ -75,19 +75,21 @@ export async function api_request<T>(options: {
     method: "GET" | "POST" | "PATCH" | "DELETE";
     path: string;
     params?: Params;
+    // Sent as the body in place of the params, for file uploads.
+    form_data?: FormData;
     schema: z.ZodMiniType<T>;
     signal?: AbortSignal;
 }): Promise<T> {
     const params = encode_params(options.params ?? {});
     let url = `/api/v1${options.path}`;
     const headers = new Headers();
-    let body: URLSearchParams | undefined;
+    let body: URLSearchParams | FormData | undefined;
     if (options.method === "GET" || options.method === "DELETE") {
         if (params.size > 0) {
             url += `?${params.toString()}`;
         }
     } else {
-        body = params;
+        body = options.form_data ?? params;
     }
     if (options.account !== undefined) {
         headers.set("Authorization", authorization_header(options.account));
