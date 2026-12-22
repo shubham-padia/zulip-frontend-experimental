@@ -122,6 +122,21 @@ function options(app: RenderedApp): string[] {
 }
 
 describe("TopicInput", () => {
+    it("cuts off what goes beyond the topic limit, and shakes", () => {
+        const {app, input, value} = setup({channel_id: 9});
+        const limit = app.state.realm.max_topic_length;
+        type(input, "a".repeat(limit));
+        expect(input.classList.contains("compose-shake")).toBe(false);
+        type(input, "b".repeat(limit + 5));
+        expect(value()).toBe("b".repeat(limit));
+        expect(input.value).toBe("b".repeat(limit));
+        expect(input.classList.contains("compose-shake")).toBe(true);
+        input.dispatchEvent(new Event("animationend", {bubbles: true}));
+        flush();
+        expect(input.classList.contains("compose-shake")).toBe(false);
+        app.dispose();
+    });
+
     it("suggests the channel's topics as the user types", () => {
         const {app, input, value, enters} = setup({channel_id: 9});
         expect(input.getAttribute("placeholder")).toBe("Topic");
