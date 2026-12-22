@@ -591,6 +591,11 @@
     gap: 6px;
 }
 
+/* Larger than the headings of the areas, channels and groups in it. */
+.group-assigned-permissions > .group-settings-subtitle {
+    font-size: calc(var(--base-font-size-px) + 2px);
+}
+
 .group-assigned-permission-list {
     padding-bottom: 8px;
     border-bottom: 1px solid var(--color-line);
