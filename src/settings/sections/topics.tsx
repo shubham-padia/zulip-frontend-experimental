@@ -2,7 +2,9 @@
 // web/src/settings_user_topics.ts and
 // templates/settings/user_topics_settings.hbs (Apache-2.0). A change
 // of policy saves at once; the list updates live from user_topic
-// events, and a topic set back to the channel's default leaves it.
+// events. While it shows, a changed topic keeps its row and place, even
+// one set back to the channel's default, for the change to be reviewed
+// and undone.
 
 import "./personal_lists.css";
 
@@ -41,12 +43,22 @@ const user_topics_schema = z.array(
 );
 
 type UserTopicRow = {
+    key: string;
     stream_id: number;
     channel: string;
     topic: string;
+    // When the list last filled, which it sorts by.
     visibility_policy: number;
     date_updated: number;
 };
+
+type UserTopic = z.infer<typeof user_topics_schema>[number];
+
+const POLICY_INHERIT = 0;
+
+function row_key(user_topic: UserTopic): string {
+    return `${user_topic.stream_id}:${user_topic.topic_name.toLowerCase()}`;
+}
 
 // As settings_config.user_topic_visibility_policy_values.
 function visibility_policy_options(): {value: string; label: string}[] {
@@ -68,18 +80,32 @@ export function TopicsSection(): JSX.Element {
     );
     const now = new Date();
 
+    const user_topics = createMemo(
+        () => read_setting(state.settings_data, "user_topics", user_topics_schema) ?? [],
+    );
+    const policies = createMemo(
+        () => new Map(user_topics().map((topic) => [row_key(topic), topic.visibility_policy])),
+    );
+    // The topics as they were when the list last filled. Only a topic
+    // that it lacks, such as one from another tab, fills it again.
+    const listed_topics = createMemo((listed?: UserTopic[]): UserTopic[] => {
+        const current = user_topics();
+        const listed_keys = new Set(listed?.map((topic) => row_key(topic)));
+        return listed !== undefined && current.every((topic) => listed_keys.has(row_key(topic)))
+            ? listed
+            : current;
+    });
     const rows = createMemo((): UserTopicRow[] =>
-        (read_setting(state.settings_data, "user_topics", user_topics_schema) ?? []).map(
-            (user_topic) => ({
-                stream_id: user_topic.stream_id,
-                channel:
-                    find_channel(state, user_topic.stream_id)?.name ??
-                    $t({defaultMessage: "Unknown channel"}),
-                topic: user_topic.topic_name,
-                visibility_policy: user_topic.visibility_policy,
-                date_updated: user_topic.last_updated,
-            }),
-        ),
+        listed_topics().map((user_topic) => ({
+            key: row_key(user_topic),
+            stream_id: user_topic.stream_id,
+            channel:
+                find_channel(state, user_topic.stream_id)?.name ??
+                $t({defaultMessage: "Unknown channel"}),
+            topic: user_topic.topic_name,
+            visibility_policy: user_topic.visibility_policy,
+            date_updated: user_topic.last_updated,
+        })),
     );
     const shown_rows = createMemo(() => {
         const query = filter().trim().toLocaleLowerCase();
@@ -154,11 +180,7 @@ export function TopicsSection(): JSX.Element {
                         : $t({defaultMessage: "No topics match your current filter."})
                 }
             >
-                <LazyRows
-                    as="tr"
-                    each={shown_rows()}
-                    row_key={(row) => `${row.stream_id}:${row.topic}`}
-                >
+                <LazyRows as="tr" each={shown_rows()} row_key={(row) => row.key}>
                     {(row) => (
                         <tr class="settings-table-row">
                             <td class="settings-table-cell settings-table-cell-wrap settings-user-topic-channel">
@@ -175,7 +197,7 @@ export function TopicsSection(): JSX.Element {
                             <td class="settings-table-cell">
                                 <SettingsSelect
                                     class="settings-user-topic-select"
-                                    value={String(row().visibility_policy)}
+                                    value={String(policies().get(row().key) ?? POLICY_INHERIT)}
                                     options={visibility_policy_options()}
                                     label={$t(
                                         {defaultMessage: "Visibility of {topic}"},
