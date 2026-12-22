@@ -11,6 +11,7 @@ import type {Narrow} from "../narrow_url.ts";
 import {unresolve_name} from "../resolved_topic.ts";
 import type {MessagesMoved} from "../state/message_moves.ts";
 import type {AppState} from "../state/types.ts";
+import {save_open_draft_id, take_open_draft_id} from "../storage/open_draft_storage.ts";
 
 import type {Draft} from "./compose_drafts.ts";
 import {compose_drafts} from "./compose_drafts.ts";
@@ -131,6 +132,11 @@ export type ComposeController = {
     // prevent_draft_restoring, so that the user can send several
     // messages to a conversation that has a draft.
     start_new_message: () => void;
+    // Saves the box's message, however short, for the user's next
+    // session in this tab to open, or else one that was being sent.
+    save_for_next_session: () => void;
+    // Opens the box with what the last session saved, if anything.
+    restore_from_last_session: () => void;
     // Drafts, and the open box, follow a topic whose messages move,
     // as Zulip's drafts.rename_stream_recipient and message_events.
     follow_move: (move: MessagesMoved) => void;
@@ -161,6 +167,14 @@ const minimum_message_length_to_save_draft = 2;
 // Whether closing the box would keep its message as a draft.
 export function has_savable_content(content: string): boolean {
     return content.length > minimum_message_length_to_save_draft;
+}
+
+// Opens the box with a draft, which the box's edits then update.
+export function draft_compose_options(draft_id: string, draft: Draft): ComposeStartOptions {
+    const base = {trigger: "restore_draft", content: draft.content, draft_id} as const;
+    return draft.kind === "channel"
+        ? {...base, message_type: "channel", channel_id: draft.channel_id, topic: draft.topic}
+        : {...base, message_type: "dm", user_ids: draft.user_ids};
 }
 
 function draft_recipient(recipient: ComposeRecipient): ComposeRecipient {
@@ -536,6 +550,24 @@ function create_compose_controller(state: AppState): ComposeController {
             set_moved_from(undefined);
             publish();
             return sending_draft_id;
+        },
+        save_for_next_session() {
+            const being_sent = Object.entries(drafts.get_all())
+                .filter(([, draft]) => draft.is_sending_saving)
+                .toSorted(([, a], [, b]) => b.updated_at - a.updated_at)[0]?.[0];
+            const saved_id = open && content !== "" ? update_draft({force_save: true}) : being_sent;
+            if (saved_id !== undefined) {
+                save_open_draft_id(state.current_user_id, saved_id);
+            }
+        },
+        restore_from_last_session() {
+            const saved_id = take_open_draft_id(state.current_user_id);
+            const draft = saved_id === undefined ? undefined : drafts.get(saved_id);
+            if (saved_id === undefined || draft === undefined) {
+                return;
+            }
+            start(draft_compose_options(saved_id, draft), undefined);
+            keep_open_on_narrow = true;
         },
         follow_move,
         moved_from,

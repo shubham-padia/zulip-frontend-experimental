@@ -119,11 +119,15 @@ export async function start_session(
     // queue. Safe to call in any state, more than once, and after
     // on_end.
     let stopping: Promise<void> | undefined;
+    let logging_out = false;
     async function stop(): Promise<void> {
         stopping ??= stop_all();
         await stopping;
     }
     async function stop_all(): Promise<void> {
+        if (!logging_out) {
+            compose_controller(state).save_for_next_session();
+        }
         loop.stop();
         draft_sync.stop();
         controller.abort();
@@ -140,6 +144,7 @@ export async function start_session(
         queue_id: () => loop.queue_id(),
         max_message_id: () => max_message_id,
         on_log_out() {
+            logging_out = true;
             void stop();
             options.on_end("log_out");
         },
@@ -173,6 +178,7 @@ export async function start_session(
         lock_name: `${drafts_storage_key(state.current_user_id)}.sync`,
     });
     draft_sync.on_register(response.user_settings.enable_drafts_synchronization, response.drafts);
+    compose_controller(state).restore_from_last_session();
 
     const [connection_status, set_connection_status] = createSignal<ConnectionStatus>({
         kind: "connected",
