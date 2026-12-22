@@ -480,6 +480,9 @@ describe("ChannelsOverlay", () => {
             expect(container.querySelector("form")).toBeNull();
             expect(container.querySelector('a[href="#channels/new"]')).toBeNull();
             expect(rows(container)).toEqual(["Denmark"]);
+            expect(
+                container.querySelector(".channels-overlay-settings-empty")?.textContent,
+            ).toContain("You do not have permission to create channels.");
         });
 
         it("creates the channel and then opens it", async () => {
