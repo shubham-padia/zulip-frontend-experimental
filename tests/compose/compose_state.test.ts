@@ -8,7 +8,7 @@ import {close_login_prompt, login_prompt} from "../../src/login/login_prompt.ts"
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {MessagesMoved} from "../../src/state/message_moves.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {make_app_state, make_channel} from "../fixtures/app_state.ts";
+import {make_app_state, make_channel, nobody_group} from "../fixtures/app_state.ts";
 
 afterEach(() => {
     localStorage.clear();
@@ -397,6 +397,17 @@ describe("on_narrow", () => {
         expect(snapshot().open).toBe(false);
         expect(compose.on_narrow(hamlet)).toBe("content");
         expect(snapshot()).toMatchObject({open: true, recipient: {kind: "dm", user_ids: [8]}});
+    });
+
+    it("closes in a direct message conversation where the user may not write", () => {
+        const state = make_app_state();
+        state.realm.realm_direct_message_permission_group = nobody_group;
+        const {compose, snapshot} = setup(state);
+        expect(compose.on_narrow(hamlet)).toBeUndefined();
+        expect(snapshot().open).toBe(false);
+        compose.start({message_type: "channel", trigger: "reply_button"}, lunch);
+        expect(compose.on_narrow(hamlet)).toBeUndefined();
+        expect(snapshot().open).toBe(false);
     });
 
     it("closes for the next narrow when asked to, saving a draft", () => {

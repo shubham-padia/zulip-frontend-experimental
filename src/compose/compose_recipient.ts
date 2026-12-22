@@ -4,6 +4,7 @@
 
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
+import {get_channel_info} from "../state/channel_info.ts";
 import type {AppState} from "../state/types.ts";
 
 // Where the message in the compose box goes. The user edits it in
@@ -24,7 +25,7 @@ export type ComposeDefaults = {
 // state knows them.
 export function narrow_compose_defaults(
     narrow: Narrow | undefined,
-    state: Pick<AppState, "channels" | "users">,
+    state: Pick<AppState, "channels" | "unsubscribed_channels" | "users">,
 ): ComposeDefaults {
     if (narrow === undefined || narrow.kind === "combined_feed") {
         return {};
@@ -41,7 +42,7 @@ export function narrow_compose_defaults(
         return {};
     }
     const defaults: ComposeDefaults = {};
-    if (state.channels[narrow.channel_id] !== undefined) {
+    if (get_channel_info(state, narrow.channel_id) !== undefined) {
         defaults.channel_id = narrow.channel_id;
     }
     if (narrow.kind === "topic") {
@@ -55,7 +56,7 @@ export function narrow_compose_defaults(
 // topic and pm_ids_string.
 function filter_compose_defaults(
     terms: readonly NarrowCanonicalTerm[],
-    state: Pick<AppState, "channels" | "users">,
+    state: Pick<AppState, "channels" | "unsubscribed_channels" | "users">,
 ): ComposeDefaults {
     // The term with this operator, if the search has just one, and
     // not negated.
@@ -72,7 +73,7 @@ function filter_compose_defaults(
     }
     const defaults: ComposeDefaults = {};
     const channel = only("channel");
-    if (channel?.operator === "channel" && state.channels[channel.operand] !== undefined) {
+    if (channel?.operator === "channel" && get_channel_info(state, channel.operand) !== undefined) {
         defaults.channel_id = channel.operand;
     }
     const topic = only("topic");

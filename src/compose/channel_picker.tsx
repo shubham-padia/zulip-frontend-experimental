@@ -20,6 +20,7 @@ import {$t} from "../i18n.ts";
 import {ChannelIcon, ChevronDownIcon, UsersIcon} from "../icons.tsx";
 import {aligned_left} from "../layout/page_direction.ts";
 import {use_app} from "../state/app_context.ts";
+import {get_channel_info} from "../state/channel_info.ts";
 import type {Channel, ChannelInfo} from "../state/types.ts";
 import {is_setting_group_empty} from "../state/user_groups.ts";
 import {sort_streams} from "../typeahead/typeahead_helper.ts";
@@ -97,7 +98,7 @@ export function ChannelPicker(props: {
     const channel = (): PickerChannel | undefined =>
         props.is_dm === true || props.channel_id === undefined
             ? undefined
-            : (state.channels[props.channel_id] ??
+            : (get_channel_info(state, props.channel_id) ??
               props.channels?.find((option) => option.stream_id === props.channel_id));
     const dm_position = (): "first" | "last" | undefined => {
         if (props.on_select_dm === undefined) {
