@@ -1,10 +1,6 @@
 import {describe, expect, it} from "vitest";
 
-import {
-    select_when_opened,
-    take_pending_selection,
-    view_after_move,
-} from "../../src/message_feed/follow_moved_messages.ts";
+import {view_after_move} from "../../src/message_feed/follow_moved_messages.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {MessagesMoved} from "../../src/state/message_moves.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
@@ -62,16 +58,5 @@ describe("view_after_move", () => {
         expect(view_after_move({kind: "channel", channel_id: 9}, state, 2, move())).toBe(undefined);
         expect(view_after_move({...lunch, channel_id: 10}, state, 2, move())).toBeUndefined();
         expect(view_after_move({...lunch, topic: "other"}, state, 2, move())).toBeUndefined();
-    });
-});
-
-describe("pending selection", () => {
-    it("opens the next feed of the narrow at the message, once", () => {
-        select_when_opened(dinner, 2);
-        expect(take_pending_selection(dinner)).toBe(2);
-        expect(take_pending_selection(dinner)).toBeUndefined();
-        select_when_opened(dinner, 2);
-        expect(take_pending_selection(lunch)).toBeUndefined();
-        expect(take_pending_selection(dinner)).toBeUndefined();
     });
 });

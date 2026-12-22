@@ -35,18 +35,3 @@ export function view_after_move(
         replace: move.propagate_mode === "change_all" || old_topic_empty,
     };
 }
-
-// The message the next feed of a narrow opens at, as the web app's
-// then_select_id.
-let pending_selection: {key: string; message_id: number} | undefined;
-
-export function select_when_opened(narrow: Narrow, message_id: number): void {
-    pending_selection = {key: narrow_key(narrow), message_id};
-}
-
-// The message to open the narrow's feed at, once.
-export function take_pending_selection(narrow: Narrow): number | undefined {
-    const pending = pending_selection;
-    pending_selection = undefined;
-    return pending?.key === narrow_key(narrow) ? pending.message_id : undefined;
-}

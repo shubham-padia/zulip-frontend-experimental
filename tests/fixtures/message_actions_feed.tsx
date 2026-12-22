@@ -27,6 +27,7 @@ export function clean_up_feed_environment(): void {
     vi.unstubAllGlobals();
     document.body.replaceChildren();
     localStorage.clear();
+    window.history.replaceState(null, "");
 }
 
 export async function settle(): Promise<void> {

@@ -105,3 +105,42 @@ test("n and p go to the next unread topic and conversation", async ({page, me, o
     await page.keyboard.press("p");
     await expect(page.getByText("You have no more unread direct messages.")).toBeVisible();
 });
+
+test("the selected message keeps its place when going to its channel, back, and on a reload", async ({
+    page,
+    me,
+    othello,
+}) => {
+    test.setTimeout(90_000);
+    const topic = unique_topic("keeps place");
+    const ids = await Array.fromAsync(
+        Array.from({length: 16}, (_, index) => `Message ${index + 1}.\n\nIts second line.`),
+        async (content) => send_channel_message(othello, {channel: CHANNEL, topic}, content),
+    );
+    await mark_all_as_read(me);
+    await open_topic(page, me, topic);
+    const selected = page.locator(".message-feed .message-row-selected");
+    await expect(selected).toHaveAttribute("data-message-id", String(ids.at(-1)));
+    const earlier_ids = ids.slice(-7, -1).toReversed();
+    for (const id of earlier_ids) {
+        await page.keyboard.press("k");
+        await expect(selected).toHaveAttribute("data-message-id", String(id));
+    }
+    const message_id = String(ids.at(-7));
+    const top = async (): Promise<number> => Math.round((await selected.boundingBox())!.y);
+    const topic_top = await top();
+
+    await page.keyboard.press("s");
+    await expect(page.locator('.message-feed[data-narrow-kind="channel"]')).toBeVisible();
+    await expect(selected).toHaveAttribute("data-message-id", message_id);
+    await expect.poll(async () => Math.abs((await top()) - topic_top)).toBeLessThan(3);
+
+    await page.goBack();
+    await expect(page.locator('.message-feed[data-narrow-kind="topic"]')).toBeVisible();
+    await expect(selected).toHaveAttribute("data-message-id", message_id);
+    await expect.poll(async () => Math.abs((await top()) - topic_top)).toBeLessThan(3);
+
+    await page.reload();
+    await expect(selected).toHaveAttribute("data-message-id", message_id);
+    await expect.poll(async () => Math.abs((await top()) - topic_top)).toBeLessThan(3);
+});

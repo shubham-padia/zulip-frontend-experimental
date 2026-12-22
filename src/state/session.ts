@@ -13,7 +13,6 @@ import {start_draft_sync} from "../drafts/draft_sync.ts";
 import {message_edits} from "../message_actions/message_edits.ts";
 import {feed_selection} from "../message_feed/message_selection.ts";
 import {apply_settings_events} from "../settings/settings_data.ts";
-import {save_reading_place} from "../storage/reading_place_storage.ts";
 
 import {create_actions} from "./actions.ts";
 import {start_activity} from "./activity.ts";
@@ -253,14 +252,10 @@ export async function start_session(
     // Whether the client, rather than the server, dropped the queue.
     let reloading_by_choice = false;
 
-    // Loads the new version of the app, with the draft and the
-    // message the user had open.
+    // Loads the new version of the app, with the draft the user had
+    // open. The browser's history entry keeps the message.
     function reload_app(): void {
         compose_controller(state).save_for_next_session();
-        const message_id = feed_selection(state).current_id();
-        if (message_id !== undefined) {
-            save_reading_place({hash: window.location.hash, message_id});
-        }
         reload_page();
     }
 

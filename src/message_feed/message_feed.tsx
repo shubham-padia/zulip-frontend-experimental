@@ -53,11 +53,7 @@ import {EndOfResultsNotice, HistoryLimitNotice} from "./end_of_results_notice.ts
 import {feed_end} from "./feed_end.ts";
 import {create_feed_navigation} from "./feed_navigation.ts";
 import {first_unread_message_id, opening_message_id} from "./first_unread.ts";
-import {
-    select_when_opened,
-    take_pending_selection,
-    view_after_move,
-} from "./follow_moved_messages.ts";
+import {view_after_move} from "./follow_moved_messages.ts";
 import {MarkReadBanner} from "./mark_read_banner.tsx";
 import {group_messages} from "./message_groups.ts";
 import type {RecipientBlock} from "./message_groups.ts";
@@ -67,6 +63,14 @@ import {feed_selection, updated_selection} from "./message_selection.ts";
 import {create_revealed_messages} from "./muted_messages.tsx";
 import type {RevealedMessages} from "./muted_messages.tsx";
 import {visible_message_ids} from "./muted_topics.ts";
+import type {MessagePlace} from "./opening_place.ts";
+import {
+    RECIPIENT_HEADER_HEIGHT_PX,
+    create_place_keeper,
+    message_offset,
+    open_next_feed_at,
+    take_opening_place,
+} from "./opening_place.ts";
 import type {NotMarkingReason} from "./read_policy.ts";
 import {is_conversation_view, not_marking_reason} from "./read_policy.ts";
 import {create_read_tracker} from "./read_tracker.ts";
@@ -90,8 +94,6 @@ const FeedDialogs = deferred_component(
 // Older messages load once the top of the feed is this close, and
 // newer ones once its bottom is.
 const LOAD_OLDER_THRESHOLD_PX = 600;
-// The min-height of .recipient-header.
-const RECIPIENT_HEADER_HEIGHT_PX = 42;
 // A message of two lines, with its sender.
 const ESTIMATED_MESSAGE_HEIGHT_PX = 70;
 // The feed counts as scrolled to the bottom within this distance,
@@ -299,7 +301,13 @@ function BlockView(props: {
     );
 }
 
-function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefined}): JSX.Element {
+function NarrowFeed(props: {
+    narrow: Narrow;
+    // The message a link names.
+    anchor_message_id: number | undefined;
+    // Where the feed opens instead, such as where the user left it.
+    opening_place: MessagePlace | undefined;
+}): JSX.Element {
     const {state, actions} = use_app();
     const now = create_now();
 
@@ -364,9 +372,10 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
 
     const [loading_older, set_loading_older] = createSignal(false);
 
-    const open_at_id = untrack(() =>
-        opening_message_id(state, props.narrow, props.anchor_message_id),
-    );
+    const opening_place = untrack(() => props.opening_place);
+    const open_at_id =
+        opening_place?.message_id ??
+        untrack(() => opening_message_id(state, props.narrow, props.anchor_message_id));
 
     // Loads the narrow, or tries again after a failure. The state
     // records a failure, for this feed and any other of the narrow.
@@ -640,7 +649,10 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
             }
             const selected_id = selection.current_id();
             if (selected_id !== undefined && narrow_key(next.narrow) !== narrow_key(props.narrow)) {
-                select_when_opened(next.narrow, selected_id);
+                open_next_feed_at(next.narrow, {
+                    message_id: selected_id,
+                    offset: message_offset(selected_id),
+                });
             }
             const hash = narrow_to_hash(next.narrow, make_narrow_url_context(state));
             if (next.replace) {
@@ -786,6 +798,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
         // measuring its blocks, and can seem to be at the bottom.
         if (!positioning) {
             navigation.on_scroll();
+            place_keeper.place_changed();
             set_at_bottom(offset >= list.scrollSize - list.viewportSize - AT_BOTTOM_TOLERANCE_PX);
             const above_bottom = !at_bottom || !is_newest_loaded();
             if (performance.now() < user_scroll_until) {
@@ -809,9 +822,10 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
 
     // Scrolling to the block draws it. The row is then centered, and
     // kept there while the list measures the blocks around it, which
-    // can move it, until it stays still for some frames.
+    // can move it, until it stays still for some frames. With an
+    // offset, it goes that far below the top of the feed instead.
     let center_frame: number | undefined;
-    function scroll_to_message(message_id: number): void {
+    function scroll_to_message(message_id: number, offset: number | undefined): void {
         const index = untrack(blocks).findIndex((block) =>
             block.sender_runs.some((run) => run.message_ids.includes(message_id)),
         );
@@ -847,7 +861,8 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                 const row_top =
                     row.getBoundingClientRect().top - viewport.getBoundingClientRect().top;
                 // A row taller than the view shows its start.
-                const delta = row_top - Math.max(0, (list.viewportSize - row.offsetHeight) / 2);
+                const delta =
+                    row_top - (offset ?? Math.max(0, (list.viewportSize - row.offsetHeight) / 2));
                 if (Math.abs(delta) < 2) {
                     still_frames += 1;
                 } else {
@@ -871,10 +886,28 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
         }
     });
 
+    const place_keeper = create_place_keeper({
+        state,
+        narrow: untrack(() => props.narrow),
+        current_place() {
+            const message_id = selection.current_id();
+            return positioning || !scrolled_to_start || message_id === undefined
+                ? undefined
+                : {message_id, offset: message_offset(message_id)};
+        },
+    });
+    createEffect(
+        () => selection.selected_id(),
+        () => {
+            place_keeper.place_changed();
+        },
+    );
+
     // The feed then knows whether it is at the bottom, and loads what
     // the scroll events it ignored would have loaded.
     function finish_positioning(): void {
         positioning = false;
+        place_keeper.place_changed();
         set_at_bottom(
             list.scrollOffset >= list.scrollSize - list.viewportSize - AT_BOTTOM_TOLERANCE_PX,
         );
@@ -922,7 +955,10 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                     scrolled_to_start = true;
                     set_at_bottom(false);
                     selection.set_selected_id(target);
-                    scroll_to_message(target);
+                    scroll_to_message(
+                        target,
+                        target === opening_place?.message_id ? opening_place.offset : undefined,
+                    );
                 }
             } else if (at_bottom && untrack(is_newest_loaded) && last !== previous?.last) {
                 if (
@@ -1208,14 +1244,21 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
     );
 }
 
-// A feed opens at the message a link names, or else at the one a
-// moved view had selected. The feed opens once; a new anchor opens a
-// new feed.
+// A feed opens where the user left it or came from, or else at the
+// message a link names. The feed opens once; a new anchor opens a new
+// feed.
 function OpenedFeed(props: {narrow: Narrow; anchor_message_id: number | undefined}): JSX.Element {
-    const anchor_message_id = untrack(
-        () => take_pending_selection(props.narrow) ?? props.anchor_message_id,
+    const {state} = use_app();
+    const opening_place = untrack(() =>
+        take_opening_place(state, props.narrow, props.anchor_message_id),
     );
-    return <NarrowFeed narrow={props.narrow} anchor_message_id={anchor_message_id} />;
+    return (
+        <NarrowFeed
+            narrow={props.narrow}
+            anchor_message_id={props.anchor_message_id}
+            opening_place={opening_place}
+        />
+    );
 }
 
 // The messages of a narrow, oldest first, in a virtualized list of

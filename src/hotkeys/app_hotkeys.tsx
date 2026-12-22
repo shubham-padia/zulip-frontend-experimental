@@ -13,6 +13,7 @@ import {drafts_hash} from "../drafts/drafts_data.ts";
 import {info_overlay} from "../help/info_overlay_state.ts";
 import {asked_to_log_in} from "../login/login_prompt.ts";
 import {feed_selection} from "../message_feed/message_selection.ts";
+import {open_next_feed_at_shown_message} from "../message_feed/opening_place.ts";
 import {message_hash} from "../message_link.ts";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
@@ -77,7 +78,7 @@ export function AppHotkeys(props: {
     narrow: Narrow | undefined;
     view?: ViewKind | undefined;
 }): JSX.Element {
-    const {state} = use_app();
+    const {state, actions} = use_app();
     const selection = feed_selection(state);
     const overlay = info_overlay(state);
 
@@ -121,9 +122,10 @@ export function AppHotkeys(props: {
                                   message,
                                   state.current_user_id,
                               );
-                    if (narrow === undefined) {
+                    if (message === undefined || narrow === undefined) {
                         return false;
                     }
+                    open_next_feed_at_shown_message({state, actions}, narrow, message.id);
                     go_to(narrow, state);
                     return true;
                 }

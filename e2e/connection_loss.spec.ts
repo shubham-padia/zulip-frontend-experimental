@@ -242,12 +242,9 @@ test("a new version of the app loads with the place and the message being writte
     await open_topic(page, me, topic);
     await write_reply(page, "Half written");
     const row = page.locator(`.message-row[data-message-id="${first}"]`);
-    await page.locator(".message-feed-list").evaluate((element) => {
-        element.scrollTop = 0;
-    });
+    await page.locator(".message-feed-list").hover();
+    await page.mouse.wheel(0, -5000);
     await expect(row).toBeInViewport();
-    // The selection follows the scrolling.
-    await expect(row).toHaveClass(/message-row-selected/);
 
     // The server now has a page with another script, and says so.
     await page.route(

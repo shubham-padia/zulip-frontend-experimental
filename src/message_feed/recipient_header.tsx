@@ -36,8 +36,8 @@ import {topic_display_name} from "../topics.ts";
 import {VisibilityPolicyButton} from "../views/view_menu.tsx";
 
 import {direct_message_recipients} from "./direct_message_recipients.ts";
-import {select_when_opened} from "./follow_moved_messages.ts";
 import {InlineTopicEdit} from "./inline_topic_edit.tsx";
+import {open_next_feed_at_shown_message} from "./opening_place.ts";
 import {format_recipient_date} from "./time_format.ts";
 import type {TopicEdit, TopicEdits} from "./topic_edits.ts";
 import {create_topic_edits} from "./topic_edits.ts";
@@ -96,7 +96,7 @@ function HeaderDate(props: {
 function ChannelHeader(
     props: Omit<HeaderProps, "message"> & {message: ChannelMessage},
 ): JSX.Element {
-    const {state} = use_app();
+    const {state, actions} = use_app();
     const message_actions = use_message_actions();
     // Outside a feed, the header keeps its own.
     const topic_edits = untrack(
@@ -121,7 +121,7 @@ function ChannelHeader(
     );
     // As Zulip's narrows_by_topic click handler, the topic opens at
     // the selected message, when it is in this conversation, or else
-    // at the block's first message, rather than at the first unread.
+    // at the block's first message.
     function open_topic_here(event: MouseEvent): void {
         if (
             event.button !== 0 ||
@@ -139,7 +139,11 @@ function ChannelHeader(
             selected?.type === "stream" &&
             selected.stream_id === props.message.stream_id &&
             selected.topic.toLowerCase() === props.message.topic.toLowerCase();
-        select_when_opened(topic_narrow(), in_conversation ? selected.id : props.message.id);
+        open_next_feed_at_shown_message(
+            {state, actions},
+            topic_narrow(),
+            in_conversation ? selected.id : props.message.id,
+        );
     }
     let header: HTMLDivElement | undefined;
     // The topic's form gives the focus back to the button that opened
