@@ -65,7 +65,12 @@ import type {ComposeFocus, ComposeStartOptions} from "./compose_state.ts";
 import {compose_controller, has_savable_content} from "./compose_state.ts";
 import {use_compose_target} from "./compose_target.ts";
 import {ComposeTargetButton} from "./compose_target_button.tsx";
-import {apply_selection, has_mac_keyboard, textarea_selection} from "./compose_textarea.ts";
+import {
+    apply_selection,
+    has_mac_keyboard,
+    is_after_code_fence,
+    textarea_selection,
+} from "./compose_textarea.ts";
 import {ComposeToolbar} from "./compose_toolbar.tsx";
 import {create_typing_status, typing_recipient} from "./compose_typing.ts";
 import {
@@ -1217,6 +1222,9 @@ export function ComposeBox(props: {
     function format(type: FormatType): void {
         if (textarea !== undefined) {
             apply_selection(textarea, format_text(textarea_selection(textarea), type));
+            if (type === "code" && is_after_code_fence(textarea)) {
+                typeahead.offer_code_languages();
+            }
         }
     }
 

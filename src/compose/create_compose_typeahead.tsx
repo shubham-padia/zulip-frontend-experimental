@@ -56,6 +56,9 @@ export type ComposeTypeaheadOptions = {
 
 export type ComposeTypeahead = {
     on_input: () => void;
+    // After the code button added a code block: offers languages at
+    // the opening fence, before any is typed.
+    offer_code_languages: () => void;
     // True when the typeahead used the key, so that it must not also
     // send the message or move the focus.
     on_keydown: (event: KeyboardEvent) => boolean;
@@ -171,7 +174,7 @@ export function create_compose_typeahead(options: ComposeTypeaheadOptions): Comp
     const shown = (): boolean => items().length > 0;
     const navigation = create_typeahead_navigation(items);
 
-    function make_context(): ComposeTypeaheadContext {
+    function make_context(code_block_added = false): ComposeTypeaheadContext {
         const target = options.get_context();
         return {
             state,
@@ -186,7 +189,7 @@ export function create_compose_typeahead(options: ComposeTypeaheadOptions): Comp
             channel_id: target.channel_id,
             topic: target.topic,
             dm_user_ids: target.dm_user_ids,
-            shown: shown(),
+            shown: shown() || code_block_added,
         };
     }
 
@@ -234,14 +237,14 @@ export function create_compose_typeahead(options: ComposeTypeaheadOptions): Comp
         show(undefined);
     }
 
-    function lookup(): void {
+    function lookup(code_block_added = false): void {
         const textarea = options.get_textarea();
         if (textarea === undefined) {
             hide();
             return;
         }
         const [before, after] = split_at_cursor(textarea);
-        const context = make_context();
+        const context = make_context(code_block_added);
         const result = get_candidates(before, after, context);
         if (result?.completing === "topic_list") {
             const channel_id = result.items.find((item) => item.type === "topic_list")?.channel
@@ -496,6 +499,9 @@ export function create_compose_typeahead(options: ComposeTypeaheadOptions): Comp
             if (!selecting) {
                 lookup();
             }
+        },
+        offer_code_languages() {
+            lookup(true);
         },
         on_keydown,
         on_blur: hide,

@@ -154,3 +154,16 @@ test("typing <time opens the time picker", async ({page, me}) => {
     await page.keyboard.type("then");
     await expect(message).toHaveValue(/> then$/);
 });
+
+test("the code button offers languages for a new code block", async ({page, me}) => {
+    await open_new_topic(page, me, unique_topic("typeahead code"));
+    const textarea = message_field(page);
+    await textarea.press("Control+Shift+C");
+    await expect(textarea).toHaveValue("```\n\n```");
+    const listbox = page.getByRole("listbox", {name: "Suggestions"});
+    await expect(listbox).toBeVisible();
+    await textarea.pressSequentially("pyth");
+    await expect(listbox.getByRole("option").first()).toHaveText(/^python/);
+    await textarea.press("Enter");
+    await expect(textarea).toHaveValue(/^```python\n/);
+});
