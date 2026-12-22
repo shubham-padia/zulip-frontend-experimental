@@ -102,7 +102,7 @@
         display: block;
         max-width: fit-content;
         overflow-x: auto;
-        margin: 0 5px var(--markdown-interelement-space-px);
+        margin: 0 0 var(--markdown-interelement-space-px);
         border-collapse: collapse;
     }
 
