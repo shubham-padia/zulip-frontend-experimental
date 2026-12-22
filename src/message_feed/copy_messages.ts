@@ -606,6 +606,22 @@ export function analyze_selection(selection: Selection, feed: Element): Selectio
     return {start_row, end_row, skip_same_row_check};
 }
 
+// The messages, first to last, whose content the selection covers any
+// part of.
+export function selected_message_ids(selection: Selection, feed: Element): number[] {
+    if (selection.isCollapsed || selection.rangeCount === 0) {
+        return [];
+    }
+    const {start_row, end_row} = analyze_selection(selection, feed);
+    if (start_row === undefined || end_row === undefined) {
+        return [];
+    }
+    const rows = [...feed.querySelectorAll(ROW_SELECTOR)];
+    const selected = rows.slice(rows.indexOf(start_row), rows.indexOf(end_row) + 1);
+    drop_unselected_bookend_rows(selected, selection);
+    return selected.map((row) => row_id(row));
+}
+
 // Handles a copy in the feed. Returns false to leave it to the browser.
 export function copy_handler(event: CopyEvent, feed: Element, context: CopyContext): boolean {
     const selection = window.getSelection();

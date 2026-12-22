@@ -8,6 +8,7 @@
 // copies its link, Shift+H opens its edit history, - collapses or
 // expands it and v shows its images in the lightbox.
 
+import {paste_context} from "../compose/compose_paste.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {show_lightbox_near_message} from "../lightbox/lightbox_hotkey.ts";
 import {edit_history_access} from "../message_edit_history/edit_history.ts";
@@ -20,6 +21,8 @@ import {toggled_visibility_policy} from "../views/views_util.ts";
 
 import {can_toggle_link_previews} from "./link_previews.ts";
 import type {MessageActions} from "./message_actions.ts";
+import type {QuoteTarget} from "./quote_selection.ts";
+import {selected_quote_target} from "./quote_selection.ts";
 
 type MessageCommand =
     | "edit"
@@ -91,6 +94,11 @@ export function use_message_hotkeys(
     actions: AppActions,
 ): void {
     const condense = message_condense({state, actions});
+    // As in the web app, > and < act on the selection, wherever it is
+    // in the feed.
+    function quote_target(selected_id: number): QuoteTarget {
+        return selected_quote_target(paste_context(state)) ?? {message_ids: [selected_id]};
+    }
     use_hotkeys({
         keys: message_commands.keys().toArray(),
         priority: hotkey_priority.feed,
@@ -130,10 +138,10 @@ export function use_message_hotkeys(
                     message_actions.toggle_reaction_picker(message_id);
                     break;
                 case "quote":
-                    message_actions.quote(message_id);
+                    message_actions.quote(quote_target(message_id));
                     break;
                 case "forward":
-                    message_actions.forward(message_id);
+                    message_actions.forward(quote_target(message_id));
                     break;
                 case "mark_unread":
                     message_actions.mark_as_unread(message_id);

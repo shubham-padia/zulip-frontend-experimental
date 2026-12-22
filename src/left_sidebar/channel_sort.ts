@@ -78,11 +78,13 @@ function is_empty(section: ChannelSection): boolean {
 // search_term filters the channels by name. A channel whose name does
 // not match is kept when has_matching_topic says that one of its
 // shown topics matches, and every channel of a folder or section
-// whose name matches is kept.
+// whose name matches is kept. In a search of all topics, only the
+// topics count.
 export function sort_channel_sections(
     state: SortState,
     search_term = "",
     has_matching_topic: (channel: Channel) => boolean = () => false,
+    is_topic_search = false,
 ): ChannelSection[] {
     const pinned = new_section("pinned", $t({defaultMessage: "Pinned channels"}));
     const normal = new_section("normal", $t({defaultMessage: "Channels"}));
@@ -104,6 +106,9 @@ export function sort_channel_sections(
     const title_matches = (title: string): boolean =>
         search_term !== "" && name_matches_search_term(title, search_term);
     const matches = (channel: Channel): boolean => {
+        if (is_topic_search) {
+            return false;
+        }
         if (search_term === "" || name_matches_search_term(channel.name, search_term)) {
             return true;
         }

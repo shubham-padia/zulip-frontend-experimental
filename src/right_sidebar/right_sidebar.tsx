@@ -15,6 +15,7 @@ import {
     untrack,
 } from "solid-js";
 
+import {move_focus_with_arrow_key} from "../arrow_key_focus.ts";
 import {channel_settings_hash} from "../channels/channels_route.ts";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {$t, intl} from "../i18n.ts";
@@ -548,46 +549,6 @@ export function RightSidebar(props: {
         filter_input?.blur();
     }
 
-    // As the web app's handle_buddy_list_arrow_navigation: with the
-    // focus in the list, the arrow keys move it between user rows.
-    function move_focus_with_arrow_key(event: KeyboardEvent & {currentTarget: HTMLElement}): void {
-        if (
-            (event.key !== "ArrowDown" && event.key !== "ArrowUp") ||
-            event.altKey ||
-            event.ctrlKey ||
-            event.metaKey ||
-            event.shiftKey
-        ) {
-            return;
-        }
-        const active = document.activeElement;
-        if (!(active instanceof HTMLElement) || !event.currentTarget.contains(active)) {
-            return;
-        }
-        const rows = [...event.currentTarget.querySelectorAll<HTMLElement>(".buddy-row")];
-        const is_down = event.key === "ArrowDown";
-        const current_row = active
-            .closest(".buddy-list-item")
-            ?.querySelector<HTMLElement>(".buddy-row");
-        let target: HTMLElement | undefined;
-        // Rows before the focused element compare as -1, after as 1.
-        const active_range = document.createRange();
-        active_range.selectNode(active);
-        if (current_row !== null && current_row !== undefined) {
-            target = rows[rows.indexOf(current_row) + (is_down ? 1 : -1)];
-        } else if (is_down) {
-            // From a section header or a link, to the next row.
-            target = rows.find((row) => active_range.comparePoint(row, 0) > 0);
-        } else {
-            target = rows.findLast((row) => active_range.comparePoint(row, 0) < 0);
-        }
-        if (target !== undefined) {
-            event.preventDefault();
-            event.stopPropagation();
-            target.focus();
-        }
-    }
-
     function render_more_if_needed(list: HTMLElement): void {
         const {scrollTop, scrollHeight, clientHeight} = list;
         if (scrollHeight - scrollTop - clientHeight <= clientHeight) {
@@ -750,7 +711,13 @@ export function RightSidebar(props: {
                     render_more_if_needed(event.currentTarget);
                 }}
                 onKeyDown={(event) => {
-                    move_focus_with_arrow_key(event);
+                    move_focus_with_arrow_key(event, {
+                        rows: [...event.currentTarget.querySelectorAll<HTMLElement>(".buddy-row")],
+                        row_beside: (element) =>
+                            element
+                                .closest(".buddy-list-item")
+                                ?.querySelector<HTMLElement>(".buddy-row"),
+                    });
                 }}
             >
                 <Switch>

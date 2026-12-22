@@ -28,6 +28,7 @@ function setup(options: {
     error_id?: string;
     participant_ids?: number[];
     new_topic_button?: boolean;
+    names_empty_topic?: boolean;
 }): Setup {
     const {channel_id, error_id} = options;
     const base = make_app_state();
@@ -77,6 +78,7 @@ function setup(options: {
                 }}
                 participant_ids={options.participant_ids ?? []}
                 new_topic_button={options.new_topic_button === true}
+                names_empty_topic={options.names_empty_topic === true}
                 on_select_person={(user_id) => {
                     people.push(user_id);
                 }}
@@ -257,6 +259,29 @@ describe("TopicInput", () => {
         expect(options(app)).toEqual(["otheNew", "othello lines", "Othello, the Moor of VeniceDM"]);
         type(input, "iago");
         expect(options(app)).toEqual([]);
+        app.dispose();
+    });
+
+    it("names the topic that an empty field stands for", () => {
+        const {app, input, set_channel_id} = setup({channel_id: 9, names_empty_topic: true});
+        const placeholder = (): string => input.placeholder;
+        expect(placeholder()).toBe("general chat");
+        expect(input.classList.contains("topic-input-empty-topic")).toBe(true);
+        input.focus();
+        flush();
+        expect(placeholder()).toBe("Enter a topic (skip for general chat)");
+        expect(input.classList.contains("topic-input-empty-topic")).toBe(false);
+        input.blur();
+        flush();
+        expect(placeholder()).toBe("general chat");
+
+        // Where topics are required, and before a channel is chosen.
+        app.update((draft) => {
+            draft.channels[9]!.topics_policy = "disable_empty_topic";
+        });
+        expect(placeholder()).toBe("Topic");
+        set_channel_id(undefined);
+        expect(placeholder()).toBe("Topic");
         app.dispose();
     });
 

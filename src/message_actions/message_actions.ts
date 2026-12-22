@@ -10,7 +10,8 @@ import {createContext, createSignal, useContext} from "solid-js";
 
 import {error_text} from "../api/error_text.ts";
 import {is_edit_conflict} from "../api/messages.ts";
-import {forward_message, quote_message, reply_options} from "../compose/compose_reply.ts";
+import type {QuoteOptions} from "../compose/compose_reply.ts";
+import {forward_messages, quote_messages, reply_options} from "../compose/compose_reply.ts";
 import {compose_controller} from "../compose/compose_state.ts";
 import {$t} from "../i18n.ts";
 import type {FeedSelection} from "../message_feed/message_selection.ts";
@@ -25,6 +26,7 @@ import type {AppActions, AppState, Message, Reaction} from "../state/types.ts";
 import {suggest_delete_uploads} from "./detached_uploads_dialog.tsx";
 import type {EditingMessage} from "./message_edits.ts";
 import {message_edits} from "./message_edits.ts";
+import type {QuoteTarget} from "./quote_selection.ts";
 
 // The thumbs up emoji of the + shortcut.
 const thumbs_up = {
@@ -47,6 +49,9 @@ export type MenuView =
     | {kind: "remind"}
     | {kind: "confirm_delete"}
     | {kind: "confirm_unread"; count: string | undefined};
+
+// A place in the window, as a mouse event's clientX and clientY.
+export type MenuPoint = {x: number; y: number};
 
 export type MessageActions = {
     narrow: Narrow;
@@ -74,11 +79,20 @@ export type MessageActions = {
     // Saves an edit made from the Markdown prev_content.
     save_edit: (message_id: number, content: string, prev_content?: string) => Promise<void>;
 
-    // The open menu, by the control it opened from, if any.
+    // The open menu, by the control it opened from, if any, or where
+    // the mouse was.
     menu: Accessor<
-        {message_id: number; view: MenuView; anchor: HTMLElement | undefined} | undefined
+        | {
+              message_id: number;
+              view: MenuView;
+              anchor: HTMLElement | undefined;
+              point?: MenuPoint;
+          }
+        | undefined
     >;
     toggle_menu: (message_id: number, anchor?: HTMLElement) => void;
+    // Opens the menu where the mouse is, as a right-click does.
+    open_menu_at: (message_id: number, point: MenuPoint) => void;
     set_menu_view: (view: MenuView) => void;
     close_menu: () => void;
 
@@ -121,11 +135,10 @@ export type MessageActions = {
     // Opens the compose box to reply to the message, as a click on it
     // does in the web app.
     reply: (message_id: number) => void;
-    // Quotes or forwards the message, or the part of it given as
-    // Markdown, such as the user's selection.
-    quote: (message_id: number, quote_markdown?: string) => void;
-    // Starts a new message quoting this one, to choose where it goes.
-    forward: (message_id: number, quote_markdown?: string) => void;
+    // Quotes or forwards messages.
+    quote: (target: QuoteTarget) => void;
+    // Starts a new message quoting these, to choose where it goes.
+    forward: (target: QuoteTarget) => void;
     copy_link: (message_id: number) => void;
     // Marks the message and those after it as unread, asking first
     // where the web app asks.
@@ -277,6 +290,21 @@ export function create_message_actions(options: {
         return message?.is_local_echo === false ? message : undefined;
     }
 
+    function options_to_quote(target: QuoteTarget): QuoteOptions | undefined {
+        const [first, ...others] = target.message_ids
+            .map((message_id) => message_of(message_id))
+            .filter((message) => message !== undefined);
+        return first === undefined
+            ? undefined
+            : {
+                  messages: [first, ...others],
+                  state,
+                  compose: compose_controller(state),
+                  get_raw_contents: actions.get_raw_contents,
+                  quote_markdown: target.markdown,
+              };
+    }
+
     function toggle_reaction(message_id: number, reaction: Omit<Reaction, "user_id">): void {
         run(
             async () => actions.toggle_reaction(message_id, reaction),
@@ -372,6 +400,11 @@ export function create_message_actions(options: {
             }
             selection.set_selected_id(message_id);
             set_menu({message_id, view: {kind: "items"}, anchor});
+        },
+        open_menu_at(message_id, point) {
+            set_reaction_picker(undefined);
+            selection.set_selected_id(message_id);
+            set_menu({message_id, view: {kind: "items"}, anchor: undefined, point});
         },
         set_menu_view(view) {
             const current = menu();
@@ -488,33 +521,19 @@ export function create_message_actions(options: {
                 });
             }
         },
-        quote(message_id, quote_markdown) {
-            const message = message_of(message_id);
-            if (message === undefined) {
-                return;
+        quote(target) {
+            const quote_options = options_to_quote(target);
+            if (quote_options !== undefined) {
+                set_menu(undefined);
+                void quote_messages(quote_options);
             }
-            set_menu(undefined);
-            void quote_message({
-                message,
-                state,
-                compose: compose_controller(state),
-                get_raw_content: actions.get_raw_content,
-                quote_markdown,
-            });
         },
-        forward(message_id, quote_markdown) {
-            const message = message_of(message_id);
-            if (message === undefined) {
-                return;
+        forward(target) {
+            const quote_options = options_to_quote(target);
+            if (quote_options !== undefined) {
+                set_menu(undefined);
+                void forward_messages(quote_options);
             }
-            set_menu(undefined);
-            void forward_message({
-                message,
-                state,
-                compose: compose_controller(state),
-                get_raw_content: actions.get_raw_content,
-                quote_markdown,
-            });
         },
         copy_link(message_id) {
             const message = message_of(message_id);

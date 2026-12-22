@@ -16,6 +16,8 @@ import {
     typeahead_option_id,
 } from "../typeahead/typeahead_list.tsx";
 
+import {FilterClearButton} from "./filter_clear_button.tsx";
+import type {RowCursor} from "./row_cursor.ts";
 import type {TopicStateFilter} from "./topic_list_data.ts";
 import {matching_topic_state_filters} from "./topic_list_data.ts";
 
@@ -39,6 +41,8 @@ export function ZoomedTopicsHeader(props: {
     // Whether the channel has resolved topics to filter by.
     allow_resolved_filters: boolean;
     on_back: () => void;
+    // Moves through the topics below, while no filters are suggested.
+    cursor: RowCursor;
     input_ref: (element: HTMLInputElement) => void;
 }): JSX.Element {
     const list_id = createUniqueId();
@@ -123,6 +127,14 @@ export function ZoomedTopicsHeader(props: {
                     onInput={(event) => {
                         props.on_search_input(event.currentTarget.value);
                     }}
+                    onFocus={() => {
+                        props.cursor.reset(
+                            props.search_text.trim() !== "" || props.state_filter !== undefined,
+                        );
+                    }}
+                    onBlur={() => {
+                        props.cursor.clear();
+                    }}
                     onKeyDown={(event) => {
                         const action = navigation.handle_key(event);
                         if (action === "select") {
@@ -135,6 +147,9 @@ export function ZoomedTopicsHeader(props: {
                         }
                         if (action === "moved") {
                             event.preventDefault();
+                            return;
+                        }
+                        if (props.cursor.handle_key(event)) {
                             return;
                         }
                         // As in Zulip, Esc clears the filter and its
@@ -160,18 +175,13 @@ export function ZoomedTopicsHeader(props: {
                     }}
                 />
                 <Show when={props.search_text !== "" || props.state_filter !== undefined}>
-                    <button
-                        type="button"
-                        class="left-sidebar-filter-clear"
-                        aria-label={$t({defaultMessage: "Clear filter"})}
-                        onClick={() => {
+                    <FilterClearButton
+                        on_clear={() => {
                             props.on_search_input("");
                             props.on_state_filter(undefined);
                             input?.focus();
                         }}
-                    >
-                        <CloseIcon class="left-sidebar-filter-clear-icon" />
-                    </button>
+                    />
                 </Show>
                 <TypeaheadList
                     id={list_id}

@@ -2,7 +2,7 @@
 // app's message_fetch.ts, echo.ts, message_flags.ts and
 // reactions.ts (Apache-2.0).
 
-import {untrack} from "solid-js";
+import {flush, untrack} from "solid-js";
 
 import {
     create_channel,
@@ -24,6 +24,7 @@ import {
     get_messages,
     get_messages_matching_narrow,
     get_raw_message_content,
+    get_raw_message_contents,
     get_read_receipts,
     render_message,
     send_message,
@@ -201,10 +202,6 @@ export type DataActions = AppActions & {
     // Settles once the first narrow's fetch has settled, or after a
     // few seconds if no narrow is fetched.
     wait_for_first_narrow: () => Promise<void>;
-    // Asks the server which of these new or changed messages belong
-    // to a loaded narrow the client cannot check itself, such as a
-    // search, and adds or removes them.
-    check_narrow_matches: (key: string, message_ids: number[]) => Promise<void>;
 };
 
 function scheduled_message_to(to: MessageRecipient): ScheduledMessageFields["to"] {
@@ -810,10 +807,13 @@ export function create_actions(context: ActionContext): DataActions {
             .slice(-fetch_batch_size);
     }
 
-    async function check_narrow_matches(key: string, message_ids: number[]): Promise<void> {
+    async function check_narrow_matches(
+        key: string,
+        message_ids: number[],
+    ): Promise<ReadonlySet<number> | undefined> {
         const narrow = narrow_from_key(key, state.current_user_id);
         if (narrow === undefined || state.narrows[key] === undefined) {
-            return;
+            return undefined;
         }
         const matches = await get_messages_matching_narrow({
             account,
@@ -852,6 +852,7 @@ export function create_actions(context: ActionContext): DataActions {
             }
             forget_search_matches(narrow_messages, leaving);
         });
+        return new Set(matches.keys());
     }
 
     // The messages around a message, as the web app opens a link to
@@ -1351,6 +1352,9 @@ export function create_actions(context: ActionContext): DataActions {
                 add_to_narrows(draft, confirmed);
             }
         });
+        // on_sent looks the message up, and a store shows what was
+        // written to it only once flushed.
+        flush();
         pending.on_sent?.(sent);
     }
 
@@ -1954,6 +1958,33 @@ export function create_actions(context: ActionContext): DataActions {
 
         async get_raw_content(message_id) {
             return get_raw_message_content(account, message_id, signal);
+        },
+
+        async get_raw_contents(message_ids) {
+            // The endpoint for one message also sends those from before
+            // the user joined its channel.
+            const [first_id, ...others] = message_ids;
+            if (first_id !== undefined && others.length === 0) {
+                return new Map([
+                    [first_id, await get_raw_message_content(account, first_id, signal)],
+                ]);
+            }
+            const channel_ids = new Set(
+                message_ids.map((message_id) => {
+                    const message = state.messages[message_id];
+                    return message?.type === "stream" ? message.stream_id : undefined;
+                }),
+            );
+            const [channel_id] = channel_ids;
+            return get_raw_message_contents({
+                account,
+                message_ids,
+                narrow:
+                    channel_ids.size === 1 && channel_id !== undefined
+                        ? [{operator: "channel", operand: channel_id}]
+                        : [],
+                signal,
+            });
         },
 
         async get_read_receipts(message_id) {

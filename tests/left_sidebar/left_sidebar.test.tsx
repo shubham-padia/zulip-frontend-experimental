@@ -1,5 +1,5 @@
 import {createSignal, flush} from "solid-js";
-import {afterEach, beforeAll, describe, expect, it, vi} from "vitest";
+import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {compose_drafts} from "../../src/compose/compose_drafts.ts";
 import {compose_controller} from "../../src/compose/compose_state.ts";
@@ -1297,7 +1297,11 @@ it("has a menu for each channel folder", () => {
 it("filters views, conversations, channels and topics", () => {
     const {container} = render_sidebar({kind: "channel", channel_id: 9});
     const shown_names = (): string[] =>
-        [...container.querySelectorAll(".left-sidebar-row")].map((row) => row_text(row).name);
+        [
+            ...container.querySelectorAll(
+                ".left-sidebar-row:not(.left-sidebar-topic-search-offer)",
+            ),
+        ].map((row) => row_text(row).name);
 
     const input = filter(container, "den");
     expect(shown_names()).toEqual(["Denmark", "lunch", "✔ plans", "general chat"]);
@@ -1316,7 +1320,7 @@ it("filters views, conversations, channels and topics", () => {
     expect(shown_names()).toEqual(["Verona"]);
     expect(hidden_channels_toggle(container)).toBeNull();
 
-    filter(container, "zzz");
+    filter(container, "topic:zzz");
     expect(shown_names()).toEqual([]);
     expect(container.querySelector(".left-sidebar-empty")?.textContent).toBe("No matches.");
 
@@ -1326,6 +1330,42 @@ it("filters views, conversations, channels and topics", () => {
     expect(input.value).toBe("");
     expect(container.querySelector(".left-sidebar-empty")).toBeNull();
     expect(shown_names()).toContain("Scotland");
+});
+
+it("searches the topics of every channel", () => {
+    const {container} = render_sidebar({kind: "topic", channel_id: 9, topic: "lunch"});
+    const shown_names = (): string[] =>
+        [...container.querySelectorAll(".left-sidebar-row")].map((row) => row_text(row).name);
+    const offer = (): HTMLButtonElement | null =>
+        container.querySelector(".left-sidebar-topic-search-offer");
+
+    filter(container, "p");
+    expect(offer()).toBeNull();
+    const input = filter(container, "pl");
+    expect(offer()?.textContent).toBe("Search all topics for ‘pl’");
+    // Only the current channel is found by its topics.
+    expect(shown_names()).toEqual(["Search all topics for ‘pl’", "Denmark", "✔ plans"]);
+    expect(container.querySelector(".left-sidebar-empty")).toBeNull();
+
+    offer()!.click();
+    flush();
+    expect(input.value).toBe("topic: pl");
+    expect(document.activeElement).toBe(input);
+    expect(offer()).toBeNull();
+    expect(shown_names()).toEqual(["Denmark", "✔ plans", "Verona", "plays"]);
+
+    // The names of channels, views and people do not count.
+    filter(container, "Topic:denmark");
+    expect(shown_names()).toEqual([]);
+    filter(container, "topic:");
+    expect(shown_names()).toEqual([
+        "Denmark",
+        "lunch",
+        "✔ plans",
+        "general chat",
+        "Verona",
+        "plays",
+    ]);
 });
 
 it("shows collapsed sections while filtering", () => {
@@ -1678,6 +1718,163 @@ describe("a click on a channel", () => {
         expect(section_toggle(container, "Other").getAttribute("aria-expanded")).toBe("true");
         await vi.waitFor(() => {
             expect(window.location.hash).toBe("#narrow/channel/9-Denmark/topic/lunch");
+        });
+    });
+});
+
+it("clears the filter with its button", () => {
+    const {container} = render_sidebar(undefined);
+    const clear_button = (): HTMLButtonElement | null =>
+        container.querySelector(".left-sidebar-filter-clear");
+    expect(clear_button()).toBeNull();
+    const input = filter(container, "design");
+    clear_button()!.click();
+    flush();
+    expect(input.value).toBe("");
+    expect(document.activeElement).toBe(input);
+    expect(clear_button()).toBeNull();
+});
+
+it("clears the direct messages' filter with its button", () => {
+    const {container} = render_sidebar(undefined, state_with_many_dms());
+    container.querySelector<HTMLButtonElement>(".left-sidebar-more-dms")!.click();
+    flush();
+    const all_names = dm_names(container);
+    const input = container.querySelector<HTMLInputElement>(".left-sidebar-dm-filter-input")!;
+    input.value = "nobody";
+    input.dispatchEvent(new InputEvent("input", {bubbles: true}));
+    flush();
+    expect(dm_names(container)).toEqual([]);
+    container.querySelector<HTMLButtonElement>(".left-sidebar-filter-clear")!.click();
+    flush();
+    expect(input.value).toBe("");
+    expect(document.activeElement).toBe(input);
+    expect(dm_names(container)).toEqual(all_names);
+});
+
+describe("the filter's arrow keys", () => {
+    beforeEach(() => {
+        window.location.hash = "";
+    });
+
+    function press(target: HTMLElement, key: string, options: KeyboardEventInit = {}): boolean {
+        const event = new KeyboardEvent("keydown", {
+            key,
+            bubbles: true,
+            cancelable: true,
+            ...options,
+        });
+        target.dispatchEvent(event);
+        flush();
+        return event.defaultPrevented;
+    }
+
+    function cursor_name(container: HTMLElement): string | undefined {
+        const rows = container.querySelectorAll("[data-row-cursor]");
+        expect(rows.length).toBeLessThanOrEqual(1);
+        return (
+            rows[0]?.querySelector(".row-name, .topic-name, .left-sidebar-title")?.textContent ??
+            undefined
+        );
+    }
+
+    it("move through the rows and headings that match", () => {
+        const {container} = render_sidebar(undefined);
+        const input = container.querySelector<HTMLInputElement>(".left-sidebar-filter-input")!;
+        input.focus();
+        flush();
+        expect(cursor_name(container)).toBeUndefined();
+        filter(container, "de");
+        // It starts on a row rather than on a heading.
+        const first = cursor_name(container);
+        expect(first).toBeDefined();
+        const shown = [
+            ...container.querySelectorAll(".left-sidebar-row, .left-sidebar-section-toggle"),
+        ].map((row) => row.querySelector(".row-name, .left-sidebar-title")!.textContent);
+        press(input, "ArrowUp");
+        expect(cursor_name(container)).toBe(shown[shown.indexOf(first!) - 1]);
+        const from_first = shown.slice(shown.indexOf(first!));
+        for (const name of from_first) {
+            press(input, "ArrowDown");
+            expect(cursor_name(container)).toBe(name);
+        }
+        // It stays on the last one.
+        press(input, "ArrowDown");
+        expect(cursor_name(container)).toBe(shown.at(-1));
+
+        input.blur();
+        flush();
+        expect(cursor_name(container)).toBeUndefined();
+    });
+
+    it("open a row with Enter, which clears the filter", async () => {
+        const {container} = render_sidebar(undefined);
+        const input = container.querySelector<HTMLInputElement>(".left-sidebar-filter-input")!;
+        input.focus();
+        filter(container, "hamlet");
+        press(input, "Enter");
+        await vi.waitFor(() => {
+            expect(window.location.hash).toContain("#narrow/dm/8");
+        });
+        flush();
+        expect(input.value).toBe("");
+        expect(document.activeElement).not.toBe(input);
+    });
+
+    it("move through topics only in a search of all topics", () => {
+        const {container} = render_sidebar(undefined);
+        const input = container.querySelector<HTMLInputElement>(".left-sidebar-filter-input")!;
+        input.focus();
+        // Nothing else matches, so Enter searches the topics.
+        filter(container, "play");
+        expect(cursor_name(container)).toBe("Search all topics for ‘play’");
+        press(input, "Enter");
+        expect(input.value).toBe("topic: play");
+        expect(document.activeElement).toBe(input);
+        expect(cursor_name(container)).toBe("plays");
+        press(input, "ArrowUp");
+        expect(cursor_name(container)).toBe("Other");
+    });
+
+    it("show the cursor on the first press, and Tab goes to its row", () => {
+        const {container} = render_sidebar(undefined);
+        const input = container.querySelector<HTMLInputElement>(".left-sidebar-filter-input")!;
+        input.focus();
+        flush();
+        expect(press(input, "Tab")).toBe(false);
+        press(input, "ArrowDown");
+        const row = container.querySelector<HTMLElement>("[data-row-cursor]");
+        expect(row).toBe(view_rows(container)[0]);
+        expect(press(input, "Tab", {shiftKey: true})).toBe(false);
+        expect(press(input, "Tab")).toBe(true);
+        expect(document.activeElement).toBe(row);
+        expect(cursor_name(container)).toBeUndefined();
+
+        // From there, the arrow keys move the focus.
+        press(row!, "ArrowDown");
+        expect(document.activeElement).toBe(view_rows(container)[1]);
+        press(view_rows(container)[1]!, "ArrowUp");
+        press(view_rows(container)[0]!, "ArrowUp");
+        expect(document.activeElement).toBe(section_toggle(container, "Views"));
+    });
+
+    it("move through a zoomed-in channel's topics", async () => {
+        const {container} = render_sidebar({kind: "channel", channel_id: 9}, eight_topics());
+        show_all_topics_row(container)!.click();
+        flush();
+        const input = container.querySelector<HTMLInputElement>(
+            ".left-sidebar-topic-filter-input",
+        )!;
+        input.focus();
+        flush();
+        const names = topic_names(container);
+        press(input, "ArrowDown");
+        expect(cursor_name(container)).toBe(names[0]);
+        press(input, "ArrowDown");
+        expect(cursor_name(container)).toBe(names[1]);
+        press(input, "Enter");
+        await vi.waitFor(() => {
+            expect(window.location.hash).toContain(`/topic/${names[1]!.replaceAll(" ", ".20")}`);
         });
     });
 });

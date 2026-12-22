@@ -1,5 +1,12 @@
+import type {Locator} from "@playwright/test";
+
 import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
-import {get_message_flags, get_raw_content, send_channel_message} from "./zulip_api.ts";
+import {
+    get_message_flags,
+    get_raw_content,
+    send_channel_message,
+    set_right_click_opens_menu,
+} from "./zulip_api.ts";
 
 test.use({user_email: "shiva@zulip.com"});
 
@@ -90,4 +97,49 @@ test("quotes a message into the compose box", async ({page, me, othello}) => {
             "u",
         ),
     );
+});
+
+test("quotes the messages that a selection covers", async ({page, me, othello}) => {
+    const topic = unique_topic("quote several");
+    const ids = [
+        await send_channel_message(othello, {channel: CHANNEL, topic}, "First *one*."),
+        await send_channel_message(othello, {channel: CHANNEL, topic}, "Second one."),
+    ];
+    await open_topic(page, me, topic);
+    const content = (id: number): Locator =>
+        page.locator(`.message-row[data-message-id="${id}"] .message-content`);
+    const start = (await content(ids[0]!).boundingBox())!;
+    const end = (await content(ids[1]!).boundingBox())!;
+    await page.mouse.move(start.x + 2, start.y + start.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(end.x + 40, end.y + end.height / 2, {steps: 5});
+    await page.mouse.up();
+    // The drag did not open the compose box to reply.
+    const textarea = page.locator(".compose-textarea");
+    await expect(textarea).toHaveCount(0);
+
+    await page.keyboard.press(">");
+    await expect(textarea).toHaveValue(
+        /^@_\*\*.*\*\* \[said\]\(.*\) in #\*\*.*\*\*:\n```quote\nFirst \*one\*\.\n```\n\n```quote\nSecond one\.\n```\n\n$/,
+    );
+});
+
+test("opens the menu with a right-click, with the setting for it", async ({page, me, othello}) => {
+    const topic = unique_topic("right-click");
+    await send_channel_message(othello, {channel: CHANNEL, topic}, "Right-click me.");
+    await set_right_click_opens_menu(me, true);
+    try {
+        await open_topic(page, me, topic);
+        const content = page.locator(".message-content", {hasText: "Right-click me."});
+        await content.click({button: "right", position: {x: 30, y: 8}});
+        const quote = page.getByRole("menuitem", {name: "Quote message"});
+        await expect(quote).toBeVisible();
+        const message_box = (await content.boundingBox())!;
+        const menu_box = (await page.locator(".message-menu").boundingBox())!;
+        expect(Math.abs(menu_box.x - (message_box.x + 30))).toBeLessThan(2);
+        await page.keyboard.press("Escape");
+        await expect(quote).toHaveCount(0);
+    } finally {
+        await set_right_click_opens_menu(me, false);
+    }
 });

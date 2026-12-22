@@ -7,12 +7,14 @@ import type {
 } from "../../src/compose/compose_typeahead.ts";
 import {
     apply_suggestion,
+    apply_time,
     get_candidates,
     get_mention_syntax,
     get_slash_commands,
     get_stream_link_syntax,
     get_stream_topic_link_syntax,
     tokenize_compose_str,
+    typed_time,
 } from "../../src/compose/compose_typeahead.ts";
 import {build_emoji_data} from "../../src/emoji/emoji_data.ts";
 import {make_narrow_url_context} from "../../src/state/narrow_url_context.ts";
@@ -112,6 +114,8 @@ function label(item: ComposeSuggestion): string {
             return item.channel.name;
         case "syntax":
             return item.language;
+        case "time_jump":
+            return "time";
         case "topic_jump":
             return ">";
         case "topic_list":
@@ -198,7 +202,6 @@ describe("get_candidates", () => {
     it("needs a token before the cursor, and punctuation after it", () => {
         expect(get_candidates("hello", "", make_context())).toBeUndefined();
         expect(get_candidates("hi _ital", "", make_context())).toBeUndefined();
-        expect(get_candidates("at <time:", "", make_context())).toBeUndefined();
         expect(get_candidates("@iag", "o", make_context())).toBeUndefined();
         expect(labels(get_candidates("@iag", ", hi", make_context()))).toEqual(["Iago"]);
     });
@@ -479,5 +482,39 @@ describe("apply_suggestion", () => {
             context,
         );
         expect(result.text).toBe("#**Denmark>");
+    });
+});
+
+describe("times", () => {
+    it("offers the time picker for the start of a time", () => {
+        const context = make_context();
+        for (const text of ["<time", "at <time:", "<time:2026", "<time:2026-12-22T10:00:00Z>"]) {
+            expect(labels(get_candidates(text, "", context))).toEqual(["time"]);
+        }
+        for (const text of ["<tim", "<timer", "<time:2026> or", "time"]) {
+            expect(labels(get_candidates(text, "", context))).toBeUndefined();
+        }
+    });
+
+    it("starts the picker at a time that was typed", () => {
+        expect(typed_time("<time")).toBeUndefined();
+        expect(typed_time("<time:soon")).toBeUndefined();
+        expect(typed_time("At <time:2026-12-22T10:00:00Z")).toEqual(
+            new Date("2026-12-22T10:00:00Z"),
+        );
+    });
+
+    it("puts the time in place of what was typed", () => {
+        const syntax = "<time:2026-12-22T10:00:00Z> ";
+        expect(apply_time("At <time:20", "> or so", syntax)).toEqual({
+            text: `At ${syntax} or so`,
+            selection_start: 31,
+            selection_end: 31,
+        });
+        expect(apply_time("<time", "", syntax).text).toBe(syntax);
+    });
+
+    it("leaves the text alone until a time is picked", () => {
+        expect(pick("<time", "time")).toBe("<time|");
     });
 });

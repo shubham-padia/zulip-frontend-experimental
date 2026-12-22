@@ -746,6 +746,9 @@ export type UserSettings = {
     display_emoji_reaction_users: boolean;
     // Whether Esc, with nothing else to close, goes to the home view.
     web_escape_navigates_to_home_view: boolean;
+    // Whether a right-click on a message opens its message actions
+    // menu, instead of the browser's menu.
+    web_right_click_opens_message_actions_menu: boolean;
     // Whether direct messages, mentions and alert words notify on
     // the desktop, and play a sound.
     enable_desktop_notifications: boolean;
@@ -864,6 +867,14 @@ export type AppActions = {
     // ones it has, unless it has them already, for the Home and End
     // keys.
     load_narrow_edge: (narrow: Narrow, edge: "oldest" | "newest") => Promise<void>;
+    // Asks the server which of these new or changed messages belong
+    // to a loaded narrow the client cannot check itself, such as a
+    // search, and adds or removes them. Gives the ids of those that
+    // do, or undefined if the narrow is not loaded.
+    check_narrow_matches: (
+        key: string,
+        message_ids: number[],
+    ) => Promise<ReadonlySet<number> | undefined>;
     // Asks the server for the id of a narrow's oldest message, or of
     // its first message at or after an ISO 8601 time (from feature
     // level 445), else its newest. Undefined for an empty narrow.
@@ -1049,6 +1060,9 @@ export type AppActions = {
     set_collapsed: (message_id: number, collapsed: boolean) => Promise<void>;
     // The message's Markdown, as its sender wrote it.
     get_raw_content: (message_id: number) => Promise<string>;
+    // The Markdown of several messages, by message id, without those
+    // that the server does not send.
+    get_raw_contents: (message_ids: readonly number[]) => Promise<ReadonlyMap<number, string>>;
     // Who has read the message, by user ID, as far as they share
     // it.
     get_read_receipts: (message_id: number) => Promise<number[]>;

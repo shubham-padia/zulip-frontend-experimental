@@ -29,6 +29,7 @@ import {use_message_click} from "../message_actions/message_click.ts";
 import {use_message_hotkeys} from "../message_actions/message_hotkeys.ts";
 import {MessageNotice} from "../message_actions/message_notice.tsx";
 import {MessagePopovers} from "../message_actions/message_popovers.tsx";
+import {use_message_right_click} from "../message_actions/message_right_click.ts";
 import {use_message_touch} from "../message_actions/message_touch.ts";
 import {message_hash} from "../message_link.ts";
 import type {Narrow} from "../narrow_url.ts";
@@ -48,6 +49,7 @@ import {copy_context, install_copy_handler} from "./copy_messages.ts";
 import {DateDivider} from "./date_divider.tsx";
 import {EmptyNarrowNotice} from "./empty_narrow_help.tsx";
 import {EndOfResultsNotice} from "./end_of_results_notice.tsx";
+import {feed_end} from "./feed_end.ts";
 import {create_feed_navigation} from "./feed_navigation.ts";
 import {first_unread_message_id, opening_message_id} from "./first_unread.ts";
 import {
@@ -444,6 +446,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
     use_message_hotkeys(message_actions, state, actions);
     use_user_card_hotkeys(message_actions, state);
     use_message_touch(() => root, message_actions);
+    use_message_right_click(() => root, state, message_actions);
 
     // A conversation opened at a message marks nothing as read until
     // the user has seen its first unread message, so that the unread
@@ -697,11 +700,16 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
     const user_input_events = ["wheel", "touchmove", "pointerdown"] as const;
     onSettled(() => {
         const feed = root;
+        const unregister_end = feed_end(state).register({
+            is_above_end: () => !rests_at_bottom() || !is_newest_loaded(),
+            scroll_to_end: navigation.to_bottom,
+        });
         document.addEventListener("keydown", on_keydown);
         for (const type of user_input_events) {
             feed?.addEventListener(type, note_user_input, {passive: true});
         }
         return () => {
+            unregister_end();
             document.removeEventListener("keydown", on_keydown);
             for (const type of user_input_events) {
                 feed?.removeEventListener(type, note_user_input);

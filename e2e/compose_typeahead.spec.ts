@@ -139,3 +139,18 @@ test("moves through the emoji picker with the keyboard", async ({page, me}) => {
     await expect(picker).toHaveCount(0);
     await expect(button).toBeFocused();
 });
+
+test("typing <time opens the time picker", async ({page, me}) => {
+    await open_new_topic(page, me, unique_topic("time typeahead"));
+    const message = page.getByRole("textbox", {name: "Message"});
+    await message.click();
+    await message.pressSequentially("See you at <time");
+    await page.getByRole("option", {name: "Mention a time-zone-aware time"}).click();
+    const picker = page.getByRole("dialog", {name: "Add global time"});
+    await expect(picker).toBeVisible();
+    await picker.getByRole("button", {name: "Confirm"}).click();
+    await expect(message).toHaveValue(/^See you at <time:[^>]+> $/);
+    await expect(message).toBeFocused();
+    await page.keyboard.type("then");
+    await expect(message).toHaveValue(/> then$/);
+});
