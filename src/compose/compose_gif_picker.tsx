@@ -10,7 +10,7 @@ import "./compose_gif_picker.css";
 
 import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
-import {For, Match, Show, Switch, createSignal, onCleanup, onSettled} from "solid-js";
+import {For, Match, Show, Switch, createEffect, createSignal, onCleanup, onSettled} from "solid-js";
 
 import {$t, intl} from "../i18n.ts";
 import {GifIcon, SearchIcon} from "../icons.tsx";
@@ -62,6 +62,7 @@ function GifPicker(props: {
     let search_input: HTMLInputElement | undefined;
     let grid: HTMLDivElement | undefined;
     let sentinel: HTMLDivElement | undefined;
+    let observer: IntersectionObserver | undefined;
     // The search the grid shows, and where its next page starts;
     // undefined after the last page.
     let query = "";
@@ -157,7 +158,6 @@ function GifPicker(props: {
 
     onSettled(() => {
         void load(false);
-        let observer: IntersectionObserver | undefined;
         if (typeof IntersectionObserver !== "undefined" && sentinel !== undefined) {
             observer = new IntersectionObserver(
                 (entries) => {
@@ -176,6 +176,18 @@ function GifPicker(props: {
             observer?.disconnect();
         };
     });
+
+    // The observer tells only of changes, so it is asked again after
+    // each page, which may have left room for another one.
+    createEffect(
+        () => gifs(),
+        () => {
+            if (observer !== undefined && sentinel !== undefined) {
+                observer.unobserve(sentinel);
+                observer.observe(sentinel);
+            }
+        },
+    );
 
     onCleanup(() => {
         clearTimeout(search_timer);
