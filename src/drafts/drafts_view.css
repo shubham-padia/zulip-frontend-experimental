@@ -45,6 +45,10 @@
 .drafts-list {
     max-width: 900px;
     padding: 14px 16px 20px;
+
+    @media (width < 768px) {
+        padding: 12px 10px 20px;
+    }
 }
 
 .drafts-select-all-button,
