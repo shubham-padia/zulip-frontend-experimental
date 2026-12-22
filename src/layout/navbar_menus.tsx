@@ -53,6 +53,7 @@ import {use_app} from "../state/app_context.ts";
 import {is_organization_owner} from "../state/permissions.ts";
 
 import {AppearanceControls} from "./deferred_appearance_controls.tsx";
+import {GearMenuBillingItems, GearMenuPlanName, GearMenuPlanOffers} from "./gear_menu_plan.tsx";
 import {NavbarMenu, NavbarMenuButton, NavbarMenuLink} from "./navbar_menu.tsx";
 import {open_select_language} from "./select_language.ts";
 
@@ -183,11 +184,8 @@ export function GearMenu(props: {
                 <div class="gear-menu-header">
                     <div class="gear-menu-realm-name">{state.realm.realm_name}</div>
                     <div class="gear-menu-realm-url">{state.realm.realm_url}</div>
-                    <Show when={is_self_hosted()}>
-                        <a
-                            class="gear-menu-server-version navbar-menu-link"
-                            href={about_zulip_hash}
-                        >
+                    <Show when={is_self_hosted()} fallback={<GearMenuPlanName />}>
+                        <a class="gear-menu-header-link navbar-menu-link" href={about_zulip_hash}>
                             {server_version_text(
                                 version_setting("zulip_version"),
                                 version_setting("zulip_merge_base"),
@@ -222,6 +220,7 @@ export function GearMenu(props: {
                 </Show>
                 <PopoverMenuSeparator />
             </Show>
+            <GearMenuPlanOffers />
             {/* As the web app, spectators choose how the app looks
                 here, since they have no personal menu. */}
             <Show
@@ -289,6 +288,7 @@ export function GearMenu(props: {
                 icon={<FileTextIcon class="popover-menu-item-icon" />}
                 label={$t({defaultMessage: "API documentation"})}
             />
+            <GearMenuBillingItems />
             <Show when={can_invite_users(state)}>
                 <PopoverMenuSeparator />
                 <NavbarMenuButton

@@ -1,6 +1,8 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
+import type {PageParams} from "../../src/api/server_page.ts";
+import {default_page_params} from "../../src/api/server_page.ts";
 import {
     close_convert_dialog,
     is_convert_dialog_open,
@@ -187,9 +189,9 @@ describe("GearMenu", () => {
         rendered = render_with_app(() => <GearMenu loads_appearance_controls={false} />, {state});
         const menu = open_menu(rendered, "gear-menu");
         const version = (): string | undefined =>
-            menu.querySelector(".gear-menu-server-version")?.textContent;
+            menu.querySelector(".gear-menu-header-link")?.textContent;
         expect(version()).toBe("Zulip Server 11.4");
-        const version_link = menu.querySelector<HTMLAnchorElement>(".gear-menu-server-version")!;
+        const version_link = menu.querySelector<HTMLAnchorElement>(".gear-menu-header-link")!;
         expect(version_link.getAttribute("href")).toBe("#about-zulip");
         version_link.click();
         expect(is_popover_open(menu)).toBe(false);
@@ -205,8 +207,125 @@ describe("GearMenu", () => {
         rendered.update((draft) => {
             draft.settings_data["realm_plan_type"] = 3;
         });
-        expect(version()).toBeUndefined();
+        expect(version()).toBe("Zulip Cloud Standard");
         expect(links(menu)[0]?.label).toBe("Channel settings");
+    });
+
+    describe("for an organization's plan", () => {
+        const plan_links = (
+            settings_data: Record<string, unknown>,
+            page_params: Partial<PageParams> = {},
+        ): ReturnType<typeof links> => {
+            rendered?.dispose();
+            const state = make_app_state();
+            state.settings_data = {
+                realm_can_manage_billing_group: {
+                    direct_members: [state.current_user_id],
+                    direct_subgroups: [],
+                },
+                ...settings_data,
+            };
+            state.page_params = {...default_page_params, ...page_params};
+            rendered = render_with_app(() => <GearMenu loads_appearance_controls={false} />, {
+                state,
+            });
+            const common = new Set([
+                "Channel settings",
+                "Organization settings",
+                "Group settings",
+                "Personal settings",
+                "Usage statistics",
+                "Desktop & mobile apps",
+                "Integrations",
+                "API documentation",
+            ]);
+            return links(open_menu(rendered, "gear-menu")).filter(
+                ({label}) => !common.has(label ?? ""),
+            );
+        };
+        const labels = (...args: Parameters<typeof plan_links>): (string | null)[] =>
+            plan_links(...args).map(({label}) => label);
+        const cloud = {corporate_enabled: true};
+        const free_plan = {realm_plan_type: 2, zulip_plan_is_not_limited: false};
+        const plan_name = (): string | undefined =>
+            rendered!.container.querySelector(".gear-menu-header-link")?.textContent;
+
+        it("offers the free plan's organizations an upgrade or sponsorship", () => {
+            expect(plan_links({...free_plan, realm_org_type: 20}, cloud)).toEqual([
+                {
+                    label: "Upgrade to Zulip Cloud Standard",
+                    href: "http://localhost:9991/upgrade/",
+                },
+                {label: "Request sponsorship", href: "http://localhost:9991/sponsorship/"},
+                {label: "Plans and pricing", href: "http://localhost:9991/plans/"},
+            ]);
+            expect(plan_name()).toBe("Zulip Cloud Free");
+            expect(labels({...free_plan, realm_org_type: 10}, cloud)).toEqual([
+                "Upgrade to Zulip Cloud Standard",
+                "Plans and pricing",
+            ]);
+            expect(labels({...free_plan, realm_org_type: 35}, cloud)).toEqual([
+                "Upgrade to Zulip Cloud Standard",
+                "Request education pricing",
+                "Plans and pricing",
+            ]);
+            expect(
+                labels(
+                    {...free_plan, realm_billing: {has_pending_sponsorship_request: true}},
+                    cloud,
+                ),
+            ).toEqual(["Sponsorship request pending", "Plans and pricing"]);
+        });
+
+        it("links to the bills of a paid plan", () => {
+            expect(plan_links({realm_plan_type: 3}, cloud)).toEqual([
+                {label: "Billing", href: "http://localhost:9991/billing/"},
+            ]);
+            expect(plan_name()).toBe("Zulip Cloud Standard");
+            expect(labels({realm_plan_type: 10}, cloud)).toEqual(["Billing"]);
+            expect(plan_name()).toBe("Zulip Cloud Plus");
+            expect(labels({realm_plan_type: 4}, cloud)).toEqual([]);
+            expect(plan_name()).toBe("Zulip Cloud Standard (sponsored)");
+        });
+
+        it("links to the plan of a self-hosted server", () => {
+            expect(plan_links({realm_plan_type: 1})).toEqual([
+                {label: "Plan management", href: "http://localhost:9991/self-hosted-billing/"},
+            ]);
+        });
+
+        it("offers nothing to those who may not manage billing", () => {
+            const nobody = {
+                realm_can_manage_billing_group: {direct_members: [], direct_subgroups: []},
+            };
+            expect(labels({...free_plan, ...nobody}, cloud)).toEqual([]);
+            expect(plan_name()).toBe("Zulip Cloud Free");
+        });
+
+        it("asks to support Zulip where the server wants that", () => {
+            expect(plan_links({}, {...cloud, promote_sponsoring_zulip: true})).toEqual([
+                {label: "Support Zulip", href: "https://zulip.com/help/support-zulip-project"},
+            ]);
+        });
+
+        it("offers a demo organization nothing before it is permanent", () => {
+            const app = render_with_app(() => <GearMenu loads_appearance_controls={false} />);
+            rendered = app;
+            app.update((draft) => {
+                draft.realm.demo_organization_scheduled_deletion_date = 1;
+                draft.settings_data = {
+                    ...free_plan,
+                    realm_can_manage_billing_group: {
+                        direct_members: [draft.current_user_id],
+                        direct_subgroups: [],
+                    },
+                };
+                draft.page_params = {...default_page_params, ...cloud};
+            });
+            const menu = open_menu(app, "gear-menu");
+            expect(plan_name()).toBeUndefined();
+            expect(links(menu).map(({label}) => label)).not.toContain("Request sponsorship");
+        });
     });
 
     it("focuses its first item when opened, and moves with the arrow keys", () => {
