@@ -49,6 +49,7 @@ import {
 } from "../routing/history_entry.ts";
 import {use_app} from "../state/app_context.ts";
 import {dm_conversation_key} from "../state/dm_conversations.ts";
+import {can_post_messages_in_channel} from "../state/message_permissions.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
 import type {Channel} from "../state/types.ts";
@@ -89,7 +90,7 @@ import {
 import {CondensedViews, MoreViewsRow} from "./more_views.tsx";
 import type {BuiltInView, SidebarView} from "./navigation_views.ts";
 import {get_sidebar_views, home_view, primary_condensed_views} from "./navigation_views.ts";
-import {NewTopicButton} from "./new_topic_button.tsx";
+import {NewTopicButton, NewTopicRow} from "./new_topic_button.tsx";
 import {use_new_unread_highlight} from "./new_unread_highlight.ts";
 import {create_row_cursor} from "./row_cursor.ts";
 import {sidebar_narrow} from "./sidebar_narrow.ts";
@@ -356,6 +357,11 @@ export function LeftSidebar(props: {
         const channel = channel_id === undefined ? undefined : state.channels[channel_id];
         return channel === undefined ? undefined : channel_topic_list(channel);
     });
+
+    const can_post_in = (channel: Channel): boolean =>
+        !state.is_spectator && can_post_messages_in_channel(state, channel);
+    const channel_feed_hash = (channel: Channel): string =>
+        narrow_to_hash({kind: "channel", channel_id: channel.stream_id}, url_context);
 
     // Zooms in to a channel's topics, going to the channel first if
     // it is not the current one.
@@ -779,14 +785,11 @@ export function LeftSidebar(props: {
                         <SearchIcon class="channel-search-topics-icon" />
                     </button>
                 </Show>
-                <Show when={!state.is_spectator}>
+                <Show when={can_post_in(channel())}>
                     <NewTopicButton
                         channel={channel()}
                         narrow={props.narrow}
-                        channel_hash={narrow_to_hash(
-                            {kind: "channel", channel_id: channel().stream_id},
-                            url_context,
-                        )}
+                        channel_hash={channel_feed_hash(channel())}
                     />
                 </Show>
                 <SidebarPopoverButton target={{kind: "channel", channel_id: channel().stream_id}} />
@@ -1074,9 +1077,17 @@ export function LeftSidebar(props: {
         },
         {defer: true},
     );
+    let scroll_before_topic_search = 0;
     createEffect(
         () => [topic_search_text().trim(), topic_state_filter()] as const,
-        ([term, state_filter]) => {
+        ([term, state_filter], previous) => {
+            const previous_term = previous?.[0] ?? "";
+            if (scroll_element !== undefined && term !== previous_term) {
+                if (previous_term === "") {
+                    scroll_before_topic_search = scroll_element.scrollTop;
+                }
+                scroll_element.scrollTop = term === "" ? scroll_before_topic_search : 0;
+            }
             if (topic_filter_input !== undefined && document.activeElement === topic_filter_input) {
                 topic_cursor.reset(term !== "" || state_filter !== undefined);
             }
@@ -1485,6 +1496,23 @@ export function LeftSidebar(props: {
                                     <p class="left-sidebar-empty">
                                         {$t({defaultMessage: "No matching topics."})}
                                     </p>
+                                </Show>
+                                <Show
+                                    when={state.fetched_topics[channel().stream_id] === true}
+                                    fallback={
+                                        <p class="left-sidebar-loading-topics" role="status">
+                                            {$t({defaultMessage: "Loading…"})}
+                                        </p>
+                                    }
+                                >
+                                    <Show when={can_post_in(channel())}>
+                                        <NewTopicRow
+                                            channel={channel()}
+                                            narrow={props.narrow}
+                                            channel_hash={channel_feed_hash(channel())}
+                                            search_text={topic_search_text()}
+                                        />
+                                    </Show>
                                 </Show>
                             </>
                         )}

@@ -373,9 +373,9 @@ function create_compose_controller(state: AppState): ComposeController {
             if (recipient.topic === "" && !can_use_empty_topic(state, channel)) {
                 return "topic";
             }
-            // As Zulip, a new topic starts at its topic, unless the
-            // channel has only the empty topic.
-            if (trigger === "new_topic_button") {
+            // As Zulip, a new topic starts at its topic, unless it has
+            // one or the channel has only the empty topic.
+            if (trigger === "new_topic_button" && recipient.topic === "") {
                 return is_empty_topic_only_channel(channel, state.realm) ? "content" : "topic";
             }
             return trigger === "new_conversation" || trigger === "compose_hotkey"
