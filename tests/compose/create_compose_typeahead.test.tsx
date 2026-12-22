@@ -392,6 +392,19 @@ describe("create_compose_typeahead", () => {
         app.dispose();
     });
 
+    it("stays at the cursor when the window's size changes", async () => {
+        const {app, textarea} = await setup();
+        type(textarea, "@ham");
+        const menu = document.querySelector<HTMLElement>(".typeahead-menu")!;
+        // jsdom does not lay out.
+        Object.defineProperty(menu, "offsetParent", {value: document.body});
+        const before = menu.style.top;
+        textarea.getBoundingClientRect = () => new DOMRect(0, 300, 200, 40);
+        window.dispatchEvent(new Event("resize"));
+        expect(menu.style.top).not.toBe(before);
+        app.dispose();
+    });
+
     it("follows a click that moves the cursor", async () => {
         const {app, textarea} = await setup();
         type(textarea, "@ham and more");
