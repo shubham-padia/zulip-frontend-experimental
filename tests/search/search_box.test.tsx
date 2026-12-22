@@ -120,6 +120,23 @@ describe("SearchBox", () => {
         expect(pills(container)).toEqual(["is:starred"]);
     });
 
+    it("keeps what it drew of the suggestions that stay as the user types", async () => {
+        const {input} = render_box({kind: "combined_feed"});
+        press(document.body, "/");
+        await settle();
+        const drawn = (): Element | undefined =>
+            [...document.querySelectorAll("[role=option]")].find((option) =>
+                option.textContent.startsWith("sender:"),
+            )?.firstElementChild?.firstElementChild ?? undefined;
+        type(input, "se");
+        await settle();
+        const before = drawn();
+        expect(before).toBeDefined();
+        type(input, "sen");
+        await settle();
+        expect(drawn()).toBe(before);
+    });
+
     it("shows the suggestions outside the navbar's glass, under the field", async () => {
         const {input, container} = render_box({kind: "combined_feed"});
         const field = container.querySelector<HTMLElement>(".search-box-field")!;

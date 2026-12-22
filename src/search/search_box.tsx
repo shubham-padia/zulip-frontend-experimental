@@ -51,7 +51,7 @@ import {
 } from "../typeahead/typeahead_list.tsx";
 
 import {filter_title} from "./filter_narrow_text.ts";
-import {SearchPill, SearchSuggestionItem} from "./search_pill.tsx";
+import {SearchPill, SearchSuggestionItem, read_typed_text} from "./search_pill.tsx";
 import {get_search_suggestions} from "./search_suggestions.ts";
 
 // The navbar's glass is a backdrop root: a backdrop-filter inside it
@@ -227,6 +227,14 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
               })
             : [],
     );
+
+    // Most keys leave it as it is, and then the suggestions that stay
+    // in the list are not drawn again.
+    const typed = createMemo(() => read_typed_text(text()), {
+        equals: (a, b) =>
+            a.has_operator === b.has_operator &&
+            a.ends_in_topic_operator === b.ends_in_topic_operator,
+    });
 
     // As in the web app, the first suggestion is highlighted once the
     // user types, so that Enter picks it. Before that, Enter searches
@@ -636,7 +644,7 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
                         render_item={(search_string) => (
                             <SearchSuggestionItem
                                 search_string={search_string}
-                                typed={text()}
+                                typed={typed()}
                                 context={context}
                             />
                         )}

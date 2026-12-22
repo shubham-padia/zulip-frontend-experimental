@@ -356,6 +356,23 @@ function phrase(phrases: Phrases | undefined, negated: boolean): string | undefi
     return phrases?.[negated ? 1 : 0]();
 }
 
+// What matters, for how a suggestion shows, of the text it completes.
+export type TypedText = {
+    has_operator: boolean;
+    // Whether the user is still typing the topic: operator, such as
+    // "to" or "-topi", as the web app's is_typing_topic_operator.
+    ends_in_topic_operator: boolean;
+};
+
+export function read_typed_text(text: string): TypedText {
+    const last = parse_search_string(text).at(-1);
+    return {
+        has_operator: text.includes(":"),
+        ends_in_topic_operator:
+            last?.operator === "search" && phrase_match(last.operand.replace(/^-/, ""), "topic"),
+    };
+}
+
 // What a suggestion of one term says it searches for. A channel and
 // a topic are shown by name, as the rest of the app shows them.
 export type SuggestionDescription =
@@ -374,8 +391,7 @@ function text_description(text: string | undefined): SuggestionDescription | und
 export function describe_suggestion(
     search_string: string,
     context: NarrowTermContext,
-    // The text the suggestion completes.
-    typed: string,
+    typed: TypedText,
 ): SuggestionDescription | undefined {
     const terms = parse_search_string(search_string);
     const [only] = terms;
@@ -393,7 +409,7 @@ export function describe_suggestion(
     if (
         only.operand === "" &&
         only.operator !== "" &&
-        !(only.operator === "topic" && typed.includes(":"))
+        !(only.operator === "topic" && typed.has_operator)
     ) {
         return text_description(phrase(operator_descriptions[only.operator], only.negated));
     }
@@ -518,18 +534,10 @@ export type SuggestionPart =
     | {kind: "search"; query: string}
     | {kind: "text"; text: string};
 
-// Whether the user is still typing the topic: operator, such as "to"
-// or "-topi", as the web app's is_typing_topic_operator.
-function is_typing_topic_operator(typed: string): boolean {
-    const last = parse_search_string(typed).at(-1);
-    return last?.operator === "search" && phrase_match(last.operand.replace(/^-/, ""), "topic");
-}
-
 export function suggestion_parts(
     search_string: string,
     context: NarrowTermContext,
-    // The text the suggestion completes.
-    typed: string,
+    typed: TypedText,
 ): SuggestionPart[] {
     const suggestions = parse_search_string(search_string);
     const parts: SuggestionPart[] = [];
@@ -545,7 +553,7 @@ export function suggestion_parts(
             suggestion.operator === "topic" &&
             suggestion.operand === "" &&
             index === suggestions.length - 1 &&
-            is_typing_topic_operator(typed);
+            typed.ends_in_topic_operator;
         if (term === undefined || is_topic_operator) {
             parts.push({kind: "text", text: unparse_search_terms([suggestion])});
             continue;
@@ -639,8 +647,7 @@ function SuggestionPartView(props: {part: SuggestionPart; first: boolean}): JSX.
 
 export function SearchSuggestionItem(props: {
     search_string: string;
-    // The text the suggestion completes.
-    typed: string;
+    typed: TypedText;
     context: NarrowTermContext;
 }): JSX.Element {
     const description = (): SuggestionDescription | undefined =>

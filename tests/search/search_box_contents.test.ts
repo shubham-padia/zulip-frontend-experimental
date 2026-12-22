@@ -5,6 +5,7 @@ import {convert_suggestion_to_term, parse_search_string} from "../../src/narrow_
 import {contents_from_suggestions} from "../../src/search/search_box.tsx";
 import {
     describe_suggestion as describe_search_suggestion,
+    read_typed_text,
     suggestion_parts,
 } from "../../src/search/search_pill.tsx";
 
@@ -54,7 +55,7 @@ const describe_suggestion = (
     search_string: string,
     typed = search_string,
 ): ReturnType<typeof describe_search_suggestion> =>
-    describe_search_suggestion(search_string, context, typed);
+    describe_search_suggestion(search_string, context, read_typed_text(typed));
 
 describe("describe_suggestion", () => {
     it("says what a one-term suggestion searches for", () => {
@@ -105,7 +106,7 @@ describe("describe_suggestion", () => {
 
 describe("suggestion_parts", () => {
     it("shows valid terms as pills, a search, and the rest as text", () => {
-        expect(suggestion_parts("channel:9 lunch sender:", context, "")).toEqual([
+        expect(suggestion_parts("channel:9 lunch sender:", context, read_typed_text(""))).toEqual([
             {kind: "pill", term: {operator: "channel", operand: 9, negated: false}},
             {kind: "search", query: "lunch"},
             {kind: "text", text: "sender:"},
@@ -113,19 +114,25 @@ describe("suggestion_parts", () => {
     });
 
     it("shows a channel and its topic as one pill, unless the channel is excluded", () => {
-        expect(suggestion_parts("channel:9 -topic:lunch has:link", context, "")).toEqual([
+        expect(
+            suggestion_parts("channel:9 -topic:lunch has:link", context, read_typed_text("")),
+        ).toEqual([
             {kind: "channel_topic", channel_id: 9, topic: "lunch", negated: true},
             {kind: "pill", term: {operator: "has", operand: "link", negated: false}},
         ]);
-        expect(suggestion_parts("-channel:9 topic:lunch", context, "")).toHaveLength(2);
-        expect(suggestion_parts("channel:10 topic:lunch", context, "")).toHaveLength(2);
+        expect(
+            suggestion_parts("-channel:9 topic:lunch", context, read_typed_text("")),
+        ).toHaveLength(2);
+        expect(
+            suggestion_parts("channel:10 topic:lunch", context, read_typed_text("")),
+        ).toHaveLength(2);
     });
 
     it("shows topic: as the operator until it is typed out", () => {
-        expect(suggestion_parts("-topic:", context, "-to")).toEqual([
+        expect(suggestion_parts("-topic:", context, read_typed_text("-to"))).toEqual([
             {kind: "text", text: "-topic:"},
         ]);
-        expect(suggestion_parts("topic:", context, "topic:")).toEqual([
+        expect(suggestion_parts("topic:", context, read_typed_text("topic:"))).toEqual([
             {kind: "pill", term: {operator: "topic", operand: "", negated: false}},
         ]);
     });
