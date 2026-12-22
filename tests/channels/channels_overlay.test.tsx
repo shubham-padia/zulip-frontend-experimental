@@ -811,6 +811,7 @@ describe("ChannelsOverlay", () => {
             );
             expect(labels).toEqual([
                 "Who can post to this channel",
+                "Allow posting to the “general chat” topic?",
                 "Who can administer this channel",
             ]);
             const posting = container.querySelector("#id_new_can_send_message_group")!;
@@ -832,6 +833,90 @@ describe("ChannelsOverlay", () => {
                                 direct_subgroups: [],
                             },
                         },
+                    }),
+                ],
+            ]);
+        });
+
+        it("sets the topics policy, and for owners how long messages are kept", async () => {
+            const advanced_state = (role: number): AppState => {
+                const state = creator_state();
+                state.realm.zulip_feature_level = 404;
+                state.users[11] = {...state.users[11]!, role};
+                state.user_groups[2] = make_user_group({
+                    id: 2,
+                    name: "role:everyone",
+                    is_system_group: true,
+                });
+                state.settings_data = {
+                    zulip_plan_is_not_limited: true,
+                    realm_can_set_topics_policy_group: 14,
+                    realm_message_retention_days: 30,
+                    server_supported_permission_settings: {
+                        stream: {
+                            can_send_message_group: {
+                                require_system_group: false,
+                                allow_internet_group: false,
+                                allow_nobody_group: true,
+                                allow_everyone_group: true,
+                                allowed_system_groups: [],
+                                default_group_name: "role:everyone",
+                            },
+                        },
+                    },
+                };
+                return state;
+            };
+            const expand = (container: HTMLElement): void => {
+                container
+                    .querySelector<HTMLButtonElement>(".create-channel-advanced-toggle")!
+                    .click();
+                flush();
+            };
+            const choose = (select: HTMLSelectElement, value: string): void => {
+                select.value = value;
+                select.dispatchEvent(new Event("change", {bubbles: true}));
+                flush();
+            };
+
+            const as_member = await render_overlay("#channels/new", {state: advanced_state(400)});
+            expand(as_member.container);
+            expect(as_member.container.querySelector("#id_new_message_retention_days")).toBeNull();
+            as_member.container.remove();
+
+            const {container, actions} = await render_overlay("#channels/new", {
+                state: advanced_state(100),
+            });
+            expand(container);
+            const retention = container.querySelector<HTMLSelectElement>(
+                "#id_new_message_retention_days",
+            )!;
+            expect(retention.selectedOptions[0]!.textContent).toBe(
+                "Organization default (30 days)",
+            );
+            choose(
+                container.querySelector<HTMLSelectElement>("#id_new_topics_policy")!,
+                "empty_topic_only",
+            );
+            choose(retention, "custom_period");
+            type(inputs(container)[0]!, "Elsinore");
+            submit(container);
+            expect(container.querySelector("[role='alert']")!.textContent).toBe(
+                "Enter a whole number of days above 0.",
+            );
+            type(
+                container.querySelector<HTMLInputElement>("#id_new_message_retention_days_custom")!,
+                "14",
+            );
+            expect(container.querySelector("[role='alert']")).toBeNull();
+            submit(container);
+            submit(container);
+            expect(actions.calls).toEqual([
+                [
+                    "create_channel",
+                    expect.objectContaining({
+                        topics_policy: "empty_topic_only",
+                        message_retention_days: 14,
                     }),
                 ],
             ]);

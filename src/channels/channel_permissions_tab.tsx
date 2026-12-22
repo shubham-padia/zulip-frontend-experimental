@@ -41,13 +41,18 @@ import {
     can_change_permissions_requiring_metadata_access,
     can_set_realm_limited_setting,
 } from "./channel_permissions.ts";
-import {MessageRetentionField, TopicsPolicyField} from "./channel_setting_fields.tsx";
+import {
+    AdministratorsTip,
+    MessageRetentionField,
+    TopicsPolicyField,
+} from "./channel_setting_fields.tsx";
 import type {ChannelGroupSettingName, RetentionChoice} from "./channel_settings_data.ts";
 import {
     can_set_message_retention,
     channel_permission_config,
     channel_privacy,
     channel_privacy_options,
+    channel_topics_policy_feature_level,
     is_default_channel,
     privacy_request_data,
     retention_choice,
@@ -483,7 +488,7 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
                         },
                     )}
                 </Show>
-                <Show when={feature_level() >= 392}>
+                <Show when={feature_level() >= channel_topics_policy_feature_level}>
                     <TopicsPolicyField
                         id="id_topics_policy"
                         value={topics_policy()}
@@ -578,12 +583,7 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
                     <SaveDiscardButtons pending={administrative} on_save={save_administrative} />
                 }
             >
-                <p class="channel-settings-hint">
-                    {$t({
-                        defaultMessage:
-                            "Organization administrators can administer certain aspects of all channels.",
-                    })}
-                </p>
+                <AdministratorsTip />
                 {group_field(
                     administrative,
                     "can_administer_channel_group",

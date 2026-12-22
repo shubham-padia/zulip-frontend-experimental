@@ -2,6 +2,7 @@ import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {
     archive_channel,
+    create_channel,
     get_channel_subscribers,
     subscribe_users,
     unsubscribe_users,
@@ -57,6 +58,29 @@ describe("channel requests", () => {
                 },
             },
         ]);
+    });
+
+    it("creates a channel, with JSON for its retention and topics policy", async () => {
+        const fetch_mock = stub_fetch_sequence([success()]);
+        await create_channel(account, {
+            name: "Elsinore",
+            description: "",
+            invite_only: false,
+            is_web_public: false,
+            history_public_to_subscribers: true,
+            principals: [11],
+            announce: false,
+            is_default_stream: false,
+            topics_policy: "empty_topic_only",
+            message_retention_days: "unlimited",
+            group_settings: {},
+        });
+        const [request] = requests_of(fetch_mock);
+        expect(request).toMatchObject({method: "POST", path: "/users/me/subscriptions"});
+        expect(request?.params).toMatchObject({
+            topics_policy: '"empty_topic_only"',
+            message_retention_days: '"unlimited"',
+        });
     });
 
     it("edits a channel, with JSON for group settings and retention", async () => {

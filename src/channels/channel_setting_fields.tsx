@@ -18,6 +18,17 @@ import {
     retention_request_value,
 } from "./channel_settings_data.ts";
 
+export function AdministratorsTip(): JSX.Element {
+    return (
+        <p class="channel-settings-hint">
+            {$t({
+                defaultMessage:
+                    "Organization administrators can administer certain aspects of all channels.",
+            })}
+        </p>
+    );
+}
+
 // Whether messages may go to the channel's topic without a name.
 export function TopicsPolicyField(props: {
     id: string;
@@ -85,6 +96,10 @@ export function TopicsPolicyField(props: {
     );
 }
 
+export function retention_days_error(): string {
+    return $t({defaultMessage: "Enter a whole number of days above 0."});
+}
+
 export function MessageRetentionField(props: {
     id: string;
     choice: RetentionChoice;
@@ -149,9 +164,7 @@ export function MessageRetentionField(props: {
                         on_input={props.on_custom_days_change}
                     />
                     <Show when={is_invalid()}>
-                        <p class="channel-settings-field-error">
-                            {$t({defaultMessage: "Enter a whole number of days above 0."})}
-                        </p>
+                        <p class="channel-settings-field-error">{retention_days_error()}</p>
                     </Show>
                 </SettingsField>
             </Show>
