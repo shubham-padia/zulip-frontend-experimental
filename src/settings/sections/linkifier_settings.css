@@ -34,8 +34,8 @@
 }
 
 .linkifier-convert-heading-icon {
-    width: 12px;
-    height: 12px;
+    width: calc(var(--scaled-px) * 12);
+    height: calc(var(--scaled-px) * 12);
 }
 
 /* A phone leaves out what only the edit dialog changes, so that the

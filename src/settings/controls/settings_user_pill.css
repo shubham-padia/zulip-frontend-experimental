@@ -9,8 +9,8 @@
 
 .settings-user-pill-avatar {
     flex-shrink: 0;
-    width: 24px;
-    height: 24px;
+    width: calc(var(--scaled-px) * 24);
+    height: calc(var(--scaled-px) * 24);
     border-radius: 6px;
     object-fit: cover;
 }
@@ -41,6 +41,6 @@
 }
 
 .settings-user-pill-mark-icon {
-    width: 14px;
-    height: 14px;
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
 }

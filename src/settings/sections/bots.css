@@ -15,7 +15,7 @@
     gap: 12px;
     align-items: flex-start;
     justify-content: space-between;
-    margin-bottom: 36px;
+    margin-bottom: calc(var(--scaled-px) * 36);
 }
 
 .settings-bots-top-row .settings-section-tabs {
@@ -32,6 +32,11 @@
 
 .settings-list-header .settings-bots-status-select {
     width: calc(var(--base-font-size-px) * 10.6667);
+
+    /* As wide as the room its row gives it. */
+    @media (width < 600px) {
+        width: 100%;
+    }
 }
 
 /* The bots table fits the content column without scrolling sideways,
@@ -68,6 +73,7 @@
 
     .settings-bots-table .settings-bots-name-column {
         width: 50%;
+        min-width: calc(var(--base-font-size-px) * 7);
     }
 
     .settings-bots-table .settings-bots-owner-column {

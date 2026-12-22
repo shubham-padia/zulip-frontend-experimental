@@ -34,7 +34,7 @@
 
 .profile-custom-field .settings-textarea {
     width: var(--settings-field-width);
-    height: 90px;
+    height: calc(var(--scaled-px) * 90);
     min-height: 3.5em;
 }
 
@@ -59,11 +59,11 @@
     position: absolute;
     /* Left of the browser's 16px calendar button, which sits inside
        the field's 11px padding. */
-    inset-inline-end: 34px;
+    inset-inline-end: calc(var(--scaled-px) * 34);
     display: grid;
     place-items: center;
-    width: 24px;
-    height: 24px;
+    width: calc(var(--scaled-px) * 24);
+    height: calc(var(--scaled-px) * 24);
     padding: 0;
     border: 0;
     border-radius: 4px;
@@ -77,13 +77,13 @@
 }
 
 .profile-date-clear-icon {
-    width: 14px;
-    height: 14px;
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
 }
 
 .profile-avatar {
-    --image-upload-width: 160px;
-    --image-upload-height: 160px;
+    --image-upload-width: calc(var(--scaled-px) * 160);
+    --image-upload-height: calc(var(--scaled-px) * 160);
     --image-upload-fit: cover;
 }
 
@@ -106,7 +106,7 @@
 }
 
 .profile-detail-title {
-    min-width: 80px;
+    min-width: calc(var(--scaled-px) * 80);
     color: var(--color-text-settings-muted);
 }
 
@@ -124,8 +124,8 @@
 
 .profile-preview-icon {
     flex-shrink: 0;
-    width: 16px;
-    height: 16px;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
 }
 
 .profile-preview-header {
@@ -136,8 +136,8 @@
 }
 
 .profile-preview-avatar {
-    width: 80px;
-    height: 80px;
+    width: calc(var(--scaled-px) * 80);
+    height: calc(var(--scaled-px) * 80);
     border-radius: 8px;
     object-fit: cover;
 }

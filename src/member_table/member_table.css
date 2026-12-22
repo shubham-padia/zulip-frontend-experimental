@@ -13,8 +13,8 @@
 
 .member-table-group-icon {
     flex: none;
-    width: 16px;
-    height: 16px;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
     margin: 0 4px;
     color: var(--color-text-settings-muted);
 }
@@ -24,7 +24,7 @@
 }
 
 .member-table-actions-header {
-    width: 44px;
+    width: calc(var(--scaled-px) * 44);
 }
 
 /* As the user table of the organization settings, narrower windows

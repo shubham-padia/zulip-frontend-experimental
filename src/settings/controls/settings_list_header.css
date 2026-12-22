@@ -4,7 +4,7 @@
     gap: 8px 12px;
     align-items: center;
     justify-content: space-between;
-    min-height: 34px;
+    min-height: calc(var(--scaled-px) * 34);
     margin-bottom: 12px;
 }
 
@@ -24,7 +24,7 @@
    button beside it: 116px + 8px + 120px. */
 .settings-list-header-controls {
     display: flex;
-    flex: 1 1 120px;
+    flex: 1 1 calc(var(--scaled-px) * 120);
     gap: 8px;
     align-items: center;
     justify-content: flex-end;
@@ -54,7 +54,7 @@
 
     .settings-list-header-controls:has(.settings-select)
         > :is(.settings-select-wrapper, .settings-filter-input) {
-        flex: 1 1 140px;
+        flex: 1 1 calc(var(--scaled-px) * 140);
     }
 
     .settings-list-header-controls .settings-select {

@@ -66,7 +66,7 @@
 
 .notification-table td {
     box-sizing: border-box;
-    height: 40px;
+    height: calc(var(--scaled-px) * 40);
     padding: 6px 12px;
     font-size: calc(var(--base-font-size-px) - 1px);
     line-height: 1.4;
@@ -119,8 +119,8 @@
 }
 
 .notification-table-channel-icon-svg {
-    width: 15px;
-    height: 15px;
+    width: calc(var(--scaled-px) * 15);
+    height: calc(var(--scaled-px) * 15);
 }
 
 .notification-table-channel-name {
@@ -131,8 +131,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 22px;
-    height: 22px;
+    width: calc(var(--scaled-px) * 22);
+    height: calc(var(--scaled-px) * 22);
     padding: 0;
     border: 0;
     border-radius: 4px;
@@ -173,8 +173,8 @@
 }
 
 .notification-table-icon {
-    width: 15px;
-    height: 15px;
+    width: calc(var(--scaled-px) * 15);
+    height: calc(var(--scaled-px) * 15);
 }
 
 .notification-table .notification-table-customize-select {
@@ -227,7 +227,7 @@
 }
 
 .notification-table-customize-select .settings-dropdown-button {
-    height: 32px;
+    height: calc(var(--scaled-px) * 32);
     font-size: calc(var(--base-font-size-px) - 1px);
 }
 
@@ -279,8 +279,8 @@
 }
 
 .notifications-settings-banner-close-icon {
-    width: 18px;
-    height: 18px;
+    width: calc(var(--scaled-px) * 18);
+    height: calc(var(--scaled-px) * 18);
 }
 
 .notifications-test-button {
@@ -307,8 +307,8 @@
 }
 
 .notifications-play-sound-icon {
-    width: 24px;
-    height: 24px;
+    width: calc(var(--scaled-px) * 24);
+    height: calc(var(--scaled-px) * 24);
 }
 
 .notifications-custom-period {
@@ -323,7 +323,7 @@
 }
 
 .notifications-custom-period .notifications-custom-period-input {
-    width: 80px;
+    width: calc(var(--scaled-px) * 80);
 }
 
 :root {

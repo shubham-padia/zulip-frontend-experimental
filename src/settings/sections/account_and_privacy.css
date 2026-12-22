@@ -17,7 +17,7 @@
 }
 
 .account-email-editable .account-email-input.settings-text-input {
-    padding-inline-end: 40px;
+    padding-inline-end: calc(var(--scaled-px) * 40);
 }
 
 /* The edit button: a 28px ghost icon button inside the field's
@@ -28,8 +28,8 @@
     inset-inline-end: 3px;
     display: grid;
     place-items: center;
-    width: 28px;
-    height: 28px;
+    width: calc(var(--scaled-px) * 28);
+    height: calc(var(--scaled-px) * 28);
     padding: 0;
     border: 0;
     border-radius: 4px;
@@ -49,8 +49,8 @@
 }
 
 .account-email-edit-icon {
-    width: 16px;
-    height: 16px;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
 }
 
 .account-email-status {
@@ -105,7 +105,7 @@
 .account-password-strength {
     width: 100%;
     max-width: calc(var(--base-font-size-px) * 14.2667);
-    height: 8px;
+    height: calc(var(--scaled-px) * 8);
     overflow: hidden;
     background-color: var(--color-border-settings-input);
     border-radius: 4px;
@@ -149,8 +149,8 @@
 }
 
 .account-api-key-copy-icon {
-    width: 16px;
-    height: 16px;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
 }
 
 .account-api-key-copied {

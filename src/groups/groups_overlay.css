@@ -92,8 +92,8 @@
 
 .groups-overlay-row-chevron {
     flex: none;
-    width: 16px;
-    height: 16px;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
     color: var(--color-text-muted);
     opacity: 0;
     transition: opacity 150ms;
@@ -109,8 +109,8 @@
     display: grid;
     place-items: center;
     flex: none;
-    width: 22px;
-    height: 22px;
+    width: calc(var(--scaled-px) * 22);
+    height: calc(var(--scaled-px) * 22);
     padding: 0;
     border: 1.5px solid var(--color-line-strong);
     border-radius: 50%;
@@ -146,8 +146,8 @@
 }
 
 .groups-overlay-check-icon {
-    width: 14px;
-    height: 14px;
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
     stroke-width: 2.4;
 }
 
@@ -176,7 +176,7 @@
 
 .group-settings-name {
     display: flex;
-    flex: 1 1 200px;
+    flex: 1 1 calc(var(--scaled-px) * 200);
     align-items: center;
     gap: 8px;
     min-width: 0;
@@ -322,7 +322,7 @@
     display: flex;
     align-items: center;
     gap: 4px;
-    min-height: 28px;
+    min-height: calc(var(--scaled-px) * 28);
 
     & .create-channel-label {
         margin: 0;
@@ -330,13 +330,13 @@
 }
 
 .group-settings-edit {
-    width: 28px;
-    height: 28px;
+    width: calc(var(--scaled-px) * 28);
+    height: calc(var(--scaled-px) * 28);
 }
 
 .group-settings-edit-icon {
-    width: 15px;
-    height: 15px;
+    width: calc(var(--scaled-px) * 15);
+    height: calc(var(--scaled-px) * 15);
 }
 
 .group-settings-description {
@@ -414,7 +414,7 @@
 }
 
 .group-add-members-submit {
-    height: 34px;
+    height: calc(var(--scaled-px) * 34);
 }
 
 .group-members-header {
@@ -428,7 +428,7 @@
 }
 
 .group-members-filter {
-    flex: 0 1 220px;
+    flex: 0 1 calc(var(--scaled-px) * 220);
 }
 
 .group-assigned-permissions {
@@ -456,7 +456,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 4px 12px;
-    min-height: 34px;
+    min-height: calc(var(--scaled-px) * 34);
 }
 
 .group-assigned-permission-owner {

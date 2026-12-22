@@ -39,9 +39,9 @@
     align-items: center;
     box-sizing: border-box;
     width: 100%;
-    height: 34px;
+    height: calc(var(--scaled-px) * 34);
     padding-block: 0;
-    padding-inline: 11px 36px;
+    padding-inline: 11px calc(var(--scaled-px) * 36);
     border: 1px solid var(--color-border-settings-field);
     border-radius: var(--settings-field-radius);
     background-color: var(--color-background-settings-field);
@@ -75,8 +75,8 @@
     top: 50%;
     /* 9px from the right edge, as the redesign's 0.6em at 15px. */
     inset-inline-end: 9px;
-    width: 16px;
-    height: 16px;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
     color: var(--color-icon-settings-select-chevron);
     transform: translateY(-50%);
     pointer-events: none;
@@ -111,8 +111,8 @@
 
 .settings-dropdown-icon {
     flex: none;
-    width: 15px;
-    height: 15px;
+    width: calc(var(--scaled-px) * 15);
+    height: calc(var(--scaled-px) * 15);
 }
 
 /* In the browser's top layer, placed next to the button by script. */
@@ -121,7 +121,7 @@
     inset: auto;
     box-sizing: border-box;
     width: max-content;
-    min-width: 180px;
+    min-width: calc(var(--scaled-px) * 180);
     max-width: min(var(--base-font-size-px) * 23.3333, 100vw - 16px);
     margin: 0;
     padding: 0;
@@ -140,7 +140,7 @@
     display: block;
     box-sizing: border-box;
     width: calc(100% - 8px);
-    height: 32px;
+    height: calc(var(--scaled-px) * 32);
     margin: 4px;
     padding: 0 9px;
     border: 1px solid var(--color-border-settings-field-focus);
@@ -190,7 +190,7 @@
 
 .settings-dropdown-option[aria-selected="true"] {
     /* Room for the check mark. */
-    padding-inline-end: 28px;
+    padding-inline-end: calc(var(--scaled-px) * 28);
     background-color: var(--color-background-settings-dropdown-selected);
 }
 
@@ -251,8 +251,8 @@
     position: absolute;
     top: 50%;
     inset-inline-end: 8px;
-    width: 15px;
-    height: 15px;
+    width: calc(var(--scaled-px) * 15);
+    height: calc(var(--scaled-px) * 15);
     color: var(--color-text-settings-dropdown-selected);
     transform: translateY(-50%);
 }

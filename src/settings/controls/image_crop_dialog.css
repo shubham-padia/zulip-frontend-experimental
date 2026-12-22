@@ -2,7 +2,7 @@
    elements, sized to the area. */
 
 .image-crop-area {
-    height: min(360px, 50vh);
+    height: min(var(--scaled-px) * 360, 50vh);
     overflow: hidden;
     border-radius: 6px;
     background-color: var(--color-background-settings-field);

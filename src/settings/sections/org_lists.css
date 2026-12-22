@@ -43,8 +43,8 @@
 }
 
 .org-list-button-icon {
-    width: 16px;
-    height: 16px;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
 }
 
 .org-list-monospace {
@@ -161,8 +161,8 @@
 
 .org-list-channel-icon {
     flex-shrink: 0;
-    width: 16px;
-    height: 16px;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
 }
 
 .org-list-channel-name {

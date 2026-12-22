@@ -18,8 +18,8 @@
 
 .data-exports-spinner {
     display: inline-block;
-    width: 16px;
-    height: 16px;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
     border: 2px solid var(--color-border-settings-table);
     border-top-color: var(--color-text-settings-icon-button);
     border-radius: 50%;

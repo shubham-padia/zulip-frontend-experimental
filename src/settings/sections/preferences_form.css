@@ -2,8 +2,8 @@
    (zulip/zulip branch settings-tidy, web/styles/settings.css). */
 
 .preferences-theme-icon {
-    width: 16px;
-    height: 16px;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
 }
 
 .preferences-kbd {
@@ -44,8 +44,8 @@
 }
 
 .preferences-emoji-preview {
-    width: 22px;
-    height: 22px;
+    width: calc(var(--scaled-px) * 22);
+    height: calc(var(--scaled-px) * 22);
 }
 
 .preferences-emoji-text {
@@ -57,12 +57,12 @@
 }
 
 .preferences-user-list-style .settings-radio-list-row {
-    min-height: 40px;
+    min-height: calc(var(--scaled-px) * 40);
     padding-block: 8px;
 }
 
 .preferences-user-list-style .settings-radio-list-label {
-    flex: 0 0 150px;
+    flex: 0 0 calc(var(--scaled-px) * 150);
 }
 
 .preferences-user-list-style .settings-radio-list-extra {
@@ -80,8 +80,8 @@
 
 .preferences-user-list-avatar {
     flex-shrink: 0;
-    width: 32px;
-    height: 32px;
+    width: calc(var(--scaled-px) * 32);
+    height: calc(var(--scaled-px) * 32);
     border-radius: 4px;
     object-fit: cover;
 }
@@ -115,8 +115,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 22px;
-    height: 22px;
+    width: calc(var(--scaled-px) * 22);
+    height: calc(var(--scaled-px) * 22);
     padding: 0;
     border: 0;
     border-radius: 4px;
@@ -135,8 +135,8 @@
 }
 
 .settings-reset-users-icon {
-    width: 15px;
-    height: 15px;
+    width: calc(var(--scaled-px) * 15);
+    height: calc(var(--scaled-px) * 15);
 }
 
 .settings-select-row {
