@@ -312,6 +312,13 @@ function process_media(
     return upload_media;
 }
 
+// In a search's results, the server marks what matched. Text with such
+// a mark stays as it is, as in Zulip, rather than getting the current
+// name.
+function has_search_highlight(element: Element): boolean {
+    return element.querySelector(".highlight") !== null;
+}
+
 function process_mentions(content: DocumentFragment, context: PostprocessContext): void {
     for (const mention of content.querySelectorAll<HTMLElement>(".user-mention")) {
         const user_id = mention.dataset["userId"];
@@ -326,6 +333,9 @@ function process_mentions(content: DocumentFragment, context: PostprocessContext
         }
         if (Number(user_id) === context.current_user_id) {
             mention.classList.add("user-mention-me");
+        }
+        if (has_search_highlight(mention)) {
+            continue;
         }
         // Show the user's current name.
         const full_name = context.user_full_name(Number(user_id));
@@ -365,6 +375,9 @@ function process_mentions(content: DocumentFragment, context: PostprocessContext
         if (group.has_current_user) {
             mention.classList.add("user-mention-me");
         }
+        if (has_search_highlight(mention)) {
+            continue;
+        }
         // Show the group's current name.
         mention.textContent = mention.classList.contains("silent") ? group.name : `@${group.name}`;
     }
@@ -401,7 +414,7 @@ function process_channel_links(content: DocumentFragment, context: PostprocessCo
             link.style.setProperty("--color-channel-link", color);
         }
         const name = context.channel_name(channel_id);
-        if (name === undefined) {
+        if (name === undefined || has_search_highlight(link)) {
             continue;
         }
         if (link.classList.contains("stream")) {

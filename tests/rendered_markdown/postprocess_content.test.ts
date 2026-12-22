@@ -390,6 +390,20 @@ describe("postprocess_content", () => {
         ]);
     });
 
+    it("keeps the words that a search highlighted in names", () => {
+        const {root} = process(
+            '<p><span class="user-mention" data-user-id="8">@Old <span class="highlight">Hamlet</span></span> <span class="user-group-mention" data-user-group-id="3">@<span class="highlight">helpers</span></span> <a class="stream" data-stream-id="9" href="/#narrow/channel/9-old">#<span class="highlight">old</span></a> <a class="stream-topic" data-stream-id="9" href="/#narrow/channel/9-old/topic/lunch">#old &gt; <span class="highlight">lunch</span></a></p>',
+        );
+        expect(root.textContent).toBe("@Old Hamlet @helpers #old #old > lunch");
+        expect(root.querySelectorAll(".highlight")).toHaveLength(4);
+        expect(root.querySelector(".user-group-mention")!.classList).toContain("user-mention-me");
+        expect(
+            root
+                .querySelector<HTMLElement>("a.stream")!
+                .style.getPropertyValue("--color-channel-link"),
+        ).toBe("#76ce90");
+    });
+
     it("colors channel links with their channel's color", () => {
         const {root} = process(
             '<p><a class="stream" data-stream-id="9" href="/#narrow/channel/9-Denmark">#Denmark</a><a class="stream" data-stream-id="99" href="/#narrow/channel/99-gone">#gone</a></p>',
