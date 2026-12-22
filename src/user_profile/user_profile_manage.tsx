@@ -1,6 +1,7 @@
 // The user profile's tab to manage a user or bot: the name, the
-// role, and deactivating or reactivating them; for a bot also its
-// email, owner, service, avatar, zuliprc and API key; as zulip/zulip's
+// role, and deactivating or reactivating them; for a user also the
+// custom profile fields, and for a bot its email, owner, service,
+// avatar, zuliprc and API key; as zulip/zulip's
 // admin_human_form.hbs, edit_bot_form.hbs, user_deactivation_ui.ts
 // and user_profile.ts's show_edit_user_info_modal and
 // show_edit_bot_info_modal (Apache-2.0).
@@ -10,7 +11,7 @@ import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
 import * as z from "zod/mini";
 
 import {error_text} from "../api/error_text.ts";
-import type {UserChange} from "../api/user_profile.ts";
+import type {ProfileDataChange, UserChange} from "../api/user_profile.ts";
 import {Button} from "../controls/button.tsx";
 import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
@@ -35,6 +36,13 @@ import {
     is_valid_bot_short_name,
     outgoing_webhook_service,
 } from "../settings/sections/bots_data.ts";
+import type {ProfileField} from "../settings/sections/profile_field_data.ts";
+import {
+    USER,
+    parse_user_ids,
+    read_profile_fields,
+} from "../settings/sections/profile_field_data.ts";
+import {ProfileFieldInput} from "../settings/sections/profile_field_input.tsx";
 import {HelpLink, error_message} from "../settings/settings_controls.tsx";
 import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
@@ -50,7 +58,7 @@ const MAX_USER_NAME_LENGTH = 100;
 const SAVED_MS = 1200;
 
 // The changes to send: only what differs from the server's values.
-export function user_changes(user: User, full_name: string, role: number): UserChange {
+function user_changes(user: User, full_name: string, role: number): UserChange {
     const change: UserChange = {};
     if (full_name.trim() !== user.full_name) {
         change.full_name = full_name.trim();
@@ -59,6 +67,22 @@ export function user_changes(user: User, full_name: string, role: number): UserC
         change.role = role;
     }
     return change;
+}
+
+// The custom profile fields to send, from the edited values by field
+// id: only what differs from the server's values.
+function profile_data_changes(
+    user: User,
+    fields: ProfileField[],
+    edited: Record<number, string>,
+): ProfileDataChange[] {
+    return fields.flatMap(({id, type}) => {
+        const value = edited[id];
+        if (value === undefined || value === (user.profile_data[id]?.value ?? "")) {
+            return [];
+        }
+        return {id, value: type === USER ? parse_user_ids(value) : value};
+    });
 }
 
 // A bot's fields beyond a user's, as the web app's edit_bot_form.hbs.
@@ -210,6 +234,8 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
     const is_me = (): boolean => user().user_id === state.current_user_id;
     const [full_name, set_full_name] = create_form_value(() => user().full_name);
     const [role, set_role] = create_form_value(() => user().role);
+    const profile_fields = createMemo(() => read_profile_fields(state.settings_data));
+    const [edited_fields, set_edited_fields] = createSignal<Record<number, string>>({});
     const server_bot = createMemo(() => bot_fields(state, user()));
     const [short_name, set_short_name] = create_form_value(() => server_bot().short_name);
     const [owner_id, set_owner_id] = create_form_value(() => server_bot().owner_id);
@@ -241,26 +267,30 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
     const [error, set_error] = createSignal<string>();
     const [confirming, set_confirming] = createSignal(false);
 
-    const changes = createMemo((): BotChanges => {
+    const user_change = createMemo((): UserChange => {
         const change = user_changes(user(), full_name(), role());
-        return user().is_bot
-            ? bot_changes(
-                  state,
-                  user(),
-                  change,
-                  {
-                      short_name: short_name(),
-                      owner_id: owner_id(),
-                      payload_url: payload_url(),
-                      interface_type: interface_type(),
-                      config_data: config_data(),
-                  },
-                  avatar(),
-              )
-            : change;
+        const profile_data = profile_data_changes(user(), profile_fields(), edited_fields());
+        return profile_data.length === 0 ? change : {...change, profile_data};
     });
+    const bot_change = createMemo(() =>
+        bot_changes(
+            state,
+            user(),
+            user_changes(user(), full_name(), role()),
+            {
+                short_name: short_name(),
+                owner_id: owner_id(),
+                payload_url: payload_url(),
+                interface_type: interface_type(),
+                config_data: config_data(),
+            },
+            avatar(),
+        ),
+    );
     const can_save = (): boolean =>
-        !saving() && full_name().trim() !== "" && Object.keys(changes()).length > 0;
+        !saving() &&
+        full_name().trim() !== "" &&
+        Object.keys(user().is_bot ? bot_change() : user_change()).length > 0;
 
     const is_owner = (): boolean => is_organization_owner(state);
     const only_owner = createMemo(() => is_only_owner(state, user().user_id));
@@ -293,8 +323,8 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
         set_saving(true);
         set_error(undefined);
         try {
-            const current = changes();
             if (user().is_bot) {
+                const current = bot_change();
                 if (
                     current.short_name !== undefined &&
                     !is_valid_bot_short_name(current.short_name)
@@ -310,7 +340,7 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
                 await update_bot(account, user().user_id, current);
                 set_avatar(undefined);
             } else {
-                await actions.update_user(user().user_id, current);
+                await actions.update_user(user().user_id, user_change());
             }
             set_saved(true);
             setTimeout(() => {
@@ -430,6 +460,24 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
                             </p>
                         </Show>
                     </div>
+                    <Show when={!user().is_bot}>
+                        <For each={profile_fields()}>
+                            {(field) => (
+                                <ProfileFieldInput
+                                    field={field}
+                                    value={
+                                        edited_fields()[field.id] ??
+                                        user().profile_data[field.id]?.value ??
+                                        ""
+                                    }
+                                    disabled={false}
+                                    on_change={(value) => {
+                                        set_edited_fields((all) => ({...all, [field.id]: value}));
+                                    }}
+                                />
+                            )}
+                        </For>
+                    </Show>
                     <Show when={user().is_bot}>
                         <div class="user-profile-manage-field">
                             <label class="user-profile-manage-label" for={type_id}>

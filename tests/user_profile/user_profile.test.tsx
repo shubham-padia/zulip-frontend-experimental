@@ -500,6 +500,43 @@ describe("Manage tab", () => {
         expect(app.actions.calls).toContainEqual(["reactivate_user", 8]);
     });
 
+    it("saves the custom profile fields that changed", async () => {
+        const state = profile_state({admin: true});
+        state.settings_data["custom_profile_fields"] = [
+            {id: 1, type: 1, order: 1, name: "Phone", hint: "With country code", field_data: ""},
+            {id: 2, type: 2, order: 2, name: "Biography", hint: "", field_data: ""},
+            {id: 4, type: 6, order: 3, name: "Mentor", hint: "", field_data: ""},
+        ];
+        const app = await render_profile("#user/8", {state});
+        tab("manage");
+        const field = (name: string): HTMLElement =>
+            [...dialog()!.querySelectorAll<HTMLElement>(".profile-field-input")].find(
+                (element) => element.querySelector("label")?.textContent === name,
+            )!;
+        expect(field("Phone").textContent).toContain("With country code");
+        const phone = field("Phone").querySelector("input")!;
+        expect(phone.value).toBe("+1-555");
+        phone.value = "";
+        phone.dispatchEvent(new Event("input", {bubbles: true}));
+        flush();
+        expect(field("Mentor").textContent).toContain(state.users[12]!.full_name);
+        field("Mentor").querySelector<HTMLButtonElement>(".settings-input-pill-remove")!.click();
+        flush();
+        dialog()!.querySelector<HTMLButtonElement>("button[type='submit']")!.click();
+        await next_task();
+        flush();
+        expect(app.actions.calls).toContainEqual([
+            "update_user",
+            8,
+            {
+                profile_data: [
+                    {id: 1, value: ""},
+                    {id: 4, value: []},
+                ],
+            },
+        ]);
+    });
+
     it("keeps owners' roles and activation to owners", async () => {
         const state = profile_state({admin: true});
         state.users[8]!.role = 100;
