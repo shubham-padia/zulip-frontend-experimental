@@ -501,6 +501,17 @@ function process_times(content: DocumentFragment, twenty_four_hour_time: boolean
             {time_zone: time_zone_with_utc_offset(date)},
         );
     }
+    // Old messages have the server's note about a time it could not
+    // read, in English.
+    for (const error of content.querySelectorAll("span.timestamp-error")) {
+        const timestamp = /^Invalid time format: (.*)$/.exec(error.textContent)?.[1];
+        if (timestamp !== undefined) {
+            error.textContent = $t(
+                {defaultMessage: "Invalid time format: {timestamp}"},
+                {timestamp},
+            );
+        }
+    }
 }
 
 function process_emoji(content: DocumentFragment, emojiset: string): void {

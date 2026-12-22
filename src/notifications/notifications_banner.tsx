@@ -3,7 +3,7 @@ import "./notifications_banner.css";
 import type {JSX} from "@solidjs/web";
 import {Show, createSignal} from "solid-js";
 
-import {Button} from "../controls/button.tsx";
+import {Button, ButtonLink} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {
     load_dont_ask_for_notifications,
@@ -65,6 +65,9 @@ export function NotificationsBanner(props: {api: NotificationApi | undefined}): 
                         >
                             {$t({defaultMessage: "Enable notifications"})}
                         </Button>
+                        <ButtonLink variant="secondary" size="small" href="#settings/notifications">
+                            {$t({defaultMessage: "Customize notifications"})}
+                        </ButtonLink>
                         <Button
                             variant="secondary"
                             size="small"

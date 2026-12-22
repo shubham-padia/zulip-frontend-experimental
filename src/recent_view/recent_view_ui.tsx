@@ -545,7 +545,11 @@ export function RecentView(): JSX.Element {
                         }}
                     >
                         <ChannelIcon class="recent-channel-icon" channel={found()} />
-                        <span class="recent-channel-name" data-tooltip={found().name}>
+                        <span
+                            class="recent-channel-name"
+                            data-tooltip={found().name}
+                            data-tooltip-truncated=""
+                        >
                             {found().name}
                         </span>
                     </a>
@@ -579,6 +583,7 @@ export function RecentView(): JSX.Element {
                                 },
                             ]}
                             data-tooltip={topic_name()}
+                            data-tooltip-truncated=""
                         >
                             {topic_name()}
                         </span>
@@ -642,7 +647,12 @@ export function RecentView(): JSX.Element {
                         data-nav-default=""
                         href={narrow_to_hash(narrow(), url_context)}
                     >
-                        <span dir="auto" class="recent-conversation-name" data-tooltip={names()}>
+                        <span
+                            dir="auto"
+                            class="recent-conversation-name"
+                            data-tooltip={names()}
+                            data-tooltip-truncated=""
+                        >
                             <RecipientNames user_ids={cell_props.conversation.user_ids} />
                         </span>
                     </a>

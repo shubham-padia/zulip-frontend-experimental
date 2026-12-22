@@ -2,7 +2,6 @@
 
 .playground-add-form {
     margin-bottom: 32px;
-    overflow: hidden;
     border: 1px solid var(--color-border-settings-table);
     border-radius: 8px;
 }
@@ -13,6 +12,8 @@
     align-items: center;
     padding: 10px 20px;
     border-bottom: 1px solid var(--color-border-settings-table);
+    border-start-start-radius: 7px;
+    border-start-end-radius: 7px;
     background-color: var(--color-background-settings-table-zebra);
 }
 

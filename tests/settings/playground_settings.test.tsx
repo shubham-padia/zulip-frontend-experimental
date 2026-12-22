@@ -77,9 +77,6 @@ describe("PlaygroundSettings", () => {
         expect(languages(container)).toEqual(["Rust"]);
         type_into(container.querySelector<HTMLInputElement>(".settings-filter-input")!, "go");
         expect(container.textContent).toContain("No playgrounds match your current filter.");
-        expect(
-            container.querySelector(":scope datalist option[value='JavaScript']")?.textContent,
-        ).toMatch(/^JavaScript \(.*\bjs\b.*\)$/);
     });
 
     it("updates live, and is read-only for members", () => {
@@ -127,6 +124,50 @@ describe("PlaygroundSettings", () => {
         await vi.advanceTimersByTimeAsync(3000);
         flush();
         expect(form.textContent).not.toContain("Custom playground added!");
+    });
+
+    it("suggests languages by name and alias, and takes others", () => {
+        // jsdom does not lay out, so it has no scrollIntoView.
+        Element.prototype.scrollIntoView = vi.fn();
+        rendered = render_with_app(() => <PlaygroundSettings />, {state: playground_state()});
+        const {container} = rendered;
+        const input = container.querySelector<HTMLInputElement>("[role=combobox]")!;
+        const options = (): string[] =>
+            [...container.querySelectorAll("[role=option]")].map(({textContent}) => textContent);
+        const press = (key: string): KeyboardEvent => {
+            const event = new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true});
+            input.dispatchEvent(event);
+            flush();
+            return event;
+        };
+
+        input.click();
+        flush();
+        expect(options()).toHaveLength(50);
+        // The languages of the organization's playgrounds come first.
+        expect(options()[0]).toBe("Rust (rust, rs)");
+
+        type_into(input, "golang");
+        expect(options()).toEqual(["Go (go, golang)", "Custom language: golang"]);
+        press("ArrowDown");
+        expect(press("Enter").defaultPrevented).toBe(true);
+        expect(input.value).toBe("golang");
+        expect(options()).toEqual([]);
+
+        type_into(input, "gola");
+        container.querySelector<HTMLElement>("[role=option]")!.click();
+        flush();
+        expect(input.value).toBe("Go");
+
+        // Escape only closes the list, and Tab goes on.
+        type_into(input, "my-lang");
+        expect(options()).toEqual(["Custom language: my-lang"]);
+        press("Escape");
+        expect(options()).toEqual([]);
+        expect(input.value).toBe("my-lang");
+        type_into(input, "rust");
+        expect(press("Tab").defaultPrevented).toBe(false);
+        expect(input.value).toBe("Rust");
     });
 
     it("deletes a playground after confirming", async () => {

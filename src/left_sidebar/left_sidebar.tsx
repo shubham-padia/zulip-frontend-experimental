@@ -643,6 +643,15 @@ export function LeftSidebar(props: {
     // search them.
     function ChannelRow(row_props: {channel: Channel; zoomed?: boolean}): JSX.Element {
         const channel = (): Channel => row_props.channel;
+        // From a topic, a click on its channel leads to all of it.
+        const click_hint = (): {text: string; key: string} | undefined => {
+            if (props.narrow?.kind !== "topic" || props.narrow.channel_id !== channel().stream_id) {
+                return undefined;
+            }
+            return state.user_settings.web_channel_default_view === "list_of_topics"
+                ? {text: $t({defaultMessage: "Go to list of topics"}), key: "Y"}
+                : {text: $t({defaultMessage: "Go to channel feed"}), key: "S"};
+        };
         // Each row recomputes on any unread change, but updates its
         // count and classes only when its own display changes.
         const display = createMemo(
@@ -699,7 +708,14 @@ export function LeftSidebar(props: {
                     }}
                 >
                     <ChannelIcon class="channel-icon" channel={channel()} />
-                    <span dir="auto" class="row-name">
+                    <span
+                        dir="auto"
+                        class="row-name"
+                        data-tooltip={click_hint()?.text ?? channel().name}
+                        data-tooltip-hotkey={click_hint()?.key}
+                        data-tooltip-slow=""
+                        data-tooltip-truncated={click_hint() === undefined ? "" : undefined}
+                    >
                         {channel().name}
                     </span>
                     <CountMarks display={display()} />

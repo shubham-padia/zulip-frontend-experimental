@@ -112,6 +112,24 @@ describe("TooltipLayer", () => {
         expect(tooltip()?.querySelector("img")).toBeNull();
     });
 
+    it("shows a name only where it is cut off, else what is around it", () => {
+        const link = add_button({"data-tooltip": "View channel"});
+        const name = link.querySelector<HTMLElement>(".icon")!;
+        name.dataset["tooltip"] = "A very long channel name";
+        name.dataset["tooltipTruncated"] = "";
+        expect(tooltip_anchor(name)).toBe(link);
+        vi.spyOn(name, "scrollWidth", "get").mockReturnValue(200);
+        vi.spyOn(name, "clientWidth", "get").mockReturnValue(100);
+        expect(tooltip_anchor(name)).toBe(name);
+        pointer("pointerover", name);
+        vi.advanceTimersByTime(TOOLTIP_DELAY_MS);
+        flush();
+        expect(tooltip()).toBeNull();
+        vi.advanceTimersByTime(LONG_HOVER_DELAY_MS - TOOLTIP_DELAY_MS);
+        flush();
+        expect(tooltip()?.textContent).toBe("A very long channel name");
+    });
+
     it("shows the hotkey hint in key chips", () => {
         const button = add_button({"data-tooltip": "Edit message", "data-tooltip-hotkey": "E"});
         pointer("pointerover", button);

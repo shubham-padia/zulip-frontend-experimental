@@ -1760,13 +1760,22 @@ describe("a click on a channel", () => {
         return state;
     }
 
+    // The channel's tooltip and its key.
+    function name_tooltip(container: HTMLElement): (string | undefined)[] {
+        const row = channel_rows(container).find((row) => row.dataset["channelId"] === "9")!;
+        const {tooltip, tooltipHotkey} = row.querySelector<HTMLElement>(".row-name")!.dataset;
+        return [tooltip, tooltipHotkey];
+    }
+
     it("opens the top topic, and from it the channel feed", async () => {
         const {container, set_narrow} = render_sidebar({kind: "combined_feed"});
+        expect(name_tooltip(container)).toEqual(["Denmark", undefined]);
         click_channel(container, "Denmark");
         await vi.waitFor(() => {
             expect(window.location.hash).toBe("#narrow/channel/9-Denmark/topic/lunch");
         });
         set_narrow({kind: "topic", channel_id: 9, topic: "lunch"});
+        expect(name_tooltip(container)).toEqual(["Go to channel feed", "S"]);
         click_channel(container, "Denmark");
         await vi.waitFor(() => {
             expect(window.location.hash).toBe("#narrow/channel/9-Denmark");
@@ -1796,6 +1805,7 @@ describe("a click on a channel", () => {
             {kind: "topic", channel_id: 9, topic: "lunch"},
             with_default_view("list_of_topics"),
         );
+        expect(name_tooltip(container)).toEqual(["Go to list of topics", "Y"]);
         click_channel(container, "Denmark");
         await vi.waitFor(() => {
             expect(window.location.hash).toBe("#topics/channel/9-Denmark");

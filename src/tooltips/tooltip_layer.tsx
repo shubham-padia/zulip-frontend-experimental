@@ -8,7 +8,9 @@
 // data-tooltip-hotkey lists the keys of the hint, separated by spaces,
 // as "Ctrl Enter". data-tooltip-note is a second line, in italics.
 // data-tooltip-emoji shows the emoji image that the element is or
-// holds, enlarged above the text, after a longer delay. The text is
+// holds, enlarged above the text. data-tooltip-truncated is for a name,
+// which only shows a tooltip where it is cut off. These two, and what
+// has data-tooltip-slow, wait longer. The text is
 // read from the element while the tooltip shows, so a control that
 // changes its label updates its tooltip.
 //
@@ -30,17 +32,27 @@ import {
 } from "./tooltip.tsx";
 
 const anchor_selector = "[data-tooltip]";
+const slow_selector = "[data-tooltip-emoji], [data-tooltip-truncated], [data-tooltip-slow]";
 // A long press on these does what the browser does with it, such as
 // to open a link in a new tab. On a message, it opens the message's
 // menu, except on the message's buttons.
 const no_long_press_selector =
     "a, input, textarea, summary, img, video, .message-row :is([data-tooltip], [data-tooltip-anchor]):not(button)";
 
+function is_whole(element: Element): boolean {
+    return (
+        element.hasAttribute("data-tooltip-truncated") && element.scrollWidth <= element.clientWidth
+    );
+}
+
 export function tooltip_anchor(target: EventTarget | null): HTMLElement | undefined {
     if (!(target instanceof Element)) {
         return undefined;
     }
-    const anchor = target.closest<HTMLElement>(anchor_selector);
+    let anchor = target.closest<HTMLElement>(anchor_selector);
+    while (anchor !== null && is_whole(anchor)) {
+        anchor = anchor.parentElement?.closest<HTMLElement>(anchor_selector) ?? null;
+    }
     // As the web app, no tooltip for a control whose menu is open.
     if (
         anchor === null ||
@@ -139,9 +151,7 @@ export function TooltipLayer(): JSX.Element {
                 () => {
                     show(anchor);
                 },
-                anchor.dataset["tooltipEmoji"] === undefined
-                    ? TOOLTIP_DELAY_MS
-                    : LONG_HOVER_DELAY_MS,
+                anchor.matches(slow_selector) ? LONG_HOVER_DELAY_MS : TOOLTIP_DELAY_MS,
             );
         }
     }

@@ -455,6 +455,13 @@ describe("postprocess_content", () => {
         expect(element.querySelector(".zulip-icon-clock")).not.toBeNull();
     });
 
+    it("keeps an old message's note about an unreadable time", () => {
+        const {root} = process(
+            '<p><span class="timestamp-error">Invalid time format: soon</span></p>',
+        );
+        expect(root.textContent).toBe("Invalid time format: soon");
+    });
+
     it("shows timestamps in 24-hour time when the user prefers it", () => {
         const time = new Date(2017, 5, 5, 13, 5);
         expect(format_markdown_time(time, false)).toBe("Mon, Jun 5, 2017, 1:05 PM");
