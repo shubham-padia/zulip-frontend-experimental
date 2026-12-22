@@ -215,6 +215,22 @@
     border-radius: 50%;
 }
 
+.search-pill-deactivated-user {
+    color: var(--color-text-muted);
+}
+
+/* On the avatar's corner, as in messages. */
+.search-pill-deactivated-icon {
+    flex: none;
+    align-self: end;
+    width: 10px;
+    height: 10px;
+    margin-inline-start: -10px;
+    color: var(--color-user-circle-deactivated);
+    background: var(--color-background-sheet);
+    border-radius: 50%;
+}
+
 .search-pill-remove {
     display: grid;
     flex: none;

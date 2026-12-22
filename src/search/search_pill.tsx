@@ -8,7 +8,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo} from "solid-js";
 
 import {$t, $t_parts, intl} from "../i18n.ts";
-import {ChannelIcon, CloseIcon} from "../icons.tsx";
+import {ChannelIcon, CloseIcon, DeactivatedIcon} from "../icons.tsx";
 import type {NarrowCanonicalTerm, NarrowTermContext} from "../narrow_terms.ts";
 import {
     convert_suggestion_to_term,
@@ -19,7 +19,7 @@ import {
 import {use_app} from "../state/app_context.ts";
 import {find_channel} from "../state/channel_info.ts";
 import {topic_display_name} from "../topics.ts";
-import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
+import {PersonNameMarks, user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
 
 import type {DatePillName} from "./date_suggestions.ts";
 import {date_pill_name} from "./date_suggestions.ts";
@@ -74,7 +74,15 @@ function UserPillContent(props: {
     return (
         <For each={props.user_ids}>
             {(user_id) => (
-                <span class="search-pill-user">
+                <span
+                    class={[
+                        "search-pill-user",
+                        {
+                            "search-pill-deactivated-user":
+                                state.users[user_id]?.is_active === false,
+                        },
+                    ]}
+                >
                     <img
                         class="search-pill-avatar"
                         src={
@@ -84,8 +92,21 @@ function UserPillContent(props: {
                         }
                         alt=""
                     />
+                    <Show when={state.users[user_id]?.is_active === false}>
+                        <DeactivatedIcon class="search-pill-deactivated-icon" />
+                    </Show>
                     <span class="search-pill-value">
-                        {state.users[user_id]?.full_name ?? $t({defaultMessage: "Unknown user"})}
+                        <Show
+                            when={state.users[user_id]}
+                            fallback={$t({defaultMessage: "Unknown user"})}
+                        >
+                            {(user) => (
+                                <>
+                                    {user().full_name}
+                                    <PersonNameMarks user={user()} />
+                                </>
+                            )}
+                        </Show>
                     </span>
                     <Show when={props.on_remove_user}>
                         {(on_remove_user) => (
