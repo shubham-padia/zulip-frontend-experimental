@@ -86,3 +86,27 @@ export function apply_selection(
     }
     textarea.setSelectionRange(result.start, result.end);
 }
+
+// Handles Page Up and Page Down in a message's text, as in the web
+// app's hotkey.ts: they go to its very start and end. Returns whether
+// it took the key.
+export function handle_page_key(
+    event: KeyboardEvent & {currentTarget: HTMLTextAreaElement},
+): boolean {
+    if (
+        (event.key !== "PageUp" && event.key !== "PageDown") ||
+        event.shiftKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey
+    ) {
+        return false;
+    }
+    event.preventDefault();
+    const textarea = event.currentTarget;
+    const is_up = event.key === "PageUp";
+    const cursor = is_up ? 0 : textarea.value.length;
+    textarea.setSelectionRange(cursor, cursor);
+    textarea.scrollTop = is_up ? 0 : textarea.scrollHeight;
+    return true;
+}

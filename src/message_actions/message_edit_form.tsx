@@ -28,6 +28,7 @@ import {handle_list_indent_key, handle_newline_key} from "../compose/compose_lis
 import {paste_context, paste_handler} from "../compose/compose_paste.ts";
 import {
     apply_selection,
+    handle_page_key,
     has_mac_keyboard,
     is_after_code_fence,
     textarea_selection,
@@ -410,6 +411,7 @@ export function MessageEditForm(props: {
         if (
             handle_tab_to_submit(event, save_button) ||
             handle_list_indent_key(event, is_mac) ||
+            handle_page_key(event) ||
             event.key !== "Enter"
         ) {
             return;

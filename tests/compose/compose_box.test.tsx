@@ -454,6 +454,19 @@ describe("sending", () => {
         expect(calls).toEqual([]);
     });
 
+    it("goes to the end and to the start of the text with Page Down and Up", () => {
+        const {container} = mount({kind: "dm", user_ids: [8]});
+        const box = textarea(container);
+        type(box, "one\ntwo\nthree");
+        box.setSelectionRange(5, 5);
+        expect(press_key(box, "PageDown").defaultPrevented).toBe(true);
+        expect(box.selectionStart).toBe(13);
+        expect(press_key(box, "PageUp").defaultPrevented).toBe(true);
+        expect(box.selectionEnd).toBe(0);
+        // With Shift they select, as the browser does it.
+        expect(press_key(box, "PageDown", {shiftKey: true}).defaultPrevented).toBe(false);
+    });
+
     it("moves from the topic to the message on Enter", () => {
         const {container, calls} = mount({kind: "channel", channel_id: 9});
         topic_input(container).focus();
