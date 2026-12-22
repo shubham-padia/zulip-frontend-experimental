@@ -3,6 +3,7 @@ import {flush} from "solid-js";
 import {afterEach, expect, it} from "vitest";
 
 import type {Submessage} from "../../src/api/server_message.ts";
+import {close_login_prompt, login_prompt} from "../../src/login/login_prompt.ts";
 import {use_app} from "../../src/state/app_context.ts";
 import {MessageContent} from "../../src/widgets/message_content.tsx";
 import {make_app_state, make_channel_message, make_direct_message} from "../fixtures/app_state.ts";
@@ -322,4 +323,34 @@ it("answers a bot's choices in a direct message without a mention", () => {
     const [, to, content] = app.actions.calls.find(([name]) => name === "send_message")!;
     expect(content).toBe("a");
     expect(to).toMatchObject({kind: "dm"});
+});
+
+it("asks a spectator to log in before voting or answering", () => {
+    const setups = [
+        {widget: poll, button: ".poll-vote"},
+        {
+            widget: {
+                widget_type: "zform",
+                extra_data: {
+                    type: "choices",
+                    heading: "",
+                    choices: [{type: "x", short_name: "A", long_name: "", reply: "a"}],
+                },
+            },
+            button: ".widget-choice button",
+        },
+    ];
+    for (const {widget, button} of setups) {
+        const app = render_widget(8, widget);
+        app.update((state) => {
+            state.is_spectator = true;
+        });
+        app.container.querySelector<HTMLElement>(`:scope ${button}`)!.click();
+        flush();
+        expect(login_prompt()).toBeDefined();
+        expect(app.actions.calls).toEqual([]);
+        close_login_prompt();
+        flush();
+        app.dispose();
+    }
 });

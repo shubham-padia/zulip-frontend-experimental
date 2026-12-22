@@ -7,6 +7,7 @@ import {For} from "solid-js";
 
 import {sender_mention} from "../compose/compose_reply.ts";
 import {Button} from "../controls/button.tsx";
+import {asked_to_log_in} from "../login/login_prompt.ts";
 import {sorted_other_user_ids} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import type {Message} from "../state/types.ts";
@@ -19,6 +20,9 @@ export function ChoicesWidget(props: {choices: Choices; message: Message}): JSX.
     // As the web app's transmit.reply_message: to the message's
     // conversation, mentioning the bot where others read along.
     async function send_reply(reply: string): Promise<void> {
+        if (asked_to_log_in(state)) {
+            return;
+        }
         const message = props.message;
         try {
             await (message.type === "private"
