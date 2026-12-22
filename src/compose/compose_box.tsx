@@ -30,6 +30,7 @@ import {
 } from "../icons.tsx";
 import {render_local_echo} from "../markdown/local_echo.ts";
 import {feed_selection} from "../message_feed/message_selection.ts";
+import {message_hash} from "../message_link.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
@@ -39,7 +40,9 @@ import type {ScheduleChoice} from "../scheduled_messages/schedule_options.tsx";
 import {scheduled_message_editing} from "../scheduled_messages/scheduled_message_editing.ts";
 import {scheduled_message_compose_options} from "../scheduled_messages/scheduled_messages_data.ts";
 import {use_app} from "../state/app_context.ts";
+import {contains_no_partial_conversations} from "../state/narrow_filter.ts";
 import {narrow_key} from "../state/narrow_key.ts";
+import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState, Channel, ChannelInfo, Message, MessageRecipient} from "../state/types.ts";
 import {LONG_HOVER_DELAY_MS, create_tooltip} from "../tooltips/tooltip.tsx";
 import {topic_display_name} from "../topics.ts";
@@ -860,6 +863,15 @@ export function ComposeBox(props: {
                     message_type: props.narrow.kind === "dm" ? "dm" : "channel",
                     trigger: "reply_button",
                 });
+                return true;
+            }
+            // As the web app's process_enter_key: from a view that may
+            // lack parts of the conversation, such as a search, Enter
+            // goes to the message there.
+            if (key === "Enter" && !contains_no_partial_conversations(props.narrow)) {
+                if (!message.is_local_echo) {
+                    window.location.hash = message_hash(message, make_narrow_url_context(state));
+                }
                 return true;
             }
             if (state.unread_message_ids[message.id] !== undefined && !message.is_local_echo) {

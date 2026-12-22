@@ -916,6 +916,21 @@ describe("keyboard shortcuts", () => {
         expect(pills(container)).toEqual(["King Hamlet", "Othello, the Moor of Venice"]);
     });
 
+    it("goes from a search to the selected message's conversation with Enter", () => {
+        const {container, app} = mount(
+            {kind: "filter", terms: [{operator: "search", operand: "plays", negated: false}]},
+            {open: false},
+        );
+        select_message(app, make_channel_message({id: 5, stream_id: 10, topic: "plays"}));
+        expect(press_key(document.body, "Enter").defaultPrevented).toBe(true);
+        expect(is_open(container)).toBe(false);
+        expect(window.location.hash).toContain("/topic/plays/near/5");
+        window.location.hash = "";
+        // r replies in every view.
+        press_key(document.body, "r");
+        expect(topic_input(container).value).toBe("plays");
+    });
+
     it("replies to the sender of the selected message with R", () => {
         const {container, app} = mount({kind: "combined_feed"}, {open: false});
         expect(press_key(document.body, "R", {shiftKey: true}).defaultPrevented).toBe(false);

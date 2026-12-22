@@ -4,6 +4,7 @@ import type {NarrowCanonicalTerm} from "../../src/narrow_terms.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import {
     can_apply_locally,
+    contains_no_partial_conversations,
     message_matches_narrow,
     narrow_from_key,
     narrow_terms,
@@ -340,5 +341,29 @@ describe("filter narrows", () => {
         expect(place_matches_narrow(place, {kind: "channel", channel_id: 9}, filter_state)).toBe(
             true,
         );
+    });
+});
+
+describe("contains_no_partial_conversations", () => {
+    it("knows the views that show whole conversations", () => {
+        expect(contains_no_partial_conversations({kind: "combined_feed"})).toBe(true);
+        expect(contains_no_partial_conversations({kind: "dm", user_ids: [7]})).toBe(true);
+        expect(contains_no_partial_conversations({kind: "starred"})).toBe(false);
+        expect(
+            contains_no_partial_conversations({
+                kind: "filter",
+                terms: [
+                    {operator: "is", operand: "resolved", negated: true},
+                    {operator: "channel", operand: 9, negated: false},
+                ],
+            }),
+        ).toBe(true);
+        for (const term of [
+            {operator: "is", operand: "unread", negated: false},
+            {operator: "search", operand: "lunch", negated: false},
+            {operator: "in", operand: "home", negated: true},
+        ] as const) {
+            expect(contains_no_partial_conversations({kind: "filter", terms: [term]})).toBe(false);
+        }
     });
 });
