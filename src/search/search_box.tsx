@@ -244,12 +244,38 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
         active_index: () => (highlighting() ? base_navigation.active_index() : -1),
     };
 
+    // Where the user was when the field got the focus, or went by
+    // searching since.
+    let focused_hash = "";
+
     function narrow_to(terms: NarrowCanonicalTerm[]): void {
         window.location.hash = narrow_to_hash(
             narrow_from_terms(terms, state.current_user_id),
             context,
         );
+        focused_hash = window.location.hash;
     }
+
+    // The field keeps the focus after a search. As in the web app,
+    // going elsewhere closes it, such as with the browser's back
+    // button. Otherwise it would cover the navbar on a phone, with
+    // the old search in it.
+    onSettled(() => {
+        const close_after_leaving = (): void => {
+            if (focused() && window.location.hash !== focused_hash) {
+                changed = false;
+                set_list_open(false);
+                const active = document.activeElement;
+                if (active instanceof HTMLElement && field?.contains(active) === true) {
+                    active.blur();
+                }
+            }
+        };
+        window.addEventListener("hashchange", close_after_leaving);
+        return () => {
+            window.removeEventListener("hashchange", close_after_leaving);
+        };
+    });
 
     function text_terms(search_text: string): NarrowCanonicalTerm[] | undefined {
         const terms: NarrowCanonicalTerm[] = [];
@@ -521,6 +547,9 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
                     set_shaking(false);
                 }}
                 onFocusIn={() => {
+                    if (!focused()) {
+                        focused_hash = window.location.hash;
+                    }
                     set_focused(true);
                 }}
                 onFocusOut={(event) => {

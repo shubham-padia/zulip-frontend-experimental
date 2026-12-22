@@ -269,6 +269,30 @@ describe("SearchBox", () => {
         expect(window.location.hash).toBe("#narrow/channel/9-Denmark");
     });
 
+    it("closes when the user goes elsewhere, but not after its own search", async () => {
+        const {input, container} = render_box(undefined);
+        press(window, "/");
+        await settle();
+        type(input, "castle");
+        press(input, "Enter");
+        await settle();
+        expect(window.location.hash).toBe("#narrow/search/castle");
+        expect(document.activeElement).toBe(input);
+
+        // A focused pill closes it too.
+        type(input, "sender:me");
+        press(input, "Enter");
+        await settle();
+        press(input, "Backspace");
+        expect(document.activeElement?.classList.contains("search-pill")).toBe(true);
+        window.location.hash = "#recent";
+        await settle();
+        expect(document.activeElement).toBe(document.body);
+        expect(container.querySelector(".search-box-expanded")).toBeNull();
+        expect(pills(container)).toEqual([]);
+        expect(input.value).toBe("");
+    });
+
     it("names a date pill for a default date, as the web app", () => {
         const today = format_date_operand(new Date());
         const {container} = render_box({

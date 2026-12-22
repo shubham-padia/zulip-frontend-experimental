@@ -121,6 +121,23 @@ test("the navbar's back button goes back, or up from a first page", async ({page
     await expect(back).toBeVisible();
 });
 
+test("leaving a search gives the navbar back", async ({page, me, othello}) => {
+    const topic = unique_topic("leave search");
+    await send_channel_message(othello, {channel: CHANNEL, topic}, "Find me.");
+    await page.goto(`/#narrow/channel/${await get_channel_id(me, CHANNEL)}`);
+    const navbar = page.getByRole("banner");
+    await navbar.getByRole("button", {name: "Search", exact: true}).tap();
+    const input = page.getByRole("combobox", {name: "Search messages"});
+    await input.fill(topic);
+    await input.press("Enter");
+    await expect(page).toHaveURL(/#narrow\/.*search/);
+    await expect(input).toBeFocused();
+
+    await page.goBack();
+    await expect(input).toBeHidden();
+    await expect(navbar.getByRole("button", {name: "Channels and topics"})).toBeVisible();
+});
+
 test("a long press on a reaction shows who reacted, without taking it back", async ({
     page,
     me,
