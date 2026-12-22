@@ -29,6 +29,7 @@ import {use_message_click} from "../message_actions/message_click.ts";
 import {use_message_hotkeys} from "../message_actions/message_hotkeys.ts";
 import {MessageNotice} from "../message_actions/message_notice.tsx";
 import {MessagePopovers} from "../message_actions/message_popovers.tsx";
+import {use_message_right_click} from "../message_actions/message_right_click.ts";
 import {use_message_touch} from "../message_actions/message_touch.ts";
 import {message_hash} from "../message_link.ts";
 import type {Narrow} from "../narrow_url.ts";
@@ -444,6 +445,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
     use_message_hotkeys(message_actions, state, actions);
     use_user_card_hotkeys(message_actions, state);
     use_message_touch(() => root, message_actions);
+    use_message_right_click(() => root, state, message_actions);
 
     // A conversation opened at a message marks nothing as read until
     // the user has seen its first unread message, so that the unread

@@ -264,6 +264,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             translate_emoticons: false,
             display_emoji_reaction_users: true,
             web_escape_navigates_to_home_view: true,
+            web_right_click_opens_message_actions_menu: false,
             enable_desktop_notifications: true,
             enable_sounds: true,
             enable_stream_desktop_notifications: false,

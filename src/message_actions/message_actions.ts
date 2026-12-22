@@ -50,6 +50,9 @@ export type MenuView =
     | {kind: "confirm_delete"}
     | {kind: "confirm_unread"; count: string | undefined};
 
+// A place in the window, as a mouse event's clientX and clientY.
+export type MenuPoint = {x: number; y: number};
+
 export type MessageActions = {
     narrow: Narrow;
     // The feed's selected message, which keyboard shortcuts act on.
@@ -76,11 +79,20 @@ export type MessageActions = {
     // Saves an edit made from the Markdown prev_content.
     save_edit: (message_id: number, content: string, prev_content?: string) => Promise<void>;
 
-    // The open menu, by the control it opened from, if any.
+    // The open menu, by the control it opened from, if any, or where
+    // the mouse was.
     menu: Accessor<
-        {message_id: number; view: MenuView; anchor: HTMLElement | undefined} | undefined
+        | {
+              message_id: number;
+              view: MenuView;
+              anchor: HTMLElement | undefined;
+              point?: MenuPoint;
+          }
+        | undefined
     >;
     toggle_menu: (message_id: number, anchor?: HTMLElement) => void;
+    // Opens the menu where the mouse is, as a right-click does.
+    open_menu_at: (message_id: number, point: MenuPoint) => void;
     set_menu_view: (view: MenuView) => void;
     close_menu: () => void;
 
@@ -388,6 +400,11 @@ export function create_message_actions(options: {
             }
             selection.set_selected_id(message_id);
             set_menu({message_id, view: {kind: "items"}, anchor});
+        },
+        open_menu_at(message_id, point) {
+            set_reaction_picker(undefined);
+            selection.set_selected_id(message_id);
+            set_menu({message_id, view: {kind: "items"}, anchor: undefined, point});
         },
         set_menu_view(view) {
             const current = menu();

@@ -55,7 +55,7 @@ import {
 import type {AppState, Message} from "../state/types.ts";
 
 import {can_toggle_link_previews} from "./link_previews.ts";
-import type {MenuView, MessageActions} from "./message_actions.ts";
+import type {MenuPoint, MenuView, MessageActions} from "./message_actions.ts";
 import {first_control} from "./message_controls.tsx";
 import {can_report_messages} from "./message_report.ts";
 import type {QuoteMenuTarget} from "./quote_selection.ts";
@@ -96,6 +96,21 @@ function place(element: HTMLElement, anchor: HTMLElement): void {
     } else {
         element.style.setProperty("top", `${Math.max(EDGE, rect.top - GAP - height)}px`);
     }
+}
+
+// At the point, as a context menu: below and to the right of it, or
+// above or to the left where there is no room.
+function place_at_point(element: HTMLElement, point: MenuPoint): void {
+    const width = element.offsetWidth;
+    const height = element.offsetHeight;
+    const left = Math.min(point.x, window.innerWidth - width - EDGE);
+    element.style.setProperty("left", `${Math.max(EDGE, left)}px`);
+    const fits_below = point.y + height + EDGE <= window.innerHeight;
+    const top = fits_below ? point.y : Math.max(point.y - height, EDGE);
+    element.style.setProperty(
+        "top",
+        `${Math.max(EDGE, Math.min(top, window.innerHeight - height - EDGE))}px`,
+    );
 }
 
 // Closes the popover on a press outside it and its anchor, and on a
@@ -536,6 +551,8 @@ function MessageMenu(props: {
     message: Message;
     view: MenuView;
     anchor: HTMLElement;
+    // Where to open, instead of by the anchor.
+    point: MenuPoint | undefined;
     message_actions: MessageActions;
 }): JSX.Element {
     let popover: HTMLDivElement | undefined;
@@ -564,7 +581,11 @@ function MessageMenu(props: {
         }
         const element = popover;
         place_popover(element, () => {
-            place(element, props.anchor);
+            if (props.point === undefined) {
+                place(element, props.anchor);
+            } else {
+                place_at_point(element, props.point);
+            }
         });
         const buttons = menu_buttons(popover);
         if (props.view.kind === "remind") {
@@ -793,7 +814,7 @@ export function MessagePopovers(props: {
                   );
         return current === undefined || message === undefined || anchor === undefined
             ? undefined
-            : {message, view: current.view, anchor};
+            : {message, view: current.view, anchor, point: current.point};
     });
     const picker = createMemo(() => {
         const current = props.message_actions.reaction_picker();
@@ -820,6 +841,7 @@ export function MessagePopovers(props: {
                                 message={current().message}
                                 view={current().view}
                                 anchor={current().anchor}
+                                point={current().point}
                                 message_actions={props.message_actions}
                             />
                         )}
