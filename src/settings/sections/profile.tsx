@@ -62,15 +62,19 @@ const MAX_USER_NAME_LENGTH = 100;
 
 function ProfileFieldInput(props: {
     field: CustomProfileField;
-    on_save: (value: string | number[] | undefined) => void;
+    save: (value: string | number[] | undefined) => Promise<void>;
 }): JSX.Element {
     const {state} = use_app();
+    const save_status = create_save_status();
+    const save = (value: string | number[] | undefined): void => {
+        void save_status.run(async () => props.save(value));
+    };
     const id = createUniqueId();
     const value = (): string =>
         read_profile_value(state.settings_data, props.field.id)?.value ?? "";
     const editable = (): boolean => can_edit_profile_field(state, props.field);
     const save_text = (text: string): void => {
-        props.on_save(text === "" ? undefined : text);
+        save(text === "" ? undefined : text);
     };
     const is_empty_required = (): boolean => props.field.required && value() === "";
     const text_input = (type: "text" | "url", maxlength: number, list?: string): JSX.Element => (
@@ -93,6 +97,7 @@ function ProfileFieldInput(props: {
             label={props.field.name}
             for_id={id}
             {...(props.field.hint !== "" && {description: props.field.hint})}
+            label_extra={<SaveStatusIndicator status={save_status.status()} />}
             class={
                 is_empty_required()
                     ? "profile-custom-field profile-custom-field-empty-required"
@@ -143,7 +148,7 @@ function ProfileFieldInput(props: {
                                 class="profile-date-clear"
                                 aria-label={$t({defaultMessage: "Clear date"})}
                                 onClick={() => {
-                                    props.on_save(undefined);
+                                    save(undefined);
                                 }}
                             >
                                 <CloseIcon class="profile-date-clear-icon" />
@@ -161,7 +166,7 @@ function ProfileFieldInput(props: {
                         user_ids={parse_user_ids(value())}
                         disabled={!editable()}
                         on_change={(user_ids) => {
-                            props.on_save(user_ids.length === 0 ? undefined : user_ids);
+                            save(user_ids.length === 0 ? undefined : user_ids);
                         }}
                     />
                 </Match>
@@ -180,7 +185,8 @@ function ProfileFieldInput(props: {
 
 export function ProfileSection(): JSX.Element {
     const {state, account} = use_app();
-    const save_status = create_save_status();
+    const name_status = create_save_status();
+    const time_zone_status = create_save_status();
     const [confirm_delete, set_confirm_delete] = createSignal(false);
     const [deleting, set_deleting] = createSignal(false);
     const [previewing, set_previewing] = createSignal(false);
@@ -207,30 +213,20 @@ export function ProfileSection(): JSX.Element {
         `/avatar/${state.current_user_id}/medium`;
     const fields = createMemo(() => read_custom_profile_fields(data()));
 
-    const save_setting = (params: Record<string, string | boolean>): void => {
-        void save_status.run(async () => {
+    const save_time_zone = (params: Record<string, string | boolean>): void => {
+        void time_zone_status.run(async () => {
             await update_user_settings(account, params);
-        });
-    };
-
-    const save_profile_field = (field_id: number, value: string | number[] | undefined): void => {
-        void save_status.run(async () => {
-            await (value === undefined
-                ? clear_profile_field(account, field_id)
-                : update_profile_field(account, field_id, value));
         });
     };
 
     return (
         <div class="profile-settings">
             <div class="profile-main-panel">
-                <SettingsSubsection
-                    title={$t({defaultMessage: "Profile"})}
-                    status={<SaveStatusIndicator status={save_status.status()} />}
-                >
+                <SettingsSubsection title={$t({defaultMessage: "Profile"})}>
                     <SettingsField
                         label={$t({defaultMessage: "Name"})}
                         for_id={name_id}
+                        label_extra={<SaveStatusIndicator status={name_status.status()} />}
                         description={$t({
                             defaultMessage: "How your account is displayed in Zulip.",
                         })}
@@ -253,12 +249,18 @@ export function ProfileSection(): JSX.Element {
                                 disabled={!can_change_name(state)}
                                 on_input={() => undefined}
                                 on_change={(value) => {
-                                    save_setting({full_name: value});
+                                    void name_status.run(async () => {
+                                        await update_user_settings(account, {full_name: value});
+                                    });
                                 }}
                             />
                         </span>
                     </SettingsField>
-                    <SettingsField label={$t({defaultMessage: "Time zone"})} for_id={time_zone_id}>
+                    <SettingsField
+                        label={$t({defaultMessage: "Time zone"})}
+                        for_id={time_zone_id}
+                        label_extra={<SaveStatusIndicator status={time_zone_status.status()} />}
+                    >
                         <SettingsDropdown
                             id={time_zone_id}
                             value={time_zone()}
@@ -268,7 +270,7 @@ export function ProfileSection(): JSX.Element {
                                 defaultMessage: "Select a time zone",
                             })}
                             on_change={(value) => {
-                                save_setting({timezone: value});
+                                save_time_zone({timezone: value});
                             }}
                         />
                     </SettingsField>
@@ -280,15 +282,17 @@ export function ProfileSection(): JSX.Element {
                             false
                         }
                         on_change={(checked) => {
-                            save_setting({web_suggest_update_timezone: checked});
+                            save_time_zone({web_suggest_update_timezone: checked});
                         }}
                     />
                     <For each={fields()}>
                         {(field) => (
                             <ProfileFieldInput
                                 field={field}
-                                on_save={(value) => {
-                                    save_profile_field(field.id, value);
+                                save={async (value) => {
+                                    await (value === undefined
+                                        ? clear_profile_field(account, field.id)
+                                        : update_profile_field(account, field.id, value));
                                 }}
                             />
                         )}

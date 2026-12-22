@@ -211,6 +211,28 @@ describe("ProfileSection", () => {
         expect(time_zone.getAttribute("aria-expanded")).toBe("false");
     });
 
+    it("shows a custom field's error beside it", async () => {
+        stub_fetch_routes({
+            "/json/users/me/profile_data": () =>
+                Response.json(
+                    {result: "error", msg: "Phone number is too long", code: "BAD_REQUEST"},
+                    {status: 400},
+                ),
+        });
+        const {container} = render_profile();
+        const input = field_control(container, "Phone number");
+        change(input, "+1 555 0199");
+        await settle();
+        expect(
+            input.closest(".settings-field")!.querySelector(".settings-save-status")!.textContent,
+        ).toBe("Phone number is too long");
+        expect(
+            [...container.querySelectorAll(".settings-save-status")].filter(
+                (status) => status.textContent !== "",
+            ),
+        ).toHaveLength(1);
+    });
+
     it("sets and clears custom profile fields", async () => {
         const fetch_mock = stub_fetch_routes({
             "/json/users/me/profile_data": () => success_response({}),
