@@ -1307,6 +1307,22 @@ describe("the Channels overlay's folder filter", () => {
         ]);
     });
 
+    it("offers a folder whose only channel is archived", async () => {
+        const state = overlay_state();
+        state.channel_folders = {1: {id: 1, name: "Past", order: 1, is_archived: false}};
+        state.archived_channels[30] = make_channel_info({
+            stream_id: 30,
+            name: "Venice",
+            folder_id: 1,
+            is_archived: true,
+        });
+        const {container} = await render_overlay("#channels/all", {state});
+        const select = container.querySelector<HTMLSelectElement>(
+            ".channels-overlay-folder-filter",
+        )!;
+        expect([...select.options].map((option) => option.textContent)).toContain("Past");
+    });
+
     it("has no folder filter without folders", async () => {
         const {container} = await render_overlay("#channels/all");
         expect(container.querySelector(".channels-overlay-folder-filter")).toBeNull();
