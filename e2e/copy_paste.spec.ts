@@ -94,8 +94,11 @@ test("copies messages across topics in Zulip's format, and pastes them as Markdo
     );
 
     const channel_id = await get_channel_id(me, CHANNEL);
-    // Near the last message, rather than at the first unread one.
-    await page.goto(`/#narrow/channel/${channel_id}-${CHANNEL}/near/${last_id}`);
+    // Near the last message, rather than at the first unread one, and
+    // without the messages that other tests send meanwhile.
+    await page.goto(
+        `/#narrow/channel/${channel_id}-${CHANNEL}/sender/${me.user_id}/near/${last_id}`,
+    );
     const feed = page.locator(".message-feed");
     await expect(feed.getByText("copy paste test C")).toBeVisible();
 
