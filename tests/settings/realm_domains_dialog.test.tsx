@@ -29,6 +29,7 @@ afterEach(() => {
     rendered?.dispose();
     rendered = undefined;
     vi.unstubAllGlobals();
+    vi.useRealTimers();
 });
 
 function render(): RenderedApp {
@@ -105,8 +106,13 @@ describe("RealmDomainsDialog", () => {
                 json_response(400, {result: "error", msg: "Invalid domain", code: "BAD_REQUEST"}),
         });
         const {container} = render();
+        vi.useFakeTimers({toFake: ["setTimeout", "clearTimeout"]});
         button(container, "Add").click();
-        await settle();
+        await vi.advanceTimersByTimeAsync(0);
+        flush();
         expect(status(container)).toBe("Invalid domain");
+        vi.advanceTimersByTime(3500);
+        flush();
+        expect(status(container)).toBe("");
     });
 });
