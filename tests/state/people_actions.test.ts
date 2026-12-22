@@ -246,3 +246,34 @@ describe("load_user_presence", () => {
         expect(state.presences[8]?.active_timestamp).toBe(now_seconds);
     });
 });
+
+describe("load_all_presences", () => {
+    it("fetches, once, when everyone was last active", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            success({
+                presences: {8: {active_timestamp: 100, idle_timestamp: 100}},
+                server_timestamp: 1000,
+                presence_last_update_id: 7,
+            }),
+        ]);
+        const {state, actions} = setup();
+        await actions.load_all_presences();
+        await actions.load_all_presences();
+        expect(state.has_all_presences).toBe(true);
+        expect(state.presence_last_update_id).toBe(7);
+        expect(state.presences[8]?.active_timestamp).toBe(100);
+        expect(requests_of(fetch_mock)).toEqual([
+            {
+                method: "POST",
+                path: "/users/me/presence",
+                params: {
+                    status: "active",
+                    ping_only: "false",
+                    new_user_input: "false",
+                    last_update_id: "-1",
+                    history_limit_days: "365000",
+                },
+            },
+        ]);
+    });
+});

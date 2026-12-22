@@ -8,7 +8,16 @@ import "./people_table.css";
 import "./users.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Match, Show, Switch, createEffect, createMemo, createSignal} from "solid-js";
+import {
+    For,
+    Match,
+    Show,
+    Switch,
+    createEffect,
+    createMemo,
+    createSignal,
+    onSettled,
+} from "solid-js";
 
 import {error_text} from "../../api/error_text.ts";
 import {group_setting_value_schema} from "../../api/register.ts";
@@ -81,7 +90,7 @@ function UserList(props: {
     kind: "active" | "imported" | "deactivated";
     on_dialog: (dialog: UserDialog) => void;
 }): JSX.Element {
-    const {state} = use_app();
+    const {state, actions} = use_app();
     const is_admin = createMemo(() => is_organization_admin(state));
     const is_owner = createMemo(() => is_organization_owner(state));
     const details = createMemo(() => read_user_details(state.settings_data));
@@ -122,13 +131,24 @@ function UserList(props: {
             })),
         ];
     });
+    onSettled(() => {
+        if (props.kind === "active") {
+            void (async () => {
+                try {
+                    await actions.load_all_presences();
+                } catch {
+                    // The dates that are missing stay out.
+                }
+            })();
+        }
+    });
     const last_active = (user: User): number | undefined =>
         last_active_or_joined_timestamp(state, user.user_id);
     const compare: Record<UserSortKey, (a: User, b: User) => number> = {
         full_name: (a, b) => compare_text(a.full_name, b.full_name),
         email: compare_emails,
         role: (a, b) => compare_numbers(a.role, b.role),
-        last_active: (a, b) => compare_numbers(last_active(b) ?? 0, last_active(a) ?? 0),
+        last_active: (a, b) => compare_numbers(last_active(a) ?? 0, last_active(b) ?? 0),
     };
     const rows = createMemo(() => {
         const role = role_filter();
@@ -138,6 +158,11 @@ function UserList(props: {
         );
         return sort.sort(filtered, compare);
     });
+    // Whether the emails of deactivated users are visible depends on
+    // their settings, not only on the current user's role.
+    const can_sort_by_email = createMemo(
+        () => props.kind !== "deactivated" || users().some((user) => user.delivery_email !== null),
+    );
     const columns = createMemo(() => [
         {
             label: $t({defaultMessage: "Name"}),
@@ -146,7 +171,7 @@ function UserList(props: {
         },
         {
             label: $t({defaultMessage: "Email"}),
-            sort: sort.column("email"),
+            ...(can_sort_by_email() && {sort: sort.column("email")}),
             class: "settings-email-column",
         },
         {label: $t({defaultMessage: "Role"}), sort: sort.column("role")},
@@ -179,9 +204,25 @@ function UserList(props: {
         }
     };
 
+    const empty_message = (): string => {
+        if (props.kind !== "deactivated") {
+            return $t({defaultMessage: "No users match your filters."});
+        }
+        return users().length === 0
+            ? $t({defaultMessage: "There are no deactivated users."})
+            : $t({defaultMessage: "No deactivated users match your filters."});
+    };
+
     return (
         <div class="users-list">
-            <SettingsListHeader title={title()}>
+            <SettingsListHeader
+                title={title()}
+                help_url={
+                    props.kind === "deactivated"
+                        ? "/help/deactivate-or-reactivate-a-user"
+                        : undefined
+                }
+            >
                 <SettingsSelect
                     label={$t({defaultMessage: "Filter by role"})}
                     value={role_filter()}
@@ -195,13 +236,7 @@ function UserList(props: {
                 columns={columns()}
                 filter={`${role_filter()}:${text()}`}
                 has_rows={rows().length > 0}
-                empty_message={
-                    props.kind === "deactivated"
-                        ? users().length === 0
-                            ? $t({defaultMessage: "There are no deactivated users."})
-                            : $t({defaultMessage: "No deactivated users match your filters."})
-                        : $t({defaultMessage: "No users match your filters."})
-                }
+                empty_message={empty_message()}
             >
                 <LazyRows as="tr" each={rows()} row_key={(user) => user.user_id}>
                     {(user) => (

@@ -676,6 +676,9 @@ export type AppState = {
     // What the next presence request passes as last_update_id, so
     // that the server sends only what changed.
     presence_last_update_id: number;
+    // Whether presences has everyone who ever was active, not only
+    // those seen in the last year.
+    has_all_presences: boolean;
     // Users' status texts and emoji, by user id, for users who set
     // them.
     user_status_texts: Record<number, string>;
@@ -1026,6 +1029,8 @@ export type AppActions = {
     // Fetches the presence of a user the client has none of, as the
     // user card does.
     load_user_presence: (user_id: number) => Promise<void>;
+    // Fetches the presence of everyone who ever was active, once.
+    load_all_presences: () => Promise<void>;
     // Creates a channel. It appears in the store with the server's
     // events.
     create_channel: (channel: NewChannel) => Promise<void>;
