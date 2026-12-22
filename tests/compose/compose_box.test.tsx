@@ -1168,6 +1168,16 @@ describe("recipient fields", () => {
         ]);
     });
 
+    it("leaves the recipient row alone as the user types", () => {
+        const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"});
+        picker_popover(container).showPopover();
+        flush();
+        const option = container.querySelector(".channel-picker-option");
+        expect(option).not.toBeNull();
+        type(textarea(container), "Hi");
+        expect(container.querySelector(".channel-picker-option")).toBe(option);
+    });
+
     it("switches to a direct message from the picker, and back", () => {
         const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"});
         picker_popover(container).showPopover();

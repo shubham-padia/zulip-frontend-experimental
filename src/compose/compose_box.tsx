@@ -55,7 +55,7 @@ import {ComposeLimitIndicator} from "./compose_limit_indicator.tsx";
 import {handle_list_indent_key, handle_newline_key} from "./compose_lists.ts";
 import {paste_context, paste_handler, track_shift_key} from "./compose_paste.ts";
 import type {ComposeRecipient} from "./compose_recipient.ts";
-import {narrow_compose_defaults} from "./compose_recipient.ts";
+import {narrow_compose_defaults, same_recipient_exactly} from "./compose_recipient.ts";
 import {reply_options, sender_mention} from "./compose_reply.ts";
 import {EnterSendsMenu} from "./compose_send_menu.tsx";
 import {create_compose_sizing} from "./compose_size.ts";
@@ -197,7 +197,11 @@ export function ComposeBox(props: {
 
     const open = (): boolean => compose.snapshot().open;
     const sizing = create_compose_sizing();
-    const recipient = (): ComposeRecipient => compose.snapshot().recipient;
+    // Typing changes the box at each key, but not where its message
+    // goes.
+    const recipient = createMemo((): ComposeRecipient => compose.snapshot().recipient, {
+        equals: same_recipient_exactly,
+    });
     const content = (): string => compose.snapshot().content;
     const channel = (): Channel | undefined => {
         const current = recipient();
