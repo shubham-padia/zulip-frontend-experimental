@@ -289,6 +289,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
         user_status_emoji: {},
         muted_user_ids: {},
         one_time_notices: {},
+        navigation_tour_video_url: null,
         realm_emoji: {},
         realm_linkifiers: [],
         saved_snippets: {},

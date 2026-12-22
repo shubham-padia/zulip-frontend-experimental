@@ -25,6 +25,7 @@ export function SettingsDialog(props: {
     submit_label?: string;
     // Rejects with the error to show in the dialog; resolves to
     // close, unless keep_open_on_submit is set.
+    // Without it, the submit button only closes, as "Got it" does.
     on_submit?: () => Promise<unknown>;
     keep_open_on_submit?: boolean;
     // "danger" for a destructive action.
@@ -45,6 +46,8 @@ export function SettingsDialog(props: {
     // Only the submit button, for a dialog that has nothing to
     // cancel, such as one whose changes save at once.
     single_button?: boolean;
+    // For a dialog that a stray click must not close for good.
+    keep_open_on_backdrop_click?: boolean;
     children: JSX.Element;
 }): JSX.Element {
     const title_id = createUniqueId();
@@ -70,6 +73,7 @@ export function SettingsDialog(props: {
 
     const submit = async (): Promise<void> => {
         if (props.on_submit === undefined) {
+            props.on_close();
             return;
         }
         set_submitting(true);
@@ -105,7 +109,10 @@ export function SettingsDialog(props: {
                 }
             }}
             onClick={(event) => {
-                if (event.target === event.currentTarget) {
+                if (
+                    event.target === event.currentTarget &&
+                    props.keep_open_on_backdrop_click !== true
+                ) {
                     props.on_close();
                 }
             }}

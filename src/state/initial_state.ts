@@ -594,6 +594,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
         user_status_emoji: {},
         muted_user_ids: Object.fromEntries(response.muted_users.map(({id}) => [id, true])),
         one_time_notices: convert_one_time_notices(response.onboarding_steps ?? []),
+        navigation_tour_video_url: response.navigation_tour_video_url ?? null,
         realm_emoji: response.realm_emoji,
         realm_linkifiers: response.realm_linkifiers,
         saved_snippets: Object.fromEntries(
