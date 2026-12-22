@@ -329,9 +329,13 @@ describe("AppLayout", () => {
             return column.classList.contains("app-left-column-open");
         };
         expect(toggle.getAttribute("aria-expanded")).toBe("false");
+        expect(toggle.dataset["tooltip"]).toBe("Show left sidebar");
+        expect(toggle.dataset["tooltipHotkey"]).toBe("Q");
 
         toggle.click();
         expect(is_open()).toBe(true);
+        expect(toggle.dataset["tooltip"]).toBe("Hide left sidebar");
+        expect(toggle.dataset["tooltipHotkey"]).toBeUndefined();
         expect(toggle.getAttribute("aria-expanded")).toBe("true");
         toggle.click();
         expect(is_open()).toBe(false);

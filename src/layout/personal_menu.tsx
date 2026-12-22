@@ -82,6 +82,7 @@ export function PersonalMenu(props: {
             <NavbarMenu
                 label={$t({defaultMessage: "Personal menu"})}
                 button_class="personal-menu-button"
+                tooltip_hotkey="G →"
                 menu_class="personal-menu"
                 button={<PersonalAvatar class="personal-avatar-navbar" />}
                 header={

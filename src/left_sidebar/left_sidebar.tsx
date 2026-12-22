@@ -1098,6 +1098,8 @@ export function LeftSidebar(props: {
                         class="left-sidebar-filter-input"
                         placeholder={$t({defaultMessage: "Filter left sidebar"})}
                         aria-label={$t({defaultMessage: "Filter left sidebar"})}
+                        data-tooltip={$t({defaultMessage: "Filter left sidebar"})}
+                        data-tooltip-hotkey="Q"
                         autocomplete="off"
                         value={search_text()}
                         onInput={(event) => {
