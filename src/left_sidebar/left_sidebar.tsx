@@ -1190,6 +1190,16 @@ export function LeftSidebar(props: {
             });
         },
     );
+    // As in Zulip, pinning a channel, which moves the channels, keeps
+    // the current one in view.
+    createEffect(
+        () => Object.values(state.channels).filter((channel) => channel.pin_to_top).length,
+        (pinned_count, previous) => {
+            if (previous !== undefined && pinned_count > previous) {
+                requestAnimationFrame(reveal_channel);
+            }
+        },
+    );
     onSettled(() => {
         // Rows also move without the view changing, such as when a
         // section collapses or the filter changes.
