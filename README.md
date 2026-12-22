@@ -102,6 +102,9 @@ browser sees one origin and the server needs no CORS settings. To use
 another server, set `ZULIP_SERVER_URL`, for example
 `ZULIP_SERVER_URL=https://chat.example.com pnpm dev`.
 
+To run it on a production Zulip server, see
+[docs/production.md](docs/production.md).
+
 ## Tests
 
 Run the unit tests with `pnpm test`. They run offline, against API

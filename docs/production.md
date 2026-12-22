@@ -1,0 +1,95 @@
+# Running the client on a Zulip server
+
+The client replaces the web app of a Zulip server that you
+administer. It has to be served from that server's own address: it
+signs in with the server's session cookie, which the browser sends
+only there. The Zulip server itself stays unmodified; its nginx
+serves one more directory.
+
+These steps are for a server set up with Zulip's
+[standard installer](https://zulip.readthedocs.io/en/stable/production/install.html).
+They were tried with Zulip's `main` branch in production mode, over
+HTTPS and with Zulip's own nginx, uWSGI and Tornado configuration,
+but set up by hand rather than by the installer. The Docker image,
+and servers behind a proxy or with several hosts, have not been
+tried.
+
+## Install
+
+1. Build the client, on any machine with Node.js and pnpm:
+
+   ```console
+   $ pnpm install
+   $ pnpm build
+   ```
+
+2. Copy the build to `/srv/zulip-frontend` on the Zulip server, and
+   the nginx configuration to where Zulip's own includes it. Run
+   this on the server as root, in a directory that has `dist/` and
+   `tools/nginx/zulip-frontend.conf` from this repository:
+
+   ```console
+   # mkdir -p /srv/zulip-frontend
+   # cp -r dist/. /srv/zulip-frontend/
+   # chmod -R a+rX /srv/zulip-frontend
+   # cp tools/nginx/zulip-frontend.conf /etc/nginx/zulip-include/app.d/
+   # nginx -t && systemctl reload nginx
+   ```
+
+3. Open the server's address and log in.
+
+What each address then serves:
+
+| Address          | Served by                        |
+| ---------------- | -------------------------------- |
+| `/`              | This client                      |
+| `/assets/`       | This client's scripts and styles |
+| `/zulip-web-app` | Zulip's own web app              |
+| Everything else  | The Zulip server, as before      |
+
+The mobile apps, bots and integrations are not affected. Links in
+emails, and sign-in pages of the server such as `/login/`, lead to
+`/` and so to this client.
+
+This client also loads `/zulip-web-app` in the background, once a day
+for each user. The server ends a session two weeks after the last
+time its own home page was loaded, and asks people to accept new
+terms of service there. Without that address, everyone has to log in
+again every two weeks, and nobody is asked to accept the terms.
+
+## Update the client
+
+Build the new version, and copy it over the old one with the page
+last, so that it never names files that are not there yet:
+
+```console
+# cp -r dist/assets /srv/zulip-frontend/
+# cp dist/index.html /srv/zulip-frontend/
+```
+
+Leave the old files in `assets/`, because pages that are still open
+load some of them later. Once those pages have reloaded, you can
+delete the old files.
+
+Pages that are open get the new version when they are reloaded. To
+make them reload by themselves, once their user is idle, restart the
+server:
+
+```console
+# su zulip -c '/home/zulip/deployments/current/scripts/restart-server'
+```
+
+## Upgrade the Zulip server
+
+Upgrade it as usual. Zulip keeps
+[files added to `app.d`](https://zulip.readthedocs.io/en/stable/production/upgrade.html)
+when it upgrades. The client says so if the server is too old for it.
+
+## Go back to Zulip's web app
+
+```console
+# rm /etc/nginx/zulip-include/app.d/zulip-frontend.conf
+# nginx -t && systemctl reload nginx
+```
+
+Nobody is logged out, and no data changes.
