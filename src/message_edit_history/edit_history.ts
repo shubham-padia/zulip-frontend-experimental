@@ -6,7 +6,7 @@
 import type {MessageHistoryEntry} from "../api/messages.ts";
 import {$t} from "../i18n.ts";
 import {format_message_time, format_recipient_date} from "../message_feed/time_format.ts";
-import {get_channel_info} from "../state/channel_info.ts";
+import {find_channel} from "../state/channel_info.ts";
 import type {AppState, Message} from "../state/types.ts";
 
 export function is_edited(message: Message): boolean {
@@ -142,10 +142,10 @@ export type EditHistoryVersion = {
 };
 
 function channel_name(
-    state: Pick<AppState, "channels" | "unsubscribed_channels">,
+    state: Pick<AppState, "channels" | "unsubscribed_channels" | "archived_channels">,
     id: number,
 ): string {
-    return get_channel_info(state, id)?.name ?? $t({defaultMessage: "Unknown channel"});
+    return find_channel(state, id)?.name ?? $t({defaultMessage: "Unknown channel"});
 }
 
 function topic_name(state: Pick<AppState, "realm">, topic: string): TopicName {
@@ -159,7 +159,10 @@ function topic_name(state: Pick<AppState, "realm">, topic: string): TopicName {
 export function edit_history_versions(
     history: MessageHistoryEntry[],
     message: Message,
-    state: Pick<AppState, "realm" | "users" | "channels" | "unsubscribed_channels">,
+    state: Pick<
+        AppState,
+        "realm" | "users" | "channels" | "unsubscribed_channels" | "archived_channels"
+    >,
 ): EditHistoryVersion[] {
     const moves_only = state.realm.realm_message_edit_history_visibility_policy === "moves";
     // As the web app, versions without a user, from before March
