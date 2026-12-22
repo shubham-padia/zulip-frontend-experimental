@@ -2161,7 +2161,7 @@ describe("message edits, moves and deletes", () => {
         expect(url).toContain("/api/v1/messages/30/read_receipts");
     });
 
-    it("edits and deletes a message, leaving the state to the server's events", async () => {
+    it("edits and deletes a message", async () => {
         const fetch_mock = stub_fetch_sequence([success(), success()]);
         const state = make_app_state({messages: {30: make_channel_message({id: 30})}});
         const {actions} = setup(state);
@@ -2169,13 +2169,59 @@ describe("message edits, moves and deletes", () => {
         const on_echo = vi.fn();
         await actions.edit_message(30, "/poll Lunch?", {on_echo});
         expect(on_echo).not.toHaveBeenCalled();
+        // The server's event shows the edit.
+        expect(state.messages[30]?.content).toBe("<p>Hello</p>");
+        expect(state.messages[30]?.pending_edit).toBeUndefined();
         await actions.delete_message(30);
         expect(requests_of(fetch_mock)).toEqual([
             {method: "PATCH", path: "/messages/30", params: {content: "/poll Lunch?"}},
             {method: "DELETE", path: "/messages/30", params: {}},
         ]);
-        expect(state.messages[30]?.content).toBe("<p>Hello</p>");
-        expect(state.messages[30]?.pending_edit).toBeUndefined();
+    });
+
+    // A feed of the topic "lunch", with an unread, starred message 31
+    // that mentions the user.
+    function lunch_state(): AppState {
+        const state = make_app_state({
+            messages: {
+                30: make_channel_message({id: 30, is_read: true}),
+                31: make_channel_message({id: 31, is_read: false, is_starred: true}),
+            },
+            topics: {
+                9: [
+                    {topic: "lunch", max_message_id: 31},
+                    {topic: "dinner", max_message_id: 20},
+                ],
+            },
+        });
+        for (const key of ["topic:9:lunch", "channel:9"]) {
+            state.narrows[key] = {
+                message_ids: [30, 31],
+                found_oldest: false,
+                found_newest: true,
+                loading: false,
+                failed: false,
+            };
+        }
+        state.starred_message_ids = {31: true};
+        state.starred_message_count = 1;
+        state.user_topics = {9: {lunch: "followed"}};
+        add_unread(state, 31, {stream_id: 9, topic: "lunch"});
+        set_unread_mention(state, 31, true);
+        return state;
+    }
+
+    it("removes a deleted message at once, and puts it back if the server refuses", async () => {
+        stub_fetch_sequence([error_reply("BAD_REQUEST")]);
+        const {state, actions} = setup(lunch_state());
+        const before = structuredClone(state);
+        const deleting = actions.delete_message(31);
+        expect(state.messages[31]).toBeUndefined();
+        expect(state.narrows["topic:9:lunch"]?.message_ids).toEqual([30]);
+        expect(state.unread_message_ids).toEqual({});
+        expect(state.starred_message_count).toBe(0);
+        await expect(deleting).rejects.toThrow();
+        expect(state).toEqual(before);
     });
 
     it("never shows a one-time notice again once it is read", async () => {
