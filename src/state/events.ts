@@ -91,6 +91,9 @@ export type EventEffects = {
     // The server restarted with a new API feature level, so the
     // client should register again, to load state of the new shape.
     feature_level_changed: boolean;
+    // The server asked its web clients to reload: at once, or, as
+    // after an upgrade, when the user is idle.
+    reload_requested: "at_once" | "when_idle" | undefined;
 };
 
 function check_on_server(draft: AppState, message_ids: number[], effects: EventEffects): void {
@@ -1394,6 +1397,9 @@ function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects)
                 effects.feature_level_changed = true;
             }
             return;
+        case "web_reload_client":
+            effects.reload_requested = event.immediate ? "at_once" : "when_idle";
+            return;
         case "reminders":
             apply_reminders(draft, event);
             return;
@@ -1413,6 +1419,7 @@ export function new_event_effects(): EventEffects {
         narrow_match_checks: new Map(),
         received_message_ids: [],
         feature_level_changed: false,
+        reload_requested: undefined,
     };
 }
 

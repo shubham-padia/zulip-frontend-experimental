@@ -93,6 +93,7 @@ describe("register", () => {
             "user_settings",
             "user_status",
             "user_topic",
+            "web_reload_client",
             "alert_words",
             "attachment",
             "invites_changed",

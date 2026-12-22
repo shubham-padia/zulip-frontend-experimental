@@ -126,6 +126,8 @@ export const event_types = [
     "user_settings",
     "user_status",
     "user_topic",
+    // From feature level 240.
+    "web_reload_client",
     // For the settings overlay; see fetch_event_types.
     "alert_words",
     "attachment",

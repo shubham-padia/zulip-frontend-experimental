@@ -394,6 +394,31 @@ describe("start_session", () => {
         await session.stop();
     });
 
+    it("reloads when the server asks its web clients to", async () => {
+        const server = stub_server({
+            "POST /register": [[200, register_payload()], "hang"],
+            "GET /events": [events({type: "web_reload_client", immediate: false, id: 0}), "hang"],
+        });
+        const session = await start_session(account, {on_end: vi.fn()});
+        await vi.waitFor(() => {
+            expect(session.context.connection.reload_pending()).toBe(true);
+        });
+        expect(server.params("POST /register")).toHaveLength(1);
+        void session.stop();
+    });
+
+    it("reloads at once when the server says so", async () => {
+        const server = stub_server({
+            "POST /register": [[200, register_payload()], "hang"],
+            "GET /events": [events({type: "web_reload_client", immediate: true, id: 0})],
+        });
+        const session = await start_session(account, {on_end: vi.fn()});
+        await vi.waitFor(() => {
+            expect(server.params("POST /register")).toHaveLength(2);
+        });
+        void session.stop();
+    });
+
     it("reloads only its data to keep an unfinished edit", async () => {
         const server = stub_server({
             "POST /register": [[200, register_payload()], "hang"],

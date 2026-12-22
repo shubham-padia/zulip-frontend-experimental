@@ -566,6 +566,14 @@ const restart_event_schema = z.object({
     type: z.literal("restart"),
     zulip_feature_level: z.number(),
 });
+
+// The server has new code for its web clients.
+const web_reload_client_event_schema = z.object({
+    id: z.number(),
+    type: z.literal("web_reload_client"),
+    immediate: z.boolean(),
+});
+
 const reminders_event_schema = z.discriminatedUnion("op", [
     z.object({
         id: z.number(),
@@ -614,6 +622,7 @@ export const server_event_schema = z.union([
     scheduled_messages_event_schema,
     default_streams_event_schema,
     restart_event_schema,
+    web_reload_client_event_schema,
     reminders_event_schema,
     heartbeat_event_schema,
 ]);
