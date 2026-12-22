@@ -44,6 +44,8 @@ function render_account(
             realm_password_auth_enabled: true,
             realm_enable_read_receipts: true,
             password_max_length: 10,
+            password_min_length: 2,
+            password_min_guesses: 10000,
             user_settings: {
                 send_private_typing_notifications: true,
                 send_stream_typing_notifications: false,
@@ -246,11 +248,21 @@ describe("AccountAndPrivacySection", () => {
         await submit(container);
         expect(error()).toBe("Maximum password length: 10 characters.");
         expect(fetch_mock).not.toHaveBeenCalled();
-        type(dialog_input(container, 1), "new");
+        await vi.dynamicImportSettled();
+        flush();
+        const strength = container.querySelector(":scope dialog [role=meter]")!;
+        type(dialog_input(container, 1), "abc");
+        expect(strength.getAttribute("aria-valuenow")).toBe("10");
+        await submit(container);
+        expect(error()).toBe("New password is too weak!");
+        expect(fetch_mock).not.toHaveBeenCalled();
+        type(dialog_input(container, 1), "vK9#qLw2!");
+        expect(Number(strength.getAttribute("aria-valuenow"))).toBeGreaterThan(40);
+        expect(strength.querySelector(".account-password-strength-bar-acceptable")).not.toBeNull();
         await submit(container);
         expect(form_body(fetch_mock.mock.calls[0]![1])).toEqual({
             old_password: "old",
-            new_password: "new",
+            new_password: "vK9#qLw2!",
         });
         expect(error()).toBe("Wrong password!");
         button(container, "Cancel").click();
