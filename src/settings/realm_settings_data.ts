@@ -10,18 +10,15 @@ import * as z from "zod/mini";
 
 import {$t} from "../i18n.ts";
 import {build_people_matcher} from "../people.ts";
-import type {AppState, ChannelInfo, GroupSettingValue, User, UserGroup} from "../state/types.ts";
+import type {AppState, ChannelInfo, GroupSettingValue, UserGroup} from "../state/types.ts";
 import {get_recursive_group_members} from "../state/user_groups.ts";
-import {
-    MAX_ITEMS,
-    get_display_group_name,
-    group_matching_names,
-} from "../typeahead/people_ranking.ts";
+import type {MemberItem} from "../typeahead/member_ranking.ts";
+import {compare_permission_holders, rank_members} from "../typeahead/member_ranking.ts";
+import {get_display_group_name, group_matching_names} from "../typeahead/people_ranking.ts";
 import {
     clean_query_lowercase,
     contains_diacritics,
     query_matches_string_in_order,
-    triage_raw,
 } from "../typeahead/typeahead.ts";
 
 import type {SettingsDropdownOption} from "./controls/settings_dropdown.tsx";
@@ -213,25 +210,6 @@ export function group_member_count(group: UserGroup, state: PeopleState): number
     return count;
 }
 
-export type GroupSettingSuggestion =
-    {type: "user_group"; group: UserGroup} | {type: "user"; user: User};
-
-function compare_suggestions(a: GroupSettingSuggestion, b: GroupSettingSuggestion): number {
-    if (a.type === "user_group" && b.type === "user_group") {
-        if (a.group.is_system_group !== b.group.is_system_group) {
-            return a.group.is_system_group ? -1 : 1;
-        }
-        return a.group.name < b.group.name ? -1 : 1;
-    }
-    if (a.type !== "user" || b.type !== "user") {
-        return a.type === "user_group" ? -1 : 1;
-    }
-    if (a.user.is_bot !== b.user.is_bot) {
-        return a.user.is_bot ? 1 : -1;
-    }
-    return a.user.full_name.localeCompare(b.user.full_name);
-}
-
 // The groups and users a picker suggests for a query, as the web
 // app's set_up_group_setting_typeahead: the allowed groups and users
 // not yet in it, matching groups first, best matches first.
@@ -243,7 +221,7 @@ export function get_group_setting_suggestions(
         pills: GroupSettingPill[];
         waiting_period_threshold: number;
     },
-): GroupSettingSuggestion[] {
+): MemberItem[] {
     const {state, config, pills} = options;
     const taken_groups = new Set<number>();
     const taken_users = new Set<number>();
@@ -295,42 +273,12 @@ export function get_group_setting_suggestions(
               );
     const matching_users = cleaned === "" ? users : users.filter((user) => people_matcher(user));
 
-    const group_items = matching_groups.map((group): GroupSettingSuggestion => ({
-        type: "user_group",
-        group,
-    }));
-    const user_items = matching_users.map((user): GroupSettingSuggestion => ({type: "user", user}));
-    const by_name = triage_raw(cleaned, user_items, (item) =>
-        item.type === "user" ? [item.user.full_name] : [],
-    );
-    const by_email = triage_raw(cleaned, by_name.no_matches, (item) =>
-        item.type === "user" ? [item.user.email] : [],
-    );
-    const by_group = triage_raw(cleaned, group_items, (item) =>
-        item.type === "user_group" ? group_matching_names(item.group) : [],
-    );
-    const sort = (items: GroupSettingSuggestion[]): GroupSettingSuggestion[] =>
-        items.toSorted(compare_suggestions);
-    return [
-        ...sort([...by_group.exact_matches, ...by_name.exact_matches, ...by_email.exact_matches]),
-        ...sort([
-            ...by_group.begins_with_case_insensitive_diacritic_matches,
-            ...by_name.begins_with_case_insensitive_diacritic_matches,
-            ...by_email.begins_with_case_insensitive_diacritic_matches,
-            ...by_group.begins_with_case_sensitive_matches,
-            ...by_group.begins_with_case_insensitive_matches,
-            ...by_name.begins_with_case_sensitive_matches,
-            ...by_name.begins_with_case_insensitive_matches,
-            ...by_email.begins_with_case_sensitive_matches,
-            ...by_email.begins_with_case_insensitive_matches,
-        ]),
-        ...sort([
-            ...by_group.word_boundary_matches,
-            ...by_name.word_boundary_matches,
-            ...by_email.word_boundary_matches,
-        ]),
-        ...sort([...by_group.no_matches, ...by_email.no_matches]),
-    ].slice(0, MAX_ITEMS);
+    return rank_members({
+        query: cleaned,
+        groups: matching_groups.map((group) => ({type: "user_group", group})),
+        users: matching_users.map((user) => ({type: "user", user})),
+        compare: compare_permission_holders,
+    });
 }
 
 export function pill_group_name(group: UserGroup): string {
