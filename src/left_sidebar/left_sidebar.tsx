@@ -98,7 +98,7 @@ import {get_sidebar_views, home_view, primary_condensed_views} from "./navigatio
 import {NewTopicButton, NewTopicRow} from "./new_topic_button.tsx";
 import {use_new_unread_highlight} from "./new_unread_highlight.ts";
 import {create_row_cursor} from "./row_cursor.ts";
-import {sidebar_narrow} from "./sidebar_narrow.ts";
+import {sidebar_narrow, sidebar_narrow_view} from "./sidebar_narrow.ts";
 import {CountMarks, MentionMark, UnreadCount} from "./sidebar_row_parts.tsx";
 import {use_stuck_headings} from "./stuck_headings.ts";
 import type {TopicMenuHook} from "./topic_list.tsx";
@@ -313,14 +313,7 @@ export function LeftSidebar(props: {
             }
             return undefined;
         }
-        switch (narrow.kind) {
-            case "combined_feed":
-            case "mentions":
-            case "my_reactions":
-            case "starred":
-                return narrow.kind;
-        }
-        return undefined;
+        return sidebar_narrow_view(narrow, state.current_user_id);
     });
     // As in Zulip, the channel is highlighted unless a topic is.
     const is_channel_view = (channel_id: number): boolean =>
