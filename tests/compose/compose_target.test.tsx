@@ -240,6 +240,18 @@ describe("Go to conversation button", () => {
         expect(app.container.querySelector(".compose-recipient-chevron")).not.toBeNull();
     });
 
+    it("quiets the recipient only in the conversation itself", () => {
+        const app = mount({kind: "topic", channel_id: 9, topic: "Lunch"}, make_app_state());
+        open_to_lunch(app);
+        const row = app.container.querySelector(".compose-recipient-row")!;
+        expect(row.classList.contains("compose-recipient-row-quiet")).toBe(true);
+        const topic = row.querySelector<HTMLInputElement>(".topic-input")!;
+        topic.value = "dinner";
+        topic.dispatchEvent(new Event("input", {bubbles: true}));
+        flush();
+        expect(row.classList.contains("compose-recipient-row-quiet")).toBe(false);
+    });
+
     it("introduces itself once, for a topic with messages", () => {
         const state = make_app_state({
             topics: {9: [{topic: "lunch", max_message_id: 1}]},

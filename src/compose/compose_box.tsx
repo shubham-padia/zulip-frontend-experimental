@@ -1574,7 +1574,15 @@ export function ComposeBox(props: {
                     }}
                 >
                     {banners.view()}
-                    <div class="compose-recipient-row">
+                    <div
+                        class={[
+                            "compose-recipient-row",
+                            {
+                                "compose-recipient-row-quiet":
+                                    target.is_here() && recipient_error() === undefined,
+                            },
+                        ]}
+                    >
                         {/* First, and shown last, so that Tab goes from
                             the recipient to the message, as in Zulip. */}
                         <button

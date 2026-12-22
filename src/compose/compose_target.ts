@@ -59,6 +59,9 @@ export type ComposeTarget = {
     // Whether the box sends to a conversation that the app does not
     // show, as update_narrow_to_recipient_visibility. Reactive.
     is_elsewhere: Accessor<boolean>;
+    // Whether the box sends to the very conversation that the app
+    // shows. Reactive.
+    is_here: Accessor<boolean>;
     // Goes to the conversation of the open box, and leaves the box
     // open with the message focused.
     go: () => void;
@@ -105,12 +108,19 @@ export function use_compose_target(options: {
         },
     });
 
+    const conversation = createMemo(() => {
+        const {open, recipient} = compose.snapshot();
+        const target = open ? compose_target_narrow(recipient, state) : undefined;
+        return target !== undefined && is_conversation_view(target) ? target : undefined;
+    });
+    const conversation_is_shown = createMemo(() => {
+        const target = conversation();
+        return target === undefined ? undefined : is_shown(target);
+    });
+
     return {
-        is_elsewhere: createMemo(() => {
-            const {open, recipient} = compose.snapshot();
-            const target = open ? compose_target_narrow(recipient, state) : undefined;
-            return target !== undefined && is_conversation_view(target) && !is_shown(target);
-        }),
+        is_elsewhere: () => conversation_is_shown() === false,
+        is_here: () => conversation_is_shown() === true,
         go,
     };
 }
