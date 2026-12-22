@@ -267,6 +267,15 @@ describe("PersonalBotsSection", () => {
         expect(container.querySelector("dialog")).toBeNull();
     });
 
+    it("asks the owner of a demo organization for an email before adding a bot", () => {
+        const {container} = render_section({role: 100, settings: {delivery_email: ""}});
+        click(button(container, "Add a new bot"));
+        expect(dialog().querySelector("fieldset")!.disabled).toBe(true);
+        expect(dialog().querySelector(".settings-banner")!.textContent).toContain(
+            "Add your email to access this feature.",
+        );
+    });
+
     it("opens the Manage bot tab of the bot's profile", () => {
         const {container} = render_section();
         manage(container, "Alpha hook");

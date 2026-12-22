@@ -164,6 +164,21 @@ describe("InviteDialog", () => {
         expect(window.location.hash).toBe("#inbox");
     });
 
+    it("asks the owner of a demo organization for an email first", async () => {
+        const state = invite_state(100);
+        state.settings_data = {delivery_email: ""};
+        const {container} = await render_dialog({state});
+        expect(container.querySelector("fieldset")!.disabled).toBe(true);
+        expect(container.querySelector<HTMLButtonElement>("[type=submit]")!.disabled).toBe(true);
+        const banner = container.querySelector(".settings-banner")!;
+        expect(banner.textContent).toContain("Add your email to access this feature.");
+        banner.querySelector("button")!.click();
+        await next_task();
+        flush();
+        expect(window.location.hash).toBe("#settings/account-and-privacy");
+        expect(is_invite_dialog_open()).toBe(false);
+    });
+
     it("sends email invitations", async () => {
         const {container, actions} = await render_dialog();
         const submit_button = container.querySelector<HTMLButtonElement>(".invite-submit")!;

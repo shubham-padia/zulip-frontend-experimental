@@ -36,6 +36,18 @@
     min-height: 0;
     padding: 8px 20px 18px;
     overflow-y: auto;
+
+    &:has(> :disabled) {
+        opacity: 0.6;
+    }
+}
+
+.invite-fieldset {
+    display: contents;
+}
+
+.invite-email-needed {
+    padding: 8px 20px 0;
 }
 
 .invite-tabs {
