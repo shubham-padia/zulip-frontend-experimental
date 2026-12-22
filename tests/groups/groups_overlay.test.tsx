@@ -653,7 +653,9 @@ describe("GroupsOverlay", () => {
                 (name) => name.textContent,
             );
         expect(names()).toEqual(["leadership", "Iago(you)"]);
-        container.querySelector<HTMLButtonElement>(".member-table-expand")!.click();
+        container
+            .querySelector<HTMLButtonElement>(":scope .create-group-form .member-pill-expand")!
+            .click();
         flush();
         expect(names()).toEqual(["Iago(you)", "Othello, the Moor of Venice"]);
     });
@@ -708,7 +710,7 @@ describe("GroupsOverlay", () => {
         const state = groups_state();
         state.channels = {9: make_channel({stream_id: 9, name: "Denmark"})};
         state.channel_subscribers = {9: {status: "loaded", subscribed: {8: true, 11: true}}};
-        const {container} = await render_overlay("#groups/new", {state});
+        const {container, actions} = await render_overlay("#groups/new", {state});
         type(container.querySelector<HTMLInputElement>(".field-input")!, "Gravediggers");
         container
             .querySelector<HTMLFormElement>(".create-group-form")!
@@ -722,13 +724,64 @@ describe("GroupsOverlay", () => {
         await next_task();
         flush();
         expect(names()).toEqual(["leadership", "Iago(you)", "King Hamlet"]);
-        expect(container.querySelector(".member-pill-name")).toBeNull();
+        // The pills stay, to take back what they add.
+        const pills = (): string[] =>
+            [...container.querySelectorAll(".member-pill-name")].map((name) => name.textContent);
+        expect(pills()).toEqual(["Iago", "leadership (1)", "Denmark"]);
 
-        container.querySelector<HTMLButtonElement>('[aria-label="Remove leadership"]')!.click();
+        container
+            .querySelector<HTMLButtonElement>(
+                '.member-table-remove[aria-label="Remove leadership"]',
+            )!
+            .click();
         flush();
-        container.querySelector<HTMLButtonElement>('[aria-label="Remove Iago"]')!.click();
+        container
+            .querySelector<HTMLButtonElement>('.member-table-remove[aria-label="Remove Iago"]')!
+            .click();
         flush();
-        expect(names()).toEqual(["King Hamlet"]);
+        // Those removed stay crossed out, to add back.
+        const removed = (): string[] =>
+            [
+                ...container.querySelectorAll(
+                    ":scope .member-table-row-removed .member-table-name",
+                ),
+            ].map((name) => name.textContent);
+        expect(names()).toEqual(["leadership", "Iago(you)", "King Hamlet"]);
+        expect(removed()).toEqual(["leadership", "Iago(you)"]);
+        container.querySelector<HTMLButtonElement>('[aria-label="Add Iago"]')!.click();
+        flush();
+        expect(removed()).toEqual(["leadership"]);
+        container
+            .querySelector<HTMLFormElement>(".create-group-form")!
+            .dispatchEvent(new SubmitEvent("submit", {bubbles: true, cancelable: true}));
+        await next_task();
+        expect(actions.calls.at(-1)).toEqual([
+            "create_user_group",
+            expect.objectContaining({members: [11, 8], subgroups: []}),
+        ]);
+    });
+
+    it("does not create a group without the subscribers of a channel that failed to load", async () => {
+        const state = groups_state();
+        state.channels = {9: make_channel({stream_id: 9, name: "Denmark"})};
+        state.channel_subscribers = {9: {status: "failed", subscribed: {}}};
+        const {container, actions} = await render_overlay("#groups/new", {state});
+        type(container.querySelector<HTMLInputElement>(".field-input")!, "Gravediggers");
+        const submit = (): void => {
+            container
+                .querySelector<HTMLFormElement>(".create-group-form")!
+                .dispatchEvent(new SubmitEvent("submit", {bubbles: true, cancelable: true}));
+            flush();
+        };
+        submit();
+        choose_suggestion(container.querySelector<HTMLInputElement>(".member-pill-input")!, "#den");
+        submit();
+        await next_task();
+        flush();
+        expect(container.querySelector(".create-channel-error")?.textContent).toBe(
+            "Failed to fetch subscribers of #Denmark. Remove the channel and try again.",
+        );
+        expect(actions.calls.map(([name]) => name)).not.toContain("create_user_group");
     });
 
     it("lists the permissions given to a group", async () => {

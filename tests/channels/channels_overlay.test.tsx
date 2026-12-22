@@ -1083,6 +1083,14 @@ describe("ChannelsOverlay", () => {
             await next_task();
             flush();
             expect(container.querySelectorAll(".member-table-row")).toHaveLength(50);
+            // Another pill that stands for a removed user does not
+            // bring them back.
+            expect(container.querySelector(".member-table-row-removed")?.textContent).toContain(
+                "Iago",
+            );
+            container.querySelector<HTMLButtonElement>('[aria-label="Add Iago"]')!.click();
+            flush();
+            expect(container.querySelector(".member-table-row-removed")).toBeNull();
             expect(alert()).toBeUndefined();
             submit(container);
             expect(actions.calls).toEqual([]);
