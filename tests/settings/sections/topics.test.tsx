@@ -112,10 +112,37 @@ describe("TopicsSection", () => {
             visibility_policy: "0",
         });
 
-        update((draft) => {
-            draft.settings_data["user_topics"] = [];
+        const topic = (topic_name: string, last_updated: number): Record<string, unknown> => ({
+            stream_id: 9,
+            topic_name,
+            last_updated,
+            visibility_policy: 3,
         });
-        expect(container.querySelector(".settings-empty-state")!.textContent).toBe(
+        // A changed topic keeps its row and place.
+        update((draft) => {
+            draft.settings_data["user_topics"] = [topic("lunch", 1_800_000_000)];
+        });
+        expect(cell_texts(container, 2)).toEqual(["general chat", "secret", "Lunch"]);
+        expect(Array.from(container.querySelectorAll("select"), (select) => select.value)).toEqual([
+            "0",
+            "0",
+            "3",
+        ]);
+        // A topic that another tab configured fills the list again.
+        update((draft) => {
+            draft.settings_data["user_topics"] = [
+                topic("lunch", 1_800_000_000),
+                topic("dinner", 1_800_000_001),
+            ];
+        });
+        expect(cell_texts(container, 2)).toEqual(["dinner", "lunch"]);
+    });
+
+    it("says when no topics are configured", () => {
+        rendered = render_with_app(() => <TopicsSection />, {
+            state: make_app_state({settings_data: {user_topics: []}}),
+        });
+        expect(rendered.container.querySelector(".settings-empty-state")!.textContent).toBe(
             "You have not configured any topics yet.",
         );
     });
