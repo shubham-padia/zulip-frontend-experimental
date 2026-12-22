@@ -114,7 +114,7 @@ export function PollWidget(props: {
                     }}
                     onKeyDown={(event) => {
                         event.stopPropagation();
-                        if (event.key === "Enter") {
+                        if (event.key === "Enter" && !event.isComposing) {
                             event.preventDefault();
                             add_option();
                         } else if (event.key === "Escape") {

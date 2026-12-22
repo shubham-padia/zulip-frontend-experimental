@@ -161,7 +161,7 @@ export function RealmDomainsDialog(props: {on_close: () => void}): JSX.Element {
                             on_keydown={(event) => {
                                 // Enter adds the domain, rather than
                                 // closing the dialog.
-                                if (event.key === "Enter") {
+                                if (event.key === "Enter" && !event.isComposing) {
                                     event.preventDefault();
                                     void add();
                                 }

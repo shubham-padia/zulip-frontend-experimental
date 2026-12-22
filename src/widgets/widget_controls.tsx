@@ -75,7 +75,7 @@ export function EditableWidgetTitle(props: {
                     onKeyDown={(event) => {
                         // Keys typed here are not the app's shortcuts.
                         event.stopPropagation();
-                        if (event.key === "Enter") {
+                        if (event.key === "Enter" && !event.isComposing) {
                             event.preventDefault();
                             save();
                         } else if (event.key === "Escape") {
