@@ -28,7 +28,7 @@ import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Message, SentMessage} from "../state/types.ts";
 import {$t_jsx} from "../t_jsx.tsx";
-import {topic_display_name} from "../topics.ts";
+import {topic_display_name, topic_key} from "../topics.ts";
 
 import type {BannerType} from "./compose_banner_row.tsx";
 import {ComposeBannerRow} from "./compose_banner_row.tsx";
@@ -651,16 +651,24 @@ export function create_compose_banners(options: {
     }
 
     // The box follows the topic to its new name, from the server's
-    // event. A topic with no messages only has its name to change.
+    // event. A topic with no messages only has its name to change, in
+    // the box and in the view, if it is open.
     async function unresolve_topic(topic: TopicRef): Promise<void> {
         const {channel_id} = topic;
         const message_id = await actions.get_topic_message_id(channel_id, topic.topic);
         if (message_id === undefined) {
-            compose.set_recipient({
-                kind: "channel",
-                channel_id,
-                topic: unresolve_name(topic.topic),
-            });
+            const narrow = options.narrow();
+            const new_topic = unresolve_name(topic.topic);
+            compose.set_recipient({kind: "channel", channel_id, topic: new_topic});
+            if (
+                narrow?.kind === "topic" &&
+                topic_key(narrow.channel_id, narrow.topic) === topic_key(channel_id, topic.topic)
+            ) {
+                window.location.hash = narrow_to_hash(
+                    {kind: "topic", channel_id, topic: new_topic},
+                    make_narrow_url_context(state),
+                );
+            }
             return;
         }
         await toggle_topic_resolved(state, actions, topic, message_id);
