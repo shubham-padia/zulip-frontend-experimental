@@ -9,19 +9,18 @@ import "./playground_settings.css";
 import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
 
-import {$t, intl} from "../../i18n.ts";
+import {$t} from "../../i18n.ts";
 import {TrashIcon} from "../../icons.tsx";
 import {use_server_page_url} from "../../routing/server_page_url.ts";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
-import pygments_data from "../../typeahead/pygments_data.json";
-import {get_language_names} from "../../typeahead/typeahead_helper.ts";
 import type {Playground} from "../api/playgrounds.ts";
 import {add_playground, delete_playground, read_playgrounds} from "../api/playgrounds.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListIntro, tag_marker} from "../controls/settings_list.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
+import {SettingsTypeaheadInput} from "../controls/settings_typeahead_input.tsx";
 import {
     HelpLink,
     SettingsButton,
@@ -32,43 +31,15 @@ import {
 import {SettingsTable} from "../settings_table.tsx";
 
 import {ExampleCard, HelpCenterText} from "./org_list_parts.tsx";
+import {playground_language_suggestions} from "./playground_languages.ts";
 import {compare_text, create_table_sort} from "./table_sort.ts";
 
 const help_path = "/help/code-blocks#code-playgrounds";
 
 type SortKey = "pygments_language" | "name" | "url_template";
 
-// Pygments' languages by their pretty names, the most used first, as
-// the web app's language typeahead offers them. The labels have the
-// short names, such as "js", so that typing one finds the language.
-function language_suggestions(): {name: string; label: string}[] {
-    const languages: Record<string, {priority: number; pretty_name: string} | undefined> =
-        pygments_data.langs;
-    const priorities = new Map<string, number>();
-    const aliases = new Map<string, string[]>();
-    for (const alias of get_language_names()) {
-        const language = languages[alias];
-        if (language !== undefined) {
-            priorities.set(
-                language.pretty_name,
-                Math.max(priorities.get(language.pretty_name) ?? 0, language.priority),
-            );
-            aliases.set(language.pretty_name, [
-                ...(aliases.get(language.pretty_name) ?? []),
-                alias,
-            ]);
-        }
-    }
-    return [...priorities]
-        .toSorted(([name_a, a], [name_b, b]) => b - a || name_a.localeCompare(name_b))
-        .map(([name]) => ({
-            name,
-            label: `${name} (${intl.formatList(aliases.get(name) ?? [], {type: "conjunction", style: "narrow"})})`,
-        }));
-}
-
 function AddPlaygroundForm(): JSX.Element {
-    const {account} = use_app();
+    const {account, state} = use_app();
     const server_page_url = use_server_page_url();
     const id = createUniqueId();
     const [language, set_language] = createSignal("");
@@ -149,25 +120,22 @@ function AddPlaygroundForm(): JSX.Element {
                         <label class="org-list-dialog-label" for={`${id}-language`}>
                             {$t({defaultMessage: "Language"})}
                         </label>
-                        <input
+                        <SettingsTypeaheadInput
                             id={`${id}-language`}
-                            type="text"
-                            class="settings-text-input org-list-dialog-input"
-                            list={`${id}-languages`}
-                            autocomplete="off"
+                            class="org-list-dialog-input"
                             placeholder="Rust"
                             value={language()}
-                            onInput={(event) => {
-                                set_language(event.currentTarget.value);
-                            }}
+                            list_label={$t({defaultMessage: "Language"})}
+                            get_suggestions={(query) =>
+                                playground_language_suggestions(
+                                    query,
+                                    read_playgrounds(state.settings_data).map(
+                                        (playground) => playground.pygments_language,
+                                    ),
+                                )
+                            }
+                            on_input={set_language}
                         />
-                        <datalist id={`${id}-languages`}>
-                            <For each={language_suggestions()}>
-                                {(suggestion) => (
-                                    <option value={suggestion.name}>{suggestion.label}</option>
-                                )}
-                            </For>
-                        </datalist>
                     </div>
                     <div class="playground-add-form-field">
                         <label class="org-list-dialog-label" for={`${id}-name`}>
