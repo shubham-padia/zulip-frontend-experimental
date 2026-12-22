@@ -12,7 +12,7 @@ import {ApiError} from "../api/client.ts";
 import {UserError} from "../api/error_text.ts";
 import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
-import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
+import {SettingsDialog, focus_text_end} from "../settings/controls/settings_dialog.tsx";
 import {SettingsField, SettingsFieldError} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {ChannelInfo} from "../state/types.ts";
@@ -25,15 +25,6 @@ const field_ids: Record<EditChannelField, string> = {
     name: "change_stream_name",
     description: "change_stream_description",
 };
-
-// The cursor goes after the text of the field the user chose to edit.
-function focus_field(dialog: HTMLDialogElement, field: EditChannelField): void {
-    const input = dialog.querySelector<HTMLInputElement | HTMLTextAreaElement>(
-        `:scope #${field_ids[field]}`,
-    );
-    input?.focus();
-    input?.setSelectionRange(input.value.length, input.value.length);
-}
 
 export function EditChannelDialog(props: {
     channel: ChannelInfo;
@@ -114,7 +105,7 @@ function EditChannelForm(props: {
                 }
             }}
             on_open={(dialog) => {
-                focus_field(dialog, props.focus);
+                focus_text_end(dialog, field_ids[props.focus]);
             }}
             on_close={props.on_close}
         >
