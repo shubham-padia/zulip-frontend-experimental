@@ -295,7 +295,10 @@ export function EmojiPicker(props: {
             role="dialog"
             aria-label={$t({defaultMessage: "Emoji picker"})}
             onKeyDown={(event) => {
-                if (event.key === "Escape") {
+                // As in the web app, the key that opens a message's
+                // picker closes it, but in a search, which it is part of.
+                const closes = event.key === ":" && (!searching() || sections().length === 0);
+                if (event.key === "Escape" || closes) {
                     event.preventDefault();
                     event.stopPropagation();
                     props.on_close();

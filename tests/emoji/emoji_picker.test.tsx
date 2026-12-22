@@ -221,7 +221,6 @@ describe("EmojiPicker", () => {
         press(document.activeElement!, "Backspace");
         expect(filter.value).toBe("");
         press(filter, "ArrowDown");
-        expect(press(document.activeElement!, ":")).toBe(false);
         expect(press(document.activeElement!, "a", {ctrlKey: true})).toBe(false);
         expect(press(document.activeElement!, " ")).toBe(false);
         expect(press(document.activeElement!, "Shift")).toBe(false);
@@ -262,6 +261,20 @@ describe("EmojiPicker", () => {
         expect(
             app.container.querySelector('[aria-current="true"]')!.getAttribute("aria-label"),
         ).toBe("Custom");
+        app.dispose();
+    });
+
+    it("closes on a colon, but not in a search", async () => {
+        const {app, filter, closes} = await setup();
+        type(filter, "smile");
+        press(filter, ":");
+        expect(closes()).toBe(0);
+        type(filter, "");
+        press(filter, ":");
+        expect(closes()).toBe(1);
+        press(filter, "ArrowDown");
+        press(document.activeElement!, ":");
+        expect(closes()).toBe(2);
         app.dispose();
     });
 
