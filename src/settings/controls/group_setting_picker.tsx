@@ -12,11 +12,17 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, createUniqueId, onSettled} from "solid-js";
 
 import {$t} from "../../i18n.ts";
-import {PillItem, PillList, focus_last_pill} from "../../pills/pill_list.tsx";
+import {
+    PillItem,
+    PillList,
+    UserPillImage,
+    UserPillMarks,
+    focus_last_pill,
+} from "../../pills/pill_list.tsx";
 import {use_app} from "../../state/app_context.ts";
 import type {GroupSettingValue} from "../../state/types.ts";
 import type {MemberItem} from "../../typeahead/member_ranking.ts";
-import {PersonTypeaheadItem, user_avatar_url} from "../../typeahead/person_typeahead_item.tsx";
+import {PersonTypeaheadItem} from "../../typeahead/person_typeahead_item.tsx";
 import {
     TypeaheadList,
     create_typeahead_navigation,
@@ -149,21 +155,17 @@ export function GroupSettingPicker(props: {
         focus_last_pill(event, pill_list);
     }
 
-    // What a pill shows: a group's name and size, or a user's
-    // avatar and name.
-    const pill_view = (
-        pill: GroupSettingPill,
-    ): {label: string; avatar?: string; count?: number} => {
+    // What a pill shows: a group's name and size, or a user's name.
+    const pill_view = (pill: GroupSettingPill): {label: string; count?: number} => {
         if (pill.type === "user_group") {
             const group = state.user_groups[pill.group_id];
             return group === undefined
                 ? {label: $t({defaultMessage: "Unknown group"})}
                 : {label: pill_group_name(group), count: group_member_count(group, state)};
         }
-        const user = state.users[pill.user_id];
-        return user === undefined
-            ? {label: $t({defaultMessage: "Unknown user"})}
-            : {label: user.full_name, avatar: user_avatar_url(user)};
+        return {
+            label: state.users[pill.user_id]?.full_name ?? $t({defaultMessage: "Unknown user"}),
+        };
     };
 
     return (
@@ -195,9 +197,9 @@ export function GroupSettingPicker(props: {
                         <PillItem
                             name={pill_view(pill).label}
                             image={
-                                <Show when={pill_view(pill).avatar}>
-                                    {(avatar) => <img class="pill-image" src={avatar()} alt="" />}
-                                </Show>
+                                pill.type === "user" ? (
+                                    <UserPillImage user_id={pill.user_id} />
+                                ) : undefined
                             }
                             class="group-setting-pill"
                             disabled={props.disabled}
@@ -206,6 +208,7 @@ export function GroupSettingPicker(props: {
                                 remove(index());
                             }}
                         >
+                            {pill.type === "user" && <UserPillMarks user_id={pill.user_id} />}
                             <Show when={pill_view(pill).count !== undefined}>
                                 <span class="group-setting-pill-count">
                                     ({pill_view(pill).count})
