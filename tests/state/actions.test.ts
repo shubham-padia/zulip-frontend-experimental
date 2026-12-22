@@ -279,14 +279,14 @@ describe("load_narrow", () => {
     });
 
     it("records a failure for every caller, and tries again on the next call", async () => {
-        stub_fetch_sequence([error_reply("BAD_NARROW"), messages_reply([30])]);
+        stub_fetch_sequence([error_reply("BAD_REQUEST"), messages_reply([30])]);
         const {state, actions} = setup();
         const narrow: Narrow = {kind: "dm", user_ids: [8]};
         const first = actions.load_narrow(narrow);
         // A second caller, such as a feed shown again while the first
         // request runs, waits for nothing and learns from the state.
         await actions.load_narrow(narrow);
-        await expect(first).rejects.toMatchObject({code: "BAD_NARROW"});
+        await expect(first).rejects.toMatchObject({code: "BAD_REQUEST"});
         expect(state.narrows["dm:8"]).toMatchObject({loading: false, failed: true});
         await actions.load_narrow(narrow);
         expect(state.narrows["dm:8"]).toMatchObject({
@@ -1139,6 +1139,23 @@ describe("refresh_shown_narrow", () => {
         await expect(actions.refresh_shown_narrow(30)).rejects.toThrow();
         expect(state.narrows["dm:8"]).toMatchObject({message_ids: [], failed: true});
         expect(state.messages[30]).toBeUndefined();
+    });
+
+    it("shows a narrow that does not exist as empty", async () => {
+        const invalid = error_reply("BAD_NARROW");
+        stub_fetch_sequence([invalid, invalid]);
+        const {state, actions} = setup();
+        const empty = {
+            message_ids: [],
+            found_oldest: true,
+            found_newest: true,
+            loading: false,
+            failed: false,
+        };
+        await actions.load_narrow({kind: "dm", user_ids: [99]});
+        expect(state.narrows["dm:99"]).toMatchObject(empty);
+        await actions.load_narrow({kind: "dm", user_ids: [98]}, 30);
+        expect(state.narrows["dm:98"]).toMatchObject(empty);
     });
 
     it("loads an empty narrow afresh, and does nothing without a narrow", async () => {
