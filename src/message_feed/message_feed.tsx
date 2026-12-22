@@ -33,6 +33,7 @@ import {MessagePopovers} from "../message_actions/message_popovers.tsx";
 import {use_message_right_click} from "../message_actions/message_right_click.ts";
 import {use_message_touch} from "../message_actions/message_touch.ts";
 import {message_hash} from "../message_link.ts";
+import {narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_near_hash, narrow_to_hash} from "../narrow_url.ts";
 import {use_user_card_hotkeys} from "../popovers/user_card_hotkeys.ts";
@@ -342,11 +343,10 @@ function NarrowFeed(props: {
         equals: same_ids,
     });
     const block_by_key = createMemo(() => new Map(blocks().map((block) => [block.key, block])));
-    const channel_narrow = (): Extract<Narrow, {kind: "channel" | "topic"}> | undefined =>
-        props.narrow.kind === "channel" || props.narrow.kind === "topic" ? props.narrow : undefined;
+    const channel_id = createMemo(() => narrow_place(props.narrow).channel_id);
     const list_items = createMemo(() => [
         ...block_keys(),
-        ...(channel_narrow() !== undefined && narrow_messages()?.found_newest === true
+        ...(channel_id() !== undefined && narrow_messages()?.found_newest === true
             ? [BOOKEND_ITEM]
             : []),
         TYPING_ITEM,
@@ -1315,10 +1315,11 @@ function NarrowFeed(props: {
                     >
                         {(key) =>
                             key === BOOKEND_ITEM ? (
-                                <Show when={channel_narrow()}>
-                                    {(narrow) => (
+                                <Show when={channel_id()}>
+                                    {(id) => (
                                         <TrailingBookend
-                                            narrow={narrow()}
+                                            narrow={props.narrow}
+                                            channel_id={id()}
                                             message_ids={message_ids()}
                                             observe_size={observe_block_size}
                                         />

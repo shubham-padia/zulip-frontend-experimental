@@ -74,6 +74,7 @@ function render_bookend(channel_id: number, is_historical = false): RenderedApp 
         () => (
             <TrailingBookend
                 narrow={{kind: "channel", channel_id}}
+                channel_id={channel_id}
                 message_ids={message_ids()}
                 observe_size={() => () => undefined}
             />
@@ -99,6 +100,7 @@ describe("TrailingBookend", () => {
             () => (
                 <TrailingBookend
                     narrow={{kind: "channel", channel_id: 20}}
+                    channel_id={20}
                     message_ids={[1]}
                     observe_size={() => () => undefined}
                 />
@@ -168,6 +170,7 @@ describe("TrailingBookend", () => {
             () => (
                 <TrailingBookend
                     narrow={{kind: "topic", channel_id: 20, topic: "lunch"}}
+                    channel_id={20}
                     message_ids={[]}
                     observe_size={() => () => undefined}
                 />

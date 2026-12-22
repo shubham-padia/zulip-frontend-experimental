@@ -29,7 +29,9 @@ function bookend_channel(
 }
 
 export function TrailingBookend(props: {
-    narrow: Extract<Narrow, {kind: "channel" | "topic"}>;
+    narrow: Narrow;
+    // The channel that the narrow, or a search, is in.
+    channel_id: number;
     // The feed's messages.
     message_ids: readonly number[];
     // Watches the bookend's size, until the returned function runs.
@@ -40,7 +42,7 @@ export function TrailingBookend(props: {
     onSettled(() =>
         bookend_element === undefined ? undefined : props.observe_size(bookend_element),
     );
-    const subscribed = createMemo(() => state.channels[props.narrow.channel_id] !== undefined);
+    const subscribed = createMemo(() => state.channels[props.channel_id] !== undefined);
     const last_message_id = createMemo(() => props.message_ids.at(-1));
     // The feed's last message when the user last subscribed or
     // unsubscribed while viewing the channel. With a newer message,
@@ -63,7 +65,7 @@ export function TrailingBookend(props: {
     const bookend = createMemo(() =>
         trailing_bookend(
             state,
-            props.narrow.channel_id,
+            props.channel_id,
             is_last_message_historical() ||
                 (change().after !== undefined && change().after === last_message_id()),
         ),
@@ -75,7 +77,7 @@ export function TrailingBookend(props: {
             state,
             action === "load"
                 ? actions.load_narrow_updates(props.narrow)
-                : actions.subscribe_to_channel(props.narrow.channel_id),
+                : actions.subscribe_to_channel(props.channel_id),
         );
         set_busy(undefined);
     }
