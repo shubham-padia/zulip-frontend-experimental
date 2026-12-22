@@ -366,4 +366,19 @@ describe("UsersSection", () => {
         await settle();
         expect(table.scrollTop).toBe(0);
     });
+
+    it("sorts deactivated users by email only if one is visible", () => {
+        window.location.hash = "#organization/users/deactivated";
+        const sort_buttons = (state: AppState): (string | null)[] => {
+            rendered?.dispose();
+            rendered = render_with_app(() => <UsersSection />, {state});
+            return [
+                ...rendered.container.querySelectorAll(":scope .settings-table-sort-button"),
+            ].map((button) => button.textContent);
+        };
+        const state = people_state();
+        expect(sort_buttons(state)).toEqual(["Name↑", "Role"]);
+        state.users[10]!.delivery_email = "old@zulip.com";
+        expect(sort_buttons(state)).toEqual(["Name↑", "Email", "Role"]);
+    });
 });

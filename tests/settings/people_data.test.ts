@@ -41,6 +41,8 @@ describe("people_data", () => {
         });
         expect(last_active_or_joined_timestamp(state, 8)).toBe(200);
         state.users[11]!.date_joined = "1970-01-01T00:01:40Z";
+        expect(last_active_or_joined_timestamp(state, 11)).toBeUndefined();
+        state.has_all_presences = true;
         expect(last_active_or_joined_timestamp(state, 11)).toBe(100);
         state.users[11]!.date_joined = "";
         expect(last_active_or_joined_timestamp(state, 11)).toBeUndefined();

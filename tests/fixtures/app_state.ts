@@ -295,6 +295,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
         user_topics: {},
         presences: {},
         presence_last_update_id: -1,
+        has_all_presences: false,
         user_status_texts: {},
         user_status_emoji: {},
         muted_user_ids: {},
@@ -445,6 +446,7 @@ export function make_fake_actions(): AppActions & {
             presence_calls.push(user_id);
             await Promise.resolve();
         },
+        load_all_presences: record("load_all_presences"),
         create_channel: record("create_channel"),
         create_user_group: record("create_user_group"),
         update_user_group: record("update_user_group"),

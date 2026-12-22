@@ -39,7 +39,12 @@ export async function send_presence_ping(params: PresenceParams): Promise<void> 
 }
 
 export async function fetch_presences(
-    params: PresenceParams & {last_update_id: number},
+    params: PresenceParams & {
+        last_update_id: number;
+        // How long ago a user may have been active to be included, if
+        // not the server's default of two weeks.
+        history_limit_days?: number;
+    },
 ): Promise<PresenceResponse> {
     return api_request({
         account: params.account,
@@ -50,6 +55,9 @@ export async function fetch_presences(
             ping_only: false,
             new_user_input: params.new_user_input,
             last_update_id: params.last_update_id,
+            ...(params.history_limit_days !== undefined && {
+                history_limit_days: params.history_limit_days,
+            }),
         },
         schema: presence_response_schema,
         signal: params.signal,

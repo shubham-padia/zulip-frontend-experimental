@@ -604,6 +604,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
         user_topics,
         presences: {},
         presence_last_update_id: -1,
+        has_all_presences: false,
         user_status_texts: {},
         user_status_emoji: {},
         muted_user_ids: Object.fromEntries(response.muted_users.map(({id}) => [id, true])),
