@@ -122,7 +122,8 @@ export function is_default_channel(
 
 // How the message retention setting shows a channel's value: the
 // organization's default, forever, or a number of days.
-export type RetentionChoice = "realm_default" | "unlimited" | "custom_period";
+export const retention_choice_schema = z.enum(["realm_default", "unlimited", "custom_period"]);
+export type RetentionChoice = z.infer<typeof retention_choice_schema>;
 
 export function retention_choice(days: number | null): RetentionChoice {
     if (days === null) {
