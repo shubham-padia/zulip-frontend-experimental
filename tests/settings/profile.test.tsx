@@ -135,7 +135,15 @@ describe("ProfileSection", () => {
         change(field_control(container, "Name"), "Iago the Great");
         await settle();
         expect(form_body(fetch_mock.mock.calls[0]![1])).toEqual({full_name: "Iago the Great"});
-        expect(container.querySelector(".settings-save-status")?.textContent).toBe("Saved");
+        const status = container.querySelector(".settings-save-status")!;
+        expect(status.textContent).toBe("Saved");
+        await vi.waitFor(
+            () => {
+                flush();
+                expect(status.textContent).toBe("");
+            },
+            {timeout: 3000},
+        );
 
         container.querySelector<HTMLInputElement>(":scope .profile-time-zone-offer input")!.click();
         await settle();
