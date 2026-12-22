@@ -173,7 +173,12 @@ export function ChannelSettingsPane(props: {
                     data-tooltip-hotkey="Shift V"
                 >
                     <ChannelIcon class="channel-settings-title-icon" channel={props.channel} />
-                    <span dir="auto" class="channel-settings-title-name">
+                    <span
+                        dir="auto"
+                        class="channel-settings-title-name"
+                        data-tooltip={props.channel.name}
+                        data-tooltip-truncated=""
+                    >
                         {props.channel.name}
                     </span>
                 </a>
