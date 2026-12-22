@@ -7,7 +7,7 @@ import {$t} from "../i18n.ts";
 import {channel_topic_list_hash} from "../narrow_url.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState, VisibilityPolicy} from "../state/types.ts";
-import {get_visibility_policy, is_topic_visible_in_home} from "../state/user_topics.ts";
+import {get_visibility_policy, is_policy_visible_in_home} from "../state/user_topics.ts";
 
 // Which topics a view shows: those the user follows, those that
 // are not muted (Zulip's "Standard view"), or all of them.
@@ -48,11 +48,26 @@ export function topic_passes_filter(
     channel_id: number,
     topic: string,
 ): boolean {
+    return policy_passes_filter(
+        state,
+        filter,
+        channel_id,
+        get_visibility_policy(state, channel_id, topic),
+    );
+}
+
+// The same for a topic with this policy.
+export function policy_passes_filter(
+    state: Pick<AppState, "channels">,
+    filter: TopicsFilter,
+    channel_id: number,
+    policy: VisibilityPolicy | undefined,
+): boolean {
     switch (filter) {
         case "followed_topics":
-            return get_visibility_policy(state, channel_id, topic) === "followed";
+            return policy === "followed";
         case "unmuted_topics":
-            return is_topic_visible_in_home(state, channel_id, topic);
+            return is_policy_visible_in_home(state, channel_id, policy);
     }
     return true;
 }

@@ -8,13 +8,14 @@ import type {FolderFilter} from "../channels/channels_route.ts";
 import {calendar_days_between} from "../dates.ts";
 import {$t, intl} from "../i18n.ts";
 import {build_people_matcher, get_display_full_name, get_recipient_names} from "../people.ts";
+import {listed_visibility_policy} from "../popovers/kept_topic_visibility.ts";
 import type {AppState, Message} from "../state/types.ts";
 import {direct_message_key} from "../state/unread.ts";
 import {topic_display_name, topic_key} from "../topics.ts";
 import {query_matches_string_in_any_order, strcmp} from "../typeahead/typeahead.ts";
 import {same_ids} from "../util.ts";
 import type {TopicsFilter} from "../views/views_util.ts";
-import {topic_passes_filter} from "../views/views_util.ts";
+import {policy_passes_filter} from "../views/views_util.ts";
 
 type ConversationBase = {
     key: string;
@@ -287,7 +288,9 @@ export function conversation_passes_filters(
     ) {
         return false;
     }
-    if (!topic_passes_filter(state, filters.topics, conversation.channel_id, conversation.topic)) {
+    const {channel_id, topic} = conversation;
+    const policy = listed_visibility_policy(state, channel_id, topic);
+    if (!policy_passes_filter(state, filters.topics, channel_id, policy)) {
         return false;
     }
     const topic_name = topic_display_name(conversation.topic, state.realm);
