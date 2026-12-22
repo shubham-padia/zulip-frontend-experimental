@@ -1,6 +1,6 @@
 // A user's avatar and name in a settings table, as zulip/zulip's
 // user_display_only_pill.hbs (Apache-2.0): "(you)" after the current
-// user, and a mark after deactivated users.
+// user, and a mark after deactivated users. It opens the user's card.
 
 import "./settings_user_pill.css";
 
@@ -9,6 +9,7 @@ import {Show} from "solid-js";
 
 import {$t} from "../../i18n.ts";
 import {DeactivatedIcon} from "../../icons.tsx";
+import {CardButton} from "../../popovers/card_button.tsx";
 import {use_app} from "../../state/app_context.ts";
 
 export function SettingsUserPill(props: {
@@ -20,7 +21,7 @@ export function SettingsUserPill(props: {
     const {state} = use_app();
     const user = (): (typeof state.users)[number] | undefined => state.users[props.user_id];
     return (
-        <span class="settings-user-pill">
+        <CardButton card={{kind: "user_card", user_id: props.user_id}} class="settings-user-pill">
             <img
                 class="settings-user-pill-avatar"
                 src={user()?.avatar_url ?? `/avatar/${props.user_id}`}
@@ -43,6 +44,6 @@ export function SettingsUserPill(props: {
                     <DeactivatedIcon class="settings-user-pill-deactivated-icon" />
                 </span>
             </Show>
-        </span>
+        </CardButton>
     );
 }
