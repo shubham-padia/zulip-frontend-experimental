@@ -55,3 +55,26 @@ export async function wait_to_retry(
         signal.addEventListener("abort", finish, {signal: done.signal});
     });
 }
+
+// Sends a request that failed again, until it works, fails for good,
+// or its answer is no longer wanted.
+export async function retry_in_background(options: {
+    first_error: unknown;
+    request: () => Promise<void>;
+    is_wanted: () => boolean;
+    signal: AbortSignal;
+}): Promise<void> {
+    let error = options.first_error;
+    for (let failures = 0; is_transient_error(error); failures += 1) {
+        await wait_to_retry(error, failures, options.signal);
+        if (options.signal.aborted || !options.is_wanted()) {
+            return;
+        }
+        try {
+            await options.request();
+            return;
+        } catch (new_error) {
+            error = new_error;
+        }
+    }
+}
