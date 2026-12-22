@@ -283,9 +283,13 @@ export function can_move_message(state: PermissionState, message: Message): bool
     return is_topic_editable(state, message) || is_channel_editable(state, message);
 }
 
-// As message_delete.get_deletability. The web app also lets the
-// owner of a bot delete the bot's messages; this client does not
-// know bots' owners yet.
+// As message_delete.is_message_sent_by_my_bot.
+function sent_by_my_bot(state: PermissionState, message: Message): boolean {
+    const sender = state.users[message.sender_id];
+    return sender?.is_bot === true && sender.bot_owner_id === state.current_user_id;
+}
+
+// As message_delete.get_deletability.
 export function can_delete_message(state: PermissionState, message: Message): boolean {
     if (is_in_archived_channel(state, message)) {
         return false;
@@ -300,7 +304,10 @@ export function can_delete_message(state: PermissionState, message: Message): bo
     ) {
         return true;
     }
-    if (!sent_by_me(state, message) || message.is_local_echo) {
+    if (
+        (!sent_by_me(state, message) && !sent_by_my_bot(state, message)) ||
+        message.is_local_echo
+    ) {
         return false;
     }
     if (

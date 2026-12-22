@@ -255,6 +255,19 @@ describe("can_delete_message", () => {
         expect(can_delete_message(hamlet, sent_ago(10, {is_local_echo: true}))).toBe(false);
     });
 
+    it("lets the owners of bots delete their bots' messages, as their own", () => {
+        const state = make_state();
+        state.realm.realm_message_content_delete_limit_seconds = 600;
+        state.users[20] = make_user({user_id: 20, is_bot: true, bot_owner_id: 8});
+        state.users[21] = make_user({user_id: 21, is_bot: true, bot_owner_id: 11});
+        const hamlet = as_user(state, 8);
+        expect(can_delete_message(hamlet, sent_ago(599, {sender_id: 20}))).toBe(true);
+        expect(can_delete_message(hamlet, sent_ago(600, {sender_id: 20}))).toBe(false);
+        expect(can_delete_message(hamlet, sent_ago(10, {sender_id: 21}))).toBe(false);
+        state.realm.realm_can_delete_own_message_group = 9;
+        expect(can_delete_message(hamlet, sent_ago(10, {sender_id: 20}))).toBe(false);
+    });
+
     it("follows the channel's groups", () => {
         const state = make_state();
         state.realm.realm_can_delete_own_message_group = 9;
