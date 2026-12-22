@@ -20,6 +20,7 @@ import {
 
 import {invitation_failure} from "../api/invites.ts";
 import type {Invitation, InvitationFailure} from "../api/invites.ts";
+import {AddEmailBanner} from "../demo_organizations/add_email_banner.tsx";
 import {error_text} from "../groups/group_settings.tsx";
 import {MemberPillInput} from "../groups/member_pill_input.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
@@ -27,6 +28,7 @@ import {$t, intl} from "../i18n.ts";
 import {CheckIcon, CloseIcon} from "../icons.tsx";
 import {open_modal_dialog} from "../layout/modal_dialog.ts";
 import {create_overlay_hash} from "../routing/overlay_hash.ts";
+import {email_not_configured} from "../settings/sections/account_data.ts";
 import {use_app} from "../state/app_context.ts";
 
 import {InviteFailureAdvice, InviteSetupTips} from "./invite_advice.tsx";
@@ -64,6 +66,8 @@ type Result = Invited | CreatedLink | Failed;
 
 function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Element {
     const {state, actions} = use_app();
+    // An owner of a demo organization without an email.
+    const needs_email = (): boolean => email_not_configured(state);
     const can_email = (): boolean => can_invite_users_by_email(state);
     const can_link = (): boolean => can_create_multiuse_invite(state);
     const [tab, set_tab] = createSignal<InviteTab>(
@@ -160,7 +164,10 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
         return list;
     };
     const can_submit = (): boolean =>
-        !pending() && minutes() !== undefined && (tab() === "link" || emails().length > 0);
+        !needs_email() &&
+        !pending() &&
+        minutes() !== undefined &&
+        (tab() === "link" || emails().length > 0);
 
     let first_field: HTMLElement | undefined;
     onSettled(() => {
@@ -303,351 +310,362 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                     <CloseIcon class="channels-overlay-close-icon" />
                 </button>
             </header>
+            <Show when={needs_email()}>
+                <div class="invite-email-needed">
+                    <AddEmailBanner on_leave={props.on_close} />
+                </div>
+            </Show>
             <div class="invite-fields">
-                <div
-                    class="channels-overlay-tabs invite-tabs"
-                    role="tablist"
-                    aria-label={$t({defaultMessage: "How to invite"})}
-                >
-                    <For
-                        each={[
-                            {
-                                key: "email" as const,
-                                label: $t({defaultMessage: "Email invitation"}),
-                                enabled: can_email(),
-                            },
-                            {
-                                key: "link" as const,
-                                label: $t({defaultMessage: "Invitation link"}),
-                                enabled: can_link(),
-                            },
-                        ]}
+                <fieldset class="invite-fieldset" disabled={needs_email()}>
+                    <div
+                        class="channels-overlay-tabs invite-tabs"
+                        role="tablist"
+                        aria-label={$t({defaultMessage: "How to invite"})}
                     >
-                        {(item) => (
-                            <button
-                                type="button"
-                                role="tab"
-                                class={[
-                                    "channels-overlay-tab",
-                                    "invite-tab",
-                                    {"channels-overlay-tab-disabled": !item.enabled},
-                                ]}
-                                aria-selected={tab() === item.key ? "true" : "false"}
-                                aria-current={tab() === item.key ? "page" : undefined}
-                                disabled={!item.enabled}
-                                ref={(element) => {
-                                    if (item.key === tab()) {
-                                        first_field = element;
-                                    }
-                                }}
-                                onClick={() => {
-                                    set_tab(item.key);
-                                    set_result(undefined);
-                                }}
-                            >
-                                {item.label}
-                            </button>
-                        )}
-                    </For>
-                </div>
-                <InviteSetupTips />
-                <Show when={result()}>
-                    {(current) => (
-                        <div
-                            class={[
-                                "invite-banner",
-                                current().kind === "error"
-                                    ? "invite-banner-error"
-                                    : "invite-banner-success",
+                        <For
+                            each={[
+                                {
+                                    key: "email" as const,
+                                    label: $t({defaultMessage: "Email invitation"}),
+                                    enabled: can_email(),
+                                },
+                                {
+                                    key: "link" as const,
+                                    label: $t({defaultMessage: "Invitation link"}),
+                                    enabled: can_link(),
+                                },
                             ]}
-                            role={current().kind === "error" ? "alert" : "status"}
                         >
-                            <Show when={invited()}>
-                                {(invited) => (
-                                    <p class="invite-banner-text">
-                                        {$t(
-                                            {
-                                                defaultMessage:
-                                                    "{N, plural, one {User invited successfully.} other {Users invited successfully.}}",
-                                            },
-                                            {N: invited().count},
-                                        )}
-                                    </p>
-                                )}
-                            </Show>
-                            <Show when={created_link()}>
-                                {(link) => (
-                                    <div class="invite-link-row">
-                                        <a
-                                            class="invite-link"
-                                            href={link().link}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                        >
-                                            {link().link}
-                                        </a>
-                                        <button
-                                            type="button"
-                                            class="create-channel-submit invite-copy-link"
-                                            onClick={() => {
-                                                void copy_link(link().link);
-                                            }}
-                                        >
-                                            <Show when={copied()}>
-                                                <CheckIcon class="channels-overlay-create-icon" />
-                                            </Show>
-                                            {copied()
-                                                ? $t({defaultMessage: "Copied!"})
-                                                : $t({defaultMessage: "Copy link"})}
-                                        </button>
-                                    </div>
-                                )}
-                            </Show>
-                            <Show when={failed()}>
-                                {(failed) => (
-                                    <>
-                                        <p class="invite-banner-text">{failed().message}</p>
-                                        <Show when={failed().failure}>
-                                            {(failure) => (
-                                                <>
-                                                    <ul class="invite-banner-list">
-                                                        <For each={failure().errors}>
-                                                            {([email, message]) => (
-                                                                <li>{`${email}: ${message}`}</li>
-                                                            )}
-                                                        </For>
-                                                    </ul>
-                                                    <InviteFailureAdvice failure={failure()} />
-                                                </>
-                                            )}
-                                        </Show>
-                                    </>
-                                )}
-                            </Show>
-                        </div>
-                    )}
-                </Show>
-                <Show when={tab() === "email"}>
-                    <div class="create-channel-field invite-email-field">
-                        <label class="create-channel-label" for={ids.emails}>
-                            {$t({defaultMessage: "Emails (one on each line or comma-separated)"})}
-                        </label>
-                        <InviteEmailPillInput
-                            id={ids.emails}
-                            pills={email_pills()}
-                            on_change={(pills) => {
-                                set_email_pills(pills);
-                            }}
-                            text={email_text()}
-                            on_text_change={(text) => {
-                                set_email_text(text);
-                            }}
-                        />
-                    </div>
-                    <label class="invite-checkbox">
-                        <input
-                            type="checkbox"
-                            checked={notify()}
-                            onChange={(event) => {
-                                set_notify(event.currentTarget.checked);
-                            }}
-                        />
-                        {$t({
-                            defaultMessage:
-                                "Send me a direct message when my invitation is accepted",
-                        })}
-                    </label>
-                </Show>
-                <div class="create-channel-field">
-                    <label class="create-channel-label" for={ids.expiry}>
-                        {$t({defaultMessage: "Invitation expires after"})}
-                    </label>
-                    <select
-                        id={ids.expiry}
-                        class="create-channel-input invite-select invite-expiry"
-                        value={expiry()}
-                        onChange={(event) => {
-                            const selected = event.currentTarget.value;
-                            const value = expiry_options().find(
-                                (option) => option.value === selected,
-                            )?.value;
-                            if (value !== undefined) {
-                                set_expiry(value);
-                            }
-                        }}
-                    >
-                        <For each={expiry_options()}>
-                            {(option) => <option value={option.value}>{option.label}</option>}
-                        </For>
-                    </select>
-                    <Show when={expiry() === "custom"}>
-                        <div class="invite-custom-time">
-                            <label class="create-channel-label" for={ids.custom}>
-                                {$t({defaultMessage: "Custom time"})}
-                            </label>
-                            <input
-                                id={ids.custom}
-                                class="create-channel-input invite-custom-value"
-                                type="text"
-                                inputmode="numeric"
-                                maxlength="3"
-                                autocomplete="off"
-                                value={custom_value()}
-                                aria-invalid={minutes() === undefined ? "true" : undefined}
-                                onInput={(event) => {
-                                    set_custom_value(event.currentTarget.value);
-                                }}
-                            />
-                            <select
-                                class="create-channel-input invite-select invite-custom-unit"
-                                aria-label={$t({defaultMessage: "Custom time unit"})}
-                                value={custom_unit()}
-                                onChange={(event) => {
-                                    const selected = event.currentTarget.value;
-                                    const value = custom_unit_options().find(
-                                        (option) => option.value === selected,
-                                    )?.value;
-                                    if (value !== undefined) {
-                                        set_custom_unit(value);
-                                    }
-                                }}
-                            >
-                                <For each={custom_unit_options()}>
-                                    {(option) => (
-                                        <option value={option.value}>{option.label}</option>
-                                    )}
-                                </For>
-                            </select>
-                        </div>
-                    </Show>
-                    <p class="invite-hint invite-expiry-description">{expiry_description()}</p>
-                </div>
-                <div class="create-channel-field">
-                    <label class="create-channel-label" for={ids.role}>
-                        {$t({defaultMessage: "Users join as"})}
-                    </label>
-                    <select
-                        id={ids.role}
-                        class="create-channel-input invite-select invite-role"
-                        value={String(invite_as())}
-                        onChange={(event) => {
-                            set_role(Number(event.currentTarget.value));
-                        }}
-                    >
-                        <For each={role_options(state)}>
-                            {(option) => (
-                                <option value={String(option.code)}>{option.label}</option>
+                            {(item) => (
+                                <button
+                                    type="button"
+                                    role="tab"
+                                    class={[
+                                        "channels-overlay-tab",
+                                        "invite-tab",
+                                        {"channels-overlay-tab-disabled": !item.enabled},
+                                    ]}
+                                    aria-selected={tab() === item.key ? "true" : "false"}
+                                    aria-current={tab() === item.key ? "page" : undefined}
+                                    disabled={!item.enabled}
+                                    ref={(element) => {
+                                        if (item.key === tab()) {
+                                            first_field = element;
+                                        }
+                                    }}
+                                    onClick={() => {
+                                        set_tab(item.key);
+                                        set_result(undefined);
+                                    }}
+                                >
+                                    {item.label}
+                                </button>
                             )}
                         </For>
-                    </select>
-                </div>
-                <div class="create-channel-field invite-channels">
-                    <label
-                        class="create-channel-label"
-                        for={includes_default_channels() ? undefined : ids.channels}
-                    >
-                        {$t({defaultMessage: "Channels they should join"})}
-                    </label>
-                    <Show when={has_default_channels()}>
+                    </div>
+                    <InviteSetupTips />
+                    <Show when={result()}>
+                        {(current) => (
+                            <div
+                                class={[
+                                    "invite-banner",
+                                    current().kind === "error"
+                                        ? "invite-banner-error"
+                                        : "invite-banner-success",
+                                ]}
+                                role={current().kind === "error" ? "alert" : "status"}
+                            >
+                                <Show when={invited()}>
+                                    {(invited) => (
+                                        <p class="invite-banner-text">
+                                            {$t(
+                                                {
+                                                    defaultMessage:
+                                                        "{N, plural, one {User invited successfully.} other {Users invited successfully.}}",
+                                                },
+                                                {N: invited().count},
+                                            )}
+                                        </p>
+                                    )}
+                                </Show>
+                                <Show when={created_link()}>
+                                    {(link) => (
+                                        <div class="invite-link-row">
+                                            <a
+                                                class="invite-link"
+                                                href={link().link}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                            >
+                                                {link().link}
+                                            </a>
+                                            <button
+                                                type="button"
+                                                class="create-channel-submit invite-copy-link"
+                                                onClick={() => {
+                                                    void copy_link(link().link);
+                                                }}
+                                            >
+                                                <Show when={copied()}>
+                                                    <CheckIcon class="channels-overlay-create-icon" />
+                                                </Show>
+                                                {copied()
+                                                    ? $t({defaultMessage: "Copied!"})
+                                                    : $t({defaultMessage: "Copy link"})}
+                                            </button>
+                                        </div>
+                                    )}
+                                </Show>
+                                <Show when={failed()}>
+                                    {(failed) => (
+                                        <>
+                                            <p class="invite-banner-text">{failed().message}</p>
+                                            <Show when={failed().failure}>
+                                                {(failure) => (
+                                                    <>
+                                                        <ul class="invite-banner-list">
+                                                            <For each={failure().errors}>
+                                                                {([email, message]) => (
+                                                                    <li>{`${email}: ${message}`}</li>
+                                                                )}
+                                                            </For>
+                                                        </ul>
+                                                        <InviteFailureAdvice failure={failure()} />
+                                                    </>
+                                                )}
+                                            </Show>
+                                        </>
+                                    )}
+                                </Show>
+                            </div>
+                        )}
+                    </Show>
+                    <Show when={tab() === "email"}>
+                        <div class="create-channel-field invite-email-field">
+                            <label class="create-channel-label" for={ids.emails}>
+                                {$t({
+                                    defaultMessage: "Emails (one on each line or comma-separated)",
+                                })}
+                            </label>
+                            <InviteEmailPillInput
+                                id={ids.emails}
+                                pills={email_pills()}
+                                on_change={(pills) => {
+                                    set_email_pills(pills);
+                                }}
+                                text={email_text()}
+                                on_text_change={(text) => {
+                                    set_email_text(text);
+                                }}
+                            />
+                        </div>
                         <label class="invite-checkbox">
                             <input
                                 type="checkbox"
-                                class="invite-default-channels"
-                                checked={use_default_channels()}
+                                checked={notify()}
                                 onChange={(event) => {
-                                    set_use_default_channels(event.currentTarget.checked);
+                                    set_notify(event.currentTarget.checked);
                                 }}
                             />
-                            {$t({defaultMessage: "Default channels for this organization"})}
-                        </label>
-                    </Show>
-                    <Show when={!includes_default_channels()}>
-                        <InviteChannelPillInput
-                            id={ids.channels}
-                            channel_ids={channel_ids()}
-                            on_change={change_channels}
-                        />
-                    </Show>
-                </div>
-                <Show when={guest_visible_users() !== undefined}>
-                    <p class="invite-hint invite-guest-visible-users">
-                        {$t(
-                            {
+                            {$t({
                                 defaultMessage:
-                                    "Guests will be able to see {N, plural, one {# user} other {# users}} in their channels when they join.",
-                            },
-                            {N: guest_visible_users() ?? 0},
-                        )}
-                    </p>
-                </Show>
-                <Show when={groups().length > 0}>
-                    <div class="create-channel-field invite-groups">
-                        <label class="create-channel-label" for={ids.groups}>
-                            {$t({defaultMessage: "User groups they should join"})}
+                                    "Send me a direct message when my invitation is accepted",
+                            })}
                         </label>
-                        <MemberPillInput
-                            id={ids.groups}
-                            selection={{user_ids: [], group_ids: group_ids()}}
-                            on_change={(selection) => {
-                                set_group_ids(selection.group_ids);
-                            }}
-                            groups={groups()}
-                            allow_users={false}
-                            placement="above"
-                            placeholder={$t({defaultMessage: "Add user groups"})}
-                            label={$t({defaultMessage: "User groups they should join"})}
-                        />
-                    </div>
-                </Show>
-                <Show when={is_current_user_admin(state)}>
+                    </Show>
                     <div class="create-channel-field">
-                        <Show
-                            when={realm_welcome() !== ""}
-                            fallback={
-                                <label class="invite-checkbox">
-                                    <input
-                                        type="checkbox"
-                                        class="invite-custom-welcome"
-                                        checked={send_custom_welcome()}
-                                        onChange={(event) => {
-                                            set_send_custom_welcome(event.currentTarget.checked);
-                                        }}
-                                    />
-                                    {$t({defaultMessage: "Send a custom Welcome Bot message"})}
-                                </label>
-                            }
+                        <label class="create-channel-label" for={ids.expiry}>
+                            {$t({defaultMessage: "Invitation expires after"})}
+                        </label>
+                        <select
+                            id={ids.expiry}
+                            class="create-channel-input invite-select invite-expiry"
+                            value={expiry()}
+                            onChange={(event) => {
+                                const selected = event.currentTarget.value;
+                                const value = expiry_options().find(
+                                    (option) => option.value === selected,
+                                )?.value;
+                                if (value !== undefined) {
+                                    set_expiry(value);
+                                }
+                            }}
                         >
+                            <For each={expiry_options()}>
+                                {(option) => <option value={option.value}>{option.label}</option>}
+                            </For>
+                        </select>
+                        <Show when={expiry() === "custom"}>
+                            <div class="invite-custom-time">
+                                <label class="create-channel-label" for={ids.custom}>
+                                    {$t({defaultMessage: "Custom time"})}
+                                </label>
+                                <input
+                                    id={ids.custom}
+                                    class="create-channel-input invite-custom-value"
+                                    type="text"
+                                    inputmode="numeric"
+                                    maxlength="3"
+                                    autocomplete="off"
+                                    value={custom_value()}
+                                    aria-invalid={minutes() === undefined ? "true" : undefined}
+                                    onInput={(event) => {
+                                        set_custom_value(event.currentTarget.value);
+                                    }}
+                                />
+                                <select
+                                    class="create-channel-input invite-select invite-custom-unit"
+                                    aria-label={$t({defaultMessage: "Custom time unit"})}
+                                    value={custom_unit()}
+                                    onChange={(event) => {
+                                        const selected = event.currentTarget.value;
+                                        const value = custom_unit_options().find(
+                                            (option) => option.value === selected,
+                                        )?.value;
+                                        if (value !== undefined) {
+                                            set_custom_unit(value);
+                                        }
+                                    }}
+                                >
+                                    <For each={custom_unit_options()}>
+                                        {(option) => (
+                                            <option value={option.value}>{option.label}</option>
+                                        )}
+                                    </For>
+                                </select>
+                            </div>
+                        </Show>
+                        <p class="invite-hint invite-expiry-description">{expiry_description()}</p>
+                    </div>
+                    <div class="create-channel-field">
+                        <label class="create-channel-label" for={ids.role}>
+                            {$t({defaultMessage: "Users join as"})}
+                        </label>
+                        <select
+                            id={ids.role}
+                            class="create-channel-input invite-select invite-role"
+                            value={String(invite_as())}
+                            onChange={(event) => {
+                                set_role(Number(event.currentTarget.value));
+                            }}
+                        >
+                            <For each={role_options(state)}>
+                                {(option) => (
+                                    <option value={String(option.code)}>{option.label}</option>
+                                )}
+                            </For>
+                        </select>
+                    </div>
+                    <div class="create-channel-field invite-channels">
+                        <label
+                            class="create-channel-label"
+                            for={includes_default_channels() ? undefined : ids.channels}
+                        >
+                            {$t({defaultMessage: "Channels they should join"})}
+                        </label>
+                        <Show when={has_default_channels()}>
                             <label class="invite-checkbox">
                                 <input
                                     type="checkbox"
-                                    checked={use_realm_welcome()}
+                                    class="invite-default-channels"
+                                    checked={use_default_channels()}
                                     onChange={(event) => {
-                                        set_use_realm_welcome(event.currentTarget.checked);
+                                        set_use_default_channels(event.currentTarget.checked);
                                     }}
                                 />
-                                {$t({
-                                    defaultMessage:
-                                        "Send the default Welcome Bot message configured for this organization",
-                                })}
+                                {$t({defaultMessage: "Default channels for this organization"})}
                             </label>
                         </Show>
-                        <Show when={shows_welcome_text()}>
-                            <label class="create-channel-label" for={ids.welcome}>
-                                {$t({defaultMessage: "Message text"})}
-                            </label>
-                            <textarea
-                                id={ids.welcome}
-                                class="create-channel-input invite-welcome-text"
-                                rows="3"
-                                maxlength="8000"
-                                value={welcome_text()}
-                                onInput={(event) => {
-                                    set_welcome_text(event.currentTarget.value);
-                                }}
+                        <Show when={!includes_default_channels()}>
+                            <InviteChannelPillInput
+                                id={ids.channels}
+                                channel_ids={channel_ids()}
+                                on_change={change_channels}
                             />
                         </Show>
                     </div>
-                </Show>
+                    <Show when={guest_visible_users() !== undefined}>
+                        <p class="invite-hint invite-guest-visible-users">
+                            {$t(
+                                {
+                                    defaultMessage:
+                                        "Guests will be able to see {N, plural, one {# user} other {# users}} in their channels when they join.",
+                                },
+                                {N: guest_visible_users() ?? 0},
+                            )}
+                        </p>
+                    </Show>
+                    <Show when={groups().length > 0}>
+                        <div class="create-channel-field invite-groups">
+                            <label class="create-channel-label" for={ids.groups}>
+                                {$t({defaultMessage: "User groups they should join"})}
+                            </label>
+                            <MemberPillInput
+                                id={ids.groups}
+                                selection={{user_ids: [], group_ids: group_ids()}}
+                                on_change={(selection) => {
+                                    set_group_ids(selection.group_ids);
+                                }}
+                                groups={groups()}
+                                allow_users={false}
+                                placement="above"
+                                placeholder={$t({defaultMessage: "Add user groups"})}
+                                label={$t({defaultMessage: "User groups they should join"})}
+                            />
+                        </div>
+                    </Show>
+                    <Show when={is_current_user_admin(state)}>
+                        <div class="create-channel-field">
+                            <Show
+                                when={realm_welcome() !== ""}
+                                fallback={
+                                    <label class="invite-checkbox">
+                                        <input
+                                            type="checkbox"
+                                            class="invite-custom-welcome"
+                                            checked={send_custom_welcome()}
+                                            onChange={(event) => {
+                                                set_send_custom_welcome(
+                                                    event.currentTarget.checked,
+                                                );
+                                            }}
+                                        />
+                                        {$t({defaultMessage: "Send a custom Welcome Bot message"})}
+                                    </label>
+                                }
+                            >
+                                <label class="invite-checkbox">
+                                    <input
+                                        type="checkbox"
+                                        checked={use_realm_welcome()}
+                                        onChange={(event) => {
+                                            set_use_realm_welcome(event.currentTarget.checked);
+                                        }}
+                                    />
+                                    {$t({
+                                        defaultMessage:
+                                            "Send the default Welcome Bot message configured for this organization",
+                                    })}
+                                </label>
+                            </Show>
+                            <Show when={shows_welcome_text()}>
+                                <label class="create-channel-label" for={ids.welcome}>
+                                    {$t({defaultMessage: "Message text"})}
+                                </label>
+                                <textarea
+                                    id={ids.welcome}
+                                    class="create-channel-input invite-welcome-text"
+                                    rows="3"
+                                    maxlength="8000"
+                                    value={welcome_text()}
+                                    onInput={(event) => {
+                                        set_welcome_text(event.currentTarget.value);
+                                    }}
+                                />
+                            </Show>
+                        </div>
+                    </Show>
+                </fieldset>
             </div>
             <div class="create-channel-actions">
                 <button

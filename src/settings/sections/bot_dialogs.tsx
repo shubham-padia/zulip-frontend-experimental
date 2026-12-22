@@ -11,6 +11,7 @@ import {Show, createMemo, createSignal, createUniqueId, onCleanup} from "solid-j
 import * as z from "zod/mini";
 
 import type {Account} from "../../api/client.ts";
+import {AddEmailBanner} from "../../demo_organizations/add_email_banner.tsx";
 import {$t} from "../../i18n.ts";
 import {CheckIcon, CopyIcon, RetryIcon, UploadIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
@@ -36,6 +37,7 @@ import {
 } from "../settings_controls.tsx";
 import {read_setting} from "../settings_data.ts";
 
+import {email_not_configured} from "./account_data.ts";
 import type {BotConfig} from "./bots_data.ts";
 import {
     bot_type_label,
@@ -149,7 +151,7 @@ export function AddBotDialog(props: {
     bot_types: readonly number[];
     on_close: () => void;
 }): JSX.Element {
-    const {account} = use_app();
+    const {state, account} = use_app();
     const ids = {
         type: createUniqueId(),
         name: createUniqueId(),
@@ -175,6 +177,7 @@ export function AddBotDialog(props: {
             help_url="/help/add-a-bot-or-integration"
             submit_label={$t({defaultMessage: "Add"})}
             submit_disabled={
+                email_not_configured(state) ||
                 full_name().trim() === "" ||
                 short_name().trim() === "" ||
                 (is_outgoing() && payload_url().trim() === "")
@@ -197,7 +200,8 @@ export function AddBotDialog(props: {
                 });
             }}
         >
-            <div class="settings-bot-form">
+            <AddEmailBanner on_leave={props.on_close} />
+            <fieldset class="settings-bot-form" disabled={email_not_configured(state)}>
                 <SettingsField
                     label={$t({defaultMessage: "Bot type"})}
                     for_id={ids.type}
@@ -275,7 +279,7 @@ export function AddBotDialog(props: {
                         </span>
                     </div>
                 </SettingsField>
-            </div>
+            </fieldset>
         </SettingsDialog>
     );
 }
