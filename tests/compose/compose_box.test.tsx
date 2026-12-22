@@ -25,6 +25,7 @@ import {
     nobody_group,
 } from "../fixtures/app_state.ts";
 import {press_esc_in_dialog, stub_dialog_api} from "../fixtures/dialog.ts";
+import {stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -348,6 +349,22 @@ describe("sending", () => {
         expect(document.activeElement).toBe(field);
         await settle();
         expect(hints(container)).toEqual([]);
+    });
+
+    it("runs a command instead of sending it, whoever it was for", async () => {
+        const fetch_mock = stub_fetch_routes({
+            "/json/zcommand": () => success_response({msg: "Changed to dark theme!"}),
+        });
+        const {container, calls} = mount({kind: "dm", user_ids: []});
+        const field = textarea(container);
+        type(field, "/dark");
+        press_enter(field, {ctrlKey: true});
+        await settle();
+        expect(fetch_mock.mock.calls.map(([url]) => url)).toContain("/json/zcommand");
+        expect(calls.filter(([name]) => name === "send_message")).toEqual([]);
+        expect(field.value).toBe("");
+        expect(container.querySelector(".compose-error")).toBeNull();
+        vi.unstubAllGlobals();
     });
 
     it("sends to the topic the user typed in a channel narrow", () => {
