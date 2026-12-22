@@ -13,9 +13,9 @@ import {GroupSettingPicker} from "../settings/controls/group_setting_picker.tsx"
 import {HelpLink} from "../settings/settings_controls.tsx";
 import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
-import {is_organization_admin} from "../state/permissions.ts";
 import type {AppState, GroupSettingValue} from "../state/types.ts";
 
+import {can_set_realm_limited_setting} from "./channel_permissions.ts";
 import type {ChannelGroupSettingName} from "./channel_settings_data.ts";
 import {channel_permission_config} from "./channel_settings_data.ts";
 
@@ -106,8 +106,8 @@ export function channel_permission_sections(): GroupSettingSection[] {
 }
 
 // The message deletion settings also need the organization's
-// permission, which administrators always have. Others create the
-// channel with the server's defaults for them.
+// permission. Users without it create the channel with the server's
+// defaults for them.
 const realm_limited_settings: ReadonlySet<ChannelGroupSettingName> = new Set([
     "can_delete_any_message_group",
     "can_delete_own_message_group",
@@ -121,17 +121,20 @@ const defaults_schema = z.object({
 // set, at its default, as the web app's
 // create_stream_group_setting_widget: a system group, or for
 // "channel_creator", the creator alone.
-export function default_channel_group_settings(
-    state: Pick<AppState, "settings_data" | "user_groups" | "current_user_id" | "users">,
-): NewChannelGroupSettings {
+export function default_channel_group_settings(state: AppState): NewChannelGroupSettings {
     const supported =
         read_setting(state.settings_data, "server_supported_permission_settings", defaults_schema)
             ?.stream ?? {};
     const groups = Object.values(state.user_groups);
+    const may_set_delete_policy = can_set_realm_limited_setting(
+        state,
+        undefined,
+        "realm_can_set_delete_message_policy_group",
+    );
     const settings: NewChannelGroupSettings = {};
     for (const section of channel_permission_sections()) {
         for (const {name} of section.fields) {
-            if (realm_limited_settings.has(name) && !is_organization_admin(state)) {
+            if (realm_limited_settings.has(name) && !may_set_delete_policy) {
                 continue;
             }
             const default_group_name = supported[name]?.default_group_name;
