@@ -1229,6 +1229,9 @@ function apply_user_settings(draft: AppState, event: EventOf<"user_settings">): 
         case "web_escape_navigates_to_home_view":
             draft.user_settings.web_escape_navigates_to_home_view = value.data;
             break;
+        case "web_right_click_opens_message_actions_menu":
+            draft.user_settings.web_right_click_opens_message_actions_menu = value.data;
+            break;
         case "receives_typing_notifications":
             draft.user_settings.receives_typing_notifications = value.data;
             // The server stops sending typing events, so no "stop"

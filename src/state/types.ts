@@ -743,6 +743,9 @@ export type UserSettings = {
     display_emoji_reaction_users: boolean;
     // Whether Esc, with nothing else to close, goes to the home view.
     web_escape_navigates_to_home_view: boolean;
+    // Whether a right-click on a message opens its message actions
+    // menu, instead of the browser's menu.
+    web_right_click_opens_message_actions_menu: boolean;
     // Whether direct messages, mentions and alert words notify on
     // the desktop, and play a sound.
     enable_desktop_notifications: boolean;

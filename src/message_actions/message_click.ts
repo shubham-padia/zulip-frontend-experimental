@@ -9,7 +9,7 @@ export const MESSAGE_ROW_SELECTOR = ".message-row[data-message-id]";
 // What in a message has its own use for a click. The message's
 // content also has parts that prevent the click's default when they
 // use it, such as mentions and images.
-const CONTROL_SELECTOR =
+export const CONTROL_SELECTOR =
     "a, button, input, textarea, label, summary, audio, video, [role='button'], .user-card-trigger";
 
 // As Zulip's mouse_drag.ts: how far the mouse may move between
