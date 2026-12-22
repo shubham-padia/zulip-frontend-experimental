@@ -5,6 +5,9 @@
 import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo} from "solid-js";
 
+import {fetch_billing_access_url} from "../api/billing.ts";
+import {get_electron_bridge} from "../desktop_app/electron_bridge.ts";
+import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
 import {CreditCardIcon, HeartIcon, RocketIcon} from "../icons.tsx";
 import {PopoverMenuSeparator} from "../popovers/popover.tsx";
@@ -103,9 +106,26 @@ export function GearMenuPlanOffers(): JSX.Element {
 }
 
 export function GearMenuBillingItems(): JSX.Element {
-    const {state} = use_app();
+    const {state, account} = use_app();
     const server_page_url = use_server_page_url();
     const can_bill = createMemo(() => has_billing_access(state));
+
+    // The desktop app opens links in the browser, which may not be
+    // signed in to the server, so it needs the page's own address.
+    function open_plan_management(event: MouseEvent): void {
+        if (get_electron_bridge() === undefined) {
+            return;
+        }
+        event.preventDefault();
+        void report_failure(
+            state,
+            (async () => {
+                const url = await fetch_billing_access_url(account);
+                window.open(url, "_blank", "noopener,noreferrer");
+            })(),
+        );
+    }
+
     return (
         <>
             <Show when={can_bill() && is_on_paid_plan(state)}>
@@ -131,6 +151,7 @@ export function GearMenuBillingItems(): JSX.Element {
                     external
                     icon={<RocketIcon class="popover-menu-item-icon" />}
                     label={$t({defaultMessage: "Plan management"})}
+                    on_click={open_plan_management}
                 />
             </Show>
             <Show when={can_bill() && is_plan_limited(state)}>
