@@ -27,6 +27,7 @@ import {find_channel, subscription_color} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {ScheduledMessage} from "../state/types.ts";
 import {topic_display_name} from "../topics.ts";
+import {is_click_in_message, scroll_to_rest_of_card} from "../views/card_list.ts";
 import {EmptyState} from "../views/empty_state.tsx";
 import {
     focus_first_row,
@@ -202,10 +203,9 @@ function ScheduledMessageCard(props: {
                 data-nav-default=""
                 aria-label={$t({defaultMessage: "Edit scheduled message"})}
                 onClick={(event) => {
-                    if (event.target instanceof Element && event.target.closest("a") !== null) {
-                        return;
+                    if (!is_click_in_message(event)) {
+                        props.on_edit();
                     }
-                    props.on_edit();
                 }}
                 onKeyDown={(event) => {
                     if (event.key === "Enter" && event.target === event.currentTarget) {
@@ -289,9 +289,15 @@ export function ScheduledMessagesView(): JSX.Element {
             }}
             class="view-page scheduled-messages-view"
             onKeyDown={(event) => {
-                if (view !== undefined) {
-                    handle_view_keydown(event, view);
+                if (view === undefined) {
+                    return;
                 }
+                const row = event.target.closest<HTMLElement>("[data-nav-row]");
+                if (row !== null && scroll_to_rest_of_card(row, grid_key_of(event))) {
+                    event.preventDefault();
+                    return;
+                }
+                handle_view_keydown(event, view);
             }}
         >
             <div class="view-page-content">

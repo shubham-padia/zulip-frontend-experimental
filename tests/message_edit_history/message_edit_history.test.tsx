@@ -191,6 +191,7 @@ describe("MessageEditHistory", () => {
         expect(versions[2]!.querySelector("del")!.textContent).toBe("lunch");
 
         // Up and Down move between the versions.
+        Element.prototype.scrollIntoView = vi.fn();
         const first = dialog.querySelector<HTMLElement>(".edit-history-version")!;
         first.focus();
         first.dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowDown", bubbles: true}));
