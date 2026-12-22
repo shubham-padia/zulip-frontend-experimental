@@ -14,6 +14,7 @@ import {
     createUniqueId,
 } from "solid-js";
 
+import {channel_settings_hash} from "../channels/channels_route.ts";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {$t, intl} from "../i18n.ts";
 import {ChevronDownIcon, MoreVerticalIcon, SearchIcon} from "../icons.tsx";
@@ -23,6 +24,7 @@ import {narrow_to_hash} from "../narrow_url.ts";
 import {is_popover_open_from, open_popover, toggle_popover} from "../popovers/popover_state.ts";
 import {UserCardButton} from "../popovers/user_card_button.tsx";
 import {use_app} from "../state/app_context.ts";
+import {get_channel_info} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {PresenceStatus} from "../state/presence.ts";
 import {presence_status} from "../state/presence.ts";
@@ -30,6 +32,7 @@ import type {UserListStyle} from "../state/types.ts";
 import type {TooltipController} from "../tooltips/tooltip.tsx";
 import {LONG_HOVER_DELAY_MS, create_tooltip} from "../tooltips/tooltip.tsx";
 import {UserTooltipContent} from "../tooltips/user_tooltip.tsx";
+import {can_view_subscribers} from "../user_profile/user_profile_data.ts";
 import {get_status_emoji} from "../user_status/status_emoji.ts";
 
 import type {BuddyListData} from "./buddy_data.ts";
@@ -270,6 +273,9 @@ function BuddySection(props: {
     header: {title: string; count: number; collapsed: boolean; on_toggle: () => void} | undefined;
     user_ids: number[];
     empty_message: string | undefined;
+    // Leads to all of the section's users, if the list leaves out
+    // some who have been away for long.
+    view_all?: {label: string; href: string} | undefined;
     dm_user_ids: readonly number[];
     highlighted_user_id: number | undefined;
     is_unsubscribed_participant?: (user_id: number) => boolean;
@@ -322,6 +328,13 @@ function BuddySection(props: {
                 </ul>
                 <Show when={props.user_ids.length === 0 ? props.empty_message : undefined}>
                     {(message) => <p class="buddy-list-empty">{message()}</p>}
+                </Show>
+                <Show when={props.view_all}>
+                    {(view_all) => (
+                        <a class="buddy-list-view-all-link" href={view_all().href}>
+                            {view_all().label}
+                        </a>
+                    )}
                 </Show>
             </Show>
         </section>
@@ -582,6 +595,29 @@ export function RightSidebar(props: {
             ? $t({defaultMessage: "No other subscribers."})
             : $t({defaultMessage: "No subscribers."});
     };
+    // As the web app's render_view_user_list_links: where the list is
+    // short of users who have been away for long, a link to them all.
+    const is_shortened = (key: SectionKey): boolean =>
+        !is_searching() && data()[key].length < data().counts[key];
+    const view_all_subscribers = (): {label: string; href: string} | undefined => {
+        const id = channel_id();
+        const channel = id === undefined ? undefined : get_channel_info(state, id);
+        if (
+            channel === undefined ||
+            !is_shortened("users_matching_view") ||
+            !can_view_subscribers(state, channel)
+        ) {
+            return undefined;
+        }
+        return {
+            label: $t({defaultMessage: "View all subscribers"}),
+            href: channel_settings_hash(channel, "subscribers"),
+        };
+    };
+    const view_all_users = (): {label: string; href: string} | undefined =>
+        is_shortened("others")
+            ? {label: $t({defaultMessage: "View all users"}), href: "#organization/users"}
+            : undefined;
     const search_empty_message = (): string | undefined =>
         is_searching() ? $t({defaultMessage: "No matching users."}) : undefined;
 
@@ -680,6 +716,7 @@ export function RightSidebar(props: {
                             header={undefined}
                             user_ids={shown().others}
                             empty_message={search_empty_message()}
+                            view_all={view_all_users()}
                             dm_user_ids={dm_user_ids()}
                             highlighted_user_id={highlighted_user_id()}
                             on_open={clear_filter}
@@ -717,6 +754,7 @@ export function RightSidebar(props: {
                             }}
                             user_ids={shown().users_matching_view}
                             empty_message={matching_view_empty_message()}
+                            view_all={view_all_subscribers()}
                             dm_user_ids={dm_user_ids()}
                             highlighted_user_id={highlighted_user_id()}
                             on_open={clear_filter}
@@ -733,6 +771,7 @@ export function RightSidebar(props: {
                                 }}
                                 user_ids={shown().others}
                                 empty_message={search_empty_message()}
+                                view_all={view_all_users()}
                                 dm_user_ids={dm_user_ids()}
                                 highlighted_user_id={highlighted_user_id()}
                                 on_open={clear_filter}

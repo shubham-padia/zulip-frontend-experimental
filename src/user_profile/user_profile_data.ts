@@ -188,7 +188,7 @@ function can_administer_channel(state: ProfileState, channel: ChannelInfo): bool
 
 // As stream_data.has_metadata_access: whether the user may see the
 // channel's subscribers.
-function can_view_subscribers(state: ProfileState, channel: ChannelInfo): boolean {
+export function can_view_subscribers(state: ProfileState, channel: ChannelInfo): boolean {
     if (channel.is_web_public) {
         return true;
     }
