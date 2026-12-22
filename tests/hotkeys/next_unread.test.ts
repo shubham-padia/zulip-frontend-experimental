@@ -60,6 +60,30 @@ describe("next_unread_topic", () => {
         expect(next(state, {kind: "topic", channel_id: 10, topic: "plays"})).toBe("12:news");
     });
 
+    it("goes to the channels of collapsed sections last", () => {
+        const state = make_state();
+        unread(state, 9, "dinner");
+        unread(state, 10, "plays");
+        unread(state, 12, "news");
+        const next_with_pinned_collapsed = (narrow: Narrow | undefined): string | undefined => {
+            const topic = next_unread_topic(state, narrow, new Set(), {
+                only_followed_topics: false,
+                collapsed_sections: new Set(["pinned"]),
+            });
+            return topic && `${topic.channel_id}:${topic.topic}`;
+        };
+        expect(next_with_pinned_collapsed(undefined)).toBe("9:dinner");
+        expect(next_with_pinned_collapsed({kind: "topic", channel_id: 9, topic: "dinner"})).toBe(
+            "10:plays",
+        );
+        expect(next_with_pinned_collapsed({kind: "topic", channel_id: 10, topic: "plays"})).toBe(
+            "9:dinner",
+        );
+        state.unread_channel_messages = {};
+        unread(state, 12, "news");
+        expect(next_with_pinned_collapsed({kind: "channel", channel_id: 10})).toBe("12:news");
+    });
+
     it("comes back to earlier topics of the current channel", () => {
         const state = make_state();
         unread(state, 9, "lunch");
