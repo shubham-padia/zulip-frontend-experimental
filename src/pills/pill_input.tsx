@@ -1,8 +1,7 @@
 // A pill for each chosen item, and an input that suggests more, as
 // the web app's input_pill.ts with a pill_typeahead.ts typeahead.
-// Enter or Tab picks the highlighted suggestion, and Backspace in the
-// empty input removes the last pill. Suggestions show while the input
-// has the focus; for an empty input, only where get_suggestions gives
+// Enter or Tab picks the highlighted suggestion; pill_list.tsx has the
+// keys of the pills. Suggestions show while the input has the focus; for an empty input, only where get_suggestions gives
 // some, as the web app's channel pills do, and then Tab moves on
 // rather than picks.
 //
@@ -23,10 +22,14 @@ import {
     typeahead_option_id,
 } from "../typeahead/typeahead_list.tsx";
 
+import {PillItem, PillList, focus_last_pill} from "./pill_list.tsx";
+
 export type Pill = {
     // Unique among the pills, such as "user:8".
     key: string;
     name: string;
+    // What copying the pill copies, if not its name.
+    text?: string;
     // The pill's image or icon, before its name.
     image?: () => JSX.Element;
     class?: string;
@@ -68,6 +71,7 @@ export function PillInput<T>(props: {
     const [shaking, set_shaking] = createSignal(false);
     const [open, set_open] = createSignal(false);
     let input: HTMLInputElement | undefined;
+    let pill_list: HTMLElement | undefined;
 
     const suggestions = createMemo(() => (open() ? props.get_suggestions(query()) : []));
     const navigation = create_typeahead_navigation(suggestions);
@@ -135,9 +139,7 @@ export function PillInput<T>(props: {
             }
             return;
         }
-        if (event.key === "Backspace" && input!.value === "" && props.pills.length > 0) {
-            props.on_remove(props.pills.length - 1);
-        }
+        focus_last_pill(event, pill_list);
     }
 
     return (
@@ -159,13 +161,23 @@ export function PillInput<T>(props: {
                 }
             }}
         >
-            <span class="member-pills" role="list" aria-label={props.label}>
+            <PillList
+                ref={(element) => {
+                    pill_list = element;
+                }}
+                label={props.label}
+                input={() => input}
+                on_remove={(index) => {
+                    props.on_remove(index);
+                }}
+            >
                 <For each={props.pills} keyed={(pill) => pill.key}>
                     {(pill, index) => (
-                        <span
+                        <PillItem
+                            text={pill().text ?? pill().name}
                             class={["member-pill", pill().class]}
-                            role="listitem"
-                            {...pill().data}
+                            data={pill().data}
+                            disabled={props.disabled}
                         >
                             {pill().image?.()}
                             <span dir="auto" class="member-pill-name">
@@ -175,6 +187,7 @@ export function PillInput<T>(props: {
                                 <button
                                     type="button"
                                     class="member-pill-remove"
+                                    tabindex="-1"
                                     aria-label={$t(
                                         {defaultMessage: "Remove {name}"},
                                         {name: pill().name},
@@ -186,10 +199,10 @@ export function PillInput<T>(props: {
                                     <CloseIcon class="member-pill-remove-icon" />
                                 </button>
                             </Show>
-                        </span>
+                        </PillItem>
                     )}
                 </For>
-            </span>
+            </PillList>
             <TypeaheadList
                 id={list_id}
                 label={props.suggestions_label}

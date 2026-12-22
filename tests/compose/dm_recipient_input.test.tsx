@@ -90,9 +90,7 @@ function options(app: RenderedApp): string[] {
 }
 
 function pills(app: RenderedApp): string[] {
-    return [...app.container.querySelectorAll(".dm-pill")].map(
-        (pill) => pill.getAttribute("aria-label") ?? "",
-    );
+    return [...app.container.querySelectorAll(".dm-pill")].map((pill) => pill.textContent);
 }
 
 describe("DmRecipientInput", () => {
@@ -181,6 +179,28 @@ describe("DmRecipientInput", () => {
         type(input, "ab");
         input.setSelectionRange(1, 1);
         expect(press(input, "Backspace")).toBe(false);
+        app.dispose();
+    });
+
+    it("copies the name of the focused pill", () => {
+        const {app} = setup([8, 14]);
+        const pill = app.container.querySelectorAll<HTMLElement>(".dm-pill")[1]!;
+        const copy = (): [string, string] | undefined => {
+            let copied: [string, string] | undefined;
+            const event = new Event("copy", {bubbles: true, cancelable: true});
+            Object.defineProperty(event, "clipboardData", {
+                value: {
+                    setData(format: string, text: string) {
+                        copied = [format, text];
+                    },
+                },
+            });
+            pill.dispatchEvent(event);
+            return copied;
+        };
+        expect(copy()).toBeUndefined();
+        pill.focus();
+        expect(copy()).toEqual(["text/plain", "Cordelia"]);
         app.dispose();
     });
 

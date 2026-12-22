@@ -1,0 +1,4 @@
+/* The pills lie in the field beside the input, as its own items. */
+.pill-list {
+    display: contents;
+}

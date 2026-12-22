@@ -1,8 +1,7 @@
 // A field of user, user group and channel pills with a typeahead, as
 // the web app's "Add subscribers" input (add_subscribers_pill.ts with
 // input_pill.ts, Apache-2.0). A group pill shows how many users it
-// has, such as "Administrators (2)". Backspace in the empty input
-// removes the last pill. Group settings use GroupSettingPicker
+// has, such as "Administrators (2)". Group settings use GroupSettingPicker
 // instead, whose pills make a group setting's value.
 
 import "./settings_user_pill_input.css";
@@ -12,6 +11,7 @@ import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {$t} from "../../i18n.ts";
 import {ChannelIcon, CloseIcon} from "../../icons.tsx";
+import {PillItem, PillList, focus_last_pill} from "../../pills/pill_list.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {get_recursive_group_members} from "../../state/user_groups.ts";
 import {get_display_group_name} from "../../typeahead/people_ranking.ts";
@@ -40,6 +40,7 @@ export function SettingsGroupPillInput(props: {
     const [query, set_query] = createSignal("");
     const [focused, set_focused] = createSignal(false);
     let input: HTMLInputElement | undefined;
+    let pill_list: HTMLElement | undefined;
 
     const suggestions = createMemo((): GroupPillSuggestion[] =>
         focused() ? props.suggest(query()) : [],
@@ -79,6 +80,12 @@ export function SettingsGroupPillInput(props: {
         );
     }
 
+    // What copying a pill copies: a group's name without its size.
+    function pill_text(pill: GroupPill): string {
+        const group = pill.type === "user_group" ? state.user_groups[pill.group_id] : undefined;
+        return group === undefined ? pill_label(pill) : get_display_group_name(group.name);
+    }
+
     return (
         <div
             class={[
@@ -91,62 +98,76 @@ export function SettingsGroupPillInput(props: {
                 }
             }}
         >
-            <For each={props.pills}>
-                {(pill, index) => (
-                    <span
-                        class={[
-                            "settings-user-pill",
-                            {
-                                "settings-user-pill-deactivated":
-                                    pill.type === "user" &&
-                                    state.users[pill.user_id]?.is_active === false,
-                            },
-                        ]}
-                    >
-                        <Show
-                            when={
-                                pill.type === "channel"
-                                    ? state.channels[pill.channel_id]
-                                    : undefined
-                            }
+            <PillList
+                ref={(element) => {
+                    pill_list = element;
+                }}
+                label={props.label}
+                input={() => input}
+                on_remove={remove}
+            >
+                <For each={props.pills}>
+                    {(pill, index) => (
+                        <PillItem
+                            text={pill_text(pill)}
+                            disabled={props.disabled}
+                            class={[
+                                "settings-user-pill",
+                                {
+                                    "settings-user-pill-deactivated":
+                                        pill.type === "user" &&
+                                        state.users[pill.user_id]?.is_active === false,
+                                },
+                            ]}
                         >
-                            {(channel) => (
-                                <ChannelIcon
-                                    class="settings-user-pill-channel-icon"
-                                    channel={channel()}
-                                />
-                            )}
-                        </Show>
-                        <Show when={pill.type === "user" ? state.users[pill.user_id] : undefined}>
-                            {(user) => (
-                                <img
-                                    class="settings-user-pill-image"
-                                    src={user_avatar_url(user())}
-                                    alt=""
-                                />
-                            )}
-                        </Show>
-                        <span dir="auto" class="settings-user-pill-name">
-                            {pill_label(pill)}
-                        </span>
-                        <Show when={props.disabled !== true}>
-                            <button
-                                type="button"
-                                class="settings-user-pill-remove"
-                                aria-label={$t(
-                                    {defaultMessage: "Remove {name}"},
-                                    {name: pill_label(pill)},
-                                )}
-                                onClick={() => {
-                                    remove(index());
-                                }}
+                            <Show
+                                when={
+                                    pill.type === "channel"
+                                        ? state.channels[pill.channel_id]
+                                        : undefined
+                                }
                             >
-                                <CloseIcon class="settings-user-pill-remove-icon" />
-                            </button>
-                        </Show>
-                    </span>
-                )}
-            </For>
+                                {(channel) => (
+                                    <ChannelIcon
+                                        class="settings-user-pill-channel-icon"
+                                        channel={channel()}
+                                    />
+                                )}
+                            </Show>
+                            <Show
+                                when={pill.type === "user" ? state.users[pill.user_id] : undefined}
+                            >
+                                {(user) => (
+                                    <img
+                                        class="settings-user-pill-image"
+                                        src={user_avatar_url(user())}
+                                        alt=""
+                                    />
+                                )}
+                            </Show>
+                            <span dir="auto" class="settings-user-pill-name">
+                                {pill_label(pill)}
+                            </span>
+                            <Show when={props.disabled !== true}>
+                                <button
+                                    type="button"
+                                    class="settings-user-pill-remove"
+                                    tabindex="-1"
+                                    aria-label={$t(
+                                        {defaultMessage: "Remove {name}"},
+                                        {name: pill_label(pill)},
+                                    )}
+                                    onClick={() => {
+                                        remove(index());
+                                    }}
+                                >
+                                    <CloseIcon class="settings-user-pill-remove-icon" />
+                                </button>
+                            </Show>
+                        </PillItem>
+                    )}
+                </For>
+            </PillList>
             <input
                 ref={(element) => {
                     input = element;
@@ -197,14 +218,7 @@ export function SettingsGroupPillInput(props: {
                         }
                         return;
                     }
-                    if (
-                        event.key === "Backspace" &&
-                        event.currentTarget.value === "" &&
-                        props.pills.length > 0
-                    ) {
-                        event.preventDefault();
-                        remove(props.pills.length - 1);
-                    }
+                    focus_last_pill(event, pill_list);
                 }}
                 onBlur={() => {
                     set_focused(false);

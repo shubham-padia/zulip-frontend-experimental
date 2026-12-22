@@ -64,7 +64,7 @@ function type(input: HTMLInputElement, text: string): void {
     flush();
 }
 
-function key(input: HTMLInputElement, name: string): KeyboardEvent {
+function key(input: HTMLElement, name: string): KeyboardEvent {
     const event = new KeyboardEvent("keydown", {key: name, bubbles: true, cancelable: true});
     input.dispatchEvent(event);
     flush();
@@ -96,8 +96,19 @@ describe("PillInput", () => {
         expect(chosen()).toEqual(["banana", "cherry"]);
         // Enter without a suggestion does not submit a form.
         expect(key(input, "Enter").defaultPrevented).toBe(true);
+        // The first Backspace only focuses the last pill, as a sign
+        // that it is next to go.
+        input.focus();
         key(input, "Backspace");
+        expect(chosen()).toEqual(["banana", "cherry"]);
+        const [banana, cherry] = container.querySelectorAll<HTMLElement>(".member-pill");
+        expect(document.activeElement).toBe(cherry);
+        key(cherry!, "ArrowLeft");
+        expect(document.activeElement).toBe(banana);
+        key(banana!, "ArrowRight");
+        key(cherry!, "Backspace");
         expect(chosen()).toEqual(["banana"]);
+        expect(document.activeElement).toBe(input);
         container.querySelector<HTMLButtonElement>("[aria-label='Remove banana']")!.click();
         flush();
         expect(chosen()).toEqual([]);

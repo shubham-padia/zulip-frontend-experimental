@@ -56,10 +56,6 @@
     cursor: default;
 }
 
-.member-pills {
-    display: contents;
-}
-
 .member-pill {
     display: inline-flex;
     align-items: center;

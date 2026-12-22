@@ -33,10 +33,6 @@
     }
 }
 
-.dm-recipient-pills {
-    display: contents;
-}
-
 .dm-pill {
     display: inline-flex;
     align-items: center;

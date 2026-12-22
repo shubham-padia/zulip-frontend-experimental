@@ -37,7 +37,9 @@ test("invites a user by email and creates an invitation link", async ({page, me}
         await expect(
             dialog.getByRole("list", {name: "Channels they should join"}).getByRole("listitem"),
         ).toHaveText(["Verona"]);
+        // The first Backspace focuses the pill, the next removes it.
         await channels.press("Backspace");
+        await page.keyboard.press("Backspace");
         await expect(
             dialog.getByRole("list", {name: "Channels they should join"}).getByRole("listitem"),
         ).toHaveCount(0);

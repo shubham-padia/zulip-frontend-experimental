@@ -1,8 +1,7 @@
 // A pill for each user and group, and an input that suggests more,
 // as the web app's pill inputs for group members and group settings
-// (user_group_picker_pill.ts and group_setting_pill.ts). Backspace in
-// the empty input removes the last pill. A group's pill tells how many
-// users it has.
+// (user_group_picker_pill.ts and group_setting_pill.ts). A group's
+// pill tells how many users it has.
 
 import type {JSX} from "@solidjs/web";
 import {createMemo} from "solid-js";
@@ -175,6 +174,7 @@ export function MemberPillInput(props: {
         ...props.selection.group_ids.map((group_id) => ({
             key: `group:${group_id}`,
             name: group_name(group_id),
+            text: get_display_group_name(state.user_groups[group_id]?.name ?? ""),
             class: "member-pill-group",
             data: {"data-group-id": String(group_id)},
             image: () => <UserGroupIcon class="member-pill-icon" />,

@@ -1,8 +1,7 @@
 // A field of user pills with a typeahead that suggests people, as
 // the web app's person_picker for custom profile fields of the
 // "Users" type (custom_profile_fields_ui.ts with user_pill.ts and
-// pill_typeahead.ts, Apache-2.0). Bots are not offered. Backspace in
-// the empty input removes the last pill.
+// pill_typeahead.ts, Apache-2.0). Bots are not offered.
 
 import "./settings_user_pill_input.css";
 
@@ -11,6 +10,7 @@ import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {$t} from "../../i18n.ts";
 import {CloseIcon} from "../../icons.tsx";
+import {PillItem, PillList, focus_last_pill} from "../../pills/pill_list.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {create_lazy_snapshot} from "../../typeahead/lazy_snapshot.ts";
 import type {UserItem} from "../../typeahead/people_ranking.ts";
@@ -42,6 +42,7 @@ export function SettingsUserPillInput(props: {
         set_query_signal(value);
     }
     let input: HTMLInputElement | undefined;
+    let pill_list: HTMLElement | undefined;
 
     const suggestions = createMemo((): UserItem[] => {
         if (query().trim() === "") {
@@ -88,47 +89,61 @@ export function SettingsUserPillInput(props: {
                 }
             }}
         >
-            <For each={props.user_ids}>
-                {(user_id) => (
-                    <span
-                        class={[
-                            "settings-input-pill",
-                            {
-                                "settings-input-pill-deactivated":
-                                    state.users[user_id]?.is_active === false,
-                            },
-                        ]}
-                    >
-                        <img
-                            class="settings-input-pill-image"
-                            src={
-                                state.users[user_id] === undefined
-                                    ? `/avatar/${user_id}`
-                                    : user_avatar_url(state.users[user_id])
-                            }
-                            alt=""
-                        />
-                        <span dir="auto" class="settings-input-pill-name">
-                            {user_name(user_id)}
-                        </span>
-                        <Show when={props.disabled !== true}>
-                            <button
-                                type="button"
-                                class="settings-input-pill-remove"
-                                aria-label={$t(
-                                    {defaultMessage: "Remove {name}"},
-                                    {name: user_name(user_id)},
-                                )}
-                                onClick={() => {
-                                    remove(user_id);
-                                }}
-                            >
-                                <CloseIcon class="settings-input-pill-remove-icon" />
-                            </button>
-                        </Show>
-                    </span>
-                )}
-            </For>
+            <PillList
+                ref={(element) => {
+                    pill_list = element;
+                }}
+                label={props.label}
+                input={() => input}
+                on_remove={(index) => {
+                    remove(props.user_ids[index]!);
+                }}
+            >
+                <For each={props.user_ids}>
+                    {(user_id) => (
+                        <PillItem
+                            text={user_name(user_id)}
+                            disabled={props.disabled}
+                            class={[
+                                "settings-input-pill",
+                                {
+                                    "settings-input-pill-deactivated":
+                                        state.users[user_id]?.is_active === false,
+                                },
+                            ]}
+                        >
+                            <img
+                                class="settings-input-pill-image"
+                                src={
+                                    state.users[user_id] === undefined
+                                        ? `/avatar/${user_id}`
+                                        : user_avatar_url(state.users[user_id])
+                                }
+                                alt=""
+                            />
+                            <span dir="auto" class="settings-input-pill-name">
+                                {user_name(user_id)}
+                            </span>
+                            <Show when={props.disabled !== true}>
+                                <button
+                                    type="button"
+                                    class="settings-input-pill-remove"
+                                    tabindex="-1"
+                                    aria-label={$t(
+                                        {defaultMessage: "Remove {name}"},
+                                        {name: user_name(user_id)},
+                                    )}
+                                    onClick={() => {
+                                        remove(user_id);
+                                    }}
+                                >
+                                    <CloseIcon class="settings-input-pill-remove-icon" />
+                                </button>
+                            </Show>
+                        </PillItem>
+                    )}
+                </For>
+            </PillList>
             <Show when={props.disabled !== true}>
                 <input
                     ref={(element) => {
@@ -169,15 +184,7 @@ export function SettingsUserPillInput(props: {
                             }
                             return;
                         }
-                        const last = props.user_ids.at(-1);
-                        if (
-                            event.key === "Backspace" &&
-                            event.currentTarget.value === "" &&
-                            last !== undefined
-                        ) {
-                            event.preventDefault();
-                            remove(last);
-                        }
+                        focus_last_pill(event, pill_list);
                     }}
                     onBlur={() => {
                         set_query("");

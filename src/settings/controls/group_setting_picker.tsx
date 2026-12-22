@@ -3,8 +3,7 @@
 // permission, and an input that suggests more, as zulip/zulip's
 // group_setting_pill.ts with its input_pill.ts and pill_typeahead.ts
 // (Apache-2.0). A group pill shows how many users it has, such as
-// "Administrators (2)". Backspace in the empty input removes the
-// last pill. A picker that may not be edited shows its pills as
+// "Administrators (2)". A picker that may not be edited shows its pills as
 // plain text.
 
 import "./group_setting_picker.css";
@@ -14,6 +13,7 @@ import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {$t} from "../../i18n.ts";
 import {CloseIcon} from "../../icons.tsx";
+import {PillItem, PillList, focus_last_pill} from "../../pills/pill_list.tsx";
 import {use_app} from "../../state/app_context.ts";
 import type {GroupSettingValue} from "../../state/types.ts";
 import {PersonTypeaheadItem, user_avatar_url} from "../../typeahead/person_typeahead_item.tsx";
@@ -61,6 +61,7 @@ export function GroupSettingPicker(props: {
     const [open, set_open] = createSignal(false);
     const [invalid, set_invalid] = createSignal(false);
     let input: HTMLInputElement | undefined;
+    let pill_list: HTMLElement | undefined;
 
     const pills = createMemo(() => pills_from_value(props.value, state));
     const suggestions = createMemo((): GroupSettingSuggestion[] =>
@@ -144,10 +145,7 @@ export function GroupSettingPicker(props: {
             set_invalid(true);
             return;
         }
-        if (event.key === "Backspace" && query() === "" && pills().length > 0) {
-            event.preventDefault();
-            remove(pills().length - 1);
-        }
+        focus_last_pill(event, pill_list);
     }
 
     // What a pill shows: a group's name and size, or a user's
@@ -183,38 +181,54 @@ export function GroupSettingPicker(props: {
                 }
             }}
         >
-            <For each={pills()}>
-                {(pill, index) => (
-                    <span class="group-setting-pill">
-                        <Show when={pill_view(pill).avatar}>
-                            {(avatar) => (
-                                <img class="group-setting-pill-avatar" src={avatar()} alt="" />
-                            )}
-                        </Show>
-                        <span dir="auto" class="group-setting-pill-label">
-                            {pill_view(pill).label}
-                        </span>
-                        <Show when={pill_view(pill).count !== undefined}>
-                            <span class="group-setting-pill-count">({pill_view(pill).count})</span>
-                        </Show>
-                        <Show when={props.disabled !== true}>
-                            <button
-                                type="button"
-                                class="group-setting-pill-remove"
-                                aria-label={$t(
-                                    {defaultMessage: "Remove {name}"},
-                                    {name: pill_view(pill).label},
+            <PillList
+                ref={(element) => {
+                    pill_list = element;
+                }}
+                label={props.label}
+                input={() => input}
+                on_remove={remove}
+            >
+                <For each={pills()}>
+                    {(pill, index) => (
+                        <PillItem
+                            class="group-setting-pill"
+                            text={pill_view(pill).label}
+                            disabled={props.disabled}
+                        >
+                            <Show when={pill_view(pill).avatar}>
+                                {(avatar) => (
+                                    <img class="group-setting-pill-avatar" src={avatar()} alt="" />
                                 )}
-                                onClick={() => {
-                                    remove(index());
-                                }}
-                            >
-                                <CloseIcon class="group-setting-pill-remove-icon" />
-                            </button>
-                        </Show>
-                    </span>
-                )}
-            </For>
+                            </Show>
+                            <span dir="auto" class="group-setting-pill-label">
+                                {pill_view(pill).label}
+                            </span>
+                            <Show when={pill_view(pill).count !== undefined}>
+                                <span class="group-setting-pill-count">
+                                    ({pill_view(pill).count})
+                                </span>
+                            </Show>
+                            <Show when={props.disabled !== true}>
+                                <button
+                                    type="button"
+                                    class="group-setting-pill-remove"
+                                    tabindex="-1"
+                                    aria-label={$t(
+                                        {defaultMessage: "Remove {name}"},
+                                        {name: pill_view(pill).label},
+                                    )}
+                                    onClick={() => {
+                                        remove(index());
+                                    }}
+                                >
+                                    <CloseIcon class="group-setting-pill-remove-icon" />
+                                </button>
+                            </Show>
+                        </PillItem>
+                    )}
+                </For>
+            </PillList>
             <div class="group-setting-picker-input-wrapper">
                 <input
                     ref={(element) => {

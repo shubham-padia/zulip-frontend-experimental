@@ -101,7 +101,7 @@ function type(input: HTMLInputElement | HTMLTextAreaElement, text: string): void
     flush();
 }
 
-function key(input: HTMLInputElement, name: string): void {
+function key(input: Element, name: string): void {
     input.dispatchEvent(new KeyboardEvent("keydown", {key: name, bubbles: true, cancelable: true}));
     flush();
 }
@@ -288,7 +288,9 @@ describe("InviteDialog", () => {
         flush();
         key(input, "Tab");
         expect(pill_names(channels)).toEqual(["Verona", "Denmark"]);
+        input.focus();
         key(input, "Backspace");
+        key(document.activeElement!, "Backspace");
         expect(pill_names(channels)).toEqual(["Verona"]);
         type(emails_input(container), "new@zulip.com");
         await submit(container);

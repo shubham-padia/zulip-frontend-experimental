@@ -186,7 +186,13 @@ describe("OrganizationPermissions", () => {
         type_into(input, "");
         input.dispatchEvent(new KeyboardEvent("keydown", {key: "Backspace", bubbles: true}));
         flush();
+        expect(pill_texts(field)).toHaveLength(1);
+        const pill = field.querySelector(".group-setting-pill");
+        expect(document.activeElement).toBe(pill);
+        pill!.dispatchEvent(new KeyboardEvent("keydown", {key: "Backspace", bubbles: true}));
+        flush();
         expect(pill_texts(field)).toEqual([]);
+        expect(document.activeElement).toBe(input);
         expect(button(section, "Save changes").disabled).toBe(false);
         type_into(input, "a");
         expect(button(section, "Save changes").disabled).toBe(true);

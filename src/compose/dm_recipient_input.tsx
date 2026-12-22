@@ -1,10 +1,8 @@
 // The compose box's direct message recipient field: a pill for each
 // recipient and an input that suggests people and groups, as the web
 // app's #private_message_recipient with its input_pill.ts and
-// composebox_typeahead.ts. Backspace in the empty input, as the Left
-// key at its start, focuses the last pill; the Left and Right keys
-// move between pills, and Backspace removes the focused one. Enter,
-// a comma or pasting makes pills of the user ids or emails typed.
+// composebox_typeahead.ts. pill_list.tsx has the keys of the pills.
+// Enter, a comma or pasting makes pills of the user ids or emails typed.
 
 import "./dm_recipient_input.css";
 
@@ -13,7 +11,7 @@ import {For, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {CloseIcon, SquarePlusIcon} from "../icons.tsx";
-import {reading_order_key} from "../layout/page_direction.ts";
+import {PillItem, PillList, focus_last_pill} from "../pills/pill_list.tsx";
 import {use_app} from "../state/app_context.ts";
 import {create_lazy_snapshot} from "../typeahead/lazy_snapshot.ts";
 import {build_recency} from "../typeahead/people_ranking.ts";
@@ -61,7 +59,7 @@ export function DmRecipientInput(props: {
     // user types, as Zulip's lookup of an empty query.
     const [browsing, set_browsing] = createSignal(false);
     let input: HTMLInputElement | undefined;
-    let pills: HTMLElement | undefined;
+    let pill_list: HTMLElement | undefined;
 
     const suggestions = createMemo((): DmRecipientSuggestion[] =>
         query().trim() === "" && !browsing()
@@ -78,10 +76,6 @@ export function DmRecipientInput(props: {
 
     function user_name(user_id: number): string {
         return state.users[user_id]?.full_name ?? $t({defaultMessage: "Unknown user"});
-    }
-
-    function pill_elements(): HTMLElement[] {
-        return [...pills!.querySelectorAll<HTMLElement>(".dm-pill")];
     }
 
     function choose(item: DmRecipientSuggestion): void {
@@ -124,14 +118,7 @@ export function DmRecipientInput(props: {
             }
         }
         const field = input!;
-        const at_start = field.selectionStart === 0 && field.selectionEnd === 0;
-        const key = reading_order_key(event.key);
-        if (at_start && (key === "Backspace" || key === "ArrowLeft")) {
-            const last = pill_elements().at(-1);
-            if (last !== undefined) {
-                event.preventDefault();
-                last.focus();
-            }
+        if (focus_last_pill(event, pill_list)) {
             return;
         }
         if ((event.key === "Enter" && !event.isComposing) || event.key === ",") {
@@ -142,26 +129,6 @@ export function DmRecipientInput(props: {
             } else if (event.key === "Enter") {
                 props.on_enter?.();
             }
-        }
-    }
-
-    function on_pill_keydown(event: KeyboardEvent, pill: HTMLElement, user_id: number): void {
-        const current = pill_elements();
-        const index = current.indexOf(pill);
-        switch (reading_order_key(event.key)) {
-            case "ArrowLeft":
-                event.preventDefault();
-                current[Math.max(0, index - 1)]!.focus();
-                break;
-            case "ArrowRight":
-                event.preventDefault();
-                (current[index + 1] ?? input!).focus();
-                break;
-            case "Backspace":
-            case "Delete":
-                event.preventDefault();
-                remove(user_id);
-                break;
         }
     }
 
@@ -181,27 +148,24 @@ export function DmRecipientInput(props: {
                 }
             }}
         >
-            <span
-                class="dm-recipient-pills"
+            <PillList
                 ref={(element) => {
-                    pills = element;
+                    pill_list = element;
                 }}
-                role="list"
-                aria-label={$t({defaultMessage: "Recipients"})}
+                label={$t({defaultMessage: "Recipients"})}
+                input={() => input}
+                on_remove={(index) => {
+                    remove(props.user_ids[index]!);
+                }}
             >
                 <For each={props.user_ids}>
                     {(user_id) => (
-                        <span
+                        <PillItem
+                            text={user_name(user_id)}
                             class={[
                                 "dm-pill",
                                 {"dm-pill-deactivated": state.users[user_id]?.is_active === false},
                             ]}
-                            role="listitem"
-                            tabindex="0"
-                            aria-label={user_name(user_id)}
-                            onKeyDown={(event) => {
-                                on_pill_keydown(event, event.currentTarget, user_id);
-                            }}
                         >
                             <img
                                 class="dm-pill-image"
@@ -229,10 +193,10 @@ export function DmRecipientInput(props: {
                             >
                                 <CloseIcon class="dm-pill-remove-icon" />
                             </button>
-                        </span>
+                        </PillItem>
                     )}
                 </For>
-            </span>
+            </PillList>
             <TypeaheadList
                 id={list_id}
                 label={$t({defaultMessage: "People"})}
