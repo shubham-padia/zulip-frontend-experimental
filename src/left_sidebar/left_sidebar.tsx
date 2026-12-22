@@ -54,7 +54,6 @@ import {
     channel_count_display,
     section_unread_count,
     shared_unread_counts,
-    stored_topic_unread_count,
     topic_unread_count,
 } from "../state/unread_counts.ts";
 import {topics_with_unread_mentions} from "../state/unread_mention_topics.ts";
@@ -284,12 +283,15 @@ export function LeftSidebar(props: {
         topic_search_term() ?? (name_matches_search(channel.name) ? "" : search_term());
     function channel_topic_list(channel: Channel): TopicListData | undefined {
         const zoomed = zoomed_channel();
+        // Copied, since most topics have none: looking each topic up
+        // in the store would track every topic of the channel.
+        const unread_counts = {...state.unread_topic_counts[channel.stream_id]};
         const list = get_topic_list(state.topics[channel.stream_id] ?? [], {
             active_topic: channel.stream_id === current_channel_id() ? current_topic() : undefined,
             // Read from the store, rather than from counts(), so that
             // the list follows its own channel's unread messages, not
             // every channel's.
-            unread_count: (topic) => stored_topic_unread_count(state, channel.stream_id, topic),
+            unread_count: (topic) => unread_counts[topic.toLowerCase()] ?? 0,
             visibility_policy: (topic) => get_visibility_policy(state, channel.stream_id, topic),
             channel_is_muted: channel.is_muted,
             topics_with_unread_mentions: topics_with_unread_mentions(state, channel.stream_id),

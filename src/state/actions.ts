@@ -1497,7 +1497,9 @@ export function create_actions(context: ActionContext): DataActions {
         load_narrow,
         load_older,
         async load_recent_view_history() {
-            const {status, oldest_message_id} = state.recent_view_history;
+            // Untracked: the view asks for this from an effect that
+            // follows only the status it needs.
+            const {status, oldest_message_id} = untrack(() => ({...state.recent_view_history}));
             if (status === "loading" || oldest_message_id !== undefined || status === "loaded") {
                 return;
             }

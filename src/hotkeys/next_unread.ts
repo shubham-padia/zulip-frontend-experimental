@@ -223,14 +223,16 @@ export function has_next_unread_topic(
         only_followed_topics: false,
     });
     return channel_ids.some((channel_id) => {
-        const counts = state.unread_topic_counts[channel_id];
+        // Few topics have unread messages, and a channel may have
+        // thousands of topics, so those are only read if needed.
+        const unread_keys = new Set(
+            Object.keys(state.unread_topic_counts[channel_id] ?? {}).filter(
+                (key) => channel_id !== current_channel_id || key !== current_key,
+            ),
+        );
         return (
-            counts !== undefined &&
-            get_topics(channel_id).some((topic) => {
-                const key = topic.toLowerCase();
-                const is_current = channel_id === current_channel_id && key === current_key;
-                return !is_current && counts[key] !== undefined;
-            })
+            unread_keys.size > 0 &&
+            get_topics(channel_id).some((topic) => unread_keys.has(topic.toLowerCase()))
         );
     });
 }

@@ -1,3 +1,4 @@
+import {createRoot, createStore, flush, untrack} from "solid-js";
 import {describe, expect, it} from "vitest";
 
 import type {
@@ -8,6 +9,7 @@ import {
     avatars_of,
     conversation_passes_filters,
     conversation_unread_count,
+    create_recent_conversations,
     folder_filter_options,
     get_recent_conversations,
     other_senders_tooltip,
@@ -101,6 +103,47 @@ describe("get_recent_conversations", () => {
             messages: {1: make_direct_message({id: 1, recipient_ids: [11], sender_id: 11})},
         });
         expect(get_recent_conversations(state)[0]).toMatchObject({key: "dm:11", user_ids: [11]});
+    });
+});
+
+describe("create_recent_conversations", () => {
+    it("follows new, moved and deleted messages, and keeps what did not change", () => {
+        const [state, set_state] = createStore(make_state());
+        const {conversations, dispose} = createRoot((dispose_root) => ({
+            conversations: create_recent_conversations(state),
+            dispose: dispose_root,
+        }));
+        flush();
+        const read = (): RecentConversation[] => untrack(conversations);
+        const expect_up_to_date = (): void => {
+            expect(read()).toEqual(untrack(() => get_recent_conversations(state)));
+        };
+        expect_up_to_date();
+        const before = read();
+
+        // Ids 3 and 67 are read together, and 70 on its own.
+        set_state((draft) => {
+            for (const id of [67, 70]) {
+                draft.messages[id] = make_channel_message({id, stream_id: 9, topic: "lunch"});
+            }
+        });
+        flush();
+        expect_up_to_date();
+        expect(keys(read())).toEqual(["9:lunch", "9:dinner", "dm:12", "10:castle"]);
+        expect(read()[1]).toBe(before[0]);
+        expect(read()[2]).toBe(before[1]);
+
+        set_state((draft) => {
+            const message = draft.messages[70];
+            if (message?.type === "stream") {
+                message.topic = "supper";
+            }
+            Reflect.deleteProperty(draft.messages, 67);
+        });
+        flush();
+        expect_up_to_date();
+        expect(keys(read())).toEqual(["9:supper", "9:dinner", "dm:12", "10:castle", "9:lunch"]);
+        dispose();
     });
 });
 

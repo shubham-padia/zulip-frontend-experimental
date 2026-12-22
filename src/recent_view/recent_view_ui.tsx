@@ -67,8 +67,8 @@ import {
     avatars_of,
     conversation_passes_filters,
     conversation_unread_count,
+    create_recent_conversations,
     folder_filter_options,
-    get_recent_conversations,
     other_senders_tooltip,
     relative_time_string,
     sort_recent_conversations,
@@ -135,7 +135,7 @@ export function RecentView(): JSX.Element {
     };
     const filters = (): RecentViewFilters => ({...saved(), folder: folder(), search: search()});
 
-    const all_conversations = createMemo(() => get_recent_conversations(state));
+    const all_conversations = create_recent_conversations(state);
     const filtered = createMemo(() =>
         all_conversations().filter((conversation) =>
             conversation_passes_filters(conversation, filters(), state),
@@ -210,6 +210,13 @@ export function RecentView(): JSX.Element {
             }
         })();
     }
+
+    // Also before the request starts, so that the view does not first
+    // say that there are no conversations.
+    const is_loading = (): boolean => {
+        const {status} = state.recent_view_history;
+        return status === "not_loaded" || status === "loading";
+    };
 
     // Loads the history when the view opens, and again after the
     // state is rebuilt, which resets it.
@@ -735,7 +742,7 @@ export function RecentView(): JSX.Element {
                         )}
                     </LazyRows>
                 </div>
-                <Show when={rows().length === 0 && state.recent_view_history.status !== "loading"}>
+                <Show when={rows().length === 0 && !is_loading()}>
                     <Show
                         when={all_conversations().length === 0}
                         fallback={
@@ -753,7 +760,7 @@ export function RecentView(): JSX.Element {
                 </Show>
                 <div class="recent-load-more" aria-live="polite">
                     <Switch>
-                        <Match when={state.recent_view_history.status === "loading"}>
+                        <Match when={is_loading()}>
                             <p class="recent-load-more-text">{$t({defaultMessage: "Loading…"})}</p>
                         </Match>
                         <Match when={state.recent_view_history.status === "failed"}>
