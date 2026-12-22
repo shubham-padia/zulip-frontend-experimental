@@ -118,24 +118,26 @@ function SidebarSection(props: {
                 {"left-sidebar-section-collapsed": props.collapsed},
             ]}
         >
-            <h2 class="left-sidebar-section-header">
-                <button
-                    type="button"
-                    class="left-sidebar-section-toggle"
-                    aria-expanded={props.collapsed ? "false" : "true"}
-                    aria-controls={list_id}
-                    onClick={() => {
-                        props.on_toggle();
-                    }}
-                >
-                    <ChevronDownIcon class="left-sidebar-section-chevron" />
-                    <span class="left-sidebar-title">{props.title}</span>
-                    <Show when={props.collapsed && (props.unread_count ?? 0) > 0}>
-                        <span class="left-sidebar-section-count">{props.unread_count}</span>
-                    </Show>
-                </button>
+            <div class="left-sidebar-section-header">
+                <h2 class="left-sidebar-section-heading">
+                    <button
+                        type="button"
+                        class="left-sidebar-section-toggle"
+                        aria-expanded={props.collapsed ? "false" : "true"}
+                        aria-controls={list_id}
+                        onClick={() => {
+                            props.on_toggle();
+                        }}
+                    >
+                        <ChevronDownIcon class="left-sidebar-section-chevron" />
+                        <span class="left-sidebar-title">{props.title}</span>
+                        <Show when={props.collapsed && (props.unread_count ?? 0) > 0}>
+                            <span class="left-sidebar-section-count">{props.unread_count}</span>
+                        </Show>
+                    </button>
+                </h2>
                 {props.action}
-            </h2>
+            </div>
             <div id={list_id} class="left-sidebar-section-body" hidden={props.collapsed}>
                 {props.children}
             </div>
@@ -305,9 +307,22 @@ export function LeftSidebar(props: {
         });
     }
     function zoom_out(): void {
+        const channel_id = zoomed_channel_id();
+        // What had the focus in the zoomed-in sidebar goes away, so the
+        // focus moves to the channel in the list.
+        const moves_focus =
+            document.activeElement?.closest(".left-sidebar-topics-zoomed") instanceof Element;
         set_zoomed_channel_id(undefined);
         set_topic_search_text("");
         set_topic_state_filter(undefined);
+        if (moves_focus && channel_id !== undefined) {
+            flush();
+            scroll_element
+                ?.querySelector<HTMLElement>(
+                    `.channel-row[data-channel-id="${CSS.escape(String(channel_id))}"]`,
+                )
+                ?.focus();
+        }
         requestAnimationFrame(() => {
             place_glide(true);
         });
@@ -588,6 +603,7 @@ export function LeftSidebar(props: {
             >
                 <a
                     class="left-sidebar-row channel-row"
+                    data-channel-id={channel().stream_id}
                     href={narrow_to_hash(
                         {kind: "channel", channel_id: channel().stream_id},
                         url_context,
@@ -613,15 +629,6 @@ export function LeftSidebar(props: {
                     <span class="row-name">{channel().name}</span>
                     <UnreadCount count={display().count} masked={display().masked} />
                 </a>
-                <NewTopicButton
-                    channel={channel()}
-                    narrow={props.narrow}
-                    channel_hash={narrow_to_hash(
-                        {kind: "channel", channel_id: channel().stream_id},
-                        url_context,
-                    )}
-                />
-                <SidebarPopoverButton target={{kind: "channel", channel_id: channel().stream_id}} />
                 <Show when={row_props.zoomed !== true}>
                     <button
                         type="button"
@@ -635,6 +642,15 @@ export function LeftSidebar(props: {
                         <SearchIcon class="channel-search-topics-icon" />
                     </button>
                 </Show>
+                <NewTopicButton
+                    channel={channel()}
+                    narrow={props.narrow}
+                    channel_hash={narrow_to_hash(
+                        {kind: "channel", channel_id: channel().stream_id},
+                        url_context,
+                    )}
+                />
+                <SidebarPopoverButton target={{kind: "channel", channel_id: channel().stream_id}} />
                 <Show
                     when={
                         (row_props.zoomed === true ||
