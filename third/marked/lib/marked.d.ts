@@ -1,7 +1,7 @@
 /*
 Types for the parts of Zulip's fork of marked that this client
 uses. Adapted from zulip/zulip's web/third/marked/lib/marked.d.cts,
-without the linkifier options, which need re2js.
+with only the parts of re2js's types that the linkifiers need.
 */
 
 declare class Renderer {
@@ -17,7 +17,21 @@ declare namespace marked {
               exec(string: string): RegExpExecArray | null;
           };
 
+    type LinkifierMatcher = {
+        find: () => boolean;
+        start: (group: number) => number;
+        end: (group: number) => number;
+        group: (group: number) => string;
+        groupCount: () => number;
+        // Ours, for linkifierHandler: the URL that the match links to.
+        url: () => string;
+    };
+
+    type LinkifierRegex = {matcher: (text: string) => LinkifierMatcher};
+
     type ParseOptions = {
+        get_linkifier_regexes: () => LinkifierRegex[];
+        linkifierHandler: (regex: LinkifierRegex, matcher: LinkifierMatcher) => string;
         emojiHandler: (emoji_name: string) => string;
         unicodeEmojiHandler: (unicode_emoji: string) => string;
         streamHandler: (stream_name: string) => string | undefined;
@@ -65,5 +79,7 @@ declare const marked: {
 };
 
 export default marked;
+export type LinkifierMatcher = marked.LinkifierMatcher;
+export type LinkifierRegex = marked.LinkifierRegex;
 export type MarkedOptions = marked.MarkedOptions;
 export type RegExpOrStub = marked.RegExpOrStub;

@@ -11,6 +11,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createEffect, createMemo, createSignal, flush, onSettled} from "solid-js";
 import * as z from "zod/mini";
 
+import {HelpLink} from "../../controls/help_link.tsx";
 import {$t} from "../../i18n.ts";
 import {narrow_near_hash} from "../../narrow_url.ts";
 import {find_welcome_bot} from "../../people.ts";
@@ -34,7 +35,6 @@ import {
     topics_policy_options,
 } from "../realm_settings_data.ts";
 import {
-    HelpLink,
     SettingsButton,
     SettingsCheckbox,
     SettingsField,

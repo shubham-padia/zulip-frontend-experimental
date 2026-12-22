@@ -66,16 +66,7 @@ function ReportForm(props: {message: Message; on_close: () => void}): JSX.Elemen
             on_submit={submit}
             failure_text={$t({defaultMessage: "Could not report the message."})}
             on_close={props.on_close}
-            footer_extra={
-                <a
-                    class="message-report-help"
-                    href="/help/report-a-message"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                >
-                    {$t({defaultMessage: "Help"})}
-                </a>
-            }
+            help_url="/help/report-a-message"
         >
             <p>
                 {$t({

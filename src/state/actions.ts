@@ -62,6 +62,7 @@ import {update_muted_user, update_status} from "../api/users.ts";
 import {get_loaded_server_emoji_data} from "../emoji/use_emoji_data.ts";
 import {hotkey_feedback} from "../hotkeys/hotkey_feedback.ts";
 import {$t, intl} from "../i18n.ts";
+import {get_topic_links} from "../markdown/linkifiers.ts";
 import {plain_text_local_echo, render_local_echo} from "../markdown/local_echo.ts";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
@@ -72,9 +73,12 @@ import {sha256_hash} from "../util.ts";
 import {get_channel_info} from "./channel_info.ts";
 import {set_channel_subscribers} from "./channel_subscribers.ts";
 import {loaded_date_anchor_message_id, narrow_anchor_date} from "./date_anchor.ts";
+import type {DeleteEcho} from "./delete_echo.ts";
 import {echo_delete} from "./delete_echo.ts";
+import {dm_conversation_user_ids, note_dm_conversation} from "./dm_conversations.ts";
 import {apply_events} from "./events.ts";
 import {is_subscribed_channel, user_list_style_codes, web_home_view_code} from "./initial_state.ts";
+import {add_local_echo, remove_local_echo} from "./local_echoes.ts";
 import {catch_up, move_places} from "./message_changes.ts";
 import type {TopicPlace} from "./message_moves.ts";
 import {notify_messages_moved} from "./message_moves.ts";
@@ -786,6 +790,29 @@ export function create_actions(context: ActionContext): DataActions {
         const url = URL.createObjectURL(blob);
         object_urls.push(url);
         return url;
+    }
+
+    async function newest_message_id(narrow: Narrow): Promise<number | undefined> {
+        const response = await get_messages({
+            account,
+            narrow: narrow_terms(narrow, state.current_user_id),
+            anchor: "newest",
+            num_before: 1,
+            num_after: 0,
+            include_anchor: true,
+            signal,
+        });
+        return response.messages[0]?.id;
+    }
+
+    async function find_dm_conversation(key: string): Promise<void> {
+        const user_ids = dm_conversation_user_ids(key, state.current_user_id);
+        const message_id = await newest_message_id({kind: "dm", user_ids});
+        if (message_id !== undefined) {
+            update((draft) => {
+                note_dm_conversation(draft, user_ids, message_id);
+            });
+        }
     }
 
     async function refresh_topics(channel_id: number): Promise<void> {
@@ -1694,8 +1721,7 @@ export function create_actions(context: ActionContext): DataActions {
             if (local_echo?.is_local_echo !== true) {
                 return;
             }
-            Reflect.deleteProperty(draft.messages, local_id);
-            remove_from_narrows(draft, new Set([local_id]));
+            remove_local_echo(draft, local_id);
             if (draft.messages[sent.message_id] === undefined) {
                 const confirmed = pending.make_echo(sent.message_id, false);
                 draft.messages[sent.message_id] = confirmed;
@@ -1781,6 +1807,7 @@ export function create_actions(context: ActionContext): DataActions {
         async load_narrow_updates(narrow) {
             await refresh_narrow(narrow_key(narrow));
         },
+        find_dm_conversation,
         load_channel_topics,
         fetch_channel_topics,
         refresh_topics,
@@ -1827,6 +1854,7 @@ export function create_actions(context: ActionContext): DataActions {
             for (const message of Object.values(state.messages)) {
                 if (message.is_local_echo) {
                     new_state.messages[message.id] = message;
+                    new_state.local_echo_ids.push(message.id);
                 }
             }
             for (const id of read_queue.keys()) {
@@ -1879,7 +1907,13 @@ export function create_actions(context: ActionContext): DataActions {
                         to.kind === "channel" && state.channels[to.channel_id] === undefined,
                 };
                 return to.kind === "channel"
-                    ? {...base, type: "stream", stream_id: to.channel_id, topic: to.topic}
+                    ? {
+                          ...base,
+                          type: "stream",
+                          stream_id: to.channel_id,
+                          topic: to.topic,
+                          topic_links: get_topic_links(to.topic, state.realm_linkifiers),
+                      }
                     : {
                           ...base,
                           type: "private",
@@ -1890,8 +1924,7 @@ export function create_actions(context: ActionContext): DataActions {
             };
             const echo = make_echo(local_id, true);
             update((draft) => {
-                draft.messages[local_id] = echo;
-                add_to_narrows(draft, echo);
+                add_local_echo(draft, echo);
             });
             pending_sends.set(local_id, {
                 async transmit() {
@@ -1986,8 +2019,7 @@ export function create_actions(context: ActionContext): DataActions {
             }
             pending_sends.delete(message_id);
             update((draft) => {
-                Reflect.deleteProperty(draft.messages, message_id);
-                remove_from_narrows(draft, new Set([message_id]));
+                remove_local_echo(draft, message_id);
             });
         },
 
@@ -2442,29 +2474,27 @@ export function create_actions(context: ActionContext): DataActions {
         },
 
         async delete_message(message_id) {
-            let undo: ((draft: AppState) => void) | undefined;
+            let echo: DeleteEcho | undefined;
             await with_echo(
                 (draft) => {
-                    undo = echo_delete(draft, message_id);
+                    echo = echo_delete(draft, message_id);
                 },
                 (draft) => {
-                    undo?.(draft);
+                    echo?.undo(draft);
                 },
                 async () => delete_message(account, message_id, signal),
             );
+            if (echo?.emptied_dm_conversation !== undefined) {
+                try {
+                    await find_dm_conversation(echo.emptied_dm_conversation);
+                } catch {
+                    // The message is deleted, which is what counts.
+                }
+            }
         },
 
         async get_topic_message_id(channel_id, topic) {
-            const response = await get_messages({
-                account,
-                narrow: narrow_terms({kind: "topic", channel_id, topic}, state.current_user_id),
-                anchor: "newest",
-                num_before: 1,
-                num_after: 0,
-                include_anchor: true,
-                signal,
-            });
-            return response.messages[0]?.id;
+            return newest_message_id({kind: "topic", channel_id, topic});
         },
 
         async get_topic_placement(channel_id, topic, message_id) {

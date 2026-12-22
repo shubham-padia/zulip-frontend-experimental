@@ -13,6 +13,22 @@ export function dm_conversation_key(user_ids: readonly number[], current_user_id
         .join(",");
 }
 
+export function dm_conversation_user_ids(key: string, current_user_id: number): number[] {
+    return key === "" ? [current_user_id] : key.split(",").map(Number);
+}
+
+// Whether a message of the conversation is loaded, or being sent.
+export function has_loaded_dm(
+    state: Pick<AppState, "messages" | "current_user_id">,
+    key: string,
+): boolean {
+    return Object.values(state.messages).some(
+        (message) =>
+            message.type === "private" &&
+            dm_conversation_key(message.recipient_ids, state.current_user_id) === key,
+    );
+}
+
 export function note_dm_conversation(
     draft: AppState,
     user_ids: readonly number[],
@@ -36,7 +52,7 @@ export function is_known_empty_dm(
     if (state.recent_dm_conversations[key] !== undefined) {
         return false;
     }
-    const others = key === "" ? [state.current_user_id] : key.split(",").map(Number);
+    const others = dm_conversation_user_ids(key, state.current_user_id);
     const messages = state.narrows[narrow_key({kind: "dm", user_ids: others})];
     return messages?.found_newest === true && messages.message_ids.length === 0;
 }

@@ -11,7 +11,6 @@ import {
     createUniqueId,
     flush,
     onSettled,
-    untrack,
 } from "solid-js";
 import * as z from "zod/mini";
 
@@ -242,19 +241,12 @@ export function AppLayout(): JSX.Element {
     const toggle_overlay = (overlay: OpenOverlay): void => {
         set_open_overlay((open) => (open === overlay ? undefined : overlay));
     };
-    // A sidebar that becomes a column, as the window widens, is no
-    // longer an overlay.
+    // As in the web app, a window resized until a sidebar becomes a
+    // column, or stops being one, closes the overlay.
     createEffect(
         () => [left_sidebar_is_column(), right_sidebar_is_column()] as const,
-        ([left_is_column, right_is_column]) => {
-            // Untracked: opening an overlay does not close it.
-            const overlay = untrack(open_overlay);
-            if (
-                (overlay === "left" && left_is_column) ||
-                (overlay === "right" && right_is_column)
-            ) {
-                set_open_overlay(undefined);
-            }
+        () => {
+            set_open_overlay(undefined);
         },
         {defer: true},
     );

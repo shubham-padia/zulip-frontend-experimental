@@ -5,10 +5,6 @@
     --dialog-width: calc(var(--base-font-size-px) * 32);
     /* Fields fill the dialog, less its padding and borders. */
     --settings-field-width: calc(var(--dialog-width) - 42px);
-
-    & .dialog-header > .settings-help-link {
-        align-self: center;
-    }
 }
 
 /* Paragraphs and field labels in a dialog's content. */

@@ -13,6 +13,7 @@ import {createMemo, createSignal} from "solid-js";
 import * as z from "zod/mini";
 
 import {update_user_topic} from "../../api/user_topics.ts";
+import {HelpLink} from "../../controls/help_link.tsx";
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
 import {find_channel} from "../../state/channel_info.ts";
@@ -21,7 +22,6 @@ import {topic_display_name} from "../../topics.ts";
 import {LazyRows} from "../../views/lazy_rows.tsx";
 import {SettingsListIntro} from "../controls/settings_list.tsx";
 import {
-    HelpLink,
     SaveStatusIndicator,
     SettingsFilterInput,
     SettingsSelect,

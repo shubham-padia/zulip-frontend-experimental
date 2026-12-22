@@ -7,6 +7,7 @@ import {
     create_message_actions,
 } from "../../src/message_actions/message_actions.ts";
 import type {MessageActions} from "../../src/message_actions/message_actions.ts";
+import {DateDivider} from "../../src/message_feed/date_divider.tsx";
 import {take_opening_place} from "../../src/message_feed/opening_place.ts";
 import {RecipientHeader} from "../../src/message_feed/recipient_header.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
@@ -63,7 +64,9 @@ it("names the channel and topic in the combined feed", () => {
     expect(topic.textContent).toBe("lunch");
     expect(topic.getAttribute("href")).toBe("#narrow/channel/9-Denmark/topic/lunch");
     expect(channel.getAttribute("data-tooltip")).toBe("Go to #Denmark");
+    expect(channel.getAttribute("data-tooltip-hotkey")).toBe("S");
     expect(topic.getAttribute("data-tooltip")).toBe("Go to #Denmark > lunch");
+    expect(topic.getAttribute("data-tooltip-hotkey")).toBe("S");
     expect(header.style.getPropertyValue("--color-recipient-channel")).toBe("#42c071");
     expect(header.querySelector(".recipient-header-date")!.textContent).toBe("Today");
 });
@@ -84,19 +87,18 @@ it("links the channel to its list of topics when the setting says so", () => {
     );
     const channel = app.container.querySelector("a.recipient-header-channel-name")!;
     expect(channel.getAttribute("href")).toBe("#topics/channel/9-Denmark");
+    expect(channel.getAttribute("data-tooltip-hotkey")).toBe("Y");
     app.update((draft) => {
         draft.user_settings.web_channel_default_view = "channel_feed";
     });
     expect(channel.getAttribute("href")).toBe("#narrow/channel/9-Denmark");
 });
 
-it("opens the Scroll to popover from the date", () => {
-    for (const message of [
-        make_channel_message({id: 1, timestamp: today}),
-        make_direct_message({id: 2, timestamp: today}),
-    ]) {
-        const header = render_header(message, {kind: "starred"});
-        const date = header.querySelector<HTMLButtonElement>("button.recipient-header-date")!;
+it("opens the Scroll to popover from a date", () => {
+    function check_date(date: HTMLButtonElement): void {
+        expect(date.textContent).toBe("Today");
+        expect(date.dataset["tooltip"]).toBe("Scroll to date");
+        expect(date.dataset["tooltipNote"]).toBe("Monday, November 30, 2026");
         expect(date.getAttribute("aria-haspopup")).toBe("menu");
         date.click();
         flush();
@@ -109,6 +111,36 @@ it("opens the Scroll to popover from the date", () => {
         expect(date.getAttribute("aria-expanded")).toBe("true");
         close_popover();
     }
+
+    for (const message of [
+        make_channel_message({id: 1, timestamp: today}),
+        make_direct_message({id: 2, timestamp: today}),
+    ]) {
+        const header = render_header(message, {kind: "starred"});
+        check_date(header.querySelector<HTMLButtonElement>("button.recipient-header-date")!);
+    }
+
+    const {container} = render_with_app(() => (
+        <DateDivider timestamp={today} year_changed={false} now={now} narrow={{kind: "starred"}} />
+    ));
+    check_date(container.querySelector("button")!);
+});
+
+it("has no tooltip where the link leads to the open conversation", () => {
+    const topic = render_header(make_channel_message({id: 1, stream_id: 9, topic: "lunch"}), {
+        kind: "topic",
+        channel_id: 9,
+        topic: "lunch",
+    }).querySelector(".recipient-header-topic")!;
+    expect(topic.hasAttribute("data-tooltip")).toBe(false);
+    const dm_message = make_direct_message({id: 2});
+    const label = ".recipient-header-dm-label";
+    expect(render_header(dm_message).querySelector(label)!.hasAttribute("data-tooltip")).toBe(true);
+    expect(
+        render_header(dm_message, {kind: "dm", user_ids: [11]})
+            .querySelector(label)!
+            .hasAttribute("data-tooltip"),
+    ).toBe(false);
 });
 
 it("names the channel in the other views that mix channels", () => {
@@ -189,7 +221,6 @@ it("names the empty topic as the realm does", () => {
 it("names the other people in a direct message conversation", () => {
     const header = render_header(
         make_direct_message({id: 1, recipient_ids: [8, 11, 12, 99], timestamp: today}),
-        {kind: "dm", user_ids: [8, 12, 99]},
     );
     expect(header.classList.contains("recipient-header-dm")).toBe(true);
     const link = header.querySelector("a")!;

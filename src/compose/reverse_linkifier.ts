@@ -3,7 +3,7 @@
 // template expands to becomes the linkifier's text for it, such as
 // "#1234" for a link to issue 1234.
 
-import {linkifier_regex} from "../markdown/linkifier_regex.ts";
+import {bounded_linkifier_regex} from "../markdown/linkifier_regex.ts";
 import type {Linkifier} from "../state/types.ts";
 import type {TemplateValue, UrlTemplate} from "../url_template.ts";
 import {compile_url_template} from "../url_template.ts";
@@ -16,14 +16,6 @@ type ReverseLinkifier = {
 };
 
 const compiled = new WeakMap<readonly Linkifier[], ReverseLinkifier[]>();
-
-// As compile_linkifier in Zulip's linkifiers.ts, which must match
-// prepare_linkifier_pattern in zerver/lib/markdown/__init__.py.
-function boundary_regex(pattern: string): RegExp | undefined {
-    return linkifier_regex(
-        String.raw`(^|\s|\x{0085}|\pZ|['"(,:<])(` + pattern + String.raw`)($|[^\pL\pN])`,
-    );
-}
 
 function compile(linkifiers: readonly Linkifier[]): ReverseLinkifier[] {
     const cached = compiled.get(linkifiers);
@@ -40,7 +32,7 @@ function compile(linkifiers: readonly Linkifier[]): ReverseLinkifier[] {
         ) {
             continue;
         }
-        const regex = boundary_regex(linkifier.pattern);
+        const regex = bounded_linkifier_regex(linkifier.pattern);
         if (regex === undefined) {
             continue;
         }

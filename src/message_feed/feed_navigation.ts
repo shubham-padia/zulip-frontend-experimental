@@ -149,10 +149,14 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
         }
     }
 
+    // The message to scroll to once its row is drawn.
+    let shown_id: number | undefined;
+
     // Moves the selection, reading the messages it moves past, as
     // Zulip's message_selected handler.
     function move_selection(message_id: number): void {
         const previous_id = selection.current_id();
+        shown_id = undefined;
         selection.set_selected_id(message_id);
         if (message_id !== previous_id) {
             leave_message_control();
@@ -173,6 +177,7 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
     }
 
     function show(message_id: number): void {
+        shown_id = undefined;
         if (recenter(message_id)) {
             return;
         }
@@ -180,9 +185,10 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
         const index = options.block_index(message_id);
         const list = options.list();
         if (index !== undefined && list !== undefined) {
+            shown_id = message_id;
             list.scrollToIndex(index, {align: "center"});
             requestAnimationFrame(() => {
-                if (selection.current_id() === message_id) {
+                if (shown_id === message_id) {
                     recenter(message_id);
                 }
             });

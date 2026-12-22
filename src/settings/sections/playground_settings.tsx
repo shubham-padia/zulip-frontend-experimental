@@ -9,6 +9,7 @@ import "./playground_settings.css";
 import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
 
+import {HelpLink} from "../../controls/help_link.tsx";
 import {$t} from "../../i18n.ts";
 import {TrashIcon} from "../../icons.tsx";
 import {use_server_page_url} from "../../routing/server_page_url.ts";
@@ -22,7 +23,6 @@ import {SettingsListIntro, tag_marker} from "../controls/settings_list.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {SettingsTypeaheadInput} from "../controls/settings_typeahead_input.tsx";
 import {
-    HelpLink,
     SettingsButton,
     SettingsFilterInput,
     SettingsTextInput,

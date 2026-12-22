@@ -2,7 +2,10 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, flush, untrack} from "solid-js";
 
 import {vivid_channel_color} from "../channel_color.ts";
-import {channel_url_by_user_setting} from "../channels/channel_url.ts";
+import {
+    channel_link_opens_topic_list,
+    channel_url_by_user_setting,
+} from "../channels/channel_url.ts";
 import {copy_conversation_link} from "../copy_conversation_link.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t, $t_parts, intl} from "../i18n.ts";
@@ -39,7 +42,7 @@ import {VisibilityPolicyButton} from "../views/view_menu.tsx";
 import {direct_message_recipients} from "./direct_message_recipients.ts";
 import {InlineTopicEdit} from "./inline_topic_edit.tsx";
 import {open_next_feed_at_shown_message} from "./opening_place.ts";
-import {format_recipient_date} from "./time_format.ts";
+import {ScrollToDateButton} from "./scroll_to_date_button.tsx";
 import type {TopicEdit, TopicEdits} from "./topic_edits.ts";
 import {create_topic_edits} from "./topic_edits.ts";
 import "./recipient_header.css";
@@ -56,43 +59,6 @@ type HeaderProps = {
     // The feed's topics being renamed in place.
     topic_edits?: TopicEdits | undefined;
 };
-
-// The date, which opens the "Scroll to" popover, as Zulip's
-// recipient_row_date.
-function HeaderDate(props: {
-    timestamp: number;
-    year_changed: boolean;
-    now: Date;
-    narrow: Narrow;
-}): JSX.Element {
-    const date = createMemo(() =>
-        format_recipient_date(props.timestamp, props.now, props.year_changed),
-    );
-    let button: HTMLButtonElement | undefined;
-    return (
-        <button
-            ref={(element) => {
-                button = element;
-            }}
-            type="button"
-            class="recipient-header-date"
-            data-tooltip={date().title}
-            aria-haspopup="menu"
-            aria-expanded={is_popover_open_from(button) ? "true" : "false"}
-            onClick={(event) => {
-                toggle_popover({
-                    kind: "scroll_to_time",
-                    narrow: props.narrow,
-                    timestamp: props.timestamp,
-                    anchor: event.currentTarget,
-                    placement: "bottom-end",
-                });
-            }}
-        >
-            {date().text}
-        </button>
-    );
-}
 
 function ChannelHeader(
     props: Omit<HeaderProps, "message"> & {message: ChannelMessage},
@@ -183,6 +149,9 @@ function ChannelHeader(
                         {defaultMessage: "Go to #{display_recipient}"},
                         {display_recipient: channel_name()},
                     )}
+                    data-tooltip-hotkey={
+                        channel_link_opens_topic_list(state, props.message.stream_id) ? "Y" : "S"
+                    }
                 >
                     <Show
                         when={channel()}
@@ -220,16 +189,21 @@ function ChannelHeader(
                             ]}
                             href={topic_url()}
                             onClick={open_topic_here}
-                            data-tooltip={$t(
-                                {
-                                    defaultMessage:
-                                        "Go to #{display_recipient} > {topic_display_name}",
-                                },
-                                {
-                                    display_recipient: channel_name(),
-                                    topic_display_name: topic_name(),
-                                },
-                            )}
+                            data-tooltip={
+                                props.narrow.kind === "topic"
+                                    ? undefined
+                                    : $t(
+                                          {
+                                              defaultMessage:
+                                                  "Go to #{display_recipient} > {topic_display_name}",
+                                          },
+                                          {
+                                              display_recipient: channel_name(),
+                                              topic_display_name: topic_name(),
+                                          },
+                                      )
+                            }
+                            data-tooltip-hotkey="S"
                         >
                             <Show
                                 when={props.message.topic !== "" && props.match_topic}
@@ -268,7 +242,8 @@ function ChannelHeader(
                     />
                 )}
             </Show>
-            <HeaderDate
+            <ScrollToDateButton
+                class="recipient-header-date"
                 timestamp={props.message.timestamp}
                 year_changed={props.year_changed}
                 now={props.now}
@@ -495,14 +470,17 @@ function DirectMessageHeader(
             type: "unit",
         }),
     );
-    const tooltip = createMemo(() =>
-        with_self()
+    const tooltip = createMemo(() => {
+        if (props.narrow.kind === "dm") {
+            return undefined;
+        }
+        return with_self()
             ? $t({defaultMessage: "Go to direct messages with yourself"})
             : $t(
                   {defaultMessage: "Go to direct messages with {display_reply_to_for_tooltip}"},
                   {display_reply_to_for_tooltip: names()},
-              ),
-    );
+              );
+    });
     const url = createMemo(() =>
         narrow_to_hash(
             {
@@ -515,7 +493,12 @@ function DirectMessageHeader(
     return (
         <div class="recipient-header recipient-header-dm">
             <DirectMessageIcon class="recipient-header-dm-icon" />
-            <a class="recipient-header-dm-label" href={url()} data-tooltip={tooltip()}>
+            <a
+                class="recipient-header-dm-label"
+                href={url()}
+                data-tooltip={tooltip()}
+                data-tooltip-hotkey="S"
+            >
                 <Show when={!with_self()} fallback={$t({defaultMessage: "Messages with yourself"})}>
                     {$t_parts<JSX.Element>(
                         {defaultMessage: "You and {recipients}"},
@@ -529,7 +512,8 @@ function DirectMessageHeader(
                     )}
                 </Show>
             </a>
-            <HeaderDate
+            <ScrollToDateButton
+                class="recipient-header-date"
                 timestamp={props.message.timestamp}
                 year_changed={props.year_changed}
                 now={props.now}

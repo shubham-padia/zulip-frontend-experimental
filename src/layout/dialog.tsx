@@ -11,6 +11,7 @@ import {Show, createSignal, createUniqueId, omit} from "solid-js";
 
 import {error_text} from "../api/error_text.ts";
 import {Button} from "../controls/button.tsx";
+import {HelpLink} from "../controls/help_link.tsx";
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
 
@@ -19,22 +20,22 @@ import {Modal} from "./modal.tsx";
 
 export type DialogProps = Omit<ModalProps, "label" | "labelled_by"> & {
     title: JSX.Element;
-    // Beside the title, such as a link to the help center.
-    title_extra?: JSX.Element;
+    // The article about it in the help center, as a (?) beside the title.
+    help_url?: string | undefined;
 };
 
 // Its children are the content, in a DialogBody if it needs no
 // layout of its own.
 export function Dialog(props: DialogProps): JSX.Element {
     const title_id = createUniqueId();
-    const modal_props = omit(props, "title", "title_extra", "class", "children");
+    const modal_props = omit(props, "title", "help_url", "class", "children");
     return (
         <Modal {...modal_props} class={["dialog", props.class]} labelled_by={title_id}>
             <div class="dialog-header">
                 <h2 id={title_id} class="dialog-title">
                     {props.title}
                 </h2>
-                {props.title_extra}
+                <Show when={props.help_url}>{(url) => <HelpLink url={url()} />}</Show>
                 <button
                     type="button"
                     class="dialog-close"

@@ -12,6 +12,7 @@ import {For, Show, createMemo, createSignal, createUniqueId, onSettled} from "so
 import * as z from "zod/mini";
 
 import {error_text} from "../../api/error_text.ts";
+import {HelpLink} from "../../controls/help_link.tsx";
 import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
 import {TrashIcon} from "../../icons.tsx";
@@ -33,7 +34,6 @@ import {SettingsListIntro} from "../controls/settings_list.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {SettingsUserPill} from "../controls/settings_user_pill.tsx";
 import {
-    HelpLink,
     SettingsBanner,
     SettingsButton,
     SettingsField,

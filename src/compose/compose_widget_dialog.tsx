@@ -119,6 +119,7 @@ export function ComposeWidgetDialog(props: {
                     ? $t({defaultMessage: "Create a poll"})
                     : $t({defaultMessage: "Create a collaborative to-do list"})
             }
+            help_url={is_poll() ? "/help/create-a-poll" : "/help/collaborative-to-do-lists"}
             submit_label={
                 is_poll()
                     ? $t({defaultMessage: "Add poll"})

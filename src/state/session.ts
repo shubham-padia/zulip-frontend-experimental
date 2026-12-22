@@ -328,6 +328,9 @@ export async function start_session(
             for (const channel_id of effects.stale_topic_channel_ids) {
                 run_in_background(async () => actions.refresh_topics(channel_id));
             }
+            for (const key of effects.emptied_dm_conversations) {
+                run_in_background(async () => actions.find_dm_conversation(key));
+            }
             for (const key of effects.stale_narrow_keys) {
                 run_in_background(async () => actions.refresh_narrow(key));
             }

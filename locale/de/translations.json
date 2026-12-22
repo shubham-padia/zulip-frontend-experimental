@@ -1422,6 +1422,7 @@
     "Scroll through channels": "Durch Kanäle scrollen",
     "Scroll to": "Scrollen zu",
     "Scroll to bottom": "Zum Ende scrollen",
+    "Scroll to date": "Zum Datum scrollen",
     "Scroll up": "Hochscrollen",
     "Scrolling": "Scrollen",
     "Scrolling to your last message will mark <b>{num_unread}</b> unread messages as read. Would you like to scroll to that message and edit it?": "Scrollen zu deiner letzten Nachricht wird <b>{num_unread}</b> ungelesene Nachrichten als gelesen markieren. Möchtest du zu dieser Nachricht scrollen und sie bearbeiten?",

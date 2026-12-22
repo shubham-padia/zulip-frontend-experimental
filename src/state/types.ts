@@ -278,7 +278,7 @@ export type ChannelMessage = MessageBase & {
     stream_id: number;
     topic: string;
     // The links the server's linkifiers make of the topic, which
-    // its recipient header offers. None for a local echo.
+    // its recipient header offers.
     topic_links?: TopicLink[];
 };
 
@@ -720,6 +720,9 @@ export type AppState = {
     // conversation, by dm_conversation_key(), from register and new
     // messages.
     recent_dm_conversations: Record<string, number>;
+    // The messages the user sent that the server has not confirmed,
+    // oldest first.
+    local_echo_ids: number[];
     // The users typing in each conversation, sorted, by typing_key(),
     // and the users editing each message, by "edit:" and its id.
     // Conversations without typists may be missing or empty.
@@ -925,6 +928,9 @@ export type AppActions = {
     // Fetches a loaded narrow's messages again, as for a channel the
     // user is not subscribed to, whose events they do not receive.
     load_narrow_updates: (narrow: Narrow) => Promise<void>;
+    // Lists a direct message conversation, by dm_conversation_key(),
+    // again if the server has messages of it.
+    find_dm_conversation: (key: string) => Promise<void>;
     // Fetches a channel's topic list from the server, once per
     // session, for topic suggestions. Failures are ignored; a later
     // call tries again.

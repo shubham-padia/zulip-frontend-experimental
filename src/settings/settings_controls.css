@@ -144,18 +144,8 @@
     display: flex;
 }
 
-.settings-help-link {
-    display: inline-flex;
-    align-items: center;
-    color: var(--color-text-settings-muted);
-}
-
-.settings-help-link:hover {
-    color: var(--color-text-settings);
-}
-
 /* A help icon right after the title sits close to it. */
-.settings-subsection-title + .settings-help-link {
+.settings-subsection-title + .help-link {
     margin-inline-start: -8px;
 }
 
@@ -425,7 +415,7 @@
 
 /* A label that wraps leaves room for its help link beside it, which
    would otherwise go on a line of its own. */
-.settings-checkbox-label:has(+ .settings-help-link) {
+.settings-checkbox-label:has(+ .help-link) {
     max-width: calc(100% - 20px);
 }
 

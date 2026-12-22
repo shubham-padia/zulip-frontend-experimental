@@ -13,6 +13,9 @@ import type {MarkedOptions, RegExpOrStub} from "../../third/marked/lib/marked.js
 import {escape_html} from "../util.ts";
 
 import {process_fenced_code, wrap_code} from "./fenced_code.ts";
+import type {CompiledLinkifier} from "./linkifiers.ts";
+import {make_marked_linkifier} from "./linkifiers.ts";
+import {render_inline_tex, render_tex_block} from "./tex_renderer.ts";
 
 export class BackendOnlySyntaxError extends Error {
     constructor() {
@@ -44,6 +47,9 @@ export type MarkdownHelpers = {
     stream_topic_hash: (stream_id: number, topic: string) => string;
     // How to show a topic, such as "general chat" for "".
     get_topic_display_name: (topic: string) => string;
+
+    // Linkifiers, or undefined if there is one that only the server can read.
+    get_linkifiers: () => CompiledLinkifier[] | undefined;
 
     // Settings
     should_translate_emoticons: () => boolean;
@@ -280,10 +286,11 @@ function handle_stream_topic_message(
     )} @ 💬</a>`;
 }
 
-function handle_tex(): string {
-    // The server renders TeX with KaTeX, which this client does not
-    // ship.
-    throw new BackendOnlySyntaxError();
+function or_backend_only(html: string | undefined): string {
+    if (html === undefined) {
+        throw new BackendOnlySyntaxError();
+    }
+    return html;
 }
 
 function disable_markdown_regex(rules: Record<string, RegExpOrStub>, name: string): void {
@@ -469,7 +476,16 @@ export function parse(raw_content: string, helpers: MarkdownHelpers): ParseResul
         return quote;
     }
 
+    const linkifiers = helpers
+        .get_linkifiers()
+        ?.map((linkifier) => make_marked_linkifier(linkifier));
+    if (linkifiers === undefined) {
+        return undefined;
+    }
+
     const options: MarkedOptions = {
+        get_linkifier_regexes: () => linkifiers,
+        linkifierHandler: (_regex, matcher) => matcher.url(),
         emojiHandler: (emoji_name) => handle_emoji(emoji_name, helpers),
         unicodeEmojiHandler: (unicode_emoji) => handle_unicode_emoji(unicode_emoji, helpers),
         streamHandler: (stream_name) => handle_stream(stream_name, helpers),
@@ -477,7 +493,7 @@ export function parse(raw_content: string, helpers: MarkdownHelpers): ParseResul
             handle_stream_topic(stream_name, topic, helpers),
         streamTopicMessageHandler: (stream_name, topic, message_id) =>
             handle_stream_topic_message(stream_name, topic, message_id, helpers),
-        texHandler: handle_tex,
+        texHandler: (tex, full_match) => or_backend_only(render_inline_tex(tex, full_match)),
         timestampHandler: handle_timestamp,
         userMentionHandler: user_mention_handler,
         groupMentionHandler: group_mention_handler,
@@ -496,9 +512,7 @@ export function parse(raw_content: string, helpers: MarkdownHelpers): ParseResul
                 process_fenced_code(src, {
                     // This generated HTML is safe to not escape.
                     stash: (html) => marked.stashHtml(html, true),
-                    on_backend_only() {
-                        throw new BackendOnlySyntaxError();
-                    },
+                    render_tex: (tex) => or_backend_only(render_tex_block(tex)),
                 }),
             (src) =>
                 helpers.should_translate_emoticons() ? translate_emoticons_to_names(src) : src,

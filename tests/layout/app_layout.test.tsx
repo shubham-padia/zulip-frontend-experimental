@@ -654,6 +654,18 @@ describe("AppLayout", () => {
         expect(right_toggle.getAttribute("aria-expanded")).toBe("true");
     });
 
+    it("closes the user list when the window gets too narrow for the left sidebar", async () => {
+        stub_media_queries(1024);
+        const {container} = await render_at("#feed");
+        container.querySelector<HTMLElement>(".right-sidebar-toggle-button")!.click();
+        flush();
+        expect(container.querySelector(".app-right-column-open")).not.toBeNull();
+
+        set_window_width(700);
+        flush();
+        expect(container.querySelector(".app-right-column-open")).toBeNull();
+    });
+
     it("has the search box in the navbar", async () => {
         const {container} = await render_at("");
         const navbar = container.querySelector(".app-navbar")!;

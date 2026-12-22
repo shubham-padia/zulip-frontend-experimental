@@ -1422,6 +1422,7 @@
     "Scroll through channels": "Desplaça't pels canals",
     "Scroll to": "Desplaça fins a",
     "Scroll to bottom": "Desplaça fins al final",
+    "Scroll to date": "Desplaça fins a una data",
     "Scroll up": "Desplaça amunt",
     "Scrolling": "Desplaçament",
     "Scrolling to your last message will mark <b>{num_unread}</b> unread messages as read. Would you like to scroll to that message and edit it?": "En desplaçar-vos fins al vostre últim missatge, es marcaran <b>{num_unread}</b> missatges no llegits com a llegits. Voleu anar fins a aquest missatge i editar-lo?",

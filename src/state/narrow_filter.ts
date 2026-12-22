@@ -124,13 +124,7 @@ export function narrow_from_key(key: string, current_user_id: number): Narrow | 
 export function can_apply_locally(narrow: Narrow): boolean {
     return (
         narrow.kind !== "filter" ||
-        narrow.terms.every(
-            (term) =>
-                term.operator !== "search" &&
-                term.operator !== "mentions" &&
-                !(term.operator === "is" && term.operand === "alerted") &&
-                !(term.operator === "channels" && term.operand === "archived"),
-        )
+        narrow.terms.every((term) => term.operator !== "search" && term.operator !== "mentions")
     );
 }
 
@@ -220,6 +214,8 @@ function is_matches(operand: string, message: Message): boolean {
     switch (operand) {
         case "starred":
             return message.is_starred;
+        case "alerted":
+            return message.has_alert_word;
         case "mentioned":
             return message.is_mentioned;
         case "unread":
@@ -244,9 +240,13 @@ function term_matches(
                 return false;
             }
             const channel = get_channel_info(state, message.stream_id);
-            return term.operand === "web-public"
-                ? channel?.is_web_public === true
-                : channel !== undefined && !channel.invite_only;
+            switch (term.operand) {
+                case "web-public":
+                    return channel?.is_web_public === true;
+                case "archived":
+                    return channel?.is_archived === true;
+            }
+            return channel !== undefined && !channel.invite_only;
         }
         case "topic":
             return (

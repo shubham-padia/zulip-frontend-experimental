@@ -1422,6 +1422,7 @@
     "Scroll through channels": "Пролистывание канала",
     "Scroll to": "Прокрутить к",
     "Scroll to bottom": "Прокрутить вниз",
+    "Scroll to date": "Прокрутить к дате",
     "Scroll up": "Прокрутить вверх",
     "Scrolling": "Прокрутка",
     "Scrolling to your last message will mark <b>{num_unread}</b> unread messages as read. Would you like to scroll to that message and edit it?": "Переход к вашему последнему сообщению отметит непрочитанные сообщения - <b>{num_unread}</b> шт. - прочитанными. Хотите перейти к этому сообщению и отредактировать его?",
