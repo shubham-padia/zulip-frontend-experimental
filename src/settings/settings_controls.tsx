@@ -47,6 +47,9 @@ export function error_message(error: unknown): string {
     return error_text(error, $t({defaultMessage: "Could not save the change."}));
 }
 
+// How long "Saved" shows, about as in the web app.
+const SAVED_SHOWN_MS = 1000;
+
 // Runs a save and reports its status, for SaveStatusIndicator. A
 // newer save replaces the status of an older one still running.
 export function create_save_status(): {
@@ -55,9 +58,14 @@ export function create_save_status(): {
 } {
     const [status, set_status] = createSignal<SaveStatus>({kind: "idle"});
     let generation = 0;
+    let saved_timer: ReturnType<typeof setTimeout> | undefined;
+    onCleanup(() => {
+        clearTimeout(saved_timer);
+    });
     return {
         status,
         async run(save) {
+            clearTimeout(saved_timer);
             generation += 1;
             const current = generation;
             set_status({kind: "saving"});
@@ -65,6 +73,9 @@ export function create_save_status(): {
                 await save();
                 if (current === generation) {
                     set_status({kind: "saved"});
+                    saved_timer = setTimeout(() => {
+                        set_status({kind: "idle"});
+                    }, SAVED_SHOWN_MS);
                 }
                 return true;
             } catch (error) {
@@ -208,9 +219,6 @@ function new_pending_changes(): PendingChanges {
         },
     };
 }
-
-// How long "Saved" shows, as in the web app.
-const SAVED_SHOWN_MS = 800;
 
 function is_typing(): boolean {
     return document.activeElement?.matches("textarea, input[type='text']") ?? false;
