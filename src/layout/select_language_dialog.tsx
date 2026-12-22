@@ -9,6 +9,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Show} from "solid-js";
 
 import {$t} from "../i18n.ts";
+import {rich_t} from "../settings/controls/rich_message.tsx";
 import {language_options} from "../settings/language_list.ts";
 import {use_app} from "../state/app_context.ts";
 
@@ -24,6 +25,33 @@ function LanguageDialog(): JSX.Element {
             on_close={close_select_language}
         >
             <DialogBody>
+                <div class="select-language-notes">
+                    <p>
+                        {$t({
+                            defaultMessage:
+                                "A language is marked as 100% translated only if every string in the web, desktop, and mobile apps is translated, including administrative UI and error messages.",
+                        })}
+                    </p>
+                    <p>
+                        {rich_t(
+                            {
+                                defaultMessage:
+                                    "Zulip's translations are contributed by our amazing community of volunteer translators. If you'd like to help, see the <z-link>Zulip translation guidelines</z-link>.",
+                            },
+                            {
+                                "z-link": (chunks) => (
+                                    <a
+                                        href="https://zulip.readthedocs.io/en/latest/translating/translating.html"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                    >
+                                        {chunks}
+                                    </a>
+                                ),
+                            },
+                        )}
+                    </p>
+                </div>
                 <ul class="select-language-list">
                     <For each={language_options()}>
                         {(language) => (

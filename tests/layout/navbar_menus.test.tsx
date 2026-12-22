@@ -384,6 +384,9 @@ describe("the menus for spectators", () => {
             .find((button) => button.textContent === "Select language")!
             .click();
         flush();
+        expect(app.container.querySelector(":scope .select-language-notes a")?.textContent).toBe(
+            "Zulip translation guidelines",
+        );
         const languages = [
             ...app.container.querySelectorAll<HTMLButtonElement>(".select-language-option"),
         ];
