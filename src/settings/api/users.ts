@@ -50,16 +50,6 @@ export async function deactivate_own_user(account: Account): Promise<void> {
     await api_request({account, method: "DELETE", path: "/users/me", schema: empty_schema});
 }
 
-// Reactivates a user or a bot.
-export async function reactivate_user(account: Account, user_id: number): Promise<void> {
-    await api_request({
-        account,
-        method: "POST",
-        path: `/users/${user_id}/reactivate`,
-        schema: empty_schema,
-    });
-}
-
 const invite_base_schema = z.object({
     id: z.number(),
     invited_by_user_id: z.number(),

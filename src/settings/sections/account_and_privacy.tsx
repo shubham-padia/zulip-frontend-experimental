@@ -13,6 +13,7 @@ import * as z from "zod/mini";
 import {ApiError} from "../../api/client.ts";
 import {$t} from "../../i18n.ts";
 import {CopyIcon, EditIcon} from "../../icons.tsx";
+import {text_file_url} from "../../links.ts";
 import {use_app} from "../../state/app_context.ts";
 import {save_account} from "../../storage/account_storage.ts";
 import {ROLE_OWNER, role_name, role_values} from "../../user_roles.ts";
@@ -47,8 +48,8 @@ import {
     email_address_visibility_options,
     email_not_configured,
     is_only_owner,
-    zuliprc_content,
 } from "./account_data.ts";
+import {zuliprc_content} from "./bots_data.ts";
 
 // An error to show in a dialog, for a check made before the request.
 function input_error(message: string): ApiError {
@@ -312,9 +313,13 @@ function ApiKeyDialog(props: {on_close: () => void}): JSX.Element {
     const [password, set_password] = createSignal("");
     const [copied, set_copied] = createSignal(false);
     const zuliprc_url = (key: string): string =>
-        `data:application/octet-stream;charset=utf-8,${encodeURIComponent(
-            zuliprc_content(delivery_email(state), key, state.realm.realm_url),
-        )}`;
+        text_file_url(
+            zuliprc_content({
+                email: delivery_email(state),
+                api_key: key,
+                site: state.realm.realm_url,
+            }),
+        );
 
     return (
         <SettingsDialog

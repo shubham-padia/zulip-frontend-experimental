@@ -227,9 +227,3 @@ export function format_date_joined(date_joined: string | undefined): string {
         year: "numeric",
     }).format(date);
 }
-
-// The contents of a zuliprc file for the API, as the web app's
-// bot_helper.generate_zuliprc_content.
-export function zuliprc_content(email: string, api_key: string, realm_url: string): string {
-    return `[api]\nemail=${email}\nkey=${api_key}\nsite=${realm_url}\n`;
-}

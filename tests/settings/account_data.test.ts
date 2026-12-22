@@ -17,7 +17,6 @@ import {
     select_field_choices,
     time_zone_options,
     utc_offset_string,
-    zuliprc_content,
 } from "../../src/settings/sections/account_data.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state, make_user} from "../fixtures/app_state.ts";
@@ -160,11 +159,5 @@ describe("display helpers", () => {
         expect(format_date_joined("2026-11-30T15:52+00:00")).toMatch(/2026/);
         expect(format_date_joined(undefined)).toBe("");
         expect(format_date_joined("not a date")).toBe("");
-    });
-
-    it("writes a zuliprc file", () => {
-        expect(zuliprc_content("a@b.c", "KEY", "http://localhost:9991")).toBe(
-            "[api]\nemail=a@b.c\nkey=KEY\nsite=http://localhost:9991\n",
-        );
     });
 });

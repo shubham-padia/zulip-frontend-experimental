@@ -11,9 +11,11 @@ import {Show, createMemo, createSignal, createUniqueId, onCleanup} from "solid-j
 import * as z from "zod/mini";
 
 import type {Account} from "../../api/client.ts";
+import {reactivate_user} from "../../api/user_profile.ts";
 import {AddEmailBanner} from "../../demo_organizations/add_email_banner.tsx";
 import {$t} from "../../i18n.ts";
 import {CheckIcon, CopyIcon, RetryIcon, UploadIcon} from "../../icons.tsx";
+import {download_file, text_file_url} from "../../links.ts";
 import {use_app} from "../../state/app_context.ts";
 import type {AppState, User} from "../../state/types.ts";
 import {
@@ -23,7 +25,6 @@ import {
     get_bot_api_key,
     regenerate_bot_api_key,
 } from "../api/bots.ts";
-import {reactivate_user} from "../api/users.ts";
 import {DialogError, SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {$t_jsx} from "../controls/t_jsx.tsx";
@@ -299,13 +300,6 @@ export async function fetch_api_key(
     return get_bot_api_key(account, bot_id);
 }
 
-function download_text(file_name: string, content: string): void {
-    const link = document.createElement("a");
-    link.href = `data:application/octet-stream;charset=utf-8,${encodeURIComponent(content)}`;
-    link.download = file_name;
-    link.click();
-}
-
 async function bot_config(state: AppState, account: Account, bot: User): Promise<BotConfig> {
     const api_key = await fetch_api_key(state, account, bot.user_id);
     return {
@@ -327,7 +321,7 @@ export async function download_botserverrc(state: AppState, account: Account): P
     const configs = await Promise.all(
         botserver_bots(state).map(async (bot) => bot_config(state, account, bot)),
     );
-    download_text("botserverrc", botserverrc_content(configs));
+    download_file(text_file_url(botserverrc_content(configs)), "botserverrc");
 }
 
 export async function download_zuliprc(
@@ -335,7 +329,7 @@ export async function download_zuliprc(
     account: Account,
     bot: User,
 ): Promise<void> {
-    download_text("zuliprc", await bot_zuliprc(state, account, bot));
+    download_file(text_file_url(await bot_zuliprc(state, account, bot)), "zuliprc");
 }
 
 // A button that copies text, and shows a check for a moment after.
