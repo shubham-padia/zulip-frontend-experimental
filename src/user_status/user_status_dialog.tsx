@@ -7,7 +7,7 @@ import "./user_status_dialog.css";
 
 import type {JSX} from "@solidjs/web";
 import type {Accessor} from "solid-js";
-import {For, Show, createEffect, createSignal, createUniqueId, onCleanup, untrack} from "solid-js";
+import {For, Show, createEffect, createSignal, createUniqueId, onSettled, untrack} from "solid-js";
 
 import {emoji_reaction_details} from "../emoji/emoji_data.ts";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
@@ -86,9 +86,11 @@ function StatusForm(props: {title_id: string; on_close: () => void}): JSX.Elemen
     };
     // The window hears a press before the picker, which listens on
     // the document.
-    window.addEventListener("pointerdown", on_pointerdown, {capture: true});
-    onCleanup(() => {
-        window.removeEventListener("pointerdown", on_pointerdown, true);
+    onSettled(() => {
+        window.addEventListener("pointerdown", on_pointerdown, {capture: true});
+        return () => {
+            window.removeEventListener("pointerdown", on_pointerdown, true);
+        };
     });
 
     const changed = (): boolean =>

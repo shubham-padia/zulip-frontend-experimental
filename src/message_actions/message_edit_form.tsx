@@ -9,17 +9,7 @@
 import "./message_edit_form.css";
 
 import type {JSX} from "@solidjs/web";
-import {
-    For,
-    Match,
-    Show,
-    Switch,
-    createSignal,
-    flush,
-    onCleanup,
-    onSettled,
-    untrack,
-} from "solid-js";
+import {For, Match, Show, Switch, createSignal, flush, onSettled, untrack} from "solid-js";
 
 import {is_edit_conflict} from "../api/messages.ts";
 import {should_enter_send} from "../compose/compose_box.tsx";
@@ -141,11 +131,13 @@ export function MessageEditForm(props: {
     // message_edit_countdown_timer.
     const limit_seconds = (): number | null => state.realm.realm_message_content_edit_limit_seconds;
     const [now, set_now] = createSignal(Date.now());
-    const timer = setInterval(() => {
-        set_now(Date.now());
-    }, 1000);
-    onCleanup(() => {
-        clearInterval(timer);
+    onSettled(() => {
+        const timer = setInterval(() => {
+            set_now(Date.now());
+        }, 1000);
+        return () => {
+            clearInterval(timer);
+        };
     });
     // Fixed when the form opens, as in Zulip, which then counts down.
     const opened_at = Date.now();

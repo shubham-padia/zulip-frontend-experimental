@@ -7,7 +7,7 @@
 
 import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
-import {For, Show, createSignal, createUniqueId, onCleanup} from "solid-js";
+import {For, Show, createSignal, createUniqueId, onCleanup, onSettled} from "solid-js";
 
 import {has_mac_keyboard} from "../compose/compose_textarea.ts";
 
@@ -125,13 +125,18 @@ export function create_tooltip(options: {
                             hide();
                         }
                     }
-                    window.addEventListener("scroll", on_scroll, {capture: true, passive: true});
-                    document.addEventListener("keydown", on_key_down, {capture: true});
                     let observer: ResizeObserver | undefined;
-                    onCleanup(() => {
-                        window.removeEventListener("scroll", on_scroll, true);
-                        document.removeEventListener("keydown", on_key_down, true);
-                        observer?.disconnect();
+                    onSettled(() => {
+                        window.addEventListener("scroll", on_scroll, {
+                            capture: true,
+                            passive: true,
+                        });
+                        document.addEventListener("keydown", on_key_down, {capture: true});
+                        return () => {
+                            window.removeEventListener("scroll", on_scroll, true);
+                            document.removeEventListener("keydown", on_key_down, true);
+                            observer?.disconnect();
+                        };
                     });
                     function place(tooltip: HTMLElement): void {
                         if (!tooltip.isConnected || closing()) {
