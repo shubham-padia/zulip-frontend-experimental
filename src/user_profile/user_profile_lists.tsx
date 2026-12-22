@@ -7,7 +7,7 @@
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createEffect, createMemo, createSignal} from "solid-js";
 
-import {ApiError} from "../api/client.ts";
+import {error_text} from "../api/error_text.ts";
 import {vivid_channel_color} from "../channel_color.ts";
 import {$t} from "../i18n.ts";
 import {ChannelIcon, CloseIcon, SearchIcon} from "../icons.tsx";
@@ -26,13 +26,6 @@ import {
 
 // How long a success message shows, as the web app's banners.
 const SUCCESS_MS = 1200;
-
-function error_text(error: unknown): string {
-    // The server's message is already in the user's language.
-    return error instanceof ApiError
-        ? error.message
-        : $t({defaultMessage: "Could not reach the Zulip server."});
-}
 
 type Notice = {kind: "success" | "error"; text: string};
 

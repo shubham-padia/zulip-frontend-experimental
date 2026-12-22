@@ -14,7 +14,7 @@ import {
     untrack,
 } from "solid-js";
 
-import {ApiError} from "../api/client.ts";
+import {error_text} from "../api/error_text.ts";
 import {ComposeDraftsLink} from "../drafts/compose_drafts_link.tsx";
 import {get_loaded_server_emoji_data} from "../emoji/use_emoji_data.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
@@ -482,9 +482,7 @@ export function ComposeBox(props: {
             if (!controller.signal.aborted) {
                 replace_placeholder(placeholder, "");
                 add_upload_error(
-                    request_error instanceof ApiError
-                        ? request_error.message
-                        : $t({defaultMessage: "An unknown error occurred."}),
+                    error_text(request_error, $t({defaultMessage: "An unknown error occurred."})),
                 );
             }
         } finally {
@@ -1047,10 +1045,10 @@ export function ComposeBox(props: {
             } catch (request_error) {
                 set_schedule_banner({
                     kind: "error",
-                    message:
-                        request_error instanceof ApiError
-                            ? request_error.message
-                            : $t({defaultMessage: "An unknown error occurred."}),
+                    message: error_text(
+                        request_error,
+                        $t({defaultMessage: "An unknown error occurred."}),
+                    ),
                 });
                 return;
             }
@@ -1137,10 +1135,10 @@ export function ComposeBox(props: {
         } catch (request_error) {
             set_schedule_banner({
                 kind: "error",
-                message:
-                    request_error instanceof ApiError
-                        ? request_error.message
-                        : $t({defaultMessage: "An unknown error occurred."}),
+                message: error_text(
+                    request_error,
+                    $t({defaultMessage: "An unknown error occurred."}),
+                ),
             });
         }
         textarea?.focus();
@@ -1155,10 +1153,10 @@ export function ComposeBox(props: {
         } catch (request_error) {
             set_schedule_banner({
                 kind: "error",
-                message:
-                    request_error instanceof ApiError
-                        ? request_error.message
-                        : $t({defaultMessage: "An unknown error occurred."}),
+                message: error_text(
+                    request_error,
+                    $t({defaultMessage: "An unknown error occurred."}),
+                ),
             });
             return;
         }

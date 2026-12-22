@@ -18,11 +18,11 @@ import {
     onSettled,
 } from "solid-js";
 
+import {error_text} from "../api/error_text.ts";
 import {invitation_failure} from "../api/invites.ts";
 import type {Invitation, InvitationFailure} from "../api/invites.ts";
 import {AddEmailBanner} from "../demo_organizations/add_email_banner.tsx";
 import {create_form_value} from "../forms/form_value.ts";
-import {error_text} from "../groups/group_settings.tsx";
 import {MemberPillInput} from "../groups/member_pill_input.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t, intl} from "../i18n.ts";

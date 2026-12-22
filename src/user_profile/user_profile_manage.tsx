@@ -9,7 +9,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
 import * as z from "zod/mini";
 
-import {ApiError} from "../api/client.ts";
+import {error_text} from "../api/error_text.ts";
 import type {UserChange} from "../api/user_profile.ts";
 import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
@@ -47,12 +47,6 @@ import {reactivation_text} from "./user_profile_data.ts";
 const MAX_USER_NAME_LENGTH = 100;
 // How long "Saved" shows, as the web app's ui_report.success.
 const SAVED_MS = 1200;
-
-function error_text(error: unknown): string {
-    return error instanceof ApiError
-        ? error.message
-        : $t({defaultMessage: "Could not reach the Zulip server."});
-}
 
 // The changes to send: only what differs from the server's values.
 export function user_changes(user: User, full_name: string, role: number): UserChange {

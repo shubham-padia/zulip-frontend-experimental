@@ -18,12 +18,12 @@ import {
     onSettled,
 } from "solid-js";
 
+import {error_text} from "../api/error_text.ts";
 import type {MessageHistoryEntry} from "../api/messages.ts";
 import {vivid_channel_color} from "../channel_color.ts";
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
 import {open_modal_dialog} from "../layout/modal_dialog.ts";
-import {error_text} from "../message_actions/message_actions.ts";
 import {format_full_time} from "../message_feed/time_format.ts";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";

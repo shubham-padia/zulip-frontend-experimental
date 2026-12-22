@@ -17,7 +17,7 @@ import {
     untrack,
 } from "solid-js";
 
-import {ApiError} from "../api/client.ts";
+import {error_text} from "../api/error_text.ts";
 import {vivid_channel_color} from "../channel_color.ts";
 import {hotkey_priority, is_typing_target, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t, intl} from "../i18n.ts";
@@ -52,13 +52,6 @@ import {
 } from "./channels_route.ts";
 import {CreateChannelForm} from "./create_channel_form.tsx";
 import {UnsubscribeDialog} from "./unsubscribe_dialog.tsx";
-
-function error_text(error: unknown): string {
-    // The server's message is already in the user's language.
-    return error instanceof ApiError
-        ? error.message
-        : $t({defaultMessage: "Could not reach the Zulip server."});
-}
 
 // As the web app's row: the estimated messages per week, or "New"
 // for a channel too recent for an estimate.

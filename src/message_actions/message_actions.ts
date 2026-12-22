@@ -8,7 +8,7 @@
 import type {Accessor} from "solid-js";
 import {createContext, createSignal, useContext} from "solid-js";
 
-import {ApiError} from "../api/client.ts";
+import {error_text} from "../api/error_text.ts";
 import {is_edit_conflict} from "../api/messages.ts";
 import {forward_message, quote_message} from "../compose/compose_reply.ts";
 import {compose_controller} from "../compose/compose_state.ts";
@@ -155,11 +155,6 @@ export const MessageActionsContext = createContext<MessageActions | null>(null);
 // The feed's message actions, or undefined outside a feed.
 export function use_message_actions(): MessageActions | undefined {
     return useContext(MessageActionsContext) ?? undefined;
-}
-
-// The text of a failed request, for the user.
-export function error_text(error: unknown, fallback: string): string {
-    return error instanceof ApiError && error.message !== "" ? error.message : fallback;
 }
 
 // As the web app's mark_as_unread_from_here: whether marking from

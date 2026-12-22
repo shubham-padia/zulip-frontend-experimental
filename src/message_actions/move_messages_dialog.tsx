@@ -17,6 +17,7 @@ import {
     untrack,
 } from "solid-js";
 
+import {error_text} from "../api/error_text.ts";
 import type {MoveTimeLimit} from "../api/messages.ts";
 import {move_time_limit_of} from "../api/messages.ts";
 import {ChannelPicker} from "../compose/channel_picker.tsx";
@@ -41,7 +42,6 @@ import {
 import type {AppState, ChannelMessage, MessageMove} from "../state/types.ts";
 
 import type {MessageActions} from "./message_actions.ts";
-import {error_text} from "./message_actions.ts";
 import type {MessagePlacement, PropagateMode, TopicRef} from "./message_move.ts";
 import {
     default_propagate_mode,

@@ -7,7 +7,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createEffect, createMemo, createSignal, createUniqueId} from "solid-js";
 import * as z from "zod/mini";
 
-import {ApiError} from "../api/client.ts";
+import {error_text} from "../api/error_text.ts";
 import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
@@ -278,11 +278,7 @@ export function CreateChannelForm(): JSX.Element {
         } catch (error) {
             set_creating_name(undefined);
             // The server's message is already in the user's language.
-            set_request_error(
-                error instanceof ApiError
-                    ? error.message
-                    : $t({defaultMessage: "Could not reach the Zulip server."}),
-            );
+            set_request_error(error_text(error));
         }
     }
 

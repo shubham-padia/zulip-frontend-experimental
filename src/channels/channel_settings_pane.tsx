@@ -14,7 +14,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
 
 import {archive_channel, update_channel} from "../api/channels.ts";
-import {ApiError} from "../api/client.ts";
+import {error_text} from "../api/error_text.ts";
 import {$t} from "../i18n.ts";
 import {ArchiveIcon, ChannelIcon, EditIcon, EyeIcon, UnarchiveIcon} from "../icons.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
@@ -107,11 +107,7 @@ export function ChannelSettingsPane(props: {
                 ? actions.unsubscribe_from_channel(props.channel.stream_id)
                 : actions.subscribe_to_channel(props.channel.stream_id));
         } catch (request_error) {
-            set_error(
-                request_error instanceof ApiError
-                    ? request_error.message
-                    : $t({defaultMessage: "Could not reach the Zulip server."}),
-            );
+            set_error(error_text(request_error));
         } finally {
             set_pending_subscription(false);
         }

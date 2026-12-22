@@ -21,6 +21,7 @@ import {
     untrack,
 } from "solid-js";
 
+import {error_text} from "../api/error_text.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {CheckIcon, ChevronRightIcon, CloseIcon, PlusIcon} from "../icons.tsx";
@@ -45,7 +46,7 @@ import {
     can_join_user_group,
     can_leave_user_group,
 } from "./group_permissions.ts";
-import {GroupSettings, error_text} from "./group_settings.tsx";
+import {GroupSettings} from "./group_settings.tsx";
 import type {GroupsRoute, GroupsTab} from "./groups_route.ts";
 import {
     group_edit_hash,
