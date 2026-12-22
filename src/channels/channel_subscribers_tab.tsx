@@ -7,6 +7,7 @@
 
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal, onSettled} from "solid-js";
+import * as z from "zod/mini";
 
 import {subscribe_users, unsubscribe_users} from "../api/channels.ts";
 import {$t, intl} from "../i18n.ts";
@@ -27,6 +28,7 @@ import {
     SettingsSubsection,
     error_message,
 } from "../settings/settings_controls.tsx";
+import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
 import {has_group_permission, is_current_user_guest} from "../state/permissions.ts";
 import type {ChannelInfo, ChannelSubscribers, User} from "../state/types.ts";
@@ -98,6 +100,13 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
     const may_remove = (user_id: number): boolean =>
         user_id === state.current_user_id || can_unsubscribe_others(state, props.channel);
 
+    // The server does not message that many people at once.
+    const max_messaged = (): number =>
+        read_setting(state.settings_data, "max_bulk_subscription_messages", z.number()) ?? Infinity;
+    const too_many_to_message = createMemo(
+        () => user_ids_of_pills(pills(), state).active.length > max_messaged(),
+    );
+
     // As stream_pill.get_user_ids: the subscribers of channel pills
     // are fetched first, and a failure names the channel.
     async function load_pill_channels(): Promise<string | undefined> {
@@ -141,7 +150,8 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
             }
             const response = await subscribe_users(account, props.channel.name, active, {
                 ...(state.realm.zulip_feature_level >= 397 && {
-                    send_new_subscription_messages: send_message(),
+                    send_new_subscription_messages:
+                        send_message() && active.length <= max_messaged(),
                 }),
             });
             set_result({kind: "added", ...response, ignored: deactivated});
@@ -322,8 +332,19 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
                                 defaultMessage:
                                     "Send notification message to newly subscribed users",
                             })}
-                            checked={send_message()}
-                            disabled={!may_add()}
+                            checked={send_message() && !too_many_to_message()}
+                            disabled={!may_add() || too_many_to_message()}
+                            disabled_reason={
+                                too_many_to_message()
+                                    ? $t(
+                                          {
+                                              defaultMessage:
+                                                  "Notification message cannot be sent when subscribing more than {max_users} users.",
+                                          },
+                                          {max_users: max_messaged()},
+                                      )
+                                    : undefined
+                            }
                             on_change={set_send_message}
                         />
                     </Show>

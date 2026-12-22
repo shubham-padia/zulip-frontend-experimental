@@ -656,6 +656,44 @@ describe("ChannelSettingsPane", () => {
         expect(names()).toContain("Othello");
     });
 
+    it("does not notify more new subscribers than the server allows", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            success({subscribed: {"12": ["Denmark"]}, already_subscribed: {}}),
+        ]);
+        const state = admin_state({
+            channel_subscribers: {9: {status: "loaded", subscribed: {8: true, 11: true}}},
+        });
+        state.settings_data["max_bulk_subscription_messages"] = 0;
+        const {container} = await render_pane("#channels/9/Denmark/subscribers", state);
+        const checkbox = pane(container).querySelector<HTMLInputElement>(
+            ".settings-checkbox-input",
+        )!;
+        expect(checkbox.checked).toBe(true);
+        expect(checkbox.disabled).toBe(false);
+        const input = pane(container).querySelector<HTMLInputElement>(
+            ".settings-user-pill-input-text",
+        )!;
+        input.focus();
+        input.value = "Othello";
+        input.dispatchEvent(new Event("input", {bubbles: true}));
+        flush();
+        input.dispatchEvent(
+            new KeyboardEvent("keydown", {key: "Enter", bubbles: true, cancelable: true}),
+        );
+        flush();
+        expect(checkbox.checked).toBe(false);
+        expect(checkbox.disabled).toBe(true);
+        expect(checkbox.closest<HTMLElement>(".settings-checkbox")!.dataset["tooltip"]).toBe(
+            "Notification message cannot be sent when subscribing more than 0 users.",
+        );
+        button_with_text(pane(container), "Add").click();
+        await settle();
+        expect(requests_of(fetch_mock)[0]?.params).toMatchObject({
+            principals: "[12]",
+            send_new_subscription_messages: "false",
+        });
+    });
+
     it("disables adding subscribers for users who may not", async () => {
         const state = admin_state({
             channel_subscribers: {9: {status: "loaded", subscribed: {8: true}}},
