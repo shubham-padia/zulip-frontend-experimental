@@ -19,7 +19,7 @@ import {text_file_url} from "../../links.ts";
 import {use_server_page_url} from "../../routing/server_page_url.ts";
 import {use_app} from "../../state/app_context.ts";
 import {current_user_role, is_only_owner, is_organization_owner} from "../../state/permissions.ts";
-import {$t_jsx} from "../../t_jsx.tsx";
+import {$t_jsx, bold} from "../../t_jsx.tsx";
 import {ROLE_OWNER, role_name, role_values} from "../../user_roles.ts";
 import {
     deactivate_own_user,
@@ -648,12 +648,12 @@ export function AccountAndPrivacySection(): JSX.Element {
                         <Show when={email_sent_to()}>
                             {(email) => (
                                 <p class="account-email-status" role="status">
-                                    {$t(
+                                    {$t_jsx(
                                         {
                                             defaultMessage:
-                                                "Check your email ({email}) to confirm the new address.",
+                                                "Check your email (<b>{email}</b>) to confirm the new address.",
                                         },
-                                        {email: email()},
+                                        {email: email(), b: bold},
                                     )}
                                 </p>
                             )}
