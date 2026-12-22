@@ -14,6 +14,7 @@ import {narrow_key} from "../../src/state/narrow_key.ts";
 import {
     make_app_state,
     make_channel,
+    make_channel_info,
     make_channel_message,
     make_direct_message,
 } from "../fixtures/app_state.ts";
@@ -215,7 +216,10 @@ describe("filter narrows", () => {
         channels: {
             9: make_channel({stream_id: 9, name: "Denmark"}),
             10: make_channel({stream_id: 10, name: "Verona", invite_only: true}),
-            11: make_channel({stream_id: 11, name: "Web", is_web_public: true}),
+        },
+        // The user's own messages to it still arrive.
+        unsubscribed_channels: {
+            11: make_channel_info({stream_id: 11, name: "Web", is_web_public: true}),
         },
         user_topics: {9: {dinner: "muted", lunch: "followed"}},
     });
