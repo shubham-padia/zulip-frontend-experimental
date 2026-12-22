@@ -45,6 +45,7 @@
     "A poll must be an entire message.": "En afstemning opretter en ny besked.",
     "A to-do list must be an entire message.": "En to-do-liste skal være en hel besked.",
     "A user group with this name already exists.": "En brugergruppe med dette navn findes allerede.",
+    "AI summaries may have errors.": "AI-opsummeringer kan indeholde fejl.",
     "API documentation": "API Dokumentation",
     "API key": "API-nøgle",
     "About Zulip": "Om Zulip",
