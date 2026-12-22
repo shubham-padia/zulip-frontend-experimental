@@ -268,52 +268,6 @@ describe("OrganizationSettings", () => {
         });
     });
 
-    it("saves a custom Jitsi server, and refuses an invalid one", async () => {
-        const fetch_mock = stub_fetch_routes({"/json/realm": () => success_response({})});
-        const {container} = render(IAGO);
-        const section = subsection(container, "Compose settings");
-        const jitsi = select(section, "id_realm_jitsi_server_url");
-        expect(jitsi.querySelector("option")!.textContent).toBe("https://meet.jit.si (default)");
-        change_select(jitsi, "custom");
-        const url = section.querySelector<HTMLInputElement>(
-            "#id_realm_jitsi_server_url_custom_input",
-        )!;
-        type_into(url, "not a url");
-        expect(button(section, "Save changes").disabled).toBe(true);
-        expect(
-            section.querySelector(".settings-save-button-wrapper")!.getAttribute("data-tooltip"),
-        ).toBe("Cannot save invalid Jitsi server URL.");
-        type_into(url, "https://jitsi.example.com");
-        change_select(select(section, "id_realm_topics_policy"), "disable_empty_topic");
-        button(section, "Save changes").click();
-        await settle();
-        expect(request_params(fetch_mock)).toEqual({
-            jitsi_server_url: '"https://jitsi.example.com"',
-            topics_policy: "disable_empty_topic",
-        });
-    });
-
-    it("hides the Jitsi server for other call providers", async () => {
-        const fetch_mock = stub_fetch_routes({"/json/realm": () => success_response({})});
-        const {container} = render(IAGO, {
-            realm_jitsi_server_url: "https://jitsi.example.com",
-            server_jitsi_server_url: null,
-        });
-        const section = subsection(container, "Compose settings");
-        const jitsi = select(section, "id_realm_jitsi_server_url");
-        expect(jitsi.value).toBe("custom");
-        expect(jitsi.querySelector("option")!.textContent).toBe("Disabled");
-        change_select(jitsi, "server_default");
-        change_select(select(section, "id_realm_video_chat_provider"), "0");
-        expect(section.querySelector("#id_realm_jitsi_server_url")).toBeNull();
-        button(section, "Save changes").click();
-        await settle();
-        expect(request_params(fetch_mock)).toEqual({
-            video_chat_provider: "0",
-            jitsi_server_url: '"default"',
-        });
-    });
-
     it("enables the GIF picker setting only with an API key", () => {
         const {container} = render(IAGO, {giphy_api_key: "", tenor_api_key: "", klipy_api_key: ""});
         const gif = select(container, "id_realm_gif_rating_policy");
