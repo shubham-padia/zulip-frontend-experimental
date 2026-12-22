@@ -29,3 +29,7 @@ Adapted from zulip/zulip `.claude/rules/css.md` (Apache-2.0).
   a dialog's width with `--dialog-width`. Override layout, such as
   margins and width, not colors or sizes: those make controls differ
   between parts of the app.
+- An overlay with an accent of its own sets `--color-accent` and the
+  variables next to it on its root, as `settings_theme.css` does for
+  settings. Shared controls inside it then follow, so do not give it
+  copies of them.
