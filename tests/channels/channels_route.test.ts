@@ -12,6 +12,10 @@ it("parses the web app's Channels overlay URLs", () => {
     expect(parse_channels_hash("#channels/all")).toEqual({kind: "list", tab: "all"});
     expect(parse_channels_hash("#streams/all")).toEqual({kind: "list", tab: "all"});
     expect(parse_channels_hash("#channels/new")).toEqual({kind: "new"});
+    expect(parse_channels_hash("#channels/folders/3/new")).toEqual({kind: "new", folder_id: 3});
+    for (const hash of ["#channels/folders", "#channels/folders/3", "#channels/folders/x/new"]) {
+        expect(parse_channels_hash(hash)).toEqual({kind: "list", tab: "subscribed"});
+    }
     expect(parse_channels_hash("#channels/42/Denmark/subscribers")).toEqual({
         kind: "channel",
         channel_id: 42,

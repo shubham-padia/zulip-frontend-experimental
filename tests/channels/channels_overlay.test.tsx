@@ -14,9 +14,11 @@ import {
     make_user_group,
 } from "../fixtures/app_state.ts";
 import {stub_dialog_api} from "../fixtures/dialog.ts";
+import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 import {requests_of, stub_fetch_sequence, success} from "../fixtures/server_payloads.ts";
+import {choose_dropdown_option} from "../fixtures/settings_dropdown.ts";
 
 let rendered: RenderedApp | undefined;
 
@@ -564,6 +566,28 @@ describe("ChannelsOverlay", () => {
                         history_public_to_subscribers: false,
                     }),
                 ],
+            ]);
+        });
+
+        it("puts the channel in a folder, at first the one of the URL", async () => {
+            stub_popover_api();
+            const state = creator_state();
+            state.channel_folders = {
+                1: {id: 1, name: "Countries", order: 1, is_archived: false},
+                2: {id: 2, name: "Plays", order: 2, is_archived: false},
+            };
+            const {container, actions} = await render_overlay("#channels/folders/2/new", {state});
+            const button = container.querySelector<HTMLButtonElement>(
+                ":scope .create-channel-form .settings-dropdown-button",
+            )!;
+            expect(button.textContent).toBe("Plays");
+            choose_dropdown_option(button, "Countries");
+
+            type(inputs(container)[0]!, "Elsinore");
+            submit(container);
+            submit(container);
+            expect(actions.calls).toEqual([
+                ["create_channel", expect.objectContaining({folder_id: 1})],
             ]);
         });
 

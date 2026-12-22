@@ -25,13 +25,13 @@ export type ChannelsRoute =
     // A channel's settings, beside the list. A URL without a known
     // tab shows "General", as the web app does.
     | {kind: "channel"; channel_id: number; tab: ChannelSettingsTab}
-    // The form to create a channel.
-    | {kind: "new"};
+    // The form to create a channel, in a folder if the URL has one.
+    | {kind: "new"; folder_id?: number};
 
 // Undefined for a hash that is not the overlay's. Unknown sections
 // show the subscribed channels, as the web app redirects them there.
 export function parse_channels_hash(hash: string): ChannelsRoute | undefined {
-    const [base, section, , tab] = hash.replace(/^#/, "").split("/", 4);
+    const [base, section, name, tab] = hash.replace(/^#/, "").split("/", 4);
     // Links from before channels were renamed use "#streams".
     if (base !== "channels" && base !== "streams") {
         return undefined;
@@ -42,6 +42,12 @@ export function parse_channels_hash(hash: string): ChannelsRoute | undefined {
             return {kind: "list", tab: section};
         case "new":
             return {kind: "new"};
+        // As the web app, only for a new channel.
+        case "folders":
+            if (name !== undefined && /^\d+$/.test(name) && tab === "new") {
+                return {kind: "new", folder_id: Number.parseInt(name, 10)};
+            }
+            break;
     }
     if (section !== undefined && /^\d+$/.test(section)) {
         return {
