@@ -57,9 +57,6 @@ import {NavbarMenu, NavbarMenuButton, NavbarMenuLink} from "./navbar_menu.tsx";
 import {open_select_language} from "./select_language.ts";
 
 const SERVER_UPGRADE_URL = "https://zulip.readthedocs.io/en/stable/production/upgrade.html";
-// As the web app's apps_page_url for a server without Zulip Cloud's
-// corporate pages.
-const APPS_PAGE_URL = "https://zulip.com/apps/";
 
 export function HelpMenu(): JSX.Element {
     const {state} = use_app();
@@ -274,7 +271,7 @@ export function GearMenu(props: {
             </Show>
             <PopoverMenuSeparator />
             <NavbarMenuLink
-                href={APPS_PAGE_URL}
+                href={server_page_url(state.page_params.apps_page_url)}
                 external
                 icon={<MonitorIcon class="popover-menu-item-icon" />}
                 label={$t({defaultMessage: "Desktop & mobile apps"})}
