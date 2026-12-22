@@ -24,6 +24,7 @@ import {
 } from "../rendered_markdown/dom_icons.ts";
 
 import type {LightboxMedia} from "./lightbox_media.ts";
+import {MAX_ZOOM, MIN_ZOOM, ZOOM_STEP, create_pan_zoom} from "./pan_zoom.ts";
 
 export type LightboxOptions = {
     media: LightboxMedia[];
@@ -34,17 +35,9 @@ export type LightboxOptions = {
     sender_full_name: (element: Element) => string | undefined;
 };
 
-const MIN_ZOOM = 1;
-const MAX_ZOOM = 8;
-const ZOOM_STEP = Math.SQRT2;
-
 // The sandbox of embedded video players, as in Zulip.
 const EMBED_SANDBOX =
     "allow-forms allow-modals allow-orientation-lock allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-presentation allow-same-origin allow-scripts";
-
-function clamp_zoom(zoom: number): number {
-    return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
-}
 
 // The download link of an upload, which the server serves as an
 // attachment.
@@ -59,8 +52,7 @@ function file_name(path: string): string {
 export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.Element {
     const [index, set_index] = createSignal(props.index);
     const [full_src, set_full_src] = createSignal<string | undefined>();
-    const [zoom, set_zoom] = createSignal(1);
-    const [pan, set_pan] = createSignal({x: 0, y: 0});
+    const pan_zoom = create_pan_zoom();
     let dialog: HTMLDialogElement | undefined;
     // Counts the media shown, so that a late URL for earlier media
     // does not apply.
@@ -95,22 +87,8 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
         shown_count += 1;
         set_index(new_index);
         set_full_src(undefined);
-        set_zoom(1);
-        set_pan({x: 0, y: 0});
+        pan_zoom.reset();
         void load_full_size(media, shown_count);
-    }
-
-    function zoom_by(factor: number): void {
-        const zoom_level = clamp_zoom(zoom() * factor);
-        set_zoom(zoom_level);
-        if (zoom_level === MIN_ZOOM) {
-            set_pan({x: 0, y: 0});
-        }
-    }
-
-    function reset_zoom(): void {
-        set_zoom(1);
-        set_pan({x: 0, y: 0});
     }
 
     function close(): void {
@@ -154,11 +132,11 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                     break;
                 case "Shift+Z":
                 case "+":
-                    zoom_by(ZOOM_STEP);
+                    pan_zoom.zoom_by(ZOOM_STEP);
                     break;
                 case "Z":
                 case "-":
-                    zoom_by(1 / ZOOM_STEP);
+                    pan_zoom.zoom_by(1 / ZOOM_STEP);
                     break;
                 default:
                     close();
@@ -166,39 +144,6 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
             return true;
         },
     });
-
-    function on_wheel(event: WheelEvent): void {
-        if (current()?.kind !== "image") {
-            return;
-        }
-        event.preventDefault();
-        zoom_by(event.deltaY < 0 ? ZOOM_STEP ** 0.5 : ZOOM_STEP ** -0.5);
-    }
-
-    // A zoomed image moves with the pointer while dragged.
-    function on_pointer_down(event: PointerEvent): void {
-        if (zoom() === MIN_ZOOM || !(event.currentTarget instanceof HTMLElement)) {
-            return;
-        }
-        const target = event.currentTarget;
-        const start = {x: event.clientX, y: event.clientY, pan: pan()};
-        target.setPointerCapture(event.pointerId);
-        const move = (move_event: PointerEvent): void => {
-            set_pan({
-                x: start.pan.x + (move_event.clientX - start.x) / zoom(),
-                y: start.pan.y + (move_event.clientY - start.y) / zoom(),
-            });
-        };
-        const end = (): void => {
-            target.removeEventListener("pointermove", move);
-            target.removeEventListener("pointerup", end);
-            target.removeEventListener("pointercancel", end);
-        };
-        target.addEventListener("pointermove", move);
-        target.addEventListener("pointerup", end);
-        target.addEventListener("pointercancel", end);
-        event.preventDefault();
-    }
 
     onSettled(() => {
         if (typeof dialog?.showModal === "function") {
@@ -257,9 +202,9 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                                         class="lightbox-button lightbox-zoom-out"
                                         aria-label={$t({defaultMessage: "Zoom out"})}
                                         data-tooltip={$t({defaultMessage: "Zoom out"})}
-                                        disabled={zoom() === MIN_ZOOM}
+                                        disabled={pan_zoom.zoom() === MIN_ZOOM}
                                         onClick={() => {
-                                            zoom_by(1 / ZOOM_STEP);
+                                            pan_zoom.zoom_by(1 / ZOOM_STEP);
                                         }}
                                     >
                                         {zoom_out_icon()}
@@ -269,9 +214,9 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                                         class="lightbox-button lightbox-zoom-in"
                                         aria-label={$t({defaultMessage: "Zoom in"})}
                                         data-tooltip={$t({defaultMessage: "Zoom in"})}
-                                        disabled={zoom() === MAX_ZOOM}
+                                        disabled={pan_zoom.zoom() === MAX_ZOOM}
                                         onClick={() => {
-                                            zoom_by(ZOOM_STEP);
+                                            pan_zoom.zoom_by(ZOOM_STEP);
                                         }}
                                     >
                                         {zoom_in_icon()}
@@ -281,8 +226,8 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                                         class="lightbox-button lightbox-zoom-reset"
                                         aria-label={$t({defaultMessage: "Reset zoom"})}
                                         data-tooltip={$t({defaultMessage: "Reset zoom"})}
-                                        disabled={zoom() === MIN_ZOOM}
-                                        onClick={reset_zoom}
+                                        disabled={pan_zoom.zoom() === MIN_ZOOM}
+                                        onClick={pan_zoom.reset}
                                     >
                                         {zoom_reset_icon()}
                                     </button>
@@ -343,15 +288,21 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                                     <div
                                         class={[
                                             "lightbox-image-frame",
-                                            {"lightbox-zoomed": zoom() > MIN_ZOOM},
+                                            {
+                                                "lightbox-zoomed": pan_zoom.zoom() > MIN_ZOOM,
+                                                "lightbox-moving": pan_zoom.moving(),
+                                            },
                                         ]}
-                                        onWheel={on_wheel}
-                                        onPointerDown={on_pointer_down}
+                                        onWheel={pan_zoom.on_wheel}
+                                        onPointerDown={pan_zoom.on_pointer_down}
+                                        onPointerMove={pan_zoom.on_pointer_move}
+                                        onPointerUp={pan_zoom.on_pointer_end}
+                                        onPointerCancel={pan_zoom.on_pointer_end}
                                         onDblClick={() => {
-                                            if (zoom() === MIN_ZOOM) {
-                                                zoom_by(2);
+                                            if (pan_zoom.zoom() === MIN_ZOOM) {
+                                                pan_zoom.zoom_by(2);
                                             } else {
-                                                reset_zoom();
+                                                pan_zoom.reset();
                                             }
                                         }}
                                     >
@@ -374,7 +325,7 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                                                     alt={media().title}
                                                     draggable="false"
                                                     style={{
-                                                        transform: `scale(${zoom()}) translate(${pan().x}px, ${pan().y}px)`,
+                                                        transform: pan_zoom.transform(),
                                                     }}
                                                 />
                                             )}
