@@ -56,6 +56,21 @@ describe("channel_click_narrow", () => {
                 options({current_narrow: {kind: "topic", channel_id: 9, topic: "lunch"}}),
             ),
         ).toEqual(feed);
+        // So does a search in the topic.
+        expect(
+            channel_click_narrow(
+                options({
+                    current_narrow: {
+                        kind: "filter",
+                        terms: [
+                            {operator: "channel", operand: 9, negated: false},
+                            {operator: "topic", operand: "lunch", negated: false},
+                            {operator: "search", operand: "soup", negated: false},
+                        ],
+                    },
+                }),
+            ),
+        ).toEqual(feed);
         // A topic of another channel does not count.
         expect(
             channel_click_narrow(

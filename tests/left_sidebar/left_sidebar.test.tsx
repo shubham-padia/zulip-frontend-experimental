@@ -442,6 +442,18 @@ it("lists direct message conversations with presence and unread counts", () => {
     expect(section_toggle(container, "Direct messages")).toBeDefined();
 });
 
+it("highlights the conversation that a search looks in", () => {
+    const {container} = render_sidebar({
+        kind: "filter",
+        terms: [
+            {operator: "dm", operand: [8, 12], negated: false},
+            {operator: "search", operand: "soup", negated: false},
+        ],
+    });
+    const current = container.querySelector(".dm-row[aria-current='page']");
+    expect(current?.getAttribute("href")).toBe("#narrow/dm/8,12-group");
+});
+
 it("shows the web app's tooltip on direct message rows", () => {
     const state = make_state();
     state.user_status_texts[8] = "Out sick";
