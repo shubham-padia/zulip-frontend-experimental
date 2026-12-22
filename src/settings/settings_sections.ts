@@ -39,9 +39,11 @@ export type SettingsSection = {
     key: string;
     label: () => string;
     icon: SettingsIconName;
-    // Shown only to organization administrators, as in the web app.
-    // Other organization sections show read-only to everyone.
-    admin_only?: boolean;
+    // Who sees the section, if not everyone, as in the web app. Those
+    // who may not change an organization section see it read-only.
+    visible_to?: "administrators" | "all_but_guests";
+    // Listed after "Show more" for users who are not administrators.
+    is_minor?: true;
     // The keys of the section's tabs, as the web app's
     // settings_panel_menu.ts, with the one an absent or unknown key
     // opens.
@@ -77,6 +79,7 @@ export const settings_sections: SettingsSection[] = [
         label: () => $t({defaultMessage: "Bots"}),
         icon: "bot",
         tabs: {keys: bots_tabs, default: "your-bots"},
+        visible_to: "all_but_guests",
     },
     {
         tab: "settings",
@@ -108,12 +111,14 @@ export const settings_sections: SettingsSection[] = [
         key: "organization-settings",
         label: () => $t({defaultMessage: "Organization settings"}),
         icon: "sliders",
+        is_minor: true,
     },
     {
         tab: "organization",
         key: "organization-permissions",
         label: () => $t({defaultMessage: "Organization permissions"}),
         icon: "lock",
+        is_minor: true,
     },
     {
         tab: "organization",
@@ -139,6 +144,7 @@ export const settings_sections: SettingsSection[] = [
         label: () => $t({defaultMessage: "Users"}),
         icon: "users",
         tabs: {keys: users_tabs, default: "active"},
+        visible_to: "all_but_guests",
     },
     {
         tab: "organization",
@@ -146,43 +152,50 @@ export const settings_sections: SettingsSection[] = [
         label: () => $t({defaultMessage: "Bots"}),
         icon: "bot",
         tabs: {keys: bots_tabs, default: "all-bots"},
+        visible_to: "all_but_guests",
     },
     {
         tab: "organization",
         key: "profile-field-settings",
         label: () => $t({defaultMessage: "Custom profile fields"}),
         icon: "contact",
+        visible_to: "administrators",
     },
     {
         tab: "organization",
         key: "organization-level-user-defaults",
         label: () => $t({defaultMessage: "Default user settings"}),
         icon: "gear",
+        is_minor: true,
     },
     {
         tab: "organization",
         key: "channel-folders",
         label: () => $t({defaultMessage: "Channel folders"}),
         icon: "folder",
+        is_minor: true,
     },
     {
         tab: "organization",
         key: "default-channels-list",
         label: () => $t({defaultMessage: "Default channels"}),
         icon: "arrows",
+        visible_to: "all_but_guests",
+        is_minor: true,
     },
     {
         tab: "organization",
         key: "auth-methods",
         label: () => $t({defaultMessage: "Authentication methods"}),
         icon: "key",
+        is_minor: true,
     },
     {
         tab: "organization",
         key: "data-exports-admin",
         label: () => $t({defaultMessage: "Data exports"}),
         icon: "database",
-        admin_only: true,
+        visible_to: "administrators",
     },
 ];
 

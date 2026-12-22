@@ -63,7 +63,7 @@
 .settings-page {
     position: relative;
     display: grid;
-    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-columns: 256px minmax(0, 1fr);
     width: min(960px, calc(100vw - 40px));
     height: min(792px, calc(100vh - 40px));
     overflow: hidden;
@@ -114,7 +114,7 @@
 
 .settings-nav-row {
     display: grid;
-    grid-template-columns: 16px minmax(0, 1fr);
+    grid-template-columns: 16px minmax(0, 1fr) auto;
     gap: 10px;
     align-items: center;
     margin-bottom: 1px;
@@ -149,6 +149,34 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.settings-nav-more-button {
+    box-sizing: border-box;
+    width: 100%;
+    border: 0;
+    background: none;
+    font-family: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    .settings-nav-icon {
+        transition: transform 150ms;
+    }
+
+    &[aria-expanded="true"] .settings-nav-icon {
+        transform: rotate(180deg);
+    }
+}
+
+.settings-nav-lock {
+    display: grid;
+    color: var(--color-text-settings-muted);
+}
+
+.settings-nav-lock-icon {
+    width: 13px;
+    height: 13px;
 }
 
 .settings-content-column {
