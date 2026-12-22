@@ -15,10 +15,12 @@ import {move_time_limit_of} from "../api/messages.ts";
 import {can_subscribe_others} from "../channels/channel_permissions.ts";
 import {ChannelPicker} from "../compose/channel_picker.tsx";
 import {TopicInput} from "../compose/topic_input.tsx";
+import {hotkey_feedback} from "../hotkeys/hotkey_feedback.ts";
 import {$t, intl} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
 import {FormDialog} from "../layout/dialog.tsx";
 import type {Narrow} from "../narrow_url.ts";
+import {narrow_to_hash} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 import {
@@ -29,6 +31,7 @@ import {
     is_channel_editable,
     is_topic_editable,
 } from "../state/message_permissions.ts";
+import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {can_use_empty_topic, is_empty_topic_only_channel} from "../state/topics_policy.ts";
 import type {ChannelMessage, MessageMove} from "../state/types.ts";
 import {$t_jsx} from "../t_jsx.tsx";
@@ -67,8 +70,6 @@ export type MoveFormProps = {
     // messages, as it does for others' moves.
     narrow: Narrow | undefined;
     on_close: () => void;
-    // Tells the user where a single message went.
-    on_message_moved?: (text: string) => void;
 };
 
 // Naming more people than this would take too much room.
@@ -404,16 +405,22 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
     function on_moved(move: MessageMove): void {
         props.on_close();
         if (move.propagate_mode === "change_one" && message !== undefined) {
-            props.on_message_moved?.(
-                $t(
-                    {defaultMessage: "Message moved to #{channel} › {topic}."},
-                    {
-                        channel:
-                            get_channel_info(state, move.stream_id ?? from.stream_id)?.name ?? "",
-                        topic: topic_display_name(move.topic, state.realm),
-                    },
-                ),
-            );
+            const channel_id = move.stream_id ?? from.stream_id;
+            const place: Narrow = {kind: "topic", channel_id, topic: move.topic};
+            hotkey_feedback(state).show({
+                title: $t({defaultMessage: "Message moved"}),
+                text: () =>
+                    $t_jsx(
+                        {defaultMessage: "Message moved to <z-link></z-link>."},
+                        {
+                            "z-link": () => (
+                                <a href={narrow_to_hash(place, make_narrow_url_context(state))}>
+                                    {`#${get_channel_info(state, channel_id)?.name ?? ""} › ${topic_display_name(place.topic, state.realm)}`}
+                                </a>
+                            ),
+                        },
+                    ),
+            });
         }
     }
 
@@ -743,7 +750,6 @@ export function MoveMessagesDialog(props: {message_actions: MessageActions}): JS
                                 only_topic_edit={false}
                                 narrow={props.message_actions.narrow}
                                 on_close={props.message_actions.stop_move}
-                                on_message_moved={props.message_actions.show_notice}
                             />
                         </Portal>
                     )}

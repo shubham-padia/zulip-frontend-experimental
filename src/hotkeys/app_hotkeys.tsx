@@ -27,7 +27,7 @@ import type {ViewKind} from "../views/view_title.tsx";
 import {adjacent_channel_id, narrow_channel_id} from "./channel_cycle.ts";
 import {DeprecationNoticeDialog, maybe_show_deprecation_notice} from "./deprecation_notice.tsx";
 import {hotkey_priority, is_typing_target, use_hotkeys} from "./hotkey_dispatcher.ts";
-import {hotkey_feedback} from "./hotkey_feedback.ts";
+import {type HotkeyFeedback, hotkey_feedback} from "./hotkey_feedback.ts";
 import {
     go_to_next_unread_direct_message,
     go_to_next_unread_topic,
@@ -50,6 +50,10 @@ export function message_narrow(
     return scope === "channel"
         ? {kind: "channel", channel_id: message.stream_id}
         : {kind: "topic", channel_id: message.stream_id, topic: message.topic};
+}
+
+function feedback_text(feedback: HotkeyFeedback): JSX.Element {
+    return typeof feedback.text === "function" ? feedback.text() : feedback.text;
 }
 
 // Where s goes from a narrow, as Zulip's toggle_conversation_view:
@@ -289,14 +293,18 @@ export function AppHotkeys(props: {
             <div class="hotkey-feedback-region" role="status" aria-live="polite">
                 <Show when={feedback.current()}>
                     {(current) => (
-                        <div class="hotkey-feedback">
+                        <div
+                            class="hotkey-feedback"
+                            onMouseEnter={feedback.hold}
+                            onMouseLeave={feedback.release}
+                        >
                             <Show when={current().in_progress}>
                                 <span class="hotkey-feedback-spinner" />
                             </Show>
                             <Show when={current().title}>
                                 {(title) => <span class="hotkey-feedback-title">{title()}</span>}
                             </Show>
-                            <span class="hotkey-feedback-text">{current().text}</span>
+                            <span class="hotkey-feedback-text">{feedback_text(current())}</span>
                             <Show when={current().action}>
                                 {(action) => (
                                     <button

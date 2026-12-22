@@ -2,6 +2,7 @@ import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
+import {hotkey_feedback} from "../../src/hotkeys/hotkey_feedback.ts";
 import {forget_propagate_modes} from "../../src/message_actions/message_move.ts";
 import {MoveForm} from "../../src/message_actions/move_messages_dialog.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
@@ -40,7 +41,6 @@ function make_state(): AppState {
 
 type Rendered = RenderedApp & {
     closed: () => boolean;
-    notices: string[];
     dialog: () => HTMLElement;
 };
 
@@ -60,7 +60,6 @@ async function render_form(
 ): Promise<Rendered> {
     const state = options.state ?? make_state();
     let closed = false;
-    const notices: string[] = [];
     const message_id = "message_id" in options ? options.message_id : 2;
     const found = message_id === undefined ? undefined : state.messages[message_id];
     const message: ChannelMessage | undefined = found?.type === "stream" ? found : undefined;
@@ -74,9 +73,6 @@ async function render_form(
                 on_close={() => {
                     closed = true;
                 }}
-                on_message_moved={(text) => {
-                    notices.push(text);
-                }}
             />
         ),
         {state, actions: options.actions ?? {}},
@@ -85,7 +81,6 @@ async function render_form(
     return {
         ...app,
         closed: () => closed,
-        notices,
         dialog: () => app.container.querySelector<HTMLElement>(".message-move-dialog")!,
     };
 }
@@ -240,7 +235,17 @@ describe("the destination", () => {
         type_topic(app, "dinner");
         confirm_button(app).click();
         await settle();
-        expect(app.notices).toEqual(["Message moved to #Denmark › dinner."]);
+        const notice = hotkey_feedback(app.state).current();
+        expect(notice?.title).toBe("Message moved");
+        const {container, dispose} = render_with_app(
+            () => <>{typeof notice?.text === "function" ? notice.text() : undefined}</>,
+            {state: app.state, actions: {}},
+        );
+        expect(container.textContent).toBe("Message moved to #Denmark › dinner.");
+        expect(container.querySelector("a")!.getAttribute("href")).toBe(
+            "#narrow/channel/9-Denmark/topic/dinner",
+        );
+        dispose();
         app.dispose();
     });
 

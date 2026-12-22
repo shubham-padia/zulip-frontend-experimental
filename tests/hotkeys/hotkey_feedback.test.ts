@@ -41,3 +41,21 @@ it("keeps the notice of a running action until it is done", () => {
     flush();
     expect(feedback.current()).toBeUndefined();
 });
+
+it("keeps a notice while the pointer is on it", () => {
+    vi.useFakeTimers();
+    const feedback = hotkey_feedback(make_app_state());
+    feedback.show({text: "Message moved"});
+    vi.advanceTimersByTime(3500);
+    feedback.hold();
+    vi.advanceTimersByTime(60_000);
+    flush();
+    expect(feedback.current()?.text).toBe("Message moved");
+    feedback.release();
+    vi.advanceTimersByTime(1900);
+    flush();
+    expect(feedback.current()?.text).toBe("Message moved");
+    vi.advanceTimersByTime(100);
+    flush();
+    expect(feedback.current()).toBeUndefined();
+});

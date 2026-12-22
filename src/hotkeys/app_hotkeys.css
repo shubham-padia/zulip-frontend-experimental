@@ -42,6 +42,12 @@
     white-space: nowrap;
 }
 
+.hotkey-feedback-text > a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
 .hotkey-feedback-action {
     flex: none;
     padding: 0;
