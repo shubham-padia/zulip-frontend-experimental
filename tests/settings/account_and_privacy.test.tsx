@@ -220,6 +220,22 @@ describe("AccountAndPrivacySection", () => {
         expect(container.querySelector(".account-email-edit")).toBeNull();
     });
 
+    it("links to two factor authentication where the server has it", () => {
+        const app = render_account();
+        const link = (): HTMLAnchorElement | null =>
+            app.container.querySelector<HTMLAnchorElement>(":scope .account-two-factor a");
+        expect(link()).toBeNull();
+        app.update((draft) => {
+            draft.page_params = {...draft.page_params, two_fa_enabled: true};
+        });
+        expect(link()!.getAttribute("href")).toBe("http://localhost:9991/account/two_factor/");
+        expect(link()!.parentElement!.textContent).toBe("DisabledSetup");
+        app.update((draft) => {
+            draft.page_params = {...draft.page_params, two_fa_enabled_user: true};
+        });
+        expect(link()!.parentElement!.textContent).toBe("EnabledSetup");
+    });
+
     it("hides the password button without email authentication", () => {
         const {container} = render_account({settings: {realm_email_auth_enabled: false}});
         expect(button(container, "Change your password")).toBeUndefined();
