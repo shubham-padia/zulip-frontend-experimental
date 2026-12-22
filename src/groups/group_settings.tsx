@@ -374,7 +374,7 @@ function GroupTitle(props: {group: UserGroup}): JSX.Element {
                         </span>
                     </div>
                     <Button
-                        variant="secondary"
+                        variant="quiet"
                         onClick={() => {
                             set_confirming_deactivation(false);
                         }}
@@ -471,7 +471,7 @@ function GroupInfoForm(props: {group: UserGroup; on_done: () => void}): JSX.Elem
             <RequestError error={request.error()} />
             <div class="group-settings-actions">
                 <Button
-                    variant="secondary"
+                    variant="quiet"
                     onClick={() => {
                         props.on_done();
                     }}

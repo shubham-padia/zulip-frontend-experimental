@@ -321,7 +321,7 @@ export function CreateGroupForm(): JSX.Element {
                             {$t({defaultMessage: "Back to settings"})}
                         </Button>
                     </Show>
-                    <ButtonLink variant="secondary" href={groups_tab_hash("your")}>
+                    <ButtonLink variant="quiet" href={groups_tab_hash("your")}>
                         {$t({defaultMessage: "Cancel"})}
                     </ButtonLink>
                     <Button
