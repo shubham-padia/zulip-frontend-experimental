@@ -8,9 +8,11 @@ import {$t} from "../i18n.ts";
 import {format_message_time, format_recipient_date} from "../message_feed/time_format.ts";
 import {find_channel} from "../state/channel_info.ts";
 import type {AppState, Message} from "../state/types.ts";
+import {is_poll_edited} from "../widgets/widget_data.ts";
 
+// A change to a poll counts as an edit, but has no time or history.
 export function is_edited(message: Message): boolean {
-    return message.last_edit_timestamp !== undefined;
+    return message.last_edit_timestamp !== undefined || is_poll_edited(message);
 }
 
 export function is_moved(message: Message): boolean {
@@ -28,7 +30,7 @@ export function edit_history_access(
         return undefined;
     }
     const policy = state.realm.realm_message_edit_history_visibility_policy;
-    if (policy === "all" && (is_edited(message) || is_moved(message))) {
+    if (policy === "all" && (message.last_edit_timestamp !== undefined || is_moved(message))) {
         return "all";
     }
     if (policy === "moves" && is_moved(message)) {
@@ -101,6 +103,8 @@ export function edit_notice_tooltip(
                 },
             ),
         );
+    } else if (is_poll_edited(message)) {
+        lines.push($t({defaultMessage: "This poll has been edited."}));
     }
     if (message.last_moved_timestamp !== undefined) {
         lines.push(
