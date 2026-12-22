@@ -12,6 +12,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo} from "solid-js";
 
 import {compose_drafts} from "../compose/compose_drafts.ts";
+import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t, $t_parts} from "../i18n.ts";
 import {
     EyeIcon,
@@ -26,7 +27,6 @@ import {
 import {view_fragment} from "../left_sidebar/navigation_views.ts";
 import {use_app} from "../state/app_context.ts";
 
-import {ignore_failure} from "./channel_popover.tsx";
 import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
 import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "./popover.tsx";
 import type {PopoverPlacement} from "./popover_position.ts";
@@ -153,7 +153,8 @@ export function ViewPopover(props: {
                 return;
             case "hide_unread_count":
             case "show_unread_count":
-                void ignore_failure(
+                void report_failure(
+                    state,
                     actions.update_view_settings({
                         web_left_sidebar_unreads_count_summary: item === "show_unread_count",
                     }),
@@ -161,7 +162,8 @@ export function ViewPopover(props: {
                 return;
             case "hide_starred_count":
             case "show_starred_count":
-                void ignore_failure(
+                void report_failure(
+                    state,
                     actions.update_view_settings({
                         starred_message_counts: item === "show_starred_count",
                     }),
@@ -169,7 +171,8 @@ export function ViewPopover(props: {
                 return;
             case "pin_view":
             case "unpin_view":
-                void ignore_failure(
+                void report_failure(
+                    state,
                     actions.set_navigation_view_pinned(
                         view_fragment(props.view),
                         item === "pin_view",
@@ -179,7 +182,7 @@ export function ViewPopover(props: {
             case "make_home_view": {
                 const web_home_view = home_view_of[props.view];
                 if (web_home_view !== undefined) {
-                    void ignore_failure(actions.update_view_settings({web_home_view}));
+                    void report_failure(state, actions.update_view_settings({web_home_view}));
                 }
             }
         }

@@ -1,6 +1,7 @@
 import {createSignal, flush} from "solid-js";
 import {afterEach, describe, expect, it} from "vitest";
 
+import {hotkey_feedback} from "../../src/hotkeys/hotkey_feedback.ts";
 import {trailing_bookend} from "../../src/message_feed/trailing_bookend.ts";
 import {TrailingBookend} from "../../src/message_feed/trailing_bookend.tsx";
 import {
@@ -81,6 +82,12 @@ function render_bookend(channel_id: number, is_historical = false): RenderedApp 
     );
 }
 
+async function next_task(): Promise<void> {
+    await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+    });
+}
+
 describe("TrailingBookend", () => {
     it("shows nothing in a subscribed channel", () => {
         rendered = render_bookend(9);
@@ -118,8 +125,7 @@ describe("TrailingBookend", () => {
         load.click();
         flush();
         expect(subscribe.disabled).toBe(true);
-        await Promise.resolve();
-        await Promise.resolve();
+        await next_task();
         flush();
         expect(subscribe.disabled).toBe(false);
         subscribe.click();
@@ -157,7 +163,7 @@ describe("TrailingBookend", () => {
         );
     });
 
-    it("keeps the banner after a failed subscribe", async () => {
+    it("keeps the banner after a failed subscribe, and says why", async () => {
         rendered = render_with_app(
             () => (
                 <TrailingBookend
@@ -180,10 +186,12 @@ describe("TrailingBookend", () => {
             ".trailing-bookend-subscribe",
         )!;
         subscribe.click();
-        await Promise.resolve();
-        await Promise.resolve();
+        await next_task();
         flush();
         expect(subscribe.disabled).toBe(false);
+        expect(hotkey_feedback(rendered.state).current()?.text).toBe(
+            "Could not reach the Zulip server.",
+        );
     });
 
     it("says that an archived channel is archived", () => {

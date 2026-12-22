@@ -4,6 +4,7 @@
 import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 
+import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
 import {UserPlusIcon} from "../icons.tsx";
 import {invite_hash} from "../invite/invite_state.ts";
@@ -11,7 +12,6 @@ import {can_invite_to_organization} from "../right_sidebar/buddy_data.ts";
 import {use_app} from "../state/app_context.ts";
 import type {UserListStyle} from "../state/types.ts";
 
-import {ignore_failure} from "./channel_popover.tsx";
 import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
 import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "./popover.tsx";
 import type {PopoverChoice} from "./popover_choices.tsx";
@@ -44,7 +44,7 @@ export function BuddyListPopover(props: {
                 choices={styles}
                 current={state.user_settings.user_list_style}
                 on_choose={(style) => {
-                    void ignore_failure(actions.set_user_list_style(style));
+                    void report_failure(state, actions.set_user_list_style(style));
                 }}
             />
             <Show when={can_invite_to_organization(state)}>

@@ -15,6 +15,7 @@
 
 import {createSignal, createStore} from "solid-js";
 
+import {report_failure} from "../hotkeys/report_failure.ts";
 import {asked_to_log_in} from "../login/login_prompt.ts";
 import type {AppContextValue} from "../state/app_context.ts";
 import type {Message} from "../state/types.ts";
@@ -174,13 +175,7 @@ export function create_message_condense(
         if (asked_to_log_in(state)) {
             return;
         }
-        void (async () => {
-            try {
-                await actions.set_collapsed(message.id, collapsed);
-            } catch {
-                // The message shows as it was again.
-            }
-        })();
+        void report_failure(state, actions.set_collapsed(message.id, collapsed));
     }
 
     function set_condensed(message_id: number, condensed: boolean): void {

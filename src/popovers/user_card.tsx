@@ -12,6 +12,7 @@ import {reply_mentioning} from "../compose/compose_reply.ts";
 import {compose_controller} from "../compose/compose_state.ts";
 import {has_mac_keyboard} from "../compose/compose_textarea.ts";
 import {hotkey_name} from "../hotkeys/hotkey_name.ts";
+import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
 import {
     AtSignIcon,
@@ -285,20 +286,12 @@ export function UserCard(props: {
     const has_status = (): boolean =>
         status_text() !== undefined || state.user_status_emoji[props.user_id] !== undefined;
     async function clear_status(): Promise<void> {
-        try {
-            await actions.update_user_status(cleared_status);
-        } catch {
-            // The status stays, and the card shows it.
-        }
+        await report_failure(state, actions.update_user_status(cleared_status));
     }
 
     const invisible = (): boolean => !state.user_settings.presence_enabled;
     async function toggle_invisible(): Promise<void> {
-        try {
-            await actions.set_presence_enabled(invisible());
-        } catch {
-            // The setting goes back, and the card shows it.
-        }
+        await report_failure(state, actions.set_presence_enabled(invisible()));
     }
 
     // As the web app, the compose box opens to the user, without
@@ -315,19 +308,11 @@ export function UserCard(props: {
     }
 
     async function set_muted(muted: boolean): Promise<void> {
-        try {
-            await actions.set_user_muted(props.user_id, muted);
-        } catch {
-            // The card shows the server's state, from its events.
-        }
+        await report_failure(state, actions.set_user_muted(props.user_id, muted));
     }
 
     async function reactivate(): Promise<void> {
-        try {
-            await actions.reactivate_user(props.user_id);
-        } catch {
-            // The user stays deactivated, as the server's events say.
-        }
+        await report_failure(state, actions.reactivate_user(props.user_id));
     }
 
     return (

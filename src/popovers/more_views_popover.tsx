@@ -12,6 +12,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo} from "solid-js";
 
 import {compose_drafts} from "../compose/compose_drafts.ts";
+import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
 import {EyeIcon, EyeOffIcon, MarkAsReadIcon, PinIcon} from "../icons.tsx";
 import type {SidebarView} from "../left_sidebar/navigation_views.ts";
@@ -25,7 +26,6 @@ import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {get_unread_counts} from "../state/unread_counts.ts";
 
-import {ignore_failure} from "./channel_popover.tsx";
 import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
 import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "./popover.tsx";
 import type {PopoverPlacement} from "./popover_position.ts";
@@ -98,7 +98,8 @@ export function MoreViewsPopover(props: {
                                         {view_name: view().label},
                                     )}
                                     onClick={() => {
-                                        void ignore_failure(
+                                        void report_failure(
+                                            state,
                                             actions.set_navigation_view_pinned(
                                                 view_fragment(view().id),
                                                 true,
@@ -139,7 +140,8 @@ export function MoreViewsPopover(props: {
                                 : $t({defaultMessage: "Show unread counter"})
                         }
                         on_click={() => {
-                            void ignore_failure(
+                            void report_failure(
+                                state,
                                 actions.update_view_settings({
                                     web_left_sidebar_unreads_count_summary:
                                         !state.user_settings.web_left_sidebar_unreads_count_summary,

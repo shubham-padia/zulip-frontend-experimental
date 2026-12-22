@@ -12,12 +12,12 @@ import {Portal} from "@solidjs/web";
 import {Match, Show, Switch, createSignal} from "solid-js";
 
 import {compose_drafts} from "../compose/compose_drafts.ts";
+import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
 import {FormDialog, focus_submit} from "../layout/dialog.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {MarkAllAsReadScope} from "../state/types.ts";
 
-import {ignore_failure} from "./channel_popover.tsx";
 import {mark_all_as_read_counts} from "./view_popover_data.ts";
 
 export type ViewConfirm = "mark_all_as_read" | "unstar_all" | "delete_all_drafts";
@@ -54,7 +54,7 @@ function MarkAllAsReadDialog(): JSX.Element {
             title={$t({defaultMessage: "Choose messages to mark as read"})}
             submit_label={$t({defaultMessage: "Confirm"})}
             on_submit={() => {
-                void ignore_failure(actions.mark_all_as_read(scope()));
+                void report_failure(state, actions.mark_all_as_read(scope()));
             }}
         >
             <p>
@@ -112,7 +112,7 @@ export function ViewConfirmDialog(): JSX.Element {
                                 title={$t({defaultMessage: "Unstar all messages"})}
                                 submit_label={$t({defaultMessage: "Confirm"})}
                                 on_submit={() => {
-                                    void ignore_failure(actions.unstar_all_messages());
+                                    void report_failure(state, actions.unstar_all_messages());
                                 }}
                             >
                                 <p>

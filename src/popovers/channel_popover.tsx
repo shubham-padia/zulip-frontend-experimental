@@ -8,6 +8,7 @@ import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
 
 import {vivid_channel_color} from "../channel_color.ts";
 import {organization_would_lose_access} from "../channels/channel_permissions.ts";
+import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
 import {
     AllMessagesIcon,
@@ -50,16 +51,6 @@ type ChannelPopoverView = "menu" | "color" | "confirm_unsubscribe";
 // A link to a narrow on the organization's server, for sharing.
 export function narrow_link(realm_url: string, hash: string): string {
     return `${realm_url.replace(/\/$/, "")}/${hash}`;
-}
-
-// Runs an action whose result arrives as a server event; a failure
-// leaves the state as the server has it.
-export async function ignore_failure(action: Promise<void>): Promise<void> {
-    try {
-        await action;
-    } catch {
-        // The popover is closed, and the state shows the server's.
-    }
 }
 
 // How many subscribers the channel has, as Zulip's
@@ -112,7 +103,7 @@ export function ChannelPopover(props: {
     }
 
     function unsubscribe(): void {
-        void ignore_failure(actions.unsubscribe_from_channel(props.channel_id));
+        void report_failure(state, actions.unsubscribe_from_channel(props.channel_id));
     }
 
     return (
@@ -160,7 +151,8 @@ export function ChannelPopover(props: {
                                                 defaultMessage: "Mark all messages as unread",
                                             })}
                                             on_click={() => {
-                                                void ignore_failure(
+                                                void report_failure(
+                                                    state,
                                                     actions.mark_narrow_as_unread({
                                                         kind: "channel",
                                                         channel_id: props.channel_id,
@@ -174,7 +166,8 @@ export function ChannelPopover(props: {
                                         icon={<MarkAsReadIcon class="popover-menu-item-icon" />}
                                         label={$t({defaultMessage: "Mark all messages as read"})}
                                         on_click={() => {
-                                            void ignore_failure(
+                                            void report_failure(
+                                                state,
                                                 actions.mark_narrow_as_read({
                                                     kind: "channel",
                                                     channel_id: props.channel_id,
@@ -248,7 +241,8 @@ export function ChannelPopover(props: {
                                                               })
                                                     }
                                                     on_click={() => {
-                                                        void ignore_failure(
+                                                        void report_failure(
+                                                            state,
                                                             actions.set_subscription_property(
                                                                 props.channel_id,
                                                                 {
@@ -275,7 +269,8 @@ export function ChannelPopover(props: {
                                                         : $t({defaultMessage: "Mute channel"})
                                                 }
                                                 on_click={() => {
-                                                    void ignore_failure(
+                                                    void report_failure(
+                                                        state,
                                                         actions.set_subscription_property(
                                                             props.channel_id,
                                                             {
@@ -340,7 +335,8 @@ export function ChannelPopover(props: {
                                             data-tooltip={color}
                                             style={{"--color-swatch": color}}
                                             onClick={() => {
-                                                void ignore_failure(
+                                                void report_failure(
+                                                    state,
                                                     actions.set_subscription_property(
                                                         props.channel_id,
                                                         {property: "color", value: color},

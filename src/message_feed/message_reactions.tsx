@@ -2,6 +2,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Switch, createEffect, createMemo, createSignal} from "solid-js";
 
 import {image_emojiset, unicode_emoji_url} from "../emoji/emoji_images.ts";
+import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
 import {use_message_actions} from "../message_actions/message_actions.ts";
 import {emoji_code_to_text} from "../rendered_markdown/emoji.ts";
@@ -104,13 +105,7 @@ export function MessageReactions(props: {message: Message}): JSX.Element {
             reaction_type: group.reaction_type,
         };
         if (message_actions === undefined) {
-            void (async () => {
-                try {
-                    await actions.toggle_reaction(props.message.id, reaction);
-                } catch {
-                    // Nowhere to tell the user; the change was undone.
-                }
-            })();
+            void report_failure(state, actions.toggle_reaction(props.message.id, reaction));
             return;
         }
         message_actions.close_reaction_picker();

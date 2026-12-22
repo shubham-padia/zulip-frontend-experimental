@@ -10,6 +10,7 @@ import type {JSX} from "@solidjs/web";
 import {Match, Switch, createMemo, createSignal, onSettled, untrack} from "solid-js";
 
 import {Button} from "../controls/button.tsx";
+import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t, $t_parts} from "../i18n.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
@@ -70,15 +71,13 @@ export function TrailingBookend(props: {
     const [busy, set_busy] = createSignal<"load" | "subscribe" | undefined>(undefined);
     async function run(action: "load" | "subscribe"): Promise<void> {
         set_busy(action);
-        try {
-            await (action === "load"
+        await report_failure(
+            state,
+            action === "load"
                 ? actions.load_narrow_updates(props.narrow)
-                : actions.subscribe_to_channel(props.narrow.channel_id));
-        } catch {
-            // The banner stays, to try again.
-        } finally {
-            set_busy(undefined);
-        }
+                : actions.subscribe_to_channel(props.narrow.channel_id),
+        );
+        set_busy(undefined);
     }
     return (
         <div

@@ -12,6 +12,7 @@ import type {FormatXMLElementFn, PrimitiveType} from "intl-messageformat";
 import {For, Show, createEffect, createMemo, createSignal, untrack} from "solid-js";
 
 import {Button} from "../controls/button.tsx";
+import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t, intl} from "../i18n.ts";
 import {feed_end} from "../message_feed/feed_end.ts";
 import {is_conversation_view} from "../message_feed/read_policy.ts";
@@ -382,11 +383,7 @@ export function create_compose_banners(options: {
     }
 
     async function run(action: () => Promise<void>): Promise<void> {
-        try {
-            await action();
-        } catch {
-            // The banner stays, to try again.
-        }
+        await report_failure(state, action());
     }
 
     function topic_url(channel_id: number, topic: string, message_id: number): string {

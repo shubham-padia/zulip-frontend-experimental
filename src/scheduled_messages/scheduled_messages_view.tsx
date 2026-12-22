@@ -8,6 +8,7 @@ import "./scheduled_messages.css";
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, onSettled} from "solid-js";
 
+import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t, $t_parts, intl} from "../i18n.ts";
 import {
     CalendarIcon,
@@ -245,13 +246,10 @@ export function ScheduledMessagesView(): JSX.Element {
                 focus_row(next);
             }
         }
-        void (async () => {
-            try {
-                await actions.delete_scheduled_message(scheduled_message.scheduled_message_id);
-            } catch {
-                // The message stays in the list, to try again.
-            }
-        })();
+        void report_failure(
+            state,
+            actions.delete_scheduled_message(scheduled_message.scheduled_message_id),
+        );
     }
 
     // As the web app's edit_scheduled_message, the message opens in

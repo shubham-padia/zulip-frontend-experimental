@@ -10,6 +10,7 @@ import "./reminders.css";
 import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, onSettled} from "solid-js";
 
+import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
 import {AlarmClockIcon, CircleAlertIcon, DirectMessageIcon, TrashIcon} from "../icons.tsx";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
@@ -137,13 +138,7 @@ export function RemindersView(): JSX.Element {
                 focus_row(next);
             }
         }
-        void (async () => {
-            try {
-                await actions.delete_reminder(reminder.reminder_id);
-            } catch {
-                // The reminder stays in the list, to try again.
-            }
-        })();
+        void report_failure(state, actions.delete_reminder(reminder.reminder_id));
     }
 
     // As in Inbox, an arrow key with nothing focused goes to the

@@ -13,6 +13,7 @@ import {
     new_channel_hash,
     request_folder_filter,
 } from "../channels/channels_route.ts";
+import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
 import {
     CollapseIcon,
@@ -30,7 +31,6 @@ import type {
     WebChannelDefaultView,
 } from "../state/types.ts";
 
-import {ignore_failure} from "./channel_popover.tsx";
 import {open_folder_manage} from "./folder_manage_dialog.tsx";
 import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
 import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "./popover.tsx";
@@ -67,7 +67,7 @@ export function LeftSidebarMenuPopover(props: {
 }): JSX.Element {
     const {state, actions} = use_app();
     const change = (settings: ViewSettingsChange): void => {
-        void ignore_failure(actions.update_view_settings(settings));
+        void report_failure(state, actions.update_view_settings(settings));
     };
     return (
         <Popover

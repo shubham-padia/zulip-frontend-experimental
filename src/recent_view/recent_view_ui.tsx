@@ -21,6 +21,7 @@ import * as z from "zod/mini";
 import {vivid_channel_color} from "../channel_color.ts";
 import type {FolderFilter} from "../channels/channels_route.ts";
 import {Button} from "../controls/button.tsx";
+import {report_failure} from "../hotkeys/report_failure.ts";
 import {toggle_topic_mute} from "../hotkeys/toggle_topic_mute.ts";
 import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, CheckIcon, ClockIcon, DirectMessageIcon, SearchIcon} from "../icons.tsx";
@@ -201,14 +202,15 @@ export function RecentView(): JSX.Element {
     }
 
     function run(action: () => Promise<void>): void {
-        void (async () => {
-            try {
-                await action();
-            } catch {
-                // The view keeps what the server has; the user can try
-                // again.
-            }
-        })();
+        void report_failure(state, action());
+    }
+
+    async function load_history(load: () => Promise<void>): Promise<void> {
+        try {
+            await load();
+        } catch {
+            // The end of the list says that it failed.
+        }
     }
 
     // Also before the request starts, so that the view does not first
@@ -224,7 +226,7 @@ export function RecentView(): JSX.Element {
         () => state.recent_view_history.status,
         (status) => {
             if (status === "not_loaded") {
-                run(actions.load_recent_view_history);
+                void load_history(actions.load_recent_view_history);
             }
         },
     );
@@ -772,7 +774,7 @@ export function RecentView(): JSX.Element {
                                 variant="secondary"
                                 size="small"
                                 onClick={() => {
-                                    run(actions.load_more_recent_view_history);
+                                    void load_history(actions.load_more_recent_view_history);
                                 }}
                             >
                                 {$t({defaultMessage: "Try again"})}
@@ -806,7 +808,7 @@ export function RecentView(): JSX.Element {
                                 variant="secondary"
                                 size="small"
                                 onClick={() => {
-                                    run(actions.load_more_recent_view_history);
+                                    void load_history(actions.load_more_recent_view_history);
                                 }}
                             >
                                 {$t({defaultMessage: "Load more"})}
