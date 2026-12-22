@@ -69,6 +69,6 @@ describe("subscriber pills", () => {
                 ],
                 state,
             ),
-        ).toEqual([11, 8]);
+        ).toEqual({active: [11, 8], deactivated: [12]});
     });
 });

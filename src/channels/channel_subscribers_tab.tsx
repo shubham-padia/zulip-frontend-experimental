@@ -40,7 +40,13 @@ import {
 import {UnsubscribeDialog} from "./unsubscribe_dialog.tsx";
 
 type AddResult =
-    | {kind: "added"; subscribed: number[]; already_subscribed: number[]}
+    | {
+          kind: "added";
+          subscribed: number[];
+          already_subscribed: number[];
+          // The deactivated users of a group or channel.
+          ignored: number[];
+      }
     | {kind: "failed"; message: string};
 
 export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Element {
@@ -119,16 +125,25 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
                 set_result({kind: "failed", message: failure});
                 return;
             }
-            const user_ids = user_ids_of_pills(pills(), state);
-            if (user_ids.length === 0) {
+            const {active, deactivated} = user_ids_of_pills(pills(), state);
+            if (active.length === 0) {
+                if (deactivated.length > 0) {
+                    set_result({
+                        kind: "added",
+                        subscribed: [],
+                        already_subscribed: [],
+                        ignored: deactivated,
+                    });
+                    set_pills([]);
+                }
                 return;
             }
-            const response = await subscribe_users(account, props.channel.name, user_ids, {
+            const response = await subscribe_users(account, props.channel.name, active, {
                 ...(state.realm.zulip_feature_level >= 397 && {
                     send_new_subscription_messages: send_message(),
                 }),
             });
-            set_result({kind: "added", ...response});
+            set_result({kind: "added", ...response, ignored: deactivated});
             set_pills([]);
         } catch (error) {
             set_result({kind: "failed", message: error_message(error)});
@@ -183,38 +198,59 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
     const added_text = ({
         subscribed,
         already_subscribed,
+        ignored,
     }: Extract<AddResult, {kind: "added"}>): string[] => {
-        if (subscribed.length === 0) {
+        if (subscribed.length + ignored.length === 0) {
             return [$t({defaultMessage: "All users were already subscribed."})];
         }
-        const by_name = subscribed.length + already_subscribed.length <= 5;
-        return [
-            by_name
-                ? $t({defaultMessage: "Subscribed: {names}."}, {names: names(subscribed)})
-                : $t(
-                      {
-                          defaultMessage:
-                              "Subscribed: {count, plural, one {# user.} other {# users.}}",
-                      },
-                      {count: subscribed.length},
-                  ),
-            ...(already_subscribed.length === 0
-                ? []
-                : [
-                      by_name
-                          ? $t(
-                                {defaultMessage: "Already subscribed: {names}."},
-                                {names: names(already_subscribed)},
-                            )
-                          : $t(
-                                {
-                                    defaultMessage:
-                                        "Already subscribed: {count, plural, one {# user.} other {# users.}}",
-                                },
-                                {count: already_subscribed.length},
-                            ),
-                  ]),
-        ];
+        const by_name = subscribed.length + already_subscribed.length + ignored.length <= 5;
+        const lines: string[] = [];
+        if (subscribed.length > 0) {
+            lines.push(
+                by_name
+                    ? $t({defaultMessage: "Subscribed: {names}."}, {names: names(subscribed)})
+                    : $t(
+                          {
+                              defaultMessage:
+                                  "Subscribed: {count, plural, one {# user.} other {# users.}}",
+                          },
+                          {count: subscribed.length},
+                      ),
+            );
+        }
+        if (already_subscribed.length > 0) {
+            lines.push(
+                by_name
+                    ? $t(
+                          {defaultMessage: "Already subscribed: {names}."},
+                          {names: names(already_subscribed)},
+                      )
+                    : $t(
+                          {
+                              defaultMessage:
+                                  "Already subscribed: {count, plural, one {# user.} other {# users.}}",
+                          },
+                          {count: already_subscribed.length},
+                      ),
+            );
+        }
+        if (ignored.length > 0) {
+            lines.push(
+                by_name
+                    ? $t(
+                          {defaultMessage: "Ignored deactivated users: {names}."},
+                          {names: names(ignored)},
+                      )
+                    : $t(
+                          {
+                              defaultMessage:
+                                  "Ignored deactivated: {count, plural, one {# user.} other {# users.}}",
+                          },
+                          {count: ignored.length},
+                      ),
+            );
+        }
+        return lines;
     };
 
     const names = (user_ids: number[]): string =>

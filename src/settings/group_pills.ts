@@ -124,7 +124,7 @@ export function subscriber_suggestions(
 }
 
 // The channels that pills name, whose subscribers must be loaded
-// before user_ids_of_pills counts them.
+// before user_ids_of_pills finds them.
 export function channel_ids_of_pills(pills: readonly GroupPill[]): number[] {
     return pills.flatMap((pill) => (pill.type === "channel" ? pill.channel_id : []));
 }
@@ -158,10 +158,14 @@ export function loaded_subscriber_ids(
     );
 }
 
-// The active users that pills name, with every member of their
-// groups and the loaded subscribers of their channels, in the order
-// the pills give them.
-export function user_ids_of_pills(pills: readonly GroupPill[], state: PillState): number[] {
+// The users that pills name, with every member of their groups and
+// the loaded subscribers of their channels, in the order the pills
+// give them. Deactivated users, whom a group or channel may still
+// have, are apart: nothing can be done with them.
+export function user_ids_of_pills(
+    pills: readonly GroupPill[],
+    state: PillState,
+): {active: number[]; deactivated: number[]} {
     const user_ids = new Set<number>();
     for (const pill of pills) {
         if (pill.type === "user") {
@@ -181,7 +185,9 @@ export function user_ids_of_pills(pills: readonly GroupPill[], state: PillState)
             }
         }
     }
-    return [...user_ids].filter((user_id) => state.users[user_id]?.is_active === true);
+    const with_active = (is_active: boolean): number[] =>
+        [...user_ids].filter((user_id) => state.users[user_id]?.is_active === is_active);
+    return {active: with_active(true), deactivated: with_active(false)};
 }
 
 export function pill_of_suggestion(item: GroupPillSuggestion): GroupPill {
