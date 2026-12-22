@@ -3,7 +3,7 @@
 // web/src/inbox_ui.ts (Apache-2.0).
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createEffect, createMemo, createSignal} from "solid-js";
+import {Show, createEffect, createMemo, createSignal} from "solid-js";
 import * as z from "zod/mini";
 
 import {get_channel_topics} from "../api/messages.ts";
@@ -15,6 +15,7 @@ import {get_channel_info} from "../state/channel_info.ts";
 import type {ChannelInfo, TopicSummary} from "../state/types.ts";
 import {load_saved, save} from "../storage/local_storage.ts";
 import {EmptyState} from "../views/empty_state.tsx";
+import {LazyRows} from "../views/lazy_rows.tsx";
 import {TopicsFilterDropdown} from "../views/view_menu.tsx";
 import {ViewSearch} from "../views/view_parts.tsx";
 import type {TopicsFilter} from "../views/views_util.ts";
@@ -197,7 +198,7 @@ export function InboxChannelView(props: {channel_id: number | undefined}): JSX.E
                             </Show>
                         </Show>
                         <div class="inbox-channel-topic-list">
-                            <For each={rows()} keyed={(row) => row.key}>
+                            <LazyRows each={rows()} row_key={(row) => row.key}>
                                 {(row) => (
                                     <InboxTopicRowView
                                         row={row()}
@@ -206,7 +207,7 @@ export function InboxChannelView(props: {channel_id: number | undefined}): JSX.E
                                         }
                                     />
                                 )}
-                            </For>
+                            </LazyRows>
                         </div>
                         <Show when={is_loading(channel_id())}>
                             <p class="inbox-loading" role="status">

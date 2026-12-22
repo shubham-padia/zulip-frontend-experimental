@@ -1,0 +1,8 @@
+/* Stands in for rows that are not drawn. A list that uses LazyRows
+   sets --lazy-row-height to the height of one of its rows. An
+   inexact height only makes the scrollbar move a little as the rows
+   are drawn. */
+.lazy-rows-spacer {
+    height: calc(var(--lazy-spacer-rows) * var(--lazy-row-height));
+    list-style: none;
+}
