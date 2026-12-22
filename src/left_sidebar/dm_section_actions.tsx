@@ -10,19 +10,12 @@ import type {ComposeRequest} from "../compose/compose_state.ts";
 import {compose_controller} from "../compose/compose_state.ts";
 import {$t} from "../i18n.ts";
 import {AllMessagesIcon, PlusIcon} from "../icons.tsx";
+import {is_dm_feed} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 
 // The narrow of all direct messages, is:dm.
 export const dm_feed_hash = "#narrow/is/dm";
-
-export function is_dm_feed(narrow: Narrow | undefined): boolean {
-    if (narrow?.kind !== "filter" || narrow.terms.length !== 1) {
-        return false;
-    }
-    const [term] = narrow.terms;
-    return term?.operator === "is" && term.operand === "dm" && !term.negated;
-}
 
 export function DmSectionActions(props: {narrow: Narrow | undefined}): JSX.Element {
     const {state} = use_app();

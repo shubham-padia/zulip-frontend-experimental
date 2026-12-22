@@ -48,3 +48,11 @@ export function narrow_place(narrow: Narrow | undefined): NarrowPlace {
             return {};
     }
 }
+
+export function is_dm_feed(narrow: Narrow | undefined): boolean {
+    if (narrow?.kind !== "filter" || narrow.terms.length !== 1) {
+        return false;
+    }
+    const [term] = narrow.terms;
+    return term?.operator === "is" && term.operand === "dm" && !term.negated;
+}
