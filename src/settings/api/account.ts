@@ -5,7 +5,7 @@
 import * as z from "zod/mini";
 
 import type {Account, Params} from "../../api/client.ts";
-import {api_request, authorization_header, parse_api_response} from "../../api/client.ts";
+import {api_request} from "../../api/client.ts";
 
 const empty_schema = z.object({});
 
@@ -45,18 +45,13 @@ export async function clear_profile_field(account: Account, field_id: number): P
 export async function upload_avatar(account: Account, file: File): Promise<void> {
     const form = new FormData();
     form.append("file", file, file.name);
-    const response = await fetch("/api/v1/users/me/avatar", {
+    await api_request({
+        account,
         method: "POST",
-        headers: {Authorization: authorization_header(account)},
-        body: form,
+        path: "/users/me/avatar",
+        form_data: form,
+        schema: empty_schema,
     });
-    let data: unknown;
-    try {
-        data = await response.json();
-    } catch {
-        data = undefined;
-    }
-    parse_api_response(response, data, empty_schema);
 }
 
 export async function delete_avatar(account: Account): Promise<void> {

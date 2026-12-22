@@ -5,7 +5,7 @@
 import * as z from "zod/mini";
 
 import type {Account} from "../../api/client.ts";
-import {api_request, authorization_header, parse_api_response} from "../../api/client.ts";
+import {api_request} from "../../api/client.ts";
 
 // The image types the web app's upload widget accepts.
 export const custom_emoji_image_types = [
@@ -33,18 +33,13 @@ export async function upload_custom_emoji(
 ): Promise<void> {
     const body = new FormData();
     body.append("file-0", file);
-    const response = await fetch(`/api/v1/realm/emoji/${encodeURIComponent(name)}`, {
+    await api_request({
+        account,
         method: "POST",
-        headers: {Authorization: authorization_header(account)},
-        body,
+        path: `/realm/emoji/${encodeURIComponent(name)}`,
+        form_data: body,
+        schema: z.object({}),
     });
-    let data: unknown;
-    try {
-        data = await response.json();
-    } catch {
-        data = undefined;
-    }
-    parse_api_response(response, data, z.object({}));
 }
 
 export async function deactivate_custom_emoji(account: Account, name: string): Promise<void> {
