@@ -177,6 +177,38 @@ describe("GearMenu", () => {
         expect(links(menu).map(({label}) => label)).not.toContain("Usage statistics");
     });
 
+    it("tells a self-hosted server's version, and when it should be upgraded", () => {
+        const state = make_app_state();
+        state.settings_data = {
+            realm_plan_type: 1,
+            zulip_version: "11.4",
+            zulip_merge_base: "11.4",
+        };
+        rendered = render_with_app(() => <GearMenu loads_appearance_controls={false} />, {state});
+        const menu = open_menu(rendered, "gear-menu");
+        const version = (): string | undefined =>
+            menu.querySelector(".gear-menu-server-version")?.textContent;
+        expect(version()).toBe("Zulip Server 11.4");
+        const version_link = menu.querySelector<HTMLAnchorElement>(".gear-menu-server-version")!;
+        expect(version_link.getAttribute("href")).toBe("#about-zulip");
+        version_link.click();
+        expect(is_popover_open(menu)).toBe(false);
+        expect(links(menu)[0]?.label).toBe("Channel settings");
+        rendered.update((draft) => {
+            draft.realm.server_needs_upgrade = true;
+        });
+        expect(links(menu)[0]).toEqual({
+            label: "Upgrade to the latest release",
+            href: "https://zulip.readthedocs.io/en/stable/production/upgrade.html",
+        });
+        // Zulip Cloud keeps its servers current.
+        rendered.update((draft) => {
+            draft.settings_data["realm_plan_type"] = 3;
+        });
+        expect(version()).toBeUndefined();
+        expect(links(menu)[0]?.label).toBe("Channel settings");
+    });
+
     it("focuses its first item when opened, and moves with the arrow keys", () => {
         rendered = render_with_app(() => <GearMenu loads_appearance_controls={false} />);
         open_menu(rendered, "gear-menu");

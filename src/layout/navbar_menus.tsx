@@ -8,6 +8,7 @@ import "./navbar_menus.css";
 
 import type {JSX} from "@solidjs/web";
 import {Show, createSignal} from "solid-js";
+import * as z from "zod/mini";
 
 import {channels_tab_hash} from "../channels/channels_route.ts";
 import {
@@ -18,9 +19,11 @@ import {groups_tab_hash} from "../groups/groups_route.ts";
 import {AboutZulipDialog} from "../help/about_zulip.tsx";
 import {about_zulip_hash} from "../help/help_hash.ts";
 import {info_overlay} from "../help/info_overlay_state.ts";
+import {server_version_text} from "../help/server_version.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {
+    ArrowUpToLineIcon,
     EditIcon,
     FileTextIcon,
     GearIcon,
@@ -42,6 +45,8 @@ import {can_invite_users} from "../invite/invite_form.ts";
 import {open_invite_dialog} from "../invite/invite_state.ts";
 import {create_overlay_hash} from "../routing/overlay_hash.ts";
 import {use_server_page_url} from "../routing/server_page_url.ts";
+import {PLAN_TYPE_SELF_HOSTED, realm_plan_type} from "../settings/realm_plan.ts";
+import {read_setting} from "../settings/settings_data.ts";
 import {SettingsIcon} from "../settings/settings_icons.tsx";
 import {use_app} from "../state/app_context.ts";
 import {is_organization_owner} from "../state/permissions.ts";
@@ -50,6 +55,7 @@ import {AppearanceControls} from "./deferred_appearance_controls.tsx";
 import {NavbarMenu, NavbarMenuButton, NavbarMenuLink, NavbarMenuSeparator} from "./navbar_menu.tsx";
 import {open_select_language} from "./select_language.ts";
 
+const SERVER_UPGRADE_URL = "https://zulip.readthedocs.io/en/stable/production/upgrade.html";
 // As the web app's apps_page_url for a server without Zulip Cloud's
 // corporate pages.
 const APPS_PAGE_URL = "https://zulip.com/apps/";
@@ -124,6 +130,10 @@ export function GearMenu(props: {
     const {state, actions} = use_app();
     const is_guest = (): boolean => state.users[state.current_user_id]?.is_guest ?? false;
     const server_page_url = use_server_page_url();
+    const version_setting = (key: "zulip_version" | "zulip_merge_base"): string =>
+        read_setting(state.settings_data, key, z.string()) ?? "";
+    const is_self_hosted = (): boolean =>
+        realm_plan_type(state.settings_data) === PLAN_TYPE_SELF_HOSTED;
     let menu: HTMLElement | undefined;
     // As Zulip's gear_menu.toggle, g opens the menu, and g in it
     // closes it.
@@ -174,9 +184,29 @@ export function GearMenu(props: {
                 <div class="gear-menu-header">
                     <div class="gear-menu-realm-name">{state.realm.realm_name}</div>
                     <div class="gear-menu-realm-url">{state.realm.realm_url}</div>
+                    <Show when={is_self_hosted()}>
+                        <a
+                            class="gear-menu-server-version navbar-menu-link"
+                            href={about_zulip_hash}
+                        >
+                            {server_version_text(
+                                version_setting("zulip_version"),
+                                version_setting("zulip_merge_base"),
+                            )}
+                        </a>
+                    </Show>
                 </div>
             }
         >
+            <Show when={is_self_hosted() && state.realm.server_needs_upgrade}>
+                <NavbarMenuLink
+                    href={SERVER_UPGRADE_URL}
+                    external
+                    icon={<ArrowUpToLineIcon class="navbar-menu-item-icon" />}
+                    label={$t({defaultMessage: "Upgrade to the latest release"})}
+                />
+                <NavbarMenuSeparator />
+            </Show>
             <Show when={state.realm.demo_organization_scheduled_deletion_date !== undefined}>
                 <NavbarMenuLink
                     href={DEMO_ORGANIZATIONS_HELP_URL}

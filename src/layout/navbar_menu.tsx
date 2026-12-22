@@ -24,6 +24,10 @@ const MENU_OFFSET_PX = 6;
 // button that shows the user list.
 const NAVBAR_ITEM_SELECTOR = ".navbar-menu-button, .right-sidebar-toggle-button";
 
+// What the arrow keys move between: the items, the controls, such
+// as for the font size, and links in the menu's header.
+const MENU_ENTRY_SELECTOR = ".navbar-menu-item, .navbar-menu-control, .navbar-menu-link";
+
 // The keys that move like the arrow keys, as Zulip's vim_down and
 // vim_up.
 const vim_keys = new Map([
@@ -95,7 +99,7 @@ export function NavbarMenu(props: {
     });
 
     const items = (menu: HTMLElement): HTMLElement[] => [
-        ...menu.querySelectorAll<HTMLElement>(".navbar-menu-item, .navbar-menu-control"),
+        ...menu.querySelectorAll<HTMLElement>(MENU_ENTRY_SELECTOR),
     ];
 
     // The menu's end edge lines up with the button's.
@@ -204,7 +208,12 @@ export function NavbarMenu(props: {
                         set_open(event.newState === "open");
                         if (event.newState === "open") {
                             if (!element.contains(document.activeElement)) {
-                                focus_popover(element, items(element)[0]);
+                                focus_popover(
+                                    element,
+                                    items(element).find(
+                                        (item) => !item.classList.contains("navbar-menu-link"),
+                                    ),
+                                );
                             }
                         } else {
                             end_popover(element);
@@ -216,7 +225,7 @@ export function NavbarMenu(props: {
                     element.addEventListener("click", (event) => {
                         if (
                             event.target instanceof Element &&
-                            event.target.closest(".navbar-menu-item") !== null
+                            event.target.closest(".navbar-menu-item, .navbar-menu-link") !== null
                         ) {
                             element.hidePopover();
                         }

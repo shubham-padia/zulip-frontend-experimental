@@ -13,8 +13,20 @@
     overflow-wrap: anywhere;
 }
 
-.gear-menu-realm-url {
+.gear-menu-realm-url,
+.gear-menu-server-version {
     font-size: calc(var(--base-font-size-px) - 2px);
     color: var(--color-text-muted);
     overflow-wrap: anywhere;
+}
+
+.gear-menu-server-version {
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+        color: var(--color-text-default);
+        text-decoration: underline;
+        outline: 0;
+    }
 }
