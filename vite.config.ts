@@ -89,6 +89,7 @@ export default defineConfig({
     },
     test: {
         include: ["tests/**/*.test.{ts,tsx}"],
+        setupFiles: ["tests/support/solid_diagnostics.ts"],
         environment: "jsdom",
         coverage: {
             include: ["src/**"],
