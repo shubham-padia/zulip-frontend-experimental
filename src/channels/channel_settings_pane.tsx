@@ -313,6 +313,7 @@ export function ChannelSettingsPane(props: {
                             {defaultMessage: "Archive #{channel_name}?"},
                             {channel_name: props.channel.name},
                         )}
+                        help_url="/help/archive-a-channel"
                         submit_label={$t({defaultMessage: "Confirm"})}
                         submit_variant="danger"
                         on_submit={async () => archive_channel(account, props.channel.stream_id)}
