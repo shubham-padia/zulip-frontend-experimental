@@ -756,6 +756,37 @@ describe("load_newer", () => {
         });
     });
 
+    it("adds a message that arrived while the newest ones loaded", async () => {
+        stub_fetch_sequence([messages_reply([40, 41], {found_newest: true})]);
+        const {state, actions} = setup(with_narrow());
+        const loading = actions.load_newer(narrow);
+        apply_events(state, [
+            {
+                id: 1,
+                type: "message",
+                flags: [],
+                message: {
+                    id: 45,
+                    type: "stream",
+                    stream_id: 9,
+                    subject: "lunch",
+                    sender_id: 8,
+                    sender_full_name: "King Hamlet",
+                    sender_email: "hamlet@zulip.com",
+                    avatar_url: null,
+                    timestamp: 1,
+                    content: "<p>hi</p>",
+                    is_me_message: false,
+                    reactions: [],
+                    submessages: [],
+                },
+            },
+        ]);
+        expect(state.narrows["topic:9:lunch"]?.message_ids).toEqual([30, 31]);
+        await loading;
+        expect(state.narrows["topic:9:lunch"]?.message_ids).toEqual([30, 31, 40, 41, 45]);
+    });
+
     it("does nothing when there is nothing newer to load", async () => {
         const fetch_mock = stub_fetch_sequence([]);
         await setup(with_narrow({found_newest: true})).actions.load_newer(narrow);
