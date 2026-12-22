@@ -332,6 +332,20 @@ export async function add_reaction(
     });
 }
 
+// Uploads a picture, and returns the Markdown that shows it.
+export async function upload_image(user: ZulipUser, png: Uint8Array<ArrayBuffer>): Promise<string> {
+    const body = new FormData();
+    body.append("file", new Blob([png], {type: "image/png"}), "picture.png");
+    const authorization = Buffer.from(`${user.email}:${user.api_key}`).toString("base64");
+    const response = await fetch(new URL("/api/v1/user_uploads", zulip_server_url), {
+        method: "POST",
+        headers: {Authorization: `Basic ${authorization}`},
+        body,
+    });
+    const {url} = z.object({url: z.string()}).parse(await response.json());
+    return `[picture.png](${url})`;
+}
+
 const message_schema = z.object({
     message: z.object({content: z.string()}),
     raw_content: z.optional(z.string()),
