@@ -471,6 +471,15 @@ export function EditProfileFieldDialog(props: {
         return current === undefined ? undefined : parse_external_account(current.field_data);
     });
     const type = (): number => field()?.type ?? SHORT_TEXT;
+    // A default account, such as GitHub, comes with its label and hint.
+    const has_fixed_name = (): boolean => {
+        const external = server_external();
+        return (
+            type() === EXTERNAL_ACCOUNT &&
+            external !== undefined &&
+            external.subtype !== CUSTOM_SUBTYPE
+        );
+    };
 
     const [name, set_name] = create_form_value(() => field()?.name ?? "");
     const [hint, set_hint] = create_form_value(() => field()?.hint ?? "");
@@ -534,6 +543,14 @@ export function EditProfileFieldDialog(props: {
         return result;
     };
 
+    const has_changes = (): boolean => {
+        const params = changes();
+        // A list of options needs at least one.
+        const has_no_options =
+            params.field_data !== undefined && Object.keys(params.field_data).length === 0;
+        return Object.keys(params).length > 0 && !has_no_options;
+    };
+
     const name_id = createUniqueId();
     const hint_id = createUniqueId();
     const subtype_id = createUniqueId();
@@ -544,12 +561,14 @@ export function EditProfileFieldDialog(props: {
             <SettingsDialog
                 title={$t({defaultMessage: "Edit custom profile field"})}
                 submit_label={$t({defaultMessage: "Save changes"})}
+                submit_disabled={!has_changes()}
                 on_submit={async () => {
                     const params = changes();
-                    if (Object.keys(params).length === 0) {
-                        return;
-                    }
-                    const kept = new Set(choices().map((choice) => choice.value));
+                    const kept = new Set(
+                        choices()
+                            .filter((choice) => choice.text.trim() !== "")
+                            .map((choice) => choice.value),
+                    );
                     const deleted = server_choices().filter((choice) => !kept.has(choice.value));
                     if (deleted.length > 0) {
                         await new Promise<void>((resolve, reject) => {
@@ -578,6 +597,7 @@ export function EditProfileFieldDialog(props: {
                             id={name_id}
                             value={name()}
                             maxlength={MAX_NAME_LENGTH}
+                            disabled={has_fixed_name()}
                             on_input={set_name}
                         />
                     </SettingsField>
@@ -586,6 +606,7 @@ export function EditProfileFieldDialog(props: {
                             id={hint_id}
                             value={hint()}
                             maxlength={MAX_HINT_LENGTH}
+                            disabled={has_fixed_name()}
                             on_input={set_hint}
                         />
                     </SettingsField>
