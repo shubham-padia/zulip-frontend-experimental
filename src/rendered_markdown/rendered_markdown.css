@@ -136,9 +136,14 @@
     .user-group-mention,
     .user-mention,
     .topic-mention {
+        /* A mention moves to the next line whole; only one wider than
+           the message is broken. */
+        display: inline-block;
+        max-width: 100%;
+        box-sizing: border-box;
         padding: 0 3px;
         border-radius: 5px;
-        white-space: nowrap;
+        overflow-wrap: anywhere;
         font-size: 0.95em;
     }
 
