@@ -554,6 +554,8 @@ export function build_initial_state(response: RegisterResponse): AppState {
             display_emoji_reaction_users: response.user_settings.display_emoji_reaction_users,
             web_escape_navigates_to_home_view:
                 response.user_settings.web_escape_navigates_to_home_view,
+            web_right_click_opens_message_actions_menu:
+                response.user_settings.web_right_click_opens_message_actions_menu ?? false,
             enable_desktop_notifications: response.user_settings.enable_desktop_notifications,
             enable_sounds: response.user_settings.enable_sounds,
             enable_stream_desktop_notifications:

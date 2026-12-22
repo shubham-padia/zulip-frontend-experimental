@@ -25,7 +25,7 @@ import {
     typeahead_option_id,
 } from "../typeahead/typeahead_list.tsx";
 
-import {is_empty_topic_only_channel} from "./compose_validate.ts";
+import {can_use_empty_topic, is_empty_topic_only_channel} from "./compose_validate.ts";
 import type {TopicOption} from "./topic_suggestions.ts";
 import {
     get_topic_person_suggestions,
@@ -63,6 +63,9 @@ export function TopicInput(props: {
     // Adds the compose box's "New topic" button, which empties the
     // field, as Zulip's recipient_box_clear_topic_button.
     new_topic_button?: boolean;
+    // Names the topic that an empty field stands for, where the user
+    // may leave it empty, as the compose box does.
+    names_empty_topic?: boolean;
 }): JSX.Element {
     const {state, actions} = use_app();
     const list_id = createUniqueId();
@@ -91,6 +94,26 @@ export function TopicInput(props: {
     const channel = (): Channel | undefined =>
         props.channel_id === undefined ? undefined : state.channels[props.channel_id];
     const empty_topic_only = (): boolean => is_empty_topic_only_channel(channel(), state.realm);
+    const [focused, set_focused] = createSignal(false);
+    // As Zulip's update_topic_displayed_text.
+    const shows_empty_topic = (): boolean =>
+        empty_topic_only() ||
+        (props.names_empty_topic === true &&
+            !focused() &&
+            can_use_empty_topic(channel(), state.realm));
+    const placeholder = (): string => {
+        const empty_topic_name = state.realm.realm_empty_topic_display_name;
+        if (shows_empty_topic()) {
+            return empty_topic_name;
+        }
+        if (props.names_empty_topic === true && can_use_empty_topic(channel(), state.realm)) {
+            return $t(
+                {defaultMessage: "Enter a topic (skip for {empty_topic_name})"},
+                {empty_topic_name},
+            );
+        }
+        return props.placeholder ?? $t({defaultMessage: "Topic"});
+    };
     const topics = (): string[] => {
         if (props.channel_id === undefined || empty_topic_only()) {
             return [];
@@ -213,18 +236,14 @@ export function TopicInput(props: {
                     "topic-input",
                     {
                         "topic-input-invalid": props.error_id !== undefined,
-                        "topic-input-empty-topic": empty_topic_only(),
+                        "topic-input-empty-topic": shows_empty_topic(),
                         "compose-shake": props.shaking === true,
                     },
                 ]}
                 type="text"
                 value={empty_topic_only() ? "" : props.value}
                 disabled={empty_topic_only() || props.disabled === true}
-                placeholder={
-                    empty_topic_only()
-                        ? state.realm.realm_empty_topic_display_name
-                        : (props.placeholder ?? $t({defaultMessage: "Topic"}))
-                }
+                placeholder={placeholder()}
                 aria-label={props.label ?? $t({defaultMessage: "Topic"})}
                 aria-invalid={props.error_id === undefined ? undefined : "true"}
                 aria-describedby={props.error_id}
@@ -243,7 +262,11 @@ export function TopicInput(props: {
                     props.on_input(event.currentTarget.value);
                 }}
                 onKeyDown={on_keydown}
+                onFocus={() => {
+                    set_focused(true);
+                }}
                 onBlur={() => {
+                    set_focused(false);
                     set_open(false);
                 }}
             />

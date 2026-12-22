@@ -28,7 +28,7 @@ function title(): string | undefined {
 }
 
 function buttons(): HTMLButtonElement[] {
-    return [...document.querySelectorAll<HTMLButtonElement>("dialog button")];
+    return [...document.querySelectorAll<HTMLButtonElement>(":scope .dialog-footer button")];
 }
 
 function labels(): string[] {

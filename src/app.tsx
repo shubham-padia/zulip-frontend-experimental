@@ -15,6 +15,7 @@ import {
 
 import {log_out, open_session_channel} from "./api/browser_session.ts";
 import {ApiError} from "./api/client.ts";
+import {Button} from "./controls/button.tsx";
 import {$t, browser_language, set_language} from "./i18n.ts";
 import {AppLayout} from "./layout/app_layout.tsx";
 import {LoginPage} from "./login/login_page.tsx";
@@ -223,24 +224,22 @@ function SessionView(props: {
                             {failure().message}
                         </p>
                         <div class="app-status-buttons">
-                            <button
-                                type="button"
-                                class="app-status-button app-status-button-primary"
+                            <Button
+                                variant="primary"
                                 onClick={() => {
                                     void failure().retry();
                                 }}
                             >
                                 {$t({defaultMessage: "Try again"})}
-                            </button>
-                            <button
-                                type="button"
-                                class="app-status-button"
+                            </Button>
+                            <Button
+                                variant="secondary"
                                 onClick={() => {
                                     void end_session();
                                 }}
                             >
                                 {$t({defaultMessage: "Log out"})}
-                            </button>
+                            </Button>
                         </div>
                     </div>
                 )}

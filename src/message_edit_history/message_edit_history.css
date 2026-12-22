@@ -1,6 +1,4 @@
-/* The message edit history overlay: a frosted glass dialog over a
-   softly blurred scrim, as Frosted's .dlg and .scrim and the
-   keyboard shortcuts overlay. Each version is a small sheet with a
+/* The message edit history dialog. Each version is a small sheet with a
    header in its channel's tint, as the feed's recipient headers. */
 
 :root {
@@ -29,99 +27,11 @@
 }
 
 .edit-history {
-    box-sizing: border-box;
-    width: min(640px, calc(100vw - 32px));
-    max-width: none;
-    max-height: min(680px, calc(100dvh - 80px));
-    padding: 0;
-    color: var(--color-text-default);
-    background-color: var(--color-background-popover-menu);
-    backdrop-filter: blur(18px) saturate(1.6);
-    border: 1px solid var(--color-border-popover-menu);
-    border-radius: 16px;
-    box-shadow: var(--box-shadow-popover-menu);
-    overflow: hidden;
-
-    &[open] {
-        display: flex;
-        flex-direction: column;
-        animation: edit-history-enter 300ms var(--easing-frosted);
-    }
-
-    &::backdrop {
-        background-color: var(--color-background-dialog-scrim);
-        backdrop-filter: blur(3px);
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        &[open] {
-            animation: none;
-        }
-    }
-}
-
-@keyframes edit-history-enter {
-    from {
-        opacity: 0;
-        transform: translateY(4%) scale(0.96);
-    }
-}
-
-.edit-history-box {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-}
-
-.edit-history-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 18px 12px 10px 20px;
-}
-
-.edit-history-title {
-    margin: 0;
-    font-size: 18px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-}
-
-.edit-history-close {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    color: var(--color-text-muted);
-    background: none;
-    border: 0;
-    border-radius: var(--border-radius-button);
-    cursor: pointer;
-    transition: background-color 150ms;
-
-    &:hover {
-        color: var(--color-text-default);
-        background-color: var(--color-background-hover-popover-menu);
-    }
-
-    &:focus-visible {
-        outline: var(--focus-ring-outline);
-        outline-offset: var(--focus-ring-outline-offset);
-    }
-}
-
-.edit-history-close-icon {
-    width: 18px;
-    height: 18px;
+    --dialog-width: 640px;
 }
 
 .edit-history-status {
     margin: 0;
-    padding: 8px 20px 20px;
-    font-size: calc(var(--base-font-size-px) - 1px);
     color: var(--color-text-muted);
 }
 
@@ -134,8 +44,7 @@
     flex-direction: column;
     gap: 10px;
     margin: 0;
-    padding: 2px 20px 20px;
-    overflow-y: auto;
+    padding: 0;
     list-style: none;
 }
 

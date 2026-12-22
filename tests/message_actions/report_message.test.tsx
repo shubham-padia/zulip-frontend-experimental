@@ -7,12 +7,12 @@ import {
     report_types,
 } from "../../src/message_actions/message_report.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
+import {press_esc_in_dialog} from "../fixtures/dialog.ts";
 import {json_response, stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
 import {
     clean_up_feed_environment,
     control,
     menu_labels,
-    press,
     render_feed,
     settle,
     setup_feed_environment,
@@ -44,7 +44,7 @@ async function open_report(app: RenderedApp): Promise<HTMLElement> {
 }
 
 function submit_button(dialog: HTMLElement): HTMLButtonElement {
-    return dialog.querySelector<HTMLButtonElement>(".message-report-submit")!;
+    return dialog.querySelector<HTMLButtonElement>(".dialog-submit")!;
 }
 
 function set_value(element: HTMLSelectElement | HTMLTextAreaElement, value: string): void {
@@ -131,7 +131,7 @@ describe("report message dialog", () => {
     it("closes from the close button in its header", async () => {
         const app = await render_with_moderation();
         const dialog = await open_report(app);
-        dialog.querySelector<HTMLButtonElement>(".message-move-close")!.click();
+        dialog.querySelector<HTMLButtonElement>(".dialog-close")!.click();
         flush();
         expect(document.querySelector(".message-report-dialog")).toBeNull();
         app.dispose();
@@ -149,7 +149,7 @@ describe("report message dialog", () => {
         submit_button(dialog).click();
         await settle();
         expect(dialog.querySelector("[role=alert]")!.textContent).toBe("Not configured");
-        press("Escape", {}, dialog.querySelector("textarea")!);
+        press_esc_in_dialog(dialog);
         expect(document.querySelector(".message-report-dialog")).toBeNull();
         app.dispose();
     });

@@ -50,8 +50,10 @@ export type ComposeTrigger =
     // Replying to a message: the r, R and Enter keyboard shortcuts
     // for the selected message, or quoting it.
     | "message_reply"
-    // Forwarding a message, which asks where to.
+    // Forwarding messages, which asks where to.
     | "forward_message"
+    // Quoting messages of several conversations.
+    | "quote_messages"
     // Going to a direct message narrow.
     | "narrow"
     // Restoring a draft from the drafts view.
@@ -350,6 +352,10 @@ function create_compose_controller(state: AppState): ComposeController {
     function focus_area(trigger: ComposeTrigger): ComposeFocus {
         if (trigger === "forward_message") {
             return recipient.kind === "channel" ? "channel" : "dm";
+        }
+        // The part of the recipient that the messages do not share.
+        if (trigger === "quote_messages" && recipient.kind === "channel") {
+            return recipient.channel_id === undefined ? "channel" : "topic";
         }
         if (recipient.kind === "channel") {
             if (recipient.channel_id === undefined) {

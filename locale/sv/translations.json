@@ -798,6 +798,7 @@
     "Member": "Medlem",
     "Members": "Medlemmar",
     "Members preview": "ledamöternas förhandsgranskning",
+    "Mention a time-zone-aware time": "Nämn en tidszonmedveten tid",
     "Mentioned in": "Nämnd i",
     "Mentions": "Omnämnanden",
     "Menus": "Menyer",
@@ -1063,7 +1064,6 @@
     "Please enter a question.": "Vänligen ange en fråga.",
     "Please enter task title.": "Vänligen ange uppgiftstitel.",
     "Please enter your password.": "Vänligen ange ditt lösenord.",
-    "Please explain why you are reporting this message.": "Förklara varför du rapporterar detta meddelande.",
     "Please just upload one file.": "Vänligen ladda bara upp en fil.",
     "Please only use characters that are valid in an email address": "Använd endast tecken som är giltiga i en e-postadress",
     "Please re-enter your password to confirm your identity.": "Vänligen ange ditt lösenord för att bekräfta din identitet.",
@@ -1215,6 +1215,7 @@
     "Send the default Welcome Bot message configured for this organization": "Skicka standarden Welcome Bot-meddelande konfigurerat för denna organisation",
     "Send weekly digest emails to inactive users": "Skicka veckovisa sammanfattningsmeddelanden till inaktiva användare",
     "Sending…": "Skicka…",
+    "Sent! Scroll down to view your message.": "Skickat! Rulla nedåt för att visa meddelandet.",
     "Set font size to default": "Ställ in teckenstorlek till standard",
     "Set line spacing to default": "Ställ linje avstånd till standard",
     "Set status": "Ställ status",
@@ -1779,6 +1780,8 @@
     "{server_jitsi_server_url} (default)": "{server_jitsi_server_url} (standard)",
     "{unsubscribed_participants_count} topic participants are not subscribed to <z-stream></z-stream>.": "{unsubscribed_participants_count} ämnesdeltagare prenumererar inte på <z-stream></z-stream>.",
     "{user_time} local time": "{user_time} lokal tid",
+    "{username} [said]({link_to_message}) in {topic_link}:": "{username} [säger]({link_to_message}) i {topic_link}:",
+    "{username} [said]({link_to_message}) to {list_of_recipient_mentions}:": "{username} [säger]({link_to_message}) till {list_of_recipient_mentions}:",
     "{username} [said]({link_to_message}):": "{username} [säger]({link_to_message}):",
     "{username} reacted with {emoji_name}": "{username} reagerade med {emoji_name}"
 }

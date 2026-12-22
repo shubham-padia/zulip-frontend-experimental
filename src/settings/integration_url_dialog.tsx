@@ -7,11 +7,13 @@
 import "./integration_url_dialog.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createMemo, createSignal, createUniqueId, onSettled} from "solid-js";
+import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {can_use_empty_topic} from "../compose/compose_validate.ts";
+import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
+import {FormDialog} from "../layout/dialog.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {Channel, IncomingWebhookIntegration} from "../state/types.ts";
 
@@ -111,7 +113,6 @@ export function IntegrationUrlDialog(props: {
     on_close: () => void;
 }): JSX.Element {
     const {state} = use_app();
-    const title_id = createUniqueId();
     const ids = {
         integration: createUniqueId(),
         target: createUniqueId(),
@@ -133,8 +134,6 @@ export function IntegrationUrlDialog(props: {
     const [filter_events, set_filter_events] = createSignal(false);
     const [selected_events, set_selected_events] = createSignal<string[]>([]);
     const [copied, set_copied] = createSignal(false);
-    let dialog: HTMLDialogElement | undefined;
-    let integration_select: HTMLSelectElement | undefined;
     let topic_input: HTMLInputElement | undefined;
 
     const integrations = createMemo(() =>
@@ -250,386 +249,330 @@ export function IntegrationUrlDialog(props: {
         }
     }
 
-    onSettled(() => {
-        dialog?.showModal();
-        integration_select?.focus();
-        return () => {
-            dialog?.close();
-        };
-    });
-
     return (
-        <dialog
-            ref={(element) => {
-                dialog = element;
-            }}
+        <FormDialog
             class="integration-url-dialog"
-            aria-labelledby={title_id}
-            onCancel={(event) => {
-                event.preventDefault();
-                props.on_close();
-            }}
-            onKeyDown={(event) => {
+            title={$t({defaultMessage: "Generate URL for an integration"})}
+            submit_label={
+                copied() ? $t({defaultMessage: "Copied!"}) : $t({defaultMessage: "Copy URL"})
+            }
+            submit_disabled={!can_copy()}
+            on_submit={copy}
+            keep_open
+            cancel_label={$t({defaultMessage: "Close"})}
+            on_key_down={(event) => {
                 // Esc closes the dialog, not what is behind it.
                 if (event.key === "Escape") {
                     event.stopPropagation();
                 }
             }}
-            onClick={(event) => {
-                if (event.target === event.currentTarget) {
-                    props.on_close();
-                }
-            }}
+            on_close={props.on_close}
         >
-            <form
-                class="integration-url-form"
-                onSubmit={(event) => {
-                    event.preventDefault();
-                    if (can_copy()) {
-                        void copy();
-                    }
-                }}
-            >
-                <h2 id={title_id} class="integration-url-title">
-                    {$t({defaultMessage: "Generate URL for an integration"})}
-                </h2>
-                <div class="integration-url-content">
-                    <label class="integration-url-label" for={ids.integration}>
-                        {$t({defaultMessage: "Integration"})}
-                    </label>
-                    <select
-                        ref={(element) => {
-                            integration_select = element;
-                        }}
-                        id={ids.integration}
-                        class="integration-url-input"
-                        onChange={(event) => {
-                            choose_integration(event.currentTarget.value);
-                        }}
-                    >
-                        <option value="" selected={integration_name() === ""} disabled>
-                            {$t({defaultMessage: "Select an integration"})}
-                        </option>
-                        <For each={integrations()}>
-                            {(item) => (
-                                <option
-                                    value={item.name}
-                                    selected={item.name === integration_name()}
-                                >
-                                    {item.display_name}
-                                </option>
-                            )}
-                        </For>
-                    </select>
-
-                    <label class="integration-url-label" for={ids.target}>
-                        {$t({defaultMessage: "Where to send notifications"})}
-                    </label>
-                    <select
-                        id={ids.target}
-                        class="integration-url-input"
-                        disabled={integration() === undefined}
-                        onChange={(event) => {
-                            choose_target(event.currentTarget.value);
-                        }}
-                    >
-                        <option
-                            value={direct_message_value}
-                            selected={target().kind === "direct_message"}
-                        >
-                            {$t({defaultMessage: "Direct message to me"})}
-                        </option>
-                        <Show when={has_option(channel_mapping_option_key)}>
-                            <option
-                                value={matching_channel_value}
-                                selected={target().kind === "matching_channel"}
-                            >
-                                {$t({defaultMessage: "Matching Zulip channel"})}
+            <div class="integration-url-content">
+                <label class="integration-url-label" for={ids.integration}>
+                    {$t({defaultMessage: "Integration"})}
+                </label>
+                <select
+                    id={ids.integration}
+                    class="field-input"
+                    onChange={(event) => {
+                        choose_integration(event.currentTarget.value);
+                    }}
+                >
+                    <option value="" selected={integration_name() === ""} disabled>
+                        {$t({defaultMessage: "Select an integration"})}
+                    </option>
+                    <For each={integrations()}>
+                        {(item) => (
+                            <option value={item.name} selected={item.name === integration_name()}>
+                                {item.display_name}
                             </option>
-                        </Show>
-                        <For each={channels()}>
-                            {(channel) => (
-                                <option
-                                    value={channel.stream_id}
-                                    selected={target_value(target()) === String(channel.stream_id)}
-                                >
-                                    {`#${channel.name}`}
-                                </option>
-                            )}
-                        </For>
-                    </select>
-
-                    <Show
-                        when={is_slack()}
-                        fallback={
-                            <label class="integration-url-checkbox">
-                                <input
-                                    id={ids.single_topic}
-                                    type="checkbox"
-                                    checked={single_topic()}
-                                    disabled={!to_channel()}
-                                    onChange={(event) => {
-                                        set_single_topic(event.currentTarget.checked);
-                                        if (event.currentTarget.checked) {
-                                            queueMicrotask(() => topic_input?.focus());
-                                        }
-                                    }}
-                                />
-                                {$t({defaultMessage: "Send all notifications to a single topic"})}
-                            </label>
-                        }
-                    >
-                        <label class="integration-url-label" for={ids.slack_topics}>
-                            {$t({defaultMessage: "Topics to use"})}
-                        </label>
-                        <select
-                            id={ids.slack_topics}
-                            class="integration-url-input"
-                            disabled={!to_channel()}
-                            onChange={(event) => {
-                                const value = event.currentTarget.value;
-                                set_slack_topics(
-                                    value === "map_topics_to_slack_channels" ||
-                                        value === "send_all_to_a_topic"
-                                        ? value
-                                        : undefined,
-                                );
-                            }}
-                        >
-                            <option value="" selected={slack_topics() === undefined} disabled>
-                                {$t({defaultMessage: "Select notification topics"})}
-                            </option>
-                            <option
-                                value="map_topics_to_slack_channels"
-                                selected={slack_topics() === "map_topics_to_slack_channels"}
-                            >
-                                {$t({defaultMessage: "Topics named after Slack channels"})}
-                            </option>
-                            <option
-                                value="send_all_to_a_topic"
-                                selected={slack_topics() === "send_all_to_a_topic"}
-                            >
-                                {$t({defaultMessage: "Send all notifications to a single topic"})}
-                            </option>
-                        </select>
-                    </Show>
-
-                    <Show when={shows_topic()}>
-                        <label class="integration-url-label" for={ids.topic}>
-                            {$t({defaultMessage: "Topic"})}
-                        </label>
-                        <input
-                            ref={(element) => {
-                                topic_input = element;
-                            }}
-                            id={ids.topic}
-                            type="text"
-                            class="integration-url-input"
-                            maxlength={state.realm.max_topic_length}
-                            placeholder={
-                                empty_topic_allowed()
-                                    ? state.realm.realm_empty_topic_display_name
-                                    : undefined
-                            }
-                            value={topic()}
-                            onInput={(event) => {
-                                set_topic(event.currentTarget.value);
-                            }}
-                        />
-                    </Show>
-
-                    <For each={integration()?.url_options ?? []}>
-                        {(option) => (
-                            <Show when={option.key !== channel_mapping_option_key}>
-                                <Show
-                                    when={option.key === branches_option_key}
-                                    fallback={
-                                        <Show
-                                            when={is_checkbox_option(option.input_type)}
-                                            fallback={
-                                                <Show when={option.input_type === "text"}>
-                                                    <label class="integration-url-label">
-                                                        {option.label}
-                                                        <input
-                                                            type="text"
-                                                            class="integration-url-input"
-                                                            value={String(
-                                                                option_values()[option.key] ?? "",
-                                                            )}
-                                                            onInput={(event) => {
-                                                                const value =
-                                                                    event.currentTarget.value;
-                                                                set_option_values((values) => ({
-                                                                    ...values,
-                                                                    [option.key]: value,
-                                                                }));
-                                                            }}
-                                                        />
-                                                    </label>
-                                                </Show>
-                                            }
-                                        >
-                                            <label class="integration-url-checkbox">
-                                                <input
-                                                    type="checkbox"
-                                                    checked={option_values()[option.key] === true}
-                                                    onChange={(event) => {
-                                                        const checked = event.currentTarget.checked;
-                                                        set_option_values((values) => ({
-                                                            ...values,
-                                                            [option.key]: checked,
-                                                        }));
-                                                    }}
-                                                />
-                                                {option.label}
-                                            </label>
-                                        </Show>
-                                    }
-                                >
-                                    <label class="integration-url-checkbox">
-                                        <input
-                                            id={ids.all_branches}
-                                            type="checkbox"
-                                            checked={all_branches()}
-                                            onChange={(event) => {
-                                                const checked = event.currentTarget.checked;
-                                                set_all_branches(checked);
-                                                // As the web app, filtering
-                                                // starts with "main".
-                                                if (!checked && branches().length === 0) {
-                                                    set_branches(["main"]);
-                                                }
-                                            }}
-                                        />
-                                        {$t({
-                                            defaultMessage: "Send notifications for all branches",
-                                        })}
-                                    </label>
-                                    <Show when={!all_branches()}>
-                                        <label class="integration-url-label" for={ids.branches}>
-                                            {$t({
-                                                defaultMessage:
-                                                    "Which branches should notifications be sent for?",
-                                            })}
-                                        </label>
-                                        <BranchPills
-                                            input_id={ids.branches}
-                                            branches={branches()}
-                                            on_change={set_branches}
-                                        />
-                                    </Show>
-                                </Show>
-                            </Show>
                         )}
                     </For>
+                </select>
 
-                    <Show when={integration()?.all_event_types}>
-                        {(events) => (
-                            <>
+                <label class="integration-url-label" for={ids.target}>
+                    {$t({defaultMessage: "Where to send notifications"})}
+                </label>
+                <select
+                    id={ids.target}
+                    class="field-input"
+                    disabled={integration() === undefined}
+                    onChange={(event) => {
+                        choose_target(event.currentTarget.value);
+                    }}
+                >
+                    <option
+                        value={direct_message_value}
+                        selected={target().kind === "direct_message"}
+                    >
+                        {$t({defaultMessage: "Direct message to me"})}
+                    </option>
+                    <Show when={has_option(channel_mapping_option_key)}>
+                        <option
+                            value={matching_channel_value}
+                            selected={target().kind === "matching_channel"}
+                        >
+                            {$t({defaultMessage: "Matching Zulip channel"})}
+                        </option>
+                    </Show>
+                    <For each={channels()}>
+                        {(channel) => (
+                            <option
+                                value={channel.stream_id}
+                                selected={target_value(target()) === String(channel.stream_id)}
+                            >
+                                {`#${channel.name}`}
+                            </option>
+                        )}
+                    </For>
+                </select>
+
+                <Show
+                    when={is_slack()}
+                    fallback={
+                        <label class="integration-url-checkbox">
+                            <input
+                                id={ids.single_topic}
+                                type="checkbox"
+                                checked={single_topic()}
+                                disabled={!to_channel()}
+                                onChange={(event) => {
+                                    set_single_topic(event.currentTarget.checked);
+                                    if (event.currentTarget.checked) {
+                                        queueMicrotask(() => topic_input?.focus());
+                                    }
+                                }}
+                            />
+                            {$t({defaultMessage: "Send all notifications to a single topic"})}
+                        </label>
+                    }
+                >
+                    <label class="integration-url-label" for={ids.slack_topics}>
+                        {$t({defaultMessage: "Topics to use"})}
+                    </label>
+                    <select
+                        id={ids.slack_topics}
+                        class="field-input"
+                        disabled={!to_channel()}
+                        onChange={(event) => {
+                            const value = event.currentTarget.value;
+                            set_slack_topics(
+                                value === "map_topics_to_slack_channels" ||
+                                    value === "send_all_to_a_topic"
+                                    ? value
+                                    : undefined,
+                            );
+                        }}
+                    >
+                        <option value="" selected={slack_topics() === undefined} disabled>
+                            {$t({defaultMessage: "Select notification topics"})}
+                        </option>
+                        <option
+                            value="map_topics_to_slack_channels"
+                            selected={slack_topics() === "map_topics_to_slack_channels"}
+                        >
+                            {$t({defaultMessage: "Topics named after Slack channels"})}
+                        </option>
+                        <option
+                            value="send_all_to_a_topic"
+                            selected={slack_topics() === "send_all_to_a_topic"}
+                        >
+                            {$t({defaultMessage: "Send all notifications to a single topic"})}
+                        </option>
+                    </select>
+                </Show>
+
+                <Show when={shows_topic()}>
+                    <label class="integration-url-label" for={ids.topic}>
+                        {$t({defaultMessage: "Topic"})}
+                    </label>
+                    <input
+                        ref={(element) => {
+                            topic_input = element;
+                        }}
+                        id={ids.topic}
+                        type="text"
+                        class="field-input"
+                        maxlength={state.realm.max_topic_length}
+                        placeholder={
+                            empty_topic_allowed()
+                                ? state.realm.realm_empty_topic_display_name
+                                : undefined
+                        }
+                        value={topic()}
+                        onInput={(event) => {
+                            set_topic(event.currentTarget.value);
+                        }}
+                    />
+                </Show>
+
+                <For each={integration()?.url_options ?? []}>
+                    {(option) => (
+                        <Show when={option.key !== channel_mapping_option_key}>
+                            <Show
+                                when={option.key === branches_option_key}
+                                fallback={
+                                    <Show
+                                        when={is_checkbox_option(option.input_type)}
+                                        fallback={
+                                            <Show when={option.input_type === "text"}>
+                                                <label class="integration-url-label">
+                                                    {option.label}
+                                                    <input
+                                                        type="text"
+                                                        class="field-input"
+                                                        value={String(
+                                                            option_values()[option.key] ?? "",
+                                                        )}
+                                                        onInput={(event) => {
+                                                            const value = event.currentTarget.value;
+                                                            set_option_values((values) => ({
+                                                                ...values,
+                                                                [option.key]: value,
+                                                            }));
+                                                        }}
+                                                    />
+                                                </label>
+                                            </Show>
+                                        }
+                                    >
+                                        <label class="integration-url-checkbox">
+                                            <input
+                                                type="checkbox"
+                                                checked={option_values()[option.key] === true}
+                                                onChange={(event) => {
+                                                    const checked = event.currentTarget.checked;
+                                                    set_option_values((values) => ({
+                                                        ...values,
+                                                        [option.key]: checked,
+                                                    }));
+                                                }}
+                                            />
+                                            {option.label}
+                                        </label>
+                                    </Show>
+                                }
+                            >
                                 <label class="integration-url-checkbox">
                                     <input
-                                        id={ids.filter_events}
+                                        id={ids.all_branches}
                                         type="checkbox"
-                                        checked={filter_events()}
+                                        checked={all_branches()}
                                         onChange={(event) => {
                                             const checked = event.currentTarget.checked;
-                                            set_filter_events(checked);
-                                            if (checked) {
-                                                set_selected_events([...events()]);
+                                            set_all_branches(checked);
+                                            // As the web app, filtering
+                                            // starts with "main".
+                                            if (!checked && branches().length === 0) {
+                                                set_branches(["main"]);
                                             }
                                         }}
                                     />
                                     {$t({
-                                        defaultMessage:
-                                            "Filter events that will trigger notifications?",
+                                        defaultMessage: "Send notifications for all branches",
                                     })}
                                 </label>
-                                <Show when={filter_events()}>
-                                    <fieldset class="integration-url-events">
-                                        <legend class="integration-url-label">
-                                            {$t({defaultMessage: "Events to include:"})}
-                                        </legend>
-                                        <div class="integration-url-event-buttons">
-                                            <button
-                                                type="button"
-                                                class="integration-url-button integration-url-button-subtle"
-                                                onClick={() => {
-                                                    set_selected_events([...events()]);
-                                                }}
-                                            >
-                                                {$t({defaultMessage: "Check all"})}
-                                            </button>
-                                            <button
-                                                type="button"
-                                                class="integration-url-button integration-url-button-subtle"
-                                                onClick={() => {
-                                                    set_selected_events([]);
-                                                }}
-                                            >
-                                                {$t({defaultMessage: "Uncheck all"})}
-                                            </button>
-                                        </div>
-                                        <For each={events().toSorted((a, b) => a.localeCompare(b))}>
-                                            {(event_type) => (
-                                                <label class="integration-url-checkbox integration-url-event">
-                                                    <input
-                                                        type="checkbox"
-                                                        value={event_type}
-                                                        checked={selected_events().includes(
-                                                            event_type,
-                                                        )}
-                                                        onChange={(event) => {
-                                                            const checked =
-                                                                event.currentTarget.checked;
-                                                            set_selected_events((selected) =>
-                                                                checked
-                                                                    ? [...selected, event_type]
-                                                                    : selected.filter(
-                                                                          (name) =>
-                                                                              name !== event_type,
-                                                                      ),
-                                                            );
-                                                        }}
-                                                    />
-                                                    {event_type}
-                                                </label>
-                                            )}
-                                        </For>
-                                    </fieldset>
+                                <Show when={!all_branches()}>
+                                    <label class="integration-url-label" for={ids.branches}>
+                                        {$t({
+                                            defaultMessage:
+                                                "Which branches should notifications be sent for?",
+                                        })}
+                                    </label>
+                                    <BranchPills
+                                        input_id={ids.branches}
+                                        branches={branches()}
+                                        on_change={set_branches}
+                                    />
                                 </Show>
-                            </>
-                        )}
-                    </Show>
+                            </Show>
+                        </Show>
+                    )}
+                </For>
 
-                    <hr class="integration-url-divider" />
-                    <p class="integration-url-label">
-                        {$t({defaultMessage: "URL for your integration"})}
-                    </p>
-                    <p class="integration-url-result" aria-live="polite">
-                        {url() ?? $t({defaultMessage: "Integration URL will appear here."})}
-                    </p>
-                </div>
-                <div class="integration-url-footer">
-                    <button
-                        type="button"
-                        class="integration-url-button integration-url-button-plain"
-                        onClick={() => {
-                            props.on_close();
-                        }}
-                    >
-                        {$t({defaultMessage: "Close"})}
-                    </button>
-                    <button
-                        type="submit"
-                        class="integration-url-button integration-url-button-primary"
-                        disabled={!can_copy()}
-                    >
-                        {copied()
-                            ? $t({defaultMessage: "Copied!"})
-                            : $t({defaultMessage: "Copy URL"})}
-                    </button>
-                </div>
-            </form>
-        </dialog>
+                <Show when={integration()?.all_event_types}>
+                    {(events) => (
+                        <>
+                            <label class="integration-url-checkbox">
+                                <input
+                                    id={ids.filter_events}
+                                    type="checkbox"
+                                    checked={filter_events()}
+                                    onChange={(event) => {
+                                        const checked = event.currentTarget.checked;
+                                        set_filter_events(checked);
+                                        if (checked) {
+                                            set_selected_events([...events()]);
+                                        }
+                                    }}
+                                />
+                                {$t({
+                                    defaultMessage:
+                                        "Filter events that will trigger notifications?",
+                                })}
+                            </label>
+                            <Show when={filter_events()}>
+                                <fieldset class="integration-url-events">
+                                    <legend class="integration-url-label">
+                                        {$t({defaultMessage: "Events to include:"})}
+                                    </legend>
+                                    <div class="integration-url-event-buttons">
+                                        <Button
+                                            variant="secondary"
+                                            size="small"
+                                            onClick={() => {
+                                                set_selected_events([...events()]);
+                                            }}
+                                        >
+                                            {$t({defaultMessage: "Check all"})}
+                                        </Button>
+                                        <Button
+                                            variant="secondary"
+                                            size="small"
+                                            onClick={() => {
+                                                set_selected_events([]);
+                                            }}
+                                        >
+                                            {$t({defaultMessage: "Uncheck all"})}
+                                        </Button>
+                                    </div>
+                                    <For each={events().toSorted((a, b) => a.localeCompare(b))}>
+                                        {(event_type) => (
+                                            <label class="integration-url-checkbox integration-url-event">
+                                                <input
+                                                    type="checkbox"
+                                                    value={event_type}
+                                                    checked={selected_events().includes(event_type)}
+                                                    onChange={(event) => {
+                                                        const checked = event.currentTarget.checked;
+                                                        set_selected_events((selected) =>
+                                                            checked
+                                                                ? [...selected, event_type]
+                                                                : selected.filter(
+                                                                      (name) => name !== event_type,
+                                                                  ),
+                                                        );
+                                                    }}
+                                                />
+                                                {event_type}
+                                            </label>
+                                        )}
+                                    </For>
+                                </fieldset>
+                            </Show>
+                        </>
+                    )}
+                </Show>
+
+                <hr class="integration-url-divider" />
+                <p class="integration-url-label">
+                    {$t({defaultMessage: "URL for your integration"})}
+                </p>
+                <p class="integration-url-result" aria-live="polite">
+                    {url() ?? $t({defaultMessage: "Integration URL will appear here."})}
+                </p>
+            </div>
+        </FormDialog>
     );
 }

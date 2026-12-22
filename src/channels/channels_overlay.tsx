@@ -19,10 +19,11 @@ import {
 
 import {error_text} from "../api/error_text.ts";
 import {vivid_channel_color} from "../channel_color.ts";
+import {Button, ButtonLink} from "../controls/button.tsx";
 import {hotkey_priority, is_typing_target, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, CloseIcon, PlusIcon, UsersIcon} from "../icons.tsx";
-import {open_modal_dialog} from "../layout/modal_dialog.ts";
+import {Modal} from "../layout/modal.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {create_overlay_hash} from "../routing/overlay_hash.ts";
 import {SettingsFilterInput, SettingsSelect} from "../settings/settings_controls.tsx";
@@ -215,12 +216,10 @@ function ChannelRow(props: {
                     <WeeklyTraffic traffic={props.channel.stream_weekly_traffic} />
                 </span>
             </a>
-            <button
-                type="button"
-                class={[
-                    "channels-overlay-subscribe",
-                    {"channels-overlay-subscribe-active": !props.is_subscribed},
-                ]}
+            <Button
+                variant={props.is_subscribed ? "secondary" : "primary"}
+                size="small"
+                class="channels-overlay-subscribe"
                 disabled={props.is_pending || !can_toggle()}
                 aria-busy={props.is_pending ? "true" : undefined}
                 data-tooltip={
@@ -238,7 +237,7 @@ function ChannelRow(props: {
                 {props.is_subscribed
                     ? $t({defaultMessage: "Unsubscribe"})
                     : $t({defaultMessage: "Subscribe"})}
-            </button>
+            </Button>
         </li>
     );
 }
@@ -742,25 +741,14 @@ function ChannelsDialog(props: {route: ChannelsRoute; on_close: () => void}): JS
             return true;
         },
     });
-    onSettled(() => open_modal_dialog(dialog!));
     return (
-        <dialog
-            ref={(element) => {
+        <Modal
+            class="channels-overlay"
+            labelled_by={title_id}
+            on_open={(element) => {
                 dialog = element;
             }}
-            class="channels-overlay"
-            aria-labelledby={title_id}
-            onCancel={(event) => {
-                event.preventDefault();
-                props.on_close();
-            }}
-            onClick={(event) => {
-                // The panel fills the dialog, so a click on the dialog
-                // itself is on the backdrop.
-                if (event.target === event.currentTarget) {
-                    props.on_close();
-                }
-            }}
+            on_close={props.on_close}
         >
             <div class="channels-overlay-panel">
                 <header class="channels-overlay-header">
@@ -770,10 +758,10 @@ function ChannelsDialog(props: {route: ChannelsRoute; on_close: () => void}): JS
                             : $t({defaultMessage: "Channels"})}
                     </h2>
                     <Show when={can_create() && !is_creating()}>
-                        <a class="channels-overlay-create" href={new_channel_hash}>
+                        <ButtonLink variant="primary" href={new_channel_hash}>
                             <PlusIcon class="channels-overlay-create-icon" />
                             {$t({defaultMessage: "Create channel"})}
-                        </a>
+                        </ButtonLink>
                     </Show>
                     <button
                         type="button"
@@ -812,7 +800,7 @@ function ChannelsDialog(props: {route: ChannelsRoute; on_close: () => void}): JS
                     />
                 </Show>
             </div>
-        </dialog>
+        </Modal>
     );
 }
 

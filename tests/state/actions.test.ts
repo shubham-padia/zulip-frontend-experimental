@@ -1,4 +1,4 @@
-import {flush} from "solid-js";
+import {createStore, flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {server_message_schema} from "../../src/api/server_message.ts";
@@ -18,6 +18,7 @@ import {
     make_channel_info,
     make_channel_message,
 } from "../fixtures/app_state.ts";
+import {request_url} from "../fixtures/fetch.ts";
 import type {FetchMock} from "../fixtures/server_payloads.ts";
 import {
     requests_of,
@@ -1459,6 +1460,28 @@ describe("send_message", () => {
         expect(sent).toEqual([{message_id: 42, automatic_new_visibility_policy: undefined}]);
     });
 
+    it("has a sent message in the store when it tells of it", async () => {
+        stub_fetch_sequence([success({id: 42})]);
+        const [state, set_state] = createStore(make_app_state());
+        const actions = create_actions({
+            account,
+            state,
+            update: set_state,
+            signal: new AbortController().signal,
+            queue_id: () => "q1",
+            max_message_id: () => 40,
+            on_log_in: vi.fn(),
+            on_log_out: vi.fn(),
+        });
+        const contents: (string | undefined)[] = [];
+        await actions.send_message({kind: "dm", user_ids: [8]}, "hi", {
+            on_sent({message_id}) {
+                contents.push(state.messages[message_id]?.content);
+            },
+        });
+        expect(contents).toEqual(["<p>hi</p>"]);
+    });
+
     it("tells of a failed message whose event comes later", async () => {
         stub_fetch_sequence([error_reply("BAD_REQUEST")]);
         const {actions} = setup();
@@ -2406,6 +2429,17 @@ describe("message edits, moves and deletes", () => {
         expect(await actions.get_raw_content(30)).toBe("Hello *there*");
     });
 
+    it("fetches the Markdown of several messages", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            success({raw_content: "Hello"}),
+            success({messages: [{id: 30, content: "Hello"}]}),
+        ]);
+        const {actions} = setup();
+        expect(await actions.get_raw_contents([30])).toEqual(new Map([[30, "Hello"]]));
+        expect(await actions.get_raw_contents([30, 99])).toEqual(new Map([[30, "Hello"]]));
+        expect(request_url(fetch_mock.mock.calls[1]![0])).toContain("message_ids=%5B30%2C99%5D");
+    });
+
     it("fetches who has read a message", async () => {
         const fetch_mock = stub_fetch_sequence([success({user_ids: [8, 12]})]);
         const {actions} = setup();
@@ -3337,7 +3371,7 @@ describe("search narrows", () => {
             },
         });
         const {actions} = setup(state);
-        await actions.check_narrow_matches(key, [30, 41, 42]);
+        expect(await actions.check_narrow_matches(key, [30, 41, 42])).toEqual(new Set([41]));
         expect(requests_of(fetch_mock)[0]).toEqual({
             method: "GET",
             path: "/messages/matches_narrow",
@@ -3366,8 +3400,8 @@ describe("search narrows", () => {
             },
         });
         const {actions} = setup(state);
-        await actions.check_narrow_matches("channel:9", [41]);
-        await actions.check_narrow_matches("bogus", [41]);
+        expect(await actions.check_narrow_matches("channel:9", [41])).toBeUndefined();
+        expect(await actions.check_narrow_matches("bogus", [41])).toBeUndefined();
         expect(fetch_mock).not.toHaveBeenCalled();
         const checking = actions.check_narrow_matches(key, [41]);
         Reflect.deleteProperty(state.narrows, key);

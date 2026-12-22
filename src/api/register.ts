@@ -580,6 +580,8 @@ export const register_response_schema = z.object({
         // From feature level 125, below the client's minimum.
         display_emoji_reaction_users: z.boolean(),
         web_escape_navigates_to_home_view: z.boolean(),
+        // From feature level 526.
+        web_right_click_opens_message_actions_menu: z.optional(z.boolean()),
         // Which messages notify, and how; see message_notifications.ts.
         enable_desktop_notifications: z.boolean(),
         enable_sounds: z.boolean(),

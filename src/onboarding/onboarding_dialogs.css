@@ -1,8 +1,8 @@
 /* The dialogs that introduce the app to a new user. */
 
 /* Wide enough to follow the video without its full screen. */
-.settings-dialog:has(.tour-video) {
-    width: min(720px, calc(100vw - 32px));
+.tour-video-dialog {
+    --dialog-width: 720px;
 }
 
 .tour-video {

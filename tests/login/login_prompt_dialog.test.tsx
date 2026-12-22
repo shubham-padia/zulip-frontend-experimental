@@ -50,7 +50,7 @@ it("opens for spectators only", () => {
     expect(asked_to_log_in({is_spectator: true})).toBe(true);
     flush();
     expect(dialog()!.textContent).toContain("Join Zulip Dev");
-    const sign_up = dialog()!.querySelector<HTMLAnchorElement>("a.settings-button")!;
+    const sign_up = dialog()!.querySelector<HTMLAnchorElement>("a.action-button")!;
     expect(sign_up.textContent).toBe("Sign up");
     expect(new URL(sign_up.href).pathname).toBe("/register/");
 

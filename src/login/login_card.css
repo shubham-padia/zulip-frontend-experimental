@@ -88,44 +88,6 @@
     }
 }
 
-.login-card-button {
-    box-sizing: border-box;
-    padding: 0.5em 1em;
-    font: inherit;
-    color: inherit;
-    text-align: center;
-    text-decoration: none;
-    border: 1px solid var(--color-line-strong);
-    border-radius: var(--border-radius-button);
-    background-color: var(--color-background-input);
-    cursor: pointer;
-    transition: background-color 120ms ease-out;
-
-    &:disabled {
-        cursor: default;
-    }
-
-    &:hover:not(:disabled) {
-        background-color: var(--color-background-hover-popover-menu);
-    }
-}
-
-.login-card-button-primary {
-    font-weight: 600;
-    color: var(--color-on-accent);
-    background-color: var(--color-accent);
-    border-color: transparent;
-    box-shadow: var(--box-shadow-send-button);
-
-    &:disabled {
-        opacity: 0.6;
-    }
-
-    &:hover:not(:disabled) {
-        background-color: var(--color-accent-hover);
-    }
-}
-
 .login-card-link {
     padding: 0;
     font: inherit;

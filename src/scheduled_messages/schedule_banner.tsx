@@ -8,6 +8,7 @@ import "./schedule_banner.css";
 import type {JSX} from "@solidjs/web";
 import {Match, Show, Switch, createEffect} from "solid-js";
 
+import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -96,15 +97,15 @@ export function ScheduleBanner(props: {
                                     {$t({defaultMessage: "View scheduled messages"})}
                                 </a>
                             </p>
-                            <button
-                                type="button"
-                                class="compose-schedule-banner-button"
+                            <Button
+                                variant="quiet"
+                                size="small"
                                 onClick={() => {
                                     props.on_undo(banner().scheduled_message_id);
                                 }}
                             >
                                 {$t({defaultMessage: "Undo"})}
-                            </button>
+                            </Button>
                         </>
                     )}
                 </Match>
@@ -117,9 +118,9 @@ export function ScheduleBanner(props: {
                                         "This message is no longer scheduled to be sent.",
                                 })}
                             </p>
-                            <button
-                                type="button"
-                                class="compose-schedule-banner-button"
+                            <Button
+                                variant="quiet"
+                                size="small"
                                 onClick={() => {
                                     props.on_schedule(banner().timestamp);
                                 }}
@@ -128,7 +129,7 @@ export function ScheduleBanner(props: {
                                     {defaultMessage: "Schedule for {deliver_at}"},
                                     {deliver_at: deliver_at(banner().timestamp)},
                                 )}
-                            </button>
+                            </Button>
                         </>
                     )}
                 </Match>
@@ -144,15 +145,15 @@ export function ScheduleBanner(props: {
                                     {deliver_at: deliver_at(banner().timestamp)},
                                 )}
                             </p>
-                            <button
-                                type="button"
-                                class="compose-schedule-banner-button"
+                            <Button
+                                variant="quiet"
+                                size="small"
                                 onClick={() => {
                                     props.on_schedule(banner().timestamp);
                                 }}
                             >
                                 {$t({defaultMessage: "Save"})}
-                            </button>
+                            </Button>
                         </>
                     )}
                 </Match>

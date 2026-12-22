@@ -19,6 +19,7 @@ import {
     make_fake_actions,
     make_user_group,
 } from "../fixtures/app_state.ts";
+import {press_esc_in_dialog} from "../fixtures/dialog.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -574,14 +575,14 @@ describe("renaming a topic in place", () => {
         const input = start_edit(header);
         type_topic(input, "dinner");
         press(input, "Enter");
-        expect(confirm_dialog()!.querySelector(".message-move-title")!.textContent).toBe(
+        expect(confirm_dialog()!.querySelector(".dialog-title")!.textContent).toBe(
             "Merge with another topic?",
         );
-        expect(confirm_dialog()!.querySelector(".message-move-partial")!.textContent).toBe(
+        expect(confirm_dialog()!.querySelector(":scope .dialog-body p")!.textContent).toBe(
             "The topic dinner already exists in this channel. Are you sure you want to combine messages from these topics? This cannot be undone.",
         );
         expect(moves_of(actions)).toEqual([]);
-        confirm_dialog()!.querySelector<HTMLButtonElement>(".message-move-confirm")!.click();
+        confirm_dialog()!.querySelector<HTMLButtonElement>(".dialog-submit")!.click();
         await settle();
         expect(moves_of(actions)).toEqual([
             ["move_messages", 1, expect.objectContaining({topic: "dinner"})],
@@ -599,10 +600,7 @@ describe("renaming a topic in place", () => {
         const input = start_edit(header);
         type_topic(input, "dinner");
         press(input, "Enter");
-        confirm_dialog()!.dispatchEvent(
-            new KeyboardEvent("keydown", {key: "Escape", bubbles: true, cancelable: true}),
-        );
-        flush();
+        press_esc_in_dialog(confirm_dialog()!);
         expect(confirm_dialog()).toBeNull();
         expect(header.querySelector(".recipient-header-topic-edit")).not.toBeNull();
         expect(document.activeElement).toBe(input);
@@ -647,10 +645,10 @@ describe("renaming a topic in place", () => {
         type_topic(input, "dinner");
         press(input, "Enter");
         await settle();
-        expect(confirm_dialog()!.querySelector(".message-move-title")!.textContent).toBe(
+        expect(confirm_dialog()!.querySelector(".dialog-title")!.textContent).toBe(
             "Move some messages?",
         );
-        confirm_dialog()!.querySelector<HTMLButtonElement>(".message-move-confirm")!.click();
+        confirm_dialog()!.querySelector<HTMLButtonElement>(".dialog-submit")!.click();
         await settle();
         expect(moves).toEqual([
             [1, "change_all", "dinner"],

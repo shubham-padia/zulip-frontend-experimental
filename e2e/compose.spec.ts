@@ -148,6 +148,27 @@ test("moves to the conversation of a message sent from elsewhere", async ({page,
     await expect(page.locator(".message-feed").getByText("Sent to another topic")).toBeVisible();
 });
 
+test("offers to scroll down to a message sent from further up", async ({page, me}) => {
+    const topic = unique_topic("sent below");
+    const long_message = Array.from({length: 12}, (_, index) => `Line ${index}`).join("\n");
+    for (let count = 0; count < 6; count += 1) {
+        await send_channel_message(me, {channel: CHANNEL, topic}, long_message);
+    }
+    await open_topic(page, me, topic);
+    const feed = page.locator(".message-feed");
+    await expect(feed.getByText("Line 11").last()).toBeVisible();
+    await feed.hover();
+    await page.mouse.wheel(0, -3000);
+    await page.keyboard.press("r");
+    await page.getByRole("textbox", {name: "Message"}).fill("Down here");
+    await page.getByRole("button", {name: "Send", exact: true}).click();
+    const toast = page.locator(".compose-sent-toast");
+    await expect(toast).toContainText("Scroll down to view your message.");
+    await toast.getByRole("button", {name: "Scroll down"}).click();
+    await expect(feed.getByText("Down here")).toBeInViewport();
+    await expect(toast).toBeHidden();
+});
+
 test("starts a new topic from a channel's row in the left sidebar", async ({page, me}) => {
     const topic = unique_topic("sidebar topic");
     await open_topic(page, me, unique_topic("elsewhere"));

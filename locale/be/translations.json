@@ -798,6 +798,7 @@
     "Member": "Удзельнік",
     "Members": "Удзельнікі",
     "Members preview": "Папярэдні прагляд удзельнікаў",
+    "Mention a time-zone-aware time": "Згадаць час з улікам часавога пояса",
     "Mentioned in": "Згаданы ў",
     "Mentions": "Згадванні",
     "Menus": "Меню",
@@ -1063,7 +1064,6 @@
     "Please enter a question.": "Увядзіце пытанне.",
     "Please enter task title.": "Увядзіце назву задачы.",
     "Please enter your password.": "Увядзіце свой пароль.",
-    "Please explain why you are reporting this message.": "Растлумачце, чаму вы скардзіцеся на гэтае паведамленне.",
     "Please just upload one file.": "Загрузіце толькі адзін файл.",
     "Please only use characters that are valid in an email address": "Выкарыстоўвайце толькі сімвалы, дапушчальныя ў адрасе электроннай пошты",
     "Please re-enter your password to confirm your identity.": "Паўторна ўвядзіце пароль, каб пацвердзіць сваю асобу.",
@@ -1215,6 +1215,7 @@
     "Send the default Welcome Bot message configured for this organization": "Адправіць прадвызначанае паведамленне Welcome Bot, наладжанае для гэтай арганізацыі",
     "Send weekly digest emails to inactive users": "Штотыдзень адпраўляць неактыўным карыстальнікам электронныя лісты са зводкай",
     "Sending…": "Адпраўка…",
+    "Sent! Scroll down to view your message.": "Адпраўлена! Пракруціце ўніз, каб убачыць сваё паведамленне.",
     "Set font size to default": "Задаць прадвызначаны памер шрыфту",
     "Set line spacing to default": "Задаць прадвызначаны міжрадковы інтэрвал",
     "Set status": "Задаць статус",
@@ -1779,6 +1780,8 @@
     "{server_jitsi_server_url} (default)": "{server_jitsi_server_url} (прадвызначана)",
     "{unsubscribed_participants_count} topic participants are not subscribed to <z-stream></z-stream>.": "{unsubscribed_participants_count} удзельнікаў тэмы не падпісаны на <z-stream></z-stream>.",
     "{user_time} local time": "{user_time} паводле мясцовага часу",
+    "{username} [said]({link_to_message}) in {topic_link}:": "{username} [сказаў]({link_to_message}) у {topic_link}:",
+    "{username} [said]({link_to_message}) to {list_of_recipient_mentions}:": "{username} [сказаў]({link_to_message}) для {list_of_recipient_mentions}:",
     "{username} [said]({link_to_message}):": "{username} [сказаў]({link_to_message}):",
     "{username} reacted with {emoji_name}": "{username} адрэагаваў з дапамогай {emoji_name}"
 }

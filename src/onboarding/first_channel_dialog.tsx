@@ -8,7 +8,7 @@ import type {JSX} from "@solidjs/web";
 
 import {$t} from "../i18n.ts";
 import {ChannelIcon} from "../icons.tsx";
-import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
+import {FormDialog} from "../layout/dialog.tsx";
 import {$t_jsx} from "../settings/controls/t_jsx.tsx";
 import type {ChannelInfo} from "../state/types.ts";
 
@@ -19,16 +19,16 @@ export function FirstChannelDialog(props: {
     on_close: () => void;
 }): JSX.Element {
     return (
-        <SettingsDialog
+        <FormDialog
+            class="first-channel-dialog"
             title={$t({defaultMessage: "Channel created!"})}
             submit_label={$t({defaultMessage: "Continue"})}
-            single_button
+            hide_cancel
             on_close={() => {
                 props.on_close();
             }}
-            over_feed
         >
-            <p class="settings-dialog-text">
+            <p>
                 {$t({
                     defaultMessage:
                         "You will now see the channel you created. To go back to channel settings, you can:",
@@ -64,6 +64,6 @@ export function FirstChannelDialog(props: {
                     )}
                 </li>
             </ul>
-        </SettingsDialog>
+        </FormDialog>
     );
 }

@@ -8,6 +8,7 @@ import {For, Show, createEffect, createMemo, createSignal, createUniqueId} from 
 import * as z from "zod/mini";
 
 import {error_text} from "../api/error_text.ts";
+import {Button, ButtonLink} from "../controls/button.tsx";
 import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
@@ -487,12 +488,12 @@ export function CreateChannelForm(props: {
                             {$t({defaultMessage: "Back to settings"})}
                         </button>
                     </Show>
-                    <a class="create-channel-cancel" href={channels_tab_hash("all")}>
+                    <ButtonLink variant="secondary" href={channels_tab_hash("all")}>
                         {$t({defaultMessage: "Cancel"})}
-                    </a>
-                    <button
+                    </ButtonLink>
+                    <Button
                         type="submit"
-                        class="create-channel-submit"
+                        variant="primary"
                         disabled={creating_name() !== undefined}
                         aria-busy={creating_name() === undefined ? undefined : "true"}
                     >
@@ -501,7 +502,7 @@ export function CreateChannelForm(props: {
                             : creating_name() === undefined
                               ? $t({defaultMessage: "Create"})
                               : $t({defaultMessage: "Creating…"})}
-                    </button>
+                    </Button>
                 </div>
             </form>
             {/* Outside the form, for their own forms not to submit this one. */}

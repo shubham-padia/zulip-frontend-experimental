@@ -5,6 +5,7 @@ import "./login_form.css";
 import type {JSX} from "@solidjs/web";
 import {For, Show, createSignal, createUniqueId, untrack} from "solid-js";
 
+import {Button, ButtonLink} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {SettingsPasswordInput} from "../settings/controls/settings_password_input.tsx";
 import {SettingsTextInput} from "../settings/settings_controls.tsx";
@@ -92,21 +93,18 @@ function PasswordLogin(props: {
                     {$t({defaultMessage: "Forgot your password?"})}
                 </button>
             </Show>
-            <button
-                type="submit"
-                class="login-card-button login-card-button-primary"
-                disabled={submission.pending()}
-            >
+            <Button type="submit" variant="primary" disabled={submission.pending()}>
                 {$t({defaultMessage: "Log in"})}
-            </button>
+            </Button>
         </form>
     );
 }
 
 function ExternalLogin(props: {method: ExternalLoginMethod}): JSX.Element {
     return (
-        <a
-            class="login-card-button login-external-method"
+        <ButtonLink
+            variant="secondary"
+            class="login-external-method"
             href={external_login_href(props.method, window.location)}
         >
             <Show when={props.method.icon_url}>
@@ -116,7 +114,7 @@ function ExternalLogin(props: {method: ExternalLoginMethod}): JSX.Element {
                 {defaultMessage: "Log in with {identity_provider}"},
                 {identity_provider: props.method.display_name},
             )}
-        </a>
+        </ButtonLink>
     );
 }
 

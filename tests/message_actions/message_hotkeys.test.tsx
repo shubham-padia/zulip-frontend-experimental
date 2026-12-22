@@ -118,10 +118,10 @@ describe("keyboard shortcuts", () => {
         );
         press(">");
         await settle();
-        expect(app.actions.calls).toContainEqual(["get_raw_content", 2]);
+        expect(app.actions.calls).toContainEqual(["get_raw_contents", [2]]);
         press("<");
         await settle();
-        expect(app.actions.calls.filter((call) => call[0] === "get_raw_content")).toHaveLength(2);
+        expect(app.actions.calls.filter((call) => call[0] === "get_raw_contents")).toHaveLength(2);
         press("U", {shiftKey: true});
         await settle();
         expect(app.actions.calls).toContainEqual(["mark_as_unread_from", narrow, 2]);

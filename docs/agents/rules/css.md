@@ -24,3 +24,8 @@ Adapted from zulip/zulip `.claude/rules/css.md` (Apache-2.0).
   colors.
 - Animate only cheap properties (transform, opacity). Load nothing
   from external URLs.
+- The shared controls' styles are in `@layer shared`, so a component's
+  own class overrides them whatever the order the files load in. Set
+  a dialog's width with `--dialog-width`. Override layout, such as
+  margins and width, not colors or sizes: those make controls differ
+  between parts of the app.

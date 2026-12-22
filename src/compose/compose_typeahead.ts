@@ -148,12 +148,14 @@ export function get_stream_link_syntax(
     return `#**${channel.name}**`;
 }
 
-// A link to a topic: "#**channel>topic**", or a Markdown link.
+// A link to a topic: "#**channel>topic**", or a Markdown link, which
+// follows the message, if given, when its topic moves.
 export function get_stream_topic_link_syntax(
     channel: ChannelInfo,
     topic: string,
     empty_topic_display_name: string,
     url_context: NarrowUrlContext,
+    message_id?: number,
 ): string {
     if (
         will_produce_broken_stream_topic_link(topic) ||
@@ -165,7 +167,7 @@ export function get_stream_topic_link_syntax(
         );
         const topic_display_name = topic === "" ? empty_topic_display_name : topic;
         const label = `#${escape_markdown_syntax_characters(channel.name)} > ${escape_markdown_syntax_characters(topic_display_name)}`;
-        return `[${label}](${url})`;
+        return `[${label}](${url}${message_id === undefined ? "" : `/with/${message_id}`})`;
     }
     return `#**${channel.name}>${topic}**`;
 }
@@ -228,6 +230,8 @@ export type ComposeSuggestion =
     | {type: "slash"; command: SlashCommand}
     | {type: "stream"; channel: ChannelInfo | Channel}
     | {type: "syntax"; language: string}
+    // Opens the time picker, rather than inserting text.
+    | {type: "time_jump"}
     | {type: "topic_jump"};
 
 export type Completing =
@@ -237,6 +241,7 @@ export type Completing =
     | "slash"
     | "stream"
     | "syntax"
+    | "time_jump"
     | "topic_jump"
     | "topic_list";
 
@@ -250,6 +255,9 @@ export type Completion = {
 // As in the web app, a typeahead only starts before whitespace,
 // punctuation or the end of the text, not in the middle of a word.
 const terminal_symbols = ",.;?!()[]> \u{A0}\"'\n\t";
+
+// "<time", also with some or all of a time after it.
+const time_jump_regex = /<time(:([^>]*?)>?)?$/;
 
 function filter_mention_name(current_token: string): string | undefined {
     let token = current_token;
@@ -532,7 +540,30 @@ function get_all_candidates(
             })),
         };
     }
+
+    if (time_jump_regex.test(before)) {
+        return {completing: "time_jump", token: current_token, items: [{type: "time_jump"}]};
+    }
     return undefined;
+}
+
+// The moment in the "<time:...>" before the cursor, if it has a valid
+// one, for the time picker to start at.
+export function typed_time(before_cursor: string): Date | undefined {
+    const typed = time_jump_regex.exec(before_cursor)?.[2];
+    const time = new Date(typed ?? "");
+    return Number.isNaN(time.getTime()) ? undefined : time;
+}
+
+// The text after picking a time for the "<time" before the cursor.
+export function apply_time(before_cursor: string, after_cursor: string, syntax: string): Insertion {
+    const beginning = `${before_cursor.slice(0, before_cursor.lastIndexOf("<time"))}${syntax}`;
+    const rest = after_cursor.startsWith(">") ? after_cursor.slice(1) : after_cursor;
+    return {
+        text: beginning + rest,
+        selection_start: beginning.length,
+        selection_end: beginning.length,
+    };
 }
 
 export type Insertion = {
@@ -655,6 +686,9 @@ export function apply_suggestion(
             }
             break;
         }
+        // The time picker's choice goes through apply_time.
+        case "time_jump":
+            break;
         case "topic_jump": {
             const index = beginning.lastIndexOf("**");
             beginning =

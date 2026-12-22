@@ -469,6 +469,32 @@ export async function stop_time_zone_offers(user: ZulipUser): Promise<void> {
     });
 }
 
+export async function set_right_click_opens_menu(
+    user: ZulipUser,
+    web_right_click_opens_message_actions_menu: boolean,
+): Promise<void> {
+    await request({
+        auth: user,
+        method: "PATCH",
+        path: "/settings",
+        params: {web_right_click_opens_message_actions_menu},
+        schema: success_schema,
+    });
+}
+
+export async function set_navigate_to_sent_message(
+    user: ZulipUser,
+    web_navigate_to_sent_message: boolean,
+): Promise<void> {
+    await request({
+        auth: user,
+        method: "PATCH",
+        path: "/settings",
+        params: {web_navigate_to_sent_message},
+        schema: success_schema,
+    });
+}
+
 export async function set_presence_enabled(
     user: ZulipUser,
     presence_enabled: boolean,

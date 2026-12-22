@@ -26,3 +26,59 @@ Adapted from zulip/zulip `.claude/rules/frontend.md` (Apache-2.0).
   `defaultMessage`. Never concatenate translated fragments.
 - Escape user-supplied text. Insert raw HTML only for server-rendered
   `rendered_content` and HTML-safe translation helpers.
+
+## Solid
+
+The app uses Solid 2, whose rules differ from Solid 1's; check the
+current docs rather than older examples. ESLint, and the unit tests
+through Solid's own diagnostics, catch most mistakes with these.
+
+- Never destructure `props`, or copy a prop or signal into a `const`
+  in a component's body: the copy goes stale. Read it where it is
+  used, or wrap it in a function.
+- Derive values with a function, or `createMemo` when the work is
+  costly or many places read it. Never set one signal from another
+  in an effect.
+- `createEffect(compute, apply)` is for the world outside Solid, such
+  as the DOM, timers and requests. Read signals in `compute` only,
+  and return a cleanup function from `apply`.
+- Use `onSettled` for what needs the component's elements, and return
+  its cleanup.
+- Use `untrack` only where a value should be read once, with a comment
+  that says why. A form's first value is `create_form_value`.
+- Pass conditional classes as an array or object to `class`. Use
+  `merge` and `omit` for defaults and rest props.
+- Update a store by changing its draft in place, not by replacing an
+  object with a copy.
+
+## Shared components and helpers
+
+Look here before writing a control or a helper, and `git grep` for
+others. If the shared one lacks something, add it there. Move code to
+a shared place once a second part of the app needs it.
+
+| For                                                    | Use                                                            |
+| ------------------------------------------------------ | -------------------------------------------------------------- |
+| A button with text, or a link that looks like one      | `Button`, `ButtonLink` in `src/controls/button.tsx`            |
+| A form field and its label                             | the classes in `src/controls/field.css`                        |
+| A dialog with a form, or to confirm an action          | `FormDialog` in `src/layout/dialog.tsx`                        |
+| A dialog that shows something                          | `Dialog` in `src/layout/dialog.tsx`                            |
+| A full-screen overlay                                  | `Modal` in `src/layout/modal.tsx`                              |
+| A menu or card beside a button                         | `Popover` in `src/popovers/popover.tsx`                        |
+| A tooltip                                              | the `data-tooltip` attribute, never `title`                    |
+| The settings overlay's controls and dialogs            | `src/settings/settings_controls.tsx`, `src/settings/controls/` |
+| The text of a failed request, and errors to show as is | `error_text` and `UserError` in `src/api/error_text.ts`        |
+| Whether the user may do something                      | `src/state/permissions.ts`                                     |
+| Topic names and keys                                   | `src/topics.ts`                                                |
+| Days and durations                                     | `src/dates.ts`                                                 |
+| Choices kept in the browser                            | `src/storage/local_storage.ts`                                 |
+| Parsing JSON, matching text                            | `src/util.ts`                                                  |
+| Links with `{placeholders}`                            | `src/url_template.ts`                                          |
+| Sorting a settings table                               | `src/settings/sections/table_sort.ts`                          |
+
+- A view has at most one `primary` button. Use `danger` only for what
+  destroys something, and `quiet` for Cancel.
+- A dialog asks to close with `on_close`, and closes when its
+  component is removed. It moves the focus in and gives it back by
+  itself.
+- In tests, `press_esc_in_dialog` closes a dialog as Esc does.

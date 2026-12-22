@@ -170,9 +170,11 @@ describe("AppHotkeys", () => {
         state.messages[4] = make_channel_message({id: 4, stream_id: 10, topic: "plays"});
         const app = render({kind: "combined_feed"}, state);
         const notice = (): string | null | undefined =>
-            document.querySelector(".deprecation-notice-dialog .view-confirm-text")?.textContent;
+            document.querySelector(".deprecation-notice-dialog .dialog-body")?.textContent;
         const got_it = (): void => {
-            document.querySelector<HTMLButtonElement>(".deprecation-notice-dialog button")!.click();
+            document
+                .querySelector<HTMLButtonElement>(".deprecation-notice-dialog .dialog-submit")!
+                .click();
             flush();
         };
         expect(press("C", {shiftKey: true}).defaultPrevented).toBe(true);

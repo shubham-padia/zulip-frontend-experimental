@@ -435,7 +435,7 @@ describe("ChannelsOverlay", () => {
             const {container} = await render_overlay("#channels/new");
             // Others see their channels, as in the web app.
             expect(container.querySelector("form")).toBeNull();
-            expect(container.querySelector(".channels-overlay-create")).toBeNull();
+            expect(container.querySelector('a[href="#channels/new"]')).toBeNull();
             expect(rows(container)).toEqual(["Denmark"]);
         });
 
@@ -443,7 +443,7 @@ describe("ChannelsOverlay", () => {
             const {container, actions, update} = await render_overlay("#channels/all", {
                 state: creator_state(),
             });
-            const create = container.querySelector(".channels-overlay-create")!;
+            const create = container.querySelector('a[href="#channels/new"]')!;
             expect(create.getAttribute("href")).toBe("#channels/new");
             await go_to("#channels/new");
             expect(container.querySelector(".channels-overlay-title")?.textContent).toBe(
@@ -464,7 +464,9 @@ describe("ChannelsOverlay", () => {
             type(description!, "The castle");
             privacies[1]!.click();
             flush();
-            const button = container.querySelector<HTMLButtonElement>(".create-channel-submit")!;
+            const button = container.querySelector<HTMLButtonElement>(
+                ":scope .create-channel-form .action-button-primary",
+            )!;
             expect(button.textContent).toBe("Continue to add subscribers");
             submit(container);
 
@@ -873,7 +875,10 @@ describe("ChannelsOverlay", () => {
             expect(container.querySelector("[role='alert']")?.textContent).toBe(
                 "Channel name is too long.",
             );
-            expect(container.querySelector(".create-channel-submit")?.textContent).toBe("Create");
+            expect(
+                container.querySelector(":scope .create-channel-form .action-button-primary")
+                    ?.textContent,
+            ).toBe("Create");
         });
 
         it("offers web-public channels where the organization allows them", async () => {

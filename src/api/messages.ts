@@ -244,6 +244,33 @@ export async function get_raw_message_content(
     return response.raw_content;
 }
 
+// The Markdown of several messages, by message id, without those the
+// server did not send. A narrow to their channel includes messages from
+// before the user subscribed to it.
+export async function get_raw_message_contents(options: {
+    account: Account;
+    message_ids: readonly number[];
+    narrow: NarrowTerm[];
+    signal?: AbortSignal;
+}): Promise<Map<number, string>> {
+    const response = await api_request({
+        account: options.account,
+        method: "GET",
+        path: "/messages",
+        params: {
+            message_ids: options.message_ids,
+            narrow: options.narrow,
+            apply_markdown: false,
+            allow_empty_topic_name: true,
+        },
+        schema: z.object({
+            messages: z.array(z.object({id: z.number(), content: z.string()})),
+        }),
+        ...(options.signal !== undefined && {signal: options.signal}),
+    });
+    return new Map(response.messages.map(({id, content}) => [id, content]));
+}
+
 // One version of a message, as GET /messages/{id}/history sends
 // it: the message after an edit or move, or as first sent.
 const message_history_entry_schema = z.object({

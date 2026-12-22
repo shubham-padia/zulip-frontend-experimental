@@ -76,27 +76,3 @@
     font-weight: 500;
     line-height: 20px;
 }
-
-/* As the message feed's move dialog. */
-.settings-dialog-over-feed {
-    --color-background-settings-button-brand: var(--color-accent);
-    --color-background-settings-button-brand-hover: var(--color-accent-hover);
-    --color-text-settings-button-brand: var(--color-on-accent);
-    --color-border-settings-field-focus: var(--color-accent);
-
-    border: 1px solid var(--color-border-popover-menu);
-    border-radius: 16px;
-    background-color: var(--color-background-popover-menu);
-    backdrop-filter: blur(18px) saturate(1.6);
-    color: var(--color-text-default);
-    box-shadow: var(--box-shadow-popover-menu);
-
-    &::backdrop {
-        background-color: var(--color-background-scrim);
-        backdrop-filter: blur(3px);
-    }
-
-    & a {
-        color: var(--color-accent-text);
-    }
-}

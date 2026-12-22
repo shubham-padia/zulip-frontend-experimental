@@ -11,7 +11,7 @@ import "./compose_time_picker.css";
 
 import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
-import {For, Show, createSignal, onSettled} from "solid-js";
+import {For, Show, createSignal, onSettled, untrack} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {ClockIcon} from "../icons.tsx";
@@ -26,7 +26,7 @@ function two_digits(value: number): string {
 }
 
 // As the web app's get_current_time_to_hour.
-function current_time_to_hour(now: Date): Date {
+export function current_time_to_hour(now: Date): Date {
     const time = new Date(now);
     time.setMinutes(0, 0, 0);
     return time;
@@ -84,9 +84,11 @@ function TimePickerForm(props: {
     twenty_four_hour_time: boolean;
     on_confirm: (time: Date) => void;
 }): JSX.Element {
-    const [date, set_date] = createSignal(date_field_value(props.initial));
-    const [hours, set_hours] = createSignal(props.initial.getHours());
-    const [minutes, set_minutes] = createSignal(props.initial.getMinutes());
+    // Only the start: the user's choice takes over from it.
+    const initial = untrack(() => props.initial);
+    const [date, set_date] = createSignal(date_field_value(initial));
+    const [hours, set_hours] = createSignal(initial.getHours());
+    const [minutes, set_minutes] = createSignal(initial.getMinutes());
     const chosen = (): Date | undefined => parse_fields(date(), hours(), minutes());
     const is_pm = (): boolean => hours() >= 12;
     let date_input: HTMLInputElement | undefined;
@@ -215,6 +217,43 @@ function TimePickerForm(props: {
     );
 }
 
+export function TimePickerPopover(props: {
+    anchor: HTMLElement;
+    // Starts at this moment.
+    initial: Date;
+    twenty_four_hour_time: boolean;
+    on_close: () => void;
+    // Called once the popover is closed, with the time's syntax.
+    on_pick: (syntax: string) => void;
+}): JSX.Element {
+    return (
+        // Out of the toolbar, whose arrow keys move between its
+        // buttons, and of the typeahead's container.
+        <Portal>
+            <Popover
+                anchor={props.anchor}
+                placement="bottom-start"
+                label={$t({defaultMessage: "Add global time"})}
+                role="dialog"
+                class="compose-time-picker"
+                on_close={() => {
+                    props.on_close();
+                }}
+            >
+                <TimePickerForm
+                    initial={props.initial}
+                    twenty_four_hour_time={props.twenty_four_hour_time}
+                    on_confirm={(time) => {
+                        const {on_pick} = props;
+                        props.on_close();
+                        on_pick(global_time_syntax(time));
+                    }}
+                />
+            </Popover>
+        </Portal>
+    );
+}
+
 export function ComposeTimeButton(props: {
     disabled: boolean;
     twenty_four_hour_time: boolean;
@@ -249,29 +288,15 @@ export function ComposeTimeButton(props: {
             </button>
             <Show when={anchor()}>
                 {(current) => (
-                    // Out of the toolbar, whose arrow keys move
-                    // between its buttons.
-                    <Portal>
-                        <Popover
-                            anchor={current()}
-                            placement="bottom-start"
-                            label={$t({defaultMessage: "Add global time"})}
-                            role="dialog"
-                            class="compose-time-picker"
-                            on_close={() => {
-                                set_anchor(undefined);
-                            }}
-                        >
-                            <TimePickerForm
-                                initial={current_time_to_hour(props.now?.() ?? new Date())}
-                                twenty_four_hour_time={props.twenty_four_hour_time}
-                                on_confirm={(time) => {
-                                    set_anchor(undefined);
-                                    props.on_insert(global_time_syntax(time));
-                                }}
-                            />
-                        </Popover>
-                    </Portal>
+                    <TimePickerPopover
+                        anchor={current()}
+                        initial={current_time_to_hour(props.now?.() ?? new Date())}
+                        twenty_four_hour_time={props.twenty_four_hour_time}
+                        on_close={() => {
+                            set_anchor(undefined);
+                        }}
+                        on_pick={props.on_insert}
+                    />
                 )}
             </Show>
         </>

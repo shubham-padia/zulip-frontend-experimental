@@ -10,6 +10,7 @@ import type {JSX} from "@solidjs/web";
 import type {Accessor} from "solid-js";
 import {For, Match, Show, Switch, createEffect, createMemo, createSignal} from "solid-js";
 
+import {UserError} from "../../api/error_text.ts";
 import {group_setting_value_schema} from "../../api/register.ts";
 import {load_server_emoji_data} from "../../emoji/use_emoji_data.ts";
 import {$t} from "../../i18n.ts";
@@ -27,7 +28,7 @@ import {
     max_custom_emoji_file_size_mib,
     upload_custom_emoji,
 } from "../api/custom_emoji.ts";
-import {SettingsDialog, SettingsFormError} from "../controls/settings_dialog.tsx";
+import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListIntro, TaggedText, tag_marker} from "../controls/settings_list.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
@@ -144,7 +145,7 @@ function AddEmojiDialog(props: {
         const chosen = file();
         const emoji_name = name();
         if (emoji_name.trim() === "") {
-            throw new SettingsFormError($t({defaultMessage: "Failed: Emoji name is required."}));
+            throw new UserError($t({defaultMessage: "Failed: Emoji name is required."}));
         }
         const stored = stored_emoji_name(emoji_name);
         if (
@@ -152,7 +153,7 @@ function AddEmojiDialog(props: {
                 (emoji) => emoji.name === stored && !emoji.deactivated,
             )
         ) {
-            throw new SettingsFormError(
+            throw new UserError(
                 $t({defaultMessage: "Failed: A custom emoji with this name already exists."}),
             );
         }
@@ -161,7 +162,7 @@ function AddEmojiDialog(props: {
         }
         if (props.is_default_emoji(stored)) {
             if (!is_organization_admin(state)) {
-                throw new SettingsFormError(
+                throw new UserError(
                     $t({
                         defaultMessage:
                             "Failed: There is a default emoji with this name. Only administrators can override default emoji.",

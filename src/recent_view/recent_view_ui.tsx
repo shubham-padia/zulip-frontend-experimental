@@ -20,6 +20,7 @@ import * as z from "zod/mini";
 
 import {vivid_channel_color} from "../channel_color.ts";
 import type {FolderFilter} from "../channels/channels_route.ts";
+import {Button} from "../controls/button.tsx";
 import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, CheckIcon, ClockIcon, DirectMessageIcon, SearchIcon} from "../icons.tsx";
 import {MutedSenderAvatar} from "../message_feed/muted_messages.tsx";
@@ -761,15 +762,15 @@ export function RecentView(): JSX.Element {
                             <p class="recent-load-more-text">
                                 {$t({defaultMessage: "Could not load conversations."})}
                             </p>
-                            <button
-                                type="button"
-                                class="recent-load-more-button"
+                            <Button
+                                variant="secondary"
+                                size="small"
                                 onClick={() => {
                                     run(actions.load_more_recent_view_history);
                                 }}
                             >
                                 {$t({defaultMessage: "Try again"})}
-                            </button>
+                            </Button>
                         </Match>
                         <Match
                             when={
@@ -795,15 +796,15 @@ export function RecentView(): JSX.Element {
                                     </p>
                                 )}
                             </Show>
-                            <button
-                                type="button"
-                                class="recent-load-more-button"
+                            <Button
+                                variant="secondary"
+                                size="small"
                                 onClick={() => {
                                     run(actions.load_more_recent_view_history);
                                 }}
                             >
                                 {$t({defaultMessage: "Load more"})}
-                            </button>
+                            </Button>
                         </Match>
                     </Switch>
                 </div>

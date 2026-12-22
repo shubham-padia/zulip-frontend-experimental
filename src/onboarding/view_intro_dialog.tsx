@@ -8,7 +8,7 @@ import {Show} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {InboxIcon, RecentIcon} from "../icons.tsx";
-import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
+import {FormDialog} from "../layout/dialog.tsx";
 import {$t_jsx} from "../settings/controls/t_jsx.tsx";
 import {use_app} from "../state/app_context.ts";
 
@@ -26,20 +26,20 @@ export function ViewIntroDialog(props: {
         state.user_settings.web_home_view === (is_inbox() ? "inbox" : "recent_topics");
 
     return (
-        <SettingsDialog
+        <FormDialog
+            class="view-intro-dialog"
             title={
                 is_inbox()
                     ? $t({defaultMessage: "Welcome to your inbox!"})
                     : $t({defaultMessage: "Welcome to recent conversations!"})
             }
             submit_label={$t({defaultMessage: "Got it"})}
-            single_button
+            hide_cancel
             on_close={() => {
                 props.on_close();
             }}
-            over_feed
         >
-            <p class="settings-dialog-text">
+            <p>
                 {is_inbox()
                     ? $t_jsx(
                           {
@@ -63,7 +63,7 @@ export function ViewIntroDialog(props: {
                     {"z-highlight": highlight},
                 )}
             </p>
-            <p class="settings-dialog-text">
+            <p>
                 {$t({
                     defaultMessage: "Click on a conversation to view it. To return here, you can:",
                 })}
@@ -121,6 +121,6 @@ export function ViewIntroDialog(props: {
                     </li>
                 </Show>
             </ul>
-        </SettingsDialog>
+        </FormDialog>
     );
 }

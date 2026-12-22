@@ -369,27 +369,6 @@
     margin: 0;
 }
 
-.recent-load-more-button {
-    height: 30px;
-    padding: 0 14px;
-    font: inherit;
-    font-weight: 600;
-    color: var(--color-accent-text);
-    background-color: var(--color-background-control);
-    border: 1px solid var(--color-line-strong);
-    border-radius: 99px;
-    cursor: pointer;
-
-    &:hover {
-        border-color: color-mix(in srgb, var(--color-accent) 50%, transparent);
-    }
-
-    &:focus-visible {
-        outline: var(--focus-ring-outline);
-        outline-offset: var(--focus-ring-outline-offset);
-    }
-}
-
 /* Where the view is narrow, as in the prototype, only the
    conversation and time columns stay. On a tablet the sidebar takes
    much of the screen, so this goes by the view's own width. */

@@ -264,6 +264,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             translate_emoticons: false,
             display_emoji_reaction_users: true,
             web_escape_navigates_to_home_view: true,
+            web_right_click_opens_message_actions_menu: false,
             enable_desktop_notifications: true,
             enable_sounds: true,
             enable_stream_desktop_notifications: false,
@@ -365,6 +366,11 @@ export function make_fake_actions(): AppActions & {
         load_more_recent_view_history: record("load_more_recent_view_history"),
         load_newer: record("load_newer"),
         load_narrow_edge: record("load_narrow_edge"),
+        async check_narrow_matches(key, message_ids) {
+            await Promise.resolve();
+            calls.push(["check_narrow_matches", key, message_ids]);
+            return new Set(message_ids);
+        },
         // Finds no message; tests replace it to find one.
         async find_message_id(narrow: unknown, place: unknown) {
             calls.push(["find_message_id", narrow, place]);
@@ -444,6 +450,11 @@ export function make_fake_actions(): AppActions & {
             calls.push(["get_raw_content", message_id]);
             await Promise.resolve();
             return `Raw content of ${message_id}`;
+        },
+        async get_raw_contents(message_ids: readonly number[]) {
+            calls.push(["get_raw_contents", message_ids]);
+            await Promise.resolve();
+            return new Map(message_ids.map((id) => [id, `Raw content of ${id}`]));
         },
         async get_read_receipts(message_id: number) {
             calls.push(["get_read_receipts", message_id]);
