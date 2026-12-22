@@ -573,6 +573,7 @@ export function SettingsTextInput(props: {
 }
 
 export function SettingsTextarea(props: {
+    ref?: (element: HTMLTextAreaElement) => void;
     id?: string;
     value: string;
     on_input: (value: string) => void;
@@ -584,6 +585,9 @@ export function SettingsTextarea(props: {
 }): JSX.Element {
     return (
         <textarea
+            ref={(element) => {
+                props.ref?.(element);
+            }}
             id={props.id}
             class={["settings-textarea", props.class]}
             value={props.value}

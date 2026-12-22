@@ -8,7 +8,7 @@
 import "./organization_settings.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createMemo, createSignal} from "solid-js";
+import {For, Show, createEffect, createMemo, createSignal, flush, onSettled} from "solid-js";
 import * as z from "zod/mini";
 
 import {$t} from "../../i18n.ts";
@@ -16,6 +16,7 @@ import {narrow_near_hash} from "../../narrow_url.ts";
 import {find_welcome_bot} from "../../people.ts";
 import {use_app} from "../../state/app_context.ts";
 import {make_narrow_url_context} from "../../state/narrow_url_context.ts";
+import type {AppState} from "../../state/types.ts";
 import {send_test_welcome_bot_message} from "../api/realm.ts";
 import {create_picker_texts} from "../controls/picker_texts.ts";
 import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
@@ -261,6 +262,10 @@ function AutomatedMessages(): JSX.Element {
     );
 }
 
+// A welcome message that was not saved when the settings closed, which
+// shows again when they open, as in the web app.
+const unsaved_welcome_texts = new WeakMap<AppState, string>();
+
 function OnboardingSettings(): JSX.Element {
     const {state, account} = use_app();
     const permissions = use_realm_permissions();
@@ -279,6 +284,25 @@ function OnboardingSettings(): JSX.Element {
         (text) => text.length > 0,
         z.boolean(),
     );
+    onSettled(() => {
+        const unsaved = unsaved_welcome_texts.get(state);
+        if (unsaved !== undefined && !pending.has_changes()) {
+            custom_text_enabled.set(true);
+            custom_text.set(unsaved);
+        }
+    });
+    createEffect(
+        () => (custom_text.value() === custom_text.server() ? "" : custom_text.value().trim()),
+        (unsaved) => {
+            if (unsaved === "") {
+                unsaved_welcome_texts.delete(state);
+            } else {
+                unsaved_welcome_texts.set(state, unsaved);
+            }
+        },
+        {defer: true},
+    );
+    let custom_text_field: HTMLTextAreaElement | undefined;
     const [test_result, set_test_result] = createSignal<
         {kind: "sent"; message_id: number} | {kind: "error"; text: string}
     >();
@@ -353,7 +377,10 @@ function OnboardingSettings(): JSX.Element {
                     custom_text_enabled.set(checked);
                     if (!checked) {
                         custom_text.set("");
+                        return;
                     }
+                    flush();
+                    custom_text_field?.focus();
                 }}
             />
             <Show when={custom_text_enabled.input()}>
@@ -367,6 +394,9 @@ function OnboardingSettings(): JSX.Element {
                         </label>
                     </div>
                     <SettingsTextarea
+                        ref={(element) => {
+                            custom_text_field = element;
+                        }}
                         id="id_realm_welcome_message_custom_text"
                         class="realm-welcome-message-input"
                         value={custom_text.value()}
