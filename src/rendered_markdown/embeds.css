@@ -110,4 +110,12 @@
     .vimeo-video {
         display: none;
     }
+
+    /* With only video previews in it, a gallery would leave its
+       margin behind. */
+    .message-thumbnail-gallery:not(
+        :has(> :not(.youtube-video, .embed-video, .vimeo-video))
+    ) {
+        display: none;
+    }
 }
