@@ -12,6 +12,7 @@ import * as z from "zod/mini";
 
 import type {SubscriptionPropertyChange} from "../../api/channels.ts";
 import {update_subscription_properties} from "../../api/channels.ts";
+import {HelpLink} from "../../controls/help_link.tsx";
 import {$t} from "../../i18n.ts";
 import {ChannelIcon, CloseIcon, HelpIcon} from "../../icons.tsx";
 import {browser_notification_api} from "../../notifications/desktop_notifications.ts";
@@ -26,7 +27,6 @@ import type {SettingsBinding} from "../controls/settings_binding.tsx";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
 import {
-    HelpLink,
     SettingsBanner,
     SettingsButton,
     SettingsField,

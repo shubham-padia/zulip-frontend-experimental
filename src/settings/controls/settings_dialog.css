@@ -6,7 +6,7 @@
     /* Fields fill the dialog. */
     --settings-field-width: 438px; /* 480px less the padding and borders */
 
-    & .dialog-header > .settings-help-link {
+    & .dialog-header > .help-link {
         align-self: center;
     }
 }

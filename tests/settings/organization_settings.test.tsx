@@ -73,7 +73,7 @@ describe("OrganizationSettings", () => {
         const fetch_mock = stub_fetch_routes({"/json/realm": () => success_response({})});
         const {container} = render(DESDEMONA);
         const billing = subsection(container, "Billing");
-        expect(billing.querySelector(".settings-help-link")!.getAttribute("href")).toBe(
+        expect(billing.querySelector(".help-link")!.getAttribute("href")).toBe(
             "https://zulip.com/help/self-hosted-billing",
         );
         const input = billing.querySelector<HTMLInputElement>(".member-pill-input")!;
@@ -144,7 +144,7 @@ describe("OrganizationSettings", () => {
         const {container} = render(IAGO, {realm_plan_type: 2});
         const billing = subsection(container, "Billing");
         expect(billing.querySelector<HTMLInputElement>("input")!.disabled).toBe(true);
-        expect(billing.querySelector(".settings-help-link")!.getAttribute("href")).toBe(
+        expect(billing.querySelector(".help-link")!.getAttribute("href")).toBe(
             "http://localhost:9991/help/zulip-cloud-billing",
         );
         const retention = subsection(container, "Message retention period");

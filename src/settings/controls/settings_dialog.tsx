@@ -7,9 +7,9 @@ import "./settings_dialog.css";
 import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 
+import {HelpLink} from "../../controls/help_link.tsx";
 import {$t} from "../../i18n.ts";
 import {FormDialog, focus_form} from "../../layout/dialog.tsx";
-import {HelpLink} from "../settings_controls.tsx";
 
 // For on_open: starts at the end of a text that the user chose to edit.
 export function focus_text_end(dialog: HTMLDialogElement, input_id: string): void {
