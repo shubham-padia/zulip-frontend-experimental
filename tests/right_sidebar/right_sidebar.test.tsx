@@ -14,6 +14,7 @@ import {
     make_user_group,
 } from "../fixtures/app_state.ts";
 import {text_with_emoji} from "../fixtures/emoji_text.ts";
+import {hover_tooltip} from "../fixtures/hover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -318,6 +319,23 @@ describe("RightSidebar", () => {
         expect(tooltip_of(failed.querySelector(".buddy-list-section-toggle")!)).toBe(
             "40 total subscribers",
         );
+    });
+
+    it("says in the chevron's tooltip that it folds the section", () => {
+        vi.useFakeTimers();
+        try {
+            const {container} = render_sidebar({kind: "channel", channel_id: 9});
+            const [open, collapsed] = container.querySelectorAll(
+                ".buddy-list-section-chevron-anchor",
+            );
+            expect(hover_tooltip(open!, 1500)).toBe("Collapse section");
+            open!.closest("button")!.dispatchEvent(new PointerEvent("pointerleave"));
+            vi.advanceTimersByTime(1000);
+            flush();
+            expect(hover_tooltip(collapsed!, 1500)).toBe("Expand section");
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it("links to all users where it leaves out those long away", () => {
