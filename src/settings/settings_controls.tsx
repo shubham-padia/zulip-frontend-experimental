@@ -503,7 +503,9 @@ export function SettingsTextarea(props: {
 export function SettingsButtonGroup(props: {
     label: string;
     value: string;
-    options: readonly {value: string; label: string; icon?: JSX.Element}[];
+    // Options that show only an icon have a tooltip: their label, and
+    // the note below it.
+    options: readonly {value: string; label: string; note?: string; icon?: JSX.Element}[];
     on_change: (value: string) => void;
     disabled?: boolean;
 }): JSX.Element {
@@ -523,6 +525,7 @@ export function SettingsButtonGroup(props: {
                             {"settings-button-group-option-selected": option.value === props.value},
                         ]}
                         data-tooltip={option.icon === undefined ? undefined : option.label}
+                        data-tooltip-note={option.note}
                     >
                         <input
                             type="radio"
@@ -603,6 +606,8 @@ export function SettingsButton(props: {
     on_click?: () => void;
     icon?: JSX.Element;
     label?: string;
+    tooltip?: string | undefined;
+    tooltip_hotkey?: string | undefined;
     class?: string;
     children?: JSX.Element;
 }): JSX.Element {
@@ -614,6 +619,8 @@ export function SettingsButton(props: {
             class={props.class}
             disabled={props.disabled}
             aria-label={props.label}
+            data-tooltip={props.tooltip}
+            data-tooltip-hotkey={props.tooltip_hotkey}
             onClick={() => {
                 props.on_click?.();
             }}

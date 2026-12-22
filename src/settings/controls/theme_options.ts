@@ -3,13 +3,20 @@ import {color_scheme_codes} from "../user_settings_fields.ts";
 
 import type {PreferenceIconName} from "./preference_icons.tsx";
 
-export type ThemeOption = {code: number; label: string; icon_name: PreferenceIconName};
+export type ThemeOption = {
+    code: number;
+    label: string;
+    // The second line of the option's tooltip.
+    note?: string;
+    icon_name: PreferenceIconName;
+};
 
 export function theme_options(): ThemeOption[] {
     return [
         {
             code: color_scheme_codes.automatic,
             label: $t({defaultMessage: "Automatic theme"}),
+            note: $t({defaultMessage: "Follows system settings."}),
             icon_name: "monitor",
         },
         {

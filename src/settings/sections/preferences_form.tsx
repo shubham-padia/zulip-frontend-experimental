@@ -134,6 +134,7 @@ function GeneralSubsection(props: {source: SettingsSource}): JSX.Element {
                     options={theme_options().map((option) => ({
                         value: String(option.code),
                         label: option.label,
+                        ...(option.note !== undefined && {note: option.note}),
                         icon: (
                             <PreferenceIcon
                                 name={option.icon_name}
