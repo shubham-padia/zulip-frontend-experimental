@@ -50,6 +50,7 @@ it("shows the six most recent topics", () => {
     ]);
     expect(list.items[0]).toEqual({
         topic: "topic 1",
+        latest_message_id: 9,
         unread_count: 0,
         is_active: false,
         is_muted: false,

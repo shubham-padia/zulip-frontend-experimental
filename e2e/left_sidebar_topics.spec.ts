@@ -62,7 +62,7 @@ test("shows more topics, zooms in to them and filters them", async ({page, me, o
 
         // Another topic of the channel stays zoomed in.
         await topics.filter({hasText: "topic 2"}).click();
-        await expect(page).toHaveURL(/\/topic\/topic\.202$/);
+        await expect(page).toHaveURL(/\/topic\/topic\.202\/with\/\d+$/u);
         await expect(sidebar.getByRole("button", {name: "Back to channels"})).toBeVisible();
 
         await sidebar.getByRole("button", {name: "Back to channels"}).click();

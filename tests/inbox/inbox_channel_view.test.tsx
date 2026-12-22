@@ -84,7 +84,7 @@ describe("InboxChannelView", () => {
         expect(texts(container, ".view-unread-count")).toEqual(["1"]);
         expect(
             container.querySelector<HTMLAnchorElement>(".inbox-row-link")?.getAttribute("href"),
-        ).toBe("#narrow/channel/9-Denmark/topic/lunch");
+        ).toBe("#narrow/channel/9-Denmark/topic/lunch/with/3");
     });
 
     it("shows a muted channel's topics", async () => {

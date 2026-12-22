@@ -23,7 +23,7 @@ import {
 import {MutedSenderAvatar} from "../message_feed/muted_messages.tsx";
 import {is_user_muted} from "../muted_users.ts";
 import type {Narrow} from "../narrow_url.ts";
-import {narrow_to_hash} from "../narrow_url.ts";
+import {narrow_permalink_hash, narrow_to_hash} from "../narrow_url.ts";
 import {get_recipient_names} from "../people.ts";
 import {InboxChannelMenuButton} from "../popovers/inbox_channel_menu_button.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -115,7 +115,11 @@ export function InboxTopicRowView(props: {
             data-channel-id={props.row.channel_id}
             data-topic={props.row.topic}
         >
-            <a class="inbox-row-link" data-nav-col="" href={narrow_to_hash(narrow(), url_context)}>
+            <a
+                class="inbox-row-link"
+                data-nav-col=""
+                href={narrow_permalink_hash(narrow(), props.row.latest_message_id, url_context)}
+            >
                 <span
                     dir="auto"
                     class={[

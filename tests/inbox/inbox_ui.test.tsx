@@ -86,7 +86,7 @@ describe("InboxView", () => {
         expect(texts(container, ".inbox-row-name")).toEqual(["King Hamlet", "castle", "lunch"]);
         const lunch = container.querySelector<HTMLElement>("[data-topic='lunch']")!;
         expect(lunch.querySelector("a")!.getAttribute("href")).toBe(
-            "#narrow/channel/9-Denmark/topic/lunch",
+            "#narrow/channel/9-Denmark/topic/lunch/with/2",
         );
         expect(lunch.querySelector(".view-unread-count")!.textContent).toBe("2");
         expect(lunch.querySelector(".view-unread-mention")).not.toBeNull();

@@ -27,9 +27,9 @@ import {
     UnmuteIcon,
 } from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
-import {narrow_to_hash} from "../narrow_url.ts";
+import {narrow_permalink_hash} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
-import {find_channel} from "../state/channel_info.ts";
+import {find_channel, newest_known_message_id} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {VisibilityPolicy} from "../state/types.ts";
 import {topic_display_name} from "../topics.ts";
@@ -187,7 +187,14 @@ export function TopicPopover(props: {
                 return;
             case "copy_link":
                 void navigator.clipboard.writeText(
-                    narrow_link(state.realm.realm_url, narrow_to_hash(topic_narrow(), url_context)),
+                    narrow_link(
+                        state.realm.realm_url,
+                        narrow_permalink_hash(
+                            topic_narrow(),
+                            newest_known_message_id(state, props.channel_id, props.topic),
+                            url_context,
+                        ),
+                    ),
                 );
                 return;
             case "move":

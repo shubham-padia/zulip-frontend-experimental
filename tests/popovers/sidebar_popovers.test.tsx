@@ -384,7 +384,7 @@ describe("TopicPopover", () => {
         ]);
         click(item(open_topic(app), "Copy link to topic"));
         expect(write_text).toHaveBeenCalledWith(
-            "http://localhost:9991/#narrow/channel/9-Denmark/topic/lunch",
+            "http://localhost:9991/#narrow/channel/9-Denmark/topic/lunch/with/3",
         );
     });
 
