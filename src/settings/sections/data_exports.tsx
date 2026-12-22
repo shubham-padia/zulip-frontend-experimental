@@ -97,7 +97,11 @@ function StartExportDialog(props: {
                         )}
                     </SettingsBanner>
                 </Show>
-                <SettingsField label={$t({defaultMessage: "Data to export"})} for_id={select_id}>
+                <SettingsField
+                    label={$t({defaultMessage: "Data to export"})}
+                    for_id={select_id}
+                    help_url="/help/export-your-organization"
+                >
                     <SettingsSelect
                         id={select_id}
                         value={type()}
