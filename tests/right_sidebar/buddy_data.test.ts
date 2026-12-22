@@ -1,11 +1,13 @@
 import {describe, expect, it} from "vitest";
 
+import type {NarrowCanonicalTerm} from "../../src/narrow_terms.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import {
     get_buddy_list_data,
     max_channel_size_to_show_all_subscribers,
     max_size_before_shrinking,
 } from "../../src/right_sidebar/buddy_data.ts";
+import {narrow_key} from "../../src/state/narrow_key.ts";
 import type {AppState, UserPresence} from "../../src/state/types.ts";
 import {make_app_state, make_channel_message, make_user} from "../fixtures/app_state.ts";
 
@@ -37,6 +39,14 @@ function make_state(fields: Partial<AppState> = {}): AppState {
 const combined_feed: Narrow = {kind: "combined_feed"};
 const channel: Narrow = {kind: "channel", channel_id: 9};
 const topic: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
+const search_in_topic: Narrow = {
+    kind: "filter",
+    terms: [
+        {operator: "channel", operand: 9, negated: false},
+        {operator: "topic", operand: "lunch", negated: false},
+        {operator: "search", operand: "tacos", negated: false},
+    ],
+};
 
 describe("get_buddy_list_data", () => {
     it("lists users in one section, the current user first, then by presence and name", () => {
@@ -126,6 +136,47 @@ describe("get_buddy_list_data", () => {
         ).toEqual([11, 13]);
         const with_self = get_buddy_list_data(make_state(), {kind: "dm", user_ids: [11]}, "");
         expect(with_self.users_matching_view).toEqual([11]);
+    });
+
+    it("treats a search in a channel or conversation as a view of it", () => {
+        const search: NarrowCanonicalTerm = {operator: "search", operand: "tacos", negated: false};
+        const state = make_state({
+            messages: {1: make_channel_message({id: 1, sender_id: 12})},
+            narrows: {
+                [narrow_key(search_in_topic)]: {
+                    message_ids: [1],
+                    found_oldest: true,
+                    found_newest: true,
+                    loading: false,
+                    failed: false,
+                },
+            },
+        });
+        const in_channel = get_buddy_list_data(
+            state,
+            {kind: "filter", terms: [{operator: "channel", operand: 9, negated: false}, search]},
+            "",
+        );
+        expect(in_channel).toMatchObject({
+            is_channel_view: true,
+            participants: [],
+            users_matching_view: [11, 8, 14],
+        });
+        expect(get_buddy_list_data(state, search_in_topic, "")).toMatchObject({
+            participants: [12],
+            users_matching_view: [11, 8, 14],
+        });
+        const in_conversation = get_buddy_list_data(
+            state,
+            {kind: "filter", terms: [{operator: "dm", operand: [13], negated: false}, search]},
+            "",
+        );
+        expect(in_conversation).toMatchObject({
+            hide_headers: false,
+            users_matching_view: [11, 13],
+        });
+        const everywhere = get_buddy_list_data(state, {kind: "filter", terms: [search]}, "");
+        expect(everywhere.hide_headers).toBe(true);
     });
 
     it("lists offline users with unread direct messages before other offline users", () => {
