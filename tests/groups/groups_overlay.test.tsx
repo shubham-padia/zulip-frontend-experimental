@@ -633,6 +633,36 @@ describe("GroupsOverlay", () => {
         expect(window.location.hash).toBe("#groups/30/Gravediggers/general");
     });
 
+    it("offers to rename a deactivated group that has the new group's name", async () => {
+        const state = admin_state();
+        const {container, actions, update} = await render_overlay("#groups/new", {state});
+        const name = container.querySelector<HTMLInputElement>(".create-channel-input")!;
+        const error = (): string | undefined =>
+            container.querySelector(".create-channel-error")?.textContent;
+        type(name, "Leadership");
+        expect(error()).toBe("A user group with this name already exists.");
+        expect(container.querySelector(".create-group-rename")).toBeNull();
+        type(name, "Retired");
+        expect(error()).toBe("A deactivated user group with this name already exists.");
+        container.querySelector<HTMLButtonElement>(".create-group-rename")!.click();
+        flush();
+        const dialog = container.querySelector(".settings-dialog")!;
+        expect(dialog.querySelector(".settings-dialog-title")?.textContent).toBe(
+            "Rename retired (deactivated)",
+        );
+        type(dialog.querySelector("input")!, "retired 2025");
+        dialog.querySelector<HTMLButtonElement>("button[type='submit']")!.click();
+        await next_task();
+        flush();
+        expect(actions.calls).toEqual([["update_user_group", 26, {name: "retired 2025"}]]);
+        expect(container.querySelector(".settings-dialog")).toBeNull();
+        update((draft) => {
+            draft.user_groups[26]!.name = "retired 2025";
+        });
+        expect(error()).toBeUndefined();
+        expect(container.querySelector(".create-group-rename")).toBeNull();
+    });
+
     it("hides creation from users who may not create groups", async () => {
         const state = groups_state();
         state.current_user_id = 12;

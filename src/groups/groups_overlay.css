@@ -630,6 +630,21 @@
     border-top: 1px solid var(--color-line);
 }
 
+.create-group-rename {
+    align-self: flex-start;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-accent-text);
+    font: inherit;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    cursor: pointer;
+
+    &:hover {
+        text-decoration: underline;
+    }
+}
+
 .create-group-back {
     margin-right: auto;
     font: inherit;
