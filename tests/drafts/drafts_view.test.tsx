@@ -89,6 +89,9 @@ it("lists the current conversation's drafts first, with their recipients", () =>
         {kind: "topic", channel_id: 9, topic: "lunch"},
     );
     expect(headings(app.container)).toEqual(["Drafts from #Denmark > lunch", "Other drafts"]);
+    expect(app.container.querySelector(".drafts-hint")?.textContent).toBe(
+        "To restore a draft, click on it or press Enter.",
+    );
     const texts = card_texts(app.container);
     expect(texts.slice(0, 2)).toEqual(["Denmarklunch2:04 PM", "Denmarklunch2:04 PM"]);
     expect(texts).toContain("You and Othello, the Moor of Venice2:05 PM");
