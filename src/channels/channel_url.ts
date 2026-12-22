@@ -1,10 +1,10 @@
 // Where a link to a channel leads, as zulip/zulip's
 // web/src/hash_util.ts channel_url_by_user_setting (Apache-2.0).
 
-import {is_empty_topic_only_channel} from "../compose/compose_validate.ts";
 import {channel_topic_list_hash, narrow_to_hash} from "../narrow_url.ts";
 import {find_channel} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
+import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
 import type {AppState} from "../state/types.ts";
 
 // The channel's list of topics when the user's

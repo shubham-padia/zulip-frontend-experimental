@@ -8,11 +8,11 @@ import "./new_topic_button.css";
 import type {JSX} from "@solidjs/web";
 
 import {compose_controller} from "../compose/compose_state.ts";
-import {is_empty_topic_only_channel} from "../compose/compose_validate.ts";
 import {$t} from "../i18n.ts";
 import {PlusIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
+import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
 import type {Channel} from "../state/types.ts";
 
 export function NewTopicButton(props: {

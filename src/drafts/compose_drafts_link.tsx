@@ -9,9 +9,9 @@ import {Show} from "solid-js";
 
 import {compose_drafts} from "../compose/compose_drafts.ts";
 import {compose_controller} from "../compose/compose_state.ts";
-import {can_use_empty_topic} from "../compose/compose_validate.ts";
 import {$t} from "../i18n.ts";
 import {use_app} from "../state/app_context.ts";
+import {can_use_empty_topic} from "../state/topics_policy.ts";
 
 import {compose_draft_count, drafts_hash} from "./drafts_data.ts";
 

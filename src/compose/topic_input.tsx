@@ -12,7 +12,11 @@ import {Show, createEffect, createMemo, createSignal, createUniqueId} from "soli
 import {$t} from "../i18n.ts";
 import {CornerDownRightIcon, SquarePlusIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
-import {can_create_new_topics_in_channel} from "../state/message_permissions.ts";
+import {
+    can_create_new_topics_in_channel,
+    can_use_empty_topic,
+    is_empty_topic_only_channel,
+} from "../state/topics_policy.ts";
 import type {Channel} from "../state/types.ts";
 import {topic_display_name} from "../topics.ts";
 import {create_lazy_snapshot} from "../typeahead/lazy_snapshot.ts";
@@ -25,7 +29,6 @@ import {
     typeahead_option_id,
 } from "../typeahead/typeahead_list.tsx";
 
-import {can_use_empty_topic, is_empty_topic_only_channel} from "./compose_validate.ts";
 import type {TopicOption} from "./topic_suggestions.ts";
 import {
     get_topic_person_suggestions,

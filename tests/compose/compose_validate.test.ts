@@ -1,13 +1,11 @@
 import {describe, expect, it} from "vitest";
 
 import {
-    can_use_empty_topic,
     content_to_send,
     dm_permission_error,
     dm_recipient_error,
     find_stream_wildcard_mention,
     get_user_group_mentions,
-    is_empty_topic_only_channel,
     is_topic_considered_empty,
     topic_to_send,
     validate_compose,
@@ -58,33 +56,6 @@ describe("is_topic_considered_empty", () => {
         }
         expect(is_topic_considered_empty("general chat", custom)).toBe(false);
         expect(is_topic_considered_empty("Misc", custom)).toBe(false);
-    });
-});
-
-describe("channel topics policy", () => {
-    const allow = realm();
-    const strict = realm({realm_topics_policy: "disable_empty_topic"});
-
-    it("follows the organization when the channel inherits", () => {
-        expect(can_use_empty_topic(denmark, allow)).toBe(true);
-        expect(can_use_empty_topic(denmark, strict)).toBe(false);
-        expect(is_empty_topic_only_channel(denmark, allow)).toBe(false);
-    });
-
-    it("lets the channel's own policy win over the organization's", () => {
-        const allows = make_channel({stream_id: 1, topics_policy: "allow_empty_topic"});
-        const disables = make_channel({stream_id: 2, topics_policy: "disable_empty_topic"});
-        const only = make_channel({stream_id: 3, topics_policy: "empty_topic_only"});
-        expect(can_use_empty_topic(allows, strict)).toBe(true);
-        expect(can_use_empty_topic(disables, allow)).toBe(false);
-        expect(can_use_empty_topic(only, strict)).toBe(true);
-        expect(is_empty_topic_only_channel(only, allow)).toBe(true);
-        expect(is_empty_topic_only_channel(allows, allow)).toBe(false);
-    });
-
-    it("allows nothing in an unknown channel", () => {
-        expect(can_use_empty_topic(undefined, allow)).toBe(false);
-        expect(is_empty_topic_only_channel(undefined, allow)).toBe(false);
     });
 });
 

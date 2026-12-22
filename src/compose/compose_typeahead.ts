@@ -19,6 +19,7 @@ import {
     subscribed_channels,
 } from "../state/channel_info.ts";
 import {is_subscribed_channel} from "../state/initial_state.ts";
+import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
 import type {AppState, Channel, ChannelInfo} from "../state/types.ts";
 import {topic_display_name} from "../topics.ts";
 import type {GroupItem, PersonItem, Recency} from "../typeahead/people_ranking.ts";
@@ -37,8 +38,6 @@ import {
     sort_slash_commands,
     sort_streams,
 } from "../typeahead/typeahead_helper.ts";
-
-import {is_empty_topic_only_channel} from "./compose_validate.ts";
 
 // A topic name is at most 60 characters, so a "#**channel>topic"
 // token is never much longer than this.

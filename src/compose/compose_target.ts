@@ -11,15 +11,12 @@ import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
+import {can_use_empty_topic, is_empty_topic_only_channel} from "../state/topics_policy.ts";
 import type {AppState} from "../state/types.ts";
 
 import type {ComposeRecipient} from "./compose_recipient.ts";
 import {compose_controller} from "./compose_state.ts";
-import {
-    can_use_empty_topic,
-    is_empty_topic_only_channel,
-    topic_to_send,
-} from "./compose_validate.ts";
+import {topic_to_send} from "./compose_validate.ts";
 
 // The narrow of the conversation the box sends to. A channel without
 // a topic goes to the channel, unless the empty topic is a topic

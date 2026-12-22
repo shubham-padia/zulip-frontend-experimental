@@ -2,7 +2,6 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {
     MOVE_LIMIT_BUFFER_SECONDS,
-    can_create_new_topics_in_channel,
     can_delete_message,
     can_delete_topic,
     can_mark_as_unread,
@@ -389,15 +388,6 @@ describe("posting and starting topics", () => {
         expect(can_post_messages_in_channel(state, channel)).toBe(true);
         channel.history_public_to_subscribers = false;
         expect(can_post_messages_in_channel(state, channel)).toBe(false);
-    });
-
-    it("follows who may start topics", () => {
-        const state = as_user(make_state(), 8);
-        const channel = state.channels[9]!;
-        expect(can_create_new_topics_in_channel(state, channel)).toBe(true);
-        channel.can_create_topic_group = 11;
-        expect(can_create_new_topics_in_channel(state, channel)).toBe(false);
-        expect(can_create_new_topics_in_channel(as_user(state, 11), channel)).toBe(true);
     });
 });
 

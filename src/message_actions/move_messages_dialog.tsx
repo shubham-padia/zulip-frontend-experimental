@@ -13,7 +13,6 @@ import {error_text} from "../api/error_text.ts";
 import type {MoveTimeLimit} from "../api/messages.ts";
 import {move_time_limit_of} from "../api/messages.ts";
 import {ChannelPicker} from "../compose/channel_picker.tsx";
-import {can_use_empty_topic, is_empty_topic_only_channel} from "../compose/compose_validate.ts";
 import {can_subscribe_others} from "../compose/compose_warnings.ts";
 import {TopicInput} from "../compose/topic_input.tsx";
 import {$t, intl} from "../i18n.ts";
@@ -31,6 +30,7 @@ import {
     is_channel_editable,
     is_topic_editable,
 } from "../state/message_permissions.ts";
+import {can_use_empty_topic, is_empty_topic_only_channel} from "../state/topics_policy.ts";
 import type {ChannelMessage, MessageMove} from "../state/types.ts";
 import {topic_display_name} from "../topics.ts";
 

@@ -6,10 +6,10 @@
 // changes recipients, sends or closes the box.
 
 import type {TypingRecipient} from "../api/typing.ts";
+import {can_use_empty_topic} from "../state/topics_policy.ts";
 import type {AppState} from "../state/types.ts";
 
 import type {ComposeRecipient} from "./compose_recipient.ts";
-import {can_use_empty_topic} from "./compose_validate.ts";
 
 // As Zulip's typing.get_recipient and is_valid_conversation: whom
 // the user is typing to, or undefined when the box is empty or has

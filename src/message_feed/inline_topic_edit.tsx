@@ -10,7 +10,6 @@ import {Show, createSignal, onSettled, untrack} from "solid-js";
 
 import {error_text} from "../api/error_text.ts";
 import {move_time_limit_of} from "../api/messages.ts";
-import {can_use_empty_topic} from "../compose/compose_validate.ts";
 import {TopicInput} from "../compose/topic_input.tsx";
 import {$t} from "../i18n.ts";
 import {CheckIcon, CloseIcon} from "../icons.tsx";
@@ -19,6 +18,7 @@ import {move_blocker} from "../message_actions/message_move.ts";
 import {PartialMoveText} from "../message_actions/move_messages_dialog.tsx";
 import {use_app} from "../state/app_context.ts";
 import {get_channel_info} from "../state/channel_info.ts";
+import {can_use_empty_topic} from "../state/topics_policy.ts";
 import type {MessageMove} from "../state/types.ts";
 import {topic_display_name} from "../topics.ts";
 
