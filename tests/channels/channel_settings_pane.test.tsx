@@ -831,6 +831,34 @@ describe("ChannelSettingsPane", () => {
         ).toEqual(text);
     });
 
+    it("asks the server nothing for a pill that holds only the user", async () => {
+        const fetch_mock = stub_fetch_sequence([]);
+        const state = admin_state({
+            channel_subscribers: {9: {status: "loaded", subscribed: {11: true}}},
+        });
+        state.user_groups[20] = make_user_group({id: 20, name: "lone wolves", members: [11]});
+        const {container} = await render_pane("#channels/9/Denmark/subscribers", state);
+        const input = pane(container).querySelector<HTMLInputElement>(
+            ".settings-user-pill-input-text",
+        )!;
+        input.focus();
+        input.value = "lone wolves";
+        input.dispatchEvent(new Event("input", {bubbles: true}));
+        flush();
+        input.dispatchEvent(
+            new KeyboardEvent("keydown", {key: "Enter", bubbles: true, cancelable: true}),
+        );
+        flush();
+        expect(pane(container).querySelectorAll(".pill")).toHaveLength(1);
+        button_with_text(pane(container), "Add").click();
+        await settle();
+        expect(pane(container).querySelector(".settings-banner")?.textContent).toBe(
+            "All users were already subscribed.",
+        );
+        expect(pane(container).querySelectorAll(".pill")).toHaveLength(0);
+        expect(fetch_mock).not.toHaveBeenCalled();
+    });
+
     it("asks before unsubscribing a private channel's last subscriber", async () => {
         const fetch_mock = stub_fetch_sequence([success({})]);
         const state = admin_state({
