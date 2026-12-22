@@ -578,13 +578,18 @@ describe("GroupsOverlay", () => {
         for (let user_id = 101; user_id <= 106; user_id += 1) {
             state.users[user_id] = make_user({user_id, full_name: `Extra ${user_id}`});
         }
+        state.user_groups[25] = {...state.user_groups[25]!, members: [8, 11]};
+        state.user_groups[26] = make_user_group({id: 26, name: "princes", members: [8]});
         const {container} = await render_overlay("#groups/24/hamletcharacters/members", {state});
+        // Members are not suggested, but come with what replaces a group.
         const add = async (names: string[]): Promise<void> => {
             const input = container.querySelector<HTMLInputElement>(
                 ":scope .group-add-members .member-pill-input",
             )!;
             for (const name of names) {
                 choose_suggestion(input, name);
+                container.querySelector<HTMLButtonElement>(".pill-expand")?.click();
+                flush();
             }
             container.querySelector<HTMLButtonElement>(".group-add-members-submit")!.click();
             await next_task();
@@ -594,11 +599,11 @@ describe("GroupsOverlay", () => {
             [...container.querySelectorAll(":scope .group-add-members .settings-banner p")].map(
                 (line) => line.textContent,
             );
-        await add(["Iago", "King Hamlet"]);
+        await add(["leadership"]);
         expect(result()).toEqual(["Added: Iago.", "Already a member: King Hamlet."]);
-        await add(["King Hamlet"]);
+        await add(["princes"]);
         expect(result()).toEqual(["All users were already members."]);
-        await add(["King Hamlet", "Extra 101", "Extra 102", "Extra 103", "Extra 104", "Extra 105"]);
+        await add(["princes", "Extra 101", "Extra 102", "Extra 103", "Extra 104", "Extra 105"]);
         expect(result()).toEqual(["Added: 5 users.", "Already a member: 1 user."]);
         await go_to("#groups/25/leadership/members");
         expect(result()).toEqual([]);
