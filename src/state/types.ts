@@ -608,6 +608,9 @@ export type AppState = {
     // subscription where the user is subscribed. The rest of the
     // client leaves them out, as if they were gone.
     archived_channels: Record<number, ChannelInfo | Channel>;
+    // The channels that were renamed since the client started, by
+    // their old name in lowercase, so that links with it still work.
+    channel_ids_by_old_name: Record<string, number>;
     // The subscribers of channels, by channel id, for the channels
     // whose subscribers the client fetched.
     channel_subscribers: Record<number, ChannelSubscribers>;

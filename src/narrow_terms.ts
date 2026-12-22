@@ -37,6 +37,8 @@ export type SearchTermSuggestion = {
 export type NarrowTermContext = {
     channel_name: (channel_id: number) => string | undefined;
     channel_id_by_name: (name: string) => number | undefined;
+    // The channel that had the name before it was renamed.
+    channel_id_by_old_name: (name: string) => number | undefined;
     user_full_name: (user_id: number) => string | undefined;
     // A user's id from their email, or from a full name only one
     // user has.
