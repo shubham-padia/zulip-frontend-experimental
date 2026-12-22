@@ -31,6 +31,7 @@ import {Modal} from "../layout/modal.tsx";
 import {SegmentedLinks} from "../layout/segmented_tabs.tsx";
 import {create_overlay_hash} from "../routing/overlay_hash.ts";
 import {SettingsFilterInput, SettingsSelect} from "../settings/settings_controls.tsx";
+import {UpgradeBanner} from "../settings/upgrade_banner.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {UserGroup} from "../state/types.ts";
 import {is_user_in_group} from "../state/user_groups.ts";
@@ -435,6 +436,7 @@ function GroupsDialog(props: {route: GroupsRoute; on_close: () => void}): JSX.El
                                                       "Select a group to see its settings.",
                                               })}
                                     </p>
+                                    <UpgradeBanner />
                                     <Show
                                         when={can_create()}
                                         fallback={

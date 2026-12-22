@@ -1037,6 +1037,16 @@ describe("GroupsOverlay", () => {
         );
     });
 
+    it("says that a limited plan has no groups of its own", async () => {
+        const state = groups_state();
+        state.settings_data = {zulip_plan_is_not_limited: false};
+        const {container} = await render_overlay("#groups/your", {state});
+        expect(
+            container.querySelector(":scope .groups-overlay-nothing-selected .settings-banner")
+                ?.textContent,
+        ).toBe("Available on Zulip Cloud Standard.");
+    });
+
     it("does not open for guests", async () => {
         const state = groups_state();
         state.users[11] = make_user({user_id: 11, full_name: "Iago", is_guest: true});

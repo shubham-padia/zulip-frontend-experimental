@@ -158,7 +158,7 @@
     justify-content: center;
     border-top: 0;
 
-    & .action-button {
+    & > .action-button {
         margin-top: 8px;
     }
 }
