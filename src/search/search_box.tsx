@@ -445,6 +445,12 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
             return;
         }
         const items = suggestions();
+        // As in the web app, without suggestions the arrow keys go on
+        // to the results. The feed's hotkeys take this same key press.
+        if (items.length === 0 && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+            close();
+            return;
+        }
         if (
             items.length > 0 &&
             !highlighting() &&
