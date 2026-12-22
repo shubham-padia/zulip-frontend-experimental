@@ -53,6 +53,10 @@ function open_navbar_item(item: HTMLElement): void {
         item.focus();
     } else {
         menu.showPopover();
+        // The toggle event, which focuses a menu that a click opens,
+        // comes later; a quick second key press should find the focus
+        // in the menu already.
+        focus_popover(menu, menu.querySelector<HTMLElement>(".navbar-menu-item") ?? undefined);
     }
 }
 
@@ -195,7 +199,9 @@ export function NavbarMenu(props: {
                     element.addEventListener("toggle", (event) => {
                         set_open(event.newState === "open");
                         if (event.newState === "open") {
-                            focus_popover(element, items(element)[0]);
+                            if (!element.contains(document.activeElement)) {
+                                focus_popover(element, items(element)[0]);
+                            }
                         } else {
                             end_popover(element);
                         }
