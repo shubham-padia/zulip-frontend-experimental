@@ -404,6 +404,10 @@
     white-space: pre-wrap;
 }
 
+.group-add-members .settings-banner p {
+    margin: 0;
+}
+
 .group-settings-details,
 .group-settings-hint,
 .group-membership-status {
