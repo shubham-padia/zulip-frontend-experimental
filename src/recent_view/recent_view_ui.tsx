@@ -39,6 +39,7 @@ import {get_visibility_policy} from "../state/user_topics.ts";
 import {load_saved, save} from "../storage/local_storage.ts";
 import {topic_display_name} from "../topics.ts";
 import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
+import {RecipientNames} from "../user_status/recipient_names.tsx";
 import {EmptyState} from "../views/empty_state.tsx";
 import {focus_first_row, grid_key_of, handle_view_keydown} from "../views/grid_navigation.ts";
 import {LazyRows} from "../views/lazy_rows.tsx";
@@ -613,7 +614,7 @@ export function RecentView(): JSX.Element {
                         href={narrow_to_hash(narrow(), url_context)}
                     >
                         <span dir="auto" class="recent-conversation-name" data-tooltip={names()}>
-                            {names()}
+                            <RecipientNames user_ids={cell_props.conversation.user_ids} />
                         </span>
                     </a>
                     <UnreadMentionMarker show={has_mention()} />
