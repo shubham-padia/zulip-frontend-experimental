@@ -7,6 +7,8 @@ import type {Account} from "../api/client.ts";
 import type {ServerEvent} from "../api/server_events.ts";
 import {get_events} from "../api/server_events.ts";
 
+import {retry_delay_seconds} from "./retry.ts";
+
 export type EventQueue = {
     queue_id: string;
     last_event_id: number;
@@ -57,23 +59,6 @@ export type EventLoop = {
     // Settles when the loop has stopped.
     done: Promise<void>;
 };
-
-// Like the web app's get_retry_backoff_seconds: an exponential
-// backoff with jitter, starting at 0.7 to 1.4 seconds and reaching
-// 45 to 90 seconds, but never sooner than a rate limit's retry-after.
-export function retry_delay_seconds(
-    error: unknown,
-    failures: number,
-    random: () => number,
-): number {
-    const backoff_scale = Math.min(2 ** ((failures + 1) / 2), 90);
-    const backoff_seconds = ((1 + random()) / 2) * backoff_scale;
-    if (error instanceof ApiError && error.http_status === 429 && error.retry_after !== undefined) {
-        // Jitter, as other clients may be waiting on the same limit.
-        return Math.max(backoff_seconds, error.retry_after + random() * 0.5);
-    }
-    return backoff_seconds;
-}
 
 // As the web app, which shows its connection error banner only
 // after this many failures in a row, so that a short outage passes
