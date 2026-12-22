@@ -8,10 +8,10 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createSignal} from "solid-js";
 import * as z from "zod/mini";
 
+import {HelpLink} from "../controls/help_link.tsx";
 import {$t} from "../i18n.ts";
 import {ChevronRightIcon} from "../icons.tsx";
 import {GroupSettingPicker} from "../settings/controls/group_setting_picker.tsx";
-import {HelpLink} from "../settings/settings_controls.tsx";
 import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
 import {is_organization_owner} from "../state/permissions.ts";

@@ -9,6 +9,7 @@ import {For, Show, createMemo, createUniqueId} from "solid-js";
 import * as z from "zod/mini";
 
 import type {Params} from "../../api/client.ts";
+import {HelpLink} from "../../controls/help_link.tsx";
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin, is_organization_owner} from "../../state/permissions.ts";
@@ -24,7 +25,6 @@ import {
 } from "../realm_settings_data.ts";
 import type {PendingChanges, SelectOption} from "../settings_controls.tsx";
 import {
-    HelpLink,
     SaveDiscardButtons,
     SettingsBanner,
     SettingsField,

@@ -60,6 +60,7 @@ a shared place once a second part of the app needs it.
 | For                                                    | Use                                                            |
 | ------------------------------------------------------ | -------------------------------------------------------------- |
 | A button with text, or a link that looks like one      | `Button`, `ButtonLink` in `src/controls/button.tsx`            |
+| A link to an article in the help center                | `HelpLink` in `src/controls/help_link.tsx`                     |
 | A form field and its label                             | the classes in `src/controls/field.css`                        |
 | A dialog with a form, or to confirm an action          | `FormDialog` in `src/layout/dialog.tsx`                        |
 | A dialog that shows something                          | `Dialog` in `src/layout/dialog.tsx`                            |

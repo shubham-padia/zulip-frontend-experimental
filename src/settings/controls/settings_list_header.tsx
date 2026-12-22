@@ -6,7 +6,7 @@ import "./settings_list_header.css";
 import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 
-import {HelpLink} from "../settings_controls.tsx";
+import {HelpLink} from "../../controls/help_link.tsx";
 
 export function SettingsListHeader(props: {
     title: string;
