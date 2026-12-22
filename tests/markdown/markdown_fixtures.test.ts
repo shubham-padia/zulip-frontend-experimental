@@ -4,9 +4,10 @@
 // web/tests/markdown.test.cjs. The emoji data is the part of the
 // development server's that the cases use.
 
-import {describe, expect, it} from "vitest";
+import {beforeAll, describe, expect, it} from "vitest";
 
 import {render_local_echo} from "../../src/markdown/local_echo.ts";
+import {load_tex_renderer} from "../../src/markdown/tex_renderer.ts";
 import type {AppState, UserGroup} from "../../src/state/types.ts";
 import {make_app_state, make_channel, make_user, make_user_group} from "../fixtures/app_state.ts";
 import {make_realm_emoji} from "../fixtures/emoji_data.ts";
@@ -27,21 +28,6 @@ const test_cases: TestCase[] = markdown_test_cases.regular_tests;
 // Cases the server renders, but this client leaves to it, so that a
 // local echo never shows different HTML from the server's.
 const cases_for_the_server = new Set([
-    // TeX needs KaTeX, which the client does not ship.
-    "tex_inline",
-    "tex_complex",
-    "tex_money",
-    "tex_fenced_math",
-    "tex_fenced_tex",
-    "tex_fenced_latex",
-    "fenced_quotes_inside_mathblock",
-    "tex_inline_permissive_spacing",
-    "tex_safe_script_tag",
-    "tex_error_safe_script_tag",
-    "tex_inline_no_markdown_inside",
-    "tex_display_no_markdown_inside",
-    "tex_inline_error_no_markdown_inside",
-    "tex_display_error_no_markdown_inside",
     // An image link, which the server previews.
     "spoiler_with_inline_image",
     // Times that are not in ISO 8601 form.
@@ -125,6 +111,10 @@ function normalize_html(html: string): string {
     }
     return template.innerHTML;
 }
+
+beforeAll(async () => {
+    await load_tex_renderer();
+});
 
 describe("Zulip's Markdown test cases", () => {
     it.each(test_cases)("$name", (test_case) => {

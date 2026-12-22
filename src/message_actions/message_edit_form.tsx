@@ -45,6 +45,7 @@ import {Button} from "../controls/button.tsx";
 import {hotkey_name} from "../hotkeys/hotkey_name.ts";
 import {$t} from "../i18n.ts";
 import {AttachmentIcon, CheckIcon, CloseIcon, CopyIcon, PreviewIcon} from "../icons.tsx";
+import {use_tex_renderer} from "../markdown/tex_renderer.ts";
 import {use_app} from "../state/app_context.ts";
 
 import type {MessageActions} from "./message_actions.ts";
@@ -236,6 +237,7 @@ export function MessageEditForm(props: {
 
     const emoji_picker = create_compose_emoji_picker();
 
+    use_tex_renderer(content);
     const preview = create_message_preview({
         content,
         channel_id() {
