@@ -80,6 +80,7 @@ import {CondensedViews, MoreViewsRow} from "./more_views.tsx";
 import type {BuiltInView, SidebarView} from "./navigation_views.ts";
 import {get_sidebar_views, home_view, primary_condensed_views} from "./navigation_views.ts";
 import {NewTopicButton} from "./new_topic_button.tsx";
+import {use_new_unread_highlight} from "./new_unread_highlight.ts";
 import {create_row_cursor} from "./row_cursor.ts";
 import {sidebar_narrow} from "./sidebar_narrow.ts";
 import {UnreadCount} from "./sidebar_row_parts.tsx";
@@ -849,6 +850,7 @@ export function LeftSidebar(props: {
                         "is-highlighted": row_props.is_highlighted === true,
                     },
                 ]}
+                data-dm-key={item().key}
             >
                 <a
                     class="left-sidebar-row dm-row"
@@ -994,6 +996,7 @@ export function LeftSidebar(props: {
     let scroll_element: HTMLDivElement | undefined;
     let glide_element: HTMLDivElement | undefined;
     let content_element: HTMLDivElement | undefined;
+    use_new_unread_highlight(() => scroll_element);
     function reveal(element: Element, container: Element): void {
         const rect = element.getBoundingClientRect();
         const container_rect = container.getBoundingClientRect();
@@ -1255,6 +1258,7 @@ export function LeftSidebar(props: {
                                 <Show when={show_dm_section()}>
                                     <SidebarSection
                                         title={$t({defaultMessage: "Direct messages"})}
+                                        class="dm-section"
                                         action={<DmSectionActions narrow={props.narrow} />}
                                         unread_count={counts().direct_messages}
                                         collapsed={is_collapsed("dms")}

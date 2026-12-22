@@ -371,6 +371,35 @@
     }
 }
 
+/* The row, or the section's heading, that a new unread message belongs
+   to lights up for as long as in Zulip, then fades. */
+[data-new-unread]:is(.left-sidebar-row, .left-sidebar-section-toggle) {
+    position: relative;
+
+    &::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        inset: 0;
+        border-radius: var(--border-radius-row);
+        background-color: var(--color-background-selected-glass);
+        box-shadow: var(--box-shadow-selected-glass);
+        animation: new-unread-highlight 5s ease-in-out both;
+    }
+}
+
+@keyframes new-unread-highlight {
+    0%,
+    100% {
+        opacity: 0;
+    }
+
+    20%,
+    80% {
+        opacity: 1;
+    }
+}
+
 /* The search and new topic buttons cover the end of a long channel
    name. */
 .channel-row:is(
