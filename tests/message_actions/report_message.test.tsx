@@ -145,6 +145,9 @@ describe("report message dialog", () => {
         const dialog = await open_report(app);
         set_value(dialog.querySelector("select")!, "other");
         expect(submit_button(dialog).disabled).toBe(true);
+        expect(submit_button(dialog).dataset["tooltip"]).toBe(
+            "Please explain why you are reporting this message.",
+        );
         set_value(dialog.querySelector("textarea")!, "Why");
         submit_button(dialog).click();
         await settle();
