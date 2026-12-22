@@ -2164,8 +2164,20 @@ export function create_actions(context: ActionContext): DataActions {
             }
         },
 
-        async render_message(content) {
-            return render_message(account, content, signal);
+        async render_message(content, {channel_id} = {}) {
+            const language =
+                channel_id === undefined
+                    ? undefined
+                    : get_channel_info(state, channel_id)?.default_code_block_language;
+            return render_message(
+                account,
+                content,
+                // The server falls back to the organization's default.
+                language === undefined || language === ""
+                    ? {}
+                    : {default_code_block_language: language},
+                signal,
+            );
         },
 
         async upload_file(file, options) {

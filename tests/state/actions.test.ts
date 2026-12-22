@@ -3146,6 +3146,19 @@ describe("compose requests", () => {
             {method: "POST", path: "/messages/render", params: {content: "hi"}},
         ]);
     });
+
+    it("renders a preview with the channel's default code block language", async () => {
+        const rendered = success({rendered: "<p>hi</p>"});
+        const fetch_mock = stub_fetch_sequence([rendered, success({rendered: "<p>hi</p>"})]);
+        const {state, actions} = setup();
+        await actions.render_message("hi", {channel_id: 9});
+        state.channels[9]!.default_code_block_language = "rust";
+        await actions.render_message("hi", {channel_id: 9});
+        expect(requests_of(fetch_mock).map((request) => request.params)).toEqual([
+            {content: "hi"},
+            {content: "hi", default_code_block_language: "rust"},
+        ]);
+    });
 });
 
 describe("set_subscription_property", () => {

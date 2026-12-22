@@ -7,7 +7,7 @@
 // not hit the server's rate limit in one burst.
 const max_concurrent_renders = 4;
 
-type Render = (content: string) => Promise<string>;
+type Render = (content: string, options?: {channel_id?: number | undefined}) => Promise<string>;
 
 type Renderer = {
     cache: Map<string, Promise<string>>;
@@ -18,15 +18,20 @@ type Renderer = {
 const renderers = new WeakMap<Render, Renderer>();
 
 // The HTML for a draft's content, from the cache when the same
-// content was rendered before in the session. Rejects when the
-// server could not render it.
-export async function render_draft_preview(render: Render, content: string): Promise<string> {
+// content was rendered before in the session for the same channel,
+// if any. Rejects when the server could not render it.
+export async function render_draft_preview(
+    render: Render,
+    content: string,
+    channel_id?: number,
+): Promise<string> {
+    const key = `${channel_id ?? ""}:${content}`;
     let renderer = renderers.get(render);
     if (renderer === undefined) {
         renderer = {cache: new Map(), running: 0, queue: []};
         renderers.set(render, renderer);
     }
-    const cached = renderer.cache.get(content);
+    const cached = renderer.cache.get(key);
     if (cached !== undefined) {
         return cached;
     }
@@ -39,16 +44,16 @@ export async function render_draft_preview(render: Render, content: string): Pro
         }
         current.running += 1;
         try {
-            return await render(content);
+            return await render(content, {channel_id});
         } catch (error) {
             // A failed render may work later.
-            current.cache.delete(content);
+            current.cache.delete(key);
             throw error;
         } finally {
             current.running -= 1;
             current.queue.shift()?.();
         }
     })();
-    current.cache.set(content, promise);
+    current.cache.set(key, promise);
     return promise;
 }

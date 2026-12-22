@@ -85,6 +85,7 @@ export function server_subscription(
         is_muted: false,
         pin_to_top: false,
         topics_policy: "inherit",
+        default_code_block_language: "",
         can_administer_channel_group: 9,
         can_move_messages_out_of_channel_group: 9,
         can_move_messages_within_channel_group: 9,

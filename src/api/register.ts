@@ -224,6 +224,8 @@ export const server_channel_schema = z.object({
     // From feature level 392; before, every channel followed the
     // realm's policy.
     topics_policy: z.optional(channel_topics_policy_schema),
+    // From feature level 530.
+    default_code_block_language: z.optional(z.string()),
     // From feature level 394.
     subscriber_count: z.optional(z.number()),
     // Who may subscribe themselves, and who may subscribe anyone.

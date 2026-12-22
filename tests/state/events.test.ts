@@ -1217,6 +1217,7 @@ describe("subscription and stream events", () => {
             {...update, property: "invite_only", value: true, is_web_public: false},
             {...update, property: "is_web_public", value: true},
             {...update, property: "topics_policy", value: "empty_topic_only"},
+            {...update, property: "default_code_block_language", value: "rust"},
             {
                 ...update,
                 property: "invite_only",
@@ -1234,6 +1235,7 @@ describe("subscription and stream events", () => {
             invite_only: true,
             is_web_public: false,
             topics_policy: "empty_topic_only",
+            default_code_block_language: "rust",
             history_public_to_subscribers: false,
             message_retention_days: 30,
             default_push_notifications: true,
@@ -1253,6 +1255,7 @@ describe("subscription and stream events", () => {
             {...update, property: "rendered_description", value: "<p>x</p>"},
             {...update, property: "is_announcement_only", value: false},
             {...update, property: "topics_policy", value: "weird"},
+            {...update, property: "default_code_block_language", value: null},
             {...update, property: "stream_post_policy", value: 2},
             {...update, stream_id: 99, property: "name", value: "Nowhere"},
         );

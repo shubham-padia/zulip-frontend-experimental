@@ -715,6 +715,9 @@ function apply_stream(draft: AppState, event: EventOf<"stream">): void {
     if (event.property === "topics_policy" && topics_policy.success) {
         channel.topics_policy = topics_policy.data;
     }
+    if (event.property === "default_code_block_language" && typeof event.value === "string") {
+        channel.default_code_block_language = event.value;
+    }
 }
 
 function apply_channel_folder(draft: AppState, event: EventOf<"channel_folder">): void {

@@ -214,6 +214,10 @@ describe("get_candidates", () => {
         const state = make_state();
         state.realm.realm_default_code_block_language = "rust";
         expect(labels(get_candidates("~~~r", "", make_context({state})))?.[0]).toBe("rust");
+        // A channel's own default wins.
+        state.channels[9]!.default_code_block_language = "ruby";
+        const context = make_context({state, channel_id: 9});
+        expect(labels(get_candidates("~~~r", "", context))?.[0]).toBe("ruby");
     });
 
     it("suggests emoji, but not for emoticons", () => {

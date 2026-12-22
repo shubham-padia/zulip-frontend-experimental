@@ -34,6 +34,8 @@ export type MessagePreview = {
 
 export function create_message_preview(options: {
     content: () => string;
+    // The channel the message goes to, if any.
+    channel_id: () => number | undefined;
     get_textarea: () => HTMLTextAreaElement | undefined;
     // The button that toggles it.
     get_button: () => HTMLButtonElement | undefined;
@@ -73,7 +75,9 @@ export function create_message_preview(options: {
         }
         let result: Preview;
         try {
-            const rendered = await actions.render_message(content);
+            const rendered = await actions.render_message(content, {
+                channel_id: options.channel_id(),
+            });
             result = {content, rendered, pending: false, failed: false};
         } catch {
             result = {content, rendered: undefined, pending: false, failed: true};
