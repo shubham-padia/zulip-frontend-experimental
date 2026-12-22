@@ -123,6 +123,8 @@ type Pending = {
     deleted_server_ids: number[];
 };
 
+type DraftsEvent = Extract<ServerEvent, {type: "drafts"}>;
+
 export function start_draft_sync(options: {
     drafts: ComposeDrafts;
     api: DraftSyncApi;
@@ -133,6 +135,10 @@ export function start_draft_sync(options: {
     let stopped = false;
     // Drafts with changes not yet on the server, by draft id.
     const pending = new Map<string, Pending>();
+    // The drafts events that came while drafts were being created,
+    // which may tell of those drafts before their ids are known here.
+    let creates_running = 0;
+    let held_events: DraftsEvent[] = [];
 
     function has_pending(draft_id: string): boolean {
         return pending.has(draft_id);
@@ -206,10 +212,11 @@ export function start_draft_sync(options: {
             return;
         }
         if (draft.server_id === undefined) {
-            const [server_id] = await api.create([to_server_draft(draft)]);
-            if (server_id !== undefined) {
-                adopt_server_id(draft_id, server_id);
-            }
+            await create_drafts([draft], ([server_id]) => {
+                if (server_id !== undefined) {
+                    adopt_server_id(draft_id, server_id);
+                }
+            });
             return;
         }
         try {
@@ -228,6 +235,28 @@ export function start_draft_sync(options: {
         }
     }
 
+    // Creates the drafts on the server, and applies the events that
+    // came meanwhile once the drafts here have their ids. Otherwise a
+    // draft would show twice until the server's answer.
+    async function create_drafts(
+        new_drafts: Draft[],
+        adopt: (server_ids: number[]) => void,
+    ): Promise<void> {
+        creates_running += 1;
+        try {
+            adopt(await api.create(new_drafts.map((draft) => to_server_draft(draft))));
+        } finally {
+            creates_running -= 1;
+            if (creates_running === 0) {
+                const events = held_events;
+                held_events = [];
+                for (const event of events) {
+                    apply_drafts_event(event);
+                }
+            }
+        }
+    }
+
     // A draft of this tab now has this server id.
     function adopt_server_id(draft_id: string, server_id: number): void {
         if (!enabled) {
@@ -241,7 +270,7 @@ export function start_draft_sync(options: {
             schedule(draft_id, 0);
             return;
         }
-        // The drafts event of the create may have come first, and
+        // Another client's sync, or a new register response, may have
         // added the draft a second time.
         drafts.delete_synced(find_by_server_id(server_id).filter((id) => id !== draft_id));
         drafts.put_synced(draft_id, {...current, server_id});
@@ -261,22 +290,24 @@ export function start_draft_sync(options: {
             );
             for (let start = 0; start < unsynced.length; start += max_drafts_per_create) {
                 const batch = unsynced.slice(start, start + max_drafts_per_create);
-                const server_ids = await api.create(
-                    batch.map(([, draft]) => to_server_draft(draft)),
+                await create_drafts(
+                    batch.map(([, draft]) => draft),
+                    (server_ids) => {
+                        for (const [index, [draft_id]] of batch.entries()) {
+                            const server_id = server_ids[index];
+                            if (server_id === undefined) {
+                                continue;
+                            }
+                            if (drafts.get(draft_id)?.server_id === undefined) {
+                                adopt_server_id(draft_id, server_id);
+                            } else {
+                                // Created meanwhile, by a change in this tab.
+                                entry_for(draft_id).deleted_server_ids.push(server_id);
+                                schedule(draft_id, 0);
+                            }
+                        }
+                    },
                 );
-                for (const [index, [draft_id]] of batch.entries()) {
-                    const server_id = server_ids[index];
-                    if (server_id === undefined) {
-                        continue;
-                    }
-                    if (drafts.get(draft_id)?.server_id === undefined) {
-                        adopt_server_id(draft_id, server_id);
-                    } else {
-                        // Created meanwhile, by a change in this tab.
-                        entry_for(draft_id).deleted_server_ids.push(server_id);
-                        schedule(draft_id, 0);
-                    }
-                }
             }
         });
     }
@@ -298,6 +329,7 @@ export function start_draft_sync(options: {
                 clearTimeout(entry.timer);
             }
             pending.clear();
+            held_events = [];
             forget_server_ids();
         }
     }
@@ -321,6 +353,8 @@ export function start_draft_sync(options: {
     // newer on one side wins, drafts deleted on the server go, and
     // drafts only here are created there.
     function reconcile(server_drafts: ServerDraft[]): void {
+        // The server's drafts already include what the events tell.
+        held_events = [];
         const by_id = new Map(server_drafts.map((server_draft) => [server_draft.id, server_draft]));
         const matched = new Set<number>();
         const complete = server_drafts.length < max_drafts_in_register_response;
@@ -368,7 +402,7 @@ export function start_draft_sync(options: {
         })();
     }
 
-    function apply_drafts_event(event: Extract<ServerEvent, {type: "drafts"}>): void {
+    function apply_drafts_event(event: DraftsEvent): void {
         switch (event.op) {
             case "add":
                 for (const server_draft of event.drafts) {
@@ -406,7 +440,12 @@ export function start_draft_sync(options: {
         },
         on_events(events, new_enabled) {
             for (const event of events) {
-                if (event.type === "drafts" && enabled) {
+                if (event.type !== "drafts" || !enabled) {
+                    continue;
+                }
+                if (creates_running > 0) {
+                    held_events.push(event);
+                } else {
                     apply_drafts_event(event);
                 }
             }
@@ -425,6 +464,7 @@ export function start_draft_sync(options: {
                 clearTimeout(entry.timer);
             }
             pending.clear();
+            held_events = [];
         },
     };
 }

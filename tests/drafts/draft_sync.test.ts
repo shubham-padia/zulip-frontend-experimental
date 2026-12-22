@@ -324,13 +324,30 @@ describe("events", () => {
         const draft_id = drafts.add(lunch);
         await vi.advanceTimersByTimeAsync(draft_sync_delay_ms);
         sync.on_events([{id: 1, type: "drafts", op: "add", drafts: [server_lunch]}], true);
-        expect(Object.keys(drafts.get_all())).toHaveLength(2);
+        // Not even a moment with a second copy.
+        expect(Object.keys(drafts.get_all())).toEqual([draft_id]);
         resolve(undefined);
         await settle();
         expect(drafts.get_all()).toEqual({[draft_id]: {...lunch, server_id: 50}});
         // The event of this client's own create changes nothing.
         sync.on_events([{id: 2, type: "drafts", op: "add", drafts: [server_lunch]}], true);
         expect(Object.keys(drafts.get_all())).toEqual([draft_id]);
+    });
+
+    it("adds another client's draft that comes during a create that fails", async () => {
+        const {drafts, sync, fail_next, hold, settle} = setup();
+        sync.on_register(true, []);
+        fail_next.push({error: new Error("offline")});
+        const {promise, resolve} = Promise.withResolvers<undefined>();
+        hold.promise = promise;
+        const draft_id = drafts.add({...lunch, content: "Soup?"});
+        await vi.advanceTimersByTimeAsync(draft_sync_delay_ms);
+        sync.on_events([{id: 1, type: "drafts", op: "add", drafts: [server_lunch]}], true);
+        resolve(undefined);
+        await settle();
+        const {[draft_id]: own, ...others} = drafts.get_all();
+        expect(own?.content).toBe("Soup?");
+        expect(Object.values(others)).toEqual([{...lunch, server_id: 50}]);
     });
 
     it("ignores edits older than a change not yet sent, and its echo", async () => {
