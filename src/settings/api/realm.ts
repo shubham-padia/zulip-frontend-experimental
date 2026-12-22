@@ -14,6 +14,22 @@ export async function update_realm(account: Account, params: Params): Promise<vo
     await api_request({account, method: "PATCH", path: "/realm", params, schema: z.object({})});
 }
 
+// Makes a demo organization permanent, at its new subdomain. Returns
+// the organization's new URL.
+export async function convert_demo_organization(
+    account: Account,
+    string_id: string,
+): Promise<string> {
+    const response = await api_request({
+        account,
+        method: "PATCH",
+        path: "/realm",
+        params: {string_id},
+        schema: z.object({realm_url: z.string()}),
+    });
+    return response.realm_url;
+}
+
 async function post_file(
     account: Account,
     path: string,

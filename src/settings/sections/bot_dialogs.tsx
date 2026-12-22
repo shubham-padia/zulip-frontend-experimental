@@ -442,15 +442,10 @@ export function ApiKeyDialog(props: {bot: User; on_close: () => void}): JSX.Elem
                 </div>
             </SettingsField>
             <Show when={confirming()}>
-                <SettingsBanner variant="warning">
-                    <div class="settings-banner-with-buttons">
-                        <span>
-                            {$t({
-                                defaultMessage:
-                                    "This invalidates the current API key. Integrations using the old key will stop working.",
-                            })}
-                        </span>
-                        <span class="settings-banner-buttons">
+                <SettingsBanner
+                    variant="warning"
+                    buttons={
+                        <>
                             <SettingsButton
                                 variant="neutral"
                                 size="compact"
@@ -471,8 +466,13 @@ export function ApiKeyDialog(props: {bot: User; on_close: () => void}): JSX.Elem
                             >
                                 {$t({defaultMessage: "Generate new key"})}
                             </SettingsButton>
-                        </span>
-                    </div>
+                        </>
+                    }
+                >
+                    {$t({
+                        defaultMessage:
+                            "This invalidates the current API key. Integrations using the old key will stop working.",
+                    })}
                 </SettingsBanner>
             </Show>
             <Show when={failure()}>

@@ -1,6 +1,10 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
+import {
+    close_convert_dialog,
+    is_convert_dialog_open,
+} from "../../src/demo_organizations/demo_organization.ts";
 import {navbar_alert} from "../../src/navbar_alerts/navbar_alerts.ts";
 import {NavbarAlerts} from "../../src/navbar_alerts/navbar_alerts.tsx";
 import type {AppState} from "../../src/state/types.ts";
@@ -92,6 +96,19 @@ describe("NavbarAlerts", () => {
                 .querySelector(".navbar-alert")!
                 .classList.contains("navbar-alert-info"),
         ).toBe(true);
+        // Only an owner may convert the organization.
+        const convert = (): HTMLButtonElement | undefined =>
+            [...rendered!.container.querySelectorAll("button")].find(
+                (button) => button.textContent === "Convert",
+            );
+        expect(convert()).toBeUndefined();
+        rendered.update((draft) => {
+            draft.users[draft.current_user_id]!.role = 100;
+        });
+        convert()!.click();
+        flush();
+        expect(is_convert_dialog_open()).toBe(true);
+        close_convert_dialog();
         // Converting the organization removes the alert.
         rendered.update((draft) => {
             draft.realm.demo_organization_scheduled_deletion_date = undefined;

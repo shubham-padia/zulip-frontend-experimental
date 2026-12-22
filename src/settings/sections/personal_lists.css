@@ -177,18 +177,6 @@
     color: var(--color-text-settings-muted);
 }
 
-.settings-banner-with-buttons {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.settings-banner-buttons {
-    display: flex;
-    gap: 8px;
-    justify-content: flex-end;
-}
-
 .settings-dialog-text {
     margin: 0 0 12px;
 }

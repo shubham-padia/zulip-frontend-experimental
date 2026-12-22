@@ -6,8 +6,15 @@ import "./navbar_alerts.css";
 import type {JSX} from "@solidjs/web";
 import {Match, Show, Switch, createMemo, createSignal} from "solid-js";
 
+import {
+    DEMO_ORGANIZATIONS_HELP_URL,
+    demo_deadline_intent,
+    demo_deadline_text,
+    open_convert_dialog,
+} from "../demo_organizations/demo_organization.ts";
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
+import {is_organization_owner} from "../settings/settings_permissions.ts";
 import {use_app} from "../state/app_context.ts";
 import {
     load_upgrade_nag_dismissal_time,
@@ -17,11 +24,8 @@ import {
 import type {NavbarAlert} from "./navbar_alerts.ts";
 import {navbar_alert} from "./navbar_alerts.ts";
 
-const DEMO_ORGANIZATIONS_HELP_URL = "https://zulip.com/help/demo-organizations";
 const UPGRADE_NAG_HELP_URL =
     "https://zulip.readthedocs.io/en/latest/overview/release-lifecycle.html#upgrade-nag";
-// The demo organization alert turns red in its last week.
-const DEMO_DEADLINE_WARNING_DAYS = 7;
 
 function LearnMoreLink(props: {href: string}): JSX.Element {
     return (
@@ -54,16 +58,21 @@ export function NavbarAlerts(): JSX.Element {
                                     {(deadline) => (
                                         <>
                                             <span class="navbar-alert-label">
-                                                {$t(
-                                                    {
-                                                        defaultMessage:
-                                                            "This demo organization will be automatically deleted in {N, plural, one {# day} other {# days}}, unless it's converted into a permanent organization.",
-                                                    },
-                                                    {N: deadline().days_remaining},
-                                                )}
+                                                {demo_deadline_text(deadline().days_remaining)}
                                             </span>
                                             <span class="navbar-alert-buttons">
                                                 <LearnMoreLink href={DEMO_ORGANIZATIONS_HELP_URL} />
+                                                <Show when={is_organization_owner(state)}>
+                                                    <button
+                                                        type="button"
+                                                        class="navbar-alert-button"
+                                                        onClick={() => {
+                                                            open_convert_dialog();
+                                                        }}
+                                                    >
+                                                        {$t({defaultMessage: "Convert"})}
+                                                    </button>
+                                                </Show>
                                             </span>
                                         </>
                                     )}
@@ -116,8 +125,7 @@ function demo_deadline(
 }
 
 function alert_intent(alert: NavbarAlert): "danger" | "info" {
-    return alert.kind === "demo_organization_deadline" &&
-        alert.days_remaining > DEMO_DEADLINE_WARNING_DAYS
-        ? "info"
+    return alert.kind === "demo_organization_deadline"
+        ? demo_deadline_intent(alert.days_remaining)
         : "danger";
 }
