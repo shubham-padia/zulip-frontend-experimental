@@ -7,14 +7,12 @@ import {Show} from "solid-js";
 import * as z from "zod/mini";
 
 import type {InvitationFailure} from "../api/invites.ts";
-import {group_setting_value_schema} from "../api/register.ts";
 import {$t, $t_parts} from "../i18n.ts";
 import {use_server_page_url} from "../routing/server_page_url.ts";
+import {has_billing_access} from "../settings/realm_plan.ts";
 import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
 import {is_organization_admin} from "../state/permissions.ts";
-import type {AppState} from "../state/types.ts";
-import {is_user_in_setting_group} from "../state/user_groups.ts";
 
 import {close_invite_dialog} from "./invite_state.ts";
 
@@ -39,15 +37,6 @@ function external_link(href: string): (parts: JSX.Element) => JSX.Element {
             {parts}
         </a>
     );
-}
-
-function has_billing_access(state: AppState): boolean {
-    const group = read_setting(
-        state.settings_data,
-        "realm_can_manage_billing_group",
-        group_setting_value_schema,
-    );
-    return group !== undefined && is_user_in_setting_group(group, state.current_user_id, state);
 }
 
 export function InviteFailureAdvice(props: {failure: InvitationFailure}): JSX.Element {
