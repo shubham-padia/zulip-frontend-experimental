@@ -33,7 +33,7 @@ import {MessagePopovers} from "../message_actions/message_popovers.tsx";
 import {use_message_right_click} from "../message_actions/message_right_click.ts";
 import {use_message_touch} from "../message_actions/message_touch.ts";
 import {message_hash} from "../message_link.ts";
-import {narrow_place} from "../narrow_place.ts";
+import {is_dm_feed, narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_near_hash, narrow_to_hash} from "../narrow_url.ts";
 import {use_user_card_hotkeys} from "../popovers/user_card_hotkeys.ts";
@@ -757,17 +757,16 @@ function NarrowFeed(props: {
         if (!is_newest_loaded() || message_ids().length === 0) {
             return undefined;
         }
-        switch (props.narrow.kind) {
-            case "channel":
-            case "topic":
-                return has_next_unread_topic(state, props.narrow) ? "next_unread_topic" : undefined;
-            case "dm":
-                return next_unread_direct_message(state, props.narrow) === undefined
-                    ? undefined
-                    : "next_unread_direct_message";
-            default:
-                return undefined;
+        const {narrow} = props;
+        if (narrow.kind === "channel" || narrow.kind === "topic") {
+            return has_next_unread_topic(state, narrow) ? "next_unread_topic" : undefined;
         }
+        if (narrow.kind === "dm" || is_dm_feed(narrow)) {
+            return next_unread_direct_message(state, narrow) === undefined
+                ? undefined
+                : "next_unread_direct_message";
+        }
+        return undefined;
     });
     const scroll_button_mode = (): ScrollToBottomButtonMode | undefined => {
         if (scroll_button.shown()) {

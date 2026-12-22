@@ -741,6 +741,25 @@ it("offers the next unread conversation at the end of one", async () => {
     window.location.hash = "";
 });
 
+it("offers the next unread conversation at the end of the direct message feed", async () => {
+    window.location.hash = "";
+    const dm_feed: Narrow = {
+        kind: "filter",
+        terms: [{operator: "is", operand: "dm", negated: false}],
+    };
+    const state = make_feed_state(dm_feed, [make_direct_message({id: 1})]);
+    state.recent_dm_conversations = {"8": 50};
+    state.unread_direct_message_counts = {"8": 1};
+    const app = render_with_app(() => <MessageFeed narrow={dm_feed} />, {state});
+    await settle();
+    const button = app.container.querySelector<HTMLButtonElement>(".scroll-to-bottom-button")!;
+    expect(button.classList.contains("scroll-to-bottom-button-shown")).toBe(true);
+    button.click();
+    expect(window.location.hash).toMatch(/^#narrow\/dm\/8-/);
+    app.dispose();
+    window.location.hash = "";
+});
+
 it("marks unread messages on screen as read", async () => {
     vi.spyOn(document, "hasFocus").mockReturnValue(true);
     const narrow: Narrow = {kind: "channel", channel_id: 1};
