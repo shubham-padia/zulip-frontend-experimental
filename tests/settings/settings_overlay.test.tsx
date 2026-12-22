@@ -123,7 +123,8 @@ describe("the settings overlay", () => {
 
     it("closes on Esc and on a click on the backdrop", async () => {
         const {container} = await render_at("#settings");
-        expect(narrow_shown(container, ".stub-message-feed")).toEqual({kind: "combined_feed"});
+        // The home view, as nothing was open before.
+        expect(text(container, ".narrow-title-name")).toBe("Inbox");
         container
             .querySelector(".settings-content")!
             .dispatchEvent(
@@ -131,7 +132,7 @@ describe("the settings overlay", () => {
             );
         await next_task();
         flush();
-        expect(window.location.hash).toBe("#feed");
+        expect(window.location.hash).toBe("");
 
         await go_to("#organization");
         const overlay = container.querySelector<HTMLElement>(".settings-overlay")!;
@@ -140,7 +141,7 @@ describe("the settings overlay", () => {
         overlay.click();
         await next_task();
         flush();
-        expect(window.location.hash).toBe("#feed");
+        expect(window.location.hash).toBe("");
     });
 
     it("lists the tab's sections, and data exports only for administrators", async () => {

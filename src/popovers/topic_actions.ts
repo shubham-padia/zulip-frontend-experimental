@@ -9,6 +9,7 @@ import {createSignal} from "solid-js";
 import {move_time_limit_of} from "../api/messages.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {parse_narrow_hash} from "../narrow_url.ts";
+import {hash_or_home_view} from "../routing/home_view.ts";
 import {is_resolved, toggled_resolved_name} from "../resolved_topic.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppActions, AppState} from "../state/types.ts";
@@ -72,7 +73,10 @@ function mark_resolving(topic: TopicRef, pending: boolean): void {
 
 // The narrow on screen, read from the URL as the router does.
 export function current_narrow(state: AppState): Narrow | undefined {
-    return parse_narrow_hash(window.location.hash, make_narrow_url_context(state));
+    return parse_narrow_hash(
+        hash_or_home_view(window.location.hash, state),
+        make_narrow_url_context(state),
+    );
 }
 
 // As the web app's message_edit.toggle_resolve_topic, which explains

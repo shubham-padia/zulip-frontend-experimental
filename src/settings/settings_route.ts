@@ -26,7 +26,7 @@ export type SettingsRouteState = {
 export function create_settings_route(): SettingsRouteState {
     const hash = create_location_hash();
     // The last hash that was not a settings hash: the view behind
-    // the overlay. Empty, for the default view, if the app opened at
+    // the overlay. Empty, for the home view, if the app opened at
     // a settings hash.
     let hash_before_overlay = "";
     const route = createMemo(
@@ -57,7 +57,7 @@ export function create_settings_route(): SettingsRouteState {
         route,
         section_hash: (section) => settings_hash(section, last_section_tabs().get(section)),
         close() {
-            window.location.hash = hash_before_overlay === "" ? "#feed" : hash_before_overlay;
+            window.location.hash = hash_before_overlay;
         },
     };
 }

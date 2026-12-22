@@ -455,9 +455,7 @@ export function LeftSidebar(props: {
     const has_more_views = (): boolean =>
         search_term() === "" && all_views().some((view) => !view.is_pinned);
     const condensed_views = createMemo((): SidebarView[] => primary_condensed_views(all_views()));
-    // The empty hash opens the home view.
-    const in_home_view = (): boolean =>
-        current_view() === home_view(state) || (props.narrow === undefined && props.hash === "");
+    const in_home_view = (): boolean => current_view() === home_view(state);
 
     function ViewRow(row_props: {view: SidebarView}): JSX.Element {
         const is_current = (): boolean => current_view() === row_props.view.id;

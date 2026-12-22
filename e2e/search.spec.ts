@@ -14,7 +14,7 @@ test("a search picked from the suggestions shows highlighted results", async ({
     const topic = unique_topic("search");
     await send_channel_message(othello, {channel: CHANNEL, topic}, `Lunch with the ${word} today.`);
 
-    await page.goto("/");
+    await page.goto("/#feed");
     await expect(page.locator(".message-feed .message-row").first()).toBeVisible();
     const search = page.getByRole("combobox", {name: "Search messages"});
 

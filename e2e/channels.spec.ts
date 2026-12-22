@@ -13,7 +13,7 @@ test.use({user_email: "iago@zulip.com", viewport: {width: 1440, height: 900}});
 
 test("creates a channel, leaves it and joins it again", async ({page, me}) => {
     const name = `e2e channel ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-    await page.goto("/");
+    await page.goto("/#feed");
     const sidebar = page.getByRole("navigation", {name: "Channels and topics"});
     const sidebar_channel = sidebar.locator(".channel-row .row-name", {hasText: name});
 

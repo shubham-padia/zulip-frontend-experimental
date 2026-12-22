@@ -371,7 +371,7 @@ export function UserProfileOverlay(): JSX.Element {
                             set_modal_request(undefined);
                             return;
                         }
-                        window.location.hash = view_hash() === "" ? "#feed" : view_hash();
+                        window.location.hash = view_hash();
                     }}
                 />
             )}
