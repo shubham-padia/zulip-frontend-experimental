@@ -21,6 +21,7 @@ import {vivid_channel_color} from "../channel_color.ts";
 import {hotkey_priority, is_typing_target, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, CloseIcon, PlusIcon, UsersIcon} from "../icons.tsx";
+import {open_modal_dialog} from "../layout/modal_dialog.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {create_location_hash} from "../routing/narrow_route.ts";
 import {use_app} from "../state/app_context.ts";
@@ -735,22 +736,7 @@ function ChannelsDialog(props: {route: ChannelsRoute; on_close: () => void}): JS
             return true;
         },
     });
-    onSettled(() => {
-        const element = dialog!;
-        const opener = document.activeElement;
-        try {
-            element.showModal();
-        } catch {
-            // Without showModal, as in the unit tests' DOM, it opens
-            // in place.
-            element.open = true;
-        }
-        return () => {
-            if (opener instanceof HTMLElement && opener.isConnected) {
-                opener.focus();
-            }
-        };
-    });
+    onSettled(() => open_modal_dialog(dialog!));
     return (
         <dialog
             ref={(element) => {

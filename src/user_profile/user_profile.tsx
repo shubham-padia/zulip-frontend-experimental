@@ -25,6 +25,7 @@ import {parse_channels_hash} from "../channels/channels_route.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {BotIcon, CloseIcon, EditIcon} from "../icons.tsx";
+import {open_modal_dialog} from "../layout/modal_dialog.ts";
 import {last_seen_status} from "../popovers/user_card_data.ts";
 import {emoji_code_to_text} from "../rendered_markdown/emoji.ts";
 import {create_location_hash} from "../routing/narrow_route.ts";
@@ -315,20 +316,9 @@ function UserProfileDialog(props: {
     });
     onSettled(() => {
         const element = dialog!;
-        const opener = document.activeElement;
-        try {
-            element.showModal();
-        } catch {
-            // Without showModal, as in the unit tests' DOM, it opens
-            // in place.
-            element.open = true;
-        }
+        const close_dialog = open_modal_dialog(element);
         element.querySelector<HTMLElement>(".user-profile-tab[aria-selected='true']")?.focus();
-        return () => {
-            if (opener instanceof HTMLElement && opener.isConnected) {
-                opener.focus();
-            }
-        };
+        return close_dialog;
     });
     return (
         <dialog
