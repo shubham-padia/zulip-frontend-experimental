@@ -38,6 +38,7 @@ function open(): {app: RenderedApp; go_to: (key: string) => void} {
             <SettingsOverlay
                 route={current()}
                 section_hash={(section) => `#organization/${section.key}`}
+                tab_hash={(tab) => `#${tab}`}
                 on_close={() => undefined}
             />
         ),

@@ -137,7 +137,7 @@ describe("the settings overlay", () => {
         await go_to("#organization");
         const overlay = container.querySelector<HTMLElement>(".settings-overlay")!;
         overlay.querySelector<HTMLElement>(".settings-page")!.click();
-        expect(window.location.hash).toBe("#organization");
+        expect(window.location.hash).toBe("#organization/organization-profile");
         overlay.click();
         await next_task();
         flush();
@@ -158,7 +158,7 @@ describe("the settings overlay", () => {
         ];
         expect(tabs.map((tab) => [tab.textContent, tab.getAttribute("href")])).toEqual([
             ["Personal", "#settings/profile"],
-            ["Organization", "#organization/organization-profile"],
+            ["Organization", "#organization/users/active"],
         ]);
         expect(tabs[1]!.getAttribute("aria-current")).toBe("page");
 
@@ -270,9 +270,43 @@ describe("the settings overlay", () => {
         expect(bots_link()).toBe("#settings/bots/your-bots");
     });
 
+    it("opens again at the section last shown", async () => {
+        const {container} = await render_at("#settings/preferences");
+        await go_to("#organization/bots/your-bots");
+        const tab_links = [
+            ...container.querySelectorAll<HTMLAnchorElement>(
+                ":scope .settings-tabs .segmented-tab",
+            ),
+        ];
+        expect(tab_links.map((tab) => tab.getAttribute("href"))).toEqual([
+            "#settings/preferences",
+            "#organization/bots/your-bots",
+        ]);
+        await go_to("#narrow/channel/10-Verona");
+        expect(container.querySelector(".settings-overlay")).toBeNull();
+        await go_to("#organization");
+        await settings_shown();
+        await next_task();
+        flush();
+        expect(text(container, ".settings-header-section")).toBe(" / Bots");
+        expect(window.location.hash).toBe("#organization/bots/your-bots");
+    });
+
+    it("shows another section in place of one the user may not see", async () => {
+        const {container, update} = await render_at("#settings/uploaded-files");
+        expect(text(container, ".settings-header-section")).toBe(" / Uploaded files");
+        update((draft) => {
+            draft.realm.max_file_upload_size_mib = 0;
+        });
+        await next_task();
+        flush();
+        expect(text(container, ".settings-header-section")).toBe(" / Profile");
+        expect(window.location.hash).toBe("#settings/profile");
+    });
+
     it("shows a placeholder for a section without a view", async () => {
         // Every section has a view now, so this removes one.
-        const key = "organization/data-exports-admin";
+        const key = "organization/auth-methods";
         const view = settings_section_views[key];
         settings_section_views[key] = undefined;
         try {
