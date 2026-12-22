@@ -63,15 +63,18 @@ export function navigable_rows(container: HTMLElement): HTMLElement[] {
 
 // A row's columns, leaving out those a narrow screen hides. jsdom
 // has no checkVisibility.
-function columns_of(row: HTMLElement): HTMLElement[] {
+export function columns_of(row: HTMLElement): HTMLElement[] {
     return [...row.querySelectorAll<HTMLElement>("[data-nav-col]")].filter(
         (column) => !("checkVisibility" in column) || column.checkVisibility(),
     );
 }
 
 // Focuses a row's column, by default the one with data-nav-default,
-// or the first.
-export function focus_row(row: HTMLElement, column?: number): void {
+// or the first. Scrolls to it unless told not to.
+export function focus_row(
+    row: HTMLElement,
+    {column, scroll = true}: {column?: number | undefined; scroll?: boolean} = {},
+): void {
     const columns = columns_of(row);
     const index =
         column ??
@@ -80,6 +83,10 @@ export function focus_row(row: HTMLElement, column?: number): void {
             columns.findIndex((col) => col.hasAttribute("data-nav-default")),
         );
     const target = columns[Math.min(index, columns.length - 1)];
+    if (!scroll) {
+        target?.focus({preventScroll: true});
+        return;
+    }
     target?.focus();
     target?.scrollIntoView({block: "nearest"});
 }
@@ -138,20 +145,20 @@ export function move_grid_focus(container: HTMLElement, key: GridKey): boolean {
             if (previous === undefined) {
                 return false;
             }
-            focus_row(previous, column_in(previous));
+            focus_row(previous, {column: column_in(previous)});
             return true;
         }
         case "down": {
             const next = rows[row_index + 1];
             if (next !== undefined) {
-                focus_row(next, column_in(next));
+                focus_row(next, {column: column_in(next)});
             }
             return true;
         }
         case "page_up":
         case "page_down": {
             const target = row_a_page_away(rows, row_index, key, container.clientHeight);
-            focus_row(target, column_in(target));
+            focus_row(target, {column: column_in(target)});
             return true;
         }
         case "left":
@@ -183,13 +190,13 @@ function is_text_input(element: EventTarget | null): element is HTMLInputElement
 // carry data-nav-tool, above rows as for move_grid_focus. As in the
 // web app, left and right move between the tools, leaving the search
 // box only from the ends of its text; down and Escape in the search
-// box go to the rows; up from the first row goes to the search box,
-// or to the tool that up_to selects.
+// box go to the rows, to last_row if there is one; up from the first
+// row goes to the search box, or to the tool that up_to selects.
 // Returns whether the key was handled, after preventing its default.
 export function handle_view_keydown(
     event: KeyboardEvent,
     container: HTMLElement,
-    options: {up_to?: string} = {},
+    options: {up_to?: string; last_row?: () => HTMLElement | undefined} = {},
 ): boolean {
     const target = event.target;
     // A menu handles its own keys.
@@ -202,7 +209,12 @@ export function handle_view_keydown(
     if (tool_index !== -1) {
         if (key === "down" || (event.key === "Escape" && is_text_input(target))) {
             event.preventDefault();
-            focus_first_row(container);
+            const last_row = options.last_row?.();
+            if (last_row === undefined) {
+                focus_first_row(container);
+            } else {
+                focus_row(last_row);
+            }
             return true;
         }
         if (key !== "left" && key !== "right") {

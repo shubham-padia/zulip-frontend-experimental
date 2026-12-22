@@ -54,6 +54,7 @@ import {
     UnreadMentionMarker,
     ViewSearch,
 } from "../views/view_parts.tsx";
+import {create_kept_value, use_view_position} from "../views/view_position.ts";
 import {use_view_tab_focus} from "../views/view_tab_focus.ts";
 import {go_to_focused_channel_topics, topics_filter_schema} from "../views/views_util.ts";
 
@@ -98,6 +99,9 @@ const default_filters: SavedFilters = {
     folder: "any",
 };
 
+const kept_search = create_kept_value("");
+const kept_sort = create_kept_value<RecentViewSort>({column: "time", descending: true});
+
 type ToggleFilter = "include_dms" | "unread" | "participated";
 
 function sort_label(column: RecentViewSort["column"]): string {
@@ -122,8 +126,14 @@ export function RecentView(): JSX.Element {
             ? undefined
             : load_saved(RECENT_VIEW_FILTERS_KEY, saved_filters_schema)) ?? default_filters,
     );
-    const [search, set_search] = createSignal("");
-    const [sort, set_sort] = createSignal<RecentViewSort>({column: "time", descending: true});
+    // As in the web app, the search and the sort stay while the user is
+    // in other views.
+    const [search, set_search] = createSignal(untrack(() => kept_search.get(state)));
+    const [sort, set_sort_signal] = createSignal(untrack(() => kept_sort.get(state)));
+    function set_sort(value: RecentViewSort): void {
+        kept_sort.set(state, value);
+        set_sort_signal(value);
+    }
     // The time that relative times count from, updated each minute.
     const [now, set_now] = createSignal(new Date());
     const show_folder_filter = createMemo(() => user_has_folders(state));
@@ -236,6 +246,13 @@ export function RecentView(): JSX.Element {
     );
 
     use_view_tab_focus(() => view, "search");
+    const position = use_view_position({state, name: () => "recent", search, view: () => view});
+
+    function change_search(value: string): void {
+        kept_search.set(state, value);
+        set_search(value);
+    }
+
     onSettled(() => {
         const reply_target = view_reply_target(state);
         const owner = reply_target.take();
@@ -266,7 +283,7 @@ export function RecentView(): JSX.Element {
     function on_keydown(event: KeyboardEvent): void {
         if (
             view === undefined ||
-            handle_view_keydown(event, view) ||
+            handle_view_keydown(event, view, {last_row: position.last_row}) ||
             go_to_focused_channel_topics(event, state)
         ) {
             return;
@@ -721,7 +738,7 @@ export function RecentView(): JSX.Element {
                         value={search()}
                         placeholder={$t({defaultMessage: "Filter topics (t)"})}
                         label={$t({defaultMessage: "Filter conversations"})}
-                        on_input={set_search}
+                        on_input={change_search}
                     />
                 </div>
                 <div

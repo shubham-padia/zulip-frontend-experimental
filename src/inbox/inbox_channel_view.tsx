@@ -3,7 +3,7 @@
 // web/src/inbox_ui.ts (Apache-2.0).
 
 import type {JSX} from "@solidjs/web";
-import {Show, createEffect, createMemo, createSignal} from "solid-js";
+import {Show, createEffect, createMemo, createSignal, untrack} from "solid-js";
 import * as z from "zod/mini";
 
 import {get_channel_topics} from "../api/messages.ts";
@@ -18,6 +18,7 @@ import {EmptyState} from "../views/empty_state.tsx";
 import {LazyRows} from "../views/lazy_rows.tsx";
 import {TopicsFilterDropdown} from "../views/view_menu.tsx";
 import {ViewSearch} from "../views/view_parts.tsx";
+import {create_kept_value} from "../views/view_position.ts";
 import type {TopicsFilter} from "../views/views_util.ts";
 import {topics_filter_schema} from "../views/views_util.ts";
 
@@ -28,7 +29,7 @@ export const INBOX_CHANNEL_FILTERS_KEY = "zulip_new_frontend.inbox_channel_filte
 
 // As the web app's per_channel_last_search_keyword: each channel's
 // search, kept while the app runs.
-let channel_searches: ReadonlyMap<number, string> = new Map();
+const kept_searches = create_kept_value<ReadonlyMap<number, string>>(new Map());
 
 // The topics fetched for a channel; for a channel the user is not
 // subscribed to, which the store has no topics for, the topics too.
@@ -41,7 +42,7 @@ export function InboxChannelView(props: {channel_id: number | undefined}): JSX.E
     const [filters, set_filters] = createSignal<Record<string, TopicsFilter>>(
         load_saved(INBOX_CHANNEL_FILTERS_KEY, z.record(z.string(), topics_filter_schema)) ?? {},
     );
-    const [searches, set_searches] = createSignal(channel_searches);
+    const [searches, set_searches] = createSignal(untrack(() => kept_searches.get(state)));
     const [fetched, set_fetched] = createSignal<FetchedTopics | undefined>(undefined);
 
     const filter = (channel_id: number): TopicsFilter => filters()[channel_id] ?? "unmuted_topics";
@@ -55,8 +56,9 @@ export function InboxChannelView(props: {channel_id: number | undefined}): JSX.E
     }
 
     function change_search(channel_id: number, value: string): void {
-        channel_searches = new Map([...searches(), [channel_id, value]]);
-        set_searches(channel_searches);
+        const next = new Map([...searches(), [channel_id, value]]);
+        kept_searches.set(state, next);
+        set_searches(next);
     }
 
     // As in the web app, Y in this view focuses its search.
@@ -132,7 +134,7 @@ export function InboxChannelView(props: {channel_id: number | undefined}): JSX.E
         <Show
             when={channel()}
             fallback={
-                <InboxPage>
+                <InboxPage search="">
                     <EmptyState
                         icon={<HashtagIcon class="app-icon" />}
                         title={$t({
@@ -155,7 +157,7 @@ export function InboxChannelView(props: {channel_id: number | undefined}): JSX.E
                     ),
                 );
                 return (
-                    <InboxPage channel_view>
+                    <InboxPage channel_id={channel_id()} search={search(channel_id())}>
                         <div
                             class="view-tools"
                             role="group"

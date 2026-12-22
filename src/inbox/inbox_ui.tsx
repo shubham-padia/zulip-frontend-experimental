@@ -4,7 +4,7 @@
 import "./inbox.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createMemo, createSignal, onSettled} from "solid-js";
+import {For, Show, createMemo, createSignal, onSettled, untrack} from "solid-js";
 import * as z from "zod/mini";
 
 import {vivid_channel_color} from "../channel_color.ts";
@@ -43,6 +43,7 @@ import {
     UnreadMentionMarker,
     ViewSearch,
 } from "../views/view_parts.tsx";
+import {create_kept_value, use_view_position} from "../views/view_position.ts";
 import {use_view_tab_focus} from "../views/view_tab_focus.ts";
 import type {TopicsFilter} from "../views/views_util.ts";
 import {go_to_focused_channel_topics, topics_filter_schema} from "../views/views_util.ts";
@@ -57,6 +58,8 @@ import {get_inbox_data} from "./inbox_util.ts";
 
 export const INBOX_FILTER_KEY = "zulip_new_frontend.inbox_filter";
 export const INBOX_COLLAPSED_KEY = "zulip_new_frontend.inbox_collapsed_containers";
+
+const kept_search = create_kept_value("");
 
 // The ids of collapsible sections, as the web app's container ids.
 const DM_SECTION_ID = "inbox-dm-header";
@@ -157,7 +160,13 @@ export function InboxTopicRowView(props: {
 
 // The page of Inbox, and of its view of one channel, with their
 // keyboard navigation.
-export function InboxPage(props: {children: JSX.Element; channel_view?: boolean}): JSX.Element {
+export function InboxPage(props: {
+    children: JSX.Element;
+    // What the view's search holds.
+    search: string;
+    // For the view of one channel.
+    channel_id?: number;
+}): JSX.Element {
     const {state, actions} = use_app();
     let view: HTMLDivElement | undefined;
 
@@ -165,12 +174,15 @@ export function InboxPage(props: {children: JSX.Element; channel_view?: boolean}
         // As in the web app, up from the first row goes to the filter.
         if (
             view === undefined ||
-            handle_view_keydown(event, view, {up_to: ".topics-filter-button"})
+            handle_view_keydown(event, view, {
+                up_to: ".topics-filter-button",
+                last_row: position.last_row,
+            })
         ) {
             return;
         }
         // In the view of one channel, Y focuses the search instead.
-        if (props.channel_view !== true && go_to_focused_channel_topics(event, state)) {
+        if (props.channel_id === undefined && go_to_focused_channel_topics(event, state)) {
             return;
         }
         // Shift+M toggles the focused topic's visibility, as the web
@@ -199,6 +211,12 @@ export function InboxPage(props: {children: JSX.Element; channel_view?: boolean}
     // With nothing focused, as when the view opens, the arrow keys
     // and Tab start at the first row.
     use_view_tab_focus(() => view, "stay");
+    const position = use_view_position({
+        state,
+        name: () => (props.channel_id === undefined ? "inbox" : `channel:${props.channel_id}`),
+        search: () => props.search,
+        view: () => view,
+    });
     onSettled(() => {
         const reply_target = view_reply_target(state);
         const owner = reply_target.take();
@@ -244,13 +262,20 @@ export function InboxView(): JSX.Element {
     const [filter, set_filter] = createSignal<TopicsFilter>(
         load_saved(INBOX_FILTER_KEY, topics_filter_schema) ?? "unmuted_topics",
     );
-    const [search, set_search] = createSignal("");
+    // As in the web app, the search stays while the user is in other
+    // views.
+    const [search, set_search] = createSignal(untrack(() => kept_search.get(state)));
     const [collapsed, set_collapsed] = createSignal<ReadonlySet<string>>(
         new Set(load_saved(INBOX_COLLAPSED_KEY, z.array(z.string()))),
     );
     const data = createMemo(() => get_inbox_data(state, filter(), search()));
     const is_empty = (): boolean =>
         data().direct_messages.rows.length === 0 && data().folders.length === 0;
+
+    function change_search(value: string): void {
+        kept_search.set(state, value);
+        set_search(value);
+    }
 
     const is_collapsed = (id: string): boolean => collapsed().has(id);
     function toggle(id: string): void {
@@ -564,14 +589,14 @@ export function InboxView(): JSX.Element {
     }
 
     return (
-        <InboxPage>
+        <InboxPage search={search()}>
             <div class="view-tools" role="group" aria-label={$t({defaultMessage: "Inbox filters"})}>
                 <TopicsFilterDropdown filter={filter()} on_change={change_filter} />
                 <ViewSearch
                     value={search()}
                     placeholder={$t({defaultMessage: "Filter"})}
                     label={$t({defaultMessage: "Filter conversations"})}
-                    on_input={set_search}
+                    on_input={change_search}
                 />
             </div>
             <Show when={is_empty()}>

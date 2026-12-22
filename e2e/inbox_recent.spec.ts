@@ -40,12 +40,10 @@ test("Inbox lists unread topics live, filters, folds and opens them", async ({
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
 
-    // The keyboard moves from the search box to the rows, and Enter
-    // opens the topic.
+    // The keyboard moves from the search box to the row that was used
+    // last, and Enter opens the topic.
     await search.focus();
     await search.press("ArrowDown");
-    await expect(page.locator(".inbox-folder-toggle")).toBeFocused();
-    await page.keyboard.press("ArrowDown");
     await expect(toggle).toBeFocused();
     await page.keyboard.press("ArrowDown");
     await expect(row.locator(".inbox-row-link")).toBeFocused();

@@ -45,10 +45,10 @@ function make_state(): AppState {
 
 function render_view(
     channel_id: number | undefined,
-    options: {fetch_channel_topics?: () => Promise<void>} = {},
+    options: {fetch_channel_topics?: () => Promise<void>; state?: AppState} = {},
 ): RenderedApp {
     rendered = render_with_app(() => <InboxChannelView channel_id={channel_id} />, {
-        state: make_state(),
+        state: options.state ?? make_state(),
         actions: {
             fetch_channel_topics:
                 options.fetch_channel_topics ??
@@ -113,7 +113,7 @@ describe("InboxChannelView", () => {
     });
 
     it("keeps each channel's filter and search", async () => {
-        const {container} = render_view(9);
+        const {container, state} = render_view(9);
         await settle();
         const search = container.querySelector<HTMLInputElement>(".view-search-input")!;
         input(search, "zzz");
@@ -125,7 +125,7 @@ describe("InboxChannelView", () => {
         rendered?.dispose();
 
         localStorage.setItem(INBOX_CHANNEL_FILTERS_KEY, JSON.stringify({9: "all_topics"}));
-        const again = render_view(9).container;
+        const again = render_view(9, {state}).container;
         await settle();
         expect(again.querySelector<HTMLInputElement>(".view-search-input")?.value).toBe("cas");
         input(again.querySelector<HTMLInputElement>(".view-search-input")!, "");
