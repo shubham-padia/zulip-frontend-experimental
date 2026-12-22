@@ -157,6 +157,9 @@ export type ComposeController = {
     // a message to it from another view, until they send another.
     jumped_to: Accessor<Narrow | undefined>;
     set_jumped_to: (conversation: Narrow) => void;
+    // Reactive: whether the box was opened to reply to a message of
+    // the view the user is still in.
+    is_reply: Accessor<boolean>;
     // The message from start_sending was sent.
     sent: (draft_id: string) => void;
     // The message from start_sending failed, so its draft is
@@ -226,6 +229,7 @@ function create_compose_controller(state: AppState): ComposeController {
         is_unedited_restored_draft: is_content_unedited_restored_draft,
     });
     const [moved_from, set_moved_from] = createSignal<MovedFrom | undefined>(undefined);
+    const [is_reply, set_is_reply] = createSignal(false);
     const [topic_focused, set_topic_focused] = createSignal(false);
     const [jumped_to, set_jumped_to] = createSignal<Narrow | undefined>(undefined);
     function publish(): void {
@@ -311,6 +315,7 @@ function create_compose_controller(state: AppState): ComposeController {
         recipient_edited_manually = false;
         has_unannounced_changes = false;
         set_moved_from(undefined);
+        set_is_reply(false);
     }
 
     function follow_move(move: MessagesMoved): void {
@@ -441,6 +446,7 @@ function create_compose_controller(state: AppState): ComposeController {
         }
         recipient = new_recipient;
         open = true;
+        set_is_reply(opts.trigger === "message_reply");
 
         let new_content = opts.content;
         let restoring_draft = false;
@@ -482,6 +488,7 @@ function create_compose_controller(state: AppState): ComposeController {
 
     function on_narrow(narrow: Narrow | undefined): ComposeFocus | undefined {
         can_restore_drafts = true;
+        set_is_reply(false);
         if (force_close_on_narrow) {
             force_close_on_narrow = false;
             cancel();
@@ -605,6 +612,7 @@ function create_compose_controller(state: AppState): ComposeController {
         },
         follow_move,
         moved_from,
+        is_reply,
         topic_focused,
         set_topic_focused(focused) {
             set_topic_focused(focused);

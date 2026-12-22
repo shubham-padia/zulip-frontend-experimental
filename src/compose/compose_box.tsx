@@ -1350,6 +1350,7 @@ export function ComposeBox(props: {
         confirm_wildcard() {
             void send(true);
         },
+        go_to_conversation: target.go,
         upload_file(file) {
             upload_files([file]);
         },
