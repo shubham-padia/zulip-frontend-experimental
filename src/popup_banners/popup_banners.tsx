@@ -71,7 +71,9 @@ function ConnectionErrorBanner(props: {failure: {retry_delay_seconds: number}}):
             </span>
             {/* Screen readers hear the message once, not each second
                 of the countdown. */}
-            <span class="popup-banner-screen-reader-label">{connection_error_label(0, 0)}</span>
+            <span class="visually-hidden popup-banner-screen-reader-label">
+                {connection_error_label(0, 0)}
+            </span>
             <button
                 type="button"
                 class={["popup-banner-button", {"popup-banner-button-trying": trying()}]}

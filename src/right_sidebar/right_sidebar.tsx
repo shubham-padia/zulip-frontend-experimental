@@ -203,7 +203,7 @@ function BuddyRow(props: {
                         <span class="buddy-name-note">{$t({defaultMessage: "(guest)"})}</span>
                     </Show>
                     <StatusEmoji user_id={props.user_id} row_tooltip={tooltip} />
-                    <span class="buddy-presence-label">
+                    <span class="visually-hidden buddy-presence-label">
                         {is_deactivated()
                             ? $t({defaultMessage: "Deactivated"})
                             : presence_label(status())}

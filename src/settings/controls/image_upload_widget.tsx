@@ -171,9 +171,7 @@ export function ImageUploadWidget(props: {
                 <Show when={is_busy()}>
                     <span class="image-upload-spinner" role="status">
                         <span class="image-upload-spinner-ring" />
-                        <span class="settings-visually-hidden">
-                            {$t({defaultMessage: "Uploading…"})}
-                        </span>
+                        <span class="visually-hidden">{$t({defaultMessage: "Uploading…"})}</span>
                     </span>
                 </Show>
             </div>

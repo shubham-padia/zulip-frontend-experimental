@@ -345,16 +345,6 @@
     line-height: 1.2;
 }
 
-/* For screen readers only; the circle shows it. */
-.buddy-presence-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-}
-
 .buddy-unread-count {
     flex: none;
     min-width: 20px;

@@ -211,7 +211,7 @@ function ReadReceiptsContent(props: {
                                 <Show when={receipts().error === undefined}>
                                     <div class="read-receipts-loading" role="status">
                                         <span class="read-receipts-spinner" aria-hidden="true" />
-                                        <span class="read-receipts-visually-hidden">
+                                        <span class="visually-hidden">
                                             {$t({defaultMessage: "Loading…"})}
                                         </span>
                                     </div>
