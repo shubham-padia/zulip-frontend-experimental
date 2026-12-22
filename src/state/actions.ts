@@ -594,10 +594,30 @@ export function create_actions(context: ActionContext): DataActions {
                 }
             });
             throw error;
+        } finally {
+            first_narrow_fetch.resolve(undefined);
         }
     }
 
+    // Loads in flight, by narrow and anchor. The app starts to load
+    // the first narrow before it draws the feed, which then waits for
+    // that load rather than start another.
+    const narrow_loads = new Set<string>();
+
     async function load_narrow(narrow: Narrow, anchor_message_id?: number): Promise<void> {
+        const load_key = `${narrow_key(narrow)} ${anchor_message_id ?? ""}`;
+        if (narrow_loads.has(load_key)) {
+            return;
+        }
+        narrow_loads.add(load_key);
+        try {
+            await start_narrow_load(narrow, anchor_message_id);
+        } finally {
+            narrow_loads.delete(load_key);
+        }
+    }
+
+    async function start_narrow_load(narrow: Narrow, anchor_message_id?: number): Promise<void> {
         const key = narrow_key(narrow);
         load_topics_once(narrow);
         const current = state.narrows[key];

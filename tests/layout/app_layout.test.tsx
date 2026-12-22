@@ -4,7 +4,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 import {AppLayout} from "../../src/layout/app_layout.tsx";
 import {add_unread, remove_unread} from "../../src/state/unread.ts";
 import {SIDEBARS_STORAGE_KEY} from "../../src/storage/sidebar_storage.ts";
-import {make_scheduled_message} from "../fixtures/app_state.ts";
+import {make_app_state, make_scheduled_message} from "../fixtures/app_state.ts";
 import {set_window_width, stub_media_queries} from "../fixtures/media_query.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -127,6 +127,15 @@ describe("AppLayout", () => {
         expect(compose.closest(".compose-area")?.previousElementSibling?.className).toBe(
             "message-sheet",
         );
+    });
+
+    it("starts to load the first narrow, at its first unread message", async () => {
+        window.location.hash = "#feed";
+        await next_task();
+        const state = make_app_state();
+        add_unread(state, 30, {stream_id: 9, topic: "lunch"});
+        rendered = render_with_app(() => <AppLayout />, {state});
+        expect(rendered.actions.calls).toContainEqual(["load_narrow", {kind: "combined_feed"}, 30]);
     });
 
     it("loads the overlays once the first messages have loaded", async () => {

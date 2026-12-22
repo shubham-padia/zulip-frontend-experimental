@@ -11,6 +11,7 @@ import {
     createUniqueId,
     flush,
     onSettled,
+    untrack,
 } from "solid-js";
 import * as z from "zod/mini";
 
@@ -27,6 +28,7 @@ import {$t} from "../i18n.ts";
 import {InboxChannelView} from "../inbox/inbox_channel_view.tsx";
 import {InboxView} from "../inbox/inbox_ui.tsx";
 import {LeftSidebar} from "../left_sidebar/left_sidebar.tsx";
+import {opening_message_id} from "../message_feed/first_unread.ts";
 import {MessageFeed} from "../message_feed/message_feed.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {NavbarAlerts} from "../navbar_alerts/navbar_alerts.tsx";
@@ -75,7 +77,7 @@ type OpenOverlay = "left" | "right" | undefined;
 // sidebar, the message sheet with the compose box below it, and the
 // user list.
 export function AppLayout(): JSX.Element {
-    const {state} = use_app();
+    const {state, actions} = use_app();
     const route = create_narrow_route(state);
     const settings = create_settings_route();
     const history_depth = create_history_depth();
@@ -86,6 +88,24 @@ export function AppLayout(): JSX.Element {
     const anchor_message_id = createMemo(() => {
         const current = route();
         return current.kind === "narrow" ? current.anchor_message_id : undefined;
+    });
+    // Drawing the app takes a while, so the first narrow's messages are
+    // on their way by the time its feed shows and asks for them.
+    untrack(() => {
+        const first_narrow = narrow();
+        if (first_narrow === undefined) {
+            return;
+        }
+        const open_at_id = opening_message_id(state, first_narrow, anchor_message_id());
+        void (async () => {
+            try {
+                await (open_at_id === undefined
+                    ? actions.load_narrow(first_narrow)
+                    : actions.load_narrow(first_narrow, open_at_id));
+            } catch {
+                // The feed shows the failure.
+            }
+        })();
     });
     // The Inbox view of one channel, whose navbar and left sidebar
     // show its channel as a channel narrow would, as in the web app.

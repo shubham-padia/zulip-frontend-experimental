@@ -2,6 +2,7 @@
 // get_first_unread_info, message_view.ts and filter.ts (Apache-2.0).
 
 import type {Narrow} from "../narrow_url.ts";
+import {narrow_anchor_date} from "../state/date_anchor.ts";
 import type {MessagePlace} from "../state/narrow_filter.ts";
 import {
     can_apply_locally,
@@ -103,4 +104,21 @@ export function first_unread_message_id(state: UnreadState, narrow: Narrow): num
         }
     }
     return undefined;
+}
+
+// The message a feed opens at, selected: the one a link names, or
+// else the first unread one, as the web app's first_unread anchor. A
+// "date" narrow opens at its day instead, and with neither, a feed
+// opens at its newest message.
+export function opening_message_id(
+    state: AppState,
+    narrow: Narrow,
+    linked_message_id: number | undefined,
+): number | undefined {
+    return (
+        linked_message_id ??
+        (narrow_anchor_date(narrow, state) === undefined
+            ? first_unread_message_id(state, narrow)
+            : undefined)
+    );
 }

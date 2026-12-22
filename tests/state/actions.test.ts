@@ -228,6 +228,17 @@ describe("load_narrow", () => {
         expect(state.messages[30]?.is_read).toBe(false);
     });
 
+    it("fetches a narrow once while a load at the same message runs", async () => {
+        const fetch_mock = stub_fetch_sequence([messages_reply([30])]);
+        const {state, actions} = setup();
+        const narrow: Narrow = {kind: "dm", user_ids: [8]};
+        const first = actions.load_narrow(narrow, 30);
+        await actions.load_narrow(narrow, 30);
+        await first;
+        expect(fetch_mock).toHaveBeenCalledTimes(1);
+        expect(state.narrows["dm:8"]).toMatchObject({message_ids: [30], loading: false});
+    });
+
     it("records a failure for every caller, and tries again on the next call", async () => {
         stub_fetch_sequence([error_reply("BAD_NARROW"), messages_reply([30])]);
         const {state, actions} = setup();

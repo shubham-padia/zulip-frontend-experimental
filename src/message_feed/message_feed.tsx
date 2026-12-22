@@ -42,7 +42,7 @@ import {DateDivider} from "./date_divider.tsx";
 import {EmptyNarrowNotice} from "./empty_narrow_help.tsx";
 import {EndOfResultsNotice} from "./end_of_results_notice.tsx";
 import {create_feed_navigation} from "./feed_navigation.ts";
-import {first_unread_message_id} from "./first_unread.ts";
+import {first_unread_message_id, opening_message_id} from "./first_unread.ts";
 import {
     select_when_opened,
     take_pending_selection,
@@ -290,16 +290,8 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
 
     const [loading_older, set_loading_older] = createSignal(false);
 
-    // The message the feed opens at, selected: the one a link names,
-    // or else the first unread one, as the web app's first_unread
-    // anchor. A "date" narrow opens at its day instead, and with
-    // neither, the feed opens at its newest message.
-    const open_at_id = untrack(
-        () =>
-            props.anchor_message_id ??
-            (narrow_anchor_date(props.narrow, state) === undefined
-                ? first_unread_message_id(state, props.narrow)
-                : undefined),
+    const open_at_id = untrack(() =>
+        opening_message_id(state, props.narrow, props.anchor_message_id),
     );
 
     // Loads the narrow, or tries again after a failure. The state
