@@ -16,6 +16,7 @@ import {
 import {log_out, open_session_channel} from "./api/browser_session.ts";
 import {ApiError} from "./api/client.ts";
 import {Button} from "./controls/button.tsx";
+import app_icon from "./favicon.svg";
 import {$t, set_language} from "./i18n.ts";
 import {AppLayout} from "./layout/app_layout.tsx";
 import {LoginPage} from "./login/login_page.tsx";
@@ -204,7 +205,9 @@ function SessionView(props: {
     return (
         <Switch>
             <Match when={session_state().kind === "loading"}>
+                {/* As index.html's, which shows until the app's code loads. */}
                 <div class="app-status">
+                    <img class="app-loading-icon" src={app_icon} alt="" />
                     <p class="app-status-message" role="status">
                         {$t({defaultMessage: "Loading…"})}
                     </p>
