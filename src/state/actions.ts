@@ -1613,8 +1613,7 @@ export function create_actions(context: ActionContext): DataActions {
                                 ? {type: "stream", stream_id: to.channel_id, topic: to.topic}
                                 : {type: "private", user_ids: to.user_ids},
                         content,
-                        queue_id: context.queue_id(),
-                        local_id: String(local_id),
+                        echo: {queue_id: context.queue_id(), local_id: String(local_id)},
                         signal,
                     });
                     return {
