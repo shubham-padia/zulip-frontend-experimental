@@ -137,6 +137,20 @@ it("filters conversations by their participants' names", () => {
     expect(keys("nobody")).toEqual([]);
 });
 
+it("keeps the limits while filtering", () => {
+    const state = make_state({
+        recent_dm_conversations: Object.fromEntries(
+            Array.from({length: 10}, (_, i) => [String(20 + i), 100 - i]),
+        ),
+    });
+    state.users[20]!.is_active = false;
+    const list = get_dm_list(state, {...no_options, search_term: "user"});
+    expect(list.items.map((item) => item.key)).toEqual(
+        Array.from({length: 8}, (_, i) => String(21 + i)),
+    );
+    expect(list.has_more).toBe(true);
+});
+
 it("names users the client does not know", () => {
     const state = make_state({recent_dm_conversations: {"99": 1}});
     expect(get_dm_list(state, no_options).items[0]).toMatchObject({

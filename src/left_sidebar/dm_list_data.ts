@@ -91,7 +91,6 @@ export function get_dm_list(
     if (options.active_key !== undefined && !keys.includes(options.active_key)) {
         keys.unshift(options.active_key);
     }
-    const show_all = options.show_all || options.search_term !== "";
     const mentioned = conversations_with_unread_mentions(state);
 
     const items: DmListItem[] = [];
@@ -118,7 +117,7 @@ export function get_dm_list(
         const unread_count = state.unread_direct_message_counts[unread_key] ?? 0;
         const includes_deactivated = users.some((user) => !user.is_active);
         const should_show =
-            show_all ||
+            options.show_all ||
             is_active ||
             // Conversations with deactivated users are hidden unless
             // they have unread messages.
