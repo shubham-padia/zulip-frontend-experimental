@@ -1,9 +1,7 @@
 // Which alert shows above the navbar, as zulip/zulip's
 // web/src/navbar_alerts.ts (Apache-2.0) picks one: the first that
 // applies, in the web app's order. The desktop notifications alert
-// is NotificationsBanner, in the main column. One is left out: that
-// most messages are muted, which slows the web app down, does not
-// matter here, as this client does not load them all.
+// is NotificationsBanner, in the main column.
 
 import * as z from "zod/mini";
 
@@ -33,7 +31,8 @@ export type NavbarAlert =
     | {kind: "outgoing_mail_unconfigured"}
     | {kind: "many_unreads"; many_unreads: ManyUnreads}
     | {kind: "organization_profile_incomplete"}
-    | {kind: "profile_missing_required_fields"};
+    | {kind: "profile_missing_required_fields"}
+    | {kind: "most_messages_muted"; percent_muted: number};
 
 function is_organization_profile_incomplete(state: AppState, now_ms: number): boolean {
     const date_created = read_setting(state.settings_data, "realm_date_created", z.number());
@@ -63,6 +62,9 @@ export type AlertFacts = {
     is_desktop_app_insecure?: boolean;
     is_browser_unsupported?: boolean;
     many_unreads?: ManyUnreads | undefined;
+    // The percentage of the loaded messages that are muted, if it is
+    // worth a warning.
+    percent_muted?: number | undefined;
 };
 
 export function navbar_alert(
@@ -102,6 +104,9 @@ export function navbar_alert(
     }
     if (is_missing_required_fields(state)) {
         return {kind: "profile_missing_required_fields"};
+    }
+    if (facts.percent_muted !== undefined) {
+        return {kind: "most_messages_muted", percent_muted: facts.percent_muted};
     }
     return undefined;
 }
