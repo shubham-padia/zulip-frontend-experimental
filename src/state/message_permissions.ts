@@ -297,17 +297,15 @@ export function can_delete_message(state: PermissionState, message: Message): bo
     if (has_group_permission(state, state.realm.realm_can_delete_any_message_group)) {
         return true;
     }
-    const channel = message.type === "stream" ? state.channels[message.stream_id] : undefined;
+    const channel =
+        message.type === "stream" ? get_channel_info(state, message.stream_id) : undefined;
     if (
         channel !== undefined &&
         has_group_permission(state, channel.can_delete_any_message_group, true)
     ) {
         return true;
     }
-    if (
-        (!sent_by_me(state, message) && !sent_by_my_bot(state, message)) ||
-        message.is_local_echo
-    ) {
+    if ((!sent_by_me(state, message) && !sent_by_my_bot(state, message)) || message.is_local_echo) {
         return false;
     }
     if (

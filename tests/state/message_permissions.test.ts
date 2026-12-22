@@ -281,6 +281,20 @@ describe("can_delete_message", () => {
         expect(can_delete_message(hamlet, sent_ago(1_000_000, {sender_id: 12}))).toBe(true);
     });
 
+    it("follows the groups of channels the user is not subscribed to", () => {
+        const state = make_state();
+        state.realm.realm_can_delete_own_message_group = 9;
+        state.unsubscribed_channels[4] = make_channel_info({
+            stream_id: 4,
+            can_delete_own_message_group: 14,
+        });
+        const hamlet = as_user(state, 8);
+        expect(can_delete_message(hamlet, sent_ago(10, {stream_id: 4}))).toBe(true);
+        expect(can_delete_message(hamlet, sent_ago(10, {stream_id: 4, sender_id: 12}))).toBe(false);
+        state.unsubscribed_channels[4].can_delete_any_message_group = 14;
+        expect(can_delete_message(hamlet, sent_ago(10, {stream_id: 4, sender_id: 12}))).toBe(true);
+    });
+
     it("does not let guests delete any message through the realm's setting", () => {
         const state = make_state();
         state.realm.realm_can_delete_any_message_group = 15;
