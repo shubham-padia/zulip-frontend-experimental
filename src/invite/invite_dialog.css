@@ -147,11 +147,20 @@
     background: var(--color-background-invite-error);
 }
 
+.invite-banner-info {
+    border-color: color-mix(in srgb, var(--color-accent) 30%, transparent);
+    background: color-mix(in srgb, var(--color-accent) 8%, transparent);
+}
+
+.invite-advice-link {
+    color: var(--color-accent-text);
+}
+
 .invite-banner-text {
     margin: 0;
 }
 
-.invite-error-list {
+.invite-banner-list {
     margin: 0;
     padding-left: 20px;
 }

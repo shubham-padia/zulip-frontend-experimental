@@ -19,7 +19,7 @@ import {
 } from "solid-js";
 
 import {invitation_failure} from "../api/invites.ts";
-import type {Invitation} from "../api/invites.ts";
+import type {Invitation, InvitationFailure} from "../api/invites.ts";
 import {error_text} from "../groups/group_settings.tsx";
 import {MemberPillInput} from "../groups/member_pill_input.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
@@ -29,6 +29,7 @@ import {open_modal_dialog} from "../layout/modal_dialog.ts";
 import {create_overlay_hash} from "../routing/overlay_hash.ts";
 import {use_app} from "../state/app_context.ts";
 
+import {InviteFailureAdvice, InviteSetupTips} from "./invite_advice.tsx";
 import {InviteChannelPillInput} from "./invite_channel_pill_input.tsx";
 import {InviteEmailPillInput} from "./invite_email_pill_input.tsx";
 import type {CustomTimeUnit, EmailPill, ExpiryChoice} from "./invite_form.ts";
@@ -53,7 +54,12 @@ type InviteTab = "email" | "link";
 
 type Invited = {kind: "invited"; count: number};
 type CreatedLink = {kind: "link"; link: string};
-type Failed = {kind: "error"; message: string; details: string[]};
+type Failed = {
+    kind: "error";
+    message: string;
+    // What the server says of each email, if it is about those.
+    failure: InvitationFailure | undefined;
+};
 type Result = Invited | CreatedLink | Failed;
 
 function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Element {
@@ -241,12 +247,12 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
         } catch (error) {
             const failure = invitation_failure(error);
             if (failure === undefined) {
-                set_result({kind: "error", message: error_text(error), details: []});
+                set_result({kind: "error", message: error_text(error), failure});
             } else {
                 set_result({
                     kind: "error",
                     message: failure.msg,
-                    details: failure.errors.map(([email, message]) => `${email}: ${message}`),
+                    failure,
                 });
                 // As in the web app, the emails that failed stay to be
                 // fixed, when the others were invited.
@@ -344,6 +350,7 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                         )}
                     </For>
                 </div>
+                <InviteSetupTips />
                 <Show when={result()}>
                     {(current) => (
                         <div
@@ -400,12 +407,19 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                                 {(failed) => (
                                     <>
                                         <p class="invite-banner-text">{failed().message}</p>
-                                        <Show when={failed().details.length > 0}>
-                                            <ul class="invite-error-list">
-                                                <For each={failed().details}>
-                                                    {(detail) => <li>{detail}</li>}
-                                                </For>
-                                            </ul>
+                                        <Show when={failed().failure}>
+                                            {(failure) => (
+                                                <>
+                                                    <ul class="invite-banner-list">
+                                                        <For each={failure().errors}>
+                                                            {([email, message]) => (
+                                                                <li>{`${email}: ${message}`}</li>
+                                                            )}
+                                                        </For>
+                                                    </ul>
+                                                    <InviteFailureAdvice failure={failure()} />
+                                                </>
+                                            )}
                                         </Show>
                                     </>
                                 )}
