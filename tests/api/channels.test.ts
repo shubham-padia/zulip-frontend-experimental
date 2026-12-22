@@ -32,9 +32,9 @@ describe("channel requests", () => {
             property: "desktop_notifications",
             value: true,
         });
-        await update_subscription_properties(account, 9, [
-            {property: "is_muted", value: false},
-            {property: "email_notifications", value: false},
+        await update_subscription_properties(account, [
+            {stream_id: 9, property: "is_muted", value: false},
+            {stream_id: 9, property: "email_notifications", value: false},
         ]);
         expect(requests_of(fetch_mock)).toEqual([
             {

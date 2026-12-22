@@ -16,7 +16,7 @@ import type {HotkeyFeedback} from "../hotkeys/hotkey_feedback.ts";
 import {hotkey_feedback} from "../hotkeys/hotkey_feedback.ts";
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
-import {update_user_settings} from "../settings/api/user_settings.ts";
+import {update_user_settings} from "../settings/api/account.ts";
 import {use_app} from "../state/app_context.ts";
 import {is_organization_owner} from "../state/permissions.ts";
 import {

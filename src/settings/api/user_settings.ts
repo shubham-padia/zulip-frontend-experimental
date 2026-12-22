@@ -10,19 +10,6 @@ import type {Account} from "../../api/client.ts";
 import {api_request} from "../../api/client.ts";
 import type {SettingValue} from "../user_settings_fields.ts";
 
-export async function update_user_settings(
-    account: Account,
-    settings: Record<string, SettingValue>,
-): Promise<void> {
-    await api_request({
-        account,
-        method: "PATCH",
-        path: "/settings",
-        params: settings,
-        schema: z.object({}),
-    });
-}
-
 export async function update_realm_user_settings_defaults(
     account: Account,
     settings: Record<string, SettingValue>,
@@ -48,25 +35,6 @@ export async function update_users_settings(
         method: "PATCH",
         path: "/settings",
         params: {...settings, target_users},
-        schema: z.object({}),
-    });
-}
-
-export type SubscriptionPropertyChange = {
-    stream_id: number;
-    property: string;
-    value: boolean;
-};
-
-export async function update_subscription_properties(
-    account: Account,
-    changes: SubscriptionPropertyChange[],
-): Promise<void> {
-    await api_request({
-        account,
-        method: "POST",
-        path: "/users/me/subscriptions/properties",
-        params: {subscription_data: changes},
         schema: z.object({}),
     });
 }

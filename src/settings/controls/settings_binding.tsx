@@ -14,11 +14,8 @@ import type * as z from "zod/mini";
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
-import {
-    update_realm_user_settings_defaults,
-    update_user_settings,
-    update_users_settings,
-} from "../api/user_settings.ts";
+import {update_user_settings} from "../api/account.ts";
+import {update_realm_user_settings_defaults, update_users_settings} from "../api/user_settings.ts";
 import {
     SaveDiscardButtons,
     SaveStatusIndicator,

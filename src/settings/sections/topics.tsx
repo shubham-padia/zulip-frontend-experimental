@@ -10,11 +10,11 @@ import type {JSX} from "@solidjs/web";
 import {For, createMemo, createSignal} from "solid-js";
 import * as z from "zod/mini";
 
+import {update_user_topic} from "../../api/user_topics.ts";
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
 import {find_channel} from "../../state/channel_info.ts";
 import {topic_display_name} from "../../topics.ts";
-import {update_user_topic} from "../api/personal_lists.ts";
 import {SettingsListIntro} from "../controls/settings_list.tsx";
 import {$t_jsx} from "../controls/t_jsx.tsx";
 import {
@@ -177,7 +177,8 @@ export function TopicsSection(): JSX.Element {
                                     )}
                                     on_change={(value) => {
                                         void save_status.run(async () =>
-                                            update_user_topic(account, {
+                                            update_user_topic({
+                                                account,
                                                 stream_id: row.stream_id,
                                                 topic: row.topic,
                                                 visibility_policy: Number(value),

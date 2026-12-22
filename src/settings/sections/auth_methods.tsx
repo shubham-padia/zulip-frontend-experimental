@@ -11,7 +11,7 @@ import * as z from "zod/mini";
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_owner} from "../../state/permissions.ts";
-import {update_realm} from "../api/organization.ts";
+import {update_realm} from "../api/realm.ts";
 import {
     SaveDiscardButtons,
     SettingsBanner,

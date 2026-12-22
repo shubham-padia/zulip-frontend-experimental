@@ -133,7 +133,13 @@ export function create_people_actions(context: {
         },
 
         async deactivate_user(user_id) {
-            await deactivate_user(account, user_id, state.users[user_id]?.is_bot === true, signal);
+            await deactivate_user(
+                account,
+                user_id,
+                state.users[user_id]?.is_bot === true,
+                {},
+                signal,
+            );
         },
 
         async reactivate_user(user_id) {
