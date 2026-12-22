@@ -691,6 +691,32 @@ describe("ChannelsOverlay", () => {
             expect(default_box()).toBeUndefined();
         });
 
+        it("lets administrators turn on mobile notifications for subscribers", async () => {
+            const state = creator_state();
+            state.users[11]!.role = 200;
+            state.realm.zulip_feature_level = 507;
+            state.settings_data["realm_push_notifications_enabled"] = true;
+            const {container, actions, update} = await render_overlay("#channels/new", {state});
+            const push_box = (): HTMLInputElement | undefined =>
+                [...container.querySelectorAll<HTMLElement>(".settings-checkbox")]
+                    .find((box) =>
+                        box.textContent.includes("Mobile push notifications enabled by default"),
+                    )
+                    ?.querySelector("input") ?? undefined;
+            push_box()!.click();
+            flush();
+            type(inputs(container)[0]!, "Elsinore");
+            submit(container);
+            submit(container);
+            expect(actions.calls).toEqual([
+                ["create_channel", expect.objectContaining({default_push_notifications: true})],
+            ]);
+            update((draft) => {
+                draft.users[11]!.role = 400;
+            });
+            expect(push_box()).toBeUndefined();
+        });
+
         it("announces a new channel where the organization does", async () => {
             const state = creator_state();
             state.settings_data = {realm_new_stream_announcements_stream_id: 9};

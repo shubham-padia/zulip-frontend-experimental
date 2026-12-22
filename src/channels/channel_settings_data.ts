@@ -17,6 +17,10 @@ import {creatable_channel_privacies} from "./channel_permissions.ts";
 // code blocks.
 export const channel_code_language_feature_level = 530;
 
+// The feature level that added whether a channel's new subscribers
+// get mobile notifications.
+export const channel_default_push_feature_level = 507;
+
 export function channel_privacy(channel: ChannelInfo): ChannelPrivacy {
     if (channel.is_web_public) {
         return "web_public";

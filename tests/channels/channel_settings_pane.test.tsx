@@ -281,6 +281,40 @@ describe("ChannelSettingsPane", () => {
         ]);
     });
 
+    it("sets whether new subscribers get mobile notifications", async () => {
+        const fetch_mock = stub_fetch_sequence([success()]);
+        const state = admin_state();
+        state.realm.zulip_feature_level = 507;
+        state.settings_data["realm_push_notifications_enabled"] = false;
+        const {container, update} = await render_pane("#channels/9/Denmark/general", state);
+        const checkbox = (): HTMLInputElement | undefined =>
+            [...pane(container).querySelectorAll<HTMLElement>(".settings-checkbox")]
+                .find((element) =>
+                    element.textContent.includes("Mobile push notifications enabled by default"),
+                )
+                ?.querySelector("input") ?? undefined;
+        expect(checkbox()!.disabled).toBe(true);
+        update((draft) => {
+            draft.settings_data["realm_push_notifications_enabled"] = true;
+        });
+        expect(checkbox()!.disabled).toBe(false);
+        checkbox()!.click();
+        flush();
+        button_with_text(pane(container), "Save changes").click();
+        await settle();
+        expect(requests_of(fetch_mock)).toEqual([
+            {
+                method: "PATCH",
+                path: "/streams/9",
+                params: {default_push_notifications: "true"},
+            },
+        ]);
+        update((draft) => {
+            draft.realm.zulip_feature_level = 506;
+        });
+        expect(checkbox()).toBeUndefined();
+    });
+
     it("sets the channel's default language for code blocks", async () => {
         const fetch_mock = stub_fetch_sequence([success()]);
         const state = admin_state();

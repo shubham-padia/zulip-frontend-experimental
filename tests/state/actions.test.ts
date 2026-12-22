@@ -1888,6 +1888,7 @@ describe("channel subscriptions", () => {
             is_default_stream: true,
             folder_id: 3,
             default_code_block_language: "python",
+            default_push_notifications: true,
             group_settings: {
                 can_send_message_group: 2,
                 can_administer_channel_group: {direct_members: [11], direct_subgroups: []},
@@ -1907,6 +1908,7 @@ describe("channel subscriptions", () => {
                     is_default_stream: "true",
                     folder_id: "3",
                     default_code_block_language: "python",
+                    default_push_notifications: "true",
                     can_send_message_group: "2",
                     can_administer_channel_group: '{"direct_members":[11],"direct_subgroups":[]}',
                 },
