@@ -77,7 +77,7 @@ export function MutedUsersSection(): JSX.Element {
                 <SettingsFilterInput
                     value={filter()}
                     on_input={set_filter}
-                    placeholder={$t({defaultMessage: "Filter"})}
+                    label={$t({defaultMessage: "Filter muted users"})}
                 />
             </SettingsListHeader>
             <Show when={failure()}>

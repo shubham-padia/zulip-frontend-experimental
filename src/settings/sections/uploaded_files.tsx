@@ -180,7 +180,7 @@ export function UploadedFilesSection(): JSX.Element {
                 <SettingsFilterInput
                     value={filter()}
                     on_input={set_filter}
-                    placeholder={$t({defaultMessage: "Filter"})}
+                    label={$t({defaultMessage: "Filter uploads"})}
                 />
             </SettingsListHeader>
             <Show when={failure()}>

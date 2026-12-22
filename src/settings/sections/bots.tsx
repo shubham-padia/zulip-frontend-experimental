@@ -219,7 +219,7 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
                 <SettingsFilterInput
                     value={filter()}
                     on_input={set_filter}
-                    placeholder={$t({defaultMessage: "Filter"})}
+                    label={$t({defaultMessage: "Filter bots"})}
                 />
             </SettingsListHeader>
             <Show when={failure()}>
