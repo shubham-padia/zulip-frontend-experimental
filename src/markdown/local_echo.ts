@@ -9,12 +9,12 @@ import {narrow_to_hash} from "../narrow_url.ts";
 import {is_mentioned} from "../state/messages.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
-import type {AppState, Linkifier, Message} from "../state/types.ts";
+import type {AppState, Message} from "../state/types.ts";
 import {is_user_group_mention_disallowed, is_user_in_setting_group} from "../state/user_groups.ts";
 import {topic_display_name} from "../topics.ts";
 import {escape_html} from "../util.ts";
 
-import {linkifier_regex} from "./linkifier_regex.ts";
+import {compile_linkifier} from "./linkifiers.ts";
 import type {MarkdownHelpers} from "./markdown.ts";
 import {
     BackendOnlySyntaxError,
@@ -47,13 +47,6 @@ function emoji_code_by_name(server_emoji_data: ServerEmojiData): Map<string, str
         codes_by_name.set(server_emoji_data, codes);
     }
     return codes;
-}
-
-// Whether a linkifier might link some of the content. The server
-// adds boundaries around each pattern, so a pattern matching
-// without them is a superset of what the server links.
-function may_match_linkifier(content: string, linkifiers: readonly Linkifier[]): boolean {
-    return linkifiers.some(({pattern}) => linkifier_regex(pattern)?.test(content) ?? true);
 }
 
 // As Zulip's echo.is_slash_command: a command, such as /poll, which
@@ -134,6 +127,13 @@ function make_helpers(
             narrow_to_hash({kind: "topic", channel_id: stream_id, topic}, url_context),
         get_topic_display_name: (topic) => topic_display_name(topic, state.realm),
 
+        get_linkifiers() {
+            const linkifiers = state.realm_linkifiers
+                .map((linkifier) => compile_linkifier(linkifier))
+                .filter((linkifier) => linkifier !== undefined);
+            return linkifiers.length === state.realm_linkifiers.length ? linkifiers : undefined;
+        },
+
         should_translate_emoticons: () => state.user_settings.translate_emoticons,
 
         get_emoji_name: (codepoint) => require_emoji_data().code_to_names[codepoint]?.[0],
@@ -172,8 +172,7 @@ export function render_local_echo(
     if (
         contains_backend_only_syntax(raw_content) ||
         is_slash_command(raw_content) ||
-        contains_disallowed_user_group_mention(raw_content, state) ||
-        may_match_linkifier(raw_content, state.realm_linkifiers)
+        contains_disallowed_user_group_mention(raw_content, state)
     ) {
         return undefined;
     }

@@ -1486,6 +1486,7 @@ describe("send_message", () => {
             type: "stream",
             stream_id: 9,
             topic: "lunch",
+            topic_links: [],
             sender_id: 11,
             sender_full_name: "Iago",
             sender_email: "iago@zulip.com",
