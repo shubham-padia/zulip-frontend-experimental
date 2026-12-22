@@ -184,7 +184,16 @@ function StatusForm(props: {on_close: () => void}): JSX.Element {
                     onInput={(event) => {
                         set_status_text(event.currentTarget.value);
                     }}
-                    onKeyDown={on_arrow_key}
+                    onKeyDown={(event) => {
+                        // As the web app, Enter without a change
+                        // closes the dialog, though Save is disabled.
+                        if (event.key === "Enter" && !event.isComposing && !changed()) {
+                            event.preventDefault();
+                            props.on_close();
+                            return;
+                        }
+                        on_arrow_key(event);
+                    }}
                 />
                 <Show when={has_status()}>
                     <button
