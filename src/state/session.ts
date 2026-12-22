@@ -1,7 +1,7 @@
 import {createSignal, createStore, flush, reconcile} from "solid-js";
 
 import {fetch_signed_in_user_id} from "../api/browser_session.ts";
-import {report_session_lost, watch_session} from "../api/client.ts";
+import {ApiError, report_session_lost, watch_session} from "../api/client.ts";
 import type {Account} from "../api/client.ts";
 import {create_drafts, delete_draft, edit_draft} from "../api/drafts.ts";
 import type {RegisterResponse} from "../api/register.ts";
@@ -45,10 +45,15 @@ export type SessionOptions = {
 // which it also does by itself later.
 const DELETE_QUEUE_TIMEOUT_MS = 3000;
 
-function queue_of(response: RegisterResponse): EventQueue {
+// Undefined if nobody is signed in.
+function queue_of(response: RegisterResponse): EventQueue | undefined {
+    const {queue_id, last_event_id} = response;
+    if (queue_id === null || last_event_id === undefined) {
+        return undefined;
+    }
     return {
-        queue_id: response.queue_id,
-        last_event_id: response.last_event_id,
+        queue_id,
+        last_event_id,
         longpoll_timeout_seconds: response.event_queue_longpoll_timeout_seconds,
     };
 }
@@ -68,6 +73,13 @@ function run_in_background(task: () => Promise<unknown>): void {
     })();
 }
 
+// The browser is signed out, and the server answered with what anyone
+// may see.
+function signed_out_error(account: Account): ApiError {
+    report_session_lost(account);
+    return new ApiError({msg: "Not logged in", code: "UNAUTHORIZED", http_status: 401});
+}
+
 // Registers an event queue, unless the caller has done so and passes
 // the response, builds the state from it, and starts applying events.
 export async function start_session(
@@ -84,9 +96,15 @@ export async function start_session(
     } catch (error) {
         if (error instanceof UnsupportedServerError) {
             const {queue_id} = error;
-            run_in_background(async () => delete_queue(account, queue_id));
+            if (queue_id !== null) {
+                run_in_background(async () => delete_queue(account, queue_id));
+            }
         }
         throw error;
+    }
+    const first_queue = queue_of(response);
+    if (first_queue === undefined) {
+        throw signed_out_error(account);
     }
     let max_message_id = response.max_message_id;
 
@@ -189,7 +207,7 @@ export async function start_session(
 
     const loop = start_event_loop({
         account,
-        queue: queue_of(response),
+        queue: first_queue,
         on_events(events, raw_events) {
             if (events.some((event) => event.type === "realm" && event.op === "deactivated")) {
                 void stop();
@@ -244,6 +262,10 @@ export async function start_session(
         async on_queue_lost(signal) {
             const old_queue_id = loop.queue_id();
             const new_response = await register(account, signal);
+            const new_queue = queue_of(new_response);
+            if (new_queue === undefined) {
+                throw signed_out_error(account);
+            }
             if (reloading_by_choice) {
                 reloading_by_choice = false;
                 run_in_background(async () => delete_queue(account, old_queue_id));
@@ -272,7 +294,7 @@ export async function start_session(
                 new_response.user_settings.enable_drafts_synchronization,
                 new_response.drafts,
             );
-            return queue_of(new_response);
+            return new_queue;
         },
         on_status: set_connection_status,
     });
