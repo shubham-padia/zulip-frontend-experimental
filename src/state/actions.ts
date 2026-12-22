@@ -2024,20 +2024,30 @@ export function create_actions(context: ActionContext): DataActions {
             await read_narrow_at_once(narrow, narrow_terms(narrow, state.current_user_id));
         },
 
-        // As the web app's message_flags.unstar_all_messages; the
-        // server's events unstar them.
+        // As the web app's message_flags.unstar_all_messages, but at
+        // once, as toggle_starred.
         async unstar_all_messages() {
             const message_ids = Object.keys(state.starred_message_ids).map(Number);
             if (message_ids.length === 0) {
                 return;
             }
-            await update_message_flags({
-                account,
-                message_ids,
-                op: "remove",
+            const event_for = (op: "add" | "remove"): ServerEvent => ({
+                id: -1,
+                type: "update_message_flags",
+                op,
                 flag: "starred",
-                signal,
+                messages: message_ids,
+                all: false,
             });
+            await echo_events([event_for("remove")], [event_for("add")], async () =>
+                update_message_flags({
+                    account,
+                    message_ids,
+                    op: "remove",
+                    flag: "starred",
+                    signal,
+                }),
+            );
         },
 
         async update_user_status(status) {

@@ -3127,7 +3127,9 @@ describe("the left sidebar views' menus", () => {
         const fetch_mock = stub_fetch_sequence([success()]);
         const {state, actions} = setup();
         state.starred_message_ids = {4: true, 7: true};
-        await actions.unstar_all_messages();
+        const unstarring = actions.unstar_all_messages();
+        expect(state.starred_message_ids).toEqual({});
+        await unstarring;
         expect(requests_of(fetch_mock)).toEqual([
             {
                 method: "POST",
@@ -3135,6 +3137,22 @@ describe("the left sidebar views' menus", () => {
                 params: {messages: "[4,7]", op: "remove", flag: "starred"},
             },
         ]);
+    });
+});
+
+describe("unstar_all_messages", () => {
+    it("stars the messages again when the server refuses", async () => {
+        stub_fetch_sequence([error_reply("BAD_REQUEST")]);
+        const {state, actions} = setup();
+        state.starred_message_ids = {4: true, 7: true};
+        await expect(actions.unstar_all_messages()).rejects.toThrow();
+        expect(state.starred_message_ids).toEqual({4: true, 7: true});
+    });
+
+    it("sends nothing when no message is starred", async () => {
+        const fetch_mock = stub_fetch_sequence([]);
+        await setup().actions.unstar_all_messages();
+        expect(fetch_mock).not.toHaveBeenCalled();
     });
 });
 

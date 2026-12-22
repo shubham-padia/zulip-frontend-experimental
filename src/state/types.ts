@@ -1021,7 +1021,7 @@ export type AppActions = {
     // Marks every unread message of these as read, as the web app's
     // "Mark messages as read" dialog.
     mark_all_as_read: (scope: MarkAllAsReadScope) => Promise<void>;
-    // Unstars every starred message.
+    // Unstars every starred message, at once and on the server.
     unstar_all_messages: () => Promise<void>;
     // Sets or clears the current user's status. The server's
     // user_status event shows it.
