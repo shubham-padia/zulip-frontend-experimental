@@ -118,7 +118,7 @@
     font-weight: 600;
     white-space: nowrap;
     color: var(--color-text-message-default);
-    background-color: var(--color-background-input);
+    background-color: var(--color-background-control);
     border: 1px solid var(--color-line-strong);
     border-radius: var(--border-radius-button);
     cursor: pointer;
