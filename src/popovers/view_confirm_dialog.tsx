@@ -81,13 +81,18 @@ function MarkAllAsReadDialog(): JSX.Element {
                 <option value="all_messages">{$t({defaultMessage: "All messages"})}</option>
             </select>
             <p class="view-confirm-count" aria-live="polite">
-                {$t(
-                    {
-                        defaultMessage:
-                            "{count, plural, one {# message} other {# messages}} will be marked as read.",
-                    },
-                    {count: count()},
-                )}
+                {state.old_unreads_missing
+                    ? $t(
+                          {defaultMessage: "{count}+ messages will be marked as read."},
+                          {count: count()},
+                      )
+                    : $t(
+                          {
+                              defaultMessage:
+                                  "{count, plural, one {# message} other {# messages}} will be marked as read.",
+                          },
+                          {count: count()},
+                      )}
             </p>
         </FormDialog>
     );
