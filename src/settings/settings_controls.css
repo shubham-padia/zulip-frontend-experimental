@@ -234,6 +234,7 @@
     padding-block: 0;
     padding-inline: 11px 36px;
     appearance: none;
+    text-overflow: ellipsis;
     cursor: pointer;
 }
 

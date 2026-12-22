@@ -97,6 +97,11 @@
 
 .settings-dropdown-italic {
     font-style: italic;
+
+    /* Room for the last letter's slant, which would be clipped. */
+    & .settings-dropdown-name {
+        padding-inline-end: 3px;
+    }
 }
 
 .settings-dropdown-channel-icon {
