@@ -7,7 +7,7 @@
 import "./member_table.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createMemo} from "solid-js";
+import {Show, createMemo} from "solid-js";
 
 import {has_direct_members} from "../groups/browse_groups.ts";
 import {$t} from "../i18n.ts";
@@ -21,6 +21,7 @@ import {use_app} from "../state/app_context.ts";
 import type {User, UserGroup} from "../state/types.ts";
 import {get_display_group_name} from "../typeahead/people_ranking.ts";
 import {query_matches_group_name, query_matches_person} from "../typeahead/person_suggestions.ts";
+import {LazyRows} from "../views/lazy_rows.tsx";
 
 export type Member =
     | {type: "group"; id: number; group: UserGroup}
@@ -112,10 +113,11 @@ export function MemberTable(props: {
                 },
                 {label: "", class: "member-table-actions-header"},
             ]}
+            filter={props.filter}
             has_rows={rows().length > 0}
             empty_message={members().length === 0 ? props.empty_message : props.no_match_message}
         >
-            <For each={rows()} keyed={(member) => `${member.type}:${member.id}`}>
+            <LazyRows as="tr" each={rows()} row_key={(member) => `${member.type}:${member.id}`}>
                 {(member) => (
                     <tr
                         class="settings-table-row member-table-row"
@@ -171,7 +173,7 @@ export function MemberTable(props: {
                         </td>
                     </tr>
                 )}
-            </For>
+            </LazyRows>
         </SettingsTable>
     );
 

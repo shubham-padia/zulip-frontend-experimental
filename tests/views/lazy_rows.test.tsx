@@ -202,6 +202,35 @@ describe("LazyRows", () => {
         expect(drawn()).toEqual(range(0, 39));
     });
 
+    it("keeps the stripes of a table's rows", () => {
+        dispose = render(
+            () => (
+                <table>
+                    <tbody>
+                        <LazyRows
+                            as="tr"
+                            each={make_rows(1000)}
+                            row_key={(row) => row.id}
+                            always_draw={(row) => row.id === 100 || row.id === 201}
+                        >
+                            {(row) => (
+                                <tr class="row">
+                                    <td>{row().id}</td>
+                                </tr>
+                            )}
+                        </LazyRows>
+                    </tbody>
+                </table>
+            ),
+            container,
+        );
+        flush();
+        expect(spacers().map((spacer) => spacer.localName)).toEqual(["tr", "tr", "tr"]);
+        const even = [...container.querySelectorAll(".row:nth-child(even)")];
+        expect(even.map((row) => Number(row.textContent) % 2)).toEqual(even.map(() => 1));
+        expect(even.map((row) => row.textContent)).toContain("201");
+    });
+
     it("draws every row where the browser can't watch them", () => {
         vi.stubGlobal("IntersectionObserver", undefined);
         render_rows(make_rows(100));

@@ -1,6 +1,6 @@
 // A list that draws only the rows near the screen, for lists that may
-// have thousands: Inbox, Recent conversations and all the topics of a
-// channel in the left sidebar. As the web app's ListWidget, it draws
+// have thousands: Inbox, Recent conversations, all the topics of a
+// channel in the left sidebar and the tables of the settings. As the web app's ListWidget, it draws
 // more rows as the user scrolls to them, and keeps those it has drawn,
 // so that a row never loses the focus or an open menu. Unlike there,
 // empty space stands in for the other rows, so that the scrollbar is
@@ -14,7 +14,18 @@ import "./lazy_rows.css";
 
 import type {JSX} from "@solidjs/web";
 import type {Accessor} from "solid-js";
-import {For, Show, createMemo, createSignal, flush, onCleanup, onSettled, untrack} from "solid-js";
+import {
+    For,
+    Match,
+    Show,
+    Switch,
+    createMemo,
+    createSignal,
+    flush,
+    onCleanup,
+    onSettled,
+    untrack,
+} from "solid-js";
 
 // The rows that a list draws at first, before it knows where it is on
 // the screen. More than fit on most screens.
@@ -24,6 +35,8 @@ const INITIAL_ROWS = 30;
 const SCROLLER_SELECTOR = "[data-lazy-scroller]";
 
 type RowKey = string | number;
+
+type RowElement = "div" | "li" | "tr";
 
 // A run of rows that are not drawn.
 class Spacer {
@@ -81,7 +94,7 @@ function element_after(spacer: Element, scroller: Element | null): Element | nul
 
 function SpacerView(props: {
     spacer: Spacer;
-    as: "div" | "li";
+    as: RowElement;
     on_mount: (element: HTMLElement) => () => void;
 }): JSX.Element {
     let element: HTMLElement | undefined;
@@ -91,8 +104,7 @@ function SpacerView(props: {
     };
     const style = (): JSX.CSSProperties => ({"--lazy-spacer-rows": String(props.spacer.height)});
     return (
-        <Show
-            when={props.as === "li"}
+        <Switch
             fallback={
                 <div
                     ref={set_element}
@@ -102,8 +114,18 @@ function SpacerView(props: {
                 />
             }
         >
-            <li ref={set_element} class="lazy-rows-spacer" aria-hidden="true" style={style()} />
-        </Show>
+            <Match when={props.as === "li"}>
+                <li ref={set_element} class="lazy-rows-spacer" aria-hidden="true" style={style()} />
+            </Match>
+            <Match when={props.as === "tr"}>
+                <tr ref={set_element} class="lazy-rows-spacer" aria-hidden="true" style={style()} />
+                {/* Stands in for an even number of rows, so that the
+                    stripes of the rows after it stay as they are. */}
+                <Show when={props.spacer.rows.length % 2 === 0}>
+                    <tr hidden />
+                </Show>
+            </Match>
+        </Switch>
     );
 }
 
@@ -116,7 +138,7 @@ export function LazyRows<T extends object>(props: {
     // A row to draw wherever it is, such as the current one.
     always_draw?: (row: T) => boolean;
     // The element of a list's rows.
-    as?: "div" | "li";
+    as?: RowElement;
     // Gets the row, and its place in the whole list, for the ARIA
     // attributes that tell it when some rows are not drawn.
     children: (row: Accessor<T>, index: Accessor<number>) => JSX.Element;

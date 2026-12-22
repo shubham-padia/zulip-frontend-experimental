@@ -17,6 +17,7 @@ import {DownloadIcon, TrashIcon} from "../../icons.tsx";
 import {download_file, open_in_new_tab} from "../../links.ts";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
+import {LazyRows} from "../../views/lazy_rows.tsx";
 import type {ServerAttachment} from "../api/attachments.ts";
 import {delete_attachment, get_attachments} from "../api/attachments.ts";
 import {bold, rich_t} from "../controls/rich_message.tsx";
@@ -216,6 +217,7 @@ export function UploadedFilesSection(): JSX.Element {
                                     class: "settings-table-actions-header",
                                 },
                             ]}
+                            filter={filter()}
                             has_rows={shown_rows().length > 0}
                             empty_message={
                                 result().attachments.length === 0
@@ -226,28 +228,32 @@ export function UploadedFilesSection(): JSX.Element {
                                       })
                             }
                         >
-                            <For each={shown_rows()}>
+                            <LazyRows
+                                as="tr"
+                                each={shown_rows()}
+                                row_key={(attachment) => attachment.id}
+                            >
                                 {(attachment) => (
                                     <tr class="settings-table-row">
                                         <td class="settings-table-cell settings-table-cell-wrap settings-attachment-name">
                                             <a
                                                 class="settings-personal-list-link"
-                                                href={`/user_uploads/${attachment.path_id}`}
+                                                href={`/user_uploads/${attachment().path_id}`}
                                                 data-tooltip={$t({defaultMessage: "View file"})}
                                                 onClick={(event) => {
                                                     event.preventDefault();
-                                                    void open_file(attachment, false);
+                                                    void open_file(attachment(), false);
                                                 }}
                                             >
-                                                {attachment.name}
+                                                {attachment().name}
                                             </a>
                                         </td>
                                         <td class="settings-table-cell">
-                                            {format_settings_date(attachment.create_time, now)}
+                                            {format_settings_date(attachment().create_time, now)}
                                         </td>
                                         <td class="settings-table-cell settings-table-cell-wrap">
                                             <span class="settings-attachment-messages">
-                                                <For each={attachment.message_ids}>
+                                                <For each={attachment().message_ids}>
                                                     {(message_id) => (
                                                         <a
                                                             class="settings-personal-list-link"
@@ -260,7 +266,7 @@ export function UploadedFilesSection(): JSX.Element {
                                             </span>
                                         </td>
                                         <td class="settings-table-cell">
-                                            {bytes_to_size(attachment.size)}
+                                            {bytes_to_size(attachment().size)}
                                         </td>
                                         <td class="settings-table-cell settings-table-actions-cell">
                                             <div class="settings-table-actions">
@@ -268,7 +274,7 @@ export function UploadedFilesSection(): JSX.Element {
                                                     label={$t({defaultMessage: "Download"})}
                                                     icon={DownloadIcon}
                                                     on_click={() => {
-                                                        void open_file(attachment, true);
+                                                        void open_file(attachment(), true);
                                                     }}
                                                 />
                                                 <SettingsIconButton
@@ -276,14 +282,14 @@ export function UploadedFilesSection(): JSX.Element {
                                                     icon={TrashIcon}
                                                     intent="danger"
                                                     on_click={() => {
-                                                        set_deleting(attachment);
+                                                        set_deleting(attachment());
                                                     }}
                                                 />
                                             </div>
                                         </td>
                                     </tr>
                                 )}
-                            </For>
+                            </LazyRows>
                         </SettingsTable>
                     )}
                 </Match>
