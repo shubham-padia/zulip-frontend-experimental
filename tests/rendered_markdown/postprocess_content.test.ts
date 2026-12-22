@@ -130,6 +130,8 @@ describe("postprocess_content", () => {
         const preview = root.querySelector(".message-media-preview-image")!;
         expect(preview.querySelector("a")!.classList.contains("media-anchor-element")).toBe(true);
         expect(preview.querySelector("a")!.getAttribute("aria-label")).toBe("photo.png");
+        expect(preview.querySelector("a")!.dataset["tooltip"]).toBe("photo.png");
+        expect(preview.querySelector("a")!.hasAttribute("title")).toBe(false);
         expect(preview.querySelector("img")!.getAttribute("alt")).toBe("");
         const img = preview.querySelector("img")!;
         expect(img.hasAttribute("src")).toBe(false);

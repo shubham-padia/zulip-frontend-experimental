@@ -155,7 +155,12 @@ function process_links(content: DocumentFragment): void {
             // The link's name for screen readers: its title, as in the
             // web app, or else its file or address.
             const name = upload_path(href) === undefined ? url.href : file_name_of(url);
-            link.setAttribute("aria-label", link.title === "" ? name : link.title);
+            const label = link.title === "" ? name : link.title;
+            link.setAttribute("aria-label", label);
+            // The app's own tooltip takes the place of the browser's.
+            link.removeAttribute("title");
+            link.dataset["tooltip"] = label;
+            link.dataset["tooltipNote"] = $t({defaultMessage: "Click to view or download."});
             continue;
         }
         // The title always shows where a link goes, or the name of

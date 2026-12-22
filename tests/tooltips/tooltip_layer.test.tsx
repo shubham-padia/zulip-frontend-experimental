@@ -79,6 +79,15 @@ describe("TooltipLayer", () => {
         expect(tooltip()).toBeNull();
     });
 
+    it("shows a note under the text", () => {
+        const link = add_button({"data-tooltip": "cat.png", "data-tooltip-note": "Click to view."});
+        pointer("pointerover", link);
+        vi.advanceTimersByTime(TOOLTIP_DELAY_MS);
+        flush();
+        expect(tooltip()?.querySelector(".tooltip-note")?.textContent).toBe("Click to view.");
+        expect(tooltip()?.textContent).toBe("cat.pngClick to view.");
+    });
+
     it("shows the hotkey hint in key chips", () => {
         const button = add_button({"data-tooltip": "Edit message", "data-tooltip-hotkey": "E"});
         pointer("pointerover", button);
