@@ -5,12 +5,20 @@
 
 const TIMEOUT_MS = 10_000;
 
-// Builds name each script by its content, so a page with other
-// scripts is another version.
-function script_urls(page: Document): string[] {
-    return [...page.querySelectorAll('script[type="module"][src]')]
-        .map((script) => new URL(script.getAttribute("src") ?? "", window.location.href).href)
+// Builds name each script and stylesheet by its content, so a page
+// with others is another version.
+function urls_of(page: Document, selector: string, attribute: "src" | "href"): string[] {
+    return [...page.querySelectorAll(selector)]
+        .map((element) => new URL(element.getAttribute(attribute) ?? "", window.location.href).href)
         .toSorted();
+}
+
+function script_urls(page: Document): string[] {
+    return urls_of(page, 'script[type="module"][src]', "src");
+}
+
+function stylesheet_urls(page: Document): string[] {
+    return urls_of(page, 'link[rel="stylesheet"][href]', "href");
 }
 
 export async function is_app_outdated(signal: AbortSignal): Promise<boolean> {
@@ -28,11 +36,17 @@ export async function is_app_outdated(signal: AbortSignal): Promise<boolean> {
         // Loading the page would fail too, so keep the one that works.
         return false;
     }
-    const newest = script_urls(new DOMParser().parseFromString(html, "text/html"));
-    const running = script_urls(document);
+    const page = new DOMParser().parseFromString(html, "text/html");
+    const scripts = script_urls(page);
     // Without scripts, the answer is some other page, such as a
     // network's sign-in page.
-    return newest.length > 0 && newest.join(" ") !== running.join(" ");
+    if (scripts.length === 0) {
+        return false;
+    }
+    // The running page may have more, which other code, such as a
+    // browser extension, added.
+    const running = new Set([...script_urls(document), ...stylesheet_urls(document)]);
+    return [...scripts, ...stylesheet_urls(page)].some((url) => !running.has(url));
 }
 
 export function reload_page(): void {
