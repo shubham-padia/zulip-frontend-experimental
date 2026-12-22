@@ -40,3 +40,64 @@ export const realm_group_setting_labels = {
     can_create_bots_group: () => $t({defaultMessage: "Who can create any bot"}),
     can_add_custom_emoji_group: () => $t({defaultMessage: "Who can add custom emoji"}),
 };
+
+// The settings by the part of the organization they are about, as
+// realm_group_permission_settings there.
+export const realm_group_setting_sections: {title: () => string; settings: string[]}[] = [
+    {
+        title: () => $t({defaultMessage: "Joining the organization"}),
+        settings: ["can_invite_users_group", "create_multiuse_invite_group"],
+    },
+    {
+        title: () => $t({defaultMessage: "Channel permissions"}),
+        settings: [
+            "can_create_public_channel_group",
+            "can_create_web_public_channel_group",
+            "can_create_private_channel_group",
+            "can_add_subscribers_group",
+            "can_mention_many_users_group",
+            "can_set_topics_policy_group",
+        ],
+    },
+    {
+        title: () => $t({defaultMessage: "Group permissions"}),
+        settings: ["can_manage_all_groups", "can_create_groups"],
+    },
+    {
+        title: () => $t({defaultMessage: "Direct message permissions"}),
+        settings: ["direct_message_permission_group", "direct_message_initiator_group"],
+    },
+    {
+        title: () => $t({defaultMessage: "Moving messages"}),
+        settings: [
+            "can_move_messages_between_topics_group",
+            "can_move_messages_between_channels_group",
+            "can_resolve_topics_group",
+        ],
+    },
+    {
+        title: () => $t({defaultMessage: "Message deletion"}),
+        settings: [
+            "can_delete_any_message_group",
+            "can_delete_own_message_group",
+            "can_set_delete_message_policy_group",
+        ],
+    },
+    {
+        title: () => $t({defaultMessage: "Guests"}),
+        settings: ["can_access_all_users_group"],
+    },
+    {
+        title: () => $t({defaultMessage: "Other permissions"}),
+        settings: [
+            "can_summarize_topics_group",
+            "can_create_write_only_bots_group",
+            "can_create_bots_group",
+            "can_add_custom_emoji_group",
+        ],
+    },
+    {
+        title: () => $t({defaultMessage: "Billing"}),
+        settings: ["can_manage_billing_group"],
+    },
+];
