@@ -31,6 +31,31 @@ afterEach(() => {
 });
 
 describe("get_messages", () => {
+    it("asks for the messages that anyone may read as a spectator", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            success({
+                anchor: 1,
+                found_anchor: false,
+                found_oldest: true,
+                found_newest: true,
+                history_limited: false,
+                messages: [],
+            }),
+        ]);
+        const topic_term = {operator: "topic", operand: "lunch", negated: false};
+        await get_messages({
+            account: {...account, is_spectator: true},
+            narrow: [topic_term],
+            anchor: "newest",
+            num_before: 1,
+            num_after: 0,
+        });
+        expect(JSON.parse(requests_of(fetch_mock)[0]!.params["narrow"]!)).toEqual([
+            topic_term,
+            {operator: "channels", operand: "web-public", negated: false},
+        ]);
+    });
+
     it("fetches a narrow and parses stream and direct messages", async () => {
         const fetch_mock = stub_fetch_sequence([
             success({

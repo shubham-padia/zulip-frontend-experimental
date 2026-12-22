@@ -23,7 +23,11 @@ type View =
     | {kind: "password_reset"; email: string};
 type OptionsState = {kind: "loading"} | {kind: "loaded"; options: LoginOptions} | {kind: "failed"};
 
-export function LoginPage(props: {on_login: () => void}): JSX.Element {
+export function LoginPage(props: {
+    on_login: () => void;
+    // Shows the app without logging in.
+    on_spectate: () => void;
+}): JSX.Element {
     const [options_state, set_options_state] = createSignal<OptionsState>({kind: "loading"});
     const [view, set_view] = createSignal<View>({kind: "login", errors: []});
     const options = createMemo(() => {
@@ -91,6 +95,9 @@ export function LoginPage(props: {on_login: () => void}): JSX.Element {
                             <DevLogin
                                 realm={loaded().realm}
                                 on_login={props.on_login}
+                                on_spectate={
+                                    loaded().spectator_access ? props.on_spectate : undefined
+                                }
                                 on_normal_login={() => {
                                     show_login([]);
                                 }}
@@ -102,6 +109,7 @@ export function LoginPage(props: {on_login: () => void}): JSX.Element {
                                     options={loaded()}
                                     initial_errors={login().errors}
                                     on_login={props.on_login}
+                                    on_spectate={props.on_spectate}
                                     on_code_needed={(step) => {
                                         set_view({kind: "code", step});
                                     }}

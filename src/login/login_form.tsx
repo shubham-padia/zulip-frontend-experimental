@@ -12,7 +12,7 @@ import {SettingsTextInput} from "../settings/settings_controls.tsx";
 
 import type {CodeStep, ExternalLoginMethod, LoginOptions} from "./login_api.ts";
 import {external_login_href, log_in} from "./login_api.ts";
-import {LoginCard, LoginErrors} from "./login_card.tsx";
+import {LoginCard, LoginErrors, SpectateLink} from "./login_card.tsx";
 import {create_login_submission, refusal_errors} from "./login_submission.ts";
 
 function username_label(kind: LoginOptions["username_kind"]): string {
@@ -125,6 +125,7 @@ export function LoginForm(props: {
     on_login: () => void;
     on_code_needed: (step: CodeStep) => void;
     on_forgot_password: (username: string) => void;
+    on_spectate: () => void;
 }): JSX.Element {
     const has_methods = (): boolean =>
         props.options.password_login || props.options.external_methods.length > 0;
@@ -178,6 +179,9 @@ export function LoginForm(props: {
                         </For>
                     </div>
                 </Show>
+            </Show>
+            <Show when={props.options.spectator_access}>
+                <SpectateLink on_spectate={props.on_spectate} />
             </Show>
             <Show when={props.options.sign_up_url}>
                 {(url) => (

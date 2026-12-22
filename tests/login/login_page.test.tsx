@@ -17,6 +17,7 @@ import {
 
 let dispose: (() => void) | undefined;
 const on_login = vi.fn<() => void>();
+const on_spectate = vi.fn<() => void>();
 
 const production_settings = {
     ...server_settings_payload,
@@ -25,6 +26,7 @@ const production_settings = {
 
 beforeEach(() => {
     on_login.mockReset();
+    on_spectate.mockReset();
     window.location.hash = "";
 });
 
@@ -61,7 +63,7 @@ async function render_page(
     });
     const container = document.createElement("div");
     document.body.append(container);
-    dispose = render(() => <LoginPage on_login={on_login} />, container);
+    dispose = render(() => <LoginPage on_login={on_login} on_spectate={on_spectate} />, container);
     await vi.waitFor(() => {
         expect(container.querySelector("[role=status]")).toBeNull();
     });
@@ -232,7 +234,10 @@ describe("LoginPage", () => {
                     url: {value: "http://localhost:9991/accounts/deactivated/"},
                 }),
         });
-        dispose = render(() => <LoginPage on_login={on_login} />, document.createElement("div"));
+        dispose = render(
+            () => <LoginPage on_login={on_login} on_spectate={on_spectate} />,
+            document.createElement("div"),
+        );
         await vi.waitFor(() => {
             expect(assign).toHaveBeenCalledWith("http://localhost:9991/accounts/deactivated/");
         });
@@ -250,7 +255,10 @@ describe("LoginPage", () => {
             },
         });
         const container = document.createElement("div");
-        dispose = render(() => <LoginPage on_login={on_login} />, container);
+        dispose = render(
+            () => <LoginPage on_login={on_login} on_spectate={on_spectate} />,
+            container,
+        );
         await expect_alert(container, "Could not reach the Zulip server.");
         reachable = true;
         container.querySelector("button")!.click();
@@ -390,5 +398,28 @@ describe("LoginPage", () => {
             const {container} = await render_page({settings: {email_auth_enabled: false}});
             expect(container.querySelector(".login-form-forgot")).toBeNull();
         });
+    });
+});
+
+describe("viewing without an account", () => {
+    function spectate_link(container: HTMLElement): HTMLButtonElement | undefined {
+        return [...container.querySelectorAll("button")].find(
+            (button) => button.textContent === "View without an account",
+        );
+    }
+
+    it("is offered where the organization has web-public channels", async () => {
+        const {container} = await render_page({
+            settings: {realm_web_public_access_enabled: true},
+        });
+        spectate_link(container)!.click();
+        expect(on_spectate).toHaveBeenCalledOnce();
+    });
+
+    it("is not offered elsewhere", async () => {
+        const {container} = await render_page({
+            settings: {realm_web_public_access_enabled: false},
+        });
+        expect(spectate_link(container)).toBeUndefined();
     });
 });

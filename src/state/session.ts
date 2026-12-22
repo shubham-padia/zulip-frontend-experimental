@@ -21,6 +21,7 @@ import {start_event_loop} from "./event_loop.ts";
 import {apply_events, new_event_effects} from "./events.ts";
 import {build_initial_state} from "./initial_state.ts";
 import {moves_of, notify_messages_moved} from "./message_moves.ts";
+import {start_spectator_session} from "./spectator_session.ts";
 import type {AppState} from "./types.ts";
 import {create_typing_expiry} from "./typing.ts";
 import {watch_for_wake} from "./wake_detector.ts";
@@ -34,11 +35,14 @@ export type Session = {
 };
 
 export type SessionOptions = {
+    // Whether to show what anyone may see if nobody is signed in.
+    // Without it, that counts as being signed out.
+    may_spectate?: boolean;
     // Called when the session can no longer continue, with the session
     // stopped: the user logs out, an owner deactivates the
     // organization, or the browser is no longer signed in as this
-    // user.
-    on_end: (reason: "log_out" | "session_lost" | "realm_deactivated") => void;
+    // user; or a spectator asks to log in.
+    on_end: (reason: "log_out" | "log_in" | "session_lost" | "realm_deactivated") => void;
 };
 
 // How long logging out waits for the server to delete the event queue,
@@ -80,8 +84,33 @@ function signed_out_error(account: Account): ApiError {
     return new ApiError({msg: "Not logged in", code: "UNAUTHORIZED", http_status: 401});
 }
 
+function start_spectating(
+    account: Account,
+    options: SessionOptions,
+    response: RegisterResponse,
+): Session {
+    const controller = new AbortController();
+    return {
+        context: start_spectator_session({
+            csrf_token: account.csrf_token,
+            response,
+            signal: controller.signal,
+            on_log_in() {
+                controller.abort();
+                options.on_end("log_in");
+            },
+        }),
+        async stop() {
+            controller.abort();
+            await Promise.resolve();
+        },
+    };
+}
+
 // Registers an event queue, unless the caller has done so and passes
 // the response, builds the state from it, and starts applying events.
+// If nobody is signed in, and the organization has web-public
+// channels, the session may be a spectator's.
 export async function start_session(
     account: Account,
     options: SessionOptions,
@@ -104,7 +133,10 @@ export async function start_session(
     }
     const first_queue = queue_of(response);
     if (first_queue === undefined) {
-        throw signed_out_error(account);
+        if (options.may_spectate !== true) {
+            throw signed_out_error(account);
+        }
+        return start_spectating(account, options, response);
     }
     let max_message_id = response.max_message_id;
 
