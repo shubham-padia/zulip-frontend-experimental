@@ -217,7 +217,8 @@ export function VisibilityPolicyButton(props: {
             ]}
             data-nav-col=""
             aria-label={visibility_policy_label(props.policy)}
-            data-tooltip={visibility_policy_label(props.policy)}
+            data-tooltip={$t({defaultMessage: "Configure topic notifications"})}
+            data-tooltip-note={visibility_policy_label(props.policy)}
             menu_label={$t({defaultMessage: "Topic visibility"})}
             placement="bottom-end"
             choices={choices()}
