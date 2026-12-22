@@ -57,6 +57,27 @@ describe("HelpMenu", () => {
         expect(is_popover_open(menu)).toBe(false);
     });
 
+    it("links to Zulip's support and sales on Zulip Cloud", () => {
+        const app = render_with_app(() => <HelpMenu />);
+        rendered = app;
+        app.update((draft) => {
+            draft.page_params = {...default_page_params, corporate_enabled: true};
+        });
+        const menu = open_menu(app, "help-menu");
+        const support = {
+            label: "Contact support",
+            href: "http://localhost:9991/help/contact-support",
+        };
+        expect(links(menu).slice(1)).toEqual([support]);
+        app.update((draft) => {
+            draft.users[draft.current_user_id]!.role = 200;
+        });
+        expect(links(menu).slice(1)).toEqual([
+            support,
+            {label: "Contact sales", href: "http://localhost:9991/contact-sales"},
+        ]);
+    });
+
     it("opens the keyboard shortcuts", () => {
         const app = render_with_app(() => <HelpMenu />);
         rendered = app;
