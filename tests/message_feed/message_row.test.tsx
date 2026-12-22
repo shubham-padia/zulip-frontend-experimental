@@ -275,7 +275,9 @@ it("offers to retry or dismiss a message that failed to send", async () => {
     const retry = row.querySelector<HTMLButtonElement>(".message-retry-button")!;
     expect(retry.textContent).toBe("Retry");
     retry.click();
-    row.querySelector<HTMLButtonElement>(".message-dismiss-button")!.click();
+    const dismiss = row.querySelector<HTMLButtonElement>(".message-dismiss-button")!;
+    expect(dismiss.dataset["tooltipNote"]).toBe("This content remains saved in your drafts.");
+    dismiss.click();
     expect(app.actions.calls).toEqual([
         ["resend_message", 1.01],
         ["dismiss_failed_message", 1.01],

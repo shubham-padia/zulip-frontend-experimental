@@ -79,6 +79,9 @@ function FailedMessageControls(props: {message_id: number}): JSX.Element {
                 type="button"
                 class="message-failed-button message-dismiss-button"
                 data-tooltip={$t({defaultMessage: "Dismiss failed message"})}
+                data-tooltip-note={$t({
+                    defaultMessage: "This content remains saved in your drafts.",
+                })}
                 onClick={() => {
                     actions.dismiss_failed_message(props.message_id);
                 }}
