@@ -8,6 +8,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, createUniqueId, onCleanup, onSettled} from "solid-js";
 
 import {get_channel_email_address} from "../api/channels.ts";
+import {error_text} from "../api/error_text.ts";
 import {$t} from "../i18n.ts";
 import {CheckIcon, CopyIcon} from "../icons.tsx";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
@@ -128,7 +129,7 @@ export function ChannelEmailDialog(props: {
             try {
                 await generate();
             } catch (error) {
-                set_failure(error_message(error));
+                set_failure(error_text(error));
             }
         })();
     });
