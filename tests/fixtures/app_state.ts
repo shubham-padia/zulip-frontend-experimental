@@ -303,6 +303,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             found_oldest: false,
         },
         typing_user_ids: {},
+        old_unreads_missing: false,
         ...fields,
     };
     const unread_direct_messages = state.unread_direct_messages ?? {};

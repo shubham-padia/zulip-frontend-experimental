@@ -1,9 +1,10 @@
 // Which alert shows above the navbar, as zulip/zulip's
 // web/src/navbar_alerts.ts (Apache-2.0) picks one: the first that
 // applies, in the web app's order. The desktop notifications alert
-// is NotificationsBanner, in the main column. Alerts about what only
-// the web app's page tells it, such as when the user last read a
-// message, are left out.
+// is NotificationsBanner, in the main column. Two are left out: only
+// the web app's page knows that the server cannot send email, and
+// that most messages are muted, which slows the web app down, does
+// not matter here, as this client does not load them all.
 
 import * as z from "zod/mini";
 
@@ -12,6 +13,7 @@ import {read_setting} from "../settings/settings_data.ts";
 import {is_organization_admin} from "../settings/settings_permissions.ts";
 import type {AppState} from "../state/types.ts";
 
+import type {ManyUnreads} from "./many_unreads.ts";
 import {offered_time_zone} from "./time_zone_offer.ts";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -25,8 +27,11 @@ const ORGANIZATION_PROFILE_DEADLINE_MS = 15 * DAY_MS;
 
 export type NavbarAlert =
     | {kind: "demo_organization_deadline"; days_remaining: number}
+    | {kind: "desktop_app_insecure"}
+    | {kind: "browser_unsupported"}
     | {kind: "time_zone_offer"; time_zone: string}
     | {kind: "server_needs_upgrade"}
+    | {kind: "many_unreads"; many_unreads: ManyUnreads}
     | {kind: "organization_profile_incomplete"}
     | {kind: "profile_missing_required_fields"};
 
@@ -50,16 +55,30 @@ function is_missing_required_fields(state: AppState): boolean {
     );
 }
 
+// What the state does not tell.
+export type AlertFacts = {
+    // When the user last dismissed the server upgrade alert for a
+    // week, in milliseconds since the epoch.
+    upgrade_nag_dismissed_at?: number | undefined;
+    is_desktop_app_insecure?: boolean;
+    is_browser_unsupported?: boolean;
+    many_unreads?: ManyUnreads | undefined;
+};
+
 export function navbar_alert(
     state: AppState,
     now_ms: number,
-    // When the user last dismissed the server upgrade alert for a
-    // week, in milliseconds since the epoch.
-    upgrade_nag_dismissed_at: number | undefined,
+    facts: AlertFacts = {},
 ): NavbarAlert | undefined {
     const days_remaining = demo_days_remaining(state, now_ms);
     if (days_remaining !== undefined) {
         return {kind: "demo_organization_deadline", days_remaining};
+    }
+    if (facts.is_desktop_app_insecure === true) {
+        return {kind: "desktop_app_insecure"};
+    }
+    if (facts.is_browser_unsupported === true) {
+        return {kind: "browser_unsupported"};
     }
     const time_zone = offered_time_zone(state, now_ms);
     if (time_zone !== undefined) {
@@ -67,10 +86,13 @@ export function navbar_alert(
     }
     if (
         state.realm.server_needs_upgrade &&
-        (upgrade_nag_dismissed_at === undefined ||
-            now_ms > upgrade_nag_dismissed_at + UPGRADE_NAG_DISMISSAL_MS)
+        (facts.upgrade_nag_dismissed_at === undefined ||
+            now_ms > facts.upgrade_nag_dismissed_at + UPGRADE_NAG_DISMISSAL_MS)
     ) {
         return {kind: "server_needs_upgrade"};
+    }
+    if (facts.many_unreads !== undefined) {
+        return {kind: "many_unreads", many_unreads: facts.many_unreads};
     }
     if (is_organization_profile_incomplete(state, now_ms)) {
         return {kind: "organization_profile_incomplete"};

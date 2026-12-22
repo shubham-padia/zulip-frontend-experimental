@@ -618,6 +618,9 @@ export type AppState = {
     // their number, kept with them.
     unread_mention_ids: Record<number, true>;
     unread_mention_count: number;
+    // Whether register left out older unread messages, as it does
+    // past 50,000.
+    old_unreads_missing: boolean;
     // The messages the user starred, from register and live events,
     // for the Starred messages view's count, and their number, kept
     // with them.
