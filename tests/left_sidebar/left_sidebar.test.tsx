@@ -399,6 +399,24 @@ it("highlights the current view", () => {
     }
     set_narrow(undefined, "#settings");
     expect(current()).toEqual([]);
+
+    // A view stays marked while the user searches in it.
+    for (const [term, name] of [
+        [{operator: "is", operand: "starred", negated: false}, "Starred messages"],
+        [{operator: "is", operand: "mentioned", negated: false}, "Mentions"],
+        [{operator: "in", operand: "home", negated: false}, "Combined feed"],
+    ] as const) {
+        set_narrow({
+            kind: "filter",
+            terms: [term, {operator: "search", operand: "pizza", negated: false}],
+        });
+        expect(current()).toEqual([name]);
+    }
+    set_narrow({
+        kind: "filter",
+        terms: [{operator: "is", operand: "starred", negated: true}],
+    });
+    expect(current()).toEqual([]);
 });
 
 it("shows the reminders' count, while there are reminders", () => {

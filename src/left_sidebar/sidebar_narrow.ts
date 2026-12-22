@@ -8,6 +8,8 @@ import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_terms} from "../narrow_url.ts";
 import type {AppState} from "../state/types.ts";
 
+import type {BuiltInView} from "./navigation_views.ts";
+
 export type SidebarNarrow = {
     channel_id: number;
     // The topic, when the narrow has exactly one.
@@ -34,4 +36,31 @@ export function sidebar_narrow(
         channel_id: channel.operand,
         topic: topics.length === 1 && topic?.operator === "topic" ? topic.operand : undefined,
     };
+}
+
+// The view the left sidebar marks as current for a narrow, as the web
+// app's left_sidebar_navigation_area.ts. As a channel, a view stays
+// marked while the user searches in it, such as in the starred
+// messages of a channel.
+export function sidebar_narrow_view(
+    narrow: Narrow,
+    current_user_id: number,
+): BuiltInView | undefined {
+    if (narrow.kind === "my_reactions") {
+        return "my_reactions";
+    }
+    const terms = narrow_to_terms(narrow, current_user_id).filter((term) => !term.negated);
+    if (
+        narrow.kind === "combined_feed" ||
+        terms.find((term) => term.operator === "in")?.operand === "home"
+    ) {
+        return "combined_feed";
+    }
+    switch (terms.find((term) => term.operator === "is")?.operand) {
+        case "starred":
+            return "starred";
+        case "mentioned":
+            return "mentions";
+    }
+    return undefined;
 }
