@@ -331,6 +331,11 @@ function DraftCard(props: {
                     class="draft-select-button"
                     aria-checked={props.selected ? "true" : "false"}
                     aria-label={$t({defaultMessage: "Select draft"})}
+                    data-tooltip={
+                        props.selected
+                            ? $t({defaultMessage: "Deselect draft"})
+                            : $t({defaultMessage: "Select draft"})
+                    }
                     onClick={() => {
                         props.on_toggle_selected();
                     }}
@@ -577,6 +582,11 @@ export function DraftsView(props: {
                             size="small"
                             class="drafts-delete-selected-button"
                             disabled={selected_ids().length === 0}
+                            data-tooltip={
+                                selected_ids().length === 0
+                                    ? $t({defaultMessage: "No drafts selected"})
+                                    : $t({defaultMessage: "Delete all selected drafts"})
+                            }
                             onClick={() => {
                                 delete_drafts(selected_ids());
                             }}
