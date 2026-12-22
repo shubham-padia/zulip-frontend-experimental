@@ -431,7 +431,12 @@ it("changes the topic's visibility policy from the header", () => {
     const {header, actions} = render_in_feed(
         make_channel_message({id: 1, stream_id: 9, topic: "lunch"}),
     );
-    header.querySelector<HTMLElement>(".visibility-policy-button")!.click();
+    const button = header.querySelector<HTMLElement>(".visibility-policy-button")!;
+    expect(button.dataset).toMatchObject({
+        tooltip: "Configure topic notifications",
+        tooltipNote: "Notifications are based on your configuration for this channel.",
+    });
+    button.click();
     flush();
     header.querySelector<HTMLButtonElement>(".popover-choice")!.click();
     flush();
