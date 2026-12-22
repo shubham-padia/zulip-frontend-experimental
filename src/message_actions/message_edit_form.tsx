@@ -50,6 +50,7 @@ import {edit_error_text} from "./message_actions.ts";
 import {edit_limit_tooltip, edit_seconds_left, edit_timer_text} from "./message_edit_timer.ts";
 import {use_message_edit_typing} from "./message_edit_typing.ts";
 import {create_edit_uploads} from "./message_edit_uploads.ts";
+import {create_edit_warnings} from "./message_edit_warnings.tsx";
 import type {EditMode} from "./message_edits.ts";
 import {message_edits} from "./message_edits.ts";
 
@@ -225,6 +226,16 @@ export function MessageEditForm(props: {
         paste_context: () => paste_context(state),
     });
 
+    const warnings = create_edit_warnings({
+        message,
+        content,
+        original,
+        get_textarea: () => textarea,
+        save() {
+            void save();
+        },
+    });
+
     function format(type: FormatType): void {
         if (textarea !== undefined) {
             apply_selection(textarea, format_text(textarea_selection(textarea), type));
@@ -286,6 +297,9 @@ export function MessageEditForm(props: {
         }
         if (text === original()) {
             cancel();
+            return;
+        }
+        if (!warnings.may_save()) {
             return;
         }
         set_saving(true);
@@ -399,6 +413,7 @@ export function MessageEditForm(props: {
             }}
         >
             {long_paste.view()}
+            {warnings.view()}
             <Show when={uploads.uploads().length > 0 || uploads.errors().length > 0}>
                 <ul class="compose-uploads">
                     <For each={uploads.uploads()}>

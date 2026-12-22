@@ -4,6 +4,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 import {ApiError} from "../../src/api/client.ts";
 import {plain_text_local_echo} from "../../src/markdown/local_echo.ts";
 import {edit_seconds_left, edit_timer_text} from "../../src/message_actions/message_edit_timer.ts";
+import {message_edits} from "../../src/message_actions/message_edits.ts";
 import {MessageFeed} from "../../src/message_feed/message_feed.tsx";
 import {echo_edit, end_pending_edit} from "../../src/state/messages.ts";
 import {narrow_key} from "../../src/state/narrow_key.ts";
@@ -59,6 +60,96 @@ function options(): string[] {
         (option) => option.textContent ?? "",
     );
 }
+
+describe("the edit form's warnings", () => {
+    function banner_texts(app: RenderedApp): (string | undefined)[] {
+        return [...row(app, 2).querySelectorAll(".compose-banner-text")].map((text) =>
+            text.textContent?.trim(),
+        );
+    }
+
+    function save_button(app: RenderedApp): HTMLButtonElement {
+        return row(app, 2).querySelector<HTMLButtonElement>(".message-edit-save")!;
+    }
+
+    it("tells who will not see the edit, and can subscribe them", async () => {
+        const {app, field} = await open_editor((state) => {
+            state.channel_subscribers[9] = {status: "loaded", subscribed: {11: true}};
+            state.realm.realm_can_add_subscribers_group = 14;
+        });
+        expect(banner_texts(app)).toEqual([]);
+        type(field, "Hi @**King Hamlet**");
+        expect(banner_texts(app)).toEqual([
+            "King Hamlet is not subscribed to this channel. They will not be notified unless you subscribe them.",
+        ]);
+        const buttons = row(app, 2).querySelectorAll<HTMLButtonElement>(
+            ":scope .compose-banner button",
+        );
+        buttons[0]!.click();
+        await settle();
+        expect(app.actions.calls).toContainEqual(["subscribe_users_to_channel", 9, [8]]);
+        buttons[1]!.click();
+        flush();
+        expect(banner_texts(app)).toEqual([]);
+        app.dispose();
+    });
+
+    it("does not warn about what the message already had", async () => {
+        const {app, field: first_field} = await open_editor((state) => {
+            state.channel_subscribers[9] = {status: "loaded", subscribed: {11: true}};
+        });
+        press("Escape", {}, first_field);
+        message_edits(app.state).keep_typed(2, {
+            content: "@**King Hamlet**",
+            original: "@**King Hamlet**",
+        });
+        control(app, 2, "edit").click();
+        await settle();
+        const field = row(app, 2).querySelector<HTMLTextAreaElement>(".message-edit-textarea")!;
+        expect(field.value).toBe("@**King Hamlet**");
+        type(field, `${field.value} and more`);
+        expect(banner_texts(app)).toEqual([]);
+        app.dispose();
+    });
+
+    it("asks before notifying everyone in a large channel", async () => {
+        const {app, field} = await open_editor((state) => {
+            state.channels[9]!.subscriber_count = 40;
+            state.realm.realm_can_mention_many_users_group = 14;
+        });
+        const saves = (): unknown[] =>
+            app.actions.calls.filter(([name]) => name === "edit_message");
+        type(field, "@**all** hi");
+        save_button(app).click();
+        await settle();
+        expect(banner_texts(app)[0]).toContain(
+            "Are you sure you want to send @-mention notifications to the 40 users",
+        );
+        expect(saves()).toEqual([]);
+        row(app, 2).querySelector<HTMLButtonElement>(":scope .compose-banner button")!.click();
+        await settle();
+        expect(saves()).toHaveLength(1);
+        app.dispose();
+    });
+
+    it("does not save a mention of everyone that is not allowed", async () => {
+        const {app, field} = await open_editor((state) => {
+            state.channels[9]!.subscriber_count = 40;
+            state.realm.realm_can_mention_many_users_group = {
+                direct_members: [],
+                direct_subgroups: [],
+            };
+        });
+        type(field, "@**all** hi");
+        save_button(app).click();
+        await settle();
+        expect(banner_texts(app)).toEqual([
+            "You do not have permission to use @all mentions in this channel.",
+        ]);
+        expect(app.actions.calls.filter(([name]) => name === "edit_message")).toEqual([]);
+        app.dispose();
+    });
+});
 
 describe("the edit form's compose tools", () => {
     it("suggests mentions, and picks one with Enter instead of saving", async () => {
