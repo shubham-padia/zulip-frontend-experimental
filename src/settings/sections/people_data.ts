@@ -4,40 +4,10 @@
 
 import * as z from "zod/mini";
 
-import {$t} from "../../i18n.ts";
 import {format_recipient_date} from "../../message_feed/time_format.ts";
 import type {AppState, User} from "../../state/types.ts";
+import {ROLE_OWNER} from "../../user_roles.ts";
 import type {SettingsData} from "../settings_data.ts";
-
-export const ROLE_OWNER = 100;
-export const ROLE_ADMINISTRATOR = 200;
-export const ROLE_MODERATOR = 300;
-export const ROLE_MEMBER = 400;
-export const ROLE_GUEST = 600;
-
-// Highest role first, as the web app's role menus.
-export const role_values = [
-    ROLE_OWNER,
-    ROLE_ADMINISTRATOR,
-    ROLE_MODERATOR,
-    ROLE_MEMBER,
-    ROLE_GUEST,
-] as const;
-
-export function role_name(role: number): string {
-    switch (role) {
-        case ROLE_OWNER:
-            return $t({defaultMessage: "Owner"});
-        case ROLE_ADMINISTRATOR:
-            return $t({defaultMessage: "Administrator"});
-        case ROLE_MODERATOR:
-            return $t({defaultMessage: "Moderator"});
-        case ROLE_GUEST:
-            return $t({defaultMessage: "Guest"});
-        default:
-            return $t({defaultMessage: "Member"});
-    }
-}
 
 // What the settings read of a user that AppState.users does not
 // keep, from register's user lists in the settings data.

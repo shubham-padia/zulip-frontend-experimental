@@ -11,6 +11,8 @@
 
 import * as z from "zod/mini";
 
+import {ROLE_ADMINISTRATOR, ROLE_GUEST, ROLE_MODERATOR, ROLE_OWNER} from "../user_roles.ts";
+
 import {apply_realm_bot_event} from "./realm_bot_events.ts";
 import {apply_realm_user_event} from "./realm_user_events.ts";
 
@@ -142,11 +144,6 @@ const own_user_update_schema = z.object({
 const own_user_copied_fields: readonly (
     "full_name" | "delivery_email" | "avatar_source" | "avatar_url" | "avatar_url_medium"
 )[] = ["full_name", "delivery_email", "avatar_source", "avatar_url", "avatar_url_medium"];
-
-const ROLE_OWNER = 100;
-const ROLE_ADMINISTRATOR = 200;
-const ROLE_MODERATOR = 300;
-const ROLE_GUEST = 600;
 
 const export_consent_event_schema = z.object({user_id: z.number(), consented: z.boolean()});
 

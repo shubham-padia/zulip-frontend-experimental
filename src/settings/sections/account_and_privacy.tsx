@@ -15,6 +15,7 @@ import {$t} from "../../i18n.ts";
 import {CopyIcon, EditIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {save_account} from "../../storage/account_storage.ts";
+import {ROLE_OWNER, role_name, role_values} from "../../user_roles.ts";
 import {
     deactivate_own_user,
     fetch_api_key,
@@ -46,7 +47,6 @@ import {
     email_address_visibility_options,
     email_not_configured,
     is_only_owner,
-    role_options,
     zuliprc_content,
 } from "./account_data.ts";
 
@@ -626,14 +626,13 @@ export function AccountAndPrivacySection(): JSX.Element {
                         <SettingsSelect
                             id={role_id}
                             value={String(role())}
-                            options={role_options()
+                            options={role_values
                                 .filter(
-                                    (option) =>
-                                        option.value !== 100 || is_organization_owner(state),
+                                    (value) => value !== ROLE_OWNER || is_organization_owner(state),
                                 )
-                                .map((option) => ({
-                                    value: String(option.value),
-                                    label: option.label,
+                                .map((value) => ({
+                                    value: String(value),
+                                    label: role_name(value),
                                 }))}
                             disabled={!can_change_own_role(state)}
                             on_change={(value) => {

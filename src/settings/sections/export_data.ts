@@ -6,11 +6,10 @@ import * as z from "zod/mini";
 
 import {$t, intl} from "../../i18n.ts";
 import type {AppState} from "../../state/types.ts";
+import {ROLE_ADMINISTRATOR, ROLE_OWNER} from "../../user_roles.ts";
 import type {ExportConsent, ExportType, RealmExport} from "../api/organization.ts";
 import {realm_export_schema} from "../api/organization.ts";
 import type {SettingsData} from "../settings_data.ts";
-
-import {ROLE_ADMINISTRATOR, ROLE_OWNER} from "./people_data.ts";
 
 // The web app's settings_config.email_address_visibility_values.nobody.
 const EMAIL_VISIBILITY_NOBODY = 5;

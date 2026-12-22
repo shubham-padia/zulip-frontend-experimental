@@ -117,6 +117,14 @@ describe("UsersSection", () => {
             "select[aria-label='Filter by role']",
         )!;
         expect(role_select.options[0]!.textContent).toBe("All roles (4)");
+        expect([...role_select.options].map((option) => option.value)).toEqual([
+            "",
+            "100",
+            "200",
+            "300",
+            "400",
+            "600",
+        ]);
         role_select.value = "600";
         role_select.dispatchEvent(new Event("change", {bubbles: true}));
         flush();

@@ -10,6 +10,7 @@
 import {has_content_access} from "../channels/channel_permissions.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
 import {get_recursive_group_members, is_user_in_setting_group} from "../state/user_groups.ts";
+import {ROLE_ADMINISTRATOR} from "../user_roles.ts";
 
 import type {ComposeRecipient} from "./compose_recipient.ts";
 
@@ -178,7 +179,7 @@ export function can_subscribe_others(state: WarningState, channel: ChannelInfo):
     const user_id = state.current_user_id;
     const role = state.users[user_id]?.role;
     return (
-        (role !== undefined && role <= 200) ||
+        (role !== undefined && role <= ROLE_ADMINISTRATOR) ||
         is_user_in_setting_group(state.realm.realm_can_add_subscribers_group, user_id, state) ||
         is_user_in_setting_group(channel.can_administer_channel_group, user_id, state) ||
         is_user_in_setting_group(channel.can_add_subscribers_group, user_id, state)
