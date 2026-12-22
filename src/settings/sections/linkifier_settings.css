@@ -38,6 +38,19 @@
     height: 12px;
 }
 
+/* A phone leaves out what only the edit dialog changes, so that the
+   edit and delete buttons stay in view. */
+@media (width < 450px) {
+    .settings-table-header-cell.linkifier-convert-column,
+    .linkifier-convert-cell.settings-table-cell {
+        display: none;
+    }
+
+    .linkifier-settings .settings-table-cell-wrap {
+        min-width: calc(5em + 14px);
+    }
+}
+
 .linkifier-alternative-templates {
     display: flex;
     flex-direction: column;
