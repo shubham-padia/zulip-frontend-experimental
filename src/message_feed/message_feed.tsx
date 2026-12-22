@@ -334,7 +334,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
 
     // Solid's compiler assigns this from the list's ref, while the
     // list is mounted.
-    // eslint-disable-next-line no-unassigned-vars
+
     let list!: VListHandle;
     let root: HTMLDivElement | undefined;
     let block_count = 0;
@@ -877,6 +877,8 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
     // list resizes that element while it handles its own resize
     // callbacks for the blocks' items, which would report the same
     // loop error for an observer of the content.
+    // The blocks' refs use it before the feed settles.
+    // eslint-disable-next-line solid/prefer-onSettled-for-side-effects
     const block_observer = new ResizeObserver(keep_at_bottom);
     function observe_block_size(element: Element): () => void {
         block_observer.observe(element);

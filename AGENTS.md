@@ -155,8 +155,8 @@ the linters catch style instead of reviewers:
   `noImplicitReturns`, `noImplicitOverride`, `noUnusedLocals`,
   `noUnusedParameters`, `verbatimModuleSyntax`, `erasableSyntaxOnly`.
 - ESLint: `typescript-eslint` `strictTypeChecked` and
-  `stylisticTypeChecked`, plus `unicorn`, `promise`, `import-x` and
-  `formatjs`, with Zulip's rule overrides from its `eslint.config.js`
+  `stylisticTypeChecked`, plus `unicorn`, `promise`, `import-x`,
+  `formatjs` and `solid`, with Zulip's rule overrides from its `eslint.config.js`
   (no `as` assertions, `type` over `interface`, type-only imports,
   explicit return types, `eqeqeq`, no `++`, `async`/`await` over
   `.then`, alphabetized imports, no import cycles, no `console`,

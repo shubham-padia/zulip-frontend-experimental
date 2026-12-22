@@ -127,6 +127,7 @@ export function ProfilePreviewDialog(props: {on_close: () => void}): JSX.Element
                                             // Server-rendered Markdown.
                                             <dd
                                                 class="profile-preview-value rendered_markdown"
+                                                // eslint-disable-next-line solid/no-innerhtml
                                                 innerHTML={html()}
                                             />
                                         )}

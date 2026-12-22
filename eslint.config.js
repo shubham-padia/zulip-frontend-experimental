@@ -7,6 +7,7 @@ import prettier from "eslint-config-prettier";
 import formatjs from "eslint-plugin-formatjs";
 import * as importX from "eslint-plugin-import-x";
 import promise from "eslint-plugin-promise";
+import solid from "eslint-plugin-solid/configs/v2";
 import unicorn from "eslint-plugin-unicorn";
 import globals from "globals";
 import tseslint from "typescript-eslint";
@@ -248,6 +249,24 @@ export default defineConfig(
         },
         rules: {
             "no-console": "error",
+        },
+    },
+    {
+        files: ["src/**"],
+        // @ts-expect-error -- The plugin's rule types are narrower than
+        // ESLint's, though its rules are plain ESLint rules.
+        extends: [solid],
+        rules: {
+            // Off as it reports async event handlers and our own
+            // hooks. The unit tests fail on Solid's own report of a
+            // read that is not tracked instead, which is exact: see
+            // tests/support/solid_diagnostics.ts.
+            "solid/reactivity": "off",
+            "solid/components-return-once": "error",
+            "solid/no-boolean-enumerated-attribute": "error",
+            "solid/prefer-for": "error",
+            "solid/prefer-onSettled-for-side-effects": "error",
+            "solid/prefer-structured-class": "error",
         },
     },
 );
