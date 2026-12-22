@@ -454,7 +454,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
     // maybe_resume_reading_for_near_view.
     const at_message = props.anchor_message_id !== undefined;
     const [near_gate_pending, set_near_gate_pending] = createSignal(
-        at_message && is_conversation_view(props.narrow),
+        at_message && untrack(() => is_conversation_view(props.narrow)),
     );
     // After the user marks messages as unread, the feed leaves them
     // unread until the user leaves it or marks the view as read.
