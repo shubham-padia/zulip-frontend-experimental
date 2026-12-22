@@ -11,6 +11,7 @@ import {Show, onSettled} from "solid-js";
 
 import {drafts_hash} from "../drafts/drafts_data.ts";
 import {info_overlay} from "../help/info_overlay_state.ts";
+import {asked_to_log_in} from "../login/login_prompt.ts";
 import {feed_selection} from "../message_feed/message_selection.ts";
 import {message_hash} from "../message_link.ts";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
@@ -97,11 +98,17 @@ export function AppHotkeys(props: {
             switch (key) {
                 case "N":
                 case "Shift+N":
+                    if (asked_to_log_in(state)) {
+                        return true;
+                    }
                     go_to_next_unread_topic(state, props.narrow, {
                         only_followed_topics: key === "Shift+N",
                     });
                     return true;
                 case "P":
+                    if (asked_to_log_in(state)) {
+                        return true;
+                    }
                     go_to_next_unread_direct_message(state, props.narrow);
                     return true;
                 case "S": {
@@ -281,7 +288,12 @@ export function AppHotkeys(props: {
                 <Show when={feedback.current()}>
                     {(current) => (
                         <div class="hotkey-feedback">
-                            <span class="hotkey-feedback-title">{current().title}</span>
+                            <Show when={current().in_progress}>
+                                <span class="hotkey-feedback-spinner" />
+                            </Show>
+                            <Show when={current().title}>
+                                {(title) => <span class="hotkey-feedback-title">{title()}</span>}
+                            </Show>
                             <span class="hotkey-feedback-text">{current().text}</span>
                         </div>
                     )}

@@ -57,6 +57,9 @@ test("the user card's actions work from a message and from a mention", async ({
 
 test("the user card marks a guest, and fetches presence the client lacks", async ({page, me}) => {
     const polonius = await dev_login("polonius@zulip.com");
+    // Consecutive messages of one sender show the avatar once, so the
+    // guest's note follows one of the user's own.
+    await send_direct_message(me, [polonius.user_id], "A question");
     await send_direct_message(polonius, [me.user_id], "A guest's note");
     // Register leaves out the guest's presence, as for a user last
     // active over a year ago, and the card's request waits until the
@@ -86,9 +89,6 @@ test("the user card marks a guest, and fetches presence the client lacks", async
     });
     await page.goto(`/#narrow/dm/${polonius.user_id}-${encodeURIComponent(polonius.full_name)}`);
     await expect(page.locator(".message-row", {hasText: "A guest's note"}).last()).toBeVisible();
-    // Earlier runs leave more of the guest's notes, which then show
-    // without an avatar; the last avatar is the guest's, who sent the
-    // newest message.
     await page.locator(".message-avatar").last().click();
     const card = page.getByRole("dialog", {name: polonius.full_name});
     await expect(card.locator(".user-card-name")).toContainText("(guest)");

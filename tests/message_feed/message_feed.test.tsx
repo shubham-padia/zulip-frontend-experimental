@@ -1,4 +1,4 @@
-import {createSignal, flush} from "solid-js";
+import {Show, createSignal, flush} from "solid-js";
 import {afterEach, beforeEach, expect, it, vi} from "vitest";
 
 import type {ComposeRequest} from "../../src/compose/compose_state.ts";
@@ -461,13 +461,21 @@ it("loads older messages while the top of a short feed is in view", async () => 
 
 it("opens at the message a link names, selected", async () => {
     const topic: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
-    const app = render_with_app(() => <MessageFeed narrow={topic} anchor_message_id={6} />, {
-        state: make_feed_state(
-            topic,
-            [5, 7, 9].map((id) => make_channel_message({id})),
-            {fields: {found_newest: false}},
+    const app = render_with_app(
+        // The app passes a narrow that a Show gives it.
+        () => (
+            <Show when={topic}>
+                {(narrow) => <MessageFeed narrow={narrow()} anchor_message_id={6} />}
+            </Show>
         ),
-    });
+        {
+            state: make_feed_state(
+                topic,
+                [5, 7, 9].map((id) => make_channel_message({id})),
+                {fields: {found_newest: false}},
+            ),
+        },
+    );
     await settle();
     expect(app.actions.calls).toContainEqual(["load_narrow", topic, 6]);
     await next_frame();
@@ -928,6 +936,28 @@ it("shows the date where the day changes inside a block", async () => {
     app.dispose();
 });
 
+it("notes where the user subscribed or unsubscribed in a channel's feed", async () => {
+    const messages = [
+        make_channel_message({id: 1, topic: "tea", is_historical: true}),
+        make_channel_message({id: 2}),
+        make_channel_message({id: 3, is_historical: true}),
+        make_channel_message({id: 4}),
+    ];
+    const app = render_with_app(() => <MessageFeed narrow={channel} />, {
+        state: make_feed_state(channel, messages),
+    });
+    await settle();
+    expect(app.container.querySelector(".subscription-note")!.textContent).toBe(
+        "You subscribed to Denmark. Manage channel settings",
+    );
+    expect(
+        [...app.container.querySelectorAll(".subscription-divider")].map(
+            (note) => note.textContent,
+        ),
+    ).toEqual(["You unsubscribed from Denmark.", "You subscribed to Denmark."]);
+    app.dispose();
+});
+
 function selected_ids(container: HTMLElement): number[] {
     return [...container.querySelectorAll<HTMLElement>(".message-row-selected")].map((row) =>
         Number(row.dataset["messageId"]),
@@ -1155,6 +1185,12 @@ it("replies to a clicked message, but not to one touched or dragged over", async
 
     // The avatar opens the sender's card.
     app.container.querySelector<HTMLElement>("img.message-avatar")!.click();
+    expect(requests).toHaveLength(1);
+
+    app.update((draft) => {
+        draft.is_spectator = true;
+    });
+    body.click();
     expect(requests).toHaveLength(1);
     app.dispose();
 });

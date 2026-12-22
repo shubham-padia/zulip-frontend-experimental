@@ -40,6 +40,8 @@ describe("end_of_results", () => {
         expect(end_of_results({kind: "channel", channel_id: 9}, state)).toBeUndefined();
         expect(end_of_results({kind: "dm", user_ids: [12]}, state)).toBeUndefined();
         expect(end_of_results({kind: "starred"}, state)).toBeUndefined();
+        // Spectators already see all that they may.
+        expect(end_of_results(combined_feed, {...state, is_spectator: true})).toBeUndefined();
         const public_search: Narrow = {
             kind: "filter",
             terms: [{operator: "channels", operand: "public", negated: false}, search_term],
@@ -104,5 +106,20 @@ describe("EndOfResultsNotice", () => {
             narrow.found_oldest = false;
         }
         expect(await show(search, state)).toHaveLength(0);
+    });
+
+    it("says when the organization's plan hides older messages", async () => {
+        const channel: Narrow = {kind: "channel", channel_id: 9};
+        const text =
+            "Some older messages are unavailable. Upgrade your organization to access your full message history.";
+        const limited = {fields: {history_limited: true}};
+        const [notice] = await show(channel, make_feed_state(channel, messages, limited));
+        expect(notice!.textContent).toBe(text);
+        expect(new URL(notice!.querySelector("a")!.href).pathname).toBe("/plans/");
+        app?.dispose();
+        // Even when it hides all of them.
+        const notices = await show(channel, make_feed_state(channel, [], limited));
+        expect(notices.map((element) => element.textContent)).toEqual([text]);
+        expect(app!.container.querySelector(".empty-state")).toBeNull();
     });
 });

@@ -2,7 +2,7 @@
 // from processed message content. Adapted from zulip/zulip's
 // web/src/lightbox.ts (Apache-2.0).
 
-import {upload_path} from "../rendered_markdown/postprocess_content.ts";
+import {IMAGE_WRAPPER_SELECTOR, upload_path} from "../rendered_markdown/postprocess_content.ts";
 
 export type LightboxMedia = {
     kind: "image" | "video" | "embed";
@@ -26,6 +26,7 @@ export type LightboxMedia = {
 // one message's content.
 export const LIGHTBOX_MEDIA_SELECTOR = [
     ".message-media-preview-image img:not(.emoji)",
+    ".message-media-inline-image img",
     ".message-media-preview-video:not(.video-format-unsupported) video",
 ].join(", ");
 
@@ -76,7 +77,7 @@ function embed_url_of(preview: Element, data_id: string, url: string): string | 
 export function parse_lightbox_media(
     element: HTMLImageElement | HTMLVideoElement,
 ): LightboxMedia | undefined {
-    const preview = element.closest(".message-media-preview-image, .message-media-preview-video");
+    const preview = element.closest(`${IMAGE_WRAPPER_SELECTOR}, .message-media-preview-video`);
     if (preview === null) {
         return undefined;
     }
@@ -172,7 +173,7 @@ export function clicked_lightbox_media(
     target: Element,
 ): HTMLImageElement | HTMLVideoElement | undefined {
     const preview = target.closest(
-        ".message-media-preview-image, .message-media-preview-video:not(.video-format-unsupported)",
+        `${IMAGE_WRAPPER_SELECTOR}, .message-media-preview-video:not(.video-format-unsupported)`,
     );
     const element = preview?.querySelector("img:not(.emoji), video");
     return element instanceof HTMLImageElement || element instanceof HTMLVideoElement

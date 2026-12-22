@@ -659,6 +659,9 @@ function apply_stream(draft: AppState, event: EventOf<"stream">): void {
     if (event.property === "topics_policy" && topics_policy.success) {
         channel.topics_policy = topics_policy.data;
     }
+    if (event.property === "default_code_block_language" && typeof event.value === "string") {
+        channel.default_code_block_language = event.value;
+    }
 }
 
 function apply_channel_folder(draft: AppState, event: EventOf<"channel_folder">): void {
@@ -1387,6 +1390,12 @@ function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects)
         case "typing":
         case "typing_edit_message":
             apply_typing(draft, event);
+            return;
+        case "url_embed_data":
+            draft.url_embed_preview = {
+                content: event.content,
+                rendered_content: event.rendered_content,
+            };
             return;
         case "scheduled_messages":
             apply_scheduled_messages(draft, event);

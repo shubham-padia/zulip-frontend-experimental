@@ -23,7 +23,8 @@ import {display_parts} from "../resolved_topic.ts";
 import {dm_conversation_key} from "../state/dm_conversations.ts";
 import type {AppState, Channel, User} from "../state/types.ts";
 import {topic_display_name} from "../topics.ts";
-import {MAX_ITEMS, build_recency, compare_users_for_dms} from "../typeahead/people_ranking.ts";
+import type {Recency} from "../typeahead/people_ranking.ts";
+import {MAX_ITEMS, compare_users_for_dms} from "../typeahead/people_ranking.ts";
 import {contains_diacritics, sorter, strcmp, triage} from "../typeahead/typeahead.ts";
 import {remove_diacritics} from "../util.ts";
 
@@ -31,6 +32,7 @@ import {get_matching_default_date_suggestions} from "./date_suggestions.ts";
 
 export type SearchSuggestionState = Pick<
     AppState,
+    | "is_spectator"
     | "channels"
     | "users"
     | "topics"
@@ -198,7 +200,7 @@ function channels_filter_suggestions(state: SearchSuggestionState): Filterer {
         return special_filter_suggestions(
             last,
             compatible(terms, [
-                "channels:public",
+                ...(state.is_spectator ? [] : ["channels:public"]),
                 ...(has_web_public ? ["channels:web-public"] : []),
                 "channels:archived",
             ]),
@@ -233,28 +235,36 @@ function operator_suggestions(last: SearchTermSuggestion, terms: NarrowCanonical
         .map((operator) => unparse_search_terms([{operator, operand: "", negated}], true));
 }
 
-function is_filter_suggestions(last: SearchTermSuggestion, terms: NarrowCanonicalTerm[]): string[] {
-    const suggestions = compatible(terms, [
-        "is:dm",
-        "is:starred",
-        "is:mentioned",
-        "is:followed",
-        "is:alerted",
-        "is:unread",
-        "is:muted",
-        "is:resolved",
-        "-is:resolved",
-    ]);
-    const result = special_filter_suggestions(last, suggestions);
-    // For anyone with "is:private" in their muscle memory.
-    if (
-        suggestions.includes("is:dm") &&
-        last.operator === "is" &&
-        phrase_match(last.operand, "private")
-    ) {
-        result.push(unparse_search_terms([{operator: "is", operand: "dm", negated: last.negated}]));
-    }
-    return result;
+function is_filter_suggestions(state: SearchSuggestionState): Filterer {
+    return (last, terms) => {
+        const suggestions = compatible(terms, [
+            ...(state.is_spectator
+                ? []
+                : [
+                      "is:dm",
+                      "is:starred",
+                      "is:mentioned",
+                      "is:followed",
+                      "is:alerted",
+                      "is:unread",
+                      "is:muted",
+                  ]),
+            "is:resolved",
+            "-is:resolved",
+        ]);
+        const result = special_filter_suggestions(last, suggestions);
+        // For anyone with "is:private" in their muscle memory.
+        if (
+            suggestions.includes("is:dm") &&
+            last.operator === "is" &&
+            phrase_match(last.operand, "private")
+        ) {
+            result.push(
+                unparse_search_terms([{operator: "is", operand: "dm", negated: last.negated}]),
+            );
+        }
+        return result;
+    };
 }
 
 function has_filter_suggestions(
@@ -404,6 +414,7 @@ function person_matcher(raw_query: string): (user: User) => boolean {
 
 function make_people_getter(
     state: SearchSuggestionState,
+    get_recency: () => Recency,
     last: SearchTermSuggestion,
 ): () => User[] {
     let people: User[] | undefined;
@@ -412,7 +423,7 @@ function make_people_getter(
             return people;
         }
         const query = last.operator === "is" && last.operand === "dm" ? "" : last.operand;
-        const recency = build_recency(state);
+        const recency = get_recency();
         people = Object.values(state.users)
             .filter((user) => user.is_active && person_matcher(query)(user))
             .toSorted((a, b) => compare_users_for_dms(a, b, recency, query));
@@ -427,6 +438,7 @@ const MAX_GROUP_PEOPLE = 15;
 // conversation they would make had messages, then as for a DM.
 function group_suggestions(
     state: SearchSuggestionState,
+    get_recency: () => Recency,
     operator: "dm" | "dm-including",
 ): Filterer {
     return (last, terms) => {
@@ -444,7 +456,7 @@ function group_suggestions(
             return [];
         }
         const matches = person_matcher(query);
-        const recency = build_recency(state);
+        const recency = get_recency();
         const group_message_id = (user_id: number): number =>
             state.recent_dm_conversations[
                 dm_conversation_key([...existing, user_id], state.current_user_id)
@@ -645,6 +657,8 @@ export type SearchSuggestionOptions = {
     narrow: Narrow | undefined;
     state: SearchSuggestionState;
     context: NarrowTermContext;
+    // Who wrote lately, only asked for when suggesting people.
+    get_recency: () => Recency;
     // Asks for a channel's topics, once, to suggest them.
     load_channel_topics: (channel_id: number) => void;
 };
@@ -687,9 +701,15 @@ function lines_result(lines: Lines): string[] {
         .map((line) => line.filter((part) => part !== "").join(" "));
 }
 
+// Suggestions about the user's own messages, which spectators have
+// none of.
+function account_filterers(state: SearchSuggestionState, filterers: Filterer[]): Filterer[] {
+    return state.is_spectator ? [] : filterers;
+}
+
 function build_filterers(options: SearchSuggestionOptions, last: SearchTermSuggestion): Filterer[] {
     const {state, context} = options;
-    const people = make_people_getter(state, last);
+    const people = make_people_getter(state, options.get_recency, last);
     const current_channel_id =
         options.narrow?.kind === "channel" || options.narrow?.kind === "topic"
             ? options.narrow.channel_id
@@ -697,17 +717,19 @@ function build_filterers(options: SearchSuggestionOptions, last: SearchTermSugge
     return [
         // Before the people for a new pill: with a DM pill already
         // there, the user likely wants a group conversation.
-        group_suggestions(state, "dm"),
-        group_suggestions(state, "dm-including"),
+        group_suggestions(state, options.get_recency, "dm"),
+        group_suggestions(state, options.get_recency, "dm-including"),
         channels_filter_suggestions(state),
         operator_suggestions,
-        is_filter_suggestions,
-        sent_by_me_suggestions(state),
+        is_filter_suggestions(state),
+        ...account_filterers(state, [sent_by_me_suggestions(state)]),
         channel_suggestions(state, context),
-        person_suggestions(people, "dm"),
+        ...account_filterers(state, [person_suggestions(people, "dm")]),
         person_suggestions(people, "sender"),
-        person_suggestions(people, "dm-including"),
-        person_suggestions(people, "mentions"),
+        ...account_filterers(state, [
+            person_suggestions(people, "dm-including"),
+            person_suggestions(people, "mentions"),
+        ]),
         topic_suggestions(state, context, current_channel_id, options.load_channel_topics),
         has_filter_suggestions,
         date_suggestions,
@@ -848,8 +870,8 @@ function multi_word_suggestions(
     if (prev_term !== undefined) {
         const new_operator_filterers: Filterer[] = [
             operator_suggestions,
-            is_filter_suggestions,
-            sent_by_me_suggestions(options.state),
+            is_filter_suggestions(options.state),
+            ...account_filterers(options.state, [sent_by_me_suggestions(options.state)]),
             has_filter_suggestions,
         ];
         for (const filterer of new_operator_filterers) {

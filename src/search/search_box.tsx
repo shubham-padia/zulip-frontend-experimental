@@ -41,6 +41,8 @@ import {home_view_hash} from "../routing/home_view.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {LONG_HOVER_DELAY_MS, create_tooltip} from "../tooltips/tooltip.tsx";
+import {create_lazy_snapshot} from "../typeahead/lazy_snapshot.ts";
+import {build_recency} from "../typeahead/people_ranking.ts";
 import type {TypeaheadNavigation} from "../typeahead/typeahead_list.tsx";
 import {
     TypeaheadList,
@@ -157,7 +159,15 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
     const [pills, set_pills] = createSignal<NarrowCanonicalTerm[]>([]);
     const [text, set_text] = createSignal("");
     const [focused, set_focused] = createSignal(false);
-    const [list_open, set_list_open] = createSignal(false);
+    const [list_open, set_list_open_signal] = createSignal(false);
+    // How recently people wrote, kept until the list closes.
+    const recency = create_lazy_snapshot(() => build_recency(state));
+    function set_list_open(open: boolean): void {
+        if (!open) {
+            recency.clear();
+        }
+        set_list_open_signal(open);
+    }
     const [shaking, set_shaking] = createSignal(false);
     // On a narrow screen, the field is a button until it opens.
     const [expanded, set_expanded] = createSignal(false);
@@ -212,6 +222,7 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
                   narrow: props.narrow,
                   state,
                   context,
+                  get_recency: recency.get,
                   load_channel_topics: actions.load_channel_topics,
               })
             : [],

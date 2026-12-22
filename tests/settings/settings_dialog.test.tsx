@@ -67,7 +67,7 @@ describe("SettingsDialog", () => {
         expect(dialog.querySelector("h2")!.textContent).toBe("Delete linkifier?");
         const submit = dialog.querySelector<HTMLButtonElement>("button[type=submit]")!;
         expect(submit.textContent).toBe("Delete");
-        expect(submit.classList).toContain("settings-button-danger");
+        expect(submit.classList).toContain("action-button-danger");
         submit.click();
         await settle();
         expect(on_submit).toHaveBeenCalledOnce();
@@ -171,7 +171,7 @@ describe("SettingsDialog", () => {
             </SettingsDialog>
         ));
         const dialog = rendered.container.querySelector("dialog")!;
-        const buttons = [...dialog.querySelectorAll(":scope .settings-dialog-footer > *")];
+        const buttons = [...dialog.querySelectorAll(":scope .dialog-footer > *")];
         expect(buttons.map((element) => element.textContent)).toEqual([
             "Download",
             "Close",
@@ -183,7 +183,7 @@ describe("SettingsDialog", () => {
         expect(on_close).not.toHaveBeenCalled();
     });
 
-    it("shows only a cancel button without a submit action", () => {
+    it("shows only a close button without a submit action", () => {
         rendered = render_with_app(() => (
             <SettingsDialog title="Preview" on_close={vi.fn()}>
                 <p />
@@ -191,7 +191,7 @@ describe("SettingsDialog", () => {
         ));
         const dialog = rendered.container.querySelector("dialog")!;
         expect(dialog.querySelector("button[type=submit]")).toBeNull();
-        expect(dialog.querySelector(".settings-dialog-footer")!.textContent).toBe("Cancel");
+        expect(dialog.querySelector(".dialog-footer")!.textContent).toBe("Close");
     });
 
     it("disables the submit button on request", () => {
@@ -266,7 +266,7 @@ describe("SettingsDialog", () => {
         ));
         dialog = rendered.container.querySelector("dialog")!;
         expect(dialog.querySelector("button[type=submit]")).toBeNull();
-        expect(dialog.querySelector("button")!.textContent).toBe("Close");
+        expect(dialog.querySelector(".dialog-footer")!.textContent).toBe("Close");
         dialog.querySelector("form")!.requestSubmit();
         expect(on_submit).not.toHaveBeenCalled();
     });
@@ -288,12 +288,10 @@ describe("SettingsDialog", () => {
             </SettingsDialog>
         ));
         const dialog = rendered.container.querySelector("dialog")!;
-        expect(dialog.querySelector(":scope .settings-dialog-header a")!.getAttribute("href")).toBe(
+        expect(dialog.querySelector(":scope .dialog-header a")!.getAttribute("href")).toBe(
             "/help/bots",
         );
-        const buttons = dialog.querySelectorAll<HTMLButtonElement>(
-            ":scope .settings-dialog-footer button",
-        );
+        const buttons = dialog.querySelectorAll<HTMLButtonElement>(":scope .dialog-footer button");
         expect(buttons).toHaveLength(1);
         expect(buttons[0]!.disabled).toBe(true);
     });

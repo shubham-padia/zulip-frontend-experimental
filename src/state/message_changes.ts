@@ -105,6 +105,9 @@ export function change_place(message: Message, event: UpdateMessageEvent): void 
     ) {
         message.last_moved_timestamp = event.edit_timestamp;
     }
+    if (to.stream_id !== from.stream_id) {
+        message.is_historical = undefined;
+    }
     message.stream_id = to.stream_id;
     message.topic = to.topic;
     if (event.topic_links !== undefined) {

@@ -23,6 +23,7 @@ import {
     get_message_history,
     get_messages,
     get_messages_matching_narrow,
+    get_messages_summary,
     get_raw_message_content,
     get_raw_message_contents,
     get_read_receipts,
@@ -47,7 +48,7 @@ import {
 import type {ServerEvent} from "../api/server_events.ts";
 import {update_settings} from "../api/settings.ts";
 import {set_message_edit_typing_status, set_typing_status} from "../api/typing.ts";
-import {get_upload, upload_file} from "../api/uploads.ts";
+import {get_thumbnail_status, get_upload, upload_file} from "../api/uploads.ts";
 import {
     create_user_group,
     deactivate_user_group,
@@ -63,6 +64,8 @@ import {plain_text_local_echo, render_local_echo} from "../markdown/local_echo.t
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {toggled_resolved_name} from "../resolved_topic.ts";
+import {apply_settings_events} from "../settings/settings_data.ts";
+import {save_spectator_setting} from "../storage/spectator_settings_storage.ts";
 import {sha256_hash} from "../util.ts";
 
 import {get_channel_info} from "./channel_info.ts";
@@ -155,6 +158,8 @@ const read_batch_size = 1000;
 // Messages per POST /messages/flags/narrow request, as in the web
 // app's unread_ops.ts.
 const narrow_read_batch_size = 1000;
+// As Zulip's MAX_UPDATE_READ_FLAGS_RETRIES.
+const max_read_flag_retries = 5;
 // Messages that Recent conversations fetches first, and then for
 // each "Load more", as the web app's recent_view_ui.ts and
 // message_fetch.ts.
@@ -177,6 +182,7 @@ export type ActionContext = {
     // The highest message id the server reported at register.
     max_message_id: () => number;
     on_log_out: () => void;
+    on_log_in: () => void;
 };
 
 export type DataActions = AppActions & {
@@ -268,37 +274,114 @@ export function create_actions(context: ActionContext): DataActions {
     // Object URLs of uploaded files, by path, kept for the session.
     const upload_urls = new Map<string, Promise<string>>();
 
+    // As the web app's update_read_flags_for_narrow_banner: how far
+    // marking messages read or unread is, or that it is done.
+    function show_read_flag_progress(op: "add" | "remove", count: number, done: boolean): void {
+        let text;
+        if (done) {
+            text =
+                op === "add"
+                    ? $t(
+                          {
+                              defaultMessage:
+                                  "Done! {N, plural, one {# message} other {# messages}} marked as read.",
+                          },
+                          {N: count},
+                      )
+                    : $t(
+                          {
+                              defaultMessage:
+                                  "Done! {N, plural, one {# message} other {# messages}} marked as unread.",
+                          },
+                          {N: count},
+                      );
+        } else {
+            text =
+                op === "add"
+                    ? $t(
+                          {
+                              defaultMessage:
+                                  "Working… {N, plural, one {# message} other {# messages}} marked as read so far.",
+                          },
+                          {N: count},
+                      )
+                    : $t(
+                          {
+                              defaultMessage:
+                                  "Working… {N, plural, one {# message} other {# messages}} marked as unread so far.",
+                          },
+                          {N: count},
+                      );
+        }
+        hotkey_feedback(state).show({text, in_progress: !done});
+    }
+
     // As the web app's unread_ops.bulk_update_read_flags_for_narrow:
-    // in batches from the oldest message, which the server's
-    // update_message_flags events then show.
+    // in batches from the oldest message, or from a given one on,
+    // which the server's update_message_flags events then show.
     async function update_read_flag_for_narrow(
         terms: ReturnType<typeof narrow_terms>,
         op: "add" | "remove",
-        on_batch?: (last_processed_id: number) => void,
+        options: {from_id?: number; on_batch?: (last_processed_id: number) => void} = {},
     ): Promise<void> {
-        let anchor: "oldest" | number = "oldest";
+        let anchor: "oldest" | number = options.from_id ?? "oldest";
+        let include_anchor = options.from_id !== undefined;
         const skipped_channel_ids = new Set<number>();
+        let updated_count = 0;
+        // One batch is done at once, so only more show progress.
+        let shows_progress = false;
+        // As the web app, a rate limit or a server's failure does not
+        // end the action, unless the server keeps failing.
+        let failures = 0;
         for (;;) {
-            const response = await update_message_flags_for_narrow({
-                account,
-                narrow: terms,
-                anchor,
-                include_anchor: false,
-                num_after: narrow_read_batch_size,
-                op,
-                flag: "read",
-                signal,
-            });
+            let response;
+            try {
+                response = await update_message_flags_for_narrow({
+                    account,
+                    narrow: terms,
+                    anchor,
+                    include_anchor,
+                    num_after: include_anchor ? narrow_read_batch_size - 1 : narrow_read_batch_size,
+                    op,
+                    flag: "read",
+                    signal,
+                });
+            } catch (error) {
+                if (error instanceof ApiError && is_transient_error(error)) {
+                    const is_rate_limit = error.http_status === 429;
+                    if (is_rate_limit || failures < max_read_flag_retries) {
+                        await wait_to_retry(error, failures, signal);
+                        if (!is_rate_limit) {
+                            failures += 1;
+                        }
+                        if (!signal.aborted) {
+                            continue;
+                        }
+                    }
+                }
+                if (shows_progress) {
+                    hotkey_feedback(state).hide();
+                }
+                throw error;
+            }
+            failures = 0;
+            updated_count += response.updated_count;
             const ignored_channel_ids = response.ignored_because_not_subscribed_channels ?? [];
             for (const channel_id of ignored_channel_ids) {
                 skipped_channel_ids.add(channel_id);
             }
             if (response.found_newest || response.last_processed_id === null) {
+                if (shows_progress) {
+                    show_read_flag_progress(op, updated_count, true);
+                }
                 show_skipped_channels(skipped_channel_ids);
                 return;
             }
+            shows_progress = true;
+            show_read_flag_progress(op, updated_count, false);
             anchor = response.last_processed_id;
-            on_batch?.(anchor);
+            include_anchor = false;
+            options.on_batch?.(anchor);
         }
     }
 
@@ -327,8 +410,10 @@ export function create_actions(context: ActionContext): DataActions {
         });
         let last_read_id = 0;
         try {
-            await update_read_flag_for_narrow(terms, "add", (id) => {
-                last_read_id = id;
+            await update_read_flag_for_narrow(terms, "add", {
+                on_batch(id) {
+                    last_read_id = id;
+                },
             });
         } catch (error) {
             if (!signal.aborted) {
@@ -703,6 +788,7 @@ export function create_actions(context: ActionContext): DataActions {
             ...[...ids, ...arrived].toSorted((a, b) => a - b),
         );
         narrow_messages.found_oldest = response.found_oldest;
+        narrow_messages.history_limited = response.history_limited === true;
         narrow_messages.found_newest = response.found_newest;
         narrow_messages.loading = false;
         narrow_messages.failed = false;
@@ -1165,6 +1251,7 @@ export function create_actions(context: ActionContext): DataActions {
                 }
                 store_search_matches(narrow_messages, response);
                 narrow_messages.found_oldest = response.found_oldest;
+                narrow_messages.history_limited = response.history_limited === true;
                 narrow_messages.loading = false;
             });
         } catch (error) {
@@ -1497,6 +1584,8 @@ export function create_actions(context: ActionContext): DataActions {
                     is_local_echo,
                     last_edit_timestamp: undefined,
                     last_moved_timestamp: undefined,
+                    is_historical:
+                        to.kind === "channel" && state.channels[to.channel_id] === undefined,
                 };
                 return to.kind === "channel"
                     ? {...base, type: "stream", stream_id: to.channel_id, topic: to.topic}
@@ -2201,35 +2290,31 @@ export function create_actions(context: ActionContext): DataActions {
         // narrow's messages from the anchor on, in batches, and its
         // update_message_flags events show them as unread.
         async mark_as_unread_from(narrow, message_id) {
-            let anchor = message_id;
-            let include_anchor = true;
-            const skipped_channel_ids = new Set<number>();
-            for (;;) {
-                const response = await update_message_flags_for_narrow({
-                    account,
-                    narrow: narrow_terms(narrow, state.current_user_id),
-                    anchor,
-                    include_anchor,
-                    num_after: include_anchor ? narrow_read_batch_size - 1 : narrow_read_batch_size,
-                    op: "remove",
-                    flag: "read",
-                    signal,
-                });
-                const ignored_channel_ids = response.ignored_because_not_subscribed_channels ?? [];
-                for (const channel_id of ignored_channel_ids) {
-                    skipped_channel_ids.add(channel_id);
-                }
-                if (response.found_newest || response.last_processed_id === null) {
-                    show_skipped_channels(skipped_channel_ids);
-                    return;
-                }
-                anchor = response.last_processed_id;
-                include_anchor = false;
-            }
+            await update_read_flag_for_narrow(
+                narrow_terms(narrow, state.current_user_id),
+                "remove",
+                {from_id: message_id},
+            );
         },
 
-        async render_message(content) {
-            return render_message(account, content, signal);
+        async render_message(content, {channel_id, populate_url_embed_data = false} = {}) {
+            const language =
+                channel_id === undefined
+                    ? undefined
+                    : get_channel_info(state, channel_id)?.default_code_block_language;
+            return render_message(
+                account,
+                content,
+                {
+                    ...(populate_url_embed_data &&
+                        state.realm.zulip_feature_level >= 513 && {populate_url_embed_data}),
+                    // The server falls back to the organization's
+                    // default.
+                    ...(language !== undefined &&
+                        language !== "" && {default_code_block_language: language}),
+                },
+                signal,
+            );
         },
 
         async upload_file(file, options) {
@@ -2344,6 +2429,15 @@ export function create_actions(context: ActionContext): DataActions {
             await send_submessage({account, message_id, content, signal});
         },
 
+        async get_topic_summary(channel_id, topic) {
+            const terms = narrow_terms({kind: "topic", channel_id, topic}, state.current_user_id);
+            return get_messages_summary(account, terms, signal);
+        },
+
+        async has_thumbnail(path_id) {
+            return get_thumbnail_status(account, path_id, signal);
+        },
+
         async get_upload_url(path) {
             const upload_path = `/user_uploads/${path.replace(/^\/?(user_uploads\/)?/, "")}`;
             let url = upload_urls.get(upload_path);
@@ -2364,6 +2458,17 @@ export function create_actions(context: ActionContext): DataActions {
 
         log_out() {
             context.on_log_out();
+        },
+        set_spectator_setting(name, value) {
+            save_spectator_setting(name, value);
+            update((draft) => {
+                apply_settings_events(draft.settings_data, [
+                    {type: "user_settings", op: "update", property: name, value},
+                ]);
+            });
+        },
+        log_in() {
+            context.on_log_in();
         },
     };
     return actions;

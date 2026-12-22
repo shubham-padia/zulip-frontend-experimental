@@ -92,6 +92,36 @@
     }
 }
 
+/* Spectators have it instead of the personal menu. */
+.navbar-log-in-button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    margin-inline-end: 4px;
+    padding: 0 14px;
+    font: inherit;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    font-weight: 600;
+    color: var(--color-on-accent);
+    background-color: var(--color-accent);
+    border: 0;
+    border-radius: var(--border-radius-button);
+    cursor: pointer;
+    transition: background-color 150ms;
+
+    &:hover {
+        background-color: var(--color-accent-hover);
+    }
+}
+
+.navbar-log-in-icon {
+    display: none;
+    width: 16px;
+    height: 16px;
+}
+
 .navbar-brand {
     display: flex;
     align-items: center;
@@ -151,6 +181,19 @@
 
     .app-navbar-right {
         margin-inline-start: 0;
+    }
+
+    /* As in Zulip, only an icon, to leave room for the title. */
+    .navbar-log-in-button {
+        padding: 0 8px;
+    }
+
+    .navbar-log-in-icon {
+        display: block;
+    }
+
+    .navbar-log-in-label {
+        display: none;
     }
 }
 

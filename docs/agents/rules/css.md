@@ -33,3 +33,7 @@ Adapted from zulip/zulip `.claude/rules/css.md` (Apache-2.0).
   `text-align: start`), so that right-to-left languages mirror;
   stylelint refuses `left` and `right`. For transforms, multiply by
   `--inline-direction`.
+- An overlay with an accent of its own sets `--color-accent` and the
+  variables next to it on its root, as `settings_theme.css` does for
+  settings. Shared controls inside it then follow, so do not give it
+  copies of them.

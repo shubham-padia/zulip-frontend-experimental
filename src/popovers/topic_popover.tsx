@@ -20,6 +20,7 @@ import {
     MarkAsUnreadIcon,
     MoveIcon,
     MuteIcon,
+    SparklesIcon,
     StarIcon,
     TrashIcon,
     UnmuteIcon,
@@ -37,7 +38,12 @@ import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
 import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "./popover.tsx";
 import type {PopoverPlacement} from "./popover_position.ts";
 import {toggle_popover} from "./popover_state.ts";
-import {current_narrow, start_topic_move, toggle_topic_resolved} from "./topic_actions.ts";
+import {
+    current_narrow,
+    start_topic_move,
+    start_topic_summary,
+    toggle_topic_resolved,
+} from "./topic_actions.ts";
 import type {TopicPopoverItem} from "./topic_popover_data.ts";
 import {topic_popover_data} from "./topic_popover_data.ts";
 import "./topic_popover.css";
@@ -72,6 +78,8 @@ function visibility_icon(policy: VisibilityPolicy | undefined): IconComponent {
 
 function item_label(item: TopicPopoverItem): string {
     switch (item) {
+        case "summarize":
+            return $t({defaultMessage: "Summarize recent messages"});
         case "unstar_all":
             return $t({defaultMessage: "Unstar all messages in topic"});
         case "mark_as_read":
@@ -96,6 +104,8 @@ function item_label(item: TopicPopoverItem): string {
 
 function item_icon(item: TopicPopoverItem): IconComponent {
     switch (item) {
+        case "summarize":
+            return SparklesIcon;
         case "unstar_all":
             return StarIcon;
         case "mark_as_read":
@@ -155,6 +165,9 @@ export function TopicPopover(props: {
     function run(item: TopicPopoverItem): void {
         const topic = {channel_id: props.channel_id, topic: props.topic};
         switch (item) {
+            case "summarize":
+                start_topic_summary(topic);
+                return;
             case "unstar_all":
                 show_view("confirm_unstar");
                 return;

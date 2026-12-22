@@ -510,7 +510,7 @@ describe("update_message events", () => {
         const state = moved_state();
         const link = {text: "#D123", url: "https://example.com/123"};
         apply(state, message_event(server_stream_message({id: 20, topic_links: [link]})));
-        expect(state.messages[20]).toMatchObject({topic_links: [link]});
+        expect(state.messages[20]).toMatchObject({topic_links: [link], is_historical: false});
         apply(state, {
             ...move,
             subject: "#D123 lunch",
@@ -570,7 +570,13 @@ describe("update_message events", () => {
             propagate_mode: "change_later",
             message_ids: [6, 7],
         });
-        expect(state.messages[7]).toMatchObject({stream_id: 10, topic: "lunch"});
+        expect(state.messages[7]).toMatchObject({
+            stream_id: 10,
+            topic: "lunch",
+            // Whether the user was subscribed to the old channel says
+            // nothing about this one.
+            is_historical: undefined,
+        });
         expect(state.narrows["channel:9"]?.message_ids).toEqual([5]);
         expect(state.narrows["topic:10:lunch"]?.message_ids).toEqual([6, 7]);
         expect(state.topics[10]).toEqual([{topic: "lunch", max_message_id: 7}]);
@@ -1217,6 +1223,7 @@ describe("subscription and stream events", () => {
             {...update, property: "invite_only", value: true, is_web_public: false},
             {...update, property: "is_web_public", value: true},
             {...update, property: "topics_policy", value: "empty_topic_only"},
+            {...update, property: "default_code_block_language", value: "rust"},
             {
                 ...update,
                 property: "invite_only",
@@ -1234,6 +1241,7 @@ describe("subscription and stream events", () => {
             invite_only: true,
             is_web_public: false,
             topics_policy: "empty_topic_only",
+            default_code_block_language: "rust",
             history_public_to_subscribers: false,
             message_retention_days: 30,
             default_push_notifications: true,
@@ -1253,6 +1261,7 @@ describe("subscription and stream events", () => {
             {...update, property: "rendered_description", value: "<p>x</p>"},
             {...update, property: "is_announcement_only", value: false},
             {...update, property: "topics_policy", value: "weird"},
+            {...update, property: "default_code_block_language", value: null},
             {...update, property: "stream_post_policy", value: 2},
             {...update, stream_id: 99, property: "name", value: "Nowhere"},
         );
@@ -1977,6 +1986,21 @@ describe("saved_snippets events", () => {
         expect(state.saved_snippets[3]?.content).toBe("Hello!");
         apply(state, {type: "saved_snippets", op: "remove", saved_snippet_id: 3});
         expect(state.saved_snippets).toEqual({});
+    });
+});
+
+describe("url_embed_data events", () => {
+    it("keeps the last message rendered with website previews", () => {
+        const state = make_app_state();
+        apply(state, {
+            type: "url_embed_data",
+            content: "https://example.com/",
+            rendered_content: "<p>Example</p>",
+        });
+        expect(state.url_embed_preview).toEqual({
+            content: "https://example.com/",
+            rendered_content: "<p>Example</p>",
+        });
     });
 });
 

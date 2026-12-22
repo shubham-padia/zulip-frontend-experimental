@@ -238,7 +238,7 @@ describe("AccountAndPrivacySection", () => {
         button(container, "Change your password").click();
         flush();
         const error = (): string | undefined =>
-            container.querySelector(".settings-dialog-error")?.textContent;
+            container.querySelector(".dialog-error")?.textContent;
         await submit(container);
         expect(error()).toBe("Please enter your password.");
         type(dialog_input(container, 0), "old");
@@ -331,7 +331,7 @@ describe("AccountAndPrivacySection", () => {
         button(container, "Deactivate account").click();
         flush();
         await submit(container);
-        expect(container.querySelector(".settings-dialog-error")?.textContent).toMatch(
+        expect(container.querySelector(".dialog-error")?.textContent).toMatch(
             /^Error: Cannot deactivate the only user\./,
         );
         expect(actions.calls).toEqual([]);

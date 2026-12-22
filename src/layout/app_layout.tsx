@@ -40,6 +40,7 @@ import {PopupBanners} from "../popup_banners/popup_banners.tsx";
 import {RecentView} from "../recent_view/recent_view_ui.tsx";
 import {reminders_supported} from "../reminders/reminders_data.ts";
 import {RemindersView} from "../reminders/reminders_view.tsx";
+import {media_preview_size_em} from "../rendered_markdown/thumbnail.ts";
 import {RightSidebar} from "../right_sidebar/right_sidebar.tsx";
 import {create_history_depth} from "../routing/history_depth.ts";
 import {create_narrow_route} from "../routing/narrow_route.ts";
@@ -184,6 +185,17 @@ export function AppLayout(): JSX.Element {
             };
         },
     );
+    // As the web app's thumbnail.set_media_preview_size_css_variable.
+    createEffect(
+        () => media_preview_size_em(state.settings_data),
+        (size_em) => {
+            const root = document.documentElement.style;
+            root.setProperty("--media-preview-max-height", `${size_em}em`);
+            return () => {
+                root.removeProperty("--media-preview-max-height");
+            };
+        },
+    );
     createEffect(
         () => {
             const current_view = view();
@@ -284,8 +296,9 @@ export function AppLayout(): JSX.Element {
     const has_compose_view = (): boolean =>
         view() === "inbox" || view() === "recent" || view() === "drafts";
     // As in the web app, an organization that turned off presence
-    // has no user list.
-    const show_user_list = (): boolean => !state.realm.realm_presence_disabled;
+    // has no user list, and spectators see none.
+    const show_user_list = (): boolean =>
+        !state.realm.realm_presence_disabled && !state.is_spectator;
     // Q and W show a hidden left sidebar or user list first, as the
     // web app's sidebar_ui.initiate_search and
     // activity_ui.initiate_search. The left sidebar's own Q handler
@@ -414,7 +427,9 @@ export function AppLayout(): JSX.Element {
                     }}
                     class="app-main-column"
                 >
-                    <NotificationsBanner api={notification_api} />
+                    <Show when={!state.is_spectator}>
+                        <NotificationsBanner api={notification_api} />
+                    </Show>
                     <PopupBanners />
                     <Show
                         when={narrow()}

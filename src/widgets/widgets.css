@@ -1,4 +1,4 @@
-/* Polls and todo lists, laid out as in Zulip, on a Frosted panel. */
+/* Polls, todo lists and bots' choices, laid out as in Zulip, on a Frosted panel. */
 
 .message-widget {
     max-width: 36em;
@@ -81,13 +81,29 @@
 }
 
 .poll-options,
-.todo-tasks {
+.todo-tasks,
+.widget-choices {
     display: flex;
     flex-direction: column;
     gap: 6px;
     margin: 0;
     padding: 0;
     list-style: none;
+}
+
+.choices-widget .widget-title {
+    margin-bottom: 8px;
+}
+
+.widget-choice {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.widget-choice-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .poll-option {

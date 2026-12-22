@@ -54,6 +54,7 @@ export function convert_channel(channel: ServerChannel): ChannelInfo {
         folder_id: channel.folder_id ?? null,
         is_recently_active: channel.is_recently_active,
         topics_policy: channel.topics_policy ?? "inherit",
+        default_code_block_language: channel.default_code_block_language ?? "",
         subscriber_count: channel.subscriber_count,
         can_subscribe_group: channel.can_subscribe_group,
         can_add_subscribers_group: channel.can_add_subscribers_group,
@@ -483,6 +484,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
             ),
         },
         current_user_id: response.user_id,
+        is_spectator: response.queue_id === null,
         users,
         custom_profile_fields: convert_custom_profile_fields(response.custom_profile_fields),
         channels,
@@ -525,6 +527,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
                 convert_reminder(reminder),
             ]),
         ),
+        url_embed_preview: undefined,
         user_settings: {
             enter_sends: response.user_settings.enter_sends,
             twenty_four_hour_time: response.user_settings.twenty_four_hour_time,
@@ -639,7 +642,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
         state,
         response.presences,
         response.server_timestamp,
-        response.presence_last_update_id,
+        response.presence_last_update_id ?? -1,
     );
     for (const [user_id, status] of Object.entries(response.user_status)) {
         set_user_status(state, Number(user_id), status);

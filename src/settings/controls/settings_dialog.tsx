@@ -1,23 +1,21 @@
-// A modal dialog over the settings overlay, as Zulip's
-// dialog_widget.ts (Apache-2.0): a title, content, and a footer with
-// Cancel and a submit button. Used to confirm destructive actions and
-// for small forms, such as adding a linkifier.
+// The shared form dialog, with what the settings' dialogs need: a
+// link to the help center beside the title, the words for a change
+// that could not be saved, and Esc that leaves the settings open.
 
 import "./settings_dialog.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show, createSignal, createUniqueId} from "solid-js";
+import {Show} from "solid-js";
 
 import {$t} from "../../i18n.ts";
-import {Modal} from "../../layout/modal.tsx";
-import {HelpLink, SettingsButton, error_message} from "../settings_controls.tsx";
+import {FormDialog} from "../../layout/dialog.tsx";
+import {HelpLink} from "../settings_controls.tsx";
 
 export function SettingsDialog(props: {
     title: string;
     // The help center article, as a (?) beside the title.
     help_url?: string;
-    // Without them, the dialog only shows information, and its
-    // footer has only the cancel button.
+    // Without it, the dialog only shows information.
     submit_label?: string;
     // Rejects with the error to show in the dialog; resolves to
     // close, unless keep_open_on_submit is set.
@@ -25,7 +23,7 @@ export function SettingsDialog(props: {
     on_submit?: () => Promise<unknown>;
     keep_open_on_submit?: boolean;
     // "danger" for a destructive action.
-    submit_variant?: "brand" | "danger";
+    submit_variant?: "primary" | "danger";
     // Such as while a form misses a required field.
     submit_disabled?: boolean;
     // Shows only information, with a Close button, even with a
@@ -41,44 +39,20 @@ export function SettingsDialog(props: {
     single_button?: boolean;
     children: JSX.Element;
 }): JSX.Element {
-    const title_id = createUniqueId();
-    const [submitting, set_submitting] = createSignal(false);
-    const [failure, set_failure] = createSignal<string | undefined>(undefined);
-
-    const submit = async (): Promise<void> => {
-        if (props.on_submit === undefined) {
-            props.on_close();
-            return;
-        }
-        set_submitting(true);
-        set_failure(undefined);
-        try {
-            await props.on_submit();
-            if (props.keep_open_on_submit !== true) {
-                props.on_close();
-            }
-        } catch (error) {
-            set_failure(error_message(error));
-        } finally {
-            set_submitting(false);
-        }
-    };
-
     return (
-        <Modal
+        <FormDialog
             class="settings-dialog"
-            labelled_by={title_id}
-            // The browser focuses the first control, which may be a
-            // help link before the first field.
-            on_open={(dialog) => {
-                if (document.activeElement instanceof HTMLAnchorElement) {
-                    dialog
-                        .querySelector<HTMLElement>(
-                            ":scope .settings-dialog-content :is(input, select, textarea):not(:disabled)",
-                        )
-                        ?.focus();
-                }
-            }}
+            title={props.title}
+            title_extra={<Show when={props.help_url}>{(url) => <HelpLink url={url()} />}</Show>}
+            submit_label={props.hide_submit === true ? undefined : props.submit_label}
+            submit_variant={props.submit_variant}
+            submit_disabled={props.submit_disabled}
+            on_submit={props.on_submit}
+            keep_open={props.keep_open_on_submit}
+            failure_text={$t({defaultMessage: "Could not save the change."})}
+            cancel_label={props.cancel_label}
+            hide_cancel={props.single_button}
+            footer_extra={props.footer_extra}
             on_key_down={(event) => {
                 // Esc closes the dialog, not the settings overlay.
                 if (event.key === "Escape") {
@@ -87,57 +61,7 @@ export function SettingsDialog(props: {
             }}
             on_close={props.on_close}
         >
-            <form
-                class="settings-dialog-form"
-                onSubmit={(event) => {
-                    event.preventDefault();
-                    if (props.hide_submit !== true && props.submit_disabled !== true) {
-                        void submit();
-                    }
-                }}
-            >
-                <div class="settings-dialog-header">
-                    <h2 id={title_id} class="settings-dialog-title">
-                        {props.title}
-                    </h2>
-                    <Show when={props.help_url}>{(url) => <HelpLink url={url()} />}</Show>
-                </div>
-                <div class="settings-dialog-content">{props.children}</div>
-                <Show when={failure()}>
-                    {(message) => (
-                        <p class="settings-dialog-error" role="alert">
-                            {message()}
-                        </p>
-                    )}
-                </Show>
-                <div class="settings-dialog-footer">
-                    {props.footer_extra}
-                    <Show when={props.single_button !== true}>
-                        <SettingsButton
-                            variant="neutral"
-                            on_click={() => {
-                                props.on_close();
-                            }}
-                        >
-                            {props.cancel_label ??
-                                (props.hide_submit === true
-                                    ? $t({defaultMessage: "Close"})
-                                    : $t({defaultMessage: "Cancel"}))}
-                        </SettingsButton>
-                    </Show>
-                    <Show when={props.hide_submit !== true && props.submit_label}>
-                        {(label) => (
-                            <SettingsButton
-                                variant={props.submit_variant ?? "brand"}
-                                type="submit"
-                                disabled={submitting() || props.submit_disabled === true}
-                            >
-                                {label()}
-                            </SettingsButton>
-                        )}
-                    </Show>
-                </div>
-            </form>
-        </Modal>
+            {props.children}
+        </FormDialog>
     );
 }

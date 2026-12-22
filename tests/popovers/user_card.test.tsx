@@ -446,6 +446,16 @@ describe("UserCard", () => {
         expect(document.activeElement).toBe(links[0]);
     });
 
+    it("shows spectators when the user joined, and no actions that take an account", () => {
+        const state = make_app_state({is_spectator: true});
+        state.users[8]!.date_joined = "2024-05-01T10:00:00+00:00";
+        const {card, app} = open_card(8, {state});
+        expect(text_of(card()!, ".user-card-date-joined")).toBe("Joined May 1, 2024");
+        expect(card()!.textContent).not.toContain("Not active");
+        expect(app.actions.presence_calls).toEqual([]);
+        expect(labels(card()!)).toEqual(["View direct messages", "View messages sent"]);
+    });
+
     it("sends a direct message from the compose box, or in the conversation without one", () => {
         const {app, card} = open_card(8);
         window.location.hash = "";

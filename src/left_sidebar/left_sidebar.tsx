@@ -21,6 +21,7 @@ import * as z from "zod/mini";
 import {move_focus_with_arrow_key} from "../arrow_key_focus.ts";
 import {vivid_channel_color} from "../channel_color.ts";
 import {BrowseChannelsButton, BrowseChannelsLink} from "../channels/browse_channels_link.tsx";
+import {can_create_channels} from "../channels/channel_permissions.ts";
 import {compose_drafts} from "../compose/compose_drafts.ts";
 import {is_empty_topic_only_channel} from "../compose/compose_validate.ts";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
@@ -410,9 +411,11 @@ export function LeftSidebar(props: {
         }),
     );
     // As in Zulip, the heading shows without conversations, for its
-    // button to start one, but not when the filter hides them all.
+    // button to start one, but not when the filter hides them all, nor
+    // for spectators.
     const show_dm_section = (): boolean =>
         !is_topic_search() &&
+        !state.is_spectator &&
         (dm_list().items.length > 0 || dm_list().has_more || search_term() === "");
 
     let more_dms_button: HTMLButtonElement | undefined;
@@ -505,7 +508,12 @@ export function LeftSidebar(props: {
                     <span class="row-name">{row_props.view.label}</span>
                     <UnreadCount count={row_props.view.count} quiet={row_props.view.quiet} />
                 </a>
-                <Show when={has_view_menu(state, row_props.view.id, drafts.count())}>
+                <Show
+                    when={
+                        !state.is_spectator &&
+                        has_view_menu(state, row_props.view.id, drafts.count())
+                    }
+                >
                     <SidebarPopoverButton target={{kind: "view", view: row_props.view.id}} />
                 </Show>
             </li>
@@ -669,14 +677,16 @@ export function LeftSidebar(props: {
                         <SearchIcon class="channel-search-topics-icon" />
                     </button>
                 </Show>
-                <NewTopicButton
-                    channel={channel()}
-                    narrow={props.narrow}
-                    channel_hash={narrow_to_hash(
-                        {kind: "channel", channel_id: channel().stream_id},
-                        url_context,
-                    )}
-                />
+                <Show when={!state.is_spectator}>
+                    <NewTopicButton
+                        channel={channel()}
+                        narrow={props.narrow}
+                        channel_hash={narrow_to_hash(
+                            {kind: "channel", channel_id: channel().stream_id},
+                            url_context,
+                        )}
+                    />
+                </Show>
                 <SidebarPopoverButton target={{kind: "channel", channel_id: channel().stream_id}} />
                 <Show when={shown_topics()}>
                     {(list) => (
@@ -1089,8 +1099,10 @@ export function LeftSidebar(props: {
                         />
                     </Show>
                 </label>
-                <AddChannelsButton />
-                <LeftSidebarMenuButton set_all_collapsed={set_all_collapsed} />
+                <Show when={!state.is_spectator}>
+                    <AddChannelsButton />
+                    <LeftSidebarMenuButton set_all_collapsed={set_all_collapsed} />
+                </Show>
             </div>
             <Show when={zoomed_channel() !== undefined}>
                 <ZoomedTopicsHeader
@@ -1268,11 +1280,20 @@ export function LeftSidebar(props: {
                                         <ChannelSectionView
                                             section={section()}
                                             // As in Zulip, beside the last channels
-                                            // heading.
+                                            // heading, and each folder's.
                                             action={
-                                                <>
-                                                    <Show when={index() === sections().length - 1}>
-                                                        <BrowseChannelsButton />
+                                                <Show when={!state.is_spectator}>
+                                                    <Show
+                                                        when={
+                                                            index() === sections().length - 1 ||
+                                                            (folder_id_of(section()) !==
+                                                                undefined &&
+                                                                can_create_channels(state))
+                                                        }
+                                                    >
+                                                        <BrowseChannelsButton
+                                                            folder_id={folder_id_of(section())}
+                                                        />
                                                     </Show>
                                                     <Show when={folder_id_of(section())}>
                                                         {(folder_id) => (
@@ -1281,13 +1302,24 @@ export function LeftSidebar(props: {
                                                             />
                                                         )}
                                                     </Show>
-                                                </>
+                                                </Show>
                                             }
                                         />
                                     )}
                                 </For>
                                 <Show when={search_term() === ""}>
-                                    <BrowseChannelsLink />
+                                    <Show
+                                        when={state.is_spectator}
+                                        fallback={<BrowseChannelsLink />}
+                                    >
+                                        <button
+                                            type="button"
+                                            class="left-sidebar-row left-sidebar-more-row left-sidebar-log-in"
+                                            onClick={actions.log_in}
+                                        >
+                                            {$t({defaultMessage: "Log in to browse more"})}
+                                        </button>
+                                    </Show>
                                 </Show>
                                 <Show when={!has_matches()}>
                                     <p class="left-sidebar-empty">

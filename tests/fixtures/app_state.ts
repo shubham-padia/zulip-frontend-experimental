@@ -58,6 +58,7 @@ export function make_channel_info(fields: Partial<ChannelInfo> & {stream_id: num
         folder_id: null,
         is_recently_active: true,
         topics_policy: "inherit",
+        default_code_block_language: "",
         subscriber_count: 3,
         can_subscribe_group: nobody_group,
         can_add_subscribers_group: nobody_group,
@@ -116,6 +117,7 @@ const message_defaults = {
     is_local_echo: false,
     last_edit_timestamp: undefined,
     last_moved_timestamp: undefined,
+    is_historical: false,
 };
 
 export function make_channel_message(
@@ -247,6 +249,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
         unread_channel_messages: {},
         scheduled_messages: {},
         reminders: {},
+        url_embed_preview: undefined,
         user_settings: {
             enter_sends: false,
             twenty_four_hour_time: false,
@@ -306,6 +309,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
         },
         typing_user_ids: {},
         old_unreads_missing: false,
+        is_spectator: false,
         ...fields,
     };
     const unread_direct_messages = state.unread_direct_messages ?? {};
@@ -515,6 +519,16 @@ export function make_fake_actions(): AppActions & {
             await Promise.resolve();
             return `<p>${content}</p>`;
         },
+        async get_topic_summary(channel_id: number, topic: string) {
+            calls.push(["get_topic_summary", channel_id, topic]);
+            await Promise.resolve();
+            return "<p>They chose tacos.</p>";
+        },
+        async has_thumbnail(path_id: string) {
+            calls.push(["has_thumbnail", path_id]);
+            await Promise.resolve();
+            return true;
+        },
         async get_upload_url(path: string) {
             calls.push(["get_upload_url", path]);
             await Promise.resolve();
@@ -522,6 +536,12 @@ export function make_fake_actions(): AppActions & {
         },
         log_out() {
             calls.push(["log_out"]);
+        },
+        set_spectator_setting(name, value) {
+            calls.push(["set_spectator_setting", name, value]);
+        },
+        log_in() {
+            calls.push(["log_in"]);
         },
     };
 }

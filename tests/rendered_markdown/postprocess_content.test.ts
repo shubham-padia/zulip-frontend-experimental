@@ -30,6 +30,7 @@ const context: PostprocessContext = {
         formats: {preferred: "840x560.webp", animated: "840x560-anim.webp"},
         animate: "on_hover",
         is_mobile: false,
+        size_em: 10,
     },
 };
 
@@ -135,8 +136,61 @@ describe("postprocess_content", () => {
         expect(img.getAttribute("loading")).toBe("lazy");
         expect(img.getAttribute("width")).toBe("1000");
         expect(img.getAttribute("height")).toBe("500");
-        expect(img.style.width).toBe("20em");
+        expect(img.style.width).toBe("min(20em, 1000px)");
         expect(upload_paths).toEqual(["/user_uploads/thumbnail/2/ab/xyz/photo.png/840x560.webp"]);
+    });
+
+    // As the server renders ![name](/user_uploads/2/ab/name).
+    function inline_image(name: string): string {
+        return `<img alt="${name}" class="inline-image" data-original-dimensions="1280x800" data-original-src="/user_uploads/2/ab/${name}" src="/user_uploads/thumbnail/2/ab/${name}/840x560.webp">`;
+    }
+
+    it("links an image in the text to its original", () => {
+        const {root, upload_paths} = process(`<p>See ${inline_image("cat.png")} here</p>`);
+        const wrapper = root.querySelector(":scope > p > span.message-media-inline-image")!;
+        expect(wrapper.className).toBe("message-media-inline-image");
+        const link = wrapper.querySelector("a")!;
+        expect(link.getAttribute("href")).toBe("/user_uploads/2/ab/cat.png");
+        expect(link.target).toBe("_blank");
+        expect(link.getAttribute("aria-label")).toBe("cat.png");
+        expect(link.classList.contains("media-anchor-element")).toBe(true);
+        expect(link.querySelector("img")!.style.width).toBe("min(16em, 1280px)");
+        expect(upload_paths).toEqual(["/user_uploads/thumbnail/2/ab/cat.png/840x560.webp"]);
+
+        const opening = process(`<p>${inline_image("cat.png")} here</p>`).root;
+        expect(opening.querySelector(".message-media-opens-line")).not.toBeNull();
+        expect(opening.querySelector(".message-thumbnail-gallery")).toBeNull();
+        // One without its original stays as it is.
+        const bare = '<p><img class="inline-image" alt="x"></p>';
+        expect(process(bare).root.querySelector("a")).toBeNull();
+    });
+
+    it("puts images on their own lines in a gallery", () => {
+        const {root} = process(
+            `<p>Look:<br>\n${inline_image("a.png")}<br>\n${inline_image("b.png")}<br>\nNice?</p>`,
+        );
+        const galleries = root.querySelectorAll(":scope > p > span.message-thumbnail-gallery");
+        expect(galleries).toHaveLength(1);
+        expect(
+            [...galleries[0]!.querySelectorAll(":scope > .message-media-gallery-image a")].map(
+                (link) => link.getAttribute("aria-label"),
+            ),
+        ).toEqual(["a.png", "b.png"]);
+        expect(root.querySelector("br")).toBeNull();
+        expect(
+            process(`<p>${inline_image("a.png")}</p>`).root.querySelector(
+                ":scope .message-thumbnail-gallery .message-media-gallery-image",
+            ),
+        ).not.toBeNull();
+    });
+
+    it("puts previews of links that follow each other in a gallery", () => {
+        const preview = (name: string): string =>
+            `<div class="message_inline_image"><a href="/user_uploads/2/ab/${name}"><img src="/user_uploads/thumbnail/2/ab/${name}/840x560.webp"></a></div>`;
+        const {root} = process(`<p>a</p>${preview("a.png")}${preview("b.png")}<p>b</p>`);
+        const gallery = root.querySelector("div.message-thumbnail-gallery")!;
+        expect(gallery.children).toHaveLength(2);
+        expect(gallery.nextElementSibling?.textContent).toBe("b");
     });
 
     it("leaves external images and emoji alone", () => {
@@ -181,6 +235,7 @@ describe("postprocess_content", () => {
                     formats: {preferred: "300x200.jpg", animated: "300x200-anim.gif"},
                     animate,
                     is_mobile,
+                    size_em: 10,
                 },
             });
             return {
@@ -219,7 +274,14 @@ describe("postprocess_content", () => {
     it("keeps the server's thumbnails without its thumbnail formats", () => {
         const {upload_paths} = process(
             '<div class="message_inline_image"><a href="/user_uploads/2/ab/cat.gif"><img data-animated="true" src="/user_uploads/thumbnail/2/ab/cat.gif/840x560-anim.webp"></a></div>',
-            {image_previews: {formats: undefined, animate: "on_hover", is_mobile: false}},
+            {
+                image_previews: {
+                    formats: undefined,
+                    animate: "on_hover",
+                    is_mobile: false,
+                    size_em: 10,
+                },
+            },
         );
         expect(upload_paths).toEqual(["/user_uploads/thumbnail/2/ab/cat.gif/840x560-anim.webp"]);
     });
@@ -426,6 +488,28 @@ describe("postprocess_content", () => {
             ["emoji emoji-../x", ":bad:"],
         ]);
         expect(emoji("twitter")[0]![1]).toBe("/static/generated/emoji/images-twitter-64/1f604.png");
+    });
+
+    it("leaves room for the longest number of a numbered list", () => {
+        const number_length = (html: string): string =>
+            process(html).root.querySelector("ol")!.style.getPropertyValue("--list-number-length");
+        expect(number_length("<ol><li>a</li><li>b</li></ol>")).toBe("1");
+        expect(number_length('<ol start="98"><li>a</li><li>b</li></ol>')).toBe("2");
+        expect(number_length('<ol start="99"><li>a</li><li>b</li></ol>')).toBe("3");
+    });
+
+    it("marks messages of nothing but emoji, to show them larger", () => {
+        const smile = '<span class="emoji emoji-1f604" title="smile">:smile:</span>';
+        const custom = '<img class="emoji" src="/user_avatars/2/emoji/images/1.png">';
+        const is_emoji_only = (html: string, emojiset = "google"): boolean =>
+            process(html, {emojiset}).root.querySelector(".emoji-only") !== null;
+        expect(is_emoji_only(`<p>${smile} ${custom}</p>`)).toBe(true);
+        expect(is_emoji_only(`<p>${smile} hi</p>`)).toBe(false);
+        expect(is_emoji_only(`<p>${smile}<strong>hi</strong></p>`)).toBe(false);
+        expect(is_emoji_only(`<p>${smile}</p><p>${smile}</p>`)).toBe(false);
+        expect(is_emoji_only(`<h1>${smile}</h1>`)).toBe(false);
+        expect(is_emoji_only("<p></p>")).toBe(false);
+        expect(is_emoji_only(`<p>${smile}</p>`, "text")).toBe(false);
     });
 
     it("shows every emoji as its name with the text emoji set", () => {

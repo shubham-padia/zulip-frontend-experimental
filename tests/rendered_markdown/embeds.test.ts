@@ -19,6 +19,7 @@ const context: PostprocessContext = {
         formats: {preferred: "840x560.webp", animated: "840x560-anim.webp"},
         animate: "on_hover",
         is_mobile: false,
+        size_em: 10,
     },
 };
 

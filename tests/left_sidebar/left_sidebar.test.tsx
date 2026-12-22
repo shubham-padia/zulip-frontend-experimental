@@ -1503,7 +1503,8 @@ it("leads to the Channels overlay", () => {
         draft.unsubscribed_channels = {};
     });
     const create_button = container.querySelector(".browse-channels-button");
-    expect(create_button?.getAttribute("href")).toBe("#channels/new");
+    // In the folder, whose heading the button is beside.
+    expect(create_button?.getAttribute("href")).toBe("#channels/folders/1/new");
     expect(create_button?.getAttribute("aria-label")).toBe("Create a channel");
     expect(container.querySelector(".browse-channels-link")?.textContent).toBe("Create a channel");
     expect(container.querySelector(".browse-channels-link")?.getAttribute("href")).toBe(
@@ -1877,4 +1878,19 @@ describe("the filter's arrow keys", () => {
             expect(window.location.hash).toContain(`/topic/${names[1]!.replaceAll(" ", ".20")}`);
         });
     });
+});
+
+it("shows spectators the public views and channels, and offers to log in", () => {
+    const app_state = make_state();
+    app_state.is_spectator = true;
+    const {container} = render_sidebar({kind: "combined_feed"}, app_state);
+    expect(view_rows(container).map((row) => row_text(row).name)).toEqual([
+        "Recent conversations",
+        "Combined feed",
+    ]);
+    expect(channel_rows(container).length).toBeGreaterThan(0);
+    expect(container.querySelector(".dm-row")).toBeNull();
+    expect(container.querySelector("a[href^='#channels']")).toBeNull();
+    const log_in = container.querySelector<HTMLButtonElement>(".left-sidebar-log-in")!;
+    expect(log_in.textContent).toBe("Log in to browse more");
 });

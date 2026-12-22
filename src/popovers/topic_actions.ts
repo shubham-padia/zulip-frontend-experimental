@@ -30,6 +30,19 @@ export function stop_topic_move(): void {
     set_moving_topic(undefined);
 }
 
+const [summarized_topic, set_summarized_topic] = createSignal<TopicRef | undefined>(undefined);
+
+// The topic whose AI summary is open, if any.
+export {summarized_topic};
+
+export function start_topic_summary(topic: TopicRef): void {
+    set_summarized_topic(topic);
+}
+
+export function stop_topic_summary(): void {
+    set_summarized_topic(undefined);
+}
+
 // The dialogs of resolving a topic: what resolving does, the first
 // time, and that the topic is too old for the user to change.
 export type ResolveDialog =

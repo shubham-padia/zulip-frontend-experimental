@@ -26,6 +26,7 @@ import {ScrollToTimePopover} from "./scroll_to_time_popover.tsx";
 import {TopicLinksPopover} from "./topic_links_popover.tsx";
 import {TopicMoveDialog} from "./topic_move_dialog.tsx";
 import {TopicPopover} from "./topic_popover.tsx";
+import {TopicSummaryDialog} from "./topic_summary_dialog.tsx";
 import {UserCard} from "./user_card.tsx";
 import {UserGroupPopover} from "./user_group_popover.tsx";
 import {ViewConfirmDialog} from "./view_confirm_dialog.tsx";
@@ -180,6 +181,7 @@ export function PopoverLayer(): JSX.Element {
             <For each={requests()}>{(request) => render_popover(request)}</For>
             <TopicMoveDialog />
             <ResolveTopicDialog />
+            <TopicSummaryDialog />
             <ViewConfirmDialog />
             <DetachedUploadsDialog />
             <FolderManageDialog />

@@ -151,19 +151,24 @@ test("polls at once after the computer slept", async ({page, me, othello}) => {
     await send_channel_message(othello, {channel: CHANNEL, topic}, "Good night.");
     await open_topic(page, me, topic);
     await expect(feed_text(page)).toHaveText(["Good night."]);
-    // The poll pending as the computer sleeps gets no answer. An
-    // event ends the poll before that one.
+    // The poll that would bring the last message gets no answer.
     let asleep = true;
-    const polled = Promise.withResolvers<undefined>();
     await page.route("**/json/events?**", async (route) => {
-        if (!asleep || route.request().method() !== "GET") {
+        if (route.request().method() !== "GET") {
             await route.fallback();
             return;
         }
-        polled.resolve(undefined);
+        try {
+            const response = await route.fetch();
+            if (!asleep || !(await response.text()).includes("Good morning.")) {
+                await route.fulfill({response});
+            }
+        } catch {
+            // The page gave up on the poll.
+        }
     });
     await send_channel_message(othello, {channel: CHANNEL, topic}, "Zzz.");
-    await polled.promise;
+    await expect(feed_text(page)).toHaveText(["Good night.", "Zzz."]);
     await send_channel_message(othello, {channel: CHANNEL, topic}, "Good morning.");
     asleep = false;
     await page.clock.fastForward("03:00:00");

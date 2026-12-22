@@ -18,15 +18,25 @@ const get_messages_response_schema = z.object({
     messages: z.array(fetched_message_schema),
     found_oldest: z.boolean(),
     found_newest: z.boolean(),
+    // Whether the organization's plan hides older messages.
+    history_limited: z.optional(z.boolean()),
 });
 export type GetMessagesResponse = {
     messages: FetchedMessage[];
     found_oldest: boolean;
     found_newest: boolean;
+    history_limited?: boolean | undefined;
 };
 
 // GET /messages takes the "date" anchor from this feature level on.
 export const DATE_ANCHOR_FEATURE_LEVEL = 445;
+
+// Without it, the server refuses to show a spectator any messages.
+const web_public_term: NarrowTerm = {
+    operator: "channels",
+    operand: "web-public",
+    negated: false,
+};
 
 export async function get_messages(options: {
     account: Account;
@@ -46,7 +56,10 @@ export async function get_messages(options: {
         method: "GET",
         path: "/messages",
         params: {
-            narrow: options.narrow,
+            narrow:
+                options.account.is_spectator === true
+                    ? [...options.narrow, web_public_term]
+                    : options.narrow,
             anchor: options.anchor,
             anchor_date: options.anchor_date,
             include_anchor: options.include_anchor ?? false,
@@ -122,13 +135,21 @@ export async function send_message(options: {
 export async function render_message(
     account: Account,
     content: string,
+    options: {
+        // From feature level 513: whether to fetch data about the
+        // links for a url_embed_data event, if it is not there yet.
+        populate_url_embed_data?: boolean;
+        // From feature level 530: the language of code blocks that
+        // name none, in place of the organization's default.
+        default_code_block_language?: string;
+    } = {},
     signal?: AbortSignal,
 ): Promise<string> {
     const response = await api_request({
         account,
         method: "POST",
         path: "/messages/render",
-        params: {content},
+        params: {content, ...options},
         schema: z.object({rendered: z.string()}),
         ...(signal !== undefined && {signal}),
     });
@@ -232,6 +253,24 @@ export async function get_raw_message_content(
         ...(signal !== undefined && {signal}),
     });
     return response.raw_content;
+}
+
+// An AI summary of the recent messages of a narrow, as HTML. Only
+// where the register response's server_can_summarize_topics is true.
+export async function get_messages_summary(
+    account: Account,
+    narrow: NarrowTerm[],
+    signal?: AbortSignal,
+): Promise<string> {
+    const response = await api_request({
+        account,
+        method: "GET",
+        path: "/messages/summary",
+        params: {narrow},
+        schema: z.object({summary: z.string()}),
+        ...(signal !== undefined && {signal}),
+    });
+    return response.summary;
 }
 
 // The Markdown of several messages, by message id, without those the

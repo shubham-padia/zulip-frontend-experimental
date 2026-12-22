@@ -5,6 +5,7 @@ import type {Narrow} from "../../src/narrow_url.ts";
 import {date_pill_name, try_match_operand_with_date} from "../../src/search/date_suggestions.ts";
 import {get_search_suggestions, phrase_match} from "../../src/search/search_suggestions.ts";
 import {make_narrow_url_context} from "../../src/state/narrow_url_context.ts";
+import {build_recency} from "../../src/typeahead/people_ranking.ts";
 import {make_app_state, make_channel, make_user} from "../fixtures/app_state.ts";
 
 const state = make_app_state({
@@ -44,6 +45,7 @@ function suggest(
         narrow: options.narrow,
         state,
         context,
+        get_recency: () => build_recency(state),
         load_channel_topics,
     });
 }
@@ -182,6 +184,7 @@ describe("get_search_suggestions", () => {
                 narrow: undefined,
                 state: resolved_state,
                 context,
+                get_recency: () => build_recency(resolved_state),
                 load_channel_topics,
             });
         expect(suggest_in("lunc")).toEqual([
@@ -197,6 +200,28 @@ describe("get_search_suggestions", () => {
             "channel:9 topic:lunar+plans",
             "channel:9 topic:✔+lunch",
         ]);
+    });
+
+    it("suggests spectators nothing about their own messages", () => {
+        const suggest_to_spectator = (text: string): string[] =>
+            get_search_suggestions({
+                pill_terms: [],
+                text,
+                narrow: undefined,
+                state: {...state, is_spectator: true},
+                context,
+                load_channel_topics,
+                get_recency: () => build_recency(state),
+            });
+        const all = suggest_to_spectator("");
+        expect(all).toContain("channel:9");
+        expect(all).toContain("is:resolved");
+        for (const suggestion of ["is:dm", "is:starred", "is:unread", "sender:11"]) {
+            expect(all).not.toContain(suggestion);
+        }
+        expect(suggest_to_spectator("ham")).toContain("sender:8");
+        expect(suggest_to_spectator("ham")).not.toContain("dm:8");
+        expect(suggest_to_spectator("channels")).not.toContain("channels:public");
     });
 
     it("suggests people to add to a direct message pill", () => {
@@ -215,6 +240,7 @@ describe("get_search_suggestions", () => {
                 narrow: undefined,
                 state: group_state,
                 context: make_narrow_url_context(group_state),
+                get_recency: () => build_recency(state),
                 load_channel_topics,
             });
         const dm_8: NarrowCanonicalTerm = {operator: "dm", operand: [8], negated: false};
@@ -253,6 +279,7 @@ describe("get_search_suggestions", () => {
                 narrow: undefined,
                 state: words_state,
                 context: make_narrow_url_context(words_state),
+                get_recency: () => build_recency(state),
                 load_channel_topics,
             });
         // The names that start with the words, then the channel and a

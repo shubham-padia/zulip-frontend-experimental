@@ -57,6 +57,7 @@ function setup(state: AppState = make_app_state()): {
         queue_id: () => "q1",
         max_message_id: () => 40,
         on_log_out,
+        on_log_in: vi.fn(),
     });
     return {state, actions, on_log_out, controller};
 }
@@ -141,6 +142,7 @@ describe("load_narrow", () => {
             message_ids: [30, 31],
             found_oldest: false,
             found_newest: true,
+            history_limited: false,
             loading: false,
             failed: false,
         });
@@ -594,6 +596,7 @@ describe("load_narrow with an anchor", () => {
             message_ids: [20, 25, 30],
             found_oldest: false,
             found_newest: false,
+            history_limited: false,
             loading: false,
             failed: false,
         });
@@ -916,6 +919,7 @@ describe("load_older", () => {
             message_ids: [10, 20, 30, 31],
             found_oldest: true,
             found_newest: true,
+            history_limited: false,
             loading: false,
             failed: false,
         });
@@ -1334,6 +1338,7 @@ describe("refresh_narrow", () => {
             message_ids: [30, 31],
             found_oldest: false,
             found_newest: true,
+            history_limited: false,
             loading: false,
             failed: false,
         });
@@ -1384,6 +1389,7 @@ describe("refresh_narrow", () => {
             message_ids: [5, 7, 8],
             found_oldest: true,
             found_newest: false,
+            history_limited: false,
             loading: false,
             failed: false,
         });
@@ -1458,6 +1464,8 @@ describe("send_message", () => {
             is_me_message: false,
             is_local_echo: true,
             last_edit_timestamp: undefined,
+            last_moved_timestamp: undefined,
+            is_historical: false,
         });
         expect(state.narrows["topic:9:lunch"]?.message_ids).toEqual([3, 40.01]);
         await sending;
@@ -1633,6 +1641,7 @@ describe("send_message", () => {
             queue_id: () => "q1",
             max_message_id: () => 40,
             on_log_out: vi.fn(),
+            on_log_in: vi.fn(),
         });
         const contents: (string | undefined)[] = [];
         await actions.send_message({kind: "dm", user_ids: [8]}, "hi", {
@@ -1876,6 +1885,9 @@ describe("channel subscriptions", () => {
             history_public_to_subscribers: true,
             principals: [11],
             announce: false,
+            is_default_stream: true,
+            folder_id: 3,
+            default_code_block_language: "python",
             group_settings: {
                 can_send_message_group: 2,
                 can_administer_channel_group: {direct_members: [11], direct_subgroups: []},
@@ -1892,6 +1904,9 @@ describe("channel subscriptions", () => {
                     history_public_to_subscribers: "true",
                     principals: "[11]",
                     announce: "false",
+                    is_default_stream: "true",
+                    folder_id: "3",
+                    default_code_block_language: "python",
                     can_send_message_group: "2",
                     can_administer_channel_group: '{"direct_members":[11],"direct_subgroups":[]}',
                 },
@@ -2606,6 +2621,19 @@ describe("message edits, moves and deletes", () => {
         expect(url).toContain("/json/messages/30/read_receipts");
     });
 
+    it("asks the server to summarize a topic", async () => {
+        const fetch_mock = stub_fetch_sequence([success({summary: "<p>Tacos</p>"})]);
+        const {actions} = setup();
+        expect(await actions.get_topic_summary(9, "lunch")).toBe("<p>Tacos</p>");
+        const input = fetch_mock.mock.calls[0]![0];
+        const url = new URL(input instanceof Request ? input.url : input, "http://localhost");
+        expect(url.pathname).toBe("/json/messages/summary");
+        expect(JSON.parse(url.searchParams.get("narrow")!)).toMatchObject([
+            {operator: "channel", operand: 9},
+            {operator: "topic", operand: "lunch"},
+        ]);
+    });
+
     it("edits and deletes a message", async () => {
         const fetch_mock = stub_fetch_sequence([success(), success()]);
         const state = make_app_state({messages: {30: make_channel_message({id: 30})}});
@@ -2905,6 +2933,81 @@ describe("message edits, moves and deletes", () => {
         const empty_fetch = stub_fetch_sequence([batch(null, false)]);
         await actions.mark_as_unread_from({kind: "channel", channel_id: 9}, 30);
         expect(empty_fetch).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows the progress of marking many messages", async () => {
+        const batch = (found_newest: boolean): [number, unknown] =>
+            success({
+                processed_count: 1000,
+                updated_count: 10,
+                first_processed_id: 30,
+                last_processed_id: 1029,
+                found_oldest: false,
+                found_newest,
+            });
+        const {state, actions} = setup();
+        const feedback = hotkey_feedback(state);
+        const shown = vi.spyOn(feedback, "show");
+        stub_fetch_sequence([batch(false), batch(false), batch(true)]);
+        await actions.mark_as_unread_from({kind: "combined_feed"}, 30);
+        expect(shown.mock.calls.map(([notice]) => notice)).toEqual([
+            {text: "Working… 10 messages marked as unread so far.", in_progress: true},
+            {text: "Working… 20 messages marked as unread so far.", in_progress: true},
+            {text: "Done! 30 messages marked as unread.", in_progress: false},
+        ]);
+
+        shown.mockClear();
+        stub_fetch_sequence([batch(false), batch(true)]);
+        await actions.mark_all_as_read("all_messages");
+        expect(shown.mock.calls.map(([notice]) => notice.text)).toEqual([
+            "Working… 10 messages marked as read so far.",
+            "Done! 20 messages marked as read.",
+        ]);
+
+        // A failure takes the notice away.
+        stub_fetch_sequence([batch(false), [400, {result: "error", msg: "", code: "BAD_REQUEST"}]]);
+        await expect(actions.mark_all_as_read("all_messages")).rejects.toThrow();
+        flush();
+        expect(feedback.current()).toBeUndefined();
+
+        // A single batch needs none.
+        shown.mockClear();
+        stub_fetch_sequence([batch(true)]);
+        await actions.mark_all_as_read("all_messages");
+        expect(shown).not.toHaveBeenCalled();
+    });
+
+    it("goes on marking messages after the server's short failures", async () => {
+        vi.useFakeTimers();
+        const done = success({
+            processed_count: 1,
+            updated_count: 1,
+            first_processed_id: 30,
+            last_processed_id: 30,
+            found_oldest: true,
+            found_newest: true,
+        });
+        const failure = error_reply("INTERNAL_SERVER_ERROR", 500);
+        const {actions} = setup();
+        const recovering = stub_fetch_sequence([
+            failure,
+            error_reply("RATE_LIMIT_HIT", 429),
+            failure,
+            done,
+        ]);
+        const marking = actions.mark_as_unread_from({kind: "combined_feed"}, 30);
+        await vi.runAllTimersAsync();
+        await marking;
+        expect(recovering).toHaveBeenCalledTimes(4);
+
+        const failing = stub_fetch_sequence(Array.from({length: 6}, () => failure));
+        const rejection = expect(
+            actions.mark_as_unread_from({kind: "combined_feed"}, 30),
+        ).rejects.toThrow();
+        await vi.runAllTimersAsync();
+        await rejection;
+        expect(failing).toHaveBeenCalledTimes(6);
+        vi.useRealTimers();
     });
 
     it("names the channels whose messages stay read", async () => {
@@ -3307,6 +3410,35 @@ describe("compose requests", () => {
         expect(await actions.render_message("hi")).toBe("<p>hi</p>");
         expect(requests_of(fetch_mock)).toEqual([
             {method: "POST", path: "/messages/render", params: {content: "hi"}},
+        ]);
+    });
+
+    it("renders a preview with the channel's default code block language", async () => {
+        const rendered = success({rendered: "<p>hi</p>"});
+        const fetch_mock = stub_fetch_sequence([rendered, success({rendered: "<p>hi</p>"})]);
+        const {state, actions} = setup();
+        await actions.render_message("hi", {channel_id: 9});
+        state.channels[9]!.default_code_block_language = "rust";
+        await actions.render_message("hi", {channel_id: 9});
+        expect(requests_of(fetch_mock).map((request) => request.params)).toEqual([
+            {content: "hi"},
+            {content: "hi", default_code_block_language: "rust"},
+        ]);
+    });
+
+    it("asks for website previews from servers that send them later", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            success({rendered: "<p>hi</p>"}),
+            success({rendered: "<p>hi</p>"}),
+        ]);
+        const {state, actions} = setup();
+        state.realm.zulip_feature_level = 512;
+        await actions.render_message("hi", {populate_url_embed_data: true});
+        state.realm.zulip_feature_level = 513;
+        await actions.render_message("hi", {populate_url_embed_data: true});
+        expect(requests_of(fetch_mock).map((request) => request.params)).toEqual([
+            {content: "hi"},
+            {content: "hi", populate_url_embed_data: "true"},
         ]);
     });
 });

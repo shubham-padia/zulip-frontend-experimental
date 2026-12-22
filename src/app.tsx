@@ -10,6 +10,7 @@ import {
     createSignal,
     onCleanup,
     onSettled,
+    untrack,
 } from "solid-js";
 
 import {log_out, open_session_channel} from "./api/browser_session.ts";
@@ -23,6 +24,7 @@ import {open_welcome_conversation} from "./onboarding/welcome_conversation.ts";
 import {AppContext, type AppContextValue} from "./state/app_context.ts";
 import {take_early_register} from "./state/early_register.ts";
 import {type Session, start_session} from "./state/session.ts";
+import type {AppState} from "./state/types.ts";
 import {clear_stored_api_key} from "./storage/stored_api_key.ts";
 
 type SessionState =
@@ -44,11 +46,24 @@ function session_error_message(error: unknown): string {
     return $t({defaultMessage: "Could not load your Zulip organization."});
 }
 
+// As the server's pages, a spectator's language is their browser's.
+function session_language(state: AppState): string {
+    return state.is_spectator
+        ? browser_language(navigator.languages)
+        : state.user_settings.default_language;
+}
+
 // Starts a session for the user this browser is signed in as, and
 // shows the app once it is ready. on_signed_out is called when nobody
 // is signed in, and before it, on_logged_out if the user logged out
 // here.
-function SessionView(props: {on_signed_out: () => void; on_logged_out: () => void}): JSX.Element {
+function SessionView(props: {
+    // Whether to show what anyone may see if nobody is signed in,
+    // rather than the login page.
+    may_spectate: boolean;
+    on_signed_out: () => void;
+    on_logged_out: () => void;
+}): JSX.Element {
     const [session_state, set_session_state] = createSignal<SessionState>({kind: "loading"});
     const ready_context = createMemo(() => {
         const state = session_state();
@@ -71,7 +86,7 @@ function SessionView(props: {on_signed_out: () => void; on_logged_out: () => voi
         }
     }
 
-    async function start(): Promise<void> {
+    async function start(may_spectate: boolean): Promise<void> {
         stop_current();
         const attempt: {stopped: boolean; session: Session | undefined} = {
             stopped: false,
@@ -87,6 +102,7 @@ function SessionView(props: {on_signed_out: () => void; on_logged_out: () => voi
             const session = await start_session(
                 account,
                 {
+                    may_spectate,
                     on_end(reason) {
                         if (attempt.stopped) {
                             return;
@@ -100,7 +116,12 @@ function SessionView(props: {on_signed_out: () => void; on_logged_out: () => voi
                             );
                             return;
                         }
-                        void (reason === "log_out" ? end_session() : start());
+                        if (reason === "log_in") {
+                            stop_current();
+                            props.on_signed_out();
+                            return;
+                        }
+                        void (reason === "log_out" ? end_session() : start(false));
                     },
                 },
                 response,
@@ -115,7 +136,7 @@ function SessionView(props: {on_signed_out: () => void; on_logged_out: () => voi
             void load_first_narrow(session.context);
             // Showing the app in the user's language from the start
             // spares a flash of English.
-            await set_language(session.context.state.user_settings.default_language);
+            await set_language(session_language(session.context.state));
             if (attempt.stopped) {
                 return;
             }
@@ -135,7 +156,7 @@ function SessionView(props: {on_signed_out: () => void; on_logged_out: () => voi
             set_session_state({
                 kind: "error",
                 message: session_error_message(error),
-                retry: start,
+                retry: async () => start(may_spectate),
             });
         }
     }
@@ -171,7 +192,10 @@ function SessionView(props: {on_signed_out: () => void; on_logged_out: () => voi
     }
 
     createEffect(
-        () => ready_context()?.state.user_settings.default_language,
+        () => {
+            const context = ready_context();
+            return context === undefined ? undefined : session_language(context.state);
+        },
         (language) => {
             if (language !== undefined) {
                 void set_language(language);
@@ -180,7 +204,7 @@ function SessionView(props: {on_signed_out: () => void; on_logged_out: () => voi
     );
 
     onSettled(() => {
-        void start();
+        void start(untrack(() => props.may_spectate));
         return stop_current;
     });
 
@@ -233,32 +257,39 @@ function SessionView(props: {on_signed_out: () => void; on_logged_out: () => voi
     );
 }
 
+type View = {signed_out: boolean; may_spectate: boolean};
+
 export function App(): JSX.Element {
     // Each new value starts the view afresh. Whether the browser is
     // signed in shows only by trying, since scripts cannot see the
     // session's cookie.
-    const [view, set_view] = createSignal<{signed_out: boolean}>({signed_out: false});
+    const [view, set_view] = createSignal<View>({signed_out: false, may_spectate: true});
     const start_afresh = (): void => {
-        set_view({signed_out: false});
+        set_view({signed_out: false, may_spectate: true});
     };
-    const session_channel = open_session_channel(start_afresh);
+    // As the web app, a user who logged out, here or in another tab,
+    // finds the login page rather than what anyone may see.
+    const session_channel = open_session_channel(() => {
+        set_view({signed_out: false, may_spectate: false});
+    });
     onCleanup(() => {
         session_channel.close();
     });
     clear_stored_api_key();
     return (
         <Show when={view()} keyed>
-            {({signed_out}) => (
+            {(shown) => (
                 <Show
-                    when={signed_out}
+                    when={shown.signed_out}
                     fallback={
                         <SessionView
+                            may_spectate={shown.may_spectate}
                             on_logged_out={() => {
                                 session_channel.announce();
                             }}
                             on_signed_out={() => {
                                 void set_language(browser_language(navigator.languages));
-                                set_view({signed_out: true});
+                                set_view({signed_out: true, may_spectate: false});
                             }}
                         />
                     }
@@ -268,6 +299,7 @@ export function App(): JSX.Element {
                             session_channel.announce();
                             start_afresh();
                         }}
+                        on_spectate={start_afresh}
                     />
                 </Show>
             )}

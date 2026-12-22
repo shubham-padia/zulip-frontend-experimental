@@ -70,10 +70,14 @@ export function create_tooltip(options: {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let close_timer: ReturnType<typeof setTimeout> | undefined;
 
+    function stop_closing(): void {
+        clearTimeout(close_timer);
+        close_timer = undefined;
+        set_closing(false);
+    }
     function show(anchor: HTMLElement): void {
         clearTimeout(timer);
-        clearTimeout(close_timer);
-        set_closing(false);
+        stop_closing();
         set_shown({anchor, at: new Date()});
     }
     function show_after_delay(anchor: HTMLElement): void {
@@ -88,17 +92,18 @@ export function create_tooltip(options: {
         }, delay);
     }
     function remove(): void {
-        clearTimeout(close_timer);
-        set_closing(false);
+        stop_closing();
         set_shown(undefined);
     }
     function hide(): void {
         clearTimeout(timer);
-        if (shown() === undefined || closing()) {
+        if (close_timer !== undefined) {
             return;
         }
-        // As Frosted's #tip, it fades out where it was.
-        if (prefers_reduced_motion()) {
+        // As Frosted's #tip, it fades out where it was. One that was
+        // asked for just now, as when a dialog moves the focus on from
+        // its close button, isn't drawn yet and must not appear.
+        if (shown() === undefined || prefers_reduced_motion()) {
             remove();
             return;
         }

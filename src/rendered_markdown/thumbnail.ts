@@ -5,7 +5,7 @@
 import * as z from "zod/mini";
 
 import type {SettingsData} from "../settings/settings_data.ts";
-import {read_user_setting} from "../settings/settings_data.ts";
+import {read_setting, read_user_setting} from "../settings/settings_data.ts";
 
 const thumbnail_format_schema = z.object({
     name: z.string(),
@@ -30,6 +30,8 @@ export type ImagePreviewSettings = {
     // Whether hovering is impossible, so that "on_hover" plays
     // animated images, as in Zulip on mobile web.
     is_mobile: boolean;
+    // How tall previews are, in ems.
+    size_em: number;
 };
 
 // As Zulip's thumbnail.initialize: the formats closest to 840px wide,
@@ -56,6 +58,12 @@ export function pick_thumbnail_formats(
     return {preferred: preferred.name, animated: animated.name};
 }
 
+// As Zulip's thumbnail.get_media_preview_size: how tall previews of
+// images and videos are, in ems, by the organization's setting.
+export function media_preview_size_em(settings_data: SettingsData): number {
+    return (read_setting(settings_data, "realm_media_preview_size", z.number()) ?? 100) / 10;
+}
+
 // As Zulip's util.is_mobile.
 function is_mobile(): boolean {
     return /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini/i.test(
@@ -77,6 +85,7 @@ export function image_preview_settings(settings_data: SettingsData): ImagePrevie
                 animate_image_previews_schema,
             ) ?? "on_hover",
         is_mobile: is_mobile(),
+        size_em: media_preview_size_em(settings_data),
     };
 }
 

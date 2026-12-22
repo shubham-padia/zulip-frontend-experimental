@@ -56,7 +56,7 @@ export function create_settings_binding(source: SettingsSource): SettingsBinding
 }
 
 function create_user_binding(): SettingsBinding {
-    const {state, account} = use_app();
+    const {state, account, actions} = use_app();
     const save_status = create_save_status();
     // Changes not yet confirmed by the server, with the server's value
     // when each was made: a newer server value, from an event, wins.
@@ -79,6 +79,10 @@ function create_user_binding(): SettingsBinding {
             return read_source_setting(state.settings_data, "user", name, schema) ?? fallback;
         },
         async set(name, value) {
+            if (state.is_spectator) {
+                actions.set_spectator_setting(name, value);
+                return true;
+            }
             set_overrides((all) => ({...all, [name]: {value, server_value: server_value(name)}}));
             const saved = await save_status.run(async () => {
                 await update_user_settings(account, {[name]: value});

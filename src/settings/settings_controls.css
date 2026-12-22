@@ -17,14 +17,6 @@
         hsl(240deg 7% 72%),
         hsl(0deg 0% 100% / 26%)
     );
-    --color-border-settings-field-focus: light-dark(
-        hsl(254deg 99% 68%),
-        hsl(254deg 100% 76%)
-    );
-    --color-outline-settings-field-focus: light-dark(
-        hsl(254deg 99% 68% / 25%),
-        hsl(254deg 100% 76% / 30%)
-    );
     --color-background-settings-field: light-dark(
         hsl(240deg 33% 98.8%),
         hsl(0deg 0% 100% / 4%)
@@ -63,30 +55,10 @@
         hsl(240deg 4% 55%),
         hsl(240deg 4% 58%)
     );
-    /* The redesign fills a checked box with the brand button colour,
-       which in the dark theme is a deep violet, so the white tick
-       keeps its contrast. Radio dots stay the lighter brand colour. */
-    --color-settings-checkbox: light-dark(
-        hsl(254deg 99% 68%),
-        hsl(261deg 79% 43%)
-    );
-    --color-settings-checkbox-hover: light-dark(
-        hsl(255deg 81% 61%),
-        hsl(258deg 66% 51%)
-    );
-    --color-settings-radio: light-dark(
-        hsl(254deg 99% 68%),
-        hsl(254deg 100% 76%)
-    );
     --color-border-settings-checkbox-disabled: light-dark(
         hsl(240deg 6% 82%),
         hsl(0deg 0% 100% / 16%)
     );
-    --color-background-settings-checkbox-checked-disabled: light-dark(
-        hsl(254deg 99% 68% / 40%),
-        hsl(246deg 96% 79% / 35%)
-    );
-    --color-settings-checkbox-check: hsl(0deg 0% 100%);
     --color-border-settings-checkbox: light-dark(
         hsl(240deg 7% 62%),
         hsl(0deg 0% 100% / 40%)
@@ -103,41 +75,8 @@
         hsl(4deg 58% 50%),
         hsl(4deg 80% 70%)
     );
-    --color-background-settings-radio-selected: light-dark(
-        hsl(254deg 100% 97.5%),
-        hsl(254deg 60% 70% / 12%)
-    );
 
-    /* Buttons. */
-    --color-background-settings-button-brand: light-dark(
-        hsl(254deg 99% 68%),
-        hsl(254deg 70% 62%)
-    );
-    --color-background-settings-button-brand-hover: light-dark(
-        hsl(254deg 80% 62%),
-        hsl(254deg 70% 68%)
-    );
-    --color-text-settings-button-brand: hsl(0deg 0% 100%);
-    --color-background-settings-button-quiet: light-dark(
-        hsl(254deg 100% 97%),
-        hsl(254deg 60% 70% / 14%)
-    );
-    --color-background-settings-button-quiet-hover: light-dark(
-        hsl(254deg 100% 94%),
-        hsl(254deg 60% 70% / 22%)
-    );
-    --color-border-settings-button-quiet: light-dark(
-        hsl(254deg 80% 85%),
-        hsl(254deg 60% 70% / 35%)
-    );
-    --color-text-settings-button-quiet: light-dark(
-        hsl(264deg 95% 34%),
-        hsl(254deg 100% 82%)
-    );
-    --color-background-settings-button-neutral: light-dark(
-        hsl(0deg 0% 100%),
-        hsl(0deg 0% 100% / 6%)
-    );
+    /* Tints of actions, for rows and pills. */
     --color-background-settings-button-neutral-hover: light-dark(
         hsl(240deg 20% 96%),
         hsl(0deg 0% 100% / 10%)
@@ -145,10 +84,6 @@
     --color-background-settings-button-danger: light-dark(
         hsl(4deg 75% 97%),
         hsl(4deg 70% 60% / 14%)
-    );
-    --color-background-settings-button-danger-hover: light-dark(
-        hsl(4deg 75% 93%),
-        hsl(4deg 70% 60% / 22%)
     );
     --color-border-settings-button-danger: light-dark(
         hsl(4deg 60% 80%),
@@ -684,85 +619,6 @@
 .settings-number-stepper-button:hover:not(:disabled) {
     background-color: var(--color-background-settings-close-hover);
     color: var(--color-text-settings);
-}
-
-.settings-button {
-    text-decoration: none;
-    display: inline-flex;
-    gap: 6px;
-    align-items: center;
-    justify-content: center;
-    min-height: 32px;
-    padding: 0 12px;
-    box-sizing: border-box;
-    border: 1px solid transparent;
-    border-radius: 6px;
-    font: inherit;
-    font-size: 15px;
-    font-weight: 500;
-    line-height: 20px;
-    white-space: nowrap;
-    cursor: pointer;
-}
-
-.settings-button-compact {
-    min-height: 28px;
-    padding: 0 10px;
-}
-
-.settings-button:focus-visible {
-    outline: 2px solid var(--color-border-settings-field-focus);
-    outline-offset: 1px;
-}
-
-.settings-button:disabled {
-    cursor: not-allowed;
-    opacity: 0.6;
-}
-
-.settings-button-brand {
-    background-color: var(--color-background-settings-button-brand);
-    color: var(--color-text-settings-button-brand);
-}
-
-.settings-button-brand:hover:not(:disabled) {
-    background-color: var(--color-background-settings-button-brand-hover);
-}
-
-.settings-button-quiet {
-    border-color: var(--color-border-settings-button-quiet);
-    background-color: var(--color-background-settings-button-quiet);
-    color: var(--color-text-settings-button-quiet);
-}
-
-.settings-button-quiet:hover:not(:disabled) {
-    background-color: var(--color-background-settings-button-quiet-hover);
-}
-
-.settings-button-neutral {
-    border-color: var(--color-border-settings-field);
-    background-color: var(--color-background-settings-button-neutral);
-    color: var(--color-text-settings);
-}
-
-.settings-button-neutral:hover:not(:disabled) {
-    background-color: var(--color-background-settings-button-neutral-hover);
-}
-
-/* On a page, a destructive action is a ghost button, filled with its
-   tint only on hover. A dialog's confirm button keeps the fill. */
-.settings-button-danger {
-    border-color: var(--color-border-settings-button-danger);
-    background-color: transparent;
-    color: var(--color-text-settings-failed);
-}
-
-.settings-dialog-footer .settings-button-danger {
-    background-color: var(--color-background-settings-button-danger);
-}
-
-.settings-button-danger:hover:not(:disabled) {
-    background-color: var(--color-background-settings-button-danger-hover);
 }
 
 .settings-banner {

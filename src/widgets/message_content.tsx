@@ -7,10 +7,12 @@ import "./widgets.css";
 import type {JSX} from "@solidjs/web";
 import {Match, Switch, createMemo} from "solid-js";
 
+import {asked_to_log_in} from "../login/login_prompt.ts";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {Message} from "../state/types.ts";
 
+import {ChoicesWidget} from "./choices_widget.tsx";
 import {PollWidget} from "./poll_widget.tsx";
 import {TodoWidget} from "./todo_widget.tsx";
 import type {WidgetOutboundData} from "./widget_data.ts";
@@ -22,7 +24,7 @@ export function MessageContent(props: {
     // search's highlights.
     content?: string | undefined;
 }): JSX.Element {
-    const {actions} = use_app();
+    const {state, actions} = use_app();
     // A local echo has no submessages yet; its widget shows once the
     // server has the message.
     const widget = createMemo(() => compute_widget(props.message));
@@ -35,6 +37,11 @@ export function MessageContent(props: {
         return current?.widget_type === "todo" ? current : undefined;
     });
 
+    const choices = createMemo(() => {
+        const current = widget();
+        return current?.widget_type === "zform" ? current : undefined;
+    });
+
     async function send_event(data: WidgetOutboundData): Promise<void> {
         try {
             await actions.send_submessage(props.message.id, JSON.stringify(data));
@@ -44,6 +51,9 @@ export function MessageContent(props: {
     }
 
     const send = (data: WidgetOutboundData): void => {
+        if (asked_to_log_in(state)) {
+            return;
+        }
         void send_event(data);
     };
 
@@ -75,6 +85,13 @@ export function MessageContent(props: {
                             sender_id={props.message.sender_id}
                             send={send}
                         />
+                    </div>
+                )}
+            </Match>
+            <Match when={choices()}>
+                {(current) => (
+                    <div class="message-content widget-content">
+                        <ChoicesWidget choices={current()} message={props.message} />
                     </div>
                 )}
             </Match>

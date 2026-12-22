@@ -392,7 +392,7 @@ function TopicControls(props: {
             >
                 <LinkIcon class="recipient-header-control-icon" />
             </button>
-            <Show when={channel()}>
+            <Show when={!state.is_spectator && channel()}>
                 {(current) => (
                     <VisibilityPolicyButton
                         policy={get_visibility_policy(

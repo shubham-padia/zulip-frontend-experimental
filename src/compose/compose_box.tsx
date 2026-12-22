@@ -17,17 +17,14 @@ import {
 import {error_text} from "../api/error_text.ts";
 import {Button} from "../controls/button.tsx";
 import {ComposeDraftsLink} from "../drafts/compose_drafts_link.tsx";
-import {get_loaded_server_emoji_data} from "../emoji/use_emoji_data.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {hotkey_feedback} from "../hotkeys/hotkey_feedback.ts";
 import {$t, intl} from "../i18n.ts";
 import {AttachmentIcon, CloseIcon, PlusIcon, PreviewIcon, SendIcon} from "../icons.tsx";
-import {render_local_echo} from "../markdown/local_echo.ts";
 import {feed_selection} from "../message_feed/message_selection.ts";
 import {message_hash} from "../message_link.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
-import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import type {ScheduleBannerState} from "../scheduled_messages/schedule_banner.tsx";
 import {ScheduleBanner} from "../scheduled_messages/schedule_banner.tsx";
 import type {ScheduleChoice} from "../scheduled_messages/schedule_options.tsx";
@@ -88,16 +85,9 @@ import type {ComposeWidgetKind} from "./compose_widget_dialog.tsx";
 import {ComposeWidgetDialog} from "./compose_widget_dialog.tsx";
 import {create_compose_typeahead} from "./create_compose_typeahead.tsx";
 import {DmRecipientInput} from "./dm_recipient_input.tsx";
+import {should_enter_send} from "./enter_sends.ts";
+import {create_message_preview} from "./message_preview.tsx";
 import {TopicInput} from "./topic_input.tsx";
-
-// The preview of the message: its HTML once the server rendered it.
-type ComposePreview = {
-    content: string;
-    rendered: string | undefined;
-    // Whether the server's rendering has yet to arrive.
-    pending: boolean;
-    failed: boolean;
-};
 
 // A file uploading into the message.
 type ComposeUpload = {
@@ -115,22 +105,6 @@ type ComposeUpload = {
 // As Zulip's upload.ts, a finished upload's progress bar stays full
 // for a moment, so that the user sees it finish.
 const UPLOAD_DONE_DELAY_MS = 1100;
-
-// As Zulip's composebox_typeahead.should_enter_send, for an Enter
-// key press. With the enter_sends setting, Enter without a modifier
-// sends. Without it, which is Zulip's default, Enter adds a newline
-// and Ctrl, Cmd or Alt+Enter sends; Shift+Enter still adds a
-// newline, as people used to other chat apps expect.
-export function should_enter_send(
-    event: Pick<KeyboardEvent, "shiftKey" | "ctrlKey" | "metaKey" | "altKey">,
-    enter_sends: boolean,
-): boolean {
-    const has_non_shift_modifier_key = event.ctrlKey || event.metaKey || event.altKey;
-    if (enter_sends) {
-        return !event.shiftKey && !has_non_shift_modifier_key;
-    }
-    return has_non_shift_modifier_key;
-}
 
 // The archived channel that a channel or topic narrow shows, where
 // nobody may post.
@@ -354,64 +328,19 @@ export function ComposeBox(props: {
         },
     );
 
-    // Preview mode, as in Zulip's compose_ui.render_and_show_preview.
-    const [preview, set_preview] = createSignal<ComposePreview | undefined>(undefined);
     let preview_button: HTMLButtonElement | undefined;
-    // Counts preview renders, so that a late response to an earlier
-    // one does not apply.
-    let preview_count = 0;
-
-    async function show_preview(): Promise<void> {
-        preview_count += 1;
-        const count = preview_count;
-        const message_content = content();
-        // As Zulip, a message that this client can render shows its
-        // local rendering at once, until the server's arrives.
-        const local_rendering =
-            message_content === ""
-                ? undefined
-                : render_local_echo(
-                      message_content,
-                      state,
-                      get_loaded_server_emoji_data(state.realm.server_emoji_data_url),
-                  )?.content;
-        set_preview({
-            content: message_content,
-            rendered: local_rendering,
-            pending: message_content !== "",
-            failed: false,
-        });
-        if (message_content === "") {
-            return;
-        }
-        let result: ComposePreview;
-        try {
-            const rendered = await actions.render_message(message_content);
-            result = {content: message_content, rendered, pending: false, failed: false};
-        } catch {
-            result = {content: message_content, rendered: undefined, pending: false, failed: true};
-        }
-        if (count === preview_count) {
-            set_preview(result);
-        }
-    }
-
-    function hide_preview(): void {
-        preview_count += 1;
-        set_preview(undefined);
-    }
-
-    function toggle_preview(): void {
-        if (preview() === undefined) {
-            void show_preview();
-            flush();
-            preview_button?.focus();
-        } else {
-            hide_preview();
-            flush();
-            textarea?.focus();
-        }
-    }
+    const preview = create_message_preview({
+        content,
+        channel_id() {
+            const current = recipient();
+            return current.kind === "channel" ? current.channel_id : undefined;
+        },
+        get_textarea: () => textarea,
+        get_button: () => preview_button,
+        submit() {
+            void send();
+        },
+    });
 
     // Uploads, as in Zulip's upload.ts.
     const [uploads, set_uploads] = createSignal<ComposeUpload[]>([]);
@@ -499,8 +428,8 @@ export function ComposeBox(props: {
             add_upload_error(upload_error(files[0]!, state.realm) ?? "");
             return;
         }
-        if (preview() !== undefined) {
-            hide_preview();
+        if (preview.is_shown()) {
+            preview.hide();
             flush();
         }
         for (const file of files) {
@@ -581,7 +510,7 @@ export function ComposeBox(props: {
 
     // Returns whether the box opened.
     function start(options: ComposeStartOptions, narrow = props.narrow): boolean {
-        hide_preview();
+        preview.hide();
         set_error(undefined);
         const field = compose.start(options, narrow);
         if (field === undefined) {
@@ -642,7 +571,7 @@ export function ComposeBox(props: {
                     return;
                 case "insert_block":
                     if (textarea?.isConnected === true) {
-                        hide_preview();
+                        preview.hide();
                         flush();
                         apply_selection(
                             textarea,
@@ -652,7 +581,7 @@ export function ComposeBox(props: {
                     return;
                 case "insert_inline":
                     if (textarea?.isConnected === true) {
-                        hide_preview();
+                        preview.hide();
                         flush();
                         apply_selection(
                             textarea,
@@ -675,7 +604,7 @@ export function ComposeBox(props: {
             compose_element !== undefined && compose_element.contains(document.activeElement);
         set_error(undefined);
         set_schedule_banner(undefined);
-        hide_preview();
+        preview.hide();
         set_widget_dialog(undefined);
         remove_upload_placeholders();
         abort_uploads();
@@ -698,7 +627,7 @@ export function ComposeBox(props: {
             // As compose_actions.start and cancel, which end preview
             // mode.
             if (field !== undefined || !compose.is_open()) {
-                hide_preview();
+                preview.hide();
             }
             // The box closes only with no new text, so uploads, which
             // are new text, rarely run here.
@@ -753,7 +682,7 @@ export function ComposeBox(props: {
                 return false;
             }
             if (key === "Alt+P") {
-                toggle_preview();
+                preview.toggle();
                 return true;
             }
             // As in Zulip, a first Esc clears an error.
@@ -903,8 +832,9 @@ export function ComposeBox(props: {
             ...(key === "@" && {keep_composebox_empty: true}),
         });
         if (!opened) {
-            // As Zulip, only the r and @ keys say why.
-            if (key === "R" || key === "@") {
+            // As Zulip, only the r and @ keys say why. The dialog
+            // that asks spectators to log in says it for them.
+            if (!state.is_spectator && (key === "R" || key === "@")) {
                 show_reply_not_allowed();
             }
             return;
@@ -1085,7 +1015,7 @@ export function ComposeBox(props: {
         // As Zulip's echo, before the message shows in the feed.
         sizing.set_size("original");
         banners.on_sending();
-        hide_preview();
+        preview.hide();
         update_typing(undefined);
         set_error(undefined);
         textarea?.focus();
@@ -1145,7 +1075,7 @@ export function ComposeBox(props: {
                 compose.sent(draft_id);
             }
             sizing.set_size("original");
-            hide_preview();
+            preview.hide();
             update_typing(undefined);
             set_schedule_banner({
                 kind: "scheduled",
@@ -1267,7 +1197,7 @@ export function ComposeBox(props: {
         // The draft is no longer the scheduled message.
         set_editing(undefined);
         set_schedule_banner(undefined);
-        hide_preview();
+        preview.hide();
         update_typing(undefined);
         set_error(undefined);
         textarea?.focus();
@@ -1796,73 +1726,13 @@ export function ComposeBox(props: {
                                 },
                             ]}
                         >
-                            <Show when={preview()}>
-                                {(current) => (
-                                    <div
-                                        class="compose-preview"
-                                        tabindex={0}
-                                        role="region"
-                                        aria-label={$t({defaultMessage: "Message preview"})}
-                                        aria-busy={current().pending ? "true" : undefined}
-                                        onKeyDown={(event) => {
-                                            // As Zulip's
-                                            // handle_enter_key_with_preview_open.
-                                            if (event.key !== "Enter") {
-                                                return;
-                                            }
-                                            event.preventDefault();
-                                            if (
-                                                should_enter_send(
-                                                    event,
-                                                    state.user_settings.enter_sends,
-                                                )
-                                            ) {
-                                                void send();
-                                            } else {
-                                                toggle_preview();
-                                            }
-                                        }}
-                                    >
-                                        <Switch>
-                                            <Match when={current().content === ""}>
-                                                <p class="compose-preview-message">
-                                                    {$t({defaultMessage: "Nothing to preview"})}
-                                                </p>
-                                            </Match>
-                                            <Match when={current().failed}>
-                                                <p class="compose-preview-message">
-                                                    {$t({
-                                                        defaultMessage:
-                                                            "Failed to generate preview",
-                                                    })}
-                                                </p>
-                                            </Match>
-                                            <Match when={current().rendered === undefined}>
-                                                <p class="compose-preview-message compose-preview-loading">
-                                                    {$t({defaultMessage: "Loading…"})}
-                                                </p>
-                                            </Match>
-                                            <Match when={current().rendered}>
-                                                {(rendered) => (
-                                                    <RenderedContent
-                                                        message={{
-                                                            content: rendered(),
-                                                            is_stream_wildcard_mentioned: false,
-                                                            is_topic_wildcard_mentioned: false,
-                                                        }}
-                                                    />
-                                                )}
-                                            </Match>
-                                        </Switch>
-                                    </div>
-                                )}
-                            </Show>
+                            {preview.view()}
                             {typeahead.view()}
                             <textarea
                                 ref={(element) => {
                                     textarea = element;
                                 }}
-                                hidden={preview() !== undefined}
+                                hidden={preview.is_shown()}
                                 disabled={dm_error() !== undefined}
                                 class="compose-textarea"
                                 dir="auto"
@@ -1951,13 +1821,13 @@ export function ComposeBox(props: {
                         <ComposeToolbar
                             // As in Zulip, invalid recipients also
                             // turn off the buttons that edit the text.
-                            preview_mode={preview() !== undefined || dm_error() !== undefined}
+                            preview_mode={preview.is_shown() || dm_error() !== undefined}
                             is_mac={is_mac}
                             on_format={format}
                             on_emoji={on_emoji_button}
                             tools={
                                 <ComposeInsertTools
-                                    preview_mode={preview() !== undefined}
+                                    preview_mode={preview.is_shown()}
                                     insert_inline={insert_inline_syntax}
                                     insert_block={insert_block_syntax}
                                     content={content}
@@ -1978,14 +1848,14 @@ export function ComposeBox(props: {
                                 class="compose-toolbar-button compose-preview-button"
                                 aria-label={$t({defaultMessage: "Preview mode"})}
                                 data-tooltip={
-                                    preview() === undefined
+                                    !preview.is_shown()
                                         ? $t({defaultMessage: "Preview mode"})
                                         : $t({defaultMessage: "Exit preview mode"})
                                 }
                                 data-tooltip-hotkey="Alt P"
-                                aria-pressed={preview() === undefined ? "false" : "true"}
+                                aria-pressed={preview.is_shown() ? "true" : "false"}
                                 aria-keyshortcuts="Alt+P"
-                                onClick={toggle_preview}
+                                onClick={preview.toggle}
                             >
                                 <PreviewIcon class="compose-toolbar-icon" />
                             </button>
@@ -1995,7 +1865,7 @@ export function ComposeBox(props: {
                                     class="compose-toolbar-button compose-upload-files-button"
                                     aria-label={$t({defaultMessage: "Upload files"})}
                                     data-tooltip={$t({defaultMessage: "Upload files"})}
-                                    disabled={preview() !== undefined || dm_error() !== undefined}
+                                    disabled={preview.is_shown() || dm_error() !== undefined}
                                     onClick={() => {
                                         file_input?.click();
                                     }}
@@ -2020,7 +1890,7 @@ export function ComposeBox(props: {
                                 />
                             </Show>
                             <ComposeCallButtons
-                                disabled={preview() !== undefined || dm_error() !== undefined}
+                                disabled={preview.is_shown() || dm_error() !== undefined}
                                 recipient={recipient}
                                 insert_block={insert_block_syntax}
                                 on_error={add_upload_error}

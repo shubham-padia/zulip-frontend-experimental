@@ -101,6 +101,9 @@ export type ChannelInfo = {
     // Whether the channel allows messages in the empty topic
     // ("general chat"); "inherit" follows realm_topics_policy.
     topics_policy: ChannelTopicsPolicy;
+    // The language of code blocks that name none, or "" to follow
+    // realm_default_code_block_language.
+    default_code_block_language: string;
     // The number of subscribers, kept current by peer events, or
     // undefined from servers before feature level 394.
     subscriber_count: number | undefined;
@@ -258,6 +261,10 @@ type MessageBase = {
     // channel or topic; resolving or unresolving its topic does not
     // count.
     last_moved_timestamp: number | undefined;
+    // From the historical flag: the message was sent to its channel
+    // while the user was not subscribed. Undefined for a message
+    // moved from another channel, as it says that of that channel.
+    is_historical: boolean | undefined;
 };
 
 export type ChannelMessage = MessageBase & {
@@ -323,6 +330,9 @@ export type NarrowMessages = {
     // Whether the server has no older or newer messages.
     found_oldest: boolean;
     found_newest: boolean;
+    // Whether there are older messages that the organization's plan
+    // hides.
+    history_limited?: boolean;
     loading: boolean;
     // Whether fetching the newest messages failed. Every feed of the
     // narrow shows the failure; load_narrow tries again.
@@ -561,12 +571,19 @@ export type Linkifier = {
     alternative_url_templates?: string[] | undefined;
 };
 
+// A message's Markdown, and its HTML with website previews.
+export type UrlEmbedPreview = {content: string; rendered_content: string};
+
 export type AppState = {
     realm: Realm;
     // The register fields the settings overlay reads, as the server
     // sent them and kept up to date by events.
     settings_data: SettingsData;
     current_user_id: number;
+    // Whether nobody is signed in, and the client shows what anyone
+    // may see: the organization's web-public channels. The server
+    // then gives current_user_id as 0, which is nobody's id.
+    is_spectator: boolean;
     users: Record<number, User>;
     // The organization's custom profile fields, in their order.
     custom_profile_fields: CustomProfileField[];
@@ -639,6 +656,9 @@ export type AppState = {
     reminders: Record<number, Reminder>;
     // The current user's settings that the client uses.
     user_settings: UserSettings;
+    // The last message that the server rendered again for a preview,
+    // to add the websites it links to.
+    url_embed_preview: UrlEmbedPreview | undefined;
     // Users' presence, by user id. Users not seen for a long time are
     // missing.
     presences: Record<number, UserPresence>;
@@ -941,6 +961,8 @@ export type AppActions = {
     // conversation as unread on the server. The server's events
     // then update the state.
     mark_narrow_as_unread: (narrow: Narrow) => Promise<void>;
+    // An AI summary of a topic's recent messages, as HTML.
+    get_topic_summary: (channel_id: number, topic: string) => Promise<string>;
     // Sets the current user's visibility policy for a topic, at once
     // and on the server; undefined removes it.
     set_topic_visibility_policy: (
@@ -1014,8 +1036,18 @@ export type AppActions = {
     ) => Promise<void>;
     create_invite_link: (invitation: Invitation) => Promise<string>;
     // The HTML the server renders for a message's Markdown, for a
-    // preview.
-    render_message: (content: string) => Promise<string>;
+    // preview. A message to a channel follows the channel's default
+    // language for code blocks.
+    render_message: (
+        content: string,
+        options?: {
+            channel_id?: number | undefined;
+            // Whether the server should fetch what it does not have
+            // yet of the websites the message links to. They arrive
+            // in the state's url_embed_preview.
+            populate_url_embed_data?: boolean;
+        },
+    ) => Promise<string>;
     // Uploads a file for a message, reporting progress from 0 to 1.
     upload_file: (
         file: File,
@@ -1135,5 +1167,13 @@ export type AppActions = {
     // for one path share the request. The URLs stop working when the
     // session stops.
     get_upload_url: (path: string) => Promise<string>;
+    // Whether the server made the thumbnail of an uploaded image,
+    // such as "2/4e/m2A3MSq/photo.png".
+    has_thumbnail: (path_id: string) => Promise<boolean>;
     log_out: () => void;
+    // Changes how the app looks for a spectator, and keeps it in this
+    // browser. name is the user setting's.
+    set_spectator_setting: (name: string, value: string | number | boolean) => void;
+    // Shows a spectator the login page.
+    log_in: () => void;
 };

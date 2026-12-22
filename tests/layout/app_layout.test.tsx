@@ -468,6 +468,19 @@ describe("AppLayout", () => {
         expect(container.querySelector(".right-sidebar-toggle-button")).toBeNull();
     });
 
+    it("offers a spectator to log in, without a user list or personal menu", async () => {
+        const {container, update, actions} = await render_at("");
+        expect(container.querySelector(".navbar-log-in-button")).toBeNull();
+        expect(container.querySelector(".personal-menu-button")).not.toBeNull();
+        update((draft) => {
+            draft.is_spectator = true;
+        });
+        expect(container.querySelector(".app-right-column")).toBeNull();
+        expect(container.querySelector(".personal-menu-button")).toBeNull();
+        container.querySelector<HTMLButtonElement>(".navbar-log-in-button")!.click();
+        expect(actions.calls).toContainEqual(["log_in"]);
+    });
+
     it("follows the user's fluid layout width setting", async () => {
         const {container, update} = await render_at("");
         const layout = container.querySelector(".app-layout")!;
@@ -511,6 +524,16 @@ describe("AppLayout", () => {
         rendered?.dispose();
         rendered = undefined;
         expect(root.getPropertyValue("--base-font-size-px")).toBe("");
+    });
+
+    it("follows the organization's size of media previews, live", async () => {
+        const {update} = await render_at("");
+        const root = document.documentElement.style;
+        expect(root.getPropertyValue("--media-preview-max-height")).toBe("10em");
+        update((draft) => {
+            draft.settings_data["realm_media_preview_size"] = 150;
+        });
+        expect(root.getPropertyValue("--media-preview-max-height")).toBe("15em");
     });
 
     // The left sidebar's own Q handler focuses its filter.

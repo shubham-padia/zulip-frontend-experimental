@@ -13,19 +13,6 @@
     text-align: center;
 }
 
-.trailing-bookend-channel {
-    font-weight: 600;
-    color: var(--color-text-default);
-    white-space: nowrap;
-}
-
-.trailing-bookend-channel-icon {
-    width: 0.95em;
-    height: 0.95em;
-    margin-inline-end: 0.15em;
-    vertical-align: -0.1em;
-}
-
 .trailing-bookend-banner {
     display: flex;
     flex-wrap: wrap;
@@ -63,4 +50,8 @@
     &:hover:not(:disabled) {
         background-color: var(--color-accent-hover);
     }
+}
+
+.trailing-bookend-recent-link {
+    color: var(--color-accent-text);
 }

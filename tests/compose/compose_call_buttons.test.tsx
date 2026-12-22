@@ -3,6 +3,7 @@ import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {ComposeCallButtons} from "../../src/compose/compose_call_buttons.tsx";
 import {make_app_state} from "../fixtures/app_state.ts";
+import {stub_dialog_api} from "../fixtures/dialog.ts";
 import {
     json_response,
     request_url,
@@ -17,6 +18,7 @@ const available_providers = {
     jitsi_meet: {name: "Jitsi Meet", id: 1},
     zoom: {name: "Zoom (User OAuth integration)", id: 3},
     big_blue_button: {name: "BigBlueButton", id: 4},
+    google_meet: {name: "Google Meet", id: 8},
 };
 
 let rendered: RenderedApp | undefined;
@@ -147,6 +149,40 @@ describe("ComposeCallButtons", () => {
         });
         await settle();
         expect(fetch_mock).toHaveBeenCalledTimes(1);
+    });
+
+    it("explains a Google app that is only for the organization's workspace", async () => {
+        stub_dialog_api();
+        const open = vi.fn<typeof window.open>(() => null);
+        vi.stubGlobal("open", open);
+        const button = (label: string): HTMLButtonElement | undefined =>
+            [...document.querySelectorAll<HTMLButtonElement>(".dialog-footer button")].find(
+                (candidate) => candidate.textContent === label,
+            );
+        mount(8, {has_google_meet_token: false, server_google_meet_app_internal: true});
+        video_button()!.click();
+        flush();
+        expect(document.querySelector(".dialog-title")?.textContent).toBe("Continue with Google?");
+        button("Cancel")!.click();
+        flush();
+        expect(document.querySelector(".dialog")).toBeNull();
+        expect(open).not.toHaveBeenCalled();
+
+        video_button()!.click();
+        flush();
+        button("Continue")!.click();
+        await settle();
+        expect(open.mock.calls[0]?.[0]).toBe("/calls/google_meet/register");
+        expect(document.querySelector(".dialog")).toBeNull();
+
+        // Another server's app works with any Google account.
+        rendered!.update((state) => {
+            state.settings_data["server_google_meet_app_internal"] = false;
+        });
+        video_button()!.click();
+        flush();
+        expect(document.querySelector(".dialog")).toBeNull();
+        expect(open).toHaveBeenCalledTimes(2);
     });
 
     it("names the meeting for BigBlueButton", async () => {

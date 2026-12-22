@@ -16,6 +16,7 @@ import {highlight_alert_words} from "./alert_words.ts";
 import {add_copy_buttons} from "./code_blocks.ts";
 import {bot_icon, clock_icon, download_icon} from "./dom_icons.ts";
 import {process_embeds} from "./embeds.ts";
+import {make_galleries, wrap_inline_images} from "./image_layout.ts";
 import {animate_spoiler} from "./spoilers.ts";
 import type {ImagePreviewSettings} from "./thumbnail.ts";
 import {with_thumbnail_name} from "./thumbnail.ts";
@@ -72,10 +73,6 @@ export type ProcessedContent = {
     upload_media: UploadMedia[];
 };
 
-// Image previews are this many ems tall, as in Zulip with the
-// default media preview size.
-const MEDIA_PREVIEW_SIZE_EM = 10;
-
 // Returns the path of a URL under /user_uploads/ on this server,
 // such as an original file, its thumbnail or its download link, or
 // undefined for any other URL.
@@ -93,6 +90,19 @@ export function upload_path(href: string): string | undefined {
         return url.pathname;
     }
     return undefined;
+}
+
+// What wraps an image: a preview of a linked image, or an image of
+// the message's own.
+export const IMAGE_WRAPPER_SELECTOR = ".message-media-preview-image, .message-media-inline-image";
+
+// As Zulip, a numbered list leaves room for its longest number, so
+// that the numbers line up with the text around the list.
+function process_numbered_lists(content: DocumentFragment): void {
+    for (const list of content.querySelectorAll("ol")) {
+        const last_number = list.start + list.children.length - 1;
+        list.style.setProperty("--list-number-length", String(String(last_number).length));
+    }
 }
 
 function remove_scripts(content: DocumentFragment): void {
@@ -140,7 +150,7 @@ function process_links(content: DocumentFragment): void {
             link.removeAttribute("target");
         }
 
-        if (link.parentElement?.classList.contains("message_inline_image")) {
+        if (link.parentElement?.matches(".message_inline_image, .message-media-inline-image")) {
             link.classList.add("media-anchor-element");
             // The link's name for screen readers: its title, as in the
             // web app, or else its file or address.
@@ -251,7 +261,9 @@ function process_media(
             if (width > 0 && height > 0) {
                 img.setAttribute("width", String(width));
                 img.setAttribute("height", String(height));
-                img.style.setProperty("width", `${(MEDIA_PREVIEW_SIZE_EM * width) / height}em`);
+                // As tall as previews are, unless the image is smaller.
+                const width_em = (image_previews.size_em * width) / height;
+                img.style.setProperty("width", `min(${width_em}em, ${width}px)`);
                 img.style.setProperty("aspect-ratio", `${width} / ${height}`);
             }
         }
@@ -278,9 +290,7 @@ function process_media(
                 plays ? formats.animated : formats.preferred,
             );
             if (is_animated && !plays) {
-                img.closest(".message-media-preview-image")?.classList.add(
-                    "message-media-animated-still",
-                );
+                img.closest(IMAGE_WRAPPER_SELECTOR)?.classList.add("message-media-animated-still");
                 if (animate === "on_hover") {
                     media.animated_path = with_thumbnail_name(media.path, formats.animated);
                 }
@@ -512,6 +522,23 @@ function process_emoji(content: DocumentFragment, emojiset: string): void {
     }
 }
 
+// As Zulip, a message of nothing but emoji shows them larger.
+function process_emoji_only_message(content: DocumentFragment): void {
+    const paragraph = content.firstElementChild;
+    if (
+        content.childElementCount === 1 &&
+        paragraph?.tagName === "P" &&
+        paragraph.childElementCount > 0 &&
+        [...paragraph.childNodes].every((node) =>
+            node instanceof Element
+                ? node.classList.contains("emoji")
+                : node.textContent?.trim() === "",
+        )
+    ) {
+        paragraph.classList.add("emoji-only");
+    }
+}
+
 function process_spoilers(content: DocumentFragment): void {
     for (const header of content.querySelectorAll("div.spoiler-header")) {
         // A spoiler without a header gets a default one, so it can
@@ -542,16 +569,20 @@ export function postprocess_content(html: string, context: PostprocessContext): 
     const content = template.content;
 
     remove_scripts(content);
+    process_numbered_lists(content);
     process_audio(content);
+    wrap_inline_images(content);
     process_links(content);
     const upload_media = process_media(content, context.image_previews);
     process_mentions(content, context);
     process_channel_links(content, context);
     process_times(content, context.twenty_four_hour_time);
     process_emoji(content, context.emojiset);
+    process_emoji_only_message(content);
     process_spoilers(content);
     add_copy_buttons(content);
     process_embeds(content);
+    make_galleries(content);
 
     return {fragment: content, upload_media};
 }

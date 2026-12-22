@@ -36,6 +36,11 @@
         padding-inline-start: 2.1ch;
     }
 
+    & ol {
+        /* The numbers, a period and a gap. */
+        padding-inline-start: calc((var(--list-number-length, 1) + 1.1) * 1ch);
+    }
+
     & ul {
         list-style-type: "•";
 
@@ -300,10 +305,24 @@
         }
     }
 
+    /* Images and videos that follow each other. */
+    .message-thumbnail-gallery {
+        display: flex;
+        flex-flow: row wrap;
+        place-items: center;
+        gap: 5px;
+        margin: 0 0 var(--markdown-interelement-space-px);
+    }
+
+    /* Between the lines of a paragraph. */
+    & p .message-thumbnail-gallery {
+        margin-block: calc(var(--markdown-interelement-space-px) / 2);
+    }
+
+    .message-media-gallery-image,
     .message-media-preview-image,
     .message-media-preview-video {
-        display: inline-block;
-        margin: 3px 0;
+        max-width: 100%;
         border: 3px solid transparent;
         border-radius: 4px;
         background: var(--color-background-image-thumbnail);
@@ -327,6 +346,29 @@
             max-width: 100%;
             width: auto;
             height: auto;
+        }
+    }
+
+    /* An image in a line of text. */
+    .message-media-inline-image:not(.message-media-gallery-image) {
+        margin: 0 0.125em; /* 2px at 16px/1em */
+
+        /* One that opens a line starts where text would. */
+        &.message-media-opens-line {
+            margin-inline-start: 0;
+        }
+
+        .media-anchor-element {
+            display: inline-block;
+            max-width: 100%;
+            margin: 3px 0;
+        }
+
+        & img {
+            max-width: 100%;
+            max-height: var(--media-preview-max-height);
+            height: auto;
+            object-fit: scale-down;
         }
     }
 
@@ -431,6 +473,12 @@
         height: 1.4em;
         width: 1.4em;
         vertical-align: -0.3em;
+    }
+
+    /* As in Zulip, twice the size. */
+    .emoji-only img.emoji {
+        height: 2.8em;
+        width: 2.8em;
     }
 
     .spoiler-block {

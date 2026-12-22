@@ -278,6 +278,9 @@ export function UserStatusDialog(): JSX.Element {
         keys: ["Shift+Y"],
         priority: hotkey_priority.app,
         run() {
+            if (state.is_spectator) {
+                return false;
+            }
             overlay.set_open(true);
             return true;
         },

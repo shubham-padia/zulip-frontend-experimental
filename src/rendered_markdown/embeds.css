@@ -80,6 +80,7 @@
         }
     }
 
+    .message-media-inline-image .media-anchor-element,
     .message-media-preview-image .media-anchor-element {
         cursor: zoom-in;
     }

@@ -4,6 +4,7 @@
 import type {JSX} from "@solidjs/web";
 import {Show, createMemo} from "solid-js";
 
+import {ButtonLink} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {SettingsBanner, SettingsButton} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -29,14 +30,15 @@ export function DemoOrganizationWarning(): JSX.Element {
                 variant={demo_deadline_intent(days_remaining() ?? 0)}
                 buttons={
                     <>
-                        <a
-                            class="settings-button settings-button-neutral settings-button-compact"
+                        <ButtonLink
+                            variant="secondary"
+                            size="small"
                             href={DEMO_ORGANIZATIONS_HELP_URL}
                             target="_blank"
                             rel="noopener noreferrer"
                         >
                             {$t({defaultMessage: "Learn more"})}
-                        </a>
+                        </ButtonLink>
                         <Show when={is_organization_owner(state)}>
                             <SettingsButton
                                 variant="quiet"

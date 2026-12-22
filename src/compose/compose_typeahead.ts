@@ -12,7 +12,7 @@ import {get_emoji_collection, get_emoji_matcher, sort_emojis} from "../emoji/emo
 import {$t} from "../i18n.ts";
 import type {NarrowUrlContext} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
-import {get_channel_info} from "../state/channel_info.ts";
+import {default_code_block_language, get_channel_info} from "../state/channel_info.ts";
 import type {AppState, Channel, ChannelInfo} from "../state/types.ts";
 import {topic_display_name} from "../topics.ts";
 import type {GroupItem, PersonItem, Recency} from "../typeahead/people_ranking.ts";
@@ -428,7 +428,7 @@ function get_all_candidates(
         if (current_token.startsWith(" ")) {
             current_token = current_token.slice(1);
         }
-        const default_language = context.state.realm.realm_default_code_block_language;
+        const default_language = default_code_block_language(context.state, context.channel_id);
         const language_list = get_language_names();
         if (default_language !== "") {
             language_list.unshift(default_language);

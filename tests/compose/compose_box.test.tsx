@@ -3,9 +3,10 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
 import type {EmojiButtonContext} from "../../src/compose/compose_box.tsx";
-import {ComposeBox, reply_button_label, should_enter_send} from "../../src/compose/compose_box.tsx";
+import {ComposeBox, reply_button_label} from "../../src/compose/compose_box.tsx";
 import {compose_controller} from "../../src/compose/compose_state.ts";
 import {global_time_syntax} from "../../src/compose/compose_time_picker.tsx";
+import {should_enter_send} from "../../src/compose/enter_sends.ts";
 import {info_overlay} from "../../src/help/info_overlay_state.ts";
 import {hotkey_feedback} from "../../src/hotkeys/hotkey_feedback.ts";
 import {feed_selection} from "../../src/message_feed/message_selection.ts";
@@ -1508,6 +1509,59 @@ describe("preview", () => {
         expect(preview(container)?.querySelector(".compose-preview-loading")?.textContent).toBe(
             "Loading…",
         );
+    });
+
+    it("shows previews of websites when the server has fetched them", async () => {
+        const {container, app} = mount(topic_narrow);
+        const embed = (content: string, title: string): void => {
+            app.update((draft) => {
+                draft.url_embed_preview = {content, rendered_content: `<p>${title}</p>`};
+            });
+        };
+        const link = "https://example.com/";
+        embed(link, "Old");
+        type(textarea(container), link);
+        click(container, ".compose-preview-button");
+        await settle();
+        // Those from before this rendering are not newer than it.
+        expect(preview(container)?.textContent).toBe(link);
+        embed("something else", "Other");
+        expect(preview(container)?.textContent).toBe(link);
+        embed(link, "Example Domain");
+        expect(preview(container)?.textContent).toBe("Example Domain");
+    });
+
+    it("starts a /me message with the user's name", async () => {
+        const state = dm_state();
+        state.users[state.current_user_id]!.full_name = "Iago <3";
+        const {container} = mount(topic_narrow, {state});
+        type(textarea(container), "/me waves");
+        click(container, ".compose-preview-button");
+        await settle();
+        expect(preview(container)?.querySelector(".rendered-markdown")?.innerHTML).toBe(
+            "<p><strong>Iago &lt;3</strong> waves</p>",
+        );
+    });
+
+    it("shows a new image once its thumbnail is ready", async () => {
+        const actions = make_fake_actions();
+        const link = '<a href="/user_uploads/2/ab/cat.png">';
+        const renderings = [
+            `${link}<img class="image-loading-placeholder" src="/static/loader.svg"></a>`,
+            "ready",
+        ];
+        actions.render_message = async () => {
+            await Promise.resolve();
+            return renderings.shift()!;
+        };
+        const {container, calls} = mount(topic_narrow, {actions});
+        type(textarea(container), "[cat.png](/user_uploads/2/ab/cat.png)");
+        click(container, ".compose-preview-button");
+        await vi.waitFor(() => {
+            expect(preview(container)?.textContent).toBe("ready");
+        });
+        expect(calls).toContainEqual(["has_thumbnail", "2/ab/cat.png"]);
+        expect(renderings).toEqual([]);
     });
 
     it("has nothing to preview for an empty message", () => {

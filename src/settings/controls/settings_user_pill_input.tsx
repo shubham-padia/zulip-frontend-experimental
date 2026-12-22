@@ -12,6 +12,7 @@ import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
 import {$t} from "../../i18n.ts";
 import {CloseIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
+import {create_lazy_snapshot} from "../../typeahead/lazy_snapshot.ts";
 import type {UserItem} from "../../typeahead/people_ranking.ts";
 import {build_recency} from "../../typeahead/people_ranking.ts";
 import {get_person_suggestions} from "../../typeahead/person_suggestions.ts";
@@ -31,10 +32,17 @@ export function SettingsUserPillInput(props: {
 }): JSX.Element {
     const {state} = use_app();
     const list_id = createUniqueId();
-    const [query, set_query] = createSignal("");
+    const [query, set_query_signal] = createSignal("");
+    // How recently people wrote, kept until the input is empty again.
+    const recency = create_lazy_snapshot(() => build_recency(state));
+    function set_query(value: string): void {
+        if (value.trim() === "") {
+            recency.clear();
+        }
+        set_query_signal(value);
+    }
     let input: HTMLInputElement | undefined;
 
-    const recency = createMemo(() => build_recency(state));
     const suggestions = createMemo((): UserItem[] => {
         if (query().trim() === "") {
             return [];
@@ -45,7 +53,7 @@ export function SettingsUserPillInput(props: {
             groups: "dm",
             stream_id: undefined,
             topic: undefined,
-            recency: recency(),
+            recency: recency.get(),
             exclude_user_ids: props.user_ids,
         }).filter((item): item is UserItem => item.type === "user" && !item.user.is_bot);
     });
