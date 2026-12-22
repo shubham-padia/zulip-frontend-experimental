@@ -43,6 +43,7 @@ export type TopicPopoverData = {
 
 type TopicPopoverState = Pick<
     AppState,
+    | "is_spectator"
     | "realm"
     | "channels"
     | "unsubscribed_channels"
@@ -106,7 +107,9 @@ function read_items(state: AppState, channel_id: number, topic: string): TopicPo
     const read: TopicPopoverItem[] = has_starred_messages(state, channel_id, topic)
         ? ["unstar_all"]
         : [];
-    read.push(has_unread ? "mark_as_read" : "mark_as_unread");
+    if (!state.is_spectator) {
+        read.push(has_unread ? "mark_as_read" : "mark_as_unread");
+    }
     if (has_links) {
         read.push("view_links");
     }
@@ -114,9 +117,9 @@ function read_items(state: AppState, channel_id: number, topic: string): TopicPo
     return read;
 }
 
-// As the web app's topic menu with stream_archived: no visibility
-// picker, and nothing that changes the topic.
-function archived_topic_popover_data(
+// As the web app's topic menu with stream_archived or for spectators:
+// no visibility picker, and nothing that changes the topic.
+function read_only_topic_popover_data(
     state: AppState,
     channel_id: number,
     topic: string,
@@ -144,7 +147,10 @@ export function topic_popover_data(
     if (channel === undefined) {
         return state.archived_channels[channel_id] === undefined
             ? undefined
-            : archived_topic_popover_data(state, channel_id, topic, current_narrow);
+            : read_only_topic_popover_data(state, channel_id, topic, current_narrow);
+    }
+    if (state.is_spectator) {
+        return read_only_topic_popover_data(state, channel_id, topic, current_narrow);
     }
     const visibility_policy = get_visibility_policy(state, channel_id, topic);
     // As in the web app, "Unmute" is offered only where it differs

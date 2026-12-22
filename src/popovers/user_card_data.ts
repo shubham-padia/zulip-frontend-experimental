@@ -71,10 +71,14 @@ export function last_seen_status(
 // of no activity of theirs. The presence the client has covers only
 // the last year.
 export function needs_presence_fetch(
-    state: Pick<AppState, "presences" | "realm" | "current_user_id" | "user_settings">,
+    state: Pick<
+        AppState,
+        "presences" | "realm" | "current_user_id" | "user_settings" | "is_spectator"
+    >,
     user: Pick<User, "user_id" | "is_active" | "is_bot" | "is_imported_stub">,
 ): boolean {
     return (
+        !state.is_spectator &&
         user.is_active &&
         !user.is_bot &&
         !user.is_imported_stub &&

@@ -113,6 +113,15 @@ describe("ChannelPopover", () => {
         expect(element.querySelector(".channel-popover-name")!.textContent).toBe("Danmark");
     });
 
+    it("has only links for spectators", () => {
+        const app = render_layer(make_app_state({is_spectator: true}));
+        expect(labels(open_channel(app))).toEqual([
+            "Go to channel feed",
+            "Go to list of topics",
+            "Copy link to channel",
+        ]);
+    });
+
     it("marks the channel as read, pins it and mutes it", () => {
         const state = make_app_state();
         state.unread_topic_counts[9] = {lunch: 1};

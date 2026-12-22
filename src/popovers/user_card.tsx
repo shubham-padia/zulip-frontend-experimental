@@ -38,7 +38,7 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {is_organization_admin} from "../state/permissions.ts";
 import {presence_status} from "../state/presence.ts";
 import type {Message, User} from "../state/types.ts";
-import {reactivation_text} from "../user_profile/user_profile_data.ts";
+import {date_joined_text, reactivation_text} from "../user_profile/user_profile_data.ts";
 import {open_user_profile} from "../user_profile/user_profile_request.ts";
 import {user_profile_hash} from "../user_profile/user_profile_route.ts";
 import {cleared_status} from "../user_status/user_status_data.ts";
@@ -453,130 +453,155 @@ export function UserCard(props: {
                         </div>
                     </div>
                     <div class="user-card-meta">
-                        <Show when={status_text() !== undefined || status_emoji() !== undefined}>
-                            <div class="user-card-meta-row user-card-status">
-                                <Show when={status_emoji()}>
-                                    {(emoji) => (
-                                        <span class="user-card-status-emoji" aria-hidden="true">
-                                            {emoji()}
-                                        </span>
+                        <Show
+                            when={!state.is_spectator}
+                            fallback={
+                                <Show when={date_joined_text(shown_user())}>
+                                    {(date_joined) => (
+                                        <div class="user-card-meta-row user-card-date-joined">
+                                            {$t(
+                                                {defaultMessage: "Joined {date_joined}"},
+                                                {date_joined: date_joined()},
+                                            )}
+                                        </div>
                                     )}
                                 </Show>
-                                <Show
-                                    when={status_text()}
-                                    fallback={
-                                        <Show when={is_me()}>
-                                            <i class="user-card-meta-text user-card-no-status-text">
-                                                {$t({defaultMessage: "No status text"})}
-                                            </i>
-                                        </Show>
-                                    }
-                                >
-                                    {(text) => <span class="user-card-meta-text">{text()}</span>}
-                                </Show>
-                                {/* As the web app, the user's own card
-                                    clears their status. */}
-                                <Show when={is_me()}>
-                                    <button
-                                        type="button"
-                                        class="user-card-clear-status"
-                                        aria-label={$t({defaultMessage: "Clear status"})}
-                                        data-tooltip={$t({defaultMessage: "Clear your status"})}
-                                        onClick={() => {
-                                            void clear_status();
-                                        }}
-                                    >
-                                        <DismissIcon class="user-card-clear-status-icon" />
-                                    </button>
-                                </Show>
-                            </div>
-                        </Show>
-                        <Show
-                            when={shown_user().is_active}
-                            fallback={
-                                <div class="user-card-meta-row user-card-deactivated">
-                                    {shown_user().is_bot
-                                        ? $t({defaultMessage: "This bot has been deactivated."})
-                                        : $t({defaultMessage: "This user has been deactivated."})}
-                                </div>
                             }
                         >
-                            <Show when={!shown_user().is_bot && !shown_user().is_imported_stub}>
-                                <div class="user-card-meta-row user-card-last-seen">
-                                    <span
-                                        class={[
-                                            "user-card-presence-dot",
-                                            `user-card-presence-dot-${status()}`,
-                                        ]}
-                                        aria-hidden="true"
-                                    />
-                                    <span class="user-card-meta-text">
-                                        {presence_loading()
-                                            ? $t({defaultMessage: "Loading…"})
-                                            : last_seen_status(state, props.user_id, now())}
-                                    </span>
+                            <Show
+                                when={status_text() !== undefined || status_emoji() !== undefined}
+                            >
+                                <div class="user-card-meta-row user-card-status">
+                                    <Show when={status_emoji()}>
+                                        {(emoji) => (
+                                            <span class="user-card-status-emoji" aria-hidden="true">
+                                                {emoji()}
+                                            </span>
+                                        )}
+                                    </Show>
+                                    <Show
+                                        when={status_text()}
+                                        fallback={
+                                            <Show when={is_me()}>
+                                                <i class="user-card-meta-text user-card-no-status-text">
+                                                    {$t({defaultMessage: "No status text"})}
+                                                </i>
+                                            </Show>
+                                        }
+                                    >
+                                        {(text) => (
+                                            <span class="user-card-meta-text">{text()}</span>
+                                        )}
+                                    </Show>
+                                    {/* As the web app, the user's own card
+                                    clears their status. */}
+                                    <Show when={is_me()}>
+                                        <button
+                                            type="button"
+                                            class="user-card-clear-status"
+                                            aria-label={$t({defaultMessage: "Clear status"})}
+                                            data-tooltip={$t({defaultMessage: "Clear your status"})}
+                                            onClick={() => {
+                                                void clear_status();
+                                            }}
+                                        >
+                                            <DismissIcon class="user-card-clear-status-icon" />
+                                        </button>
+                                    </Show>
                                 </div>
                             </Show>
                             <Show
-                                when={user_local_time(
-                                    shown_user(),
-                                    now(),
-                                    state.user_settings.twenty_four_hour_time,
-                                )}
+                                when={shown_user().is_active}
+                                fallback={
+                                    <div class="user-card-meta-row user-card-deactivated">
+                                        {shown_user().is_bot
+                                            ? $t({defaultMessage: "This bot has been deactivated."})
+                                            : $t({
+                                                  defaultMessage: "This user has been deactivated.",
+                                              })}
+                                    </div>
+                                }
                             >
-                                {(time) => (
-                                    <div class="user-card-meta-row user-card-local-time">
-                                        <ClockIcon class="user-card-meta-icon" />
+                                <Show when={!shown_user().is_bot && !shown_user().is_imported_stub}>
+                                    <div class="user-card-meta-row user-card-last-seen">
+                                        <span
+                                            class={[
+                                                "user-card-presence-dot",
+                                                `user-card-presence-dot-${status()}`,
+                                            ]}
+                                            aria-hidden="true"
+                                        />
                                         <span class="user-card-meta-text">
-                                            {$t(
-                                                {defaultMessage: "{user_time} local time"},
-                                                {user_time: time()},
-                                            )}
+                                            {presence_loading()
+                                                ? $t({defaultMessage: "Loading…"})
+                                                : last_seen_status(state, props.user_id, now())}
                                         </span>
+                                    </div>
+                                </Show>
+                                <Show
+                                    when={user_local_time(
+                                        shown_user(),
+                                        now(),
+                                        state.user_settings.twenty_four_hour_time,
+                                    )}
+                                >
+                                    {(time) => (
+                                        <div class="user-card-meta-row user-card-local-time">
+                                            <ClockIcon class="user-card-meta-icon" />
+                                            <span class="user-card-meta-text">
+                                                {$t(
+                                                    {defaultMessage: "{user_time} local time"},
+                                                    {user_time: time()},
+                                                )}
+                                            </span>
+                                        </div>
+                                    )}
+                                </Show>
+                                <Show when={!shown_user().is_bot && shown_user().is_imported_stub}>
+                                    <div class="user-card-meta-row user-card-imported-stub">
+                                        {$t({
+                                            defaultMessage:
+                                                "This user has not activated their imported account.",
+                                        })}
+                                    </div>
+                                </Show>
+                                <Show when={shown_user().delivery_email}>
+                                    {(email) => <UserCardEmail email={email()} />}
+                                </Show>
+                            </Show>
+                            <Show when={bot_owner()}>
+                                {(owner) => (
+                                    <div class="user-card-meta-row user-card-bot-owner">
+                                        <span class="user-card-bot-owner-label">
+                                            {$t({defaultMessage: "Bot owner"})}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            class="user-card-user-chip"
+                                            onClick={() => {
+                                                replace_popover({
+                                                    kind: "user_card",
+                                                    user_id: owner().user_id,
+                                                    anchor: props.anchor,
+                                                    placement: props.placement,
+                                                });
+                                            }}
+                                        >
+                                            <img
+                                                class="user-card-user-chip-avatar"
+                                                src={
+                                                    owner().avatar_url ??
+                                                    `/avatar/${owner().user_id}`
+                                                }
+                                                alt=""
+                                            />
+                                            <span class="user-card-user-chip-name">
+                                                {owner().full_name}
+                                            </span>
+                                        </button>
                                     </div>
                                 )}
                             </Show>
-                            <Show when={!shown_user().is_bot && shown_user().is_imported_stub}>
-                                <div class="user-card-meta-row user-card-imported-stub">
-                                    {$t({
-                                        defaultMessage:
-                                            "This user has not activated their imported account.",
-                                    })}
-                                </div>
-                            </Show>
-                            <Show when={shown_user().delivery_email}>
-                                {(email) => <UserCardEmail email={email()} />}
-                            </Show>
-                        </Show>
-                        <Show when={bot_owner()}>
-                            {(owner) => (
-                                <div class="user-card-meta-row user-card-bot-owner">
-                                    <span class="user-card-bot-owner-label">
-                                        {$t({defaultMessage: "Bot owner"})}
-                                    </span>
-                                    <button
-                                        type="button"
-                                        class="user-card-user-chip"
-                                        onClick={() => {
-                                            replace_popover({
-                                                kind: "user_card",
-                                                user_id: owner().user_id,
-                                                anchor: props.anchor,
-                                                placement: props.placement,
-                                            });
-                                        }}
-                                    >
-                                        <img
-                                            class="user-card-user-chip-avatar"
-                                            src={owner().avatar_url ?? `/avatar/${owner().user_id}`}
-                                            alt=""
-                                        />
-                                        <span class="user-card-user-chip-name">
-                                            {owner().full_name}
-                                        </span>
-                                    </button>
-                                </div>
-                            )}
                         </Show>
                         <For each={profile_summary_fields(state, shown_user())}>
                             {(field) => (
@@ -633,111 +658,121 @@ export function UserCard(props: {
                                         />
                                     )}
                                 </For>
-                                <PopoverMenuItem
-                                    icon={<UserIcon class="popover-menu-item-icon" />}
-                                    label={
-                                        is_me()
-                                            ? $t({defaultMessage: "View your profile"})
-                                            : $t({defaultMessage: "View profile"})
-                                    }
-                                    href={user_profile_hash(props.user_id)}
-                                />
-                                <Show
-                                    when={
-                                        !is_me() &&
-                                        shown_user().is_active &&
-                                        can_direct_message(state, shown_user())
-                                    }
-                                >
+                                <Show when={!state.is_spectator}>
                                     <PopoverMenuItem
-                                        icon={
-                                            <SendDirectMessageIcon class="popover-menu-item-icon" />
+                                        icon={<UserIcon class="popover-menu-item-icon" />}
+                                        label={
+                                            is_me()
+                                                ? $t({defaultMessage: "View your profile"})
+                                                : $t({defaultMessage: "View profile"})
                                         }
-                                        label={$t({defaultMessage: "Send direct message"})}
-                                        hotkey={is_sender_card() ? "Shift R" : undefined}
-                                        on_click={start_direct_message}
+                                        href={user_profile_hash(props.user_id)}
                                     />
-                                </Show>
-                                <Show when={!is_me()}>
                                     <Show
-                                        when={message()}
-                                        fallback={
-                                            <PopoverMenuItem
-                                                icon={<AtSignIcon class="popover-menu-item-icon" />}
-                                                label={$t({defaultMessage: "Copy mention syntax"})}
-                                                on_click={() => {
-                                                    void copy_mention();
-                                                }}
-                                            />
+                                        when={
+                                            !is_me() &&
+                                            shown_user().is_active &&
+                                            can_direct_message(state, shown_user())
                                         }
                                     >
-                                        {(shown_message) => (
-                                            <PopoverMenuItem
-                                                icon={<AtSignIcon class="popover-menu-item-icon" />}
-                                                label={
-                                                    shown_user().is_bot
-                                                        ? $t({
-                                                              defaultMessage:
-                                                                  "Reply mentioning bot",
-                                                          })
-                                                        : $t({
-                                                              defaultMessage:
-                                                                  "Reply mentioning user",
-                                                          })
-                                                }
-                                                hotkey={is_sender_card() ? "@" : undefined}
-                                                on_click={() => {
-                                                    reply_mentioning({
-                                                        message: shown_message(),
-                                                        mention: user_mention_syntax(
-                                                            state,
-                                                            shown_user(),
-                                                        ),
-                                                        state,
-                                                        compose: compose_controller(state),
-                                                    });
-                                                }}
-                                            />
-                                        )}
+                                        <PopoverMenuItem
+                                            icon={
+                                                <SendDirectMessageIcon class="popover-menu-item-icon" />
+                                            }
+                                            label={$t({defaultMessage: "Send direct message"})}
+                                            hotkey={is_sender_card() ? "Shift R" : undefined}
+                                            on_click={start_direct_message}
+                                        />
                                     </Show>
+                                    <Show when={!is_me()}>
+                                        <Show
+                                            when={message()}
+                                            fallback={
+                                                <PopoverMenuItem
+                                                    icon={
+                                                        <AtSignIcon class="popover-menu-item-icon" />
+                                                    }
+                                                    label={$t({
+                                                        defaultMessage: "Copy mention syntax",
+                                                    })}
+                                                    on_click={() => {
+                                                        void copy_mention();
+                                                    }}
+                                                />
+                                            }
+                                        >
+                                            {(shown_message) => (
+                                                <PopoverMenuItem
+                                                    icon={
+                                                        <AtSignIcon class="popover-menu-item-icon" />
+                                                    }
+                                                    label={
+                                                        shown_user().is_bot
+                                                            ? $t({
+                                                                  defaultMessage:
+                                                                      "Reply mentioning bot",
+                                                              })
+                                                            : $t({
+                                                                  defaultMessage:
+                                                                      "Reply mentioning user",
+                                                              })
+                                                    }
+                                                    hotkey={is_sender_card() ? "@" : undefined}
+                                                    on_click={() => {
+                                                        reply_mentioning({
+                                                            message: shown_message(),
+                                                            mention: user_mention_syntax(
+                                                                state,
+                                                                shown_user(),
+                                                            ),
+                                                            state,
+                                                            compose: compose_controller(state),
+                                                        });
+                                                    }}
+                                                />
+                                            )}
+                                        </Show>
+                                    </Show>
+                                    <Show when={is_me()}>
+                                        <PopoverMenuItem
+                                            icon={<WrenchIcon class="popover-menu-item-icon" />}
+                                            label={$t({defaultMessage: "Edit your profile"})}
+                                            href="#settings/profile"
+                                        />
+                                        <PopoverMenuItem
+                                            icon={<SmileIcon class="popover-menu-item-icon" />}
+                                            label={
+                                                has_status()
+                                                    ? $t({defaultMessage: "Edit status"})
+                                                    : $t({defaultMessage: "Set status"})
+                                            }
+                                            hotkey="Shift Y"
+                                            on_click={() => {
+                                                user_status_overlay(state).set_open(true);
+                                            }}
+                                        />
+                                        <PopoverMenuItem
+                                            icon={
+                                                invisible() ? (
+                                                    <EyeIcon class="popover-menu-item-icon" />
+                                                ) : (
+                                                    <EyeOffIcon class="popover-menu-item-icon" />
+                                                )
+                                            }
+                                            label={
+                                                invisible()
+                                                    ? $t({
+                                                          defaultMessage: "Turn off invisible mode",
+                                                      })
+                                                    : $t({defaultMessage: "Go invisible"})
+                                            }
+                                            on_click={() => {
+                                                void toggle_invisible();
+                                            }}
+                                        />
+                                    </Show>
+                                    <PopoverMenuSeparator />
                                 </Show>
-                                <Show when={is_me()}>
-                                    <PopoverMenuItem
-                                        icon={<WrenchIcon class="popover-menu-item-icon" />}
-                                        label={$t({defaultMessage: "Edit your profile"})}
-                                        href="#settings/profile"
-                                    />
-                                    <PopoverMenuItem
-                                        icon={<SmileIcon class="popover-menu-item-icon" />}
-                                        label={
-                                            has_status()
-                                                ? $t({defaultMessage: "Edit status"})
-                                                : $t({defaultMessage: "Set status"})
-                                        }
-                                        hotkey="Shift Y"
-                                        on_click={() => {
-                                            user_status_overlay(state).set_open(true);
-                                        }}
-                                    />
-                                    <PopoverMenuItem
-                                        icon={
-                                            invisible() ? (
-                                                <EyeIcon class="popover-menu-item-icon" />
-                                            ) : (
-                                                <EyeOffIcon class="popover-menu-item-icon" />
-                                            )
-                                        }
-                                        label={
-                                            invisible()
-                                                ? $t({defaultMessage: "Turn off invisible mode"})
-                                                : $t({defaultMessage: "Go invisible"})
-                                        }
-                                        on_click={() => {
-                                            void toggle_invisible();
-                                        }}
-                                    />
-                                </Show>
-                                <PopoverMenuSeparator />
                                 <PopoverMenuItem
                                     icon={<UserGroupIcon class="popover-menu-item-icon" />}
                                     label={
@@ -752,7 +787,7 @@ export function UserCard(props: {
                                     label={$t({defaultMessage: "View messages sent"})}
                                     href={sent_by_hash()}
                                 />
-                                <Show when={!is_me()}>
+                                <Show when={!state.is_spectator && !is_me()}>
                                     <PopoverMenuSeparator />
                                     {/* As in Zulip, muting asks first, and
                                         unmuting does not. */}

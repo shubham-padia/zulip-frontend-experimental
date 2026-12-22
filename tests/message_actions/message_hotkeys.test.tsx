@@ -9,7 +9,9 @@ import {
 } from "../../src/message_edit_history/edit_history_overlay.ts";
 import {
     clean_up_feed_environment,
+    control,
     menu,
+    menu_labels,
     narrow,
     press,
     render_feed,
@@ -180,7 +182,7 @@ describe("keyboard shortcuts", () => {
     });
 });
 
-describe("a spectator's shortcuts", () => {
+describe("a spectator's shortcuts and menu", () => {
     async function render_spectator_feed(): Promise<Awaited<ReturnType<typeof render_feed>>> {
         const app = await render_feed();
         app.update((draft) => {
@@ -213,6 +215,18 @@ describe("a spectator's shortcuts", () => {
         close_login_prompt();
         expect(edit_history_message_id()).toBeUndefined();
         expect(app.actions.calls).toHaveLength(calls_before);
+        app.dispose();
+    });
+
+    it("offer in the menu what anyone may do", async () => {
+        const app = await render_spectator_feed();
+        control(app, 1, "menu").click();
+        await settle();
+        expect(menu_labels()).toEqual([
+            "View original message",
+            "View edit history",
+            "Copy link to message",
+        ]);
         app.dispose();
     });
 });
