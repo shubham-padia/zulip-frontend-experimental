@@ -269,10 +269,7 @@ export function PillInput<T>(props: {
                             {pill().marks?.()}
                             <Show when={props.disabled !== true && pill().expandable === true}>
                                 <PillButton
-                                    label={$t(
-                                        {defaultMessage: "Replace {name} with its members"},
-                                        {name: pill().name},
-                                    )}
+                                    label={$t({defaultMessage: "Expand"})}
                                     icon={ExpandDiagonalIcon}
                                     class="pill-expand"
                                     on_click={() => {
