@@ -310,9 +310,11 @@
     padding-inline: 2px 8px;
     border-radius: 8px;
     background: var(--color-background-user-profile-chip);
+    border: none;
     color: var(--color-text-default);
+    font: inherit;
     font-size: calc(var(--base-font-size-px) - 1.5px);
-    text-decoration: none;
+    cursor: pointer;
     transition: background-color 150ms;
 
     &:hover {
