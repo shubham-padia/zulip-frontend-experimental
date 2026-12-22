@@ -145,6 +145,31 @@ describe("create_recent_conversations", () => {
         expect(keys(read())).toEqual(["9:supper", "9:dinner", "dm:12", "10:castle", "9:lunch"]);
         dispose();
     });
+
+    it("follows what changed while Recent conversations was closed", () => {
+        const [state, set_state] = createStore(make_state());
+        const open = (): RecentConversation[] =>
+            createRoot((dispose) => {
+                const conversations = create_recent_conversations(state);
+                flush();
+                const list = untrack(conversations);
+                dispose();
+                return list;
+            });
+        expect(keys(open())).toEqual(["9:dinner", "dm:12", "10:castle", "9:lunch"]);
+
+        const newest_id = untrack(() => open()[0]!.last_message_id);
+        set_state((draft) => {
+            const message = draft.messages[newest_id];
+            if (message?.type === "stream") {
+                message.topic = "supper";
+            }
+            draft.messages[70] = make_channel_message({id: 70, stream_id: 9, topic: "lunch"});
+        });
+        flush();
+        expect(open()).toEqual(untrack(() => get_recent_conversations(state)));
+        expect(keys(open()).slice(0, 2)).toEqual(["9:lunch", "9:supper"]);
+    });
 });
 
 describe("conversation_passes_filters", () => {
