@@ -74,11 +74,10 @@ function embed_url_of(preview: Element, data_id: string, url: string): string | 
     return undefined;
 }
 
-// Whether the browser shows HEIC images: Safari from version 17 on.
-// As Zulip's util.is_client_safari, only Safari has GestureEvent.
-function supports_heic(): boolean {
-    const version = /Version\/(\d+)/.exec(navigator.userAgent)?.[1];
-    return "GestureEvent" in window && version !== undefined && Number(version) >= 17;
+// Safari shows HEIC images since version 17.
+function supports_heic(user_agent: string): boolean {
+    const version = /Version\/(\d+).* Safari\//.exec(user_agent)?.[1];
+    return version !== undefined && !user_agent.includes("Chrome/") && Number(version) >= 17;
 }
 
 export function parse_lightbox_media(
@@ -125,7 +124,8 @@ export function parse_lightbox_media(
     const thumbnail_path = element.dataset["upload_src"];
     const transcoded = element.dataset["transcodedImage"];
     const shows_original =
-        element.dataset["originalContentType"] === "image/heic" && supports_heic();
+        element.dataset["originalContentType"] === "image/heic" &&
+        supports_heic(navigator.userAgent);
     if (thumbnail_path !== undefined && transcoded !== undefined && !shows_original) {
         return {
             ...media,

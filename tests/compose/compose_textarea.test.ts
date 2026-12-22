@@ -4,6 +4,7 @@ import {
     apply_selection,
     changed_range,
     has_mac_keyboard,
+    text_direction,
     textarea_selection,
 } from "../../src/compose/compose_textarea.ts";
 
@@ -22,6 +23,15 @@ describe("changed_range", () => {
         expect(changed_range("a**b**c", "abc")).toEqual({start: 1, end: 6, text: "b"});
         expect(changed_range("", "x")).toEqual({start: 0, end: 0, text: "x"});
         expect(changed_range("aa", "aaa")).toEqual({start: 2, end: 2, text: "a"});
+    });
+});
+
+describe("text_direction", () => {
+    it("reads a quote in the direction of what it quotes", () => {
+        expect(text_direction("שלום")).toBe("auto");
+        expect(text_direction("```quote\nשלום\n```")).toBe("rtl");
+        expect(text_direction("```quote\n12: hello שלום\n```")).toBe("ltr");
+        expect(text_direction("```quote")).toBe("ltr");
     });
 });
 

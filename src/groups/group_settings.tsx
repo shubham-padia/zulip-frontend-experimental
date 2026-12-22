@@ -6,7 +6,7 @@
 import "../controls/field.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Match, Show, Switch, createEffect, createMemo, createSignal, untrack} from "solid-js";
+import {For, Match, Show, Switch, createMemo, createSignal, untrack} from "solid-js";
 import * as z from "zod/mini";
 
 import {update_channel} from "../api/channels.ts";
@@ -27,15 +27,17 @@ import {create_picker_texts} from "../settings/controls/picker_texts.ts";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {load_subscribers_of_channels, loaded_subscriber_ids} from "../settings/group_pills.ts";
 import {
+    KeptChangesContext,
     SaveDiscardButtons,
     SettingsBanner,
     SettingsCheckbox,
     SettingsFilterInput,
+    create_kept_changes,
     create_pending_changes,
 } from "../settings/settings_controls.tsx";
 import {subscriber_fetch_failure} from "../settings/subscriber_fetch_failure.ts";
 import {use_app} from "../state/app_context.ts";
-import type {AppState, GroupSettingValue, UserGroup} from "../state/types.ts";
+import type {GroupSettingValue, UserGroup} from "../state/types.ts";
 import {is_user_in_group} from "../state/user_groups.ts";
 import {$t_jsx} from "../t_jsx.tsx";
 import {get_display_group_name} from "../typeahead/people_ranking.ts";
@@ -49,8 +51,8 @@ import {
 } from "./assigned_permissions.ts";
 import type {MemberSelection} from "./browse_groups.ts";
 import {
+    associated_subgroup_names,
     can_be_subgroup,
-    get_associated_subgroups,
     get_tab_groups,
     same_setting_value,
 } from "./browse_groups.ts";
@@ -107,15 +109,6 @@ function RequestError(props: {error: string | undefined}): JSX.Element {
                 </p>
             )}
         </Show>
-    );
-}
-
-// The subgroups through which the user is in the group.
-function associated_subgroup_names(state: AppState, group: UserGroup): string {
-    return intl.formatList(
-        get_associated_subgroups(state, group).map((subgroup) =>
-            get_display_group_name(subgroup.name),
-        ),
     );
 }
 
@@ -293,16 +286,6 @@ function GroupTitle(props: {group: UserGroup}): JSX.Element {
         (is_direct_member()
             ? can_leave_user_group(state, props.group)
             : can_join_user_group(state, props.group));
-    createEffect(
-        () => props.group.id,
-        () => {
-            set_confirming_deactivation(false);
-            set_confirming_join(false);
-            set_editing(false);
-            request.set_error(undefined);
-        },
-    );
-
     async function update_membership(): Promise<void> {
         const me = [state.current_user_id];
         await actions.update_user_group_membership(
@@ -450,15 +433,8 @@ function GeneralTab(props: {group: UserGroup}): JSX.Element {
     const {state, actions} = use_app();
     const [editing, set_editing] = createSignal(false);
     const can_manage = (): boolean => can_manage_user_group(state, props.group);
-    const pending = create_pending_changes();
+    const pending = create_pending_changes("general");
     const texts = create_picker_texts();
-    createEffect(
-        () => props.group.id,
-        () => {
-            set_editing(false);
-            pending.discard();
-        },
-    );
     const value_of = (setting: GroupPermissionSetting): GroupSettingValue =>
         pending.value(setting, () => props.group[setting], group_setting_value_schema);
     const values = (): GroupPermissionValues => ({
@@ -678,15 +654,6 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
     const [added, set_added] = createSignal<AddedMembers>();
     const remove_request = create_request();
     const [confirming_leave, set_confirming_leave] = createSignal(false);
-    createEffect(
-        () => props.group.id,
-        () => {
-            set_to_add({user_ids: [], group_ids: []});
-            set_added(undefined);
-            set_filter("");
-            set_confirming_leave(false);
-        },
-    );
     const can_add = (): boolean => can_add_members_to_user_group(state, props.group);
     const can_remove = (): boolean =>
         !props.group.is_system_group &&
@@ -980,6 +947,8 @@ function removal_params(removed: RemovedPermission<string>[]): Params {
 // The permissions the group has in one place, such as a channel.
 // Unchecking one takes it away, once saved.
 function AssignedPermissionList<Setting extends string>(props: {
+    // Under which unchecked permissions are kept.
+    changes_key: string;
     group: UserGroup;
     title: JSX.Element;
     permissions: AssignedPermission<Setting>[];
@@ -988,7 +957,7 @@ function AssignedPermissionList<Setting extends string>(props: {
     on_remove: (removed: RemovedPermission<Setting>[]) => Promise<void>;
 }): JSX.Element {
     const {state} = use_app();
-    const pending = create_pending_changes();
+    const pending = create_pending_changes(untrack(() => props.changes_key));
     const is_assigned = (setting: string): boolean =>
         props.permissions.some((permission) => permission.setting === setting);
     const remove_unchecked = async (changes: Record<string, unknown>): Promise<void> => {
@@ -1083,6 +1052,7 @@ function PermissionsTab(props: {group: UserGroup}): JSX.Element {
                         <For each={realm_permissions()} keyed={(entry) => entry.title}>
                             {(entry) => (
                                 <AssignedPermissionList
+                                    changes_key={`realm:${entry().title}`}
                                     group={props.group}
                                     title={entry().title}
                                     permissions={entry().permissions}
@@ -1106,6 +1076,7 @@ function PermissionsTab(props: {group: UserGroup}): JSX.Element {
                         >
                             {(entry) => (
                                 <AssignedPermissionList
+                                    changes_key={`channel:${entry().channel.stream_id}`}
                                     group={props.group}
                                     title={
                                         <a
@@ -1143,6 +1114,7 @@ function PermissionsTab(props: {group: UserGroup}): JSX.Element {
                         <For each={group_permissions()} keyed={(entry) => entry.group.id}>
                             {(entry) => (
                                 <AssignedPermissionList
+                                    changes_key={`group:${entry().group.id}`}
                                     group={props.group}
                                     title={
                                         <a href={group_edit_hash(entry().group)}>
@@ -1176,6 +1148,7 @@ export function remember_group_settings_tab(tab: GroupSettingsTab): void {
 }
 
 export function GroupSettings(props: {group: UserGroup; tab: GroupSettingsTab}): JSX.Element {
+    const kept_changes = create_kept_changes();
     // A deactivated group has no permissions.
     const is_disabled = (tab: GroupSettingsTab): boolean =>
         tab === "permissions" && props.group.deactivated;
@@ -1201,17 +1174,19 @@ export function GroupSettings(props: {group: UserGroup; tab: GroupSettingsTab}):
                 on_click={remember_group_settings_tab}
             />
             <div class="group-settings-body">
-                <Switch>
-                    <Match when={shown_tab() === "members"}>
-                        <MembersTab group={props.group} />
-                    </Match>
-                    <Match when={shown_tab() === "permissions"}>
-                        <PermissionsTab group={props.group} />
-                    </Match>
-                    <Match when={true}>
-                        <GeneralTab group={props.group} />
-                    </Match>
-                </Switch>
+                <KeptChangesContext value={kept_changes}>
+                    <Switch>
+                        <Match when={shown_tab() === "members"}>
+                            <MembersTab group={props.group} />
+                        </Match>
+                        <Match when={shown_tab() === "permissions"}>
+                            <PermissionsTab group={props.group} />
+                        </Match>
+                        <Match when={true}>
+                            <GeneralTab group={props.group} />
+                        </Match>
+                    </Switch>
+                </KeptChangesContext>
             </div>
         </div>
     );

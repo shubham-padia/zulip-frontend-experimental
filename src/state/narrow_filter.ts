@@ -11,6 +11,7 @@ import {narrow_from_terms, narrow_to_terms, sorted_other_user_ids} from "../narr
 import {is_resolved} from "../resolved_topic.ts";
 import {same_ids} from "../util.ts";
 
+import {get_channel_info} from "./channel_info.ts";
 import type {AppState, Message} from "./types.ts";
 import {get_visibility_policy, is_topic_visible_in_home} from "./user_topics.ts";
 
@@ -18,7 +19,10 @@ import {get_visibility_policy, is_topic_visible_in_home} from "./user_topics.ts"
 export type MessagePlace =
     {type: "stream"; stream_id: number; topic: string} | {type: "private"; recipient_ids: number[]};
 
-type FilterState = Pick<AppState, "channels" | "current_user_id" | "user_topics">;
+type FilterState = Pick<
+    AppState,
+    "channels" | "unsubscribed_channels" | "current_user_id" | "user_topics"
+>;
 
 export function narrow_terms(narrow: Narrow, current_user_id: number): NarrowTerm[] {
     switch (narrow.kind) {
@@ -235,7 +239,7 @@ function term_matches(
             if (message.type !== "stream") {
                 return false;
             }
-            const channel = state.channels[message.stream_id];
+            const channel = get_channel_info(state, message.stream_id);
             switch (term.operand) {
                 case "web-public":
                     return channel?.is_web_public === true;

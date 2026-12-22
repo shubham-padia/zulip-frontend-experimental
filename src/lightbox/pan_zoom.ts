@@ -5,6 +5,7 @@
 import type {Accessor} from "solid-js";
 import {createSignal} from "solid-js";
 
+// As Zulip's limits. At 1, the image fits the frame.
 export const MIN_ZOOM = 1 / 16;
 export const MAX_ZOOM = 64;
 export const ZOOM_STEP = Math.SQRT2;
@@ -22,15 +23,13 @@ export type ImageView = {zoom: number; x: number; y: number};
 
 export const whole_image: ImageView = {zoom: 1, x: 0, y: 0};
 
-// Zooming in and out by the same steps leads back to 1 only up to
-// rounding.
-const ROUNDING_ERROR = 1e-9;
-
 // The view with another zoom, in which the part of the image that was
 // at `from` is at `to`. Both are relative to the frame's center.
 export function zoom_view(view: ImageView, zoom: number, from: Point, to: Point): ImageView {
-    const allowed_zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
-    const new_zoom = Math.abs(allowed_zoom - 1) < ROUNDING_ERROR ? 1 : allowed_zoom;
+    // As many steps out as in end at exactly the first zoom, though the
+    // factors are rounded.
+    const exact_zoom = Math.abs(zoom - whole_image.zoom) < 1e-9 ? whole_image.zoom : zoom;
+    const new_zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, exact_zoom));
     const ratio = new_zoom / view.zoom;
     return {
         zoom: new_zoom,
@@ -58,10 +57,10 @@ export function keep_in_view(view: ImageView, frame: Size, image: Size): ImageVi
 
 export type PanZoom = {
     zoom: Accessor<number>;
+    // Whether the image is where it was at first, whole and centered.
+    is_reset: Accessor<boolean>;
     // The image's CSS transform.
     transform: Accessor<string>;
-    // Whether the image was zoomed or moved.
-    is_changed: Accessor<boolean>;
     // Whether fingers or the mouse move the image now.
     moving: Accessor<boolean>;
     zoom_by: (factor: number) => void;
@@ -114,8 +113,11 @@ export function create_pan_zoom(): PanZoom {
 
     return {
         zoom: () => view().zoom,
+        is_reset() {
+            const {zoom, x, y} = view();
+            return zoom === whole_image.zoom && x === whole_image.x && y === whole_image.y;
+        },
         transform: () => `translate(${view().x}px, ${view().y}px) scale(${view().zoom})`,
-        is_changed: () => view().zoom !== 1 || view().x !== 0 || view().y !== 0,
         moving,
         // About the middle of the frame.
         zoom_by(factor) {

@@ -239,7 +239,7 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                                         class="lightbox-button lightbox-zoom-reset"
                                         aria-label={$t({defaultMessage: "Reset zoom"})}
                                         data-tooltip={$t({defaultMessage: "Reset zoom"})}
-                                        disabled={!pan_zoom.is_changed()}
+                                        disabled={pan_zoom.is_reset()}
                                         onClick={pan_zoom.reset}
                                     >
                                         {zoom_reset_icon()}
@@ -309,10 +309,10 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                                         onPointerUp={pan_zoom.on_pointer_end}
                                         onPointerCancel={pan_zoom.on_pointer_end}
                                         onDblClick={() => {
-                                            if (pan_zoom.is_changed()) {
-                                                pan_zoom.reset();
-                                            } else {
+                                            if (pan_zoom.is_reset()) {
                                                 pan_zoom.zoom_by(2);
+                                            } else {
+                                                pan_zoom.reset();
                                             }
                                         }}
                                     >

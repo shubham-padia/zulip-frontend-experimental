@@ -28,6 +28,9 @@ export type PostprocessContext = {
     is_stream_wildcard_mentioned: boolean;
     is_topic_wildcard_mentioned: boolean;
     user_full_name: (user_id: number) => string | undefined;
+    // The user with an email, for messages from before mentions held
+    // the user's id.
+    user_id_of_email?: (email: string) => number | undefined;
     // Whether to mark the user "(guest)", as the realm's
     // enable_guest_user_indicator setting asks.
     show_guest_indicator: (user_id: number) => boolean;
@@ -246,6 +249,14 @@ function process_media(
         );
     }
 
+    // Older messages have YouTube's smallest preview, which is blurry
+    // at the size we show it.
+    for (const wrapper of content.querySelectorAll(".youtube-video")) {
+        const img = wrapper.querySelector("img");
+        const source = img?.getAttribute("src") ?? "";
+        img?.setAttribute("src", source.replace(/\/default\.jpg$/, "/mqdefault.jpg"));
+    }
+
     const upload_media: UploadMedia[] = [];
     for (const img of content.querySelectorAll("img")) {
         if (img.classList.contains("emoji")) {
@@ -312,7 +323,29 @@ function process_media(
     return upload_media;
 }
 
+// In a search's results, the server marks what matched. Text with such
+// a mark stays as it is, as in Zulip, rather than getting the current
+// name.
+function has_search_highlight(element: Element): boolean {
+    return element.querySelector(".highlight") !== null;
+}
+
+// Gives the mentions of old messages, which name their user by email,
+// the user's id.
+function add_mention_user_ids(content: DocumentFragment, context: PostprocessContext): void {
+    for (const mention of content.querySelectorAll<HTMLElement>(
+        ".user-mention[data-user-email]:not([data-user-id])",
+    )) {
+        const email = mention.dataset["userEmail"] ?? "";
+        const user_id = email === "*" ? email : context.user_id_of_email?.(email);
+        if (user_id !== undefined) {
+            mention.dataset["userId"] = String(user_id);
+        }
+    }
+}
+
 function process_mentions(content: DocumentFragment, context: PostprocessContext): void {
+    add_mention_user_ids(content, context);
     for (const mention of content.querySelectorAll<HTMLElement>(".user-mention")) {
         const user_id = mention.dataset["userId"];
         if (user_id === "*") {
@@ -326,6 +359,9 @@ function process_mentions(content: DocumentFragment, context: PostprocessContext
         }
         if (Number(user_id) === context.current_user_id) {
             mention.classList.add("user-mention-me");
+        }
+        if (has_search_highlight(mention)) {
+            continue;
         }
         // Show the user's current name.
         const full_name = context.user_full_name(Number(user_id));
@@ -365,6 +401,9 @@ function process_mentions(content: DocumentFragment, context: PostprocessContext
         if (group.has_current_user) {
             mention.classList.add("user-mention-me");
         }
+        if (has_search_highlight(mention)) {
+            continue;
+        }
         // Show the group's current name.
         mention.textContent = mention.classList.contains("silent") ? group.name : `@${group.name}`;
     }
@@ -401,7 +440,7 @@ function process_channel_links(content: DocumentFragment, context: PostprocessCo
             link.style.setProperty("--color-channel-link", color);
         }
         const name = context.channel_name(channel_id);
-        if (name === undefined) {
+        if (name === undefined || has_search_highlight(link)) {
             continue;
         }
         if (link.classList.contains("stream")) {

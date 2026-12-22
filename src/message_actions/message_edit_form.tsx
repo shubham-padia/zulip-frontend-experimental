@@ -13,6 +13,7 @@ import {For, Show, createSignal, flush, onSettled, untrack} from "solid-js";
 
 import {error_text} from "../api/error_text.ts";
 import {is_edit_conflict} from "../api/messages.ts";
+import {ComposeCallButtons} from "../compose/compose_call_buttons.tsx";
 import {create_compose_emoji_picker} from "../compose/compose_emoji_picker.tsx";
 import type {FormatType} from "../compose/compose_format.ts";
 import {
@@ -26,11 +27,13 @@ import {message_length_status} from "../compose/compose_limit.ts";
 import {ComposeLimitIndicator} from "../compose/compose_limit_indicator.tsx";
 import {handle_list_indent_key, handle_newline_key} from "../compose/compose_lists.ts";
 import {paste_context, paste_handler} from "../compose/compose_paste.ts";
+import type {ComposeRecipient} from "../compose/compose_recipient.ts";
 import {
     apply_selection,
     handle_page_key,
     has_mac_keyboard,
     is_after_code_fence,
+    text_direction,
     textarea_selection,
 } from "../compose/compose_textarea.ts";
 import {ComposeToolbar} from "../compose/compose_toolbar.tsx";
@@ -216,6 +219,14 @@ export function MessageEditForm(props: {
             : Math.max(0, at_open - Math.floor((now() - opened_at) / 1000));
     };
     const time_is_up = (): boolean => seconds_left() === 0;
+
+    // The message's conversation, which names a call's room.
+    function recipient(): ComposeRecipient {
+        const current = message();
+        return current?.type === "stream"
+            ? {kind: "channel", channel_id: current.stream_id, topic: current.topic}
+            : {kind: "dm", user_ids: current?.recipient_ids ?? []};
+    }
 
     const typeahead = create_compose_typeahead({
         get_textarea: () => textarea,
@@ -533,7 +544,7 @@ export function MessageEditForm(props: {
                         textarea = element;
                     }}
                     class="message-edit-textarea"
-                    dir="auto"
+                    dir={text_direction(content())}
                     hidden={preview.is_shown()}
                     value={content()}
                     readonly={read_only() || original() === undefined}
@@ -676,6 +687,12 @@ export function MessageEditForm(props: {
                                 }}
                             />
                         </Show>
+                        <ComposeCallButtons
+                            disabled={preview.is_shown()}
+                            recipient={recipient}
+                            insert_block={insert_block_syntax}
+                            on_error={set_error}
+                        />
                     </ComposeToolbar>
                 </div>
                 {emoji_picker.view()}

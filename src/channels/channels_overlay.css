@@ -194,6 +194,13 @@
 }
 
 .channels-overlay-list {
+    /* A .channels-overlay-row with a description of one line: its
+       padding, border and gap, and its two lines. */
+    --lazy-row-height: calc(
+        23px + var(--line-height-px) + (var(--base-font-size-px) - 1.5px) *
+            var(--base-line-height-unitless)
+    );
+
     flex: 1;
     min-height: 0;
     margin: 0;

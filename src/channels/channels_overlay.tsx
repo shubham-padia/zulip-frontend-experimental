@@ -35,6 +35,7 @@ import {find_channel, is_subscribed_to, subscription_color} from "../state/chann
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {is_current_user_guest} from "../state/permissions.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
+import {LazyRows, draw_rows_near} from "../views/lazy_rows.tsx";
 
 import type {ArchivedFilter, ChannelSort, ShownList} from "./browse_channels.ts";
 import {browse_channels, in_archived_filter, next_shown_list} from "./browse_channels.ts";
@@ -145,6 +146,9 @@ function SortToggle(props: {
 
 function ChannelRow(props: {
     channel: ChannelInfo;
+    // Its place in the list, not all of which is drawn.
+    position: number;
+    list_size: number;
     is_subscribed: boolean;
     is_pending: boolean;
     is_highlighted: boolean;
@@ -176,6 +180,8 @@ function ChannelRow(props: {
         <li
             class={["channels-overlay-row", {"is-highlighted": props.is_highlighted}]}
             data-stream-id={props.channel.stream_id}
+            aria-posinset={props.position}
+            aria-setsize={props.list_size}
         >
             <a
                 ref={(element) => {
@@ -345,10 +351,14 @@ function SettingsPane(props: {route: ChannelsRoute}): JSX.Element {
             }
         >
             {(shown) => (
-                <ChannelSettingsPane
-                    channel={shown()}
-                    tab={props.route.kind === "channel" ? props.route.tab : "general"}
-                />
+                // Another channel starts anew, without the unsaved
+                // changes of this one.
+                <Show when={shown().stream_id} keyed>
+                    <ChannelSettingsPane
+                        channel={shown()}
+                        tab={props.route.kind === "channel" ? props.route.tab : "general"}
+                    />
+                </Show>
             )}
         </Show>
     );
@@ -402,11 +412,27 @@ function ChannelList(props: {
             });
         },
     );
+    // The folders to filter by, as the web app's
+    // get_folder_filter_dropdown_options: those with a channel to show.
+    const used_folder_ids = createMemo(
+        () =>
+            new Set(
+                [
+                    ...Object.values(state.channels),
+                    ...Object.values(state.unsubscribed_channels),
+                ].map((channel) => channel.folder_id),
+            ),
+    );
     const folders = createMemo(() =>
         Object.values(state.channel_folders)
-            .filter((each) => !each.is_archived)
+            .filter(
+                (each) =>
+                    !each.is_archived && (used_folder_ids().has(each.id) || each.id === folder()),
+            )
             .toSorted((a, b) => a.order - b.order),
     );
+    const offers_uncategorized = (): boolean =>
+        used_folder_ids().has(null) || folder() === "uncategorized";
     let filter_input: HTMLInputElement | undefined;
     onSettled(() => {
         if (highlighted_id() === undefined) {
@@ -517,6 +543,11 @@ function ChannelList(props: {
 
     let list_element: HTMLUListElement | undefined;
     function focus_row(channel_id: number): void {
+        // The row may be one that is not drawn yet, after the open one.
+        const open_row = list_element?.querySelector(":scope > .is-highlighted");
+        if (list_element !== undefined && open_row) {
+            draw_rows_near(list_element, open_row, list_element.clientHeight);
+        }
         list_element
             ?.querySelector<HTMLElement>(
                 `:scope > [data-stream-id="${CSS.escape(String(channel_id))}"] > .channels-overlay-row-link`,
@@ -681,10 +712,14 @@ function ChannelList(props: {
                                 value={String(folder())}
                                 options={[
                                     {value: "any", label: $t({defaultMessage: "Any folder"})},
-                                    {
-                                        value: "uncategorized",
-                                        label: $t({defaultMessage: "Uncategorized"}),
-                                    },
+                                    ...(offers_uncategorized()
+                                        ? [
+                                              {
+                                                  value: "uncategorized",
+                                                  label: $t({defaultMessage: "Uncategorized"}),
+                                              },
+                                          ]
+                                        : []),
                                     ...folders().map((each) => ({
                                         value: String(each.id),
                                         label: each.name,
@@ -733,23 +768,32 @@ function ChannelList(props: {
                         list_element = element;
                     }}
                     class="channels-overlay-list"
+                    data-lazy-scroller=""
                     aria-label={$t({defaultMessage: "Channels"})}
                 >
-                    <For each={channels()}>
-                        {(channel) => (
+                    <LazyRows
+                        each={channels()}
+                        row_key={(channel) => channel.stream_id}
+                        always_draw={(channel) => channel.stream_id === highlighted_id()}
+                        as="li"
+                    >
+                        {(channel, index) => (
                             <ChannelRow
-                                channel={channel}
+                                channel={channel()}
+                                position={index() + 1}
+                                list_size={channels().length}
                                 is_subscribed={
-                                    pending()[channel.stream_id] ?? is_subscribed(channel.stream_id)
+                                    pending()[channel().stream_id] ??
+                                    is_subscribed(channel().stream_id)
                                 }
-                                is_pending={pending()[channel.stream_id] !== undefined}
-                                is_highlighted={channel.stream_id === highlighted_id()}
+                                is_pending={pending()[channel().stream_id] !== undefined}
+                                is_highlighted={channel().stream_id === highlighted_id()}
                                 on_toggle={() => {
-                                    on_row_button(channel);
+                                    on_row_button(channel());
                                 }}
                             />
                         )}
-                    </For>
+                    </LazyRows>
                 </ul>
             </Show>
             <Show when={confirming_unsubscribe()}>

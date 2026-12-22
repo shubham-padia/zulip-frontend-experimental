@@ -5,6 +5,7 @@ import type {ImageView, Point} from "../../src/lightbox/pan_zoom.ts";
 import {
     MAX_ZOOM,
     MIN_ZOOM,
+    ZOOM_STEP,
     create_pan_zoom,
     keep_in_view,
     whole_image,
@@ -31,16 +32,13 @@ describe("zoom_view", () => {
     it("stops at the greatest and the least zoom", () => {
         const origin = {x: 0, y: 0};
         expect(zoom_view(whole_image, 100, origin, origin).zoom).toBe(MAX_ZOOM);
-        expect(zoom_view(whole_image, 0.001, origin, origin).zoom).toBe(MIN_ZOOM);
+        expect(zoom_view(whole_image, 0.01, origin, origin).zoom).toBe(MIN_ZOOM);
     });
 
-    it("returns to the whole image after as many steps out as in", () => {
+    it("is back at the first zoom after as many steps out as in", () => {
         const origin = {x: 0, y: 0};
-        let view = whole_image;
-        for (const factor of [Math.SQRT2, Math.SQRT2, Math.SQRT1_2, Math.SQRT1_2]) {
-            view = zoom_view(view, view.zoom * factor, origin, origin);
-        }
-        expect(view.zoom).toBe(1);
+        const zoomed = zoom_view(whole_image, ZOOM_STEP, origin, origin);
+        expect(zoom_view(zoomed, zoomed.zoom / ZOOM_STEP, origin, origin)).toEqual(whole_image);
     });
 });
 
@@ -99,11 +97,11 @@ describe("create_pan_zoom", () => {
         const {touch} = make_frame(pan_zoom);
         touch("down", 1, -50, 0);
         touch("move", 1, -60, 0);
-        // One finger also moves an image that fits.
+        // One finger moves an image that fits too.
         expect(pan_zoom.transform()).toBe("translate(-10px, 0px) scale(1)");
-        expect(pan_zoom.is_changed()).toBe(true);
+        expect(pan_zoom.is_reset()).toBe(false);
         touch("move", 1, -50, 0);
-        expect(pan_zoom.is_changed()).toBe(false);
+        expect(pan_zoom.is_reset()).toBe(true);
         touch("down", 2, 50, 0);
         touch("move", 2, 150, 0);
         expect(pan_zoom.zoom()).toBe(2);

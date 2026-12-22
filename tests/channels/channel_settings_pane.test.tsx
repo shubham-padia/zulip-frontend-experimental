@@ -1002,6 +1002,27 @@ describe("ChannelSettingsPane", () => {
         expect(history.disabled).toBe(true);
     });
 
+    it("keeps unsaved changes between its tabs, but not for another channel", async () => {
+        const state = admin_state();
+        state.channels[10] = make_channel({stream_id: 10, name: "Verona"});
+        const {container} = await render_pane("#channels/9/Denmark/permissions", state);
+        const privacy = (): HTMLSelectElement =>
+            pane(container).querySelector<HTMLSelectElement>("#id_channel_privacy")!;
+        const saved = privacy().value;
+        privacy().value = "private";
+        privacy().dispatchEvent(new Event("change", {bubbles: true}));
+        await go_to("#channels/9/Denmark/general");
+        expect(pane(container).querySelector("#id_channel_privacy")).toBeNull();
+        await go_to("#channels/9/Denmark/permissions");
+        expect(privacy().value).toBe("private");
+        expect(pane(container).textContent).toContain("Save changes");
+        await go_to("#channels/10/Verona/permissions");
+        expect(privacy().value).toBe(saved);
+        await go_to("#channels/9/Denmark/permissions");
+        expect(privacy().value).toBe(saved);
+        expect(pane(container).textContent).not.toContain("Save changes");
+    });
+
     it("asks before making a private channel public", async () => {
         const fetch_mock = stub_fetch_sequence([success()]);
         const state = admin_state();

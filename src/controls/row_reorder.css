@@ -1,0 +1,30 @@
+.row-move-handle {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 28px;
+    margin-inline-start: -4px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--color-text-muted);
+    cursor: grab;
+}
+
+.row-move-handle:hover {
+    color: var(--color-text-default);
+}
+
+.row-move-handle:focus-visible {
+    outline: 2px solid var(--color-accent);
+    /* Inside, as a list that scrolls would cut it off. */
+    outline-offset: -2px;
+}
+
+.row-move-icon {
+    width: 14px;
+    height: 14px;
+}

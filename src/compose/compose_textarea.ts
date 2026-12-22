@@ -110,3 +110,18 @@ export function handle_page_key(
     textarea.scrollTop = is_up ? 0 : textarea.scrollHeight;
     return true;
 }
+
+// The direction of the text being written. The browser finds it from
+// the first letters, which for a quote are the word "quote", so as
+// Zulip's rtl.ts, the letters after it decide there.
+export function text_direction(text: string): "auto" | "ltr" | "rtl" {
+    if (!text.startsWith("```quote")) {
+        return "auto";
+    }
+    const first_letter = /\p{L}/u.exec(text.slice("```quote".length))?.[0] ?? "";
+    return /[\p{Script=Adlam}\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Nko}\p{Script=Syriac}\p{Script=Thaana}]/u.test(
+        first_letter,
+    )
+        ? "rtl"
+        : "ltr";
+}

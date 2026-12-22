@@ -1008,7 +1008,7 @@ describe("ChannelsOverlay", () => {
             expect(as_member.container.querySelector("#id_new_message_retention_days")).toBeNull();
             as_member.container.remove();
 
-            const {container, actions} = await render_overlay("#channels/new", {
+            const {container, actions, update} = await render_overlay("#channels/new", {
                 state: advanced_state(100),
             });
             expand(container);
@@ -1018,6 +1018,19 @@ describe("ChannelsOverlay", () => {
             expect(retention.selectedOptions[0]!.textContent).toBe(
                 "Organization default (30 days)",
             );
+            // A plan without the setting says so beside it.
+            const upgrade_tip = (): string | undefined =>
+                retention.closest(".settings-field")!.querySelector(".settings-banner")
+                    ?.textContent;
+            expect(upgrade_tip()).toBeUndefined();
+            update((draft) => {
+                draft.settings_data["zulip_plan_is_not_limited"] = false;
+            });
+            expect(upgrade_tip()).toContain("Available on Zulip Cloud Standard.");
+            expect(retention.disabled).toBe(true);
+            update((draft) => {
+                draft.settings_data["zulip_plan_is_not_limited"] = true;
+            });
             choose(
                 container.querySelector<HTMLSelectElement>("#id_new_topics_policy")!,
                 "empty_topic_only",
@@ -1254,10 +1267,12 @@ describe("the Channels overlay's folder filter", () => {
         state.channel_folders = {
             1: {id: 1, name: "Europe", order: 1, is_archived: false},
             2: {id: 2, name: "Old", order: 2, is_archived: true},
+            // No channel that the user can see is in it.
+            3: {id: 3, name: "Unused", order: 3, is_archived: false},
         };
         state.unsubscribed_channels[11]!.folder_id = 1;
         request_folder_filter(1);
-        const {container} = await render_overlay("#channels/all", {state});
+        const {container, update} = await render_overlay("#channels/all", {state});
         const select = container.querySelector<HTMLSelectElement>(
             ".channels-overlay-folder-filter",
         )!;
@@ -1273,6 +1288,23 @@ describe("the Channels overlay's folder filter", () => {
         select.dispatchEvent(new Event("change"));
         flush();
         expect(rows(container)).toEqual(["Denmark", "Rome"]);
+
+        // Channels without a folder are only offered while there are any.
+        select.value = "any";
+        select.dispatchEvent(new Event("change"));
+        flush();
+        update((draft) => {
+            for (const channel of [
+                ...Object.values(draft.channels),
+                ...Object.values(draft.unsubscribed_channels),
+            ]) {
+                channel.folder_id = 1;
+            }
+        });
+        expect([...select.options].map((option) => option.textContent)).toEqual([
+            "Any folder",
+            "Europe",
+        ]);
     });
 
     it("has no folder filter without folders", async () => {

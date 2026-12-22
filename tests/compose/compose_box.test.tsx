@@ -1579,6 +1579,43 @@ describe("poll and to-do list buttons", () => {
         );
     });
 
+    it("puts options in another order, with the empty row last", () => {
+        const {container} = mount(topic_narrow);
+        click(container, ".compose-add-poll-button");
+        fill(dialog()!.querySelector(".compose-widget-heading-input")!, "Lunch?");
+        for (const [index, option] of ["Pizza", "Tacos", "Soup"].entries()) {
+            fill(row_inputs()[index]!, option);
+        }
+        const pizza = row_inputs()[0]!;
+        const handles = (): HTMLButtonElement[] => [
+            ...dialog()!.querySelectorAll<HTMLButtonElement>(".row-move-handle"),
+        ];
+        expect(handles()).toHaveLength(3);
+        handles()[0]!.dispatchEvent(
+            new KeyboardEvent("keydown", {key: "ArrowDown", bubbles: true}),
+        );
+        flush();
+        expect(row_inputs().map((input) => input.value)).toEqual(["Tacos", "Pizza", "Soup", ""]);
+        expect(row_inputs()[1]).toBe(pizza);
+        // Dragged past the others, onto the empty row.
+        handles()[0]!.dispatchEvent(
+            Object.assign(new Event("dragstart", {bubbles: true}), {dataTransfer: null}),
+        );
+        flush();
+        const rows = dialog()!.querySelectorAll(".compose-widget-row");
+        expect(rows[0]!.classList).toContain("compose-widget-row-dragged");
+        // jsdom has no layout: every row's middle is at 0.
+        rows[2]!.dispatchEvent(new MouseEvent("dragover", {bubbles: true, clientY: 1}));
+        flush();
+        rows[3]!.dispatchEvent(new MouseEvent("dragover", {bubbles: true, clientY: 1}));
+        flush();
+        rows[3]!.dispatchEvent(new MouseEvent("drop", {bubbles: true}));
+        flush();
+        dialog()!.querySelector<HTMLButtonElement>(".dialog-submit")!.click();
+        flush();
+        expect(textarea(container).value).toBe("/poll Lunch?\nPizza\nSoup\nTacos ");
+    });
+
     it("asks for a task's title where it has only a description", () => {
         const {container} = mount(topic_narrow);
         click(container, ".compose-add-todo-button");

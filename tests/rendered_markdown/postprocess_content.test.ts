@@ -123,6 +123,15 @@ describe("postprocess_content", () => {
         expect(root.querySelector("a")!.title).toBe("Download my notes.pdf");
     });
 
+    it("shows a larger preview of YouTube videos in older messages", () => {
+        const {root} = process(
+            '<div class="youtube-video message_inline_image"><a href="https://www.youtube.com/watch?v=abc"><img src="https://i.ytimg.com/vi/abc/default.jpg"></a></div>',
+        );
+        expect(root.querySelector("img")!.getAttribute("src")).toBe(
+            "https://i.ytimg.com/vi/abc/mqdefault.jpg",
+        );
+    });
+
     it("prepares image previews of uploads for blob URLs", () => {
         const {root, upload_paths} = process(
             '<div class="message_inline_image"><a href="/user_uploads/2/ab/xyz/photo.png" title="photo.png"><img data-original-dimensions="1000x500" src="/user_uploads/thumbnail/2/ab/xyz/photo.png/840x560.webp"></a></div>',
@@ -338,6 +347,20 @@ describe("postprocess_content", () => {
         ]);
     });
 
+    it("finds the user of an old message's mention by email", () => {
+        const {root} = process(
+            '<p><span class="user-mention" data-user-email="hamlet@zulip.com">@Hamlet</span> <span class="user-mention" data-user-email="*">@all</span> <span class="user-mention" data-user-email="gone@zulip.com">@Gone</span></p>',
+            {
+                is_stream_wildcard_mentioned: true,
+                user_id_of_email: (email) => (email === "hamlet@zulip.com" ? 8 : undefined),
+            },
+        );
+        expect(root.textContent).toBe("@King Hamlet @all @Gone");
+        const mentions = [...root.querySelectorAll<HTMLElement>(".user-mention")];
+        expect(mentions.map((mention) => mention.dataset["userId"])).toEqual(["8", "*", undefined]);
+        expect(mentions[1]!.classList).toContain("user-mention-me");
+    });
+
     it("ends a bot's mention in a bot icon", () => {
         const {root} = process(
             '<p><span class="user-mention" data-user-id="8">@Hamlet</span> <span class="user-mention silent" data-user-id="8">Hamlet</span> <span class="user-mention" data-user-id="11">@Iago</span></p>',
@@ -388,6 +411,20 @@ describe("postprocess_content", () => {
             false,
             false,
         ]);
+    });
+
+    it("keeps the words that a search highlighted in names", () => {
+        const {root} = process(
+            '<p><span class="user-mention" data-user-id="8">@Old <span class="highlight">Hamlet</span></span> <span class="user-group-mention" data-user-group-id="3">@<span class="highlight">helpers</span></span> <a class="stream" data-stream-id="9" href="/#narrow/channel/9-old">#<span class="highlight">old</span></a> <a class="stream-topic" data-stream-id="9" href="/#narrow/channel/9-old/topic/lunch">#old &gt; <span class="highlight">lunch</span></a></p>',
+        );
+        expect(root.textContent).toBe("@Old Hamlet @helpers #old #old > lunch");
+        expect(root.querySelectorAll(".highlight")).toHaveLength(4);
+        expect(root.querySelector(".user-group-mention")!.classList).toContain("user-mention-me");
+        expect(
+            root
+                .querySelector<HTMLElement>("a.stream")!
+                .style.getPropertyValue("--color-channel-link"),
+        ).toBe("#76ce90");
     });
 
     it("colors channel links with their channel's color", () => {

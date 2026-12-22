@@ -13,6 +13,7 @@ import {
     SettingsSelect,
     SettingsTextInput,
 } from "../settings/settings_controls.tsx";
+import {UpgradeBanner} from "../settings/upgrade_banner.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {ChannelTopicsPolicy} from "../state/types.ts";
 
@@ -173,6 +174,7 @@ export function MessageRetentionField(props: {
                 for_id={props.id}
                 help_url="/help/message-retention-policy"
             >
+                <UpgradeBanner />
                 <SettingsSelect
                     id={props.id}
                     value={props.choice}

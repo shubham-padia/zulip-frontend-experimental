@@ -8,7 +8,6 @@ import {
 } from "../../src/lightbox/lightbox_media.ts";
 
 afterEach(() => {
-    vi.unstubAllGlobals();
     document.body.replaceChildren();
 });
 
@@ -66,21 +65,22 @@ describe("parse_lightbox_media", () => {
         });
     });
 
-    it("shows the original of an iPhone's photo in Safari 17 and newer", () => {
-        const img = first_media(
-            '<div class="message-media-preview-image"><a class="media-anchor-element" href="/user_uploads/2/ab/photo.heic"><img data-transcoded-image="full.webp" data-original-content-type="image/heic" data-upload_src="/user_uploads/thumbnail/2/ab/photo.heic/840x560.webp"></a></div>',
-        );
-        const original = "/user_uploads/2/ab/photo.heic";
+    it("shows an original HEIC image where the browser can", () => {
+        const user_agent = vi.spyOn(navigator, "userAgent", "get");
+        const upload_path_in = (version: string): string | undefined => {
+            user_agent.mockReturnValue(
+                `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) ${version} Safari/605.1.15`,
+            );
+            const img = first_media(
+                '<div class="message-media-preview-image"><a class="media-anchor-element" href="/user_uploads/2/ab/photo.heic"><img data-original-content-type="image/heic" data-transcoded-image="full.webp" data-upload_src="/user_uploads/thumbnail/2/ab/photo.heic/840x560.webp"></a></div>',
+            );
+            return parse_lightbox_media(img)?.upload_path;
+        };
+        expect(upload_path_in("Version/17.4")).toBe("/user_uploads/2/ab/photo.heic");
         const transcoded = "/user_uploads/thumbnail/2/ab/photo.heic/full.webp";
-        const safari = (version: string): string =>
-            `Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/${version} Safari/605.1.15`;
-        expect(parse_lightbox_media(img)?.upload_path).toBe(transcoded);
-        vi.stubGlobal("GestureEvent", Event);
-        expect(parse_lightbox_media(img)?.upload_path).toBe(transcoded);
-        vi.stubGlobal("navigator", {userAgent: safari("17.5")});
-        expect(parse_lightbox_media(img)?.upload_path).toBe(original);
-        vi.stubGlobal("navigator", {userAgent: safari("16.6")});
-        expect(parse_lightbox_media(img)?.upload_path).toBe(transcoded);
+        expect(upload_path_in("Version/16.6")).toBe(transcoded);
+        expect(upload_path_in("Chrome/140.0.0.0")).toBe(transcoded);
+        user_agent.mockRestore();
     });
 
     it("shows other images through the image proxy, as their preview does", () => {

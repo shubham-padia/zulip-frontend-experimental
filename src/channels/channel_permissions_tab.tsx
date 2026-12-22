@@ -159,10 +159,10 @@ function GroupSettingField(props: {
 
 export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Element {
     const {state, actions, account} = use_app();
-    const subscription = create_pending_changes();
-    const messaging = create_pending_changes();
-    const moderation = create_pending_changes();
-    const administrative = create_pending_changes();
+    const subscription = create_pending_changes("subscription");
+    const messaging = create_pending_changes("messaging");
+    const moderation = create_pending_changes("moderation");
+    const administrative = create_pending_changes("administrative");
     const subscription_texts = create_picker_texts();
     const messaging_texts = create_picker_texts();
     const moderation_texts = create_picker_texts();

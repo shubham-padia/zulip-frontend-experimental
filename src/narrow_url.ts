@@ -385,7 +385,7 @@ export function parse_narrow_location(
     context: NarrowUrlContext,
 ): NarrowLocation | undefined {
     const path = hash.startsWith("#") ? hash.slice(1) : hash;
-    if (path === "" || path === "feed" || path === "all_messages") {
+    if (["", "feed", "all_messages", "narrow", "narrow/"].includes(path)) {
         return {narrow: {kind: "combined_feed"}};
     }
 

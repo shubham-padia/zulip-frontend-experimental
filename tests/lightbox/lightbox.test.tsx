@@ -131,12 +131,13 @@ it("zooms images by buttons and keys", async () => {
     key("z");
     expect(image().style.transform).toContain("scale(1)");
 
-    // Smaller than it fits, too.
-    key("-");
-    expect(image().style.transform).toContain("scale(0.7");
-    expect(reset.disabled).toBe(false);
-
-    for (let step = 0; step < 14; step += 1) {
+    const zoom_out = lightbox().querySelector<HTMLButtonElement>(".lightbox-zoom-out")!;
+    for (let step = 0; step < 10; step += 1) {
+        key("-");
+    }
+    expect(image().style.transform).toContain("scale(0.0625)");
+    expect(zoom_out.disabled).toBe(true);
+    for (let step = 0; step < 30; step += 1) {
         key("+");
     }
     expect(image().style.transform).toContain("scale(64)");

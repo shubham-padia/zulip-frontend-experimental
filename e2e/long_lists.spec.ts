@@ -296,3 +296,74 @@ test("Inbox opens where it was left, after a visit to a conversation", async ({p
     await expect(focused).toBeInViewport();
     expect(await view.evaluate((element) => element.scrollTop)).toBeGreaterThan(3000);
 });
+
+test("the channels and user groups settings draw the rows near the screen", async ({page, me}) => {
+    const channel_id = await get_channel_id(me, "Verona");
+    const padded = (index: number): string => String(index).padStart(3, "0");
+    await page.route("**/json/register", async (route) => {
+        const response = await route.fetch();
+        const register = z
+            .looseObject({
+                subscriptions: z.array(z.looseObject({stream_id: z.number()})),
+                realm_user_groups: z.array(z.looseObject({is_system_group: z.boolean()})),
+            })
+            .parse(await response.json());
+        const channel = register.subscriptions.find((each) => each.stream_id === channel_id);
+        const group = register.realm_user_groups.find((each) => !each.is_system_group);
+        await route.fulfill({
+            response,
+            json: {
+                ...register,
+                subscriptions: [
+                    ...register.subscriptions,
+                    ...Array.from({length: 300}, (_, index) => ({
+                        ...channel,
+                        stream_id: 1_000_000 + index,
+                        rendered_description: "<p>One of many.</p>",
+                        name: `zz long ${padded(index)}`,
+                    })),
+                ],
+                realm_user_groups: [
+                    ...register.realm_user_groups,
+                    ...Array.from({length: 300}, (_, index) => ({
+                        ...group,
+                        id: 1_000_000 + index,
+                        name: `zz long ${padded(index)}`,
+                    })),
+                ],
+            },
+        });
+    });
+
+    // A link shows the channel's row, wherever it is.
+    await page.goto("/#channels/1000200/zz-long-200/general");
+    const channels = page.locator(".channels-overlay-row");
+    const open_channel = page.locator(".channels-overlay-row.is-highlighted");
+    await expect(open_channel).toContainText("zz long 200", {timeout: 20_000});
+    await expect(open_channel).toBeInViewport();
+    await expect(channels.filter({hasText: "zz long 199"})).toBeInViewport();
+    expect(await channels.count()).toBeLessThan(150);
+    // The arrow keys go on from there.
+    for (const index of [201, 202, 203]) {
+        await page.keyboard.press("ArrowDown");
+        await expect(open_channel).toContainText(`zz long ${padded(index)}`);
+        await expect(open_channel).toBeInViewport();
+        await expect(open_channel.getByRole("link")).toBeFocused();
+    }
+    await page.getByRole("list", {name: "Channels"}).evaluate((element) => {
+        element.scrollTop = element.scrollHeight;
+    });
+    const count = await channels.first().getAttribute("aria-setsize");
+    await expect(channels.last()).toHaveAttribute("aria-posinset", count!);
+    await expect(channels.last()).toBeInViewport();
+
+    await page.goto("/#groups/all");
+    const groups = page.locator(".groups-overlay-row");
+    await expect(groups.first()).toBeVisible();
+    expect(await groups.count()).toBeLessThan(120);
+    await page.getByRole("list", {name: "User groups"}).evaluate((element) => {
+        element.scrollTop = element.scrollHeight;
+    });
+    await expect(groups.last()).toContainText("zz long 299");
+    await expect(groups.last()).toBeInViewport();
+});

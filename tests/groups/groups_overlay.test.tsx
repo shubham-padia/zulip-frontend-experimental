@@ -916,6 +916,11 @@ describe("GroupsOverlay", () => {
 
             uncheck(container, "Who can create any bot");
             expect(buttons(container)).toEqual(["Save changes", "Discard"]);
+            // Unsaved changes stay while another tab shows.
+            await go_to("#groups/25/leadership/general");
+            await go_to("#groups/25/leadership/permissions");
+            expect(input_of(container, "Who can create any bot").checked).toBe(false);
+            expect(buttons(container)).toEqual(["Save changes", "Discard"]);
             container
                 .querySelectorAll<HTMLButtonElement>(":scope .settings-save-discard button")[1]!
                 .click();
