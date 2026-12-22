@@ -158,6 +158,16 @@ describe("parse_narrow_hash", () => {
         expect(parse_narrow_hash("#narrow/dm/me", context)).toEqual({kind: "dm", user_ids: [11]});
     });
 
+    it("lists each user once", () => {
+        expect(parse_narrow_hash("#narrow/dm/12,8,12-group", context)).toEqual({
+            kind: "dm",
+            user_ids: [8, 12],
+        });
+        expect(parse_narrow_terms("#narrow/sender/8,8", context)).toEqual([
+            {operator: "sender", operand: 8, negated: false},
+        ]);
+    });
+
     it("keeps a user it cannot identify as an unknown one", () => {
         for (const slug of ["abc", "8x", "99999999999999999999"]) {
             expect(parse_narrow_hash(`#narrow/dm/${slug}`, context)).toEqual({
