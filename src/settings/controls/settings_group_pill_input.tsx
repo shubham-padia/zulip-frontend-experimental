@@ -130,9 +130,9 @@ export function SettingsGroupPillInput(props: {
                             disabled={props.disabled}
                             card={group_pill_card(pill)}
                             class={[
-                                "settings-user-pill",
+                                "settings-input-pill",
                                 {
-                                    "settings-user-pill-deactivated":
+                                    "settings-input-pill-deactivated":
                                         pill.type === "user" &&
                                         state.users[pill.user_id]?.is_active === false,
                                 },
@@ -157,19 +157,19 @@ export function SettingsGroupPillInput(props: {
                             >
                                 {(user) => (
                                     <img
-                                        class="settings-user-pill-image"
+                                        class="settings-input-pill-image"
                                         src={user_avatar_url(user())}
                                         alt=""
                                     />
                                 )}
                             </Show>
-                            <span dir="auto" class="settings-user-pill-name">
+                            <span dir="auto" class="settings-input-pill-name">
                                 {pill_label(pill)}
                             </span>
                             <Show when={props.disabled !== true}>
                                 <button
                                     type="button"
-                                    class="settings-user-pill-remove"
+                                    class="settings-input-pill-remove"
                                     tabindex="-1"
                                     aria-label={$t(
                                         {defaultMessage: "Remove {name}"},
@@ -179,7 +179,7 @@ export function SettingsGroupPillInput(props: {
                                         remove(index());
                                     }}
                                 >
-                                    <CloseIcon class="settings-user-pill-remove-icon" />
+                                    <CloseIcon class="settings-input-pill-remove-icon" />
                                 </button>
                             </Show>
                         </PillItem>

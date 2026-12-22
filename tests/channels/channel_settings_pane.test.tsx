@@ -869,7 +869,7 @@ describe("ChannelSettingsPane", () => {
         ).toEqual(["Venice", "Verona"]);
         type("#vero");
         enter();
-        expect(pane(container).querySelector(".settings-user-pill-name")?.textContent).toBe(
+        expect(pane(container).querySelector(".settings-input-pill-name")?.textContent).toBe(
             "Verona",
         );
         button_with_text(pane(container), "Add").click();
@@ -917,14 +917,14 @@ describe("ChannelSettingsPane", () => {
             return event.defaultPrevented;
         };
         expect(press_tab()).toBe(false);
-        expect(container.querySelector(".settings-user-pill")).toBeNull();
+        expect(container.querySelector(".settings-input-pill")).toBeNull();
 
         // Once a name is typed, Tab picks the suggestion.
         input.value = "Othello";
         input.dispatchEvent(new InputEvent("input", {bubbles: true}));
         flush();
         expect(press_tab()).toBe(true);
-        expect(container.querySelectorAll(".settings-user-pill")).toHaveLength(1);
+        expect(container.querySelectorAll(".settings-input-pill")).toHaveLength(1);
     });
 
     it("keeps unsaved changes to the history and to who starts topics apart", async () => {
