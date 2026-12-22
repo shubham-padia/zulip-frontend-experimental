@@ -32,6 +32,14 @@
 }
 
 .channels-overlay {
+    /* The settings' controls and tables in the overlay, on its own
+       dark surfaces instead of the settings' neutral gray. */
+    --color-background-settings-page: light-dark(
+        hsl(0deg 0% 100%),
+        hsl(230deg 28% 14%)
+    );
+    --color-background-settings-input: var(--color-background-input);
+
     box-sizing: border-box;
     width: min(720px, calc(100vw - 32px));
     max-width: none;
