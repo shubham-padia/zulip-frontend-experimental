@@ -172,9 +172,8 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
         }
     }
 
-    function select(message_id: number, {scroll}: {scroll: boolean}): void {
-        move_selection(message_id);
-        if (!scroll || recenter(message_id)) {
+    function show(message_id: number): void {
+        if (recenter(message_id)) {
             return;
         }
         // The row is not rendered: scroll its block into view first.
@@ -187,6 +186,13 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
                     recenter(message_id);
                 }
             });
+        }
+    }
+
+    function select(message_id: number, {scroll}: {scroll: boolean}): void {
+        move_selection(message_id);
+        if (scroll) {
+            show(message_id);
         }
     }
 
@@ -384,9 +390,7 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
 
     return {
         select,
-        show(message_id) {
-            recenter(message_id);
-        },
+        show,
         on_scroll,
         to_bottom() {
             void to_end(1);
