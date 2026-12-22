@@ -394,6 +394,85 @@ describe("InviteDialog", () => {
         expect(pill_names(email_field(container))).toEqual(["hamlet@zulip.com"]);
     });
 
+    it("advises what to do when invitations fail", async () => {
+        const state = invite_state();
+        state.settings_data = {realm_can_manage_billing_group: 15};
+        const {container, update} = await render_dialog({
+            state,
+            actions: {
+                async send_invites() {
+                    await Promise.resolve();
+                    throw new ApiError({
+                        msg: "Some of those users could not be invited.",
+                        code: "INVITATION_FAILED",
+                        http_status: 400,
+                        body: {
+                            code: "INVITATION_FAILED",
+                            errors: [["hamlet@zulip.com", "Account has been deactivated.", true]],
+                            sent_invitations: false,
+                            license_limit_reached: true,
+                            daily_limit_reached: true,
+                        },
+                    });
+                },
+            },
+        });
+        type(emails_input(container), "hamlet@zulip.com");
+        await submit(container);
+        const texts = (): string[] =>
+            [...container.querySelectorAll(":scope [role='alert'] .invite-banner-text")].map(
+                (paragraph) => paragraph.textContent,
+            );
+        expect(texts()).toEqual([
+            "Some of those users could not be invited.",
+            "Please contact support for an exception or add users with a reusable invite link.",
+            "You can reactivate deactivated users from organization settings.",
+            "To invite users, please increase the number of licenses or deactivate inactive users.",
+        ]);
+
+        update((draft) => {
+            draft.users[11]!.role = 400;
+            draft.realm.realm_can_invite_users_group = 14;
+            draft.settings_data["realm_can_manage_billing_group"] = 11;
+            draft.user_groups[11]!.members = [];
+        });
+        expect(texts().slice(2)).toEqual([
+            "Organization administrators can reactivate deactivated users.",
+            "Please ask a user with billing permission to increase the number of licenses or deactivate inactive users, and try again.",
+        ]);
+    });
+
+    it("suggests setup steps to administrators, whose links close it", async () => {
+        const state = invite_state();
+        state.settings_data = {realm_description: "", realm_icon_source: "G"};
+        state.custom_profile_fields = [];
+        const {container, update} = await render_dialog({state});
+        const steps = (): string[] =>
+            [...container.querySelectorAll(":scope .invite-setup-tips li")].map(
+                (step) => step.textContent,
+            );
+        const profile_fields_step =
+            "Configure default new user settings and custom profile fields.";
+        expect(steps()).toEqual(["Configure your organization's login page.", profile_fields_step]);
+        update((draft) => {
+            draft.settings_data["realm_description"] = "Everything about Zulip.";
+        });
+        expect(steps()).toEqual([
+            "Upload a profile picture for your organization.",
+            profile_fields_step,
+        ]);
+        container.querySelector<HTMLAnchorElement>(":scope .invite-setup-tips a")!.click();
+        flush();
+        expect(is_invite_dialog_open()).toBe(false);
+
+        open_invite_dialog();
+        flush();
+        update((draft) => {
+            draft.users[11]!.role = 400;
+        });
+        expect(container.querySelector(".invite-setup-tips")).toBeNull();
+    });
+
     it("offers only what the user may do, live", async () => {
         const state = invite_state(400);
         state.realm.realm_create_multiuse_invite_group = 14;
