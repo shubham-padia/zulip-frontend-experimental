@@ -109,7 +109,7 @@
 }
 
 .group-setting-pill-count {
-    opacity: 0.65;
+    color: var(--color-text-settings-muted);
 }
 
 .group-setting-pill-remove {
