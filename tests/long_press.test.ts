@@ -4,7 +4,7 @@ import {
     LONG_PRESS_MS,
     LONG_PRESS_SLOP_PX,
     watch_long_press,
-} from "../../src/message_actions/long_press.ts";
+} from "../src/long_press.ts";
 
 let root: HTMLElement;
 let row: HTMLElement;
