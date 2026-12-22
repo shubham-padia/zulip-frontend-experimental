@@ -15,16 +15,16 @@
 .empty-state-icon-tile {
     display: grid;
     place-items: center;
-    width: 52px;
-    height: 52px;
+    width: calc(var(--scaled-px) * 52);
+    height: calc(var(--scaled-px) * 52);
     margin-bottom: 4px;
     color: var(--color-accent-text);
     background-color: color-mix(in srgb, var(--color-accent) 8%, transparent);
     border-radius: 16px;
 
     .app-icon {
-        width: 18px;
-        height: 18px;
+        width: calc(var(--scaled-px) * 18);
+        height: calc(var(--scaled-px) * 18);
     }
 }
 

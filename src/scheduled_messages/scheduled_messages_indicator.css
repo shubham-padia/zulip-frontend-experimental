@@ -13,8 +13,8 @@
 
 .scheduled-messages-indicator-icon {
     flex: none;
-    width: 14px;
-    height: 14px;
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
 }
 
 .scheduled-messages-indicator-link {

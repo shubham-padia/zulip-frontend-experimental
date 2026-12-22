@@ -101,8 +101,8 @@
 
 .scheduled-message-recipient-icon {
     flex: none;
-    width: 15px;
-    height: 15px;
+    width: calc(var(--scaled-px) * 15);
+    height: calc(var(--scaled-px) * 15);
 }
 
 .scheduled-message-channel-name,
@@ -123,8 +123,8 @@
 
 .scheduled-message-chevron {
     flex: none;
-    width: 13px;
-    height: 13px;
+    width: calc(var(--scaled-px) * 13);
+    height: calc(var(--scaled-px) * 13);
     color: var(--color-text-muted);
 }
 
@@ -135,8 +135,8 @@
 }
 
 .scheduled-message-failed-icon {
-    width: 15px;
-    height: 15px;
+    width: calc(var(--scaled-px) * 15);
+    height: calc(var(--scaled-px) * 15);
 }
 
 .scheduled-message-time {
@@ -150,8 +150,8 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: 26px;
-    height: 26px;
+    width: calc(var(--scaled-px) * 26);
+    height: calc(var(--scaled-px) * 26);
     padding: 0;
     color: var(--color-text-muted);
     background: none;
@@ -171,8 +171,8 @@
     }
 
     .app-icon {
-        width: 15px;
-        height: 15px;
+        width: calc(var(--scaled-px) * 15);
+        height: calc(var(--scaled-px) * 15);
     }
 }
 

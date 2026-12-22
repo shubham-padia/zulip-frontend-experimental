@@ -16,8 +16,8 @@
 
 .message-reminder-icon {
     flex: none;
-    width: 13px;
-    height: 13px;
+    width: calc(var(--scaled-px) * 13);
+    height: calc(var(--scaled-px) * 13);
 }
 
 .message-reminder-link {
