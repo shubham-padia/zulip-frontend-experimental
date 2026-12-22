@@ -11,6 +11,7 @@ import {Show, createSignal} from "solid-js";
 
 import {groups_tab_hash} from "../groups/groups_route.ts";
 import {AboutZulipDialog} from "../help/about_zulip.tsx";
+import {about_zulip_hash} from "../help/help_hash.ts";
 import {info_overlay} from "../help/info_overlay.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
@@ -29,6 +30,7 @@ import {
 } from "../icons.tsx";
 import {can_invite_users} from "../invite/invite_form.ts";
 import {open_invite_dialog} from "../invite/invite_state.ts";
+import {create_overlay_hash} from "../routing/overlay_hash.ts";
 import {SettingsIcon} from "../settings/settings_icons.tsx";
 import {use_app} from "../state/app_context.ts";
 
@@ -49,6 +51,7 @@ export function HelpMenu(): JSX.Element {
     const server_page_url = use_server_page_url();
     const overlay = info_overlay(state);
     const [about_open, set_about_open] = createSignal(false);
+    const about_hash = create_overlay_hash((hash) => hash === about_zulip_hash);
     return (
         <>
             <NavbarMenu
@@ -92,10 +95,11 @@ export function HelpMenu(): JSX.Element {
                     }}
                 />
             </NavbarMenu>
-            <Show when={about_open()}>
+            <Show when={about_open() || about_hash.hash() !== undefined}>
                 <AboutZulipDialog
                     on_close={() => {
                         set_about_open(false);
+                        about_hash.leave();
                     }}
                 />
             </Show>

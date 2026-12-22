@@ -98,6 +98,27 @@ describe("HelpMenu's About Zulip", () => {
         flush();
         expect(app.container.querySelector(".about-zulip")).toBeNull();
     });
+
+    it("opens at #about-zulip and goes back to the view behind it", async () => {
+        stub_dialog_api();
+        window.location.hash = "#inbox";
+        rendered = render_with_app(() => <HelpMenu />);
+        const {container} = rendered;
+        const next_task = async (): Promise<void> => {
+            await new Promise((resolve) => {
+                setTimeout(resolve, 0);
+            });
+            flush();
+        };
+        await next_task();
+        window.location.hash = "#about-zulip";
+        await next_task();
+        container.querySelector<HTMLDialogElement>(".about-zulip")!.close();
+        await next_task();
+        expect(container.querySelector(".about-zulip")).toBeNull();
+        expect(window.location.hash).toBe("#inbox");
+        window.location.hash = "";
+    });
 });
 
 describe("GearMenu", () => {
