@@ -13,6 +13,7 @@ import {update_channel} from "../api/channels.ts";
 import {group_setting_value_schema} from "../api/register.ts";
 import {$t} from "../i18n.ts";
 import {GroupSettingPicker} from "../settings/controls/group_setting_picker.tsx";
+import {rich_t} from "../settings/controls/rich_message.tsx";
 import {normalize_group_setting_value} from "../settings/realm_settings_data.ts";
 import type {PendingChanges} from "../settings/settings_controls.tsx";
 import {
@@ -257,6 +258,15 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
         ];
     });
 
+    // The server refuses the policy while the channel has other
+    // topics, so say so before saving, as the web app.
+    const has_other_topics = createMemo(
+        () =>
+            topics_policy() === "empty_topic_only" &&
+            props.channel.topics_policy !== "empty_topic_only" &&
+            (state.topics[props.channel.stream_id] ?? []).some(({topic}) => topic !== ""),
+    );
+
     // Message retention.
     const server_retention = (): RetentionChoice =>
         retention_choice(props.channel.message_retention_days);
@@ -425,6 +435,7 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
                 status={
                     <SaveDiscardButtons
                         pending={messaging}
+                        save_disabled={has_other_topics()}
                         on_save={async (changes) => {
                             const params: Record<string, unknown> = group_setting_params(
                                 changes,
@@ -477,9 +488,35 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
                             }
                             on_change={(value) => {
                                 messaging.set("topics_policy", value, props.channel.topics_policy);
+                                if (value === "empty_topic_only") {
+                                    actions.load_channel_topics(props.channel.stream_id);
+                                }
                             }}
                         />
                     </SettingsField>
+                    <Show when={has_other_topics()}>
+                        <SettingsBanner variant="danger">
+                            {rich_t(
+                                {
+                                    defaultMessage:
+                                        "To enable this configuration, all messages in this channel must be in the <i>{empty_topic_name}</i> topic. Consider <z-link>renaming</z-link> other topics to <i>{empty_topic_name}</i>.",
+                                },
+                                {
+                                    empty_topic_name: empty_topic_name(),
+                                    i: (chunks) => <i>{chunks}</i>,
+                                    "z-link": (chunks) => (
+                                        <a
+                                            href={`${state.realm.realm_url}/help/rename-a-topic`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                        >
+                                            {chunks}
+                                        </a>
+                                    ),
+                                },
+                            )}
+                        </SettingsBanner>
+                    </Show>
                 </Show>
             </SettingsSubsection>
             <SettingsSubsection
