@@ -49,7 +49,11 @@ function labels(element: HTMLElement): string[] {
 }
 
 function item(element: HTMLElement, label: string): HTMLElement {
-    const found = [...element.querySelectorAll<HTMLElement>(".popover-menu-item")].find(
+    const found = [
+        ...element.querySelectorAll<HTMLElement>(
+            ":scope .popover-menu-item, :scope .popover-confirm button",
+        ),
+    ].find(
         (candidate) =>
             candidate.textContent === label || candidate.getAttribute("aria-label") === label,
     );
@@ -222,10 +226,10 @@ describe("ChannelPopover", () => {
         click(item(element, "Unsubscribe"));
         flush();
         expect(app.actions.calls).toEqual([]);
-        expect(element.querySelector(".popover-menu-confirm-question")!.textContent).toBe(
+        expect(element.querySelector(".popover-confirm-question")!.textContent).toBe(
             "Unsubscribe from #Denmark? Once you leave this channel, you will not be able to rejoin.",
         );
-        expect(element.querySelector(".popover-menu-confirm-detail")).toBeNull();
+        expect(element.querySelector(".popover-confirm-detail")).toBeNull();
         app.update((draft) => {
             Object.assign(draft.channels[9]!, {
                 subscriber_count: 1,
@@ -233,7 +237,7 @@ describe("ChannelPopover", () => {
                 can_add_subscribers_group: {direct_members: [], direct_subgroups: []},
             });
         });
-        expect(element.querySelector(".popover-menu-confirm-detail")!.textContent).toBe(
+        expect(element.querySelector(".popover-confirm-detail")!.textContent).toBe(
             "Your organization will lose access to content in this channel, and nobody will be able to subscribe to it in the future.",
         );
         await vi.waitFor(() => {
@@ -244,7 +248,7 @@ describe("ChannelPopover", () => {
         expect(labels(element)).toContain("Change color");
         click(item(element, "Unsubscribe"));
         flush();
-        const confirm = element.querySelector<HTMLElement>(".popover-menu-confirm-button-danger")!;
+        const confirm = element.querySelector<HTMLElement>(".popover-confirm-accept")!;
         click(confirm);
         expect(app.actions.calls).toEqual([["unsubscribe_from_channel", 9]]);
         expect(popover(app)).toBeNull();

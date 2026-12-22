@@ -45,7 +45,8 @@ import {cleared_status} from "../user_status/user_status_data.ts";
 import {user_status_overlay} from "../user_status/user_status_dialog.tsx";
 
 import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
-import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "./popover.tsx";
+import {Popover, PopoverMenuItem, PopoverMenuSeparator, focus_first_item} from "./popover.tsx";
+import {PopoverConfirm} from "./popover_confirm.tsx";
 import type {PopoverPlacement} from "./popover_position.ts";
 import {replace_popover} from "./popover_state.ts";
 import {UserCardCopyButton} from "./user_card_copy_button.tsx";
@@ -66,50 +67,6 @@ import {
 const CLOCK_INTERVAL_MS = 30_000;
 
 type UserCardView = "menu" | "confirm_mute" | "confirm_reactivate";
-
-// A question the card asks before an action, in place of the web
-// app's confirmation dialogs.
-function UserCardConfirm(props: {
-    question: string;
-    text: string;
-    confirm_label: string;
-    on_cancel: () => void;
-    on_confirm: () => void;
-}): JSX.Element {
-    return (
-        <div
-            class="popover-menu-confirm user-card-confirm"
-            role="group"
-            aria-label={props.question}
-        >
-            <p class="popover-menu-confirm-question">{props.question}</p>
-            <p class="user-card-confirm-text">{props.text}</p>
-            <div class="popover-menu-confirm-buttons">
-                <button
-                    type="button"
-                    class="popover-menu-item popover-menu-confirm-button"
-                    role="menuitem"
-                    data-keep-open=""
-                    onClick={() => {
-                        props.on_cancel();
-                    }}
-                >
-                    {$t({defaultMessage: "Cancel"})}
-                </button>
-                <button
-                    type="button"
-                    class="popover-menu-item popover-menu-confirm-button user-card-confirm-button"
-                    role="menuitem"
-                    onClick={() => {
-                        props.on_confirm();
-                    }}
-                >
-                    {props.confirm_label}
-                </button>
-            </div>
-        </div>
-    );
-}
 
 // The user's email, as user_card_popover.init_email_clipboard: an
 // email too long for the card is cut short, and gets a copy button
@@ -283,9 +240,7 @@ export function UserCard(props: {
     let actions_element: HTMLDivElement | undefined;
     function show_view(next: UserCardView): void {
         set_view(next);
-        queueMicrotask(() => {
-            actions_element?.querySelector<HTMLElement>(".popover-menu-item")?.focus();
-        });
+        focus_first_item(() => actions_element);
     }
 
     const user = createMemo(() => state.users[props.user_id]);
@@ -643,7 +598,7 @@ export function UserCard(props: {
                             actions_element = element;
                         }}
                         class="user-card-actions"
-                        role="menu"
+                        role={view() === "menu" ? "menu" : undefined}
                         aria-label={$t({defaultMessage: "User actions"})}
                     >
                         <Switch>
@@ -850,12 +805,12 @@ export function UserCard(props: {
                                 </Show>
                             </Match>
                             <Match when={view() === "confirm_reactivate"}>
-                                <UserCardConfirm
+                                <PopoverConfirm
                                     question={$t(
                                         {defaultMessage: "Reactivate {name}"},
                                         {name: shown_user().full_name},
                                     )}
-                                    text={reactivation_text(state, shown_user())}
+                                    detail={reactivation_text(state, shown_user())}
                                     confirm_label={$t({defaultMessage: "Confirm"})}
                                     on_cancel={() => {
                                         show_view("menu");
@@ -866,9 +821,9 @@ export function UserCard(props: {
                                 />
                             </Match>
                             <Match when={view() === "confirm_mute"}>
-                                <UserCardConfirm
+                                <PopoverConfirm
                                     question={$t({defaultMessage: "Mute user"})}
-                                    text={$t(
+                                    detail={$t(
                                         {
                                             defaultMessage:
                                                 "Are you sure you want to mute {user_name}? Messages sent by muted users will never trigger notifications, will be marked as read, and will be hidden.",

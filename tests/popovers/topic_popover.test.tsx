@@ -92,9 +92,9 @@ function labels(): string[] {
 }
 
 function item(label: string): HTMLElement {
-    const found = [...document.querySelectorAll<HTMLElement>(".popover-menu-item")].find(
-        (candidate) => candidate.textContent === label,
-    );
+    const found = [
+        ...document.querySelectorAll<HTMLElement>(".popover-menu-item, .popover-confirm button"),
+    ].find((candidate) => candidate.textContent === label);
     if (found === undefined) {
         throw new Error(`No item ${label}`);
     }
@@ -243,7 +243,7 @@ describe("TopicPopover actions", () => {
     it("asks before deleting the topic", async () => {
         const app = open_topic();
         click(item("Delete topic"));
-        expect(popover()?.querySelector(".popover-menu-confirm-question")?.textContent).toBe(
+        expect(popover()?.querySelector(".popover-confirm-question")?.textContent).toBe(
             "Are you sure you want to permanently delete lunch?",
         );
         expect(app.actions.calls).toEqual([]);
@@ -297,10 +297,10 @@ describe("TopicPopover actions", () => {
         const app = open_topic({state});
         expect(labels()[0]).toBe("Unstar all messages in topic");
         click(item("Unstar all messages in topic"));
-        expect(popover()?.querySelector(".popover-menu-confirm-question")?.textContent).toBe(
+        expect(popover()?.querySelector(".popover-confirm-question")?.textContent).toBe(
             "Are you sure you want to unstar all messages in #Denmark > lunch?",
         );
-        expect(popover()?.querySelector(".topic-popover-confirm-text")?.textContent).toBe(
+        expect(popover()?.querySelector(".popover-confirm-detail")?.textContent).toBe(
             "This action cannot be undone.",
         );
         expect(app.actions.calls).toEqual([]);

@@ -651,17 +651,17 @@ describe("UserCard", () => {
         mute_item().click();
         flush();
         expect(app.actions.calls).toEqual([]);
-        const confirm = card()!.querySelector(".user-card-confirm")!;
+        const confirm = card()!.querySelector(".popover-confirm")!;
         expect(confirm.getAttribute("aria-label")).toBe("Mute user");
-        expect(text_of(card()!, ".user-card-confirm-text")).toBe(
+        expect(text_of(card()!, ".popover-confirm-detail")).toBe(
             "Are you sure you want to mute King Hamlet? Messages sent by muted users will never trigger notifications, will be marked as read, and will be hidden.",
         );
         confirm.querySelector<HTMLElement>("button")!.click();
         flush();
-        expect(card()!.querySelector(".user-card-confirm")).toBeNull();
+        expect(card()!.querySelector(".popover-confirm")).toBeNull();
         mute_item().click();
         flush();
-        card()!.querySelector<HTMLElement>(".user-card-confirm-button")!.click();
+        card()!.querySelector<HTMLElement>(".popover-confirm-accept")!.click();
         flush();
         expect(app.actions.calls).toEqual([["set_user_muted", 8, true]]);
         expect(card()).toBeNull();
@@ -810,13 +810,13 @@ describe("UserCard", () => {
         expect(labels(open(12)).slice(-2)).toEqual(["Manage this user", "Reactivate this user"]);
         [...card()!.querySelectorAll<HTMLElement>(".popover-menu-item")].at(-1)!.click();
         flush();
-        expect(card()!.querySelector(".user-card-confirm")!.getAttribute("aria-label")).toBe(
+        expect(card()!.querySelector(".popover-confirm")!.getAttribute("aria-label")).toBe(
             "Reactivate Othello, the Moor of Venice",
         );
-        expect(text_of(card()!, ".user-card-confirm-text")).toBe(
+        expect(text_of(card()!, ".popover-confirm-detail")).toBe(
             "Othello, the Moor of Venice will have the same role, channel subscriptions, user group memberships, and other settings and permissions as they did prior to deactivation.",
         );
-        card()!.querySelector<HTMLElement>(".user-card-confirm-button")!.click();
+        card()!.querySelector<HTMLElement>(".popover-confirm-accept")!.click();
         flush();
         expect(app.actions.calls).toEqual([["reactivate_user", 12]]);
         expect(card()).toBeNull();

@@ -29,7 +29,7 @@ export type PopoverAnchor = HTMLElement | {x: number; y: number};
 // press put it.
 export type PopoverCloseReason = "escape" | "outside" | "item";
 
-const ITEM_SELECTOR = ".popover-menu-item:not([aria-disabled='true'])";
+const ITEM_SELECTOR = ".popover-menu-item:not([aria-disabled='true']), .popover-confirm button";
 
 function anchor_rect(anchor: PopoverAnchor): Rect {
     if (anchor instanceof HTMLElement) {
@@ -40,6 +40,17 @@ function anchor_rect(anchor: PopoverAnchor): Rect {
 
 export function popover_menu_items(popover: HTMLElement): HTMLElement[] {
     return [...popover.querySelectorAll<HTMLElement>(ITEM_SELECTOR)];
+}
+
+// After part of a popover changes, such as to ask a question, focuses
+// the first item there.
+export function focus_first_item(get_part: () => HTMLElement | null | undefined): void {
+    queueMicrotask(() => {
+        const part = get_part();
+        if (part !== null && part !== undefined) {
+            popover_menu_items(part)[0]?.focus();
+        }
+    });
 }
 
 // Whether an element shows its focus, as it does after a key press,
@@ -263,7 +274,9 @@ export function Popover(props: {
                 // asks for more, such as a confirmation.
                 const item =
                     event.target instanceof Element
-                        ? event.target.closest<HTMLElement>(".popover-menu-item")
+                        ? event.target.closest<HTMLElement>(
+                              ".popover-menu-item, .popover-confirm-accept",
+                          )
                         : null;
                 if (item !== null && item.dataset["keepOpen"] === undefined) {
                     close("item");

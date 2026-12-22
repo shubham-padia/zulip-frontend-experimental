@@ -32,8 +32,9 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {ChannelPopoverContext} from "./channel_popover_data.ts";
 import {channel_popover_data, channel_settings_hash} from "./channel_popover_data.ts";
 import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
-import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "./popover.tsx";
+import {Popover, PopoverMenuItem, PopoverMenuSeparator, focus_first_item} from "./popover.tsx";
 import "./channel_popover.css";
+import {PopoverConfirm} from "./popover_confirm.tsx";
 import type {PopoverPlacement} from "./popover_position.ts";
 
 // Zulip's channel color palette, from stream_color.ts, by rows.
@@ -107,12 +108,7 @@ export function ChannelPopover(props: {
     // A new view focuses its first item, as the menu did.
     function show_view(next: ChannelPopoverView): void {
         set_view(next);
-        queueMicrotask(() => {
-            popover_root
-                ?.closest(".popover-menu")
-                ?.querySelector<HTMLElement>(".popover-menu-item")
-                ?.focus();
-        });
+        focus_first_item(() => popover_root?.closest<HTMLElement>(".popover-menu"));
     }
 
     function unsubscribe(): void {
@@ -126,7 +122,7 @@ export function ChannelPopover(props: {
                     anchor={props.anchor}
                     placement={props.placement}
                     label={shown_channel().name}
-                    role="menu"
+                    role={view() === "menu" ? "menu" : "dialog"}
                     class="channel-popover"
                     on_close={props.on_close}
                 >
@@ -357,50 +353,29 @@ export function ChannelPopover(props: {
                             </div>
                         </Match>
                         <Match when={view() === "confirm_unsubscribe"}>
-                            <div
-                                class="popover-menu-confirm"
-                                role="group"
-                                aria-label={$t({defaultMessage: "Confirm unsubscribe"})}
-                            >
-                                <p class="popover-menu-confirm-question">
-                                    {$t(
-                                        {
-                                            defaultMessage:
-                                                "Unsubscribe from #{channel_name}? Once you leave this channel, you will not be able to rejoin.",
-                                        },
-                                        {channel_name: shown_channel().name},
-                                    )}
-                                </p>
-                                <Show when={organization_would_lose_access(state, shown_channel())}>
-                                    <p class="popover-menu-confirm-detail">
-                                        {$t({
-                                            defaultMessage:
-                                                "Your organization will lose access to content in this channel, and nobody will be able to subscribe to it in the future.",
-                                        })}
-                                    </p>
-                                </Show>
-                                <div class="popover-menu-confirm-buttons">
-                                    <button
-                                        type="button"
-                                        class="popover-menu-item popover-menu-confirm-button"
-                                        role="menuitem"
-                                        data-keep-open=""
-                                        onClick={() => {
-                                            show_view("menu");
-                                        }}
-                                    >
-                                        {$t({defaultMessage: "Cancel"})}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        class="popover-menu-item popover-menu-confirm-button popover-menu-confirm-button-danger"
-                                        role="menuitem"
-                                        onClick={unsubscribe}
-                                    >
-                                        {$t({defaultMessage: "Unsubscribe"})}
-                                    </button>
-                                </div>
-                            </div>
+                            <PopoverConfirm
+                                question={$t(
+                                    {
+                                        defaultMessage:
+                                            "Unsubscribe from #{channel_name}? Once you leave this channel, you will not be able to rejoin.",
+                                    },
+                                    {channel_name: shown_channel().name},
+                                )}
+                                detail={
+                                    organization_would_lose_access(state, shown_channel())
+                                        ? $t({
+                                              defaultMessage:
+                                                  "Your organization will lose access to content in this channel, and nobody will be able to subscribe to it in the future.",
+                                          })
+                                        : undefined
+                                }
+                                confirm_label={$t({defaultMessage: "Unsubscribe"})}
+                                danger
+                                on_cancel={() => {
+                                    show_view("menu");
+                                }}
+                                on_confirm={unsubscribe}
+                            />
                         </Match>
                     </Switch>
                 </Popover>

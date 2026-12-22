@@ -12,7 +12,6 @@ import {Portal} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, flush, onCleanup, onSettled, untrack} from "solid-js";
 
 import {paste_context} from "../compose/compose_paste.ts";
-import {Button} from "../controls/button.tsx";
 import {emoji_reaction_details} from "../emoji/emoji_data.ts";
 import type {EmojiData, EmojiDict} from "../emoji/emoji_data.ts";
 import {EmojiPicker} from "../emoji/emoji_picker.tsx";
@@ -43,6 +42,7 @@ import {edit_history_access, view_history_label} from "../message_edit_history/e
 import {open_edit_history} from "../message_edit_history/edit_history_overlay.ts";
 import {message_condense} from "../message_feed/condense.ts";
 import type {MessageCondense} from "../message_feed/condense.ts";
+import {PopoverConfirm} from "../popovers/popover_confirm.tsx";
 import {end_popover, focus_popover, place_popover} from "../popovers/popover_sheet.ts";
 import {RemindMenu} from "../reminders/remind_menu.tsx";
 import {reminders_supported} from "../reminders/reminders_data.ts";
@@ -428,7 +428,7 @@ function Hotkey(props: {keys: string}): JSX.Element {
 function menu_buttons(menu: HTMLElement): HTMLElement[] {
     return [
         ...menu.querySelectorAll<HTMLElement>(
-            ":scope [role=menuitem], :scope .message-menu-confirm button",
+            ":scope [role=menuitem], :scope .popover-confirm button",
         ),
     ];
 }
@@ -491,86 +491,43 @@ function MenuContent(props: {
                 <RemindMenu message_id={props.message.id} message_actions={props.message_actions} />
             </Match>
             <Match when={props.view.kind === "confirm_delete"}>
-                <div
-                    class="message-menu-confirm"
-                    role="group"
-                    aria-label={$t({defaultMessage: "Delete message?"})}
-                >
-                    <p class="message-menu-confirm-title">
-                        {$t({defaultMessage: "Delete message?"})}
-                    </p>
-                    <p class="message-menu-confirm-text">
-                        {$t({
-                            defaultMessage:
-                                "Deleting a message permanently removes it for everyone.",
-                        })}
-                    </p>
-                    <div class="message-menu-confirm-buttons">
-                        <Button
-                            variant="quiet"
-                            size="small"
-                            onClick={() => {
-                                props.message_actions.close_menu();
-                            }}
-                        >
-                            {$t({defaultMessage: "Cancel"})}
-                        </Button>
-                        <Button
-                            variant="danger"
-                            size="small"
-                            class="message-menu-confirm-delete"
-                            onClick={() => {
-                                props.message_actions.delete_message(props.message.id);
-                            }}
-                        >
-                            {$t({defaultMessage: "Delete"})}
-                        </Button>
-                    </div>
-                </div>
+                <PopoverConfirm
+                    question={$t({defaultMessage: "Delete message?"})}
+                    detail={$t({
+                        defaultMessage: "Deleting a message permanently removes it for everyone.",
+                    })}
+                    confirm_label={$t({defaultMessage: "Delete"})}
+                    danger
+                    on_cancel={() => {
+                        props.message_actions.close_menu();
+                    }}
+                    on_confirm={() => {
+                        props.message_actions.delete_message(props.message.id);
+                    }}
+                />
             </Match>
             <Match when={props.view.kind === "confirm_unread" ? props.view : undefined}>
                 {(view) => (
-                    <div
-                        class="message-menu-confirm"
-                        role="group"
-                        aria-label={$t({defaultMessage: "Mark messages as unread?"})}
-                    >
-                        <p class="message-menu-confirm-title">
-                            {view().count === undefined
+                    <PopoverConfirm
+                        question={
+                            view().count === undefined
                                 ? $t({defaultMessage: "Mark messages as unread?"})
                                 : $t(
                                       {defaultMessage: "Mark {display_count} messages as unread?"},
                                       {display_count: view().count},
-                                  )}
-                        </p>
-                        <p class="message-menu-confirm-text">
-                            {$t({
-                                defaultMessage:
-                                    "Messages in multiple conversations may be affected.",
-                            })}
-                        </p>
-                        <div class="message-menu-confirm-buttons">
-                            <Button
-                                variant="quiet"
-                                size="small"
-                                onClick={() => {
-                                    props.message_actions.close_menu();
-                                }}
-                            >
-                                {$t({defaultMessage: "Cancel"})}
-                            </Button>
-                            <Button
-                                variant="primary"
-                                size="small"
-                                class="message-menu-confirm-unread"
-                                onClick={() => {
-                                    props.message_actions.confirm_mark_as_unread(props.message.id);
-                                }}
-                            >
-                                {$t({defaultMessage: "Confirm"})}
-                            </Button>
-                        </div>
-                    </div>
+                                  )
+                        }
+                        detail={$t({
+                            defaultMessage: "Messages in multiple conversations may be affected.",
+                        })}
+                        confirm_label={$t({defaultMessage: "Confirm"})}
+                        on_cancel={() => {
+                            props.message_actions.close_menu();
+                        }}
+                        on_confirm={() => {
+                            props.message_actions.confirm_mark_as_unread(props.message.id);
+                        }}
+                    />
                 )}
             </Match>
         </Switch>

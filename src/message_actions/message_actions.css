@@ -301,28 +301,6 @@
     background-color: var(--color-line-strong);
 }
 
-.message-menu-confirm {
-    max-width: 280px;
-    padding: 8px 10px 6px;
-    white-space: normal;
-}
-
-.message-menu-confirm-title {
-    margin: 0 0 4px;
-    font-weight: 600;
-}
-
-.message-menu-confirm-text {
-    margin: 0 0 10px;
-    color: var(--color-text-muted);
-}
-
-.message-menu-confirm-buttons {
-    display: flex;
-    justify-content: flex-end;
-    gap: 6px;
-}
-
 .message-reaction-picker {
     position: fixed;
     z-index: 40;

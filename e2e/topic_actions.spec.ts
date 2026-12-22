@@ -105,10 +105,10 @@ test("deletes a topic after asking", async ({page, me, othello}) => {
     await header.getByRole("button", {name: "Topic actions"}).click();
     const menu = page.getByRole("menu", {name: topic});
     await menu.getByRole("menuitem", {name: "Delete topic"}).click();
-    await expect(
-        menu.getByText(`Are you sure you want to permanently delete ${topic}?`),
-    ).toBeVisible();
-    await menu.getByRole("menuitem", {name: "Delete", exact: true}).click();
+    const question = page.getByRole("group", {
+        name: `Are you sure you want to permanently delete ${topic}?`,
+    });
+    await question.getByRole("button", {name: "Delete", exact: true}).click();
     await expect(page.locator(".message-feed .message-row")).toHaveCount(0);
     await expect.poll(async () => get_topic_message_ids(me, {channel: CHANNEL, topic})).toEqual([]);
 });

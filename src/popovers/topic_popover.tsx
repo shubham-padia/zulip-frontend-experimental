@@ -35,7 +35,8 @@ import {topic_display_name} from "../topics.ts";
 
 import {ignore_failure, narrow_link} from "./channel_popover.tsx";
 import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
-import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "./popover.tsx";
+import {Popover, PopoverMenuItem, PopoverMenuSeparator, focus_first_item} from "./popover.tsx";
+import {PopoverConfirm} from "./popover_confirm.tsx";
 import type {PopoverPlacement} from "./popover_position.ts";
 import {toggle_popover} from "./popover_state.ts";
 import {
@@ -154,12 +155,7 @@ export function TopicPopover(props: {
     // A new view focuses its first item, as the menu did.
     function show_view(next: TopicPopoverView): void {
         set_view(next);
-        queueMicrotask(() => {
-            popover_root
-                ?.closest(".popover-menu")
-                ?.querySelector<HTMLElement>(".popover-menu-item")
-                ?.focus();
-        });
+        focus_first_item(() => popover_root?.closest<HTMLElement>(".popover-menu"));
     }
 
     function run(item: TopicPopoverItem): void {
@@ -213,7 +209,7 @@ export function TopicPopover(props: {
                     anchor={props.anchor}
                     placement={props.placement}
                     label={display_name()}
-                    role="menu"
+                    role={view() === "menu" ? "menu" : "dialog"}
                     class="topic-popover"
                     on_close={props.on_close}
                 >
@@ -318,104 +314,58 @@ export function TopicPopover(props: {
                             </For>
                         </Match>
                         <Match when={view() === "confirm_unstar"}>
-                            <div
-                                class="popover-menu-confirm"
-                                role="group"
-                                aria-label={$t({defaultMessage: "Unstar messages in topic"})}
-                            >
-                                <p class="popover-menu-confirm-question">
-                                    {$t(
-                                        {
-                                            defaultMessage:
-                                                "Are you sure you want to unstar all messages in #{channel_name} > {topic}?",
-                                        },
-                                        {
-                                            channel_name:
-                                                find_channel(state, props.channel_id)?.name ?? "",
-                                            topic: display_name(),
-                                        },
-                                    )}
-                                </p>
-                                <p class="topic-popover-confirm-text">
-                                    {$t({defaultMessage: "This action cannot be undone."})}
-                                </p>
-                                <div class="popover-menu-confirm-buttons">
-                                    <button
-                                        type="button"
-                                        class="popover-menu-item popover-menu-confirm-button"
-                                        role="menuitem"
-                                        data-keep-open=""
-                                        onClick={() => {
-                                            show_view("menu");
-                                        }}
-                                    >
-                                        {$t({defaultMessage: "Cancel"})}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        class="popover-menu-item popover-menu-confirm-button popover-menu-confirm-button-primary"
-                                        role="menuitem"
-                                        onClick={() => {
-                                            void ignore_failure(
-                                                actions.unstar_all_messages_in_topic(
-                                                    props.channel_id,
-                                                    props.topic,
-                                                ),
-                                            );
-                                        }}
-                                    >
-                                        {$t({defaultMessage: "Confirm"})}
-                                    </button>
-                                </div>
-                            </div>
+                            <PopoverConfirm
+                                question={$t(
+                                    {
+                                        defaultMessage:
+                                            "Are you sure you want to unstar all messages in #{channel_name} > {topic}?",
+                                    },
+                                    {
+                                        channel_name:
+                                            find_channel(state, props.channel_id)?.name ?? "",
+                                        topic: display_name(),
+                                    },
+                                )}
+                                detail={$t({defaultMessage: "This action cannot be undone."})}
+                                confirm_label={$t({defaultMessage: "Confirm"})}
+
+                                on_cancel={() => {
+                                    show_view("menu");
+                                }}
+                                on_confirm={() => {
+                                    void ignore_failure(
+                                        actions.unstar_all_messages_in_topic(
+                                            props.channel_id,
+                                            props.topic,
+                                        ),
+                                    );
+                                }}
+                            />
                         </Match>
                         <Match when={view() === "confirm_delete"}>
-                            <div
-                                class="popover-menu-confirm"
-                                role="group"
-                                aria-label={$t({defaultMessage: "Confirm delete topic"})}
-                            >
-                                <p class="popover-menu-confirm-question">
-                                    {$t(
-                                        {
-                                            defaultMessage:
-                                                "Are you sure you want to permanently delete {topic}?",
-                                        },
-                                        {topic: display_name()},
-                                    )}
-                                </p>
-                                <p class="topic-popover-confirm-text">
-                                    {$t({
+                            <PopoverConfirm
+                                question={$t(
+                                    {
                                         defaultMessage:
-                                            "Deleting a topic will immediately remove it and its messages for everyone. Other users may find this confusing, especially if they had received an email or push notification related to the deleted messages.",
-                                    })}
-                                </p>
-                                <div class="popover-menu-confirm-buttons">
-                                    <button
-                                        type="button"
-                                        class="popover-menu-item popover-menu-confirm-button"
-                                        role="menuitem"
-                                        data-keep-open=""
-                                        onClick={() => {
-                                            show_view("menu");
-                                        }}
-                                    >
-                                        {$t({defaultMessage: "Cancel"})}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        class="popover-menu-item popover-menu-confirm-button popover-menu-confirm-button-danger"
-                                        role="menuitem"
-                                        onClick={() => {
-                                            void ignore_failure(
-                                                actions.delete_topic(props.channel_id, props.topic),
-                                            );
-                                        }}
-                                    >
-                                        {$t({defaultMessage: "Delete"})}
-                                    </button>
-                                </div>
-                            </div>
+                                            "Are you sure you want to permanently delete {topic}?",
+                                    },
+                                    {topic: display_name()},
+                                )}
+                                detail={$t({
+                                    defaultMessage:
+                                        "Deleting a topic will immediately remove it and its messages for everyone. Other users may find this confusing, especially if they had received an email or push notification related to the deleted messages.",
+                                })}
+                                confirm_label={$t({defaultMessage: "Delete"})}
+                                danger
+                                on_cancel={() => {
+                                    show_view("menu");
+                                }}
+                                on_confirm={() => {
+                                    void ignore_failure(
+                                        actions.delete_topic(props.channel_id, props.topic),
+                                    );
+                                }}
+                            />
                         </Match>
                     </Switch>
                 </Popover>

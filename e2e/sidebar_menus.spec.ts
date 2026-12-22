@@ -21,11 +21,11 @@ test("the topic menu unstars the topic's messages", async ({page, me, othello}) 
     await topic_row.click({button: "right"});
     const topic_menu = page.getByRole("menu", {name: topic});
     await topic_menu.getByRole("menuitem", {name: "Unstar all messages in topic"}).click();
-    const confirm = topic_menu.getByRole("group", {name: "Unstar messages in topic"});
+    const confirm = page.getByRole("group", {name: /^Are you sure you want to unstar/});
     await expect(confirm).toContainText(
         `Are you sure you want to unstar all messages in #${CHANNEL} > ${topic}?`,
     );
-    await confirm.getByRole("menuitem", {name: "Confirm"}).click();
+    await confirm.getByRole("button", {name: "Confirm"}).click();
     await expect(topic_menu).toBeHidden();
 
     // The server's event unstars them on screen, and the item goes.

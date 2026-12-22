@@ -1,0 +1,22 @@
+.popover-confirm {
+    max-width: 280px;
+    padding: 8px 10px 6px;
+    white-space: normal;
+}
+
+.popover-confirm-question {
+    margin: 0 0 8px;
+    font-weight: 600;
+    color: var(--color-text-default);
+}
+
+.popover-confirm-detail {
+    margin: 0 0 10px;
+    color: var(--color-text-muted);
+}
+
+.popover-confirm-buttons {
+    display: flex;
+    gap: 6px;
+    justify-content: flex-end;
+}

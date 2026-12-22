@@ -11,6 +11,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, createUniqueId, flush} from "solid-js";
 
 import {DATE_ANCHOR_FEATURE_LEVEL} from "../api/messages.ts";
+import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {ArrowUpToLineIcon, CalendarIcon, CalendarSearchIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
@@ -199,9 +200,9 @@ export function ScrollToTimePopover(props: {
                                 }
                             }}
                         />
-                        <button type="submit" class="popover-menu-confirm-button">
+                        <Button type="submit" variant="primary" size="small">
                             {$t({defaultMessage: "Go"})}
-                        </button>
+                        </Button>
                     </form>
                 </Show>
             </Show>

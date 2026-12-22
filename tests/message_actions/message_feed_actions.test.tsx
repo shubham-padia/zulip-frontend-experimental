@@ -252,10 +252,10 @@ describe("message actions menu", () => {
         await settle();
         document.querySelector<HTMLButtonElement>(".message-menu-delete")!.click();
         await settle();
-        expect(document.querySelector(".message-menu-confirm-title")!.textContent).toBe(
+        expect(document.querySelector(".popover-confirm-question")!.textContent).toBe(
             "Delete message?",
         );
-        const confirm = document.querySelector<HTMLButtonElement>(".message-menu-confirm-delete")!;
+        const confirm = document.querySelector<HTMLButtonElement>(".popover-confirm-accept")!;
         expect(document.activeElement).toBe(confirm);
         confirm.click();
         await settle();
