@@ -25,13 +25,13 @@ const languages: Record<string, {priority: number; pretty_name: string} | undefi
 // See the backend's fenced_code.py for the associated regex.
 export const fence_re = new RegExp(
     "^(~{3,}|`{3,})" + // Opening fence
-        "[ ]*" + // Spaces
+        "[ \\t]*" +
         "(" +
         "\\{?\\.?" +
         "([a-zA-Z0-9_+-./#]*)" + // Language
         "\\}?" +
         ")" +
-        "[ ]*" + // Spaces
+        "[ \\t]*" +
         "(" +
         "\\{?\\.?" +
         "([^~`]*)" + // Header (see fenced_code.py)
