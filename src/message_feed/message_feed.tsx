@@ -836,6 +836,7 @@ function NarrowFeed(props: {
         list.scrollToIndex(index, {align: "start"});
         let frames_left = 60;
         let still_frames = 0;
+        let previous_row_top: number | undefined;
         // The last scroll event comes in the next frame.
         const finish = (): void => {
             center_frame = requestAnimationFrame(() => {
@@ -863,12 +864,17 @@ function NarrowFeed(props: {
                 // A row taller than the view shows its start.
                 const delta =
                     row_top - (offset ?? Math.max(0, (list.viewportSize - row.offsetHeight) / 2));
-                if (Math.abs(delta) < 2) {
+                // Near an end of the feed, the row stops short of its
+                // place.
+                if (Math.abs(delta) < 2 || row_top === previous_row_top) {
                     still_frames += 1;
                 } else {
                     still_frames = 0;
+                }
+                if (Math.abs(delta) >= 2) {
                     list.scrollBy(delta);
                 }
+                previous_row_top = row_top;
             }
             frames_left -= 1;
             if (frames_left > 0 && still_frames < 10) {
