@@ -268,31 +268,48 @@ describe("render_local_echo", () => {
         expect(render("$$x^2$$")).toBeUndefined();
     });
 
-    it("leaves messages that a linkifier may link to the server", () => {
+    it("links what the organization's linkifiers match", () => {
         const state = make_state({
             realm_linkifiers: [
-                {id: 1, pattern: "#D(?P<id>[0-9]{2,8})", url_template: "/{id}"},
+                {
+                    id: 1,
+                    pattern: "#(?P<id>[0-9]{2,8})",
+                    url_template: "https://trac.example.com/ticket/{id}",
+                },
                 {
                     id: 2,
-                    pattern: "zulip-(?P<repo>[a-zA-Z-_0-9]+)#(?P<id>[0-9]+)",
-                    url_template: "/",
+                    pattern: String.raw`(?P<name>\pL+)\_\_(?P<tag><?\w+>?)`,
+                    url_template: "https://example.com/{name}{?tag}",
                 },
-                {id: 3, pattern: String.raw`\pL+!!`, url_template: "/"},
-                {id: 4, pattern: String.raw`\x{00e9}t`, url_template: "/"},
             ],
         });
-        expect(content_of("PR #D12", state)).toBeUndefined();
-        expect(content_of("see zulip-mobile#123", state)).toBeUndefined();
-        expect(content_of("wow!!", state)).toBeUndefined();
-        expect(content_of("été", state)).toBeUndefined();
-        expect(content_of("#D1 and zulip#123", state)).toBe("<p>#D1 and zulip#123</p>");
+        const link = (url: string, text: string): string =>
+            `<a href="${url}" title="${url}">${text}</a>`;
+        const ticket = (id: number): string =>
+            link(`https://trac.example.com/ticket/${id}`, `#${id}`);
+
+        expect(content_of("This is #1234 with text", state)).toBe(
+            `<p>This is ${ticket(1234)} with text</p>`,
+        );
+        expect(content_of("**Two:** #12 and (#34).", state)).toBe(
+            `<p><strong>Two:</strong> ${ticket(12)} and (${ticket(34)}).</p>`,
+        );
+        expect(content_of("#1234is not one, nor `#1234`.", state)).toBe(
+            "<p>#1234is not one, nor <code>#1234</code>.</p>",
+        );
+        expect(content_of("see <été__<b>", state)).toBe(
+            `<p>see &lt;${link(
+                "https://example.com/%C3%A9t%C3%A9?tag=%3Cb%3E",
+                "été__&lt;b&gt;",
+            )}</p>`,
+        );
     });
 
     it("leaves every message to the server with a linkifier it cannot read", () => {
-        for (const pattern of [String.raw`\_\pL`, "(?i)abc"]) {
-            const state = make_state({realm_linkifiers: [{id: 1, pattern, url_template: "/"}]});
-            expect(render("hello", state)).toBeUndefined();
-        }
+        const state = make_state({
+            realm_linkifiers: [{id: 1, pattern: "(?i)abc", url_template: "/"}],
+        });
+        expect(render("hello", state)).toBeUndefined();
     });
 });
 

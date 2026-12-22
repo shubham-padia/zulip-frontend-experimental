@@ -16,6 +16,7 @@ const helpers: MarkdownHelpers = {
     stream_hash: () => "#narrow/channel/9",
     stream_topic_hash: () => "#narrow/channel/9/topic/t",
     get_topic_display_name: (topic) => topic,
+    get_linkifiers: () => [],
     should_translate_emoticons: () => false,
     get_emoji_name: () => undefined,
     get_emoji_codepoint: () => undefined,

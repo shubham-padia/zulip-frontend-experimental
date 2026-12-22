@@ -278,7 +278,7 @@ export type ChannelMessage = MessageBase & {
     stream_id: number;
     topic: string;
     // The links the server's linkifiers make of the topic, which
-    // its recipient header offers. None for a local echo.
+    // its recipient header offers.
     topic_links?: TopicLink[];
 };
 

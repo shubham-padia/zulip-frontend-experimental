@@ -62,6 +62,7 @@ import {update_muted_user, update_status} from "../api/users.ts";
 import {get_loaded_server_emoji_data} from "../emoji/use_emoji_data.ts";
 import {hotkey_feedback} from "../hotkeys/hotkey_feedback.ts";
 import {$t, intl} from "../i18n.ts";
+import {get_topic_links} from "../markdown/linkifiers.ts";
 import {plain_text_local_echo, render_local_echo} from "../markdown/local_echo.ts";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
@@ -1905,7 +1906,13 @@ export function create_actions(context: ActionContext): DataActions {
                         to.kind === "channel" && state.channels[to.channel_id] === undefined,
                 };
                 return to.kind === "channel"
-                    ? {...base, type: "stream", stream_id: to.channel_id, topic: to.topic}
+                    ? {
+                          ...base,
+                          type: "stream",
+                          stream_id: to.channel_id,
+                          topic: to.topic,
+                          topic_links: get_topic_links(to.topic, state.realm_linkifiers),
+                      }
                     : {
                           ...base,
                           type: "private",

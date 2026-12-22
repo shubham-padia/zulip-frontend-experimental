@@ -157,6 +157,7 @@ function mock_helpers(): MarkdownHelpers {
         stream_hash: () => "",
         stream_topic_hash: () => "",
         get_topic_display_name: (topic) => topic,
+        get_linkifiers: () => [],
         should_translate_emoticons: () => false,
         // The one emoji the examples use, :heart:.
         get_emoji_name: (codepoint) => (codepoint === "2764" ? "heart" : undefined),
