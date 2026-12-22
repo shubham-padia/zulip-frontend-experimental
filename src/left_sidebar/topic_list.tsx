@@ -27,7 +27,10 @@ export type TopicMenuTarget = {channel_id: number; topic: string};
 // these open the left sidebar's topic popover.
 export type TopicMenuHook = {
     Button: (props: {target: TopicMenuTarget}) => JSX.Element;
-    open_at_pointer: (target: TopicMenuTarget, event: MouseEvent) => void;
+    open_at_pointer: (
+        target: TopicMenuTarget,
+        event: MouseEvent & {currentTarget: HTMLElement},
+    ) => void;
 };
 
 export const sidebar_topic_menu: TopicMenuHook = {

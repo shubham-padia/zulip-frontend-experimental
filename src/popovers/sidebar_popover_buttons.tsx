@@ -57,7 +57,12 @@ export function SidebarPopoverButton(props: {target: SidebarRequest}): JSX.Eleme
 }
 
 // Opens the popover at the pointer, for a right click on a row.
-export function open_sidebar_popover_at_pointer(target: SidebarRequest, event: MouseEvent): void {
+export function open_sidebar_popover_at_pointer(
+    target: SidebarRequest,
+    event: MouseEvent & {currentTarget: HTMLElement},
+): void {
     event.preventDefault();
-    toggle_popover(with_anchor(target, {x: event.clientX, y: event.clientY}));
+    const element = event.currentTarget;
+    const {left, top} = element.getBoundingClientRect();
+    toggle_popover(with_anchor(target, {element, x: event.clientX - left, y: event.clientY - top}));
 }

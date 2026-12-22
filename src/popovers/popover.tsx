@@ -1,9 +1,9 @@
 // A popover next to what opened it, in the Frosted glass look, as
 // Zulip's popover_menus.ts opens its tippy.js popovers. It shows in
 // the browser's top layer, placed by compute_popover_position, and
-// moves with its anchor when the window scrolls or resizes; on a
-// narrow screen, it is a sheet along the bottom instead. It
-// closes on Esc and on a press outside it, keeps Tab inside it, and
+// moves with its anchor when the window scrolls or resizes, until the
+// anchor is out of view; on a narrow screen, it is a sheet along the
+// bottom instead. It closes on Esc and on a press outside it, keeps Tab inside it, and
 // moves between its items with the arrow keys. Closing with the
 // keyboard, or by choosing an item, returns focus to the anchor,
 // unless the item moved it elsewhere.
@@ -19,11 +19,11 @@ import {is_page_rtl} from "../layout/page_direction.ts";
 
 import type {PopoverPlacement, Rect} from "./popover_position.ts";
 import {compute_popover_position, mirrored_placement} from "./popover_position.ts";
-import {end_popover, focus_popover, place_popover} from "./popover_sheet.ts";
+import {end_popover, focus_popover, is_sheet_mode, place_popover} from "./popover_sheet.ts";
 
-// What a popover opens next to: an element, or a point, for a menu
-// opened with a right click.
-export type PopoverAnchor = HTMLElement | {x: number; y: number};
+// What a popover opens next to: an element, or a point in one, from
+// its top left corner, for a menu opened with a right click.
+export type PopoverAnchor = HTMLElement | {element: HTMLElement; x: number; y: number};
 
 // Why a popover closes. Only a press outside leaves focus where the
 // press put it.
@@ -35,7 +35,36 @@ function anchor_rect(anchor: PopoverAnchor): Rect {
     if (anchor instanceof HTMLElement) {
         return anchor.getBoundingClientRect();
     }
-    return {left: anchor.x, top: anchor.y, right: anchor.x, bottom: anchor.y};
+    const corner = anchor.element.getBoundingClientRect();
+    const left = corner.left + anchor.x;
+    const top = corner.top + anchor.y;
+    return {left, top, right: left, bottom: top};
+}
+
+function anchor_element(anchor: PopoverAnchor): HTMLElement {
+    return anchor instanceof HTMLElement ? anchor : anchor.element;
+}
+
+// Whether a scroll took the anchor out of what scrolled. A sheet
+// leaves its anchor, so it stays.
+function is_scrolled_away(anchor: PopoverAnchor, event: Event): boolean {
+    const scroller = event.target;
+    if (
+        is_sheet_mode() ||
+        event.type !== "scroll" ||
+        !(scroller instanceof HTMLElement) ||
+        !scroller.contains(anchor_element(anchor))
+    ) {
+        return false;
+    }
+    const rect = anchor_rect(anchor);
+    const visible = scroller.getBoundingClientRect();
+    return (
+        rect.bottom < visible.top ||
+        rect.top > visible.bottom ||
+        rect.right < visible.left ||
+        rect.left > visible.right
+    );
 }
 
 export function popover_menu_items(popover: HTMLElement): HTMLElement[] {
@@ -235,9 +264,12 @@ export function Popover(props: {
             close("outside");
         };
         // The anchor may scroll or be redrawn; a popover whose anchor
-        // left the page closes.
-        const on_layout_change = (): void => {
-            if (props.anchor instanceof HTMLElement && !props.anchor.isConnected) {
+        // left the page or is out of view closes.
+        const on_layout_change = (event: Event): void => {
+            if (
+                !anchor_element(props.anchor).isConnected ||
+                is_scrolled_away(props.anchor, event)
+            ) {
                 props.on_close("outside");
                 return;
             }
