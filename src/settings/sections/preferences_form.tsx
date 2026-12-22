@@ -58,7 +58,7 @@ export function PreferencesForm(props: {source: SettingsSource}): JSX.Element {
 }
 
 function GeneralSubsection(props: {source: SettingsSource}): JSX.Element {
-    const binding = create_settings_binding(props.source);
+    const binding = create_settings_binding(props.source, "general");
     const language_id = createUniqueId();
     // As the web app, a saved language asks for a reload, which the
     // translations need.
@@ -174,7 +174,7 @@ function GeneralSubsection(props: {source: SettingsSource}): JSX.Element {
 // Only for the organization's defaults: the current user's own
 // privacy settings are in the "Account & privacy" section.
 function PrivacySubsection(): JSX.Element {
-    const binding = create_settings_binding("realm_default");
+    const binding = create_settings_binding("realm_default", "privacy");
     return (
         <SettingsSubsection
             title={$t({defaultMessage: "Privacy settings"})}
@@ -235,7 +235,7 @@ const emoji_preview_codes = ["1f604", "1f44d", "1f680", "1f389"];
 
 function EmojiSubsection(props: {source: SettingsSource}): JSX.Element {
     const {state} = use_app();
-    const binding = create_settings_binding(props.source);
+    const binding = create_settings_binding(props.source, "emoji");
     const choices = (): {key: string; text: string}[] => {
         const settings = read_setting(
             state.settings_data,
@@ -302,7 +302,7 @@ function EmojiSubsection(props: {source: SettingsSource}): JSX.Element {
 }
 
 function NavigationSubsection(props: {source: SettingsSource}): JSX.Element {
-    const binding = create_settings_binding(props.source);
+    const binding = create_settings_binding(props.source, "navigation");
     return (
         <SettingsSubsection title={$t({defaultMessage: "Navigation"})} status={binding.status()}>
             <BoundSelect
@@ -411,7 +411,7 @@ function UserListStylePicker(props: {binding: SettingsBinding}): JSX.Element {
 
 function InformationSubsection(props: {source: SettingsSource}): JSX.Element {
     const {state} = use_app();
-    const binding = create_settings_binding(props.source);
+    const binding = create_settings_binding(props.source, "information");
     // As the web app, the AI setting shows only on servers that have
     // AI features.
     const server_has_ai = (): boolean =>
@@ -453,7 +453,7 @@ function InformationSubsection(props: {source: SettingsSource}): JSX.Element {
 }
 
 function LeftSidebarSubsection(props: {source: SettingsSource}): JSX.Element {
-    const binding = create_settings_binding(props.source);
+    const binding = create_settings_binding(props.source, "left_sidebar");
     return (
         <SettingsSubsection title={$t({defaultMessage: "Left sidebar"})} status={binding.status()}>
             <BoundSelect

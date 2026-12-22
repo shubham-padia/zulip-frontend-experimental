@@ -31,7 +31,6 @@ import {
     SettingsSelect,
     SettingsSubsection,
     SettingsTextInput,
-    create_pending_changes,
 } from "../settings_controls.tsx";
 import {read_setting} from "../settings_data.ts";
 
@@ -166,10 +165,6 @@ export function RealmSubsection(props: {
             {props.children}
         </SettingsSubsection>
     );
-}
-
-export function new_pending_changes(): PendingChanges {
-    return create_pending_changes();
 }
 
 // Shown above an organization section to users who may not change

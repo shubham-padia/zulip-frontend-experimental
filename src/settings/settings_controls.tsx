@@ -19,11 +19,15 @@ import {
     Match,
     Show,
     Switch,
+    createContext,
     createEffect,
     createMemo,
     createSignal,
     createUniqueId,
+    getOwner,
+    runWithOwner,
     untrack,
+    useContext,
 } from "solid-js";
 import type * as z from "zod/mini";
 
@@ -118,7 +122,36 @@ type PendingState = {
     server_values: Record<string, string>;
 };
 
-export function create_pending_changes(): PendingChanges {
+//
+// Changes with a key stay when the user goes to another section and
+// back, until the settings close: the web app hides sections it has
+// built rather than removing them.
+export function create_pending_changes(key?: string): PendingChanges {
+    const kept = useContext(KeptChangesContext);
+    return key === undefined || kept === null ? new_pending_changes() : kept(key);
+}
+
+// Gives the changes kept for a key.
+export type KeptChanges = (key: string) => PendingChanges;
+
+export const KeptChangesContext = createContext<KeptChanges | null>(null);
+
+// The changes live as long as the component that calls this.
+export function create_kept_changes(): KeptChanges {
+    const owner = getOwner();
+    const all = new Map<string, PendingChanges>();
+    return (key) => {
+        const existing = all.get(key);
+        if (existing !== undefined) {
+            return existing;
+        }
+        const pending = runWithOwner(owner, new_pending_changes);
+        all.set(key, pending);
+        return pending;
+    };
+}
+
+function new_pending_changes(): PendingChanges {
     const [pending, set_pending] = createSignal<PendingState>({changes: {}, server_values: {}});
     // The server's value of each field the subsection has shown.
     const servers = new Map<string, () => unknown>();
