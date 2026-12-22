@@ -16,7 +16,12 @@
 
 .groups-overlay-body {
     display: grid;
-    grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+    grid-template-columns:
+        minmax(
+            calc(var(--base-font-size-px) * 18.6667),
+            calc(var(--base-font-size-px) * 24)
+        )
+        minmax(0, 1fr);
     flex: 1;
     min-height: 0;
     border-top: 1px solid var(--color-line);
