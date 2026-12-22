@@ -63,6 +63,7 @@ import {get_loaded_server_emoji_data} from "../emoji/use_emoji_data.ts";
 import {hotkey_feedback} from "../hotkeys/hotkey_feedback.ts";
 import {$t, intl} from "../i18n.ts";
 import {plain_text_local_echo, render_local_echo} from "../markdown/local_echo.ts";
+import {narrow_place} from "../narrow_place.ts";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {toggled_resolved_name} from "../resolved_topic.ts";
@@ -842,9 +843,10 @@ export function create_actions(context: ActionContext): DataActions {
     }
 
     function load_topics_once(narrow: Narrow): void {
-        if (narrow.kind === "channel" || narrow.kind === "topic") {
+        const {channel_id} = narrow_place(narrow);
+        if (channel_id !== undefined) {
             // The narrow does not wait for its sidebar topics.
-            load_channel_topics(narrow.channel_id);
+            load_channel_topics(channel_id);
         }
     }
 
@@ -1113,10 +1115,10 @@ export function create_actions(context: ActionContext): DataActions {
     // receive messages of.
     function held_message_ids(draft: AppState, narrow: Narrow): number[] {
         const from_id = draft.held_from_id;
+        const {channel_id} = narrow_place(narrow);
         if (
             from_id === null ||
-            ((narrow.kind === "channel" || narrow.kind === "topic") &&
-                draft.channels[narrow.channel_id] === undefined)
+            (channel_id !== undefined && draft.channels[channel_id] === undefined)
         ) {
             return [];
         }
