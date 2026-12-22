@@ -7,6 +7,7 @@ import type {AppState} from "../../src/state/types.ts";
 import {add_unread, remove_unread} from "../../src/state/unread.ts";
 import {view_reply_target} from "../../src/views/reply_target.ts";
 import {make_app_state, make_channel, make_user} from "../fixtures/app_state.ts";
+import {hover_tooltip} from "../fixtures/hover.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -167,6 +168,28 @@ describe("InboxView", () => {
             "inbox-stream-header-12",
             "inbox-channels-pinned-folder-header",
         ]);
+    });
+
+    it("says in a tooltip what a click on a heading folds", () => {
+        vi.useFakeTimers();
+        try {
+            const {container} = render_inbox();
+            const tooltip = (selector: string): string | undefined =>
+                hover_tooltip(container.querySelector(selector)!, 750);
+            expect(tooltip(":scope .inbox-dm-group .inbox-group-toggle")).toBe(
+                "Collapse direct messages",
+            );
+            expect(tooltip(".inbox-folder-toggle")).toBe("Collapse channel folder");
+            const channel = container.querySelector<HTMLElement>(
+                ":scope .inbox-channel-group .inbox-group-toggle",
+            )!;
+            expect(hover_tooltip(channel, 750)).toBe("Collapse channel");
+            channel.click();
+            flush();
+            expect(hover_tooltip(channel, 750)).toBe("Expand channel");
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it("says when every section is folded, and shows all", () => {
