@@ -192,6 +192,21 @@ describe("AccountAndPrivacySection", () => {
         expect(button(container, "Deactivate account").disabled).toBe(true);
     });
 
+    it("lets the only user deactivate the organization instead", () => {
+        const {container, update} = render_account({role: 100});
+        expect(button(container, "Deactivate organization")).toBeUndefined();
+        update((draft) => {
+            for (const user of Object.values(draft.users)) {
+                user.is_active = user.user_id === 11;
+            }
+        });
+        button(container, "Deactivate organization").click();
+        flush();
+        expect(container.querySelector("dialog")!.textContent).toContain(
+            "Are you sure you want to deactivate this organization?",
+        );
+    });
+
     it("lets an owner with another owner deactivate", () => {
         const {container} = render_account({role: 100, other_owner: true});
         expect(button(container, "Deactivate account").disabled).toBe(false);

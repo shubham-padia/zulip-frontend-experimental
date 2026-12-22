@@ -65,13 +65,16 @@
 
 .account-role-container,
 .account-email-visibility-container,
-.account-api-key-button-container {
+.account-api-key-button-container,
+.account-deactivate-container {
     display: inline-block;
     max-width: 100%;
 }
 
-.account-deactivate {
-    display: inline-block;
+.account-danger-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
 }
 
 .account-email-visibility {
