@@ -151,15 +151,19 @@ test("polls at once after the computer slept", async ({page, me, othello}) => {
     await send_channel_message(othello, {channel: CHANNEL, topic}, "Good night.");
     await open_topic(page, me, topic);
     await expect(feed_text(page)).toHaveText(["Good night."]);
-    // The poll pending as the computer sleeps gets no answer.
+    // The poll pending as the computer sleeps gets no answer. An
+    // event ends the poll before that one.
     let asleep = true;
+    const polled = Promise.withResolvers<undefined>();
     await page.route("**/json/events?**", async (route) => {
         if (!asleep || route.request().method() !== "GET") {
             await route.fallback();
+            return;
         }
+        polled.resolve(undefined);
     });
     await send_channel_message(othello, {channel: CHANNEL, topic}, "Zzz.");
-    await expect(feed_text(page)).toHaveText(["Good night.", "Zzz."]);
+    await polled.promise;
     await send_channel_message(othello, {channel: CHANNEL, topic}, "Good morning.");
     asleep = false;
     await page.clock.fastForward("03:00:00");
@@ -205,11 +209,17 @@ test("the compose box is open again after signing in again", async ({
     await expect(feed_text(page)).toHaveText(["Who are you?", "Me"]);
 
     // Signed in anew in another tab, which ends this tab's session:
-    // the message goes back to the box.
+    // the message goes back to the box. If an event tells the app
+    // first, the box is open again before the message is sent.
     await page.locator(".compose-textarea").fill("Still me");
     await context.addCookies(await dev_login_cookies("desdemona@zulip.com"));
     await send(page);
-    await expect(page.locator(".compose-textarea")).toHaveValue("Still me");
-    await expect(feed_text(page)).toHaveText(["Who are you?", "Me"]);
+    await expect
+        .poll(async () => {
+            const typed = await page.locator(".compose-textarea").inputValue();
+            const shown = await feed_text(page).allTextContents();
+            return [...shown, typed].filter((text) => text.trim() === "Still me").length;
+        })
+        .toBe(1);
     await page.locator(".compose-textarea").fill("");
 });
