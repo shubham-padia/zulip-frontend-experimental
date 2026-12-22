@@ -11,9 +11,9 @@ import {For, Show, createMemo} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {CloseIcon, UserGroupIcon} from "../icons.tsx";
-import {visible_email} from "../people.ts";
 import {SettingsIconButton} from "../settings/controls/settings_icon_button.tsx";
 import {SettingsUserPill} from "../settings/controls/settings_user_pill.tsx";
+import {UserEmail} from "../settings/controls/user_email.tsx";
 import {compare_text, create_table_sort} from "../settings/sections/table_sort.ts";
 import {SettingsTable} from "../settings/settings_table.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -51,7 +51,7 @@ export function MemberTable(props: {
             ? get_display_group_name(member.group.name)
             : (member.user?.full_name ?? $t({defaultMessage: "Unknown user"}));
     const email_of = (member: Member): string =>
-        member.type === "user" && member.user !== undefined ? visible_email(member.user) : "";
+        member.type === "user" ? (member.user?.delivery_email ?? "") : "";
     const default_rank = (member: Member): number => {
         if (member.type === "group") {
             return 0;
@@ -131,7 +131,9 @@ export function MemberTable(props: {
                             </Show>
                         </td>
                         <td class="settings-table-cell settings-table-cell-muted settings-table-cell-truncate member-table-email">
-                            {email_of(member())}
+                            <Show when={member().type === "user"}>
+                                <UserEmail delivery_email={email_of(member())} />
+                            </Show>
                         </td>
                         <td class="settings-table-cell">
                             <div class="settings-table-actions">

@@ -632,6 +632,20 @@ describe("ChannelSettingsPane", () => {
         expect(names()).toContain("Othello");
     });
 
+    it("tells which subscribers' emails the user may not see", async () => {
+        const state = admin_state({
+            channel_subscribers: {9: {status: "loaded", subscribed: {8: true, 11: true}}},
+        });
+        state.users[8]!.delivery_email = null;
+        state.users[11]!.delivery_email = "iago@zulip.com";
+        const {container} = await render_pane("#channels/9/Denmark/subscribers", state);
+        expect(
+            [...pane(container).querySelectorAll("td.member-table-email")].map(
+                (cell) => cell.textContent,
+            ),
+        ).toEqual(["iago@zulip.com", "(hidden)"]);
+    });
+
     it.each([
         {subscribed: [], already: [8], text: ["All users were already subscribed."]},
         {
