@@ -15,6 +15,7 @@ import {$t} from "../../i18n.ts";
 import {PillItem, PillList, focus_last_pill} from "../../pills/pill_list.tsx";
 import {use_app} from "../../state/app_context.ts";
 import type {GroupSettingValue} from "../../state/types.ts";
+import type {MemberItem} from "../../typeahead/member_ranking.ts";
 import {PersonTypeaheadItem, user_avatar_url} from "../../typeahead/person_typeahead_item.tsx";
 import {
     TypeaheadList,
@@ -22,11 +23,7 @@ import {
     typeahead_option_id,
 } from "../../typeahead/typeahead_list.tsx";
 import {group_pill_card} from "../group_pills.ts";
-import type {
-    GroupSettingPill,
-    GroupSettingSuggestion,
-    PermissionSettingConfig,
-} from "../realm_settings_data.ts";
+import type {GroupSettingPill, PermissionSettingConfig} from "../realm_settings_data.ts";
 import {
     get_group_setting_suggestions,
     group_member_count,
@@ -64,7 +61,7 @@ export function GroupSettingPicker(props: {
     let pill_list: HTMLElement | undefined;
 
     const pills = createMemo(() => pills_from_value(props.value, state));
-    const suggestions = createMemo((): GroupSettingSuggestion[] =>
+    const suggestions = createMemo((): MemberItem[] =>
         open() && props.disabled !== true
             ? get_group_setting_suggestions(query(), {
                   state,
@@ -90,7 +87,7 @@ export function GroupSettingPicker(props: {
         props.on_change(value_from_pills(next, state));
     }
 
-    function choose(item: GroupSettingSuggestion): void {
+    function choose(item: MemberItem): void {
         const pill: GroupSettingPill =
             item.type === "user_group"
                 ? {type: "user_group", group_id: item.group.id}

@@ -1,0 +1,64 @@
+// The order in which inputs for people and user groups suggest them,
+// as sort_users_and_groups_options and its comparisons in
+// zulip/zulip's web/src/typeahead_helper.ts (Apache-2.0).
+
+import type {GroupItem, UserItem} from "./people_ranking.ts";
+import {MAX_ITEMS, group_matching_names} from "./people_ranking.ts";
+import {triage_raw} from "./typeahead.ts";
+
+export type MemberItem = UserItem | GroupItem;
+
+type CompareMembers = (a: MemberItem, b: MemberItem) => number;
+
+// For who has a permission: roles first, then groups, then people,
+// with bots last.
+export function compare_permission_holders(a: MemberItem, b: MemberItem): number {
+    if (a.type === "user_group" && b.type === "user_group") {
+        if (a.group.is_system_group !== b.group.is_system_group) {
+            return a.group.is_system_group ? -1 : 1;
+        }
+        return a.group.name < b.group.name ? -1 : 1;
+    }
+    if (a.type !== "user" || b.type !== "user") {
+        return a.type === "user_group" ? -1 : 1;
+    }
+    if (a.user.is_bot !== b.user.is_bot) {
+        return a.user.is_bot ? 1 : -1;
+    }
+    return a.user.full_name.localeCompare(b.user.full_name);
+}
+
+// Those that match the query, best matches first, and compared among
+// equally good ones.
+export function rank_members(options: {
+    query: string;
+    groups: readonly GroupItem[];
+    users: readonly UserItem[];
+    compare: CompareMembers;
+}): MemberItem[] {
+    const {query, compare} = options;
+    const by_name = triage_raw(query, options.users, (item) => [item.user.full_name]);
+    const by_email = triage_raw(query, by_name.no_matches, (item) => [item.user.email]);
+    const by_group = triage_raw(query, options.groups, (item) => group_matching_names(item.group));
+    const sort = (items: MemberItem[]): MemberItem[] => items.toSorted(compare);
+    return [
+        ...sort([...by_group.exact_matches, ...by_name.exact_matches, ...by_email.exact_matches]),
+        ...sort([
+            ...by_group.begins_with_case_insensitive_diacritic_matches,
+            ...by_name.begins_with_case_insensitive_diacritic_matches,
+            ...by_email.begins_with_case_insensitive_diacritic_matches,
+            ...by_group.begins_with_case_sensitive_matches,
+            ...by_group.begins_with_case_insensitive_matches,
+            ...by_name.begins_with_case_sensitive_matches,
+            ...by_name.begins_with_case_insensitive_matches,
+            ...by_email.begins_with_case_sensitive_matches,
+            ...by_email.begins_with_case_insensitive_matches,
+        ]),
+        ...sort([
+            ...by_group.word_boundary_matches,
+            ...by_name.word_boundary_matches,
+            ...by_email.word_boundary_matches,
+        ]),
+        ...sort([...by_group.no_matches, ...by_email.no_matches]),
+    ].slice(0, MAX_ITEMS);
+}
