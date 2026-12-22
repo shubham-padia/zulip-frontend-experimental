@@ -90,10 +90,10 @@ export type FormDialogProps = DialogProps & {
 
 // The first field, or the submit button, which Enter then presses.
 // The browser would focus the close button.
-function focus_form(dialog: HTMLDialogElement): void {
+export function focus_form(dialog: HTMLDialogElement): void {
     const target =
         dialog.querySelector<HTMLElement>(
-            ":scope .dialog-body :is(input, select, textarea):not(:disabled)",
+            ":scope .dialog-body :is(input:not([type=file]), select, textarea):not(:disabled)",
         ) ?? dialog.querySelector<HTMLElement>(":scope .dialog-submit");
     target?.focus();
 }

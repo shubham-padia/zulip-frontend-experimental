@@ -9,6 +9,7 @@ import * as z from "zod/mini";
 
 import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
+import {focus_submit} from "../../layout/dialog.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {deactivate_realm} from "../api/realm.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
@@ -111,6 +112,7 @@ export function DeactivateOrganizationDialog(props: {on_close: () => void}): JSX
     return (
         <SettingsDialog
             title={$t({defaultMessage: "Deactivate organization"})}
+            on_open={focus_submit}
             help_url={help_url("deactivate-your-organization")}
             submit_label={$t({defaultMessage: "Confirm"})}
             submit_variant="danger"
