@@ -5,8 +5,13 @@
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    width: min(480px, calc(100vw - 32px));
+    width: 480px;
     height: min(70dvh, 560px);
+    /* From one column of GIFs to all that fit the window. */
+    min-width: 172px;
+    max-width: calc(100vw - 32px);
+    min-height: min(300px, 100dvh - 32px);
+    max-height: calc(100dvh - 32px);
     padding: 10px;
     color: var(--color-text-default);
     background-color: var(--color-background-popover-menu);
