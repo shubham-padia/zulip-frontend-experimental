@@ -390,7 +390,49 @@
     padding-top: 8px;
 }
 
+.compose-toolbar-scroller {
+    position: relative;
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.compose-toolbar-scroll-button {
+    position: absolute;
+    inset-block: 0;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    padding: 0;
+    color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    border-radius: 7px;
+    cursor: pointer;
+
+    &[hidden] {
+        display: none;
+    }
+
+    &:hover {
+        color: var(--color-text-default);
+        background-color: var(--color-background-hover-popover-menu);
+    }
+}
+
+.compose-toolbar-scroll-backward {
+    inset-inline-start: 0;
+}
+
+.compose-toolbar-scroll-forward {
+    inset-inline-end: 0;
+}
+
 .compose-toolbar-buttons {
+    --toolbar-fade-start: 0px;
+    --toolbar-fade-end: 0px;
+    --toolbar-fade-direction: to right;
+
     display: flex;
     flex: 1 1 0;
     align-items: center;
@@ -401,6 +443,32 @@
     padding: 3px;
     overflow-x: auto;
     scrollbar-width: none;
+    /* The keyboard moves to a button clear of the arrows. */
+    scroll-padding-inline: 44px;
+    mask-image: linear-gradient(
+        var(--toolbar-fade-direction),
+        transparent var(--toolbar-fade-start),
+        hsl(0deg 0% 0%) calc(var(--toolbar-fade-start) * 1.8),
+        hsl(0deg 0% 0%) calc(100% - var(--toolbar-fade-end) * 1.8),
+        transparent calc(100% - var(--toolbar-fade-end))
+    );
+
+    @media (prefers-reduced-motion: no-preference) {
+        scroll-behavior: smooth;
+    }
+
+    &:dir(rtl) {
+        --toolbar-fade-direction: to left;
+    }
+}
+
+/* The buttons fade out below the arrow at an end with more. */
+.compose-toolbar-scroller-more-before .compose-toolbar-buttons {
+    --toolbar-fade-start: 24px;
+}
+
+.compose-toolbar-scroller-more-after .compose-toolbar-buttons {
+    --toolbar-fade-end: 24px;
 }
 
 .compose-toolbar-button {
