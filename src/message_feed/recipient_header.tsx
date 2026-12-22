@@ -3,6 +3,7 @@ import {For, Match, Show, Switch, createMemo, flush, untrack} from "solid-js";
 
 import {vivid_channel_color} from "../channel_color.ts";
 import {channel_url_by_user_setting} from "../channels/channel_url.ts";
+import {copy_conversation_link} from "../copy_conversation_link.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t, $t_parts, intl} from "../i18n.ts";
 import {
@@ -332,7 +333,7 @@ function TopicControls(props: {
         const url = narrow_link(state.realm.realm_url, props.topic_url);
         void (async () => {
             try {
-                await navigator.clipboard.writeText(url);
+                await copy_conversation_link(state, url, topic());
                 message_actions?.show_notice($t({defaultMessage: "Copied!"}));
             } catch {
                 message_actions?.show_notice($t({defaultMessage: "Could not copy the link."}));

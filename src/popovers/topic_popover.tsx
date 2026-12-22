@@ -7,6 +7,7 @@
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal, untrack} from "solid-js";
 
+import {copy_conversation_link} from "../copy_conversation_link.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
 import {
@@ -186,8 +187,10 @@ export function TopicPopover(props: {
                 });
                 return;
             case "copy_link":
-                void navigator.clipboard.writeText(
+                void copy_conversation_link(
+                    state,
                     narrow_link(state.realm.realm_url, narrow_to_hash(topic_narrow(), url_context)),
+                    {channel_id: props.channel_id, topic: props.topic},
                 );
                 return;
             case "move":
