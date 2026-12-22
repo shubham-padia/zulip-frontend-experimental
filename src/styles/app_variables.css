@@ -110,6 +110,10 @@
     /* Glass: translucent white over the wash, blurred and
        saturated. */
     --backdrop-filter-glass: blur(14px) saturate(1.6);
+    /* For glass that nothing scrolls or opens under. A blur shows no
+       difference on the smooth wash, but without a fast graphics
+       card it slows every frame of the app. */
+    --backdrop-filter-glass-on-wash: saturate(1.6);
     --color-background-navbar: light-dark(
         hsl(0deg 0% 100% / 40%),
         hsl(230deg 30% 14% / 45%)
