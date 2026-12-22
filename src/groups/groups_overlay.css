@@ -335,6 +335,17 @@
     margin: 0 0 8px;
 }
 
+.group-settings-in-use {
+    & p {
+        margin: 0;
+    }
+
+    & a {
+        color: inherit;
+        font-weight: 600;
+    }
+}
+
 .group-settings-tabs {
     align-self: flex-start;
     margin: 0 20px 4px;

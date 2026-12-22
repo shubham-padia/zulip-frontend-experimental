@@ -345,6 +345,55 @@ describe("GroupsOverlay", () => {
         );
     });
 
+    it("says what keeps a group from being deactivated", async () => {
+        let objections: unknown[] = [{type: "subgroup", supergroup_ids: [24, 15]}];
+        const {container} = await render_overlay("#groups/25/leadership/general", {
+            state: admin_state(),
+            actions: {
+                async deactivate_user_group() {
+                    await Promise.resolve();
+                    throw new ApiError({
+                        msg: "Cannot deactivate user group in use.",
+                        code: "CANNOT_DEACTIVATE_GROUP_IN_USE",
+                        http_status: 400,
+                        body: {objections},
+                    });
+                },
+            },
+        });
+        const deactivate = async (): Promise<void> => {
+            container.querySelector<HTMLButtonElement>(".group-settings-danger")!.click();
+            flush();
+            container.querySelector<HTMLButtonElement>(".group-settings-danger-solid")!.click();
+            await next_task();
+            flush();
+        };
+        const links = (): (string | null)[] =>
+            [...container.querySelectorAll(":scope .group-settings-in-use a")].map((link) =>
+                link.getAttribute("href"),
+            );
+        await deactivate();
+        expect(container.querySelector(".group-settings-confirm")).toBeNull();
+        expect(container.querySelector(".group-settings-in-use")?.textContent).toBe(
+            "To deactivate this group, you must first remove it from all other groups. This group is currently a subgroup of: hamletcharacters, Everyone including guests.",
+        );
+        expect(links()).toEqual([
+            "#groups/24/hamletcharacters/members",
+            "#groups/15/role.3Aeveryone/members",
+        ]);
+
+        // A permission has to go first, even for a subgroup.
+        objections = [{type: "realm", settings: ["can_create_groups"]}, ...objections];
+        await deactivate();
+        expect(container.querySelector(".group-settings-in-use")?.textContent).toBe(
+            "To deactivate this group, you must first remove all permissions assigned to it.View permissions",
+        );
+        expect(links()).toEqual(["#groups/25/leadership/permissions"]);
+
+        await go_to("#groups/24/hamletcharacters/general");
+        expect(container.querySelector(".group-settings-in-use")).toBeNull();
+    });
+
     it("lists the permissions given to a group", async () => {
         const state = groups_state();
         state.settings_data["realm_can_create_groups"] = {
