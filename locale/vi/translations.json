@@ -118,6 +118,8 @@
     "Emails (one on each line or comma-separated)": "Email (phân chia theo từng dòng hoặc dấu phẩy)",
     "Enable notifications": "Bật thông báo",
     "Endpoint URL": "URL điểm cuối",
+    "Error creating channel": "Lỗi khi tạo Stream",
+    "Error listing invites": "Lỗi khi liệt kê lời mời",
     "Error moving topic": "Lỗi khi di chuyển chủ đề",
     "Error: Cannot deactivate the only organization owner.": "Lỗi: Không thể hủy kích hoạt chủ sở hữu tổ chức duy nhất.",
     "Error: Cannot deactivate the only user. You can deactivate the whole organization though in your organization profile settings.": "Lỗi: Không thể hủy kích hoạt người dùng duy nhất. Bạn có thể hủy kích hoạt toàn bộ tổ chức trong cài đặt hồ sơ tổ chức của mình.",

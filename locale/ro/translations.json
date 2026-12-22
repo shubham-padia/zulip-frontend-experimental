@@ -277,6 +277,8 @@
     "Emoji theme": "Tema emoji",
     "Enable notifications": "Permite notificări",
     "Endpoint URL": "Endpoint URL",
+    "Error creating channel": "Eroare la crearea hubului",
+    "Error listing invites": "Eroare la afișarea invitațiilor",
     "Error moving topic": "Eroare la mutarea subiectului",
     "Error: Cannot deactivate the only organization owner.": "Eroare: Nu se poate dezactiva singurul proprietar al organizației.",
     "Error: Cannot deactivate the only user. You can deactivate the whole organization though in your organization profile settings.": "Eroare: Nu se poate dezactiva singurul utilizator. Puteți dezactiva întreaga organizație totuși în dvs setările profilului organizației .",

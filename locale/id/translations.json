@@ -100,6 +100,8 @@
     "Emails (one on each line or comma-separated)": "Email (satu untuk setiap baris atau dipisahkan koma)",
     "Emoji name": "Nama emoji",
     "Enable notifications": "Izinkan notifikasi",
+    "Error creating channel": "Eror membuat siaran",
+    "Error listing invites": "Eror melihat daftar undangan",
     "Everyone": "Semua orang",
     "Exit search": "Keluar dari pencarian",
     "Failed: {error}": "Gagal: {error}",
