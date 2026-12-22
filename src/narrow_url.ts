@@ -258,7 +258,7 @@ function decode_user_ids(slug: string, context: NarrowUrlContext): number[] {
         const id = Number(member);
         return /^\d+$/.test(member) && Number.isSafeInteger(id) ? id : UNKNOWN_ID;
     });
-    return sorted_other_user_ids(user_ids, context.current_user_id);
+    return sorted_other_user_ids([...new Set(user_ids)], context.current_user_id);
 }
 
 function decode_term(
