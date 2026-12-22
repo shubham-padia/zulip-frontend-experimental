@@ -12,6 +12,7 @@ import type {FormatXMLElementFn, PrimitiveType} from "intl-messageformat";
 import {For, Show, createEffect, createMemo, createSignal} from "solid-js";
 
 import {$t, intl} from "../i18n.ts";
+import {is_conversation_view} from "../message_feed/read_policy.ts";
 import {message_hash} from "../message_link.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
@@ -30,8 +31,10 @@ import {get_display_group_name} from "../typeahead/people_ranking.ts";
 import type {BannerType} from "./compose_banner_row.tsx";
 import {BannerButton, ComposeBannerRow} from "./compose_banner_row.tsx";
 import "./compose_banners.css";
+import {create_compose_fade} from "./compose_fade.ts";
 import type {SentNotice} from "./compose_notifications.ts";
 import {
+    fading_notices,
     get_muted_narrow,
     is_outside_narrow,
     jump_to_conversation_notice,
@@ -60,6 +63,7 @@ type ComposeBanner =
     | {key: string; source: "notice"; notice: SentNotice}
     | {key: string; source: "topic_moved"; from: MovedFrom}
     | {key: string; source: "jumped_to_conversation"}
+    | {key: string; source: "messages_faded"; view: keyof typeof fading_notices}
     | {key: string; source: "long_paste"; long_paste: LongPaste};
 
 type SentToast = {id: number; message: Message};
@@ -80,6 +84,7 @@ const unclosable_banners = new Set<string>([
     "wildcard_warning",
     "automatic_new_visibility_policy",
     "jumped_to_conversation",
+    "messages_faded",
 ]);
 
 function banner_type(banner: ComposeBanner): BannerType {
@@ -95,7 +100,7 @@ function banner_type(banner: ComposeBanner): BannerType {
             return banner.notice.kind === "unmute" ? "warning" : "success";
         case "jumped_to_conversation":
             return "success";
-        // "topic_moved", "long_paste"
+        // "messages_faded", "topic_moved", "long_paste"
         default:
             return "info";
     }
@@ -109,7 +114,7 @@ function banner_kind(banner: ComposeBanner): string {
             return banner.warning.kind;
         case "notice":
             return banner.notice.kind;
-        // "topic_moved", "long_paste"
+        // "messages_faded", "topic_moved", "long_paste"
         default:
             return banner.source;
     }
@@ -138,6 +143,8 @@ const bold = (chunks: JSX.Element[]): JSX.Element => (
 
 export type ComposeBanners = {
     view: () => JSX.Element;
+    // Whether there are any above the box. Reactive.
+    are_shown: () => boolean;
     // For the textarea's events. on_paste may take over the paste.
     on_paste: (event: ClipboardEvent, textarea: HTMLTextAreaElement) => void;
     on_input: () => void;
@@ -271,6 +278,23 @@ export function create_compose_banners(options: {
         );
     };
 
+    // The view whose messages fade, for a user who was not told yet
+    // why they do.
+    const compose_fade = create_compose_fade(state);
+    const unexplained_fading = createMemo((): keyof typeof fading_notices | undefined => {
+        const narrow = options.narrow();
+        if (narrow === undefined) {
+            return undefined;
+        }
+        const view = is_conversation_view(narrow) ? "conversation" : "interleaved";
+        return state.one_time_notices[fading_notices[view]] === true &&
+            state.narrows[narrow_key(narrow)]?.message_ids.some((id) =>
+                compose_fade.is_faded(id),
+            ) === true
+            ? view
+            : undefined;
+    });
+
     const banners = createMemo((): ComposeBanner[] => {
         const list: ComposeBanner[] = [];
         const error_banner = options.error()?.banner;
@@ -298,6 +322,10 @@ export function create_compose_banners(options: {
         }
         if (jumped_here() && !dismissed().has("jumped_to_conversation")) {
             list.push({key: "jumped_to_conversation", source: "jumped_to_conversation"});
+        }
+        const fading_view = unexplained_fading();
+        if (fading_view !== undefined && !dismissed().has("messages_faded")) {
+            list.push({key: "messages_faded", source: "messages_faded", view: fading_view});
         }
         const moved_from = compose.moved_from();
         if (moved_from !== undefined) {
@@ -372,6 +400,16 @@ export function create_compose_banners(options: {
                     },
                     {"z-highlight": bold},
                 );
+            case "messages_faded":
+                return banner.view === "conversation"
+                    ? $t({
+                          defaultMessage:
+                              "Messages in your view are faded to remind you that you are viewing a different conversation from the one you are composing to.",
+                      })
+                    : $t({
+                          defaultMessage:
+                              "To make it easier to tell where your message will be sent, messages in conversations you are not composing to are faded.",
+                      });
             // "long_paste"
             default:
                 return long_paste.text(banner.long_paste);
@@ -640,6 +678,8 @@ export function create_compose_banners(options: {
             }
             case "jumped_to_conversation":
                 return render_got_it(banner.key, jump_to_conversation_notice);
+            case "messages_faded":
+                return render_got_it(banner.key, fading_notices[banner.view]);
             case "topic_moved":
                 return undefined;
             // "long_paste"
@@ -745,6 +785,7 @@ export function create_compose_banners(options: {
     }
 
     return {
+        are_shown: () => banner_keys().length > 0,
         view: () => (
             <>
                 <Show when={banner_keys().length > 0}>

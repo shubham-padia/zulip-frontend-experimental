@@ -15,6 +15,7 @@ import type {VListHandle} from "virtua/solid";
 
 import {create_selection_announcer} from "../a11y/selection_announcer.ts";
 import {error_text} from "../api/error_text.ts";
+import {create_compose_fade} from "../compose/compose_fade.ts";
 import {deferred_component} from "../deferred_component.tsx";
 import {has_next_unread_topic, next_unread_direct_message} from "../hotkeys/next_unread.ts";
 import {
@@ -24,16 +25,19 @@ import {
 import {$t} from "../i18n.ts";
 import {EditLastMessageHotkey} from "../message_actions/edit_last_message.tsx";
 import {MessageActionsContext, create_message_actions} from "../message_actions/message_actions.ts";
+import {use_message_click} from "../message_actions/message_click.ts";
 import {use_message_hotkeys} from "../message_actions/message_hotkeys.ts";
 import {MessageNotice} from "../message_actions/message_notice.tsx";
 import {MessagePopovers} from "../message_actions/message_popovers.tsx";
 import {use_message_touch} from "../message_actions/message_touch.ts";
+import {message_hash} from "../message_link.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {use_user_card_hotkeys} from "../popovers/user_card_hotkeys.ts";
 import {use_app} from "../state/app_context.ts";
 import {loaded_date_anchor_message_id, narrow_anchor_date} from "../state/date_anchor.ts";
 import {on_messages_moved} from "../state/message_moves.ts";
+import {contains_no_partial_conversations} from "../state/narrow_filter.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Message, SearchMatch} from "../state/types.ts";
@@ -167,6 +171,8 @@ function BlockView(props: {
     narrow: Narrow;
     now: Date;
     selected_id: number | undefined;
+    // The user is composing to another conversation.
+    faded: boolean;
     read_tracker: ReadTracker;
     revealed_messages: RevealedMessages;
     // The server's search highlights, by message id.
@@ -206,6 +212,7 @@ function BlockView(props: {
                     "recipient-block-first": props.first,
                     "recipient-block-continued": props.block.continued,
                     "recipient-block-continues": props.block.continues,
+                    "recipient-block-faded": props.faded,
                 },
             ]}
         >
@@ -424,6 +431,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
     }
 
     const selection = feed_selection(state);
+    const compose_fade = create_compose_fade(state);
     const selection_owner = selection.take();
     // The narrow once, since MessageFeed opens a new feed for another
     // narrow, and the actions only need its key and its operands.
@@ -602,22 +610,31 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
             }
         }),
     );
-    // As in Zulip, clicking a message selects it, unless the click
-    // is on a control, or selects text.
-    function on_click(event: MouseEvent): void {
-        if (
-            !(event.target instanceof Element) ||
-            event.target.closest("a, button, input, textarea, summary, [role='button']") !== null ||
-            document.getSelection()?.type === "Range"
-        ) {
-            return;
-        }
-        const row = event.target.closest<HTMLElement>(".message-row[data-message-id]");
-        const message_id = Number(row?.dataset["messageId"]);
-        if (row !== null && message_ids().includes(message_id)) {
+    // As in Zulip, clicking a message replies to it, or from a view
+    // that may lack parts of its conversation, such as a search, goes
+    // to it there. A tap only selects it.
+    use_message_click(
+        () => root,
+        (message_id, {with_mouse}) => {
+            if (!message_ids().includes(message_id)) {
+                return;
+            }
             navigation.select(message_id, {scroll: false});
-        }
-    }
+            const message = state.messages[message_id];
+            if (
+                !with_mouse ||
+                message === undefined ||
+                message_actions.editing()?.message_id === message_id
+            ) {
+                return;
+            }
+            if (contains_no_partial_conversations(props.narrow)) {
+                message_actions.reply(message_id);
+            } else if (!message.is_local_echo) {
+                window.location.hash = message_hash(message, make_narrow_url_context(state));
+            }
+        },
+    );
 
     async function load_newer_near_bottom(can_load: boolean): Promise<void> {
         if (
@@ -985,7 +1002,6 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                 }}
                 class="message-feed"
                 data-narrow-kind={props.narrow.kind}
-                onClick={on_click}
             >
                 <Show when={state_view() === "messages"}>
                     <VList
@@ -1036,6 +1052,9 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                                                 narrow={props.narrow}
                                                 now={now()}
                                                 selected_id={selection.selected_id()}
+                                                faded={compose_fade.is_faded(
+                                                    block().header_message_id,
+                                                )}
                                                 read_tracker={read_tracker}
                                                 revealed_messages={revealed_messages}
                                                 search_matches={narrow_messages()?.search_matches}

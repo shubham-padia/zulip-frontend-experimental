@@ -44,6 +44,7 @@ test("sets, shows and clears the user's status", async ({page, me}) => {
     // Shift+Y opens the dialog with the status, and an emoji from the
     // picker replaces its emoji.
     await page.locator(".message-sheet").click();
+    await page.keyboard.press("Escape");
     await page.keyboard.press("Shift+Y");
     await expect(dialog).toBeVisible();
     await expect(input).toHaveValue("In a meeting");

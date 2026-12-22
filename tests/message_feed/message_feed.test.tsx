@@ -1111,6 +1111,69 @@ it("selects a clicked message, but not for clicks on controls", async () => {
     app.dispose();
 });
 
+it("replies to a clicked message, but not to one touched or dragged over", async () => {
+    const app = render_with_app(() => <MessageFeed narrow={combined_feed} />, {
+        state: make_feed_state(combined_feed, [
+            make_channel_message({id: 1, content: "<p>one</p>", topic: "dinner"}),
+            make_direct_message({id: 2, content: "<p>two</p>"}),
+        ]),
+    });
+    const requests: ComposeRequest[] = [];
+    compose_controller(app.state).handle_requests((request) => {
+        requests.push(request);
+    });
+    await settle();
+    const body = app.container.querySelector<HTMLElement>(
+        ':scope [data-message-id="1"] .message-content p',
+    )!;
+
+    // A tap selects the message without opening the compose box.
+    body.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true, pointerType: "touch"}));
+    body.click();
+    expect(requests).toEqual([]);
+
+    // Dragging across the message is not a click.
+    body.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true, clientX: 200}));
+    body.click();
+    expect(requests).toEqual([]);
+
+    body.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true}));
+    body.click();
+    expect(requests).toEqual([
+        {
+            kind: "start",
+            options: {
+                message_type: "channel",
+                trigger: "message_reply",
+                channel_id: 9,
+                topic: "dinner",
+            },
+        },
+    ]);
+
+    // The avatar opens the sender's card.
+    app.container.querySelector<HTMLElement>("img.message-avatar")!.click();
+    expect(requests).toHaveLength(1);
+    app.dispose();
+});
+
+it("goes from a search to the clicked message in its conversation", async () => {
+    const search: Narrow = {
+        kind: "filter",
+        terms: [{operator: "search", operand: "lunch", negated: false}],
+    };
+    const app = render_with_app(() => <MessageFeed narrow={search} />, {
+        state: make_feed_state(search, [
+            make_channel_message({id: 5, content: "<p>lunch time</p>", topic: "lunch"}),
+        ]),
+    });
+    await settle();
+    app.container.querySelector<HTMLElement>(":scope .message-content p")!.click();
+    expect(window.location.hash).toMatch(/^#narrow\/channel\/9-.*\/topic\/lunch\/near\/5$/);
+    window.location.hash = "";
+    app.dispose();
+});
+
 it("moves the selection to the closest message when it goes", async () => {
     const app = render_with_app(() => <MessageFeed narrow={combined_feed} />, {
         state: make_feed_state(combined_feed, [
@@ -1245,5 +1308,35 @@ it("strikes out the stop words of an empty search", async () => {
     const description = app.container.querySelector(".empty-state-description")!;
     expect(description.textContent).toBe("Common words were excluded from your search:the lunch");
     expect(description.querySelector("del")!.textContent).toBe("the");
+    app.dispose();
+});
+
+it("fades the conversations that the user is not composing to", async () => {
+    const app = render_with_app(() => <MessageFeed narrow={combined_feed} />, {
+        state: make_feed_state(combined_feed, [
+            make_channel_message({id: 1, topic: "lunch"}),
+            make_channel_message({id: 2, topic: "dinner"}),
+            make_direct_message({id: 3, sender_id: 8, recipient_ids: [8, 11]}),
+        ]),
+    });
+    await settle();
+    const faded = (): boolean[] =>
+        [...app.container.querySelectorAll(".recipient-block")].map((block) =>
+            block.classList.contains("recipient-block-faded"),
+        );
+    expect(faded()).toEqual([false, false, false]);
+    const compose = compose_controller(app.state);
+    compose.start(
+        {message_type: "channel", trigger: "message_reply", channel_id: 9, topic: "Lunch"},
+        combined_feed,
+    );
+    flush();
+    expect(faded()).toEqual([false, true, true]);
+    compose.set_recipient({kind: "dm", user_ids: [8]});
+    flush();
+    expect(faded()).toEqual([true, true, false]);
+    compose.cancel();
+    flush();
+    expect(faded()).toEqual([false, false, false]);
     app.dispose();
 });

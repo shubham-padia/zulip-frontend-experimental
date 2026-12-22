@@ -35,6 +35,13 @@ export const visibility_policy_notice = "visibility_policy_banner";
 // conversation.
 export const jump_to_conversation_notice = "jump_to_conversation_banner";
 
+// The one-time notices that explain why messages fade: in a view of
+// one conversation, and in a view of several.
+export const fading_notices = {
+    conversation: "non_interleaved_view_messages_fading",
+    interleaved: "interleaved_view_messages_fading",
+} as const;
+
 // As Zulip's get_muted_narrow: whether new messages in the topic
 // stay hidden, for a muted topic or a muted channel.
 export function get_muted_narrow(

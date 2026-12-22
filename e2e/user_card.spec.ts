@@ -20,8 +20,10 @@ test("the user card's actions work from a message and from a mention", async ({
     const message = page.locator(".message-row", {hasText: "about it"});
     const textarea = page.getByRole("textbox", {name: "Message"});
 
-    // u shows the selected message's sender's card, and closes it.
+    // u shows the selected message's sender's card, and closes it. The
+    // click also opens the compose box, which Esc closes.
     await message.click();
+    await page.keyboard.press("Escape");
     await page.keyboard.press("u");
     const card = page.getByRole("dialog", {name: othello.full_name});
     await expect(card).toBeVisible();

@@ -1,14 +1,13 @@
 // The ← shortcut, which edits the user's last message in the feed,
 // as zulip/zulip's web/src/message_edit.ts edit_last_sent_message,
-// with hotkey.ts's left_arrow and compose_state.ts's
-// focus_in_empty_compose (Apache-2.0). In the web app, ← works in
-// an empty compose box, too, where it is not a cursor movement.
+// with hotkey.ts's left_arrow (Apache-2.0). In the web app, ← works
+// in an empty compose box, too, where it is not a cursor movement.
 
 import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
 import {Show, createSignal, createUniqueId, onSettled} from "solid-js";
 
-import type {ComposeSnapshot} from "../compose/compose_state.ts";
+import {focus_in_empty_compose} from "../compose/compose_focus.ts";
 import {compose_controller} from "../compose/compose_state.ts";
 import {hotkey_priority, is_typing_target, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t, $t_parts} from "../i18n.ts";
@@ -74,34 +73,6 @@ export function edit_last_message(
         }
     }
     return {kind: "edit", message_id: message.id};
-}
-
-// As compose_state.focus_in_empty_compose: whether the focus is in
-// an open, empty compose box, where ← is not for moving the cursor.
-// In a recipient field, that field must be empty, too.
-export function focus_in_empty_compose(compose: ComposeSnapshot, focused: Element | null): boolean {
-    if (
-        !compose.open ||
-        compose.content !== "" ||
-        focused === null ||
-        focused.closest(".compose") === null
-    ) {
-        return false;
-    }
-    const {recipient} = compose;
-    if (focused.classList.contains("compose-textarea")) {
-        return true;
-    }
-    if (focused.classList.contains("topic-input")) {
-        return recipient.kind === "channel" && recipient.topic === "";
-    }
-    if (focused.closest(".dm-recipient-pills") !== null) {
-        return recipient.kind === "dm" && recipient.user_ids.length === 0;
-    }
-    if (focused.classList.contains("channel-picker-button")) {
-        return recipient.kind === "channel" && recipient.channel_id === undefined;
-    }
-    return false;
 }
 
 function ConfirmEditDialog(props: {
