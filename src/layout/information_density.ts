@@ -11,17 +11,20 @@ import {information_density_values} from "../settings/user_settings_fields.ts";
 // size moves it by as many pixels as it moves Zulip's.
 const DESIGN_FONT_SIZE_PX = 15;
 
+// The app's text size for the user's setting.
+export function design_font_size_px(font_size_px: number | undefined): number {
+    const default_px = information_density_values.web_font_size_px.default;
+    return DESIGN_FONT_SIZE_PX + (font_size_px ?? default_px) - default_px;
+}
+
 export function information_density_css(
     font_size_px: number | undefined,
     line_height_percent: number | undefined,
 ): {"--base-font-size-px": string; "--base-line-height-unitless": string} {
-    const font_size = font_size_px ?? information_density_values.web_font_size_px.default;
     const line_height =
         line_height_percent ?? information_density_values.web_line_height_percent.default;
-    const design_font_size =
-        DESIGN_FONT_SIZE_PX + font_size - information_density_values.web_font_size_px.default;
     return {
-        "--base-font-size-px": `${design_font_size}px`,
+        "--base-font-size-px": `${design_font_size_px(font_size_px)}px`,
         "--base-line-height-unitless": `${line_height / 100}`,
     };
 }

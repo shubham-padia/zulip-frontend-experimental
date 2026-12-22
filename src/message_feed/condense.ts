@@ -14,15 +14,14 @@
 // it.
 
 import {createSignal, createStore} from "solid-js";
+import * as z from "zod/mini";
 
 import {report_failure} from "../hotkeys/report_failure.ts";
+import {design_font_size_px} from "../layout/information_density.ts";
 import {asked_to_log_in} from "../login/login_prompt.ts";
+import {read_user_setting} from "../settings/settings_data.ts";
 import type {AppContextValue} from "../state/app_context.ts";
 import type {Message} from "../state/types.ts";
-
-// The app's text size, as --base-font-size-px. Zulip's cutoffs are in
-// multiples of the user's font size.
-const BASE_FONT_SIZE_PX = 15;
 
 // How a message's content shows: in full, as it is short; cut off,
 // with "Show more"; in full after the user showed more, with "Show
@@ -34,10 +33,15 @@ export type MessageLength = "full" | "condensed" | "expanded" | "collapsed";
 // showed it may fill most of the screen, so that the user can read it
 // without a click. About 12em is the header and footer, and room to
 // see the edges of the messages around it.
-export function height_cutoff(viewport_height: number, unread_when_shown: boolean): number {
-    const minimum = 35 * BASE_FONT_SIZE_PX;
+export function height_cutoff(options: {
+    viewport_height: number;
+    font_size: number;
+    unread_when_shown: boolean;
+}): number {
+    const {viewport_height, font_size, unread_when_shown} = options;
+    const minimum = 35 * font_size;
     if (unread_when_shown) {
-        return Math.max(minimum, viewport_height - 12 * BASE_FONT_SIZE_PX);
+        return Math.max(minimum, viewport_height - 12 * font_size);
     }
     return Math.max(minimum, 0.65 * viewport_height);
 }
@@ -159,7 +163,13 @@ export function create_message_condense(
         return (
             height !== undefined &&
             height >
-                height_cutoff(viewport_height(), store.unread_when_shown[message_id] !== undefined)
+                height_cutoff({
+                    viewport_height: viewport_height(),
+                    font_size: design_font_size_px(
+                        read_user_setting(state.settings_data, "web_font_size_px", z.number()),
+                    ),
+                    unread_when_shown: store.unread_when_shown[message_id] !== undefined,
+                })
         );
     }
 

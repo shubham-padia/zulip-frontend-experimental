@@ -1,5 +1,10 @@
 import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
-import {get_message_flags, send_channel_message, update_message_flags} from "./zulip_api.ts";
+import {
+    get_channel_id,
+    get_message_flags,
+    send_channel_message,
+    update_message_flags,
+} from "./zulip_api.ts";
 
 test.use({user_email: "cordelia@zulip.com"});
 
@@ -38,6 +43,26 @@ test("Show more on the newest message keeps the feed still", async ({page, me, o
     );
     await expect(row.getByText("Line 1.", {exact: true})).toBeInViewport();
     await expect(row.getByText("Line 80.")).not.toBeInViewport();
+});
+
+test("Show less at the end of a long message shows its start", async ({page, me, othello}) => {
+    const topic = unique_topic("condense");
+    const message_id = await send_channel_message(othello, {channel: CHANNEL, topic}, LONG_CONTENT);
+    // Messages below, which would fill the screen.
+    for (let i = 0; i < 20; i += 1) {
+        await send_channel_message(othello, {channel: CHANNEL, topic}, `After ${i}.\n\nMore.`);
+    }
+    const channel_id = await get_channel_id(me, CHANNEL);
+    await page.goto(
+        `/#narrow/channel/${channel_id}-${CHANNEL}/topic/${encodeURIComponent(topic)}/near/${message_id}`,
+    );
+    const row = page.locator(`.message-feed .message-row[data-message-id="${message_id}"]`);
+    await row.getByRole("button", {name: "Show more"}).click();
+    const show_less = row.getByRole("button", {name: "Show less"});
+    await show_less.scrollIntoViewIfNeeded();
+    await expect(row.getByText("Line 1.", {exact: true})).not.toBeInViewport();
+    await show_less.click();
+    await expect(row.getByText("Line 1.", {exact: true})).toBeInViewport();
 });
 
 test("collapses a message from its menu and with -, saved on the server", async ({

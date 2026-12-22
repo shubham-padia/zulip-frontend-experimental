@@ -55,6 +55,8 @@ export type FeedNavigationOptions = {
 export type FeedNavigation = {
     // Selects a message, scrolling it into view if asked to.
     select: (message_id: number, options: {scroll: boolean}) => void;
+    // Scrolls a message into view, without selecting it.
+    show: (message_id: number) => void;
     // Call when the list scrolled.
     on_scroll: () => void;
     // Selects the last message and scrolls to the bottom, as End.
@@ -382,6 +384,9 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
 
     return {
         select,
+        show(message_id) {
+            recenter(message_id);
+        },
         on_scroll,
         to_bottom() {
             void to_end(1);
