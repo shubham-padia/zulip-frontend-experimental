@@ -1422,6 +1422,7 @@
     "Scroll through channels": "Listaj kroz kanale",
     "Scroll to": "Pomakni se na",
     "Scroll to bottom": "Pomakni se na dno",
+    "Scroll to date": "Pomakni se na datum",
     "Scroll up": "Pomakni se gore",
     "Scrolling": "Pomicanje",
     "Scrolling to your last message will mark <b>{num_unread}</b> unread messages as read. Would you like to scroll to that message and edit it?": "Pomicanjem do tvoje posljednje poruke označit će se <b>{num_unread}</b> nepročitanih poruka kao pročitane. Želiš li se pomaknuti do te poruke i urediti je?",

@@ -1429,6 +1429,7 @@
     "Scroll through channels": "捲動頻道",
     "Scroll to": "捲動至",
     "Scroll to bottom": "捲動至底部",
+    "Scroll to date": "捲動至日期",
     "Scroll up": "向上捲動",
     "Scrolling": "捲動",
     "Scrolling to your last message will mark <b>{num_unread}</b> unread messages as read. Would you like to scroll to that message and edit it?": "捲動至您的最後一則訊息將標記 <b>{num_unread}</b> 則未讀訊息為已讀。您要捲動至該訊息並編輯嗎？",
