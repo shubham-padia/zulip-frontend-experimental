@@ -30,6 +30,7 @@ import {$t} from "../i18n.ts";
 import {InboxChannelView} from "../inbox/inbox_channel_view.tsx";
 import {InboxView} from "../inbox/inbox_ui.tsx";
 import {LeftSidebar} from "../left_sidebar/left_sidebar.tsx";
+import {change_layout_around_feed} from "../message_feed/feed_place.ts";
 import {MessageFeed} from "../message_feed/message_feed.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {NavbarAlerts} from "../navbar_alerts/navbar_alerts.tsx";
@@ -222,7 +223,9 @@ export function AppLayout(): JSX.Element {
         createSignal<HiddenSidebars>(load_hidden_sidebars());
     const toggle_hidden_sidebar = (sidebar: keyof HiddenSidebars): void => {
         const hidden = {...hidden_sidebars(), [sidebar]: !hidden_sidebars()[sidebar]};
-        set_hidden_sidebars(hidden);
+        change_layout_around_feed(() => {
+            set_hidden_sidebars(hidden);
+        });
         save_hidden_sidebars(hidden);
     };
 

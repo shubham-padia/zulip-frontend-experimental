@@ -52,6 +52,7 @@ import {EmptyNarrowNotice} from "./empty_narrow_help.tsx";
 import {EndOfResultsNotice, HistoryLimitNotice} from "./end_of_results_notice.tsx";
 import {feed_end} from "./feed_end.ts";
 import {create_feed_navigation} from "./feed_navigation.ts";
+import {register_feed_place} from "./feed_place.ts";
 import {first_unread_message_id, opening_message_id} from "./first_unread.ts";
 import {view_after_move} from "./follow_moved_messages.ts";
 import {MarkReadBanner} from "./mark_read_banner.tsx";
@@ -850,17 +851,27 @@ function NarrowFeed(props: {
     // Scrolling to the block draws it. The row is then centered, and
     // kept there while the list measures the blocks around it, which
     // can move it, until it stays still for some frames. With an
-    // offset, it goes that far below the top of the feed instead.
+    // offset, it goes that far below the top of the feed instead. A
+    // message on screen needs no scroll to its block first.
     let center_frame: number | undefined;
-    function scroll_to_message(message_id: number, offset: number | undefined): void {
+    function scroll_to_message(
+        message_id: number,
+        offset: number | undefined,
+        is_on_screen = false,
+    ): void {
         const index = untrack(blocks).findIndex((block) =>
             block.sender_runs.some((run) => run.message_ids.includes(message_id)),
         );
         if (list === undefined || index === -1) {
             return;
         }
+        if (center_frame !== undefined) {
+            cancelAnimationFrame(center_frame);
+        }
         positioning = true;
-        list.scrollToIndex(index, {align: "start"});
+        if (!is_on_screen) {
+            list.scrollToIndex(index, {align: "start"});
+        }
         let frames_left = 60;
         let still_frames = 0;
         let previous_row_top: number | undefined;
@@ -917,6 +928,61 @@ function NarrowFeed(props: {
             cancelAnimationFrame(center_frame);
             center_frame = undefined;
         }
+    });
+
+    // At the bottom, the feed stays there instead.
+    onSettled(() =>
+        register_feed_place(() => {
+            const message_id = selection.current_id();
+            const offset = message_id === undefined ? undefined : message_offset(message_id);
+            if (at_bottom || positioning || message_id === undefined || offset === undefined) {
+                return undefined;
+            }
+            return () => {
+                scroll_to_message(message_id, offset, true);
+            };
+        }),
+    );
+
+    // As the web app's resize_handler, a feed that got another width
+    // with the window shows the selected message again if it left the
+    // view. The list measures its blocks before the next frame.
+    onSettled(() => {
+        if (root === undefined) {
+            return undefined;
+        }
+        let width: number | undefined;
+        let frame: number | undefined;
+        const show_selected = (): void => {
+            frame = undefined;
+            const message_id = selection.current_id();
+            if (message_id === undefined || at_bottom || positioning || list === undefined) {
+                return;
+            }
+            const row = root?.querySelector<HTMLElement>(
+                `[data-message-id="${CSS.escape(String(message_id))}"]`,
+            );
+            const top = message_offset(message_id);
+            const is_in_view =
+                top !== undefined && top + (row?.offsetHeight ?? 0) > 0 && top < list.viewportSize;
+            if (!is_in_view) {
+                scroll_to_message(message_id, undefined);
+            }
+        };
+        const observer = new ResizeObserver(([entry]) => {
+            const new_width = entry?.contentRect.width;
+            if (width !== undefined && new_width !== width) {
+                frame ??= requestAnimationFrame(show_selected);
+            }
+            width = new_width;
+        });
+        observer.observe(root);
+        return () => {
+            observer.disconnect();
+            if (frame !== undefined) {
+                cancelAnimationFrame(frame);
+            }
+        };
     });
 
     const place_keeper = create_place_keeper({
