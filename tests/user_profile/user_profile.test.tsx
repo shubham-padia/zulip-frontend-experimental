@@ -426,6 +426,37 @@ describe("Channels tab", () => {
     });
 });
 
+describe("unsubscribing from a private channel", () => {
+    it("leads to the channel's settings, which ask first", async () => {
+        const state = profile_state();
+        state.channels = {9: {...state.channels[9]!, invite_only: true}};
+        const app = await render_profile("#user/11", {state});
+        tab("channels");
+        expect(
+            dialog()
+                ?.querySelector(".user-profile-row-remove-wrapper")
+                ?.getAttribute("data-tooltip"),
+        ).toBe("Use channel settings to unsubscribe from private channels.");
+        click(".user-profile-row-remove");
+        await next_task();
+        flush();
+        expect(window.location.hash).toBe("#channels/9/Denmark/general");
+        expect(dialog()).toBeNull();
+        expect(app.actions.calls).not.toContainEqual(["unsubscribe_from_channel", 9]);
+    });
+
+    it("does so for the last subscriber too", async () => {
+        const state = profile_state({admin: true});
+        state.channels[9] = {...state.channels[9]!, invite_only: true, subscriber_count: 1};
+        state.user_subscriptions[8] = {status: "loaded", subscribed: {9: true}};
+        await render_profile("#user/8", {state});
+        tab("channels");
+        click(".user-profile-row-remove");
+        await next_task();
+        expect(window.location.hash).toBe("#channels/9/Denmark/general");
+    });
+});
+
 describe("User groups tab", () => {
     it("lists groups, direct or through subgroups, and adds and removes", async () => {
         const state = profile_state({admin: true});
