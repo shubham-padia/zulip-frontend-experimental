@@ -53,6 +53,8 @@ describe("KeyboardShortcutsDialog", () => {
         expect(row_keys(dialog, "Composing messages", "Use or create a saved snippet")).toBe(
             "Ctrl'",
         );
+        expect(row_keys(dialog, "Composing messages", "Send message")).toBe("TabEnterorCtrlEnter");
+        expect(row_keys(dialog, "The basics", "Paste as plain text")).toBe("CtrlShiftV");
         const link = dialog.querySelector<HTMLAnchorElement>(".info-overlay-docs-link")!;
         expect(link.href).toBe("http://localhost:9991/help/keyboard-shortcuts");
         expect(link.textContent).toBe("Detailed keyboard shortcuts documentation");

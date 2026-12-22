@@ -229,7 +229,15 @@ function UserList(props: {
                     options={role_options()}
                     on_change={set_role_filter}
                 />
-                <SettingsFilterInput value={text()} on_input={set_text} />
+                <SettingsFilterInput
+                    value={text()}
+                    on_input={set_text}
+                    label={
+                        props.kind === "deactivated"
+                            ? $t({defaultMessage: "Filter deactivated users"})
+                            : $t({defaultMessage: "Filter users"})
+                    }
+                />
             </SettingsListHeader>
             <SettingsTable
                 label={title()}
@@ -434,7 +442,11 @@ function InvitationList(): JSX.Element {
                 </SettingsButton>
             </Show>
             <SettingsListHeader title={$t({defaultMessage: "Invitations"})}>
-                <SettingsFilterInput value={text()} on_input={set_text} />
+                <SettingsFilterInput
+                    value={text()}
+                    on_input={set_text}
+                    label={$t({defaultMessage: "Filter invitations"})}
+                />
             </SettingsListHeader>
             <Show when={failure()}>
                 {(message) => <SettingsBanner variant="danger">{message()}</SettingsBanner>}

@@ -71,6 +71,8 @@ export type FormDialogProps = DialogProps & {
     // "danger" for what destroys something.
     submit_variant?: "primary" | "danger" | undefined;
     submit_disabled?: boolean | undefined;
+    // Its tooltip while it is disabled.
+    submit_disabled_reason?: string | undefined;
     // The dialog closes when it returns, or shows the error it throws
     // or rejects with. Without it, the button only closes, as "Got
     // it" does.
@@ -80,7 +82,7 @@ export type FormDialogProps = DialogProps & {
     // What to say if the server gives no reason.
     failure_text?: string;
     // An error found before sending anything.
-    error?: string | undefined;
+    error?: JSX.Element;
     cancel_label?: string | undefined;
     // For a dialog that has nothing to cancel, such as a notice.
     hide_cancel?: boolean | undefined;
@@ -106,12 +108,13 @@ export function focus_submit(dialog: HTMLDialogElement): void {
 export function FormDialog(props: FormDialogProps): JSX.Element {
     const [submitting, set_submitting] = createSignal(false);
     const [failure, set_failure] = createSignal<string | undefined>(undefined);
-    const error = (): string | undefined => props.error ?? failure();
+    const error = (): JSX.Element => props.error ?? failure();
     const dialog_props = omit(
         props,
         "submit_label",
         "submit_variant",
         "submit_disabled",
+        "submit_disabled_reason",
         "on_submit",
         "keep_open",
         "failure_text",
@@ -160,7 +163,7 @@ export function FormDialog(props: FormDialogProps): JSX.Element {
                 }}
             >
                 <DialogBody>{props.children}</DialogBody>
-                <Show when={error()}>{(text) => <DialogError>{text()}</DialogError>}</Show>
+                <Show when={error()}>{(content) => <DialogError>{content()}</DialogError>}</Show>
                 <div class="dialog-footer">
                     {props.footer_extra}
                     <Show when={props.hide_cancel !== true}>
@@ -186,6 +189,11 @@ export function FormDialog(props: FormDialogProps): JSX.Element {
                                 type="submit"
                                 class="dialog-submit"
                                 disabled={props.submit_disabled}
+                                data-tooltip={
+                                    props.submit_disabled === true
+                                        ? props.submit_disabled_reason
+                                        : undefined
+                                }
                                 // Disabling it would lose its focus.
                                 aria-disabled={submitting() ? "true" : undefined}
                             >

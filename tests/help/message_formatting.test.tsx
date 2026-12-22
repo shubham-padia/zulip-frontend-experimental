@@ -65,6 +65,21 @@ describe("MessageFormattingHelp", () => {
         expect(keys("~~strikethrough~~")).toEqual([]);
     });
 
+    it("shows the shortcuts that change a list's indentation", () => {
+        const app = render_help();
+        const increase = [
+            ...app.container.querySelectorAll<HTMLElement>(".info-overlay-table-row"),
+        ].find(
+            (element) =>
+                element.querySelector(".message-formatting-output")?.textContent ===
+                "Increase list indentation",
+        );
+        expect([...increase!.querySelectorAll("kbd")].map((key) => key.textContent)).toEqual([
+            "Ctrl",
+            "]",
+        ]);
+    });
+
     it("links the mock channel and mentions nobody real", () => {
         const app = render_help();
         const channel = output(app, "#**channel name**");

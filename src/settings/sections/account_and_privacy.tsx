@@ -19,6 +19,7 @@ import {text_file_url} from "../../links.ts";
 import {use_server_page_url} from "../../routing/server_page_url.ts";
 import {use_app} from "../../state/app_context.ts";
 import {current_user_role, is_only_owner, is_organization_owner} from "../../state/permissions.ts";
+import {$t_jsx} from "../../t_jsx.tsx";
 import {ROLE_OWNER, role_name, role_values} from "../../user_roles.ts";
 import {
     deactivate_own_user,
@@ -470,6 +471,7 @@ function ApiKeyDialog(props: {on_close: () => void}): JSX.Element {
 
 function DeactivateDialog(props: {on_close: () => void}): JSX.Element {
     const {state, account, actions} = use_app();
+    const [is_last_user, set_is_last_user] = createSignal(false);
     return (
         <SettingsDialog
             title={$t({defaultMessage: "Deactivate your account"})}
@@ -481,22 +483,36 @@ function DeactivateDialog(props: {on_close: () => void}): JSX.Element {
                     await deactivate_own_user(account);
                 } catch (error) {
                     if (error instanceof ApiError && error.code === "CANNOT_DEACTIVATE_LAST_USER") {
-                        throw input_error(
-                            is_only_owner(state, state.current_user_id)
-                                ? $t({
-                                      defaultMessage:
-                                          "Error: Cannot deactivate the only organization owner.",
-                                  })
-                                : $t({
-                                      defaultMessage:
-                                          "Error: Cannot deactivate the only user. You can deactivate the whole organization though in your organization profile settings.",
-                                  }),
-                        );
+                        if (is_only_owner(state, state.current_user_id)) {
+                            throw input_error(
+                                $t({
+                                    defaultMessage:
+                                        "Error: Cannot deactivate the only organization owner.",
+                                }),
+                            );
+                        }
+                        set_is_last_user(true);
+                        return;
                     }
                     throw error;
                 }
                 actions.log_out();
             }}
+            error={
+                is_last_user()
+                    ? $t_jsx(
+                          {
+                              defaultMessage:
+                                  "Error: Cannot deactivate the only user. You can deactivate the whole organization though in your <z-link>organization profile settings</z-link>.",
+                          },
+                          {
+                              "z-link": (chunks) => (
+                                  <a href="#organization/organization-profile">{chunks}</a>
+                              ),
+                          },
+                      )
+                    : undefined
+            }
             on_close={props.on_close}
         >
             <p class="settings-dialog-text">

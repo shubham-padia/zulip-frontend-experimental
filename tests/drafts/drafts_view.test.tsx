@@ -78,6 +78,18 @@ it("shows an empty state without drafts", () => {
     expect(app.container.querySelector(".drafts-list")).toBeNull();
 });
 
+it("says so when drafts are not synced", () => {
+    const {app} = mount([channel_draft(9, "lunch", "Soup?")]);
+    const hint = app.container.querySelector(".drafts-hint")!;
+    expect(hint.textContent).toBe("To restore a draft, click on it or press Enter.");
+    app.update((draft) => {
+        draft.user_settings.enable_drafts_synchronization = false;
+    });
+    expect(hint.textContent).toBe(
+        "To restore a draft, click on it or press Enter. Drafts are not synced to other devices and browsers.",
+    );
+});
+
 it("lists the current conversation's drafts first, with their recipients", () => {
     const {app} = mount(
         [
@@ -202,8 +214,13 @@ it("selects drafts to delete many at once", () => {
     ]);
     const delete_selected = button(app.container, ".drafts-delete-selected-button");
     expect(delete_selected.disabled).toBe(true);
-    button(app.container, ".draft-select-button", 0).click();
+    expect(delete_selected.dataset["tooltip"]).toBe("No drafts selected");
+    const select_first = button(app.container, ".draft-select-button", 0);
+    expect(select_first.dataset["tooltip"]).toBe("Select draft");
+    select_first.click();
     flush();
+    expect(select_first.dataset["tooltip"]).toBe("Deselect draft");
+    expect(delete_selected.dataset["tooltip"]).toBe("Delete all selected drafts");
     expect(delete_selected.textContent).toBe("Delete 1 selected");
     const select_all = button(app.container, ".drafts-select-all-button");
     select_all.click();

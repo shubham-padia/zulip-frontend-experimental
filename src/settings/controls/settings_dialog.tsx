@@ -31,6 +31,8 @@ export function SettingsDialog(props: {
     // Without it, the submit button only closes, as "Got it" does.
     on_submit?: () => Promise<unknown>;
     keep_open_on_submit?: boolean;
+    // For an error with markup, such as a link.
+    error?: JSX.Element;
     // "danger" for a destructive action.
     submit_variant?: "primary" | "danger";
     // Such as while a form misses a required field.
@@ -59,6 +61,7 @@ export function SettingsDialog(props: {
             submit_variant={props.submit_variant}
             submit_disabled={props.submit_disabled}
             on_submit={props.on_submit}
+            error={props.error}
             keep_open={props.keep_open_on_submit}
             failure_text={$t({defaultMessage: "Could not save the change."})}
             cancel_label={props.cancel_label}

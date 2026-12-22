@@ -246,7 +246,7 @@ export function ManageFolderDialog(props: {
             <SettingsFilterInput
                 value={filter()}
                 on_input={set_filter}
-                placeholder={$t({defaultMessage: "Filter"})}
+                label={$t({defaultMessage: "Filter channels"})}
             />
             <ul class="channel-folder-channel-list">
                 <For

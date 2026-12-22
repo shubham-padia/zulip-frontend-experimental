@@ -58,7 +58,13 @@ import {
 } from "../state/unread_counts.ts";
 import {topics_with_unread_mentions} from "../state/unread_mention_topics.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
-import {EXTRA_LONG_HOVER_DELAY_MS, create_tooltip} from "../tooltips/tooltip.tsx";
+import type {FoldKind} from "../tooltips/fold_tooltip.tsx";
+import {create_fold_tooltip, fold_label} from "../tooltips/fold_tooltip.tsx";
+import {
+    EXTRA_LONG_HOVER_DELAY_MS,
+    LONG_HOVER_DELAY_MS,
+    create_tooltip,
+} from "../tooltips/tooltip.tsx";
 import {UserTooltipContent} from "../tooltips/user_tooltip.tsx";
 import {LazyRows, draw_rows_near} from "../views/lazy_rows.tsx";
 
@@ -112,6 +118,7 @@ const view_hashes: [BuiltInView, string[]][] = [
 // such as the button to browse channels.
 function SidebarSection(props: {
     title: string;
+    kind: FoldKind;
     class?: string;
     count?: CountDisplay;
     collapsed: boolean;
@@ -121,6 +128,13 @@ function SidebarSection(props: {
     action?: JSX.Element;
 }): JSX.Element {
     const list_id = createUniqueId();
+    const {hover_props, FoldTooltip} = create_fold_tooltip({
+        delay_ms: EXTRA_LONG_HOVER_DELAY_MS,
+        chevron_selector: ".left-sidebar-section-chevron",
+        label: () => fold_label(props.kind, props.collapsed),
+    });
+    // A title that is cut off shows in full.
+    const title_tooltip = create_tooltip({delay_ms: LONG_HOVER_DELAY_MS});
     return (
         <section
             class={[
@@ -134,6 +148,7 @@ function SidebarSection(props: {
                     <button
                         type="button"
                         class="left-sidebar-section-toggle"
+                        {...hover_props}
                         aria-expanded={props.collapsed ? "false" : "true"}
                         aria-controls={list_id}
                         onClick={() => {
@@ -141,7 +156,19 @@ function SidebarSection(props: {
                         }}
                     >
                         <ChevronDownIcon class="left-sidebar-section-chevron" />
-                        <span dir="auto" class="left-sidebar-title">
+                        <span
+                            dir="auto"
+                            class="left-sidebar-title"
+                            onPointerEnter={(event) => {
+                                const title = event.currentTarget;
+                                if (title.offsetWidth < title.scrollWidth) {
+                                    hover_props.onPointerLeave();
+                                    title_tooltip.anchor_props.onPointerEnter(event);
+                                }
+                            }}
+                            onPointerLeave={title_tooltip.hide}
+                            onPointerDown={title_tooltip.hide}
+                        >
                             {props.title}
                         </span>
                         <Show when={props.count}>
@@ -166,6 +193,8 @@ function SidebarSection(props: {
                             )}
                         </Show>
                     </button>
+                    <FoldTooltip />
+                    <title_tooltip.Tooltip>{() => props.title}</title_tooltip.Tooltip>
                 </h2>
                 {props.action}
             </div>
@@ -777,6 +806,7 @@ export function LeftSidebar(props: {
         return (
             <SidebarSection
                 title={section().title}
+                kind="folder"
                 class="left-sidebar-channel-section"
                 count={channels_count([...section().channels, ...hidden_channels()])}
                 collapsed={is_collapsed(section().id)}
@@ -1217,6 +1247,7 @@ export function LeftSidebar(props: {
                                 <Show when={views().length > 0 || has_more_views()}>
                                     <SidebarSection
                                         title={$t({defaultMessage: "Views"})}
+                                        kind="views"
                                         class="views-section"
                                         collapsed={is_collapsed("views")}
                                         on_toggle={() => {
@@ -1258,6 +1289,7 @@ export function LeftSidebar(props: {
                                 <Show when={show_dm_section()}>
                                     <SidebarSection
                                         title={$t({defaultMessage: "Direct messages"})}
+                                        kind="direct_messages"
                                         class="dm-section"
                                         action={<DmSectionActions narrow={props.narrow} />}
                                         count={{
