@@ -73,4 +73,5 @@ it("names archived channels in their URLs", () => {
     expect(narrow_to_hash({kind: "channel", channel_id: 21}, context)).toBe(
         "#narrow/channel/21-Troy",
     );
+    expect(context.channel_id_by_name("troy")).toBe(21);
 });

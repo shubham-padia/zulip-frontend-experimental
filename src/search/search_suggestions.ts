@@ -20,6 +20,7 @@ import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_terms} from "../narrow_url.ts";
 import {visible_email} from "../people.ts";
 import {display_parts} from "../resolved_topic.ts";
+import {subscribed_channels} from "../state/channel_info.ts";
 import {dm_conversation_key} from "../state/dm_conversations.ts";
 import type {AppState, Channel, User} from "../state/types.ts";
 import {topic_display_name} from "../topics.ts";
@@ -34,6 +35,8 @@ export type SearchSuggestionState = Pick<
     AppState,
     | "is_spectator"
     | "channels"
+    | "unsubscribed_channels"
+    | "archived_channels"
     | "users"
     | "topics"
     | "messages"
@@ -194,9 +197,11 @@ function channels_filter_suggestions(state: SearchSuggestionState): Filterer {
         if (last.operator !== "channels") {
             return [];
         }
-        const has_web_public = Object.values(state.channels).some(
-            (channel) => channel.is_web_public,
-        );
+        const has_web_public = [
+            state.channels,
+            state.unsubscribed_channels,
+            state.archived_channels,
+        ].some((channels) => Object.values(channels).some((channel) => channel.is_web_public));
         return special_filter_suggestions(
             last,
             compatible(terms, [
@@ -314,7 +319,7 @@ function sent_by_me_suggestions(state: SearchSuggestionState): Filterer {
 }
 
 function sorted_channel_matches(state: SearchSuggestionState, query: string): Channel[] {
-    const channels = Object.values(state.channels).toSorted((a, b) => strcmp(a.name, b.name));
+    const channels = subscribed_channels(state).toSorted((a, b) => strcmp(a.name, b.name));
     return triage(query, channels, (channel) => channel.name).matches;
 }
 
@@ -532,7 +537,7 @@ function gather_topic_entries(
         scoped = entries(scoped_channel_id);
     }
     const others = include_other_channels
-        ? Object.values(state.channels)
+        ? subscribed_channels(state)
               .map((channel) => channel.stream_id)
               .filter((id) => id !== scoped_channel_id && !excluded.has(id))
               .flatMap((id) => entries(id))
