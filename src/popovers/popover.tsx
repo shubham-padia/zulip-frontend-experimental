@@ -311,7 +311,7 @@ export function PopoverMenuItem(props: {
     label: JSX.Element;
     on_click?: () => void;
     // A link, such as to a narrow, instead of a button.
-    href?: string;
+    href?: string | undefined;
     danger?: boolean;
     // Leaves the popover open when chosen.
     keep_open?: boolean;

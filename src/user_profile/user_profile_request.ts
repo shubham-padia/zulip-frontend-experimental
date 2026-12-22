@@ -4,6 +4,7 @@
 import {createSignal} from "solid-js";
 
 import {parse_channels_hash} from "../channels/channels_route.ts";
+import {parse_groups_hash} from "../groups/groups_route.ts";
 import {parse_settings_hash} from "../settings/settings_sections.ts";
 
 import {user_profile_hash} from "./user_profile_route.ts";
@@ -19,9 +20,13 @@ export const [modal_request, set_modal_request] = createSignal<ProfileRequest>()
 export const [requested_tab, set_requested_tab] = createSignal<ProfileRequest>();
 
 // The overlays that the profile opens over, as a modal, keeping
-// their hash: the channels and settings overlays.
+// their hash: the channels, groups and settings overlays.
 export function is_overlay_hash(hash: string): boolean {
-    return parse_channels_hash(hash) !== undefined || parse_settings_hash(hash) !== undefined;
+    return (
+        parse_channels_hash(hash) !== undefined ||
+        parse_groups_hash(hash) !== undefined ||
+        parse_settings_hash(hash) !== undefined
+    );
 }
 
 // Opens a user's profile at a tab, as user_profile.show_user_profile.
