@@ -70,8 +70,8 @@ import {
     avatars_of,
     conversation_passes_filters,
     conversation_unread_count,
+    create_recent_conversations,
     folder_filter_options,
-    get_recent_conversations,
     other_senders_tooltip,
     relative_time_string,
     sort_recent_conversations,
@@ -138,7 +138,7 @@ export function RecentView(): JSX.Element {
     };
     const filters = (): RecentViewFilters => ({...saved(), folder: folder(), search: search()});
 
-    const all_conversations = createMemo(() => get_recent_conversations(state));
+    const all_conversations = create_recent_conversations(state);
     const filtered = createMemo(() =>
         all_conversations().filter((conversation) =>
             conversation_passes_filters(conversation, filters(), state),
