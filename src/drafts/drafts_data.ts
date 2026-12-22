@@ -4,6 +4,7 @@
 
 import type {Draft} from "../compose/compose_drafts.ts";
 import type {ComposeSnapshot} from "../compose/compose_state.ts";
+import {narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import type {AppState} from "../state/types.ts";
 
@@ -32,16 +33,11 @@ export function drafts_conversation(
             ? undefined
             : {kind: "channel", channel_id: recipient.channel_id, topic: recipient.topic};
     }
-    switch (narrow?.kind) {
-        case "channel":
-            return {kind: "channel", channel_id: narrow.channel_id, topic: undefined};
-        case "topic":
-            return {kind: "channel", channel_id: narrow.channel_id, topic: narrow.topic};
-        case "dm":
-            return {kind: "dm", user_ids: [...narrow.user_ids]};
-        default:
-            return undefined;
+    const {channel_id, topic, user_ids} = narrow_place(narrow);
+    if (channel_id !== undefined) {
+        return {kind: "channel", channel_id, topic};
     }
+    return user_ids === undefined ? undefined : {kind: "dm", user_ids: [...user_ids]};
 }
 
 // As Zulip's filter_drafts_by_compose_box_and_recipient: topics

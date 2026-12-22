@@ -42,6 +42,16 @@ it("takes the conversation from an open compose box, else the narrow", () => {
         kind: "dm",
         user_ids: [8],
     });
+    // A search in a conversation counts as a view of it.
+    expect(
+        drafts_conversation(closed, {
+            kind: "filter",
+            terms: [
+                {operator: "dm", operand: [8], negated: false},
+                {operator: "search", operand: "soup", negated: false},
+            ],
+        }),
+    ).toEqual({kind: "dm", user_ids: [8]});
     expect(drafts_conversation(closed, {kind: "combined_feed"})).toBeUndefined();
     expect(drafts_conversation(closed, undefined)).toBeUndefined();
 
