@@ -250,7 +250,7 @@ describe("EnterSendsMenu's schedule items", () => {
         click(button);
         click(menu_items()[2]!);
         click(menu_items().at(-1)!);
-        const input = container.querySelector<HTMLInputElement>(".compose-send-menu-time-input")!;
+        const input = container.querySelector<HTMLInputElement>("input[type='datetime-local']")!;
         expect(document.activeElement).toBe(input);
         expect(input.value).toBe("2026-12-01T09:00");
         expect(input.min).toBe("2026-12-01T08:05");
@@ -263,7 +263,7 @@ describe("EnterSendsMenu's schedule items", () => {
         click(button);
         click(menu_items()[2]!);
         click(menu_items().at(-1)!);
-        const earlier = container.querySelector<HTMLInputElement>(".compose-send-menu-time-input")!;
+        const earlier = container.querySelector<HTMLInputElement>("input[type='datetime-local']")!;
         // Time passes while the menu is open, so the earliest time
         // it allows is too soon.
         vi.setSystemTime(new Date(2026, 11, 1, 8, 3));
@@ -295,7 +295,7 @@ describe("EnterSendsMenu's schedule items", () => {
         click(button);
         click(menu_items()[2]!);
         click(menu_items().at(-1)!);
-        const input = container.querySelector<HTMLInputElement>(".compose-send-menu-time-input")!;
+        const input = container.querySelector<HTMLInputElement>("input[type='datetime-local']")!;
         expect(press_key(input, "ArrowDown").defaultPrevented).toBe(false);
         press_key(input, "Escape");
         expect(container.querySelector(".compose-send-menu-list")).toBeNull();

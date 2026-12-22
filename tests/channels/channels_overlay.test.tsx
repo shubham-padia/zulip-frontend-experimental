@@ -442,7 +442,7 @@ describe("ChannelsOverlay", () => {
         }
 
         function inputs(container: HTMLElement): HTMLInputElement[] {
-            return [...container.querySelectorAll<HTMLInputElement>(".create-channel-input")];
+            return [...container.querySelectorAll<HTMLInputElement>(".field-input")];
         }
 
         function submit(container: HTMLElement): void {

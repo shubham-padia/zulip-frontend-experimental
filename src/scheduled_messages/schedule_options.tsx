@@ -3,9 +3,12 @@
 // (Apache-2.0): today's, tomorrow's and Monday's preset times, and a
 // custom time, which the web app picks with flatpickr.
 
+import "../controls/field.css";
+
 import type {JSX} from "@solidjs/web";
 import {For, Show, createSignal, createUniqueId, untrack} from "solid-js";
 
+import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 
 import {
@@ -143,7 +146,7 @@ export function CustomTimeForm(props: {
             <input
                 ref={props.input_ref}
                 id={input_id}
-                class="compose-send-menu-time-input"
+                class="field-input"
                 type="datetime-local"
                 value={value()}
                 min={minimum()}
@@ -165,13 +168,15 @@ export function CustomTimeForm(props: {
                     )}
                 </p>
             </Show>
-            <button
+            <Button
                 type="submit"
+                variant="primary"
+                size="small"
                 class="compose-send-menu-schedule-button"
                 disabled={choice() === undefined}
             >
                 {$t({defaultMessage: "Schedule message"})}
-            </button>
+            </Button>
         </form>
     );
 }

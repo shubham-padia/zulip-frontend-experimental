@@ -15,6 +15,7 @@
     .field-input {
         box-sizing: border-box;
         width: 100%;
+        min-width: 0;
         min-height: 34px;
         margin: 0;
         padding: 0 10px;
@@ -40,6 +41,14 @@
 
         &:disabled {
             opacity: 0.55;
+        }
+
+        &[readonly] {
+            color: var(--color-text-muted);
+        }
+
+        &[aria-invalid="true"] {
+            border-color: var(--color-danger);
         }
     }
 

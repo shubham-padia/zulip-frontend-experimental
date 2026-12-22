@@ -120,7 +120,7 @@ describe("ScrollToTimePopover", () => {
         });
         const popover = open(make_state(false), {find_message_id});
         click(popover, "Custom");
-        const input = popover.querySelector<HTMLInputElement>(".scroll-to-time-date-input")!;
+        const input = popover.querySelector<HTMLInputElement>("input[type='date']")!;
         expect(document.activeElement).toBe(input);
         expect(input.value).toBe("2026-11-20");
         expect(input.max).toBe("2026-12-31");
@@ -134,7 +134,7 @@ describe("ScrollToTimePopover", () => {
 
         const again = open(make_state(false), {find_message_id});
         click(again, "Custom");
-        again.querySelector<HTMLInputElement>(".scroll-to-time-date-input")!.value = "2026-10-01";
+        again.querySelector<HTMLInputElement>("input[type='date']")!.value = "2026-10-01";
         again.querySelector<HTMLButtonElement>("button[type='submit']")!.click();
         flush();
         await vi.waitFor(() => {

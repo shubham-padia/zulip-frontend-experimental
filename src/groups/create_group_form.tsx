@@ -3,6 +3,8 @@
 // the group's permissions, then its members. It opens the new group
 // once the server's event adds it.
 
+import "../controls/field.css";
+
 import type {JSX} from "@solidjs/web";
 import {
     Show,
@@ -216,7 +218,7 @@ export function CreateGroupForm(): JSX.Element {
                                             name_input = element;
                                         }}
                                         id={name_id}
-                                        class="create-channel-input"
+                                        class="field-input"
                                         type="text"
                                         autocomplete="off"
                                         maxlength={max_user_group_name_length}
@@ -261,7 +263,7 @@ export function CreateGroupForm(): JSX.Element {
                                     </label>
                                     <input
                                         id={description_id}
-                                        class="create-channel-input"
+                                        class="field-input"
                                         type="text"
                                         autocomplete="off"
                                         value={description()}

@@ -436,12 +436,6 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
-
-    & textarea.create-channel-input {
-        height: auto;
-        padding: 8px 10px;
-        resize: vertical;
-    }
 }
 
 .group-settings-empty {

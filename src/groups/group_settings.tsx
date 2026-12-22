@@ -3,6 +3,8 @@
 // user_group_edit_members.ts: its name and buttons, then the
 // General, Members and Permissions tabs.
 
+import "../controls/field.css";
+
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createEffect, createMemo, createSignal, untrack} from "solid-js";
 import * as z from "zod/mini";
@@ -443,7 +445,7 @@ function GroupInfoForm(props: {group: UserGroup; on_done: () => void}): JSX.Elem
             <label class="create-channel-field">
                 <span class="create-channel-label">{$t({defaultMessage: "User group name"})}</span>
                 <input
-                    class="create-channel-input group-info-name"
+                    class="field-input group-info-name"
                     type="text"
                     autocomplete="off"
                     maxlength={max_user_group_name_length}
@@ -458,7 +460,7 @@ function GroupInfoForm(props: {group: UserGroup; on_done: () => void}): JSX.Elem
                     {$t({defaultMessage: "User group description"})}
                 </span>
                 <textarea
-                    class="create-channel-input group-info-description"
+                    class="field-input group-info-description"
                     rows="3"
                     value={description()}
                     onInput={(event) => {

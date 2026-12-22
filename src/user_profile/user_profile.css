@@ -384,36 +384,6 @@
     pointer-events: none;
 }
 
-.user-profile-filter-input,
-.user-profile-add-select {
-    box-sizing: border-box;
-    width: 100%;
-    min-width: 0;
-    height: 34px;
-    padding: 0 10px;
-    border: 1px solid var(--color-line-strong);
-    border-radius: var(--border-radius-field);
-    background: var(--color-background-input);
-    color: var(--color-text-default);
-    font: inherit;
-    font-size: calc(var(--base-font-size-px) - 1.5px);
-    transition: box-shadow 200ms;
-
-    &::placeholder {
-        color: var(--color-text-muted);
-    }
-
-    &:focus {
-        outline: 0;
-        border-color: var(--color-border-input-focus);
-        box-shadow: var(--box-shadow-input-focus);
-    }
-
-    &:disabled {
-        color: var(--color-text-muted);
-    }
-}
-
 .user-profile-filter-input {
     padding: 0 30px;
 }

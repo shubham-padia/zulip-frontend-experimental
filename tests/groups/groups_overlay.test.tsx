@@ -608,7 +608,7 @@ describe("GroupsOverlay", () => {
         state.channels = {9: make_channel({stream_id: 9, name: "Denmark"})};
         state.channel_subscribers = {9: {status: "loaded", subscribed: {8: true, 11: true}}};
         const {container} = await render_overlay("#groups/new", {state});
-        type(container.querySelector<HTMLInputElement>(".create-channel-input")!, "Gravediggers");
+        type(container.querySelector<HTMLInputElement>(".field-input")!, "Gravediggers");
         container
             .querySelector<HTMLFormElement>(".create-group-form")!
             .dispatchEvent(new SubmitEvent("submit", {bubbles: true, cancelable: true}));
@@ -854,7 +854,7 @@ describe("GroupsOverlay", () => {
     it("creates a group and opens it", async () => {
         const {container, actions, update} = await render_overlay("#groups/new");
         const name = container.querySelector<HTMLInputElement>(
-            ":scope .create-group-form .create-channel-input",
+            ":scope .create-group-form .field-input",
         )!;
         expect(document.activeElement).toBe(name);
         const submit = (): void => {
@@ -916,7 +916,7 @@ describe("GroupsOverlay", () => {
     it("offers to rename a deactivated group that has the new group's name", async () => {
         const state = admin_state();
         const {container, actions, update} = await render_overlay("#groups/new", {state});
-        const name = container.querySelector<HTMLInputElement>(".create-channel-input")!;
+        const name = container.querySelector<HTMLInputElement>(".field-input")!;
         const error = (): string | undefined =>
             container.querySelector(".create-channel-error")?.textContent;
         type(name, "Leadership");

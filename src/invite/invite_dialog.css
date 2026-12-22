@@ -51,10 +51,7 @@
 }
 
 .invite-welcome-text {
-    height: auto;
     min-height: 72px;
-    padding: 8px 10px;
-    resize: vertical;
 }
 
 .invite-email-field .member-pill-field {
@@ -64,10 +61,6 @@
 
 .invite-email-pill {
     padding-inline-start: 8px;
-}
-
-.invite-select {
-    padding-inline-end: 6px;
 }
 
 .invite-custom-time {

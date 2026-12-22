@@ -4,6 +4,7 @@
 // users get, and when the invitation expires. It is a Frosted dialog,
 // as the Channels overlay.
 
+import "../controls/field.css";
 import "../channels/channels_overlay.css";
 import "./invite_dialog.css";
 
@@ -463,7 +464,7 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                         </label>
                         <select
                             id={ids.expiry}
-                            class="create-channel-input invite-select invite-expiry"
+                            class="field-input invite-expiry"
                             value={expiry()}
                             onChange={(event) => {
                                 const selected = event.currentTarget.value;
@@ -486,7 +487,7 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                                 </label>
                                 <input
                                     id={ids.custom}
-                                    class="create-channel-input invite-custom-value"
+                                    class="field-input invite-custom-value"
                                     type="text"
                                     inputmode="numeric"
                                     maxlength="3"
@@ -498,7 +499,7 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                                     }}
                                 />
                                 <select
-                                    class="create-channel-input invite-select invite-custom-unit"
+                                    class="field-input invite-custom-unit"
                                     aria-label={$t({defaultMessage: "Custom time unit"})}
                                     value={custom_unit()}
                                     onChange={(event) => {
@@ -527,7 +528,7 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                         </label>
                         <select
                             id={ids.role}
-                            class="create-channel-input invite-select invite-role"
+                            class="field-input invite-role"
                             value={String(invite_as())}
                             onChange={(event) => {
                                 set_role(Number(event.currentTarget.value));
@@ -638,7 +639,7 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                                 </label>
                                 <textarea
                                     id={ids.welcome}
-                                    class="create-channel-input invite-welcome-text"
+                                    class="field-input invite-welcome-text"
                                     rows="3"
                                     maxlength="8000"
                                     value={welcome_text()}

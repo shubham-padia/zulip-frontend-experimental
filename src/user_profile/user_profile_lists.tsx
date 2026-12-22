@@ -4,6 +4,8 @@
 // (Apache-2.0): the user's channels and groups, with a filter, and
 // the controls to change them that the current user may use.
 
+import "../controls/field.css";
+
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createEffect, createMemo, createSignal} from "solid-js";
 
@@ -73,7 +75,7 @@ function ListFilter(props: {value: string; on_input: (value: string) => void}): 
             <SearchIcon class="user-profile-filter-icon" />
             <input
                 type="text"
-                class="user-profile-filter-input"
+                class="field-input user-profile-filter-input"
                 placeholder={$t({defaultMessage: "Filter"})}
                 aria-label={$t({defaultMessage: "Filter"})}
                 autocomplete="off"
@@ -128,7 +130,7 @@ function AddControl(props: {
             <h3 class="user-profile-add-heading">{props.heading}</h3>
             <div class="user-profile-add-row">
                 <select
-                    class="user-profile-add-select"
+                    class="field-input user-profile-add-select"
                     aria-label={props.placeholder}
                     value={chosen() === undefined ? "" : String(chosen())}
                     onChange={(event) => {

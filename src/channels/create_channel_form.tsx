@@ -3,6 +3,8 @@
 // subscribers. It opens the new channel once the server has created
 // it.
 
+import "../controls/field.css";
+
 import type {JSX} from "@solidjs/web";
 import {For, Show, createEffect, createMemo, createSignal, createUniqueId} from "solid-js";
 import * as z from "zod/mini";
@@ -347,7 +349,7 @@ export function CreateChannelForm(props: {
                                 name_input = element;
                             }}
                             id={name_id}
-                            class="create-channel-input"
+                            class="field-input"
                             type="text"
                             autocomplete="off"
                             maxlength={state.realm.max_stream_name_length}
@@ -384,7 +386,7 @@ export function CreateChannelForm(props: {
                         </label>
                         <input
                             id={description_id}
-                            class="create-channel-input"
+                            class="field-input"
                             type="text"
                             autocomplete="off"
                             maxlength={state.realm.max_stream_description_length}

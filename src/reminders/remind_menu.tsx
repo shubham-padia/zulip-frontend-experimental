@@ -4,6 +4,7 @@
 // options' preset times, and a custom time, which the web app picks
 // with flatpickr.
 
+import "../controls/field.css";
 import "./remind_menu.css";
 
 import type {JSX} from "@solidjs/web";
@@ -64,7 +65,7 @@ export function RemindMenu(props: {
                 </label>
                 <textarea
                     id={note_id}
-                    class="remind-menu-note"
+                    class="field-input remind-menu-note"
                     rows={2}
                     placeholder={$t({defaultMessage: "Note"})}
                     maxlength={state.realm.max_reminder_note_length}
@@ -150,7 +151,7 @@ export function RemindMenu(props: {
                             });
                         }}
                         id={time_id}
-                        class="remind-menu-time-input"
+                        class="field-input remind-menu-time-input"
                         type="datetime-local"
                         value={custom_value()}
                         min={datetime_local_value(

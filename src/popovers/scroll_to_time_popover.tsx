@@ -5,6 +5,7 @@
 // date, or at a date the user picks. Zulip picks the date with
 // flatpickr; this client uses the browser's date field.
 
+import "../controls/field.css";
 import "./scroll_to_time_popover.css";
 
 import type {JSX} from "@solidjs/web";
@@ -186,7 +187,7 @@ export function ScrollToTimePopover(props: {
                                 date_input = element;
                             }}
                             id={date_input_id}
-                            class="scroll-to-time-date-input"
+                            class="field-input"
                             type="date"
                             name="date"
                             required

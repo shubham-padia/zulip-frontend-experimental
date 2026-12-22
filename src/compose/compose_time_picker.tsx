@@ -7,12 +7,14 @@
 // twenty_four_hour_time setting says, as flatpickr's time_24hr, and
 // a preview shows the time as the message will.
 
+import "../controls/field.css";
 import "./compose_time_picker.css";
 
 import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
 import {For, Show, createSignal, onSettled, untrack} from "solid-js";
 
+import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {ClockIcon} from "../icons.tsx";
 import {Popover} from "../popovers/popover.tsx";
@@ -118,7 +120,7 @@ function TimePickerForm(props: {
                         date_input = element;
                     }}
                     type="date"
-                    class="compose-time-picker-input"
+                    class="field-input"
                     value={date()}
                     required
                     onInput={(event) => {
@@ -130,7 +132,7 @@ function TimePickerForm(props: {
                 <legend class="compose-time-picker-label">{$t({defaultMessage: "Time"})}</legend>
                 <div class="compose-time-picker-clock">
                     <select
-                        class="compose-time-picker-input compose-time-picker-hour"
+                        class="field-input compose-time-picker-hour"
                         aria-label={$t({defaultMessage: "Hour"})}
                         onChange={(event) => {
                             const value = Number(event.currentTarget.value);
@@ -160,7 +162,7 @@ function TimePickerForm(props: {
                         :
                     </span>
                     <select
-                        class="compose-time-picker-input compose-time-picker-minute"
+                        class="field-input compose-time-picker-minute"
                         aria-label={$t({defaultMessage: "Minute"})}
                         onChange={(event) => {
                             set_minutes(Number(event.currentTarget.value));
@@ -176,7 +178,7 @@ function TimePickerForm(props: {
                     </select>
                     <Show when={!props.twenty_four_hour_time}>
                         <select
-                            class="compose-time-picker-input compose-time-picker-period"
+                            class="field-input compose-time-picker-period"
                             aria-label={$t({defaultMessage: "AM or PM"})}
                             onChange={(event) => {
                                 set_hours(
@@ -206,13 +208,15 @@ function TimePickerForm(props: {
                     </p>
                 )}
             </Show>
-            <button
+            <Button
                 type="submit"
+                variant="primary"
+                size="small"
                 class="compose-time-picker-confirm"
                 disabled={chosen() === undefined}
             >
                 {$t({defaultMessage: "Confirm"})}
-            </button>
+            </Button>
         </form>
     );
 }
