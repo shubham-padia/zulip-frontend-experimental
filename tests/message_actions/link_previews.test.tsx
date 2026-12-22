@@ -44,6 +44,7 @@ describe("can_toggle_link_previews", () => {
         const message = make_channel_message({id: 1, content: embed});
         expect(can_toggle_link_previews(state, message)).toBe(true);
         expect(can_toggle_link_previews(state, {...message, is_local_echo: true})).toBe(false);
+        expect(can_toggle_link_previews(state, {...message, is_collapsed: true})).toBe(false);
         expect(can_toggle_link_previews(state, {...message, content: "<p>Hi</p>"})).toBe(false);
         state.realm.zulip_feature_level = 509;
         expect(can_toggle_link_previews(state, message)).toBe(false);
