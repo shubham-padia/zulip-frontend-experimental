@@ -21,6 +21,7 @@ import * as z from "zod/mini";
 import {move_focus_with_arrow_key} from "../arrow_key_focus.ts";
 import {vivid_channel_color} from "../channel_color.ts";
 import {BrowseChannelsButton, BrowseChannelsLink} from "../channels/browse_channels_link.tsx";
+import {can_create_channels} from "../channels/channel_permissions.ts";
 import {compose_drafts} from "../compose/compose_drafts.ts";
 import {is_empty_topic_only_channel} from "../compose/compose_validate.ts";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
@@ -1275,11 +1276,20 @@ export function LeftSidebar(props: {
                                         <ChannelSectionView
                                             section={section()}
                                             // As in Zulip, beside the last channels
-                                            // heading.
+                                            // heading, and each folder's.
                                             action={
                                                 <Show when={!state.is_spectator}>
-                                                    <Show when={index() === sections().length - 1}>
-                                                        <BrowseChannelsButton />
+                                                    <Show
+                                                        when={
+                                                            index() === sections().length - 1 ||
+                                                            (folder_id_of(section()) !==
+                                                                undefined &&
+                                                                can_create_channels(state))
+                                                        }
+                                                    >
+                                                        <BrowseChannelsButton
+                                                            folder_id={folder_id_of(section())}
+                                                        />
                                                     </Show>
                                                     <Show when={folder_id_of(section())}>
                                                         {(folder_id) => (

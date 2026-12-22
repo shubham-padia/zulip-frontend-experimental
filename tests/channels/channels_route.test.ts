@@ -3,6 +3,7 @@ import {expect, it} from "vitest";
 import {
     channel_settings_hash,
     channels_tab_hash,
+    new_channel_in_folder_hash,
     parse_channels_hash,
 } from "../../src/channels/channels_route.ts";
 
@@ -12,6 +13,7 @@ it("parses the web app's Channels overlay URLs", () => {
     expect(parse_channels_hash("#channels/all")).toEqual({kind: "list", tab: "all"});
     expect(parse_channels_hash("#streams/all")).toEqual({kind: "list", tab: "all"});
     expect(parse_channels_hash("#channels/new")).toEqual({kind: "new"});
+    expect(new_channel_in_folder_hash(3)).toBe("#channels/folders/3/new");
     expect(parse_channels_hash("#channels/folders/3/new")).toEqual({kind: "new", folder_id: 3});
     for (const hash of ["#channels/folders", "#channels/folders/3", "#channels/folders/x/new"]) {
         expect(parse_channels_hash(hash)).toEqual({kind: "list", tab: "subscribed"});
