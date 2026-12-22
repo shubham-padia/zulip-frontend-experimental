@@ -26,6 +26,11 @@
     opacity: 0;
     transition: opacity 120ms;
 
+    /* A user's row is as tall as the avatar in it. */
+    .buddy-list-item > & {
+        height: 100%;
+    }
+
     &:hover {
         opacity: 1;
         color: var(--color-text-default);
@@ -44,18 +49,32 @@
 
 /* The ellipsis takes the place of the unread count. A row's other
    buttons, such as a channel's new topic button, may come between. */
-:is(.left-sidebar-row, .buddy-row):is(
-        :hover,
-        :has(
-            ~ .sidebar-popover-trigger:is(
-                    :hover,
-                    :focus-visible,
-                    [aria-expanded="true"]
-                )
-        )
-    ):has(~ .sidebar-popover-trigger)
-    > :is(.unread-count, .buddy-unread-count) {
-    visibility: hidden;
+@media (hover: hover) {
+    :is(.left-sidebar-row, .buddy-row):is(
+            :hover,
+            :has(
+                ~ .sidebar-popover-trigger:is(
+                        :hover,
+                        :focus-visible,
+                        [aria-expanded="true"]
+                    )
+            )
+        ):has(~ .sidebar-popover-trigger)
+        > :is(.unread-count, .buddy-unread-count) {
+        visibility: hidden;
+    }
+}
+
+/* As in Zulip, a touch screen, which cannot hover, always shows the
+   ellipsis, in a lighter shade and beside the unread count. */
+@media (hover: none) {
+    .sidebar-popover-trigger {
+        opacity: 0.6;
+    }
+
+    :is(.left-sidebar-row, .buddy-row):has(~ .sidebar-popover-trigger) {
+        padding-inline-end: 28px;
+    }
 }
 
 .sidebar-popover-trigger-icon {

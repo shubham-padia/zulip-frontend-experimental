@@ -801,18 +801,20 @@
 
 /* The row's menu button covers its end, so the markers beside the
    unread count hide with the count while it shows. */
-.left-sidebar-row:is(
-        :hover,
-        :has(
-            + .sidebar-popover-trigger:is(
-                    :hover,
-                    :focus-visible,
-                    [aria-expanded="true"]
-                )
-        )
-    ):has(+ .sidebar-popover-trigger)
-    > :is(.unread-mention-marker, .topic-followed-marker) {
-    visibility: hidden;
+@media (hover: hover) {
+    .left-sidebar-row:is(
+            :hover,
+            :has(
+                + .sidebar-popover-trigger:is(
+                        :hover,
+                        :focus-visible,
+                        [aria-expanded="true"]
+                    )
+            )
+        ):has(+ .sidebar-popover-trigger)
+        > :is(.unread-mention-marker, .topic-followed-marker) {
+        visibility: hidden;
+    }
 }
 
 /* Zoomed in to a channel's topics, the top holds the way back and
