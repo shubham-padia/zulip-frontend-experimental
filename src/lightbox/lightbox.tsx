@@ -11,6 +11,7 @@ import {For, Match, Show, Switch, createMemo, createSignal, flush, onSettled} fr
 
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
+import {reading_order_key} from "../layout/page_direction.ts";
 import {download_file} from "../links.ts";
 import {
     chevron_left_icon,
@@ -123,7 +124,7 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
         priority: hotkey_priority.overlay,
         overlay: () => dialog,
         run(key) {
-            switch (key) {
+            switch (reading_order_key(key)) {
                 case "ArrowLeft":
                     show(index() - 1);
                     break;

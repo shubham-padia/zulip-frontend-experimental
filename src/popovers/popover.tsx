@@ -15,9 +15,10 @@ import {For, Show, createEffect, onSettled, untrack} from "solid-js";
 
 import {trap_tab} from "../focus_trap.ts";
 import {is_typing_target} from "../hotkeys/hotkey_dispatcher.ts";
+import {is_page_rtl} from "../layout/page_direction.ts";
 
 import type {PopoverPlacement, Rect} from "./popover_position.ts";
-import {compute_popover_position} from "./popover_position.ts";
+import {compute_popover_position, mirrored_placement} from "./popover_position.ts";
 import {end_popover, focus_popover, place_popover} from "./popover_sheet.ts";
 
 // What a popover opens next to: an element, or a point, for a menu
@@ -124,13 +125,14 @@ export function Popover(props: {
         if (popover === undefined) {
             return;
         }
+        const placement = untrack(() => props.placement);
         const position = compute_popover_position(
             // Untracked: an effect of its own moves the popover to a
             // new anchor.
             anchor_rect(untrack(() => props.anchor)),
             {width: popover.offsetWidth, height: popover.offsetHeight},
             {width: window.innerWidth, height: window.innerHeight},
-            untrack(() => props.placement),
+            is_page_rtl() ? mirrored_placement[placement] : placement,
         );
         popover.style.setProperty("left", `${position.left}px`);
         popover.style.setProperty("top", `${position.top}px`);

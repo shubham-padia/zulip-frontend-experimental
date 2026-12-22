@@ -29,6 +29,7 @@ import {
 import {$t} from "../i18n.ts";
 import {EmojiCategoryIcon, SearchIcon} from "../icons.tsx";
 import {is_touch_screen} from "../layout/media_query.ts";
+import {reading_order_key} from "../layout/page_direction.ts";
 import {use_app} from "../state/app_context.ts";
 
 import type {EmojiDict} from "./emoji_data.ts";
@@ -188,6 +189,7 @@ export function EmojiPicker(props: {
     }
 
     function on_filter_keydown(event: KeyboardEvent): void {
+        const key = reading_order_key(event.key);
         const at_end = filter!.selectionStart === filter!.value.length;
         if (event.key === "Enter" && !event.isComposing) {
             event.preventDefault();
@@ -198,7 +200,7 @@ export function EmojiPicker(props: {
         } else if (
             ((event.key === "Tab" && !event.shiftKey) ||
                 event.key === "ArrowDown" ||
-                (event.key === "ArrowRight" && at_end)) &&
+                (key === "ArrowRight" && at_end)) &&
             emoji_button({section: 0, index: 0}) !== null
         ) {
             event.preventDefault();
@@ -208,6 +210,7 @@ export function EmojiPicker(props: {
 
     function on_grid_keydown(event: KeyboardEvent): void {
         const current = position();
+        const key = reading_order_key(event.key);
         if (event.key !== ":" && (is_printable(event.key) || event.key === "Backspace")) {
             if (event.ctrlKey || event.metaKey || event.altKey || event.key === " ") {
                 return;
@@ -222,7 +225,7 @@ export function EmojiPicker(props: {
         if (
             current.section === 0 &&
             ((event.key === "ArrowUp" && current.index < EMOJI_PICKER_COLUMNS) ||
-                (event.key === "ArrowLeft" && current.index === 0))
+                (key === "ArrowLeft" && current.index === 0))
         ) {
             event.preventDefault();
             focus_filter();
@@ -234,7 +237,7 @@ export function EmojiPicker(props: {
             ArrowLeft: -1,
             ArrowRight: 1,
         };
-        const move_by = moves[event.key];
+        const move_by = moves[key];
         if (move_by !== undefined) {
             event.preventDefault();
             const sizes = sections().map((section) => section.emojis.length);

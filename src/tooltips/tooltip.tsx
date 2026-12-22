@@ -11,9 +11,11 @@ import {For, Show, createSignal, createUniqueId, onCleanup, onSettled} from "sol
 
 import {has_mac_keyboard} from "../compose/compose_textarea.ts";
 import {prefers_reduced_motion} from "../layout/media_query.ts";
+import {is_page_rtl} from "../layout/page_direction.ts";
 
 import type {TooltipPlacement} from "./tooltip_position.ts";
-import {compute_tooltip_position} from "./tooltip_position.ts";
+import {compute_tooltip_position, mirrored_side} from "./tooltip_position.ts";
+
 import "./tooltip.css";
 
 // Frosted's #tip shows 380ms after the pointer comes to rest, close
@@ -152,11 +154,12 @@ export function create_tooltip(options: {
                         // is not squeezed by where it last was.
                         tooltip.style.left = "0px";
                         tooltip.style.top = "0px";
+                        const placement = options.placement ?? "bottom";
                         const {left, top, side} = compute_tooltip_position(
                             anchor.getBoundingClientRect(),
                             {width: tooltip.offsetWidth, height: tooltip.offsetHeight},
                             {width: window.innerWidth, height: window.innerHeight},
-                            options.placement ?? "bottom",
+                            is_page_rtl() ? mirrored_side[placement] : placement,
                         );
                         tooltip.style.left = `${left}px`;
                         tooltip.style.top = `${top}px`;

@@ -26,6 +26,7 @@ import {
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {CloseIcon, SearchIcon} from "../icons.tsx";
+import {reading_order_key} from "../layout/page_direction.ts";
 import type {NarrowCanonicalTerm, SearchTermSuggestion} from "../narrow_terms.ts";
 import {
     convert_suggestion_to_term,
@@ -371,7 +372,7 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
             return;
         }
         const index = [...(pill_list?.children ?? [])].indexOf(pill);
-        switch (event.key) {
+        switch (reading_order_key(event.key)) {
             case "ArrowLeft":
                 event.preventDefault();
                 focus_pill(Math.max(index - 1, 0));
@@ -440,7 +441,7 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
         // sign that it is next to go.
         const at_start = input?.selectionStart === 0 && input.selectionEnd === 0;
         if (
-            (event.key === "Backspace" || event.key === "ArrowLeft") &&
+            (event.key === "Backspace" || reading_order_key(event.key) === "ArrowLeft") &&
             at_start &&
             pills().length > 0
         ) {

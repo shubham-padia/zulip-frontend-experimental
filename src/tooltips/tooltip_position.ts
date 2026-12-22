@@ -19,6 +19,14 @@ const opposite: Record<TooltipPlacement, TooltipPlacement> = {
     right: "left",
 };
 
+// The side on a right-to-left page, whose layout is mirrored.
+export const mirrored_side: Record<TooltipPlacement, TooltipPlacement> = {
+    top: "top",
+    bottom: "bottom",
+    left: "right",
+    right: "left",
+};
+
 function clamp(value: number, min: number, max: number): number {
     return Math.max(min, Math.min(value, max));
 }

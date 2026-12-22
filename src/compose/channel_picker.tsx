@@ -18,6 +18,7 @@ import {Show, createMemo, createSignal, createUniqueId} from "solid-js";
 import {vivid_channel_color} from "../channel_color.ts";
 import {$t} from "../i18n.ts";
 import {ChannelIcon, ChevronDownIcon, UsersIcon} from "../icons.tsx";
+import {aligned_left} from "../layout/page_direction.ts";
 import {use_app} from "../state/app_context.ts";
 import type {Channel, ChannelInfo} from "../state/types.ts";
 import {is_setting_group_empty} from "../state/user_groups.ts";
@@ -128,7 +129,8 @@ export function ChannelPicker(props: {
     // The button renders before its popover can open.
     function place_popover(popover: HTMLElement): void {
         const rect = button!.getBoundingClientRect();
-        popover.style.setProperty("left", `${Math.max(8, rect.left)}px`);
+        const left = aligned_left(rect, popover.offsetWidth, "start", 8);
+        popover.style.setProperty("left", `${left}px`);
         if (rect.top >= POPOVER_HEIGHT || rect.top > window.innerHeight - rect.bottom) {
             popover.style.setProperty("top", "auto");
             popover.style.setProperty("bottom", `${window.innerHeight - rect.top + 4}px`);

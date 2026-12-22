@@ -38,6 +38,7 @@ import {
     SourceIcon,
     TrashIcon,
 } from "../icons.tsx";
+import {aligned_left} from "../layout/page_direction.ts";
 import {edit_history_access, view_history_label} from "../message_edit_history/edit_history.ts";
 import {open_edit_history} from "../message_edit_history/edit_history_overlay.ts";
 import {message_condense} from "../message_feed/condense.ts";
@@ -83,14 +84,13 @@ function find_anchor(
     return row?.querySelector<HTMLElement>(selector) ?? row ?? undefined;
 }
 
-// Below the anchor, aligned to its right edge, or above it where
+// Below the anchor, aligned to its end edge, or above it where
 // there is more room there.
 function place(element: HTMLElement, anchor: HTMLElement): void {
     const rect = anchor.getBoundingClientRect();
-    const width = element.offsetWidth;
     const height = element.offsetHeight;
-    const left = Math.min(rect.right - width, window.innerWidth - width - EDGE);
-    element.style.setProperty("left", `${Math.max(EDGE, left)}px`);
+    const left = aligned_left(rect, element.offsetWidth, "end", EDGE);
+    element.style.setProperty("left", `${left}px`);
     const below = window.innerHeight - rect.bottom;
     if (below >= height + GAP + EDGE || below >= rect.top) {
         element.style.setProperty("top", `${rect.bottom + GAP}px`);

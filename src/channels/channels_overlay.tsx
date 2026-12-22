@@ -24,6 +24,7 @@ import {hotkey_priority, is_typing_target, use_hotkeys} from "../hotkeys/hotkey_
 import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, CloseIcon, PlusIcon, UsersIcon} from "../icons.tsx";
 import {Modal} from "../layout/modal.tsx";
+import {reading_order_key} from "../layout/page_direction.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {create_overlay_hash} from "../routing/overlay_hash.ts";
 import {SettingsFilterInput, SettingsSelect} from "../settings/settings_controls.tsx";
@@ -551,7 +552,7 @@ function ChannelList(props: {
                     const index = list_tabs.indexOf(tab());
                     const next =
                         list_tabs[
-                            key === "ArrowLeft"
+                            reading_order_key(key) === "ArrowLeft"
                                 ? Math.max(0, index - 1)
                                 : Math.min(list_tabs.length - 1, index + 1)
                         ];

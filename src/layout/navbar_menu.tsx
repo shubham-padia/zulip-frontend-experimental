@@ -14,6 +14,8 @@ import {Show, createSignal, createUniqueId, onCleanup} from "solid-js";
 import {MenuHotkey} from "../popovers/popover.tsx";
 import {end_popover, focus_popover, place_popover} from "../popovers/popover_sheet.ts";
 
+import {is_page_rtl} from "./page_direction.ts";
+
 // How far below the button the menu opens.
 const MENU_OFFSET_PX = 6;
 
@@ -96,17 +98,18 @@ export function NavbarMenu(props: {
         ...menu.querySelectorAll<HTMLElement>(".navbar-menu-item, .navbar-menu-control"),
     ];
 
-    // The menu's right edge lines up with the button's.
+    // The menu's end edge lines up with the button's.
     function place_menu(menu: HTMLElement): void {
         if (button === undefined) {
             return;
         }
         const rect = button.getBoundingClientRect();
         menu.style.setProperty("top", `${rect.bottom + MENU_OFFSET_PX}px`);
-        menu.style.setProperty(
-            "right",
-            `${Math.max(8, document.documentElement.clientWidth - rect.right)}px`,
-        );
+        const window_width = document.documentElement.clientWidth;
+        const [edge, distance] = is_page_rtl()
+            ? ["left", rect.left]
+            : ["right", window_width - rect.right];
+        menu.style.setProperty(edge, `${Math.max(8, distance)}px`);
     }
 
     function on_menu_key(event: KeyboardEvent): void {

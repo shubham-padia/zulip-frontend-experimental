@@ -15,6 +15,7 @@ import {For, Match, Show, Switch, createSignal, onCleanup, onSettled} from "soli
 import {$t, intl} from "../i18n.ts";
 import {GifIcon, SearchIcon} from "../icons.tsx";
 import {Modal} from "../layout/modal.tsx";
+import {reading_order_key} from "../layout/page_direction.ts";
 import {use_app} from "../state/app_context.ts";
 import type {GifProvider} from "../state/types.ts";
 
@@ -147,7 +148,7 @@ function GifPicker(props: {
             ArrowDown: per_row,
             ArrowUp: -per_row,
         };
-        const step = steps[event.key];
+        const step = steps[reading_order_key(event.key)];
         if (step !== undefined) {
             event.preventDefault();
             focus_gif(index + step);

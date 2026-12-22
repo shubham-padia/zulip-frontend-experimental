@@ -18,6 +18,7 @@ import {
     FolderSearchIcon,
     FollowIcon,
 } from "../icons.tsx";
+import {aligned_left} from "../layout/page_direction.ts";
 import {end_popover, focus_popover, place_popover} from "../popovers/popover_sheet.ts";
 import type {VisibilityPolicy} from "../state/types.ts";
 
@@ -61,9 +62,9 @@ function OptionsMenu<T>(props: {
             return;
         }
         const rect = button.getBoundingClientRect();
-        const left = props.align === "start" ? rect.left : rect.right - element.offsetWidth;
+        const left = aligned_left(rect, element.offsetWidth, props.align, 8);
         element.style.setProperty("top", `${rect.bottom + 4}px`);
-        element.style.setProperty("left", `${Math.max(8, left)}px`);
+        element.style.setProperty("left", `${left}px`);
     }
     return (
         <div

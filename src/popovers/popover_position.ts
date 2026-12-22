@@ -4,6 +4,14 @@
 
 export type PopoverPlacement = "bottom-start" | "bottom-end" | "right-start" | "left-start";
 
+// The placement on a right-to-left page, whose layout is mirrored.
+export const mirrored_placement: Record<PopoverPlacement, PopoverPlacement> = {
+    "bottom-start": "bottom-end",
+    "bottom-end": "bottom-start",
+    "right-start": "left-start",
+    "left-start": "right-start",
+};
+
 export type Rect = {left: number; top: number; right: number; bottom: number};
 
 export type PopoverPosition = {
