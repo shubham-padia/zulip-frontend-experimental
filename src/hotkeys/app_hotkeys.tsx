@@ -288,7 +288,12 @@ export function AppHotkeys(props: {
                 <Show when={feedback.current()}>
                     {(current) => (
                         <div class="hotkey-feedback">
-                            <span class="hotkey-feedback-title">{current().title}</span>
+                            <Show when={current().in_progress}>
+                                <span class="hotkey-feedback-spinner" />
+                            </Show>
+                            <Show when={current().title}>
+                                {(title) => <span class="hotkey-feedback-title">{title()}</span>}
+                            </Show>
                             <span class="hotkey-feedback-text">{current().text}</span>
                         </div>
                     )}

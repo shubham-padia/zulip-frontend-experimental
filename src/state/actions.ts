@@ -271,6 +271,48 @@ export function create_actions(context: ActionContext): DataActions {
     // Object URLs of uploaded files, by path, kept for the session.
     const upload_urls = new Map<string, Promise<string>>();
 
+    // As the web app's update_read_flags_for_narrow_banner: how far
+    // marking messages read or unread is, or that it is done.
+    function show_read_flag_progress(op: "add" | "remove", count: number, done: boolean): void {
+        let text;
+        if (done) {
+            text =
+                op === "add"
+                    ? $t(
+                          {
+                              defaultMessage:
+                                  "Done! {N, plural, one {# message} other {# messages}} marked as read.",
+                          },
+                          {N: count},
+                      )
+                    : $t(
+                          {
+                              defaultMessage:
+                                  "Done! {N, plural, one {# message} other {# messages}} marked as unread.",
+                          },
+                          {N: count},
+                      );
+        } else {
+            text =
+                op === "add"
+                    ? $t(
+                          {
+                              defaultMessage:
+                                  "Working… {N, plural, one {# message} other {# messages}} marked as read so far.",
+                          },
+                          {N: count},
+                      )
+                    : $t(
+                          {
+                              defaultMessage:
+                                  "Working… {N, plural, one {# message} other {# messages}} marked as unread so far.",
+                          },
+                          {N: count},
+                      );
+        }
+        hotkey_feedback(state).show({text, in_progress: !done});
+    }
+
     // As the web app's unread_ops.bulk_update_read_flags_for_narrow:
     // in batches from the oldest message, or from a given one on,
     // which the server's update_message_flags events then show.
@@ -282,25 +324,42 @@ export function create_actions(context: ActionContext): DataActions {
         let anchor: "oldest" | number = options.from_id ?? "oldest";
         let include_anchor = options.from_id !== undefined;
         const skipped_channel_ids = new Set<number>();
+        let updated_count = 0;
+        // One batch is done at once, so only more show progress.
+        let shows_progress = false;
         for (;;) {
-            const response = await update_message_flags_for_narrow({
-                account,
-                narrow: terms,
-                anchor,
-                include_anchor,
-                num_after: include_anchor ? narrow_read_batch_size - 1 : narrow_read_batch_size,
-                op,
-                flag: "read",
-                signal,
-            });
+            let response;
+            try {
+                response = await update_message_flags_for_narrow({
+                    account,
+                    narrow: terms,
+                    anchor,
+                    include_anchor,
+                    num_after: include_anchor ? narrow_read_batch_size - 1 : narrow_read_batch_size,
+                    op,
+                    flag: "read",
+                    signal,
+                });
+            } catch (error) {
+                if (shows_progress) {
+                    hotkey_feedback(state).hide();
+                }
+                throw error;
+            }
+            updated_count += response.updated_count;
             const ignored_channel_ids = response.ignored_because_not_subscribed_channels ?? [];
             for (const channel_id of ignored_channel_ids) {
                 skipped_channel_ids.add(channel_id);
             }
             if (response.found_newest || response.last_processed_id === null) {
+                if (shows_progress) {
+                    show_read_flag_progress(op, updated_count, true);
+                }
                 show_skipped_channels(skipped_channel_ids);
                 return;
             }
+            shows_progress = true;
+            show_read_flag_progress(op, updated_count, false);
             anchor = response.last_processed_id;
             include_anchor = false;
             options.on_batch?.(anchor);
