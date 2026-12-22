@@ -727,6 +727,9 @@ function apply_realm_user(draft: AppState, event: EventOf<"realm_user">): void {
     if (person.avatar_url !== undefined) {
         user.avatar_url = person.avatar_url;
     }
+    if (person.avatar_version !== undefined) {
+        user.avatar_version = person.avatar_version;
+    }
     if (person.is_active !== undefined) {
         user.is_active = person.is_active;
     }
