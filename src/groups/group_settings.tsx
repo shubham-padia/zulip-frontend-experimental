@@ -23,7 +23,6 @@ import {MemberTable} from "../member_table/member_table.tsx";
 import {update_realm} from "../settings/api/realm.ts";
 import {CreationDetails} from "../settings/controls/creation_details.tsx";
 import {create_picker_texts} from "../settings/controls/picker_texts.ts";
-import {rich_t} from "../settings/controls/rich_message.tsx";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {load_subscribers_of_channels, loaded_subscriber_ids} from "../settings/group_pills.ts";
 import {
@@ -36,6 +35,7 @@ import {
 import {use_app} from "../state/app_context.ts";
 import type {AppState, GroupSettingValue, UserGroup} from "../state/types.ts";
 import {is_user_in_group} from "../state/user_groups.ts";
+import {$t_jsx} from "../t_jsx.tsx";
 import {get_display_group_name} from "../typeahead/people_ranking.ts";
 
 import type {AssignedPermission, KeptPermissionReason} from "./assigned_permissions.ts";
@@ -182,7 +182,7 @@ function GroupInUseBanner(props: {group: UserGroup; in_use: GroupInUse}): JSX.El
                 }
             >
                 <p>
-                    {rich_t(
+                    {$t_jsx(
                         {
                             defaultMessage:
                                 "To deactivate this group, you must first remove it from all other groups. This group is currently a subgroup of: <z-supergroup-names></z-supergroup-names>.",

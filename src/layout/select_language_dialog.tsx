@@ -9,9 +9,9 @@ import type {JSX} from "@solidjs/web";
 import {For, Show} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {rich_t} from "../settings/controls/rich_message.tsx";
 import {language_options} from "../settings/language_list.ts";
 import {use_app} from "../state/app_context.ts";
+import {$t_jsx} from "../t_jsx.tsx";
 
 import {Dialog, DialogBody} from "./dialog.tsx";
 import {close_select_language, is_select_language_open} from "./select_language.ts";
@@ -33,7 +33,7 @@ function LanguageDialog(): JSX.Element {
                         })}
                     </p>
                     <p>
-                        {rich_t(
+                        {$t_jsx(
                             {
                                 defaultMessage:
                                     "Zulip's translations are contributed by our amazing community of volunteer translators. If you'd like to help, see the <z-link>Zulip translation guidelines</z-link>.",

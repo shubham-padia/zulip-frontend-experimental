@@ -13,9 +13,9 @@ import {deactivate_user, reactivate_user} from "../../api/user_profile.ts";
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
 import {is_user_in_setting_group} from "../../state/user_groups.ts";
+import {$t_jsx, bold} from "../../t_jsx.tsx";
 import {deactivate_own_user} from "../api/account.ts";
 import {get_invites} from "../api/users.ts";
-import {bold, rich_t} from "../controls/rich_message.tsx";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsCheckbox} from "../settings_controls.tsx";
 import {read_setting} from "../settings_data.ts";
@@ -142,7 +142,7 @@ export function DeactivateUserDialog(props: {user_id: number; on_close: () => vo
                 <p>
                     <Show
                         when={user()?.delivery_email}
-                        fallback={rich_t(
+                        fallback={$t_jsx(
                             {
                                 defaultMessage:
                                     "When you deactivate <b>{name}</b>, they will be immediately logged out.",
@@ -152,7 +152,7 @@ export function DeactivateUserDialog(props: {user_id: number; on_close: () => vo
                     >
                         {(email) => (
                             <>
-                                {rich_t(
+                                {$t_jsx(
                                     {
                                         defaultMessage:
                                             "When you deactivate <b>{name}</b> {email}, they will be immediately logged out.",
@@ -171,7 +171,7 @@ export function DeactivateUserDialog(props: {user_id: number; on_close: () => vo
                 </p>
                 <Show when={invite_count() > 0}>
                     <p>
-                        {rich_t(
+                        {$t_jsx(
                             {
                                 defaultMessage:
                                     "<b>{name}</b> has {count, plural, one {# unexpired invitation} other {# unexpired invitations}}.",
@@ -206,7 +206,7 @@ export function DeactivateUserDialog(props: {user_id: number; on_close: () => vo
                             )}
                         </p>
                         <p>
-                            {rich_t(
+                            {$t_jsx(
                                 {
                                     defaultMessage:
                                         "Your Zulip account on <link></link> has been deactivated, and you will no longer be able to log in.",
@@ -282,7 +282,7 @@ export function ReactivateUserDialog(props: {user_id: number; on_close: () => vo
             on_close={props.on_close}
         >
             <p>
-                {rich_t(
+                {$t_jsx(
                     {
                         defaultMessage:
                             "<b>{name}</b> will have the same role, channel subscriptions, user group memberships, and other settings and permissions as they did prior to deactivation.",

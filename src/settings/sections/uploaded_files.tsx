@@ -17,9 +17,9 @@ import {DownloadIcon, TrashIcon} from "../../icons.tsx";
 import {download_file, open_in_new_tab} from "../../links.ts";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
+import {$t_jsx, bold} from "../../t_jsx.tsx";
 import type {ServerAttachment} from "../api/attachments.ts";
 import {delete_attachment, get_attachments} from "../api/attachments.ts";
-import {bold, rich_t} from "../controls/rich_message.tsx";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
@@ -96,7 +96,7 @@ function DeleteAttachmentDialog(props: {
             on_submit={async () => delete_attachment(account, props.attachment.id)}
         >
             <p class="settings-dialog-text">
-                {rich_t(
+                {$t_jsx(
                     {
                         defaultMessage:
                             "<strong>{file_name}</strong> will be removed from the messages where it was shared. This action cannot be undone.",

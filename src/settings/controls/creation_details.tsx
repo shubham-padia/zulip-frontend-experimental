@@ -5,8 +5,8 @@ import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 
 import {intl} from "../../i18n.ts";
+import {$t_jsx} from "../../t_jsx.tsx";
 
-import {rich_t} from "./rich_message.tsx";
 import {SettingsUserPill} from "./settings_user_pill.tsx";
 
 export function CreationDetails(props: {
@@ -19,14 +19,14 @@ export function CreationDetails(props: {
     return (
         <Show
             when={props.creator_id !== null ? {user_id: props.creator_id} : undefined}
-            fallback={rich_t(
+            fallback={$t_jsx(
                 {defaultMessage: "Created on <z-date-created></z-date-created>."},
                 {"z-date-created": () => creation_date()},
             )}
         >
             {(creator) => (
                 <>
-                    {rich_t(
+                    {$t_jsx(
                         {
                             defaultMessage:
                                 "Created by <z-user></z-user> on <z-date-created></z-date-created>.",

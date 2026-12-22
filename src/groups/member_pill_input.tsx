@@ -12,13 +12,13 @@ import {visible_email} from "../people.ts";
 import type {Pill} from "../pills/pill_input.tsx";
 import {PillInput} from "../pills/pill_input.tsx";
 import {UserPillImage, UserPillMarks} from "../pills/pill_list.tsx";
-import {rich_t} from "../settings/controls/rich_message.tsx";
 import type {ChannelItem} from "../settings/group_pills.ts";
 import {channel_suggestions} from "../settings/group_pills.ts";
 import {group_member_count} from "../settings/realm_settings_data.ts";
 import {use_help_url} from "../settings/sections/realm_section_shared.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {User, UserGroup} from "../state/types.ts";
+import {$t_jsx} from "../t_jsx.tsx";
 import type {GroupItem, UserItem} from "../typeahead/people_ranking.ts";
 import {get_display_group_name} from "../typeahead/people_ranking.ts";
 import {PersonTypeaheadItem} from "../typeahead/person_typeahead_item.tsx";
@@ -43,7 +43,7 @@ export function AddMembersHint(): JSX.Element {
                 {children}
             </a>
         );
-    return rich_t(
+    return $t_jsx(
         {
             defaultMessage:
                 "You can add members by name or email address. Enter a <z-user-roles-link>user role</z-user-roles-link>, <z-user-groups-link>user group</z-user-groups-link>, or <z-channel-link>#channel</z-channel-link> to add multiple users at once.",

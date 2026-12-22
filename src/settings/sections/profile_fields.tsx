@@ -13,12 +13,12 @@ import {$t} from "../../i18n.ts";
 import {EditIcon, GripIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
+import {$t_jsx, bold} from "../../t_jsx.tsx";
 import {
     delete_profile_field,
     reorder_profile_fields,
     update_profile_field,
 } from "../api/organization.ts";
-import {bold, rich_t} from "../controls/rich_message.tsx";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
@@ -308,7 +308,7 @@ export function ProfileFieldsSection(): JSX.Element {
                                     on_close={close}
                                 >
                                     <p>
-                                        {rich_t(
+                                        {$t_jsx(
                                             users_with_field(field_id()) === 1
                                                 ? {
                                                       defaultMessage:

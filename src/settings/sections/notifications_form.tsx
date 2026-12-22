@@ -18,13 +18,13 @@ import {browser_notification_api} from "../../notifications/desktop_notification
 import {notification_sound_url} from "../../notifications/notification_sound.ts";
 import {use_app} from "../../state/app_context.ts";
 import type {Channel} from "../../state/types.ts";
+import {$t_jsx} from "../../t_jsx.tsx";
 import {BoundCheckbox, BoundSelect} from "../controls/bound_fields.tsx";
 import {PreferenceIcon} from "../controls/preference_icons.tsx";
 import {create_settings_binding} from "../controls/settings_binding.tsx";
 import type {SettingsBinding} from "../controls/settings_binding.tsx";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
-import {$t_jsx} from "../controls/t_jsx.tsx";
 import {
     HelpLink,
     SettingsBanner,

@@ -18,6 +18,7 @@ import {TrashIcon} from "../../icons.tsx";
 import {SegmentedTabs} from "../../layout/segmented_tabs.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin, is_organization_owner} from "../../state/permissions.ts";
+import {$t_jsx} from "../../t_jsx.tsx";
 import type {ExportConsent, ExportType, RealmExport} from "../api/organization.ts";
 import {
     delete_export,
@@ -25,7 +26,6 @@ import {
     get_exports,
     start_export,
 } from "../api/organization.ts";
-import {rich_t} from "../controls/rich_message.tsx";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListIntro} from "../controls/settings_list.tsx";
@@ -83,7 +83,7 @@ function StartExportDialog(props: {
             <div class="start-export-form">
                 <Show when={type() === "full_with_consent" && !allows_own_export()}>
                     <SettingsBanner variant="warning">
-                        {rich_t(
+                        {$t_jsx(
                             {
                                 defaultMessage:
                                     "Do you want to <z-link>allow your private data to be exported</z-link>?",
@@ -125,7 +125,7 @@ function StartExportDialog(props: {
                 </Show>
                 <Show when={unusable().user_ids.length > 0}>
                     <p>
-                        {rich_t(
+                        {$t_jsx(
                             {
                                 defaultMessage:
                                     "You don't have permission to <z-help-link>access</z-help-link> the email {unusable_user_count, plural, one {address} other {addresses}} of {unusable_user_count, plural, one {# user} other {# users}}.",
@@ -244,7 +244,7 @@ export function DataExportsSection(): JSX.Element {
                         defaultMessage:
                             "You will be able to export all public data, and (optionally) private data from users who have given their permission.",
                     })}{" "}
-                    {rich_t(
+                    {$t_jsx(
                         {
                             defaultMessage:
                                 "<z-link>Learn more</z-link> about other data export options.",

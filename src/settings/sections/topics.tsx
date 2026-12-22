@@ -14,9 +14,9 @@ import {update_user_topic} from "../../api/user_topics.ts";
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
 import {find_channel} from "../../state/channel_info.ts";
+import {$t_jsx} from "../../t_jsx.tsx";
 import {topic_display_name} from "../../topics.ts";
 import {SettingsListIntro} from "../controls/settings_list.tsx";
-import {$t_jsx} from "../controls/t_jsx.tsx";
 import {
     HelpLink,
     SaveStatusIndicator,

@@ -17,7 +17,6 @@ import {$t} from "../i18n.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {set_created_channel_id} from "../onboarding/first_channel.ts";
 import {create_picker_texts} from "../settings/controls/picker_texts.ts";
-import {rich_t} from "../settings/controls/rich_message.tsx";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {CodeLanguageField} from "../settings/sections/code_language_field.tsx";
 import {SettingsCheckbox} from "../settings/settings_controls.tsx";
@@ -26,6 +25,7 @@ import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {is_organization_admin} from "../state/permissions.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
+import {$t_jsx} from "../t_jsx.tsx";
 
 import {ChannelFolderField, channel_folders_feature_level} from "./channel_folder_field.tsx";
 import type {ChannelPrivacy} from "./channel_permissions.ts";
@@ -127,12 +127,12 @@ function NameConflict(props: {channel: ChannelInfo; on_rename: () => void}): JSX
     return (
         <Show
             when={props.channel.is_archived}
-            fallback={rich_t(
+            fallback={$t_jsx(
                 {defaultMessage: "A <z-link>channel</z-link> with this name already exists."},
                 {"z-link": link},
             )}
         >
-            {rich_t(
+            {$t_jsx(
                 {
                     defaultMessage:
                         "An <z-link>archived channel</z-link> with this name already exists.",

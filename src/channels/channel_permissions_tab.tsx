@@ -15,7 +15,6 @@ import {$t} from "../i18n.ts";
 import {GroupSettingPicker} from "../settings/controls/group_setting_picker.tsx";
 import type {PickerTexts} from "../settings/controls/picker_texts.ts";
 import {create_picker_texts} from "../settings/controls/picker_texts.ts";
-import {rich_t} from "../settings/controls/rich_message.tsx";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {normalize_group_setting_value} from "../settings/realm_settings_data.ts";
 import type {PendingChanges} from "../settings/settings_controls.tsx";
@@ -35,6 +34,7 @@ import {use_app} from "../state/app_context.ts";
 import {is_subscribed_channel} from "../state/initial_state.ts";
 import {is_organization_admin} from "../state/permissions.ts";
 import type {ChannelInfo, ChannelTopicsPolicy, GroupSettingValue} from "../state/types.ts";
+import {$t_jsx} from "../t_jsx.tsx";
 
 import {ChannelAdminOnlyTip} from "./channel_admin_only_tip.tsx";
 import type {ChannelPrivacy} from "./channel_permissions.ts";
@@ -513,7 +513,7 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
                     />
                     <Show when={has_other_topics()}>
                         <SettingsBanner variant="danger">
-                            {rich_t(
+                            {$t_jsx(
                                 {
                                     defaultMessage:
                                         "To enable this configuration, all messages in this channel must be in the <i>{empty_topic_name}</i> topic. Consider <z-link-rename>renaming</z-link-rename> other topics to <i>{empty_topic_name}</i>.",

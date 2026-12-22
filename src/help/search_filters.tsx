@@ -8,8 +8,8 @@ import {For} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {use_server_page_url} from "../routing/server_page_url.ts";
-import {$t_jsx} from "../settings/controls/t_jsx.tsx";
 import {use_app} from "../state/app_context.ts";
+import {$t_jsx} from "../t_jsx.tsx";
 
 type SearchFilter = {
     operator: string;

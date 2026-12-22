@@ -8,8 +8,8 @@ import {Show} from "solid-js";
 
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
+import {$t_jsx} from "../../t_jsx.tsx";
 import {SettingsListIntro} from "../controls/settings_list.tsx";
-import {$t_jsx} from "../controls/t_jsx.tsx";
 
 import {NotificationsForm} from "./notifications_form.tsx";
 import {PreferencesForm} from "./preferences_form.tsx";

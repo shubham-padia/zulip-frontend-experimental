@@ -9,8 +9,8 @@ import {Match, Switch} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {FormDialog} from "../layout/dialog.tsx";
-import {$t_jsx} from "../settings/controls/t_jsx.tsx";
 import {use_app} from "../state/app_context.ts";
+import {$t_jsx} from "../t_jsx.tsx";
 
 import type {ResolveDialog} from "./topic_actions.ts";
 import {close_resolve_dialog, do_toggle_topic_resolved, resolve_dialog} from "./topic_actions.ts";
