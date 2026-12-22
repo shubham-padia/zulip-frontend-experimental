@@ -185,7 +185,7 @@ describe("SearchBox", () => {
         expect(pills(container)).toEqual([]);
         expect(options().slice(0, 2)).toEqual([
             "channel:DenmarkMessages in Denmark",
-            "channel:Denmarktopic:lunch",
+            "Denmark > lunch",
         ]);
         press(input, "ArrowDown");
         press(input, "ArrowDown");
