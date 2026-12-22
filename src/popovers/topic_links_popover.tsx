@@ -12,6 +12,7 @@ import {$t} from "../i18n.ts";
 import {ArrowDownLeftIcon, ArrowUpRightIcon, ChannelIcon, MessageSquareIcon} from "../icons.tsx";
 import {type Narrow, narrow_near_hash, narrow_permalink_hash} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
+import {find_channel} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {topic_display_name} from "../topics.ts";
 
@@ -47,7 +48,7 @@ export function TopicLinksPopover(props: {
         return (
             <For each={list_props.links}>
                 {(link) => (
-                    <Show when={state.channels[link.channel_id]}>
+                    <Show when={find_channel(state, link.channel_id)}>
                         {(channel) => (
                             <a
                                 class="popover-menu-item topic-links-item"
