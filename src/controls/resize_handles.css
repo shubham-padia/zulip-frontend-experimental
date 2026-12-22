@@ -1,0 +1,66 @@
+/* The edges of a positioned box, to resize it with the mouse. */
+
+.resize-handle {
+    --resize-handle-size: 10px;
+
+    position: absolute;
+    /* The names are of sides of the screen, in any language. */
+    direction: ltr;
+    width: var(--resize-handle-size);
+    height: var(--resize-handle-size);
+    touch-action: none;
+    user-select: none;
+
+    /* Too thin for a finger, and a small screen has no room to gain. */
+    @media (pointer: coarse) {
+        display: none;
+    }
+}
+
+.resize-handle-top,
+.resize-handle-bottom {
+    inset-inline-start: 0;
+    width: 100%;
+    cursor: row-resize;
+}
+
+.resize-handle-left,
+.resize-handle-right {
+    top: 0;
+    height: 100%;
+    cursor: col-resize;
+}
+
+.resize-handle-top-left,
+.resize-handle-bottom-right {
+    cursor: nwse-resize;
+}
+
+.resize-handle-top-right,
+.resize-handle-bottom-left {
+    cursor: nesw-resize;
+}
+
+.resize-handle-top,
+.resize-handle-top-left,
+.resize-handle-top-right {
+    top: 0;
+}
+
+.resize-handle-bottom,
+.resize-handle-bottom-left,
+.resize-handle-bottom-right {
+    bottom: 0;
+}
+
+.resize-handle-left,
+.resize-handle-top-left,
+.resize-handle-bottom-left {
+    inset-inline-start: 0;
+}
+
+.resize-handle-right,
+.resize-handle-top-right,
+.resize-handle-bottom-right {
+    inset-inline-end: 0;
+}
