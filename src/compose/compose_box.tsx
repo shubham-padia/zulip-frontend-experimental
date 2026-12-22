@@ -37,7 +37,11 @@ import {find_channel, get_channel_info} from "../state/channel_info.ts";
 import {contains_no_partial_conversations} from "../state/narrow_filter.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
-import {can_use_empty_topic, is_empty_topic_only_channel} from "../state/topics_policy.ts";
+import {
+    can_create_new_topics_in_channel,
+    can_use_empty_topic,
+    is_empty_topic_only_channel,
+} from "../state/topics_policy.ts";
 import type {AppState, ChannelInfo, Message, MessageRecipient} from "../state/types.ts";
 import {LONG_HOVER_DELAY_MS, create_tooltip} from "../tooltips/tooltip.tsx";
 import {topic_display_name} from "../topics.ts";
@@ -563,6 +567,23 @@ export function ComposeBox(props: {
         return {kind: "dm", user_ids: others.length > 0 ? others : [state.current_user_id]};
     };
     const reply_blocked = createMemo(() => reply_blocked_reason(reply_narrow(), state));
+    // Inbox and Recent conversations select a conversation.
+    const reply_tooltip = (): string =>
+        props.narrow === undefined
+            ? $t({defaultMessage: "Reply to selected conversation"})
+            : $t({defaultMessage: "Reply to selected message"});
+    const new_conversation_tooltip = (): string => {
+        const channel =
+            props.narrow?.kind === "channel" || props.narrow?.kind === "topic"
+                ? state.channels[props.narrow.channel_id]
+                : undefined;
+        if (channel === undefined) {
+            return $t({defaultMessage: "New channel message"});
+        }
+        return can_create_new_topics_in_channel(state, channel)
+            ? $t({defaultMessage: "New topic"})
+            : $t({defaultMessage: "New message"});
+    };
     function reply(): void {
         const message = selected_message();
         if (message !== undefined) {
@@ -1440,7 +1461,8 @@ export function ComposeBox(props: {
                         // As Zulip's compose_closed_ui, the button is
                         // disabled where the user may not post.
                         disabled={reply_blocked() !== undefined}
-                        data-tooltip={reply_blocked()}
+                        data-tooltip={reply_blocked() ?? reply_tooltip()}
+                        data-tooltip-hotkey={reply_blocked() === undefined ? "R" : undefined}
                         onClick={reply}
                     >
                         <span class="compose-reply-button-label">
@@ -1450,6 +1472,8 @@ export function ComposeBox(props: {
                     <button
                         type="button"
                         class="compose-bar-button compose-new-conversation-button"
+                        data-tooltip={new_conversation_tooltip()}
+                        data-tooltip-hotkey="C"
                         onClick={() => {
                             start({
                                 message_type: "channel",
@@ -1463,6 +1487,8 @@ export function ComposeBox(props: {
                     <button
                         type="button"
                         class="compose-bar-button compose-new-dm-button"
+                        data-tooltip={$t({defaultMessage: "Start a new DM"})}
+                        data-tooltip-hotkey="X"
                         onClick={() => {
                             start({
                                 message_type: "dm",

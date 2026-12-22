@@ -91,19 +91,21 @@ const format_groups: FormatButton[][] = [
 const widget_buttons: {
     kind: "poll" | "todo";
     label: () => string;
-    disabled_title: () => string;
+    // The second line of the button's tooltip, which says why it is
+    // disabled once the message has text.
+    note: () => string;
     icon: (props: {class: string}) => JSX.Element;
 }[] = [
     {
         kind: "poll",
         label: () => $t({defaultMessage: "Add poll"}),
-        disabled_title: () => $t({defaultMessage: "A poll must be an entire message."}),
+        note: () => $t({defaultMessage: "A poll must be an entire message."}),
         icon: PollIcon,
     },
     {
         kind: "todo",
         label: () => $t({defaultMessage: "Add to-do list"}),
-        disabled_title: () => $t({defaultMessage: "A to-do list must be an entire message."}),
+        note: () => $t({defaultMessage: "A to-do list must be an entire message."}),
         icon: TodoListIcon,
     },
 ];
@@ -256,11 +258,8 @@ export function ComposeToolbar(props: {
                                     type="button"
                                     class={`compose-toolbar-button compose-add-${button.kind}-button`}
                                     aria-label={button.label()}
-                                    data-tooltip={
-                                        widgets().has_content
-                                            ? button.disabled_title()
-                                            : button.label()
-                                    }
+                                    data-tooltip={button.label()}
+                                    data-tooltip-note={button.note()}
                                     aria-haspopup="dialog"
                                     aria-disabled={widgets().has_content ? "true" : undefined}
                                     disabled={props.preview_mode}
