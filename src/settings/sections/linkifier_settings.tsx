@@ -10,6 +10,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {UserError} from "../../api/error_text.ts";
+import {create_row_reorder} from "../../controls/row_reorder.tsx";
 import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
 import {EditIcon, LinkIcon, TrashIcon} from "../../icons.tsx";
@@ -29,7 +30,7 @@ import {
 } from "../api/linkifiers.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
-import {SettingsListIntro, create_row_reorder, tag_marker} from "../controls/settings_list.tsx";
+import {SettingsListIntro, tag_marker} from "../controls/settings_list.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {
     SaveStatusIndicator,

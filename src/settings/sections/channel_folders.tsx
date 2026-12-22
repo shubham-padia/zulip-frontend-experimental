@@ -12,6 +12,7 @@ import {For, Match, Show, Switch, createMemo, createSignal, createUniqueId} from
 import * as z from "zod/mini";
 
 import {UserError} from "../../api/error_text.ts";
+import {create_row_reorder} from "../../controls/row_reorder.tsx";
 import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
 import {CloseIcon, FolderCogIcon, PreviewIcon, TrashIcon} from "../../icons.tsx";
@@ -30,7 +31,6 @@ import {
 import {read_channels, set_channel_folder} from "../api/channels.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
-import {create_row_reorder} from "../controls/settings_list.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {
     SaveStatusIndicator,

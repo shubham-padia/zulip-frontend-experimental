@@ -136,7 +136,7 @@ describe("ChannelFoldersSection", () => {
         rendered = render_with_app(() => <ChannelFoldersSection />, {state: folder_state(400)});
         const {container} = rendered;
         expect(container.textContent).not.toContain("Add a new channel folder");
-        expect(container.querySelector(".settings-list-move-handle")).toBeNull();
+        expect(container.querySelector(".row-move-handle")).toBeNull();
         container.querySelector<HTMLButtonElement>("[aria-label='View details']")!.click();
         flush();
         const dialog = container.querySelector("dialog")!;
@@ -303,7 +303,7 @@ describe("ChannelFoldersSection", () => {
         });
         rendered = render_with_app(() => <ChannelFoldersSection />, {state: folder_state()});
         rendered.container
-            .querySelector<HTMLButtonElement>(".settings-list-move-handle")!
+            .querySelector<HTMLButtonElement>(".row-move-handle")!
             .dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowDown", bubbles: true}));
         await settle();
         expect(JSON.parse(params_of(routes.mock.calls[0]?.[1]).get("order")!)).toEqual([
@@ -315,6 +315,6 @@ describe("ChannelFoldersSection", () => {
         const state = folder_state();
         state.realm.zulip_feature_level = 400;
         rendered = render_with_app(() => <ChannelFoldersSection />, {state});
-        expect(rendered.container.querySelector(".settings-list-move-handle")).toBeNull();
+        expect(rendered.container.querySelector(".row-move-handle")).toBeNull();
     });
 });
