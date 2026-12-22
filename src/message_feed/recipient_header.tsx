@@ -2,7 +2,10 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, flush, untrack} from "solid-js";
 
 import {vivid_channel_color} from "../channel_color.ts";
-import {channel_url_by_user_setting} from "../channels/channel_url.ts";
+import {
+    channel_link_opens_topic_list,
+    channel_url_by_user_setting,
+} from "../channels/channel_url.ts";
 import {copy_conversation_link} from "../copy_conversation_link.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t, $t_parts, intl} from "../i18n.ts";
@@ -146,6 +149,9 @@ function ChannelHeader(
                         {defaultMessage: "Go to #{display_recipient}"},
                         {display_recipient: channel_name()},
                     )}
+                    data-tooltip-hotkey={
+                        channel_link_opens_topic_list(state, props.message.stream_id) ? "Y" : "S"
+                    }
                 >
                     <Show
                         when={channel()}
@@ -183,16 +189,21 @@ function ChannelHeader(
                             ]}
                             href={topic_url()}
                             onClick={open_topic_here}
-                            data-tooltip={$t(
-                                {
-                                    defaultMessage:
-                                        "Go to #{display_recipient} > {topic_display_name}",
-                                },
-                                {
-                                    display_recipient: channel_name(),
-                                    topic_display_name: topic_name(),
-                                },
-                            )}
+                            data-tooltip={
+                                props.narrow.kind === "topic"
+                                    ? undefined
+                                    : $t(
+                                          {
+                                              defaultMessage:
+                                                  "Go to #{display_recipient} > {topic_display_name}",
+                                          },
+                                          {
+                                              display_recipient: channel_name(),
+                                              topic_display_name: topic_name(),
+                                          },
+                                      )
+                            }
+                            data-tooltip-hotkey="S"
                         >
                             <Show
                                 when={props.message.topic !== "" && props.match_topic}
@@ -459,14 +470,17 @@ function DirectMessageHeader(
             type: "unit",
         }),
     );
-    const tooltip = createMemo(() =>
-        with_self()
+    const tooltip = createMemo(() => {
+        if (props.narrow.kind === "dm") {
+            return undefined;
+        }
+        return with_self()
             ? $t({defaultMessage: "Go to direct messages with yourself"})
             : $t(
                   {defaultMessage: "Go to direct messages with {display_reply_to_for_tooltip}"},
                   {display_reply_to_for_tooltip: names()},
-              ),
-    );
+              );
+    });
     const url = createMemo(() =>
         narrow_to_hash(
             {
@@ -479,7 +493,12 @@ function DirectMessageHeader(
     return (
         <div class="recipient-header recipient-header-dm">
             <DirectMessageIcon class="recipient-header-dm-icon" />
-            <a class="recipient-header-dm-label" href={url()} data-tooltip={tooltip()}>
+            <a
+                class="recipient-header-dm-label"
+                href={url()}
+                data-tooltip={tooltip()}
+                data-tooltip-hotkey="S"
+            >
                 <Show when={!with_self()} fallback={$t({defaultMessage: "Messages with yourself"})}>
                     {$t_parts<JSX.Element>(
                         {defaultMessage: "You and {recipients}"},
