@@ -77,16 +77,39 @@ function has_group_permission(state: BotsState, setting: string): boolean {
 // settings_bots.get_allowed_bot_types: every type with
 // can_create_bots_group, and only incoming webhooks, which can only
 // send messages, with can_create_write_only_bots_group. Embedded bots
-// are experimental, and off on production servers, so they are left
-// out, as the web app does without embedded_bots_enabled.
+// are experimental, and off on production servers.
 export function allowed_bot_types(state: BotsState): number[] {
     if (has_group_permission(state, "realm_can_create_bots_group")) {
-        return [GENERIC_BOT_TYPE, INCOMING_WEBHOOK_BOT_TYPE, OUTGOING_WEBHOOK_BOT_TYPE];
+        return [
+            GENERIC_BOT_TYPE,
+            INCOMING_WEBHOOK_BOT_TYPE,
+            OUTGOING_WEBHOOK_BOT_TYPE,
+            ...(state.page_params.embedded_bots_enabled ? [EMBEDDED_BOT_TYPE] : []),
+        ];
     }
     if (has_group_permission(state, "realm_can_create_write_only_bots_group")) {
         return [INCOMING_WEBHOOK_BOT_TYPE];
     }
     return [];
+}
+
+const embedded_service_schema = z.object({
+    name: z.string(),
+    // The options of the bot's code, with an example of each.
+    config: z.record(z.string(), z.string()),
+});
+
+export type EmbeddedService = z.infer<typeof embedded_service_schema>;
+
+// The bots whose code the server can run.
+export function embedded_services(state: BotsState): EmbeddedService[] {
+    return (
+        read_setting(
+            state.settings_data,
+            "realm_embedded_bots",
+            z.array(embedded_service_schema),
+        ) ?? []
+    );
 }
 
 // An outgoing webhook's service, or an embedded bot's, which has

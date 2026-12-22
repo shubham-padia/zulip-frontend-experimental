@@ -97,6 +97,8 @@ describe("permissions", () => {
             direct_subgroups: [],
         };
         expect(allowed_bot_types(state)).toEqual([1, 2, 3]);
+        state.page_params = {...state.page_params, embedded_bots_enabled: true};
+        expect(allowed_bot_types(state)).toEqual([1, 2, 3, 4]);
     });
 });
 

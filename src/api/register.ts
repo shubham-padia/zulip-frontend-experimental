@@ -86,6 +86,8 @@ export const fetch_event_types = [
     "realm_billing",
     "realm_bot",
     "realm_domains",
+    // The bots that the server can run, for adding one.
+    "realm_embedded_bots",
     "realm_playgrounds",
     "realm_user_settings_defaults",
     // Every channel the user can see, subscribed or not, for the

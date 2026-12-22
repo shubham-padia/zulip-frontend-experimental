@@ -300,4 +300,69 @@ describe("OrganizationBotsSection's add button", () => {
             Array.from(dialog.querySelector("select")!.options, (option) => option.value),
         ).toEqual(["2"]);
     });
+
+    it("adds one of the server's embedded bots, with its configuration", async () => {
+        const fetch_mock = stub_fetch_routes({"/json/bots": () => success_response({})});
+        const state = bots_state({
+            settings_data: {
+                realm_can_create_bots_group: {direct_members: [11], direct_subgroups: []},
+                realm_embedded_bots: [
+                    {name: "converter", config: {}},
+                    {name: "giphy", config: {key: "12345678"}},
+                ],
+            },
+        });
+        state.page_params = {...state.page_params, embedded_bots_enabled: true};
+        state.users[11]!.delivery_email = "iago@zulip.com";
+        rendered = render_with_app(() => <OrganizationBotsSection />, {state});
+        [...rendered.container.querySelectorAll<HTMLButtonElement>("button")]
+            .find((element) => element.textContent === "Add a new bot")!
+            .click();
+        flush();
+        const dialog = document.querySelector<HTMLDialogElement>("dialog[open]")!;
+        const field = (label: string): HTMLInputElement | HTMLSelectElement | undefined => {
+            const element = [...dialog.querySelectorAll("label")].find(
+                ({textContent}) => textContent === label,
+            );
+            return element === undefined
+                ? undefined
+                : dialog.querySelector<HTMLInputElement | HTMLSelectElement>(
+                      `:scope #${CSS.escape(element.htmlFor)}`,
+                  )!;
+        };
+        const fill = (label: string, value: string): void => {
+            const control = field(label)!;
+            control.value = value;
+            control.dispatchEvent(
+                new Event(control instanceof HTMLSelectElement ? "change" : "input", {
+                    bubbles: true,
+                }),
+            );
+            flush();
+        };
+        expect(field("Bot")).toBeUndefined();
+        fill("Bot type", "4");
+        expect(field("Bot")!.value).toBe("converter");
+        expect(field("key")).toBeUndefined();
+        fill("Bot", "giphy");
+        expect(field("key")!.getAttribute("placeholder")).toBe("12345678");
+        fill("key", "abc");
+        fill("Name", "GIF Bot");
+        fill("Bot email (a-z, 0-9, and dashes only)", "gif");
+        [...dialog.querySelectorAll("button")]
+            .find(({textContent}) => textContent === "Add")!
+            .click();
+        await settle();
+        const body = fetch_mock.mock.calls[0]![1]!.body;
+        if (!(body instanceof FormData)) {
+            throw new TypeError("The request has no form data");
+        }
+        expect(Object.fromEntries(body)).toEqual({
+            bot_type: "4",
+            full_name: "GIF Bot",
+            short_name: "gif",
+            service_name: "giphy",
+            config_data: '{"key":"abc"}',
+        });
+    });
 });
