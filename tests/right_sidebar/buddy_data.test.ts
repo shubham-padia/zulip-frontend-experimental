@@ -118,6 +118,12 @@ describe("get_buddy_list_data", () => {
             others: [12, 8, 14],
             counts: {participants: 0, users_matching_view: 3, others: 3},
         });
+        const with_deleted = make_state();
+        with_deleted.users[15]!.is_deleted = true;
+        expect(
+            get_buddy_list_data(with_deleted, {kind: "dm", user_ids: [15, 13]}, "")
+                .users_matching_view,
+        ).toEqual([11, 13]);
         const with_self = get_buddy_list_data(make_state(), {kind: "dm", user_ids: [11]}, "");
         expect(with_self.users_matching_view).toEqual([11]);
     });

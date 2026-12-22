@@ -7,10 +7,14 @@ import type {JSX} from "@solidjs/web";
 import {createMemo} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {UserGroupIcon} from "../icons.tsx";
+import {ChannelIcon, UserGroupIcon} from "../icons.tsx";
 import {visible_email} from "../people.ts";
 import type {Pill} from "../pills/pill_input.tsx";
 import {PillInput} from "../pills/pill_input.tsx";
+import {rich_t} from "../settings/controls/rich_message.tsx";
+import type {ChannelItem} from "../settings/group_pills.ts";
+import {channel_suggestions} from "../settings/group_pills.ts";
+import {use_help_url} from "../settings/sections/realm_section_shared.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {User, UserGroup} from "../state/types.ts";
 import type {GroupItem, UserItem} from "../typeahead/people_ranking.ts";
@@ -23,7 +27,31 @@ import type {MemberSelection} from "./browse_groups.ts";
 // As many suggestions as the web app's pill typeaheads show.
 const max_suggestions = 8;
 
-type Suggestion = UserItem | GroupItem;
+type Suggestion = UserItem | GroupItem | ChannelItem;
+
+// What an input with allow_channels takes, as the web app's
+// add_members_form.hbs.
+export function AddMembersHint(): JSX.Element {
+    const help_url = use_help_url();
+    const link =
+        (article: string) =>
+        (children: JSX.Element): JSX.Element => (
+            <a href={help_url(article)} target="_blank" rel="noopener noreferrer">
+                {children}
+            </a>
+        );
+    return rich_t(
+        {
+            defaultMessage:
+                "You can add members by name or email address. Enter a <z-user-roles-link>user role</z-user-roles-link>, <z-user-groups-link>user group</z-user-groups-link>, or <z-channel-link>#channel</z-channel-link> to add multiple users at once.",
+        },
+        {
+            "z-user-roles-link": link("user-roles"),
+            "z-user-groups-link": link("user-groups"),
+            "z-channel-link": link("introduction-to-channels"),
+        },
+    );
+}
 
 export function MemberPillInput(props: {
     selection: MemberSelection;
@@ -31,6 +59,10 @@ export function MemberPillInput(props: {
     // The groups that may be added, and whether users may be.
     groups: readonly UserGroup[];
     allow_users?: boolean;
+    // Whether "#" offers channels, to add their subscribers.
+    allow_channels?: boolean;
+    // Users that are chosen already, but shown elsewhere.
+    excluded_user_ids?: readonly number[];
     placeholder: string;
     label: string;
     disabled?: boolean;
@@ -39,7 +71,12 @@ export function MemberPillInput(props: {
 }): JSX.Element {
     const {state} = use_app();
 
+    const channel_ids = (): number[] => props.selection.channel_ids ?? [];
+
     function get_suggestions(query: string): Suggestion[] {
+        if (props.allow_channels === true && query.trimStart().startsWith("#")) {
+            return channel_suggestions(query, state, new Set(channel_ids()));
+        }
         const text = clean_query_lowercase(query.trim());
         if (text === "") {
             return [];
@@ -52,6 +89,7 @@ export function MemberPillInput(props: {
                           (user: User) =>
                               user.is_active &&
                               !props.selection.user_ids.includes(user.user_id) &&
+                              props.excluded_user_ids?.includes(user.user_id) !== true &&
                               (query_matches_string_in_order(text, user.full_name, " ", true) ||
                                   query_matches_string_in_order(
                                       text,
@@ -79,11 +117,23 @@ export function MemberPillInput(props: {
 
     function choose(item: Suggestion): void {
         const {user_ids, group_ids} = props.selection;
-        props.on_change(
-            item.type === "user"
-                ? {user_ids: [...user_ids, item.user.user_id], group_ids}
-                : {user_ids, group_ids: [...group_ids, item.group.id]},
-        );
+        switch (item.type) {
+            case "user":
+                props.on_change({
+                    ...props.selection,
+                    user_ids: [...user_ids, item.user.user_id],
+                });
+                break;
+            case "user_group":
+                props.on_change({...props.selection, group_ids: [...group_ids, item.group.id]});
+                break;
+            case "channel":
+                props.on_change({
+                    ...props.selection,
+                    channel_ids: [...channel_ids(), item.channel.stream_id],
+                });
+                break;
+        }
     }
 
     function user_name(user_id: number): string {
@@ -121,20 +171,31 @@ export function MemberPillInput(props: {
             data: {"data-group-id": String(group_id)},
             image: () => <UserGroupIcon class="member-pill-icon" />,
         })),
+        ...channel_ids().flatMap((channel_id): Pill[] => {
+            const channel = state.channels[channel_id];
+            return channel === undefined
+                ? []
+                : [
+                      {
+                          key: `channel:${channel_id}`,
+                          name: channel.name,
+                          data: {"data-channel-id": String(channel_id)},
+                          image: () => <ChannelIcon class="member-pill-icon" channel={channel} />,
+                      },
+                  ];
+        }),
     ]);
 
-    // Removes the pill at the index, as pills() lists them: users,
-    // then groups.
     function remove(index: number): void {
+        const key = pills()[index]?.key;
         const {user_ids, group_ids} = props.selection;
-        props.on_change(
-            index < user_ids.length
-                ? {user_ids: user_ids.filter((_, i) => i !== index), group_ids}
-                : {
-                      user_ids,
-                      group_ids: group_ids.filter((_, i) => i !== index - user_ids.length),
-                  },
-        );
+        props.on_change({
+            user_ids: user_ids.filter((user_id) => `user:${user_id}` !== key),
+            group_ids: group_ids.filter((group_id) => `group:${group_id}` !== key),
+            ...(props.selection.channel_ids !== undefined && {
+                channel_ids: channel_ids().filter((channel_id) => `channel:${channel_id}` !== key),
+            }),
+        });
     }
 
     return (
@@ -143,7 +204,16 @@ export function MemberPillInput(props: {
             on_remove={remove}
             get_suggestions={get_suggestions}
             on_choose={choose}
-            render_suggestion={(item) => <PersonTypeaheadItem item={item} is_dm={false} />}
+            render_suggestion={(item) =>
+                item.type === "channel" ? (
+                    <span class="member-pill-channel-item">
+                        <ChannelIcon class="member-pill-icon" channel={item.channel} />
+                        {item.channel.name}
+                    </span>
+                ) : (
+                    <PersonTypeaheadItem item={item} is_dm={false} />
+                )
+            }
             suggestions_label={$t({defaultMessage: "Users and groups"})}
             placeholder={props.placeholder}
             label={props.label}

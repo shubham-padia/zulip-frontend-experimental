@@ -12,6 +12,7 @@ import {
     show_video_call_button,
     show_voice_call_button,
 } from "../../src/compose/compose_call.ts";
+import type {AppState} from "../../src/state/types.ts";
 import {make_app_state, make_channel, make_user} from "../fixtures/app_state.ts";
 
 // From the register example in zerver/openapi/zulip.yaml.
@@ -40,28 +41,48 @@ function settings(
     };
 }
 
+function state_with(settings_data: Record<string, unknown>): AppState {
+    return make_app_state({settings_data});
+}
+
 describe("call buttons", () => {
+    it("shows no buttons to users who may not create calls", () => {
+        const nobody = {direct_members: [], direct_subgroups: []};
+        const forbidden = state_with(settings(1, {realm_can_create_calls_group: nobody}));
+        expect(show_video_call_button(forbidden)).toBe(false);
+        expect(show_voice_call_button(forbidden)).toBe(false);
+        const allowed = make_app_state();
+        allowed.settings_data = settings(1, {
+            realm_can_create_calls_group: {
+                direct_members: [allowed.current_user_id],
+                direct_subgroups: [],
+            },
+        });
+        expect(show_video_call_button(allowed)).toBe(true);
+        expect(show_voice_call_button(allowed)).toBe(true);
+    });
+
     it("shows no buttons when calls are disabled or unknown", () => {
         for (const data of [settings(0), settings(42), {}]) {
             expect(current_call_provider(data)).toBe(undefined);
-            expect(show_video_call_button(data)).toBe(false);
-            expect(show_voice_call_button(data)).toBe(false);
+            expect(show_video_call_button(state_with(data))).toBe(false);
+            expect(show_voice_call_button(state_with(data))).toBe(false);
         }
     });
 
     it("shows both buttons for Jitsi with a server, and none without", () => {
-        expect(show_video_call_button(settings(1))).toBe(true);
-        expect(show_voice_call_button(settings(1))).toBe(true);
+        expect(show_video_call_button(state_with(settings(1)))).toBe(true);
+        expect(show_voice_call_button(state_with(settings(1)))).toBe(true);
         const no_server = settings(1, {server_jitsi_server_url: null});
-        expect(show_video_call_button(no_server)).toBe(false);
-        expect(show_voice_call_button(no_server)).toBe(false);
+        expect(show_video_call_button(state_with(no_server))).toBe(false);
+        expect(show_voice_call_button(state_with(no_server))).toBe(false);
     });
 
     it("shows the voice call button only where the provider offers it", () => {
         const voice = new Set([3, 4, 6]);
         for (const id of [3, 4, 6, 7, 8, 9, 10]) {
-            expect(show_video_call_button(settings(id))).toBe(true);
-            expect(show_voice_call_button(settings(id))).toBe(voice.has(id));
+            expect(show_video_call_button(state_with(settings(id)))).toBe(true);
+            expect(show_voice_call_button(state_with(settings(id)))).toBe(voice.has(id));
         }
     });
 

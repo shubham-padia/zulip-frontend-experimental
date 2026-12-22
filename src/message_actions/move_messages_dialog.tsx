@@ -569,7 +569,17 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
                                     <span id={channel_label_id} class="message-move-label">
                                         {$t({defaultMessage: "New channel"})}
                                     </span>
-                                    <div class="message-move-field">
+                                    <div
+                                        class="message-move-field"
+                                        data-tooltip={
+                                            can_change_channel
+                                                ? undefined
+                                                : $t({
+                                                      defaultMessage:
+                                                          "You do not have permission to move messages to another channel in this organization.",
+                                                  })
+                                        }
+                                    >
                                         <ChannelPicker
                                             ref={(element) => {
                                                 channel_button = element;

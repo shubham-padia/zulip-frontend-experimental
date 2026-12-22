@@ -140,6 +140,7 @@ describe("build_initial_state", () => {
             bot_owner_id: null,
             is_system_bot: false,
             is_imported_stub: false,
+            is_deleted: false,
         });
         expect(state.users[20]?.is_active).toBe(false);
         expect(state.users[1]?.is_bot).toBe(true);
@@ -153,6 +154,12 @@ describe("build_initial_state", () => {
         });
         expect(state.users[8]?.is_imported_stub).toBe(true);
         expect(build().users[8]?.is_imported_stub).toBe(false);
+        const deleted = build({
+            realm_non_active_users: [
+                {...server_user(77, "Deleted user", "deleted@zulip.com"), is_deleted: true},
+            ],
+        });
+        expect(deleted.users[77]?.is_deleted).toBe(true);
     });
 
     it("keeps bots' details and the external account sites", () => {

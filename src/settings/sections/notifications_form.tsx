@@ -903,6 +903,10 @@ function EmailNotificationsSubsection(props: {source: SettingsSource}): JSX.Elem
                 binding={binding}
                 name="message_content_in_email_notifications"
                 disabled={!content_allowed()}
+                disabled_reason={$t({
+                    defaultMessage:
+                        "Including message content in message notification emails is not allowed in this organization.",
+                })}
                 label={$t({
                     defaultMessage: "Include message content in message notification emails",
                 })}
