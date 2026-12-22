@@ -119,7 +119,7 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
             ? $t({defaultMessage: "Your bots"})
             : $t({defaultMessage: "All bots"});
     const empty_message = (): string => {
-        if (bots().length > 0) {
+        if (filter().trim() !== "" || !active()) {
             return tab() === "all-bots"
                 ? $t({defaultMessage: "No bots match your current filter."})
                 : $t({defaultMessage: "None of your bots match your current filter."});

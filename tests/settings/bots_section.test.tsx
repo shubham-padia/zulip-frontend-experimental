@@ -136,6 +136,13 @@ describe("OrganizationBotsSection", () => {
         flush();
         expect(container.querySelectorAll(":scope tbody tr")).toHaveLength(1);
         expect(container.textContent).toContain("Old Bot");
+        rendered.update((draft) => {
+            draft.users[32]!.is_active = true;
+        });
+        expect(container.textContent).toContain("No bots match your current filter.");
+        rendered.update((draft) => {
+            draft.users[32]!.is_active = false;
+        });
         status.value = "active";
         status.dispatchEvent(new Event("change", {bubbles: true}));
         flush();
