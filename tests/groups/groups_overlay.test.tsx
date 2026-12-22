@@ -537,7 +537,7 @@ describe("GroupsOverlay", () => {
                 (section) => section.textContent,
             );
         expect(sections()).toEqual([
-            "Organization permissionsWho can create user groupsWho can configure the per-channel general chat topic configuration (also requires being a channel administrator)",
+            "Organization permissionsChannel permissionsWho can configure the per-channel general chat topic configuration (also requires being a channel administrator)Group permissionsWho can create user groups",
             "Channel permissionscoreWho can administer this channelDenmarkWho can post to this channel",
             "User group permissionshamletcharactersWho can add members to this group",
         ]);

@@ -7,7 +7,10 @@ import {group_setting_value_schema} from "../api/register.ts";
 import type {GroupPermissionSetting} from "../api/user_groups.ts";
 import {channel_permission_sections} from "../channels/create_channel_permissions.tsx";
 import {$t} from "../i18n.ts";
-import {realm_group_setting_labels} from "../settings/realm_group_setting_labels.ts";
+import {
+    realm_group_setting_labels,
+    realm_group_setting_sections,
+} from "../settings/realm_group_setting_labels.ts";
 import {read_setting} from "../settings/settings_data.ts";
 import type {AppState, ChannelInfo, GroupSettingValue, UserGroup} from "../state/types.ts";
 
@@ -84,15 +87,25 @@ function realm_setting_labels(state: PermissionsState): Record<string, string> {
 export function get_assigned_realm_permissions(
     state: PermissionsState,
     group: UserGroup,
-): AssignedPermission[] {
-    return assigned_permissions(
-        state,
-        group,
-        Object.entries(realm_setting_labels(state)).map(([name, label]) => ({
-            label,
-            value: read_setting(state.settings_data, `realm_${name}`, group_setting_value_schema),
-        })),
-    );
+): {title: string; permissions: AssignedPermission[]}[] {
+    const labels = realm_setting_labels(state);
+    return realm_group_setting_sections
+        .map((section) => ({
+            title: section.title(),
+            permissions: assigned_permissions(
+                state,
+                group,
+                section.settings.map((name) => ({
+                    label: labels[name] ?? name,
+                    value: read_setting(
+                        state.settings_data,
+                        `realm_${name}`,
+                        group_setting_value_schema,
+                    ),
+                })),
+            ),
+        }))
+        .filter(({permissions}) => permissions.length > 0);
 }
 
 // The channel settings that older servers do not have, for which the

@@ -1063,7 +1063,14 @@ function PermissionsTab(props: {group: UserGroup}): JSX.Element {
                         <h4 class="group-settings-subtitle">
                             {$t({defaultMessage: "Organization permissions"})}
                         </h4>
-                        <AssignedPermissionList permissions={realm_permissions()} />
+                        <For each={realm_permissions()}>
+                            {(entry) => (
+                                <>
+                                    <h5 class="group-assigned-permission-owner">{entry.title}</h5>
+                                    <AssignedPermissionList permissions={entry.permissions} />
+                                </>
+                            )}
+                        </For>
                     </section>
                 </Show>
                 <Show when={channel_permissions().length > 0}>
