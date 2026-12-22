@@ -282,14 +282,20 @@ export function ComposeBox(props: {
             if (is_conversation_with_self(current.user_ids, state)) {
                 return $t({defaultMessage: "Write yourself a note"});
             }
-            return $t(
-                {defaultMessage: "Message {recipient_names}"},
-                {
-                    recipient_names: intl.formatList(
-                        get_recipient_names(current.user_ids, state, {show_muted_names: true}),
-                    ),
-                },
+            const names = intl.formatList(
+                get_recipient_names(current.user_ids, state, {show_muted_names: true}),
             );
+            const [user_id] = current.user_ids;
+            const status =
+                current.user_ids.length === 1 && user_id !== undefined
+                    ? state.user_status_texts[user_id]
+                    : undefined;
+            return status === undefined || status === ""
+                ? $t({defaultMessage: "Message {recipient_names}"}, {recipient_names: names})
+                : $t(
+                      {defaultMessage: "Message {recipient_name} ({recipient_status})"},
+                      {recipient_name: names, recipient_status: status},
+                  );
         }
         const channel_name = channel()?.name;
         if (channel_name === undefined) {
