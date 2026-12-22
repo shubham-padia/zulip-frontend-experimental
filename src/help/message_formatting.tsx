@@ -207,13 +207,17 @@ export function MessageFormattingHelp(): JSX.Element {
                         {(row) => (
                             <tr class="info-overlay-table-row">
                                 <td class="info-overlay-table-cell message-formatting-markdown">
-                                    <div class="message-formatting-source">{row.markdown}</div>
+                                    <Show when={row.markdown}>
+                                        <div class="message-formatting-source">{row.markdown}</div>
+                                    </Show>
                                     <Show when={row.keys}>
                                         {(keys) => <ShortcutKeys keys={[keys()]} is_mac={is_mac} />}
                                     </Show>
                                 </td>
                                 <td class="info-overlay-table-cell message-formatting-output">
-                                    <Output row={row} />
+                                    <Show when={row.description} fallback={<Output row={row} />}>
+                                        {row.description}
+                                    </Show>
                                     <Show when={row.effect}>
                                         {(effect) => <Effect effect={effect()} />}
                                     </Show>
