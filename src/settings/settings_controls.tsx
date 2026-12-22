@@ -183,6 +183,9 @@ export function SaveDiscardButtons(props: {
     // given, shows on the Save button.
     save_disabled?: boolean;
     save_disabled_reason?: string | undefined;
+    // Takes over from the Save button for changes that need the user's
+    // confirmation first, to call save once they give it.
+    confirm_save?: ((save: () => Promise<void>) => void) | undefined;
 }): JSX.Element {
     const [saving, set_saving] = createSignal(false);
     const [failure, set_failure] = createSignal<string | undefined>(undefined);
@@ -211,7 +214,11 @@ export function SaveDiscardButtons(props: {
                             size="compact"
                             disabled={saving() || props.save_disabled === true}
                             on_click={() => {
-                                void save();
+                                if (props.confirm_save === undefined) {
+                                    void save();
+                                } else {
+                                    props.confirm_save(save);
+                                }
                             }}
                         >
                             {saving()
