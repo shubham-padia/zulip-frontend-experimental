@@ -22,10 +22,11 @@ import {
 } from "solid-js";
 
 import {error_text} from "../api/error_text.ts";
+import {ButtonLink} from "../controls/button.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {CheckIcon, ChevronRightIcon, CloseIcon, PlusIcon} from "../icons.tsx";
-import {open_modal_dialog} from "../layout/modal_dialog.ts";
+import {Modal} from "../layout/modal.tsx";
 import {create_overlay_hash} from "../routing/overlay_hash.ts";
 import {SettingsFilterInput, SettingsSelect} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -379,27 +380,18 @@ function GroupsDialog(props: {route: GroupsRoute; on_close: () => void}): JSX.El
             return true;
         },
     });
-    onSettled(() => open_modal_dialog(dialog!));
     return (
-        <dialog
-            ref={(element) => {
-                dialog = element;
-            }}
+        <Modal
             class={[
                 "channels-overlay",
                 "groups-overlay",
                 {"groups-overlay-right-open": shows_right_pane()},
             ]}
-            aria-labelledby={title_id}
-            onCancel={(event) => {
-                event.preventDefault();
-                props.on_close();
+            labelled_by={title_id}
+            on_open={(element) => {
+                dialog = element;
             }}
-            onClick={(event) => {
-                if (event.target === event.currentTarget) {
-                    props.on_close();
-                }
-            }}
+            on_close={props.on_close}
         >
             <div class="channels-overlay-panel">
                 <header class="channels-overlay-header">
@@ -416,10 +408,10 @@ function GroupsDialog(props: {route: GroupsRoute; on_close: () => void}): JSX.El
                         {$t({defaultMessage: "User groups"})}
                     </h2>
                     <Show when={can_create() && !is_creating()}>
-                        <a class="channels-overlay-create" href={new_group_hash}>
+                        <ButtonLink variant="primary" href={new_group_hash}>
                             <PlusIcon class="channels-overlay-create-icon" />
                             {$t({defaultMessage: "Create user group"})}
-                        </a>
+                        </ButtonLink>
                     </Show>
                     <button
                         type="button"
@@ -457,9 +449,9 @@ function GroupsDialog(props: {route: GroupsRoute; on_close: () => void}): JSX.El
                                             </p>
                                         }
                                     >
-                                        <a class="channels-overlay-create" href={new_group_hash}>
+                                        <ButtonLink variant="primary" href={new_group_hash}>
                                             {$t({defaultMessage: "Create user group"})}
-                                        </a>
+                                        </ButtonLink>
                                     </Show>
                                 </div>
                             }
@@ -488,7 +480,7 @@ function GroupsDialog(props: {route: GroupsRoute; on_close: () => void}): JSX.El
                     </div>
                 </div>
             </div>
-        </dialog>
+        </Modal>
     );
 }
 

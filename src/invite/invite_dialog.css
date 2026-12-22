@@ -191,8 +191,3 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-
-.invite-submit:disabled {
-    cursor: not-allowed;
-    opacity: 0.5;
-}
