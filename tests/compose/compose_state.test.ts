@@ -44,6 +44,7 @@ describe("start", () => {
             open: true,
             recipient: {kind: "channel", channel_id: 9, topic: "lunch"},
             content: "",
+            is_unedited_restored_draft: false,
         });
         expect(compose.start({message_type: "dm", trigger: "reply_button"}, hamlet)).toBe(
             "content",

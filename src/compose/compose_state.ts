@@ -26,6 +26,9 @@ export type ComposeSnapshot = {
     open: boolean;
     recipient: ComposeRecipient;
     content: string;
+    // Whether the content is a draft that the box restored, and the
+    // user has not edited since.
+    is_unedited_restored_draft: boolean;
 };
 
 // What opened the compose box, which decides what it starts with
@@ -191,10 +194,20 @@ function create_compose_controller(state: AppState): ComposeController {
     const saved_as_draft_listeners = new Set<() => void>();
     let pending_request: ComposeRequest | undefined;
 
-    const [snapshot, set_snapshot] = createSignal<ComposeSnapshot>({open, recipient, content});
+    const [snapshot, set_snapshot] = createSignal<ComposeSnapshot>({
+        open,
+        recipient,
+        content,
+        is_unedited_restored_draft: is_content_unedited_restored_draft,
+    });
     const [moved_from, set_moved_from] = createSignal<MovedFrom | undefined>(undefined);
     function publish(): void {
-        set_snapshot({open, recipient: draft_recipient(recipient), content});
+        set_snapshot({
+            open,
+            recipient: draft_recipient(recipient),
+            content,
+            is_unedited_restored_draft: is_content_unedited_restored_draft,
+        });
     }
 
     function has_novel_message_content(): boolean {
