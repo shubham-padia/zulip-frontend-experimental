@@ -19,6 +19,7 @@ import {make_narrow_url_context} from "../../state/narrow_url_context.ts";
 import {send_test_welcome_bot_message} from "../api/realm.ts";
 import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
 import {language_options} from "../language_list.ts";
+import {PLAN_TYPE_SELF_HOSTED} from "../realm_plan.ts";
 import {
     announcement_channel_options,
     digest_weekday_options,
@@ -66,9 +67,6 @@ import {
     use_realm_setting,
 } from "./realm_section_shared.tsx";
 
-// The realm_plan_type of a self-hosted server.
-const SELF_HOSTED_PLAN_TYPE = 1;
-
 export function OrganizationSettings(): JSX.Element {
     return (
         <div class="realm-settings-section">
@@ -114,7 +112,7 @@ function BillingSettings(): JSX.Element {
                 field={billing_group}
                 can_edit={can_edit()}
                 help_url={
-                    plan_type() === SELF_HOSTED_PLAN_TYPE
+                    plan_type() === PLAN_TYPE_SELF_HOSTED
                         ? "https://zulip.com/help/self-hosted-billing"
                         : help_url("zulip-cloud-billing")
                 }

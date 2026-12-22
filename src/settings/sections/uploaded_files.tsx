@@ -22,6 +22,7 @@ import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {$t_jsx} from "../controls/t_jsx.tsx";
+import {PLAN_TYPE_LIMITED, realm_plan_type} from "../realm_plan.ts";
 import {SettingsBanner, SettingsFilterInput, error_message} from "../settings_controls.tsx";
 import {read_setting} from "../settings_data.ts";
 import {SettingsTable} from "../settings_table.tsx";
@@ -37,9 +38,6 @@ import {
     percentage_used_space,
 } from "./uploaded_files_data.ts";
 
-// The plan type of organizations on Zulip Cloud Free.
-const PLAN_TYPE_LIMITED = 2;
-
 type Loaded =
     | {kind: "loading"}
     | {kind: "failed"; message: string}
@@ -52,8 +50,7 @@ function UploadQuotaBanner(props: {upload_space_used: number}): JSX.Element {
     );
     const is_guest = (): boolean => state.users[state.current_user_id]?.is_guest === true;
     const show_upgrade = (): boolean =>
-        read_setting(state.settings_data, "realm_plan_type", z.number()) === PLAN_TYPE_LIMITED &&
-        is_organization_admin(state);
+        realm_plan_type(state.settings_data) === PLAN_TYPE_LIMITED && is_organization_admin(state);
     return (
         <Show when={!is_guest() && quota()}>
             {(quota_mib) => (

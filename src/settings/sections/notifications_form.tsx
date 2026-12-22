@@ -25,6 +25,7 @@ import type {SettingsBinding} from "../controls/settings_binding.tsx";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
 import {$t_jsx} from "../controls/t_jsx.tsx";
+import {PLAN_TYPE_SELF_HOSTED, realm_plan_type} from "../realm_plan.ts";
 import {
     HelpLink,
     SettingsBanner,
@@ -62,9 +63,6 @@ import {
     resolved_topic_notice_auto_read_policy_options,
     stream_notification_settings,
 } from "../user_settings_fields.ts";
-
-// The self-hosted plan type: Zulip Cloud organizations have others.
-const PLAN_TYPE_SELF_HOSTED = 1;
 
 const MOBILE_HELP_URL =
     "/help/mobile-notifications#enabling-push-notifications-for-self-hosted-servers";
@@ -921,7 +919,7 @@ function OtherEmailsSubsection(props: {source: SettingsSource}): JSX.Element {
         if (props.source === "realm_default") {
             return true;
         }
-        const plan_type = read_setting(state.settings_data, "realm_plan_type", z.number());
+        const plan_type = realm_plan_type(state.settings_data);
         const email = read_setting(state.settings_data, "delivery_email", z.string());
         return plan_type !== undefined && plan_type !== PLAN_TYPE_SELF_HOSTED && email !== "";
     };
