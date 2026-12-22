@@ -120,7 +120,7 @@ function choose_mode(app: Rendered, value: string): void {
 }
 
 function pick_channel(app: Rendered, name: string): void {
-    app.dialog().querySelector<HTMLButtonElement>(".channel-picker-button")!.click();
+    app.dialog().querySelector<HTMLElement>(".channel-picker-popover")!.showPopover();
     flush();
     const option = [...document.querySelectorAll<HTMLElement>("[role=option]")].find((element) =>
         element.textContent.includes(name),
