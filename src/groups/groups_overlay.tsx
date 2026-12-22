@@ -65,6 +65,14 @@ function GroupRow(props: {
         (is_member()
             ? is_direct_member() && can_leave_user_group(state, props.group)
             : can_join_user_group(state, props.group));
+    let link: HTMLAnchorElement | undefined;
+    // A link to a group's settings focuses its row, as in the Channels
+    // overlay.
+    onSettled(() => {
+        if (props.is_active) {
+            link?.focus();
+        }
+    });
     // As the web app's tooltips on the button.
     const toggle_title = (): string => {
         const name = props.group.name;
@@ -141,6 +149,9 @@ function GroupRow(props: {
                 </button>
             </Show>
             <a
+                ref={(element) => {
+                    link = element;
+                }}
                 class="channels-overlay-row-link groups-overlay-row-link"
                 href={group_edit_hash(props.group)}
                 aria-current={props.is_active ? "true" : undefined}

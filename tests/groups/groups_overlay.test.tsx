@@ -265,6 +265,13 @@ describe("GroupsOverlay", () => {
         ]);
     });
 
+    it("focuses the row of a group opened by its link", async () => {
+        const {container} = await render_overlay("#groups/24/hamletcharacters/general");
+        expect(document.activeElement).toBe(
+            row(container, 24).querySelector(".groups-overlay-row-link"),
+        );
+    });
+
     it("saves changed group permissions together", async () => {
         const {container, actions} = await render_overlay("#groups/24/hamletcharacters/general", {
             state: admin_state(),
