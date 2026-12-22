@@ -11,7 +11,7 @@ import "../settings/settings_table.css";
 import "./channel_settings.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
+import {For, Match, Show, Switch, createMemo, createSignal, onCleanup} from "solid-js";
 
 import {archive_channel, update_channel} from "../api/channels.ts";
 import {error_text} from "../api/error_text.ts";
@@ -20,8 +20,9 @@ import {$t} from "../i18n.ts";
 import {ArchiveIcon, ChannelIcon, EditIcon, EyeIcon, UnarchiveIcon} from "../icons.tsx";
 import {SegmentedLinks} from "../layout/segmented_tabs.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
+import {rich_t} from "../settings/controls/rich_message.tsx";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
-import {SettingsButton} from "../settings/settings_controls.tsx";
+import {SettingsBanner, SettingsButton} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import {is_subscribed_channel} from "../state/initial_state.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
@@ -43,6 +44,10 @@ import {channel_announcement_roles} from "./channel_settings_data.ts";
 import {ChannelSubscribersTab} from "./channel_subscribers_tab.tsx";
 import type {ChannelSettingsTab} from "./channels_route.ts";
 import {channel_settings_hash} from "./channels_route.ts";
+import {
+    set_unsubscribed_created_channel_id,
+    unsubscribed_created_channel_id,
+} from "./created_channel.ts";
 import {EditChannelDialog} from "./edit_channel_dialog.tsx";
 import {UnsubscribeDialog} from "./unsubscribe_dialog.tsx";
 
@@ -65,6 +70,27 @@ function shown_tab(
     disabled: ReadonlySet<ChannelSettingsTab>,
 ): ChannelSettingsTab {
     return disabled.has(tab) ? "general" : tab;
+}
+
+// As the web app's stream_creation_confirmation_banner.hbs, until the
+// user goes elsewhere.
+function ChannelCreatedBanner(props: {channel_name: string; url: string}): JSX.Element {
+    onCleanup(() => {
+        set_unsubscribed_created_channel_id(undefined);
+    });
+    return (
+        <div class="channel-settings-created">
+            <SettingsBanner variant="success">
+                {rich_t(
+                    {defaultMessage: "Channel <z-link>#{channel_name}</z-link> created!"},
+                    {
+                        channel_name: props.channel_name,
+                        "z-link": (chunks) => <a href={props.url}>{chunks}</a>,
+                    },
+                )}
+            </SettingsBanner>
+        </div>
+    );
 }
 
 export function ChannelSettingsPane(props: {
@@ -227,6 +253,9 @@ export function ChannelSettingsPane(props: {
                         {message()}
                     </p>
                 )}
+            </Show>
+            <Show when={unsubscribed_created_channel_id() === props.channel.stream_id}>
+                <ChannelCreatedBanner channel_name={props.channel.name} url={narrow_url()} />
             </Show>
             <SegmentedLinks
                 class="channel-settings-tabs"

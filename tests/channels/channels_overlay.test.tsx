@@ -452,6 +452,17 @@ describe("ChannelsOverlay", () => {
             flush();
         }
 
+        function add_subscriber(container: HTMLElement, name: string): void {
+            const input = container.querySelector<HTMLInputElement>(
+                ".settings-user-pill-input-text",
+            )!;
+            type(input, name);
+            input.dispatchEvent(
+                new KeyboardEvent("keydown", {key: "Enter", bubbles: true, cancelable: true}),
+            );
+            flush();
+        }
+
         it("adds the subscribers of a #channel", async () => {
             const state = creator_state();
             state.channel_subscribers[9] = {status: "loaded", subscribed: {8: true, 11: true}};
@@ -528,19 +539,11 @@ describe("ChannelsOverlay", () => {
             const subscribers = (): string[] =>
                 [...container.querySelectorAll(".member-table-name")].map((row) => row.textContent);
             expect(subscribers()).toEqual(["Iago(you)"]);
-            const input = container.querySelector<HTMLInputElement>(
-                ".settings-user-pill-input-text",
-            )!;
-            expect(document.activeElement).toBe(input);
-            for (const query of ["Othello", "King Hamlet"]) {
-                input.value = query;
-                input.dispatchEvent(new Event("input", {bubbles: true}));
-                flush();
-                input.dispatchEvent(
-                    new KeyboardEvent("keydown", {key: "Enter", bubbles: true, cancelable: true}),
-                );
-                flush();
-            }
+            expect(document.activeElement).toBe(
+                container.querySelector(".settings-user-pill-input-text"),
+            );
+            add_subscriber(container, "Othello");
+            add_subscriber(container, "King Hamlet");
             expect(subscribers()).toEqual([
                 "Iago(you)",
                 "King Hamlet",
@@ -588,6 +591,36 @@ describe("ChannelsOverlay", () => {
             flush();
             expect(window.location.hash).toBe("#narrow/channel/30-Elsinore");
             expect(container.querySelector("dialog")).toBeNull();
+        });
+
+        it("shows the settings of a channel the user did not subscribe to", async () => {
+            const state = creator_state();
+            state.users[11] = {...state.users[11]!, role: 200};
+            const {container, update} = await render_overlay("#channels/new", {state});
+            type(inputs(container)[0]!, "Elsinore");
+            submit(container);
+            container.querySelector<HTMLButtonElement>('[aria-label="Remove Iago"]')!.click();
+            flush();
+            add_subscriber(container, "Othello");
+            submit(container);
+            update((draft) => {
+                draft.unsubscribed_channels[30] = make_channel_info({
+                    stream_id: 30,
+                    name: "Elsinore",
+                });
+            });
+            await next_task();
+            flush();
+            expect(window.location.hash).toBe("#channels/30/Elsinore/general");
+            const banner = (): Element | null =>
+                container.querySelector(":scope .channel-settings .settings-banner");
+            expect(banner()!.textContent).toBe("Channel #Elsinore created!");
+            expect(banner()!.querySelector("a")!.getAttribute("href")).toBe(
+                "#narrow/channel/30-Elsinore",
+            );
+            await go_to("#channels/9/Denmark/general");
+            await go_to("#channels/30/Elsinore/general");
+            expect(banner()).toBeNull();
         });
 
         it("lets a private channel hide its history from new subscribers", async () => {

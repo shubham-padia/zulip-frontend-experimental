@@ -79,6 +79,14 @@
     font-size: 14px;
 }
 
+.channel-settings-created {
+    margin: 0 24px;
+
+    a {
+        color: inherit;
+    }
+}
+
 .channel-settings-tabs {
     align-self: flex-start;
     margin: 0 24px;

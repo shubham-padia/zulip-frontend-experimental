@@ -44,6 +44,7 @@ import {
     default_channel_permissions,
 } from "./create_channel_permissions.tsx";
 import {CreateChannelSubscribers} from "./create_channel_subscribers.tsx";
+import {set_unsubscribed_created_channel_id} from "./created_channel.ts";
 import {DefaultPushNotificationsField} from "./default_push_notifications_field.tsx";
 import {EditChannelDialog} from "./edit_channel_dialog.tsx";
 
@@ -256,27 +257,42 @@ export function CreateChannelForm(props: {
         },
     );
 
+    // Goes to the new channel, or for a user who is not among its
+    // subscribers, to its settings, as the web app. For a subscriber,
+    // the channel may come just before their subscription to it.
     createEffect(
         () => {
             const created = creating_name();
-            const channel_id =
-                created === undefined
-                    ? undefined
-                    : find_by_name(Object.values(state.channels), created)?.stream_id;
-            return channel_id === undefined
+            if (created === undefined) {
+                return undefined;
+            }
+            const is_subscriber = subscriber_ids().includes(state.current_user_id);
+            const channel = find_by_name(
+                Object.values(is_subscriber ? state.channels : state.unsubscribed_channels),
+                created,
+            );
+            return channel === undefined
                 ? undefined
                 : {
-                      channel_id,
-                      hash: narrow_to_hash(
-                          {kind: "channel", channel_id},
-                          make_narrow_url_context(state),
-                      ),
+                      channel_id: channel.stream_id,
+                      is_subscriber,
+                      hash: is_subscriber
+                          ? narrow_to_hash(
+                                {kind: "channel", channel_id: channel.stream_id},
+                                make_narrow_url_context(state),
+                            )
+                          : channel_settings_hash(channel, "general"),
                   };
         },
         (created) => {
-            if (created !== undefined) {
-                window.location.hash = created.hash;
+            if (created === undefined) {
+                return;
+            }
+            window.location.hash = created.hash;
+            if (created.is_subscriber) {
                 set_created_channel_id(created.channel_id);
+            } else {
+                set_unsubscribed_created_channel_id(created.channel_id);
             }
         },
     );
