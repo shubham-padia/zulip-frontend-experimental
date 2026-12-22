@@ -108,10 +108,35 @@ function server_catalog(locale: string): Catalog {
     return catalog;
 }
 
+// The web app's catalog, with some of its messages in a form the
+// client can use: without HTML entities, a paragraph around the text,
+// and quotes that ICU MessageFormat takes for its own, and each line
+// of a message as one of its own.
 function web_catalog(locale: string): Catalog {
     const file = path.join(locale_root, locale, "translations.json");
     const catalog = catalog_schema.parse(JSON.parse(readFileSync(file, "utf8")));
-    return Object.fromEntries(Object.entries(catalog).filter(([, translation]) => translation));
+    const clean = (text: string): string =>
+        text
+            .replaceAll("&#8209;", "\u{2011}")
+            .replaceAll("''''", '"')
+            .replaceAll(/%'(\{\w+\})'/g, "$1")
+            .replaceAll(/^<p>|<\/p>$/g, "");
+    const cleaned: Catalog = {};
+    for (const [message, translation] of Object.entries(catalog)) {
+        if (translation === "") {
+            continue;
+        }
+        cleaned[message] = translation;
+        cleaned[clean(message)] = clean(translation);
+        const lines = message.split(/ ?<br ?\/> ?/);
+        const translated_lines = translation.split(/ ?<br ?\/> ?/);
+        if (lines.length > 1 && lines.length === translated_lines.length) {
+            for (const [index, line] of lines.entries()) {
+                cleaned[line] = translated_lines[index] ?? "";
+            }
+        }
+    }
+    return cleaned;
 }
 
 const zulip_messages = new Set<string>();

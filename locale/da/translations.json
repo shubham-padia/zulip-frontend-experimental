@@ -667,6 +667,7 @@
     "they/them": "de/dem",
     "{date} at {time}": "{date} kl {time}",
     "{days_old} days ago": "{days_old} dage siden",
+    "{file} exceeds the maximum file size for attachments ({variable} MB).": "{file} overskrider den maksimale filstørrelse ({variable} MB).",
     "{hours} hours ago": "{hours} timer siden",
     "{minutes} minutes ago": "{minutes} minutter siden",
     "{user_time} local time": "{user_time} lokal tid",

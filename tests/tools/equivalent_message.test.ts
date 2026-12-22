@@ -80,6 +80,17 @@ describe("create_translator_finder", () => {
         expect(translate("By {name} on {date}.", catalog)).toBeUndefined();
     });
 
+    it("leaves out what the client shows after the text, and its markup", () => {
+        const catalog = {
+            "Unable to log in: <z-pills></z-pills>": "Kein Zugang: <z-pills></z-pills>",
+            "Edit <z-link></z-link> (<i>archived</i>)":
+                "<z-link></z-link> ändern (<i>archiviert</i>)",
+        };
+        expect(translate("Unable to log in:", catalog)).toBe("Kein Zugang:");
+        expect(translate("Edit #{name} (archived)", catalog)).toBe("#{name} ändern (archiviert)");
+        expect(translate("{count} muted", {"{count} MUTED": "{count} 静音"})).toBe("{count} 静音");
+    });
+
     it("adds values and shortcuts to a label", () => {
         const catalog = {Role: "Rolle", "Added:": "Hinzugefügt:", guest: "Gast"};
         expect(translate("Role:", catalog)).toBe("Rolle:");
@@ -95,5 +106,11 @@ describe("create_translator_finder", () => {
         expect(translate("Leave? You can't rejoin.", catalog)).toBe("Verlassen? Endgültig.");
         expect(translate("Leave? You can't rejoin.", {...catalog, "Leave?": ""})).toBeUndefined();
         expect(translate("Leave? Are you sure?", catalog)).toBeUndefined();
+        expect(
+            translate("Added: {count, plural, one {# user.} other {# users.}}", {
+                "Added:": "Neu:",
+                "{n, plural, one {# user.} other {# users.}}": "{n} Nutzer.",
+            }),
+        ).toBe("Neu: {count} Nutzer.");
     });
 });
