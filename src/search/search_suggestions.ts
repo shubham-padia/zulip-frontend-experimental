@@ -412,6 +412,8 @@ function person_matcher(raw_query: string): (user: User) => boolean {
     };
 }
 
+const MIN_MESSAGE_PEOPLE = 5;
+
 function make_people_getter(
     state: SearchSuggestionState,
     get_recency: () => Recency,
@@ -424,9 +426,19 @@ function make_people_getter(
         }
         const query = last.operator === "is" && last.operand === "dm" ? "" : last.operand;
         const recency = get_recency();
-        people = Object.values(state.users)
-            .filter((user) => user.is_active && person_matcher(query)(user))
-            .toSorted((a, b) => compare_users_for_dms(a, b, recency, query));
+        const matches = person_matcher(query);
+        // Deactivated users too, whose messages remain.
+        const matching = Object.values(state.users).filter(
+            (user) => !user.is_deleted && matches(user),
+        );
+        // As the web app's get_people_for_search_bar, the people of the
+        // loaded messages are enough, if they are not too few.
+        const message_people = matching.filter((user) =>
+            recency.message_user_ids.has(user.user_id),
+        );
+        people = (message_people.length >= MIN_MESSAGE_PEOPLE ? message_people : matching).toSorted(
+            (a, b) => compare_users_for_dms(a, b, recency),
+        );
         return people;
     };
 }
@@ -464,7 +476,7 @@ function group_suggestions(
         return Object.values(state.users)
             .filter(
                 (user) =>
-                    user.is_active &&
+                    !user.is_deleted &&
                     user.user_id !== state.current_user_id &&
                     !existing.includes(user.user_id) &&
                     (query === "" || matches(user)),
