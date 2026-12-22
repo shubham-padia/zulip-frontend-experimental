@@ -264,7 +264,9 @@ describe("the edit form's compose tools", () => {
             state.realm.max_message_length = 1000;
         });
         type(field, "x".repeat(200));
-        expect(row(app, 2).querySelector(".compose-limit-indicator")!.textContent).toBe("800");
+        const indicator = row(app, 2).querySelector<HTMLElement>(".compose-limit-indicator")!;
+        expect(indicator.textContent).toBe("800");
+        expect(indicator.dataset["tooltip"]).toBe("Maximum message length: 1000 characters");
         type(field, "x".repeat(1001));
         expect(row(app, 2).querySelector(".compose-limit-indicator")!.textContent).toBe("-1");
         const save = row(app, 2).querySelector<HTMLButtonElement>(".message-edit-save")!;
