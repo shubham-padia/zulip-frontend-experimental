@@ -1,5 +1,5 @@
 import {createSignal, flush} from "solid-js";
-import {afterEach, beforeAll, describe, expect, it, vi} from "vitest";
+import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
 import {
@@ -22,19 +22,27 @@ import {
 import {stub_popover_api} from "../fixtures/popover.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
+const now = new Date(2026, 10, 30, 12);
+const today = new Date(2026, 10, 30, 9).getTime() / 1000;
+
 beforeAll(() => {
     stub_popover_api();
 });
 
+// The limits on moving messages count from the real clock, so the
+// clock is set to the day of the messages.
+beforeEach(() => {
+    vi.useFakeTimers({toFake: ["Date"], now});
+});
+
 afterEach(() => {
+    vi.useRealTimers();
     close_popover();
     vi.unstubAllGlobals();
     document.body.replaceChildren();
 });
 
 const combined_feed: Narrow = {kind: "combined_feed"};
-const now = new Date(2026, 10, 30, 12);
-const today = new Date(2026, 10, 30, 9).getTime() / 1000;
 
 function render_header(message: Message, narrow: Narrow = combined_feed): HTMLElement {
     const app = render_with_app(() => (
