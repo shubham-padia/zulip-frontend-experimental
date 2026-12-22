@@ -370,10 +370,6 @@ export async function upload_image(user: ZulipUser, png: Uint8Array<ArrayBuffer>
     return `[picture.png](${url})`;
 }
 
-const message_schema = z.object({
-    message: z.object({content: z.string()}),
-    raw_content: z.optional(z.string()),
-});
 const message_flags_schema = z.object({message: z.object({flags: z.array(z.string())})});
 
 // The flags of a message, such as "read", for the user.
@@ -437,9 +433,12 @@ export async function get_raw_content(user: ZulipUser, message_id: number): Prom
         method: "GET",
         path: `/messages/${message_id}`,
         params: {apply_markdown: false},
-        schema: message_schema,
+        schema: z.object({raw_content: z.string()}),
     });
-    return result.message.content;
+    // The server reads this from its database. The message beside it
+    // comes from a cache, which can keep the old text of a message
+    // that was being read while its edit was saved.
+    return result.raw_content;
 }
 
 const user_settings_schema = z.object({user_settings: z.object({enter_sends: z.boolean()})});
