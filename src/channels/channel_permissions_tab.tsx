@@ -6,7 +6,7 @@
 // /streams/{id}.
 
 import type {JSX} from "@solidjs/web";
-import {Show, createMemo} from "solid-js";
+import {Show, createMemo, createSignal} from "solid-js";
 import * as z from "zod/mini";
 
 import {update_channel} from "../api/channels.ts";
@@ -14,6 +14,7 @@ import {group_setting_value_schema} from "../api/register.ts";
 import {$t} from "../i18n.ts";
 import {GroupSettingPicker} from "../settings/controls/group_setting_picker.tsx";
 import {rich_t} from "../settings/controls/rich_message.tsx";
+import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {normalize_group_setting_value} from "../settings/realm_settings_data.ts";
 import type {PendingChanges} from "../settings/settings_controls.tsx";
 import {
@@ -202,6 +203,13 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
     const losing_access = (): boolean =>
         !props.channel.invite_only && is_private() && !is_subscribed_channel(props.channel);
 
+    // As stream_edit.ts, which asks before a private channel becomes
+    // public or web-public.
+    const opens_private_channel = (): boolean => props.channel.invite_only && !is_private();
+    const [confirming_access, set_confirming_access] = createSignal<{
+        save: () => Promise<void>;
+    }>();
+
     async function subscribe(): Promise<void> {
         try {
             await actions.subscribe_to_channel(props.channel.stream_id);
@@ -342,9 +350,40 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
     return (
         <>
             <ChannelAdminOnlyTip channel={props.channel} />
+            <Show when={confirming_access()}>
+                {(confirming) => (
+                    <SettingsDialog
+                        title={$t({defaultMessage: "Confirm changing access permissions"})}
+                        submit_label={$t({defaultMessage: "Confirm"})}
+                        on_submit={confirming().save}
+                        on_close={() => {
+                            set_confirming_access(undefined);
+                        }}
+                    >
+                        <p>
+                            {$t({
+                                defaultMessage:
+                                    "This change will make this channel's entire message history accessible according to the new configuration.",
+                            })}
+                        </p>
+                    </SettingsDialog>
+                )}
+            </Show>
             <SettingsSubsection
                 title={$t({defaultMessage: "Subscription management"})}
-                status={<SaveDiscardButtons pending={subscription} on_save={save_subscription} />}
+                status={
+                    <SaveDiscardButtons
+                        pending={subscription}
+                        on_save={save_subscription}
+                        confirm_save={
+                            opens_private_channel()
+                                ? (save) => {
+                                      set_confirming_access({save});
+                                  }
+                                : undefined
+                        }
+                    />
+                }
             >
                 <Show when={losing_access()}>
                     <SettingsBanner variant="warning">

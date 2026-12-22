@@ -852,6 +852,25 @@ describe("ChannelSettingsPane", () => {
         expect(container.querySelectorAll(".settings-user-pill")).toHaveLength(1);
     });
 
+    it("asks before making a private channel public", async () => {
+        const fetch_mock = stub_fetch_sequence([success()]);
+        const state = admin_state();
+        state.channels[9]!.invite_only = true;
+        const {container} = await render_pane("#channels/9/Denmark/permissions", state);
+        const privacy = pane(container).querySelector<HTMLSelectElement>("#id_channel_privacy")!;
+        privacy.value = "public";
+        privacy.dispatchEvent(new Event("change", {bubbles: true}));
+        flush();
+        button_with_text(pane(container), "Save changes").click();
+        flush();
+        expect(settings_dialog().textContent).toContain("entire message history accessible");
+        expect(requests_of(fetch_mock)).toEqual([]);
+        submit_dialog();
+        await settle();
+        expect(requests_of(fetch_mock)).toHaveLength(1);
+        expect(pane(container).textContent).not.toContain("Save changes");
+    });
+
     it("saves permission changes by subsection", async () => {
         const fetch_mock = stub_fetch_sequence([success(), success()]);
         const {container} = await render_pane("#channels/9/Denmark/permissions");
