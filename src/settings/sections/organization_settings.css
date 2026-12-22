@@ -66,7 +66,7 @@
 .realm-time-limit-custom .realm-time-limit-custom-input {
     width: calc(5ch + 18px);
     min-width: 0;
-    height: 28px;
+    height: calc(var(--scaled-px) * 28);
     font-variant-numeric: tabular-nums;
     text-align: end;
 }
@@ -78,7 +78,7 @@
 /* The days or weeks of a custom deletion delay. */
 .realm-time-limit-custom .realm-deletion-unit {
     width: auto;
-    height: 28px;
+    height: calc(var(--scaled-px) * 28);
     font-size: calc(var(--base-font-size-px) - 1px);
 }
 
@@ -107,8 +107,8 @@
 }
 
 .realm-preview-icon {
-    width: 16px;
-    height: 16px;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
 }
 
 .realm-section-text {
@@ -124,14 +124,14 @@
 }
 
 .realm-icon-upload {
-    --image-upload-width: 102px;
-    --image-upload-height: 102px;
+    --image-upload-width: calc(var(--scaled-px) * 102);
+    --image-upload-height: calc(var(--scaled-px) * 102);
     --image-upload-padding: 8px;
 }
 
 .realm-logo-upload {
-    --image-upload-width: 232px;
-    --image-upload-height: 67px;
+    --image-upload-width: calc(var(--scaled-px) * 232);
+    --image-upload-height: calc(var(--scaled-px) * 67);
     --image-upload-padding: 6px 10px;
 }
 
@@ -147,7 +147,7 @@
    of Jitsi Meet calls. */
 .realm-dependent-field {
     margin: -8px 0 20px;
-    padding-inline-start: 24px;
+    padding-inline-start: calc(var(--scaled-px) * 24);
 }
 
 .realm-input-invalid,
@@ -162,8 +162,8 @@
 }
 
 .realm-default-avatar {
-    width: 40px;
-    height: 40px;
+    width: calc(var(--scaled-px) * 40);
+    height: calc(var(--scaled-px) * 40);
     border-radius: 4px;
 }
 

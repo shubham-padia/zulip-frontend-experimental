@@ -25,7 +25,7 @@
     box-sizing: border-box;
     width: min(var(--base-font-size-px) * 48, calc(100vw - 32px));
     max-width: none;
-    height: min(680px, calc(100vh - 80px));
+    height: min(var(--scaled-px) * 680, calc(100vh - 80px));
     max-height: none;
     padding: 0;
     border: 1px solid var(--color-border-popover-menu);
@@ -86,8 +86,8 @@
     display: grid;
     place-items: center;
     flex: none;
-    width: 34px;
-    height: 34px;
+    width: calc(var(--scaled-px) * 34);
+    height: calc(var(--scaled-px) * 34);
     padding: 0;
     border: 0;
     border-radius: var(--border-radius-button);
@@ -105,8 +105,8 @@
 }
 
 .channels-overlay-close-icon {
-    width: 18px;
-    height: 18px;
+    width: calc(var(--scaled-px) * 18);
+    height: calc(var(--scaled-px) * 18);
 }
 
 .channels-overlay-toolbar {
@@ -129,8 +129,8 @@
 .channels-overlay-sort-button {
     display: grid;
     place-items: center;
-    width: 28px;
-    height: 28px;
+    width: calc(var(--scaled-px) * 28);
+    height: calc(var(--scaled-px) * 28);
     padding: 0;
     border: none;
     border-radius: 8px;
@@ -153,8 +153,8 @@
 }
 
 .channels-overlay-sort-icon {
-    width: 16px;
-    height: 16px;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
 }
 
 .channels-overlay-filter {
@@ -166,7 +166,7 @@
    buttons. */
 @container app (width < 32em) {
     .channels-overlay-filter {
-        flex-basis: 150px;
+        flex-basis: calc(var(--scaled-px) * 150);
     }
 }
 
@@ -254,8 +254,8 @@
 }
 
 .channels-overlay-icon {
-    width: 16px;
-    height: 16px;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
 }
 
 .channels-overlay-row-text {
@@ -307,8 +307,8 @@
 }
 
 .channels-overlay-count-icon {
-    width: 14px;
-    height: 14px;
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
 }
 
 .channels-overlay-empty {
@@ -333,8 +333,8 @@
 }
 
 .channels-overlay-create-icon {
-    width: 16px;
-    height: 16px;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
 }
 
 .create-channel-form {
@@ -476,8 +476,8 @@
 }
 
 .create-channel-advanced-icon {
-    width: 16px;
-    height: 16px;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
     color: var(--color-text-muted);
     transition: transform 150ms;
 
@@ -556,7 +556,7 @@
    the settings overlay. */
 .channels-overlay:is(:has(.channels-overlay-body), .groups-overlay) {
     width: min(var(--base-font-size-px) * 66.6667, calc(100vw - 32px));
-    height: min(792px, calc(100vh - 80px));
+    height: min(var(--scaled-px) * 792, calc(100vh - 80px));
 }
 
 .channels-overlay-body {

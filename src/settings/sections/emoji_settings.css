@@ -12,8 +12,8 @@
 }
 
 .emoji-settings-override-icon {
-    width: 16px;
-    height: 16px;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
 }
 
 .emoji-settings-image-link {
@@ -22,8 +22,8 @@
 }
 
 .emoji-settings-image {
-    width: 25px;
-    height: 25px;
+    width: calc(var(--scaled-px) * 25);
+    height: calc(var(--scaled-px) * 25);
     object-fit: contain;
 }
 
@@ -43,21 +43,21 @@
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    width: 56px;
-    height: 56px;
+    width: calc(var(--scaled-px) * 56);
+    height: calc(var(--scaled-px) * 56);
     border: 1px dashed var(--color-border-settings-field);
     border-radius: 8px;
     color: var(--color-text-settings-muted);
 }
 
 .emoji-upload-placeholder {
-    width: 24px;
-    height: 24px;
+    width: calc(var(--scaled-px) * 24);
+    height: calc(var(--scaled-px) * 24);
 }
 
 .emoji-upload-preview-image {
-    width: 40px;
-    height: 40px;
+    width: calc(var(--scaled-px) * 40);
+    height: calc(var(--scaled-px) * 40);
     object-fit: contain;
 }
 

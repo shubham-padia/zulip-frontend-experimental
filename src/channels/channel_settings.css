@@ -40,8 +40,8 @@
 
 .channel-settings-title-icon {
     flex: none;
-    width: 18px;
-    height: 18px;
+    width: calc(var(--scaled-px) * 18);
+    height: calc(var(--scaled-px) * 18);
 }
 
 .channel-settings-title-name {
@@ -59,14 +59,14 @@
 }
 
 .channel-settings-view-button {
-    width: 34px;
+    width: calc(var(--scaled-px) * 34);
     padding: 0;
 }
 
 .channel-settings-button-icon {
     flex-shrink: 0;
-    width: 16px;
-    height: 16px;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
 }
 
 .channel-settings-archive-button {
@@ -149,14 +149,14 @@
 
 .channel-settings-color-swatches {
     display: grid;
-    grid-template-columns: repeat(12, 24px);
+    grid-template-columns: repeat(12, calc(var(--scaled-px) * 24));
     gap: 6px;
     align-items: center;
 }
 
 .channel-settings-color-swatch {
-    width: 24px;
-    height: 24px;
+    width: calc(var(--scaled-px) * 24);
+    height: calc(var(--scaled-px) * 24);
     padding: 0;
     border: 0;
     border-radius: 6px;
@@ -180,8 +180,8 @@
 }
 
 .channel-settings-custom-color-input {
-    width: 28px;
-    height: 28px;
+    width: calc(var(--scaled-px) * 28);
+    height: calc(var(--scaled-px) * 28);
     padding: 0;
     border: 0;
     background: none;
@@ -223,7 +223,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    min-height: 32px;
+    min-height: calc(var(--scaled-px) * 32);
 }
 
 .channel-email-address {

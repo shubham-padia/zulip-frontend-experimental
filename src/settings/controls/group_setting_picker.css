@@ -4,7 +4,7 @@
 
 .group-setting-picker .pill {
     gap: 4px;
-    height: 25px;
+    height: calc(var(--scaled-px) * 25);
     padding-inline-start: 6px;
     border-radius: var(--settings-pill-radius);
     background-color: var(--color-background-settings-pill);
@@ -22,8 +22,8 @@
 }
 
 .group-setting-picker .pill .pill-image {
-    width: 25px;
-    height: 25px;
+    width: calc(var(--scaled-px) * 25);
+    height: calc(var(--scaled-px) * 25);
     border-radius: var(--settings-pill-radius);
 }
 

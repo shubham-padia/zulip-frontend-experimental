@@ -85,8 +85,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 24px;
-    height: 24px;
+    width: calc(var(--scaled-px) * 24);
+    height: calc(var(--scaled-px) * 24);
     padding: 0;
     border: 0;
     border-radius: 50%;
@@ -110,8 +110,8 @@
 }
 
 .image-upload-delete-icon {
-    width: 14px;
-    height: 14px;
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
 }
 
 .image-upload-input {
@@ -128,8 +128,8 @@
 }
 
 .image-upload-spinner-ring {
-    width: 24px;
-    height: 24px;
+    width: calc(var(--scaled-px) * 24);
+    height: calc(var(--scaled-px) * 24);
     box-sizing: border-box;
     border: 3px solid var(--color-text-image-upload);
     border-inline-end-color: transparent;
@@ -144,7 +144,7 @@
 }
 
 .image-upload-error {
-    max-width: max(var(--image-upload-width), 160px);
+    max-width: max(var(--image-upload-width), var(--scaled-px) * 160);
     margin: 8px 0 0;
     color: var(--color-text-settings-failed);
     font-size: calc(var(--base-font-size-px) - 2px);

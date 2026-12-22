@@ -2,8 +2,8 @@
 .external-account-icon {
     display: inline-block;
     flex: none;
-    width: 14px;
-    height: 14px;
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
     margin-inline-end: 6px;
     vertical-align: -2px;
     background-color: currentcolor;

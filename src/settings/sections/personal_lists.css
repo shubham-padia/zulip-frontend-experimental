@@ -162,8 +162,8 @@
 }
 
 .settings-avatar-picker-image {
-    width: 32px;
-    height: 32px;
+    width: calc(var(--scaled-px) * 32);
+    height: calc(var(--scaled-px) * 32);
     border-radius: 6px;
     object-fit: cover;
 }
@@ -189,8 +189,8 @@
 }
 
 .settings-button-icon {
-    width: 16px;
-    height: 16px;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
 }
 
 .settings-api-key-row {

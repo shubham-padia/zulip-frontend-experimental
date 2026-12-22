@@ -36,14 +36,17 @@
 /* As the web app, a long table scrolls by itself, under its header
    row, and leaves room for the title and filters above it. */
 .settings-table-wrapper {
-    max-height: max(260px, calc(min(792px, 100vh - 40px) - 200px));
+    max-height: max(
+        var(--scaled-px) * 260,
+        calc(min(var(--scaled-px) * 792, 100vh - 40px) - 200px)
+    );
     overflow: auto;
     border: 1px solid var(--color-border-settings-table);
     border-radius: 6px;
 }
 
 .settings-table {
-    --lazy-row-height: 52px;
+    --lazy-row-height: calc(var(--scaled-px) * 52);
 
     width: 100%;
     border-collapse: collapse;
@@ -53,7 +56,7 @@
 .settings-table-header-cell {
     position: sticky;
     top: 0;
-    height: 40px;
+    height: calc(var(--scaled-px) * 40);
     padding: 4px 12px;
     box-sizing: border-box;
     border-bottom: 1px solid var(--color-border-settings-table-header);
@@ -78,7 +81,7 @@
 }
 
 .settings-table-cell {
-    height: 52px;
+    height: calc(var(--scaled-px) * 52);
     padding: 12px;
     box-sizing: border-box;
     overflow: hidden;
@@ -139,8 +142,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 28px;
-    height: 28px;
+    width: calc(var(--scaled-px) * 28);
+    height: calc(var(--scaled-px) * 28);
     padding: 0;
     border: 0;
     border-radius: 6px;
@@ -175,6 +178,6 @@
 }
 
 .settings-icon-button-icon {
-    width: 16px;
-    height: 16px;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
 }
