@@ -442,6 +442,17 @@ describe("User groups tab", () => {
     });
 });
 
+// The dialog that asks before deactivating or reactivating.
+function confirmation(): HTMLDialogElement | null {
+    return document.querySelector<HTMLDialogElement>("dialog:not(.user-profile)");
+}
+
+async function confirm(): Promise<void> {
+    confirmation()!.querySelector<HTMLButtonElement>("button[type='submit']")!.click();
+    await next_task();
+    flush();
+}
+
 describe("Manage tab", () => {
     it("is only for administrators and bot owners", async () => {
         await render_profile("#user/8");
@@ -482,22 +493,35 @@ describe("Manage tab", () => {
             {full_name: "Prince Hamlet", role: 400},
         ]);
         expect(text_of(".user-profile-saved")).toBe("Saved");
+    });
 
+    it("deactivates and reactivates a user", async () => {
+        const fetch_mock = stub_fetch_routes({
+            "/json/invites": () => success_response({invites: []}),
+            "/json/users/8": () => success_response({}),
+            "/json/users/8/reactivate": () => success_response({}),
+        });
+        const app = await render_profile("#user/8", {state: profile_state({admin: true})});
+        tab("manage");
         click(".user-profile-deactivate");
-        expect(text_of(".user-profile-confirm-title")).toBe("Deactivate King Hamlet?");
-        click(".user-profile-confirm .action-button-danger");
-        await next_task();
-        flush();
-        expect(app.actions.calls).toContainEqual(["deactivate_user", 8]);
-        expect(dialog()?.querySelector(".user-profile-confirm")).toBeNull();
+        expect(confirmation()!.textContent).toContain("Deactivate King Hamlet?");
+        await confirm();
+        expect(fetch_mock).toHaveBeenCalledWith(
+            `/json/users/8?actions=${encodeURIComponent("{}")}`,
+            expect.objectContaining({method: "DELETE"}),
+        );
+        expect(confirmation()).toBeNull();
         app.update((draft) => {
             draft.users[8]!.is_active = false;
         });
         expect(text_of(".user-profile-reactivate")).toBe("Reactivate user");
         click(".user-profile-reactivate");
-        click(".user-profile-confirm .action-button-primary");
-        await next_task();
-        expect(app.actions.calls).toContainEqual(["reactivate_user", 8]);
+        expect(confirmation()!.textContent).toContain("Reactivate King Hamlet");
+        await confirm();
+        expect(fetch_mock).toHaveBeenCalledWith(
+            "/json/users/8/reactivate",
+            expect.objectContaining({method: "POST"}),
+        );
     });
 
     it("saves the custom profile fields that changed", async () => {
@@ -666,6 +690,34 @@ describe("Manage bot tab", () => {
             bot_owner_id: "8",
         });
         expect(text_of(".user-profile-saved")).toBe("Saved");
+    });
+
+    it("deactivates and reactivates a bot", async () => {
+        const fetch_mock = stub_fetch_routes({
+            "/json/bots/31": () => success_response({}),
+            "/json/users/31/reactivate": () => success_response({}),
+        });
+        const app = await render_profile("#user/31", {state: bot_state(true)});
+        tab("manage");
+        click(".user-profile-deactivate");
+        expect(confirmation()!.textContent).toContain(
+            "A deactivated bot cannot send messages, access data, or take any other action.",
+        );
+        await confirm();
+        expect(fetch_mock).toHaveBeenCalledWith(
+            "/json/bots/31",
+            expect.objectContaining({method: "DELETE"}),
+        );
+        app.update((draft) => {
+            draft.users[31]!.is_active = false;
+        });
+        click(".user-profile-reactivate");
+        expect(confirmation()!.textContent).toContain("Reactivate Alpha hook");
+        await confirm();
+        expect(fetch_mock).toHaveBeenCalledWith(
+            "/json/users/31/reactivate",
+            expect.objectContaining({method: "POST"}),
+        );
     });
 
     it("rejects an invalid email", async () => {

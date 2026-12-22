@@ -130,7 +130,7 @@ export function DeactivateUserDialog(props: {user_id: number; on_close: () => vo
                 submit_label={$t({defaultMessage: "Deactivate"})}
                 submit_variant="danger"
                 on_submit={async () => {
-                    await deactivate_user(account, props.user_id, false, {
+                    await deactivate_user(account, props.user_id, {
                         actions: chosen(),
                         ...(send_email() && {notification_comment: comment()}),
                     });
