@@ -214,7 +214,7 @@ describe("filter narrows", () => {
         current_user_id: 11,
         channels: {
             9: make_channel({stream_id: 9, name: "Denmark"}),
-            10: make_channel({stream_id: 10, name: "Verona", invite_only: true}),
+            10: make_channel({stream_id: 10, name: "Verona", invite_only: true, is_archived: true}),
             11: make_channel({stream_id: 11, name: "Web", is_web_public: true}),
         },
         user_topics: {9: {dinner: "muted", lunch: "followed"}},
@@ -244,7 +244,12 @@ describe("filter narrows", () => {
         content:
             '<div class="message_inline_image"><a href="/user_uploads/1/a.png"><img src="/user_uploads/1/a.png"></a></div>',
     });
-    const muted = make_channel_message({id: 4, stream_id: 9, topic: "dinner"});
+    const muted = make_channel_message({
+        id: 4,
+        stream_id: 9,
+        topic: "dinner",
+        has_alert_word: true,
+    });
     const dm = make_direct_message({id: 5, recipient_ids: [8, 11]});
     const group_dm = make_direct_message({id: 6, recipient_ids: [8, 11, 12]});
     const messages = [lunch, resolved, dinner, muted, dm, group_dm];
@@ -272,6 +277,7 @@ describe("filter narrows", () => {
         expect(matching(t("is", "resolved"))).toEqual([2]);
         expect(matching(t("is", "followed"))).toEqual([1]);
         expect(matching(t("is", "muted"))).toEqual([4]);
+        expect(matching(t("is", "alerted"))).toEqual([4]);
     });
 
     it("matches has: operators from the rendered content", () => {
@@ -304,14 +310,14 @@ describe("filter narrows", () => {
         expect(matching(t("in", "all"))).toHaveLength(6);
         expect(matching(t("channels", "public"))).toEqual([1, 3, 4]);
         expect(matching(t("channels", "web-public"))).toEqual([3]);
+        expect(matching(t("channels", "archived"))).toEqual([2]);
+        expect(matching(t("channels", "archived", true))).toEqual([1, 3, 4, 5, 6]);
     });
 
     it("leaves what only the server knows to the server", () => {
         for (const term of [
             t("search", "lunch"),
             {operator: "mentions", operand: 8, negated: false} as const,
-            t("is", "alerted"),
-            t("channels", "archived"),
         ]) {
             const narrow: Narrow = {kind: "filter", terms: [term]};
             expect(can_apply_locally(narrow)).toBe(false);
