@@ -59,10 +59,6 @@
     text-align: end;
 }
 
-.people-hidden-email {
-    font-style: italic;
-}
-
 .settings-row-actions {
     display: inline-flex;
     gap: 2px;
