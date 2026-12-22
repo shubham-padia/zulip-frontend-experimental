@@ -5,16 +5,23 @@
 import {$t, intl} from "./i18n.ts";
 import {is_user_muted} from "./muted_users.ts";
 import type {AppState, User} from "./state/types.ts";
+import {remove_diacritics} from "./util.ts";
 
-type PeopleState = Pick<AppState, "users" | "current_user_id" | "muted_user_ids">;
+type DisplayNameState = Pick<AppState, "users" | "muted_user_ids" | "realm">;
+
+type PeopleState = DisplayNameState & Pick<AppState, "current_user_id">;
 
 // Whether these are the participants of the current user's
 // conversation with themselves.
 export function is_conversation_with_self(
     user_ids: readonly number[],
-    state: PeopleState,
+    state: Pick<AppState, "current_user_id">,
 ): boolean {
     return user_ids.length > 0 && user_ids.every((user_id) => user_id === state.current_user_id);
+}
+
+export function find_welcome_bot(state: Pick<AppState, "users">): User | undefined {
+    return Object.values(state.users).find((user) => user.email === "welcome-bot@zulip.com");
 }
 
 // As people.get_display_full_name: a user's name as messages and
@@ -22,11 +29,12 @@ export function is_conversation_with_self(
 // organization asks for it.
 export function get_display_full_name(
     user_id: number,
-    state: Pick<AppState, "users" | "muted_user_ids" | "realm">,
+    state: DisplayNameState,
+    options: {show_muted_names?: boolean} = {},
 ): string {
     const user = state.users[user_id];
     const is_guest = user?.is_guest === true && state.realm.realm_enable_guest_user_indicator;
-    if (is_user_muted(state, user_id)) {
+    if (options.show_muted_names !== true && is_user_muted(state, user_id)) {
         return is_guest
             ? $t({defaultMessage: "Muted user (guest)"})
             : $t({defaultMessage: "Muted user"});
@@ -52,17 +60,8 @@ export function get_recipient_names(
     const others = user_ids.filter((user_id) => user_id !== state.current_user_id);
     const ids = others.length > 0 ? others : [state.current_user_id];
     return ids
-        .map((user_id) =>
-            options.show_muted_names !== true && is_user_muted(state, user_id)
-                ? $t({defaultMessage: "Muted user"})
-                : (state.users[user_id]?.full_name ?? $t({defaultMessage: "Unknown user"})),
-        )
+        .map((user_id) => get_display_full_name(user_id, state, options))
         .toSorted(new Intl.Collator(intl.locale).compare);
-}
-
-// As typeahead.remove_diacritics.
-function remove_diacritics(text: string): string {
-    return text.normalize("NFKD").replaceAll(/\p{M}/gu, "");
 }
 
 // As people.dm_matches_search_string: whether a direct message
@@ -96,7 +95,7 @@ function build_person_matcher(query: string): (user: User) => boolean {
     const termlet_matchers = query.split(/\s+/).map((termlet) => build_termlet_matcher(termlet));
     return (user) =>
         String(user.user_id) === query ||
-        (user.delivery_email ?? user.email).toLowerCase().startsWith(query) ||
+        visible_email(user).toLowerCase().startsWith(query) ||
         termlet_matchers.every((matcher) => matcher(user));
 }
 
@@ -109,4 +108,10 @@ export function build_people_matcher(search_text: string): (user: User) => boole
         .split(/[,|]+/)
         .map((term) => build_person_matcher(term.trim()));
     return (user) => matchers.some((matcher) => matcher(user));
+}
+
+// The email address to show for a user: the real one, if the user
+// may see it.
+export function visible_email(user: Pick<User, "delivery_email" | "email">): string {
+    return user.delivery_email ?? user.email;
 }

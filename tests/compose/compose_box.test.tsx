@@ -304,6 +304,17 @@ describe("recipient row", () => {
         );
     });
 
+    it("shows the status of the one recipient of a DM", () => {
+        const state = make_app_state({user_status_texts: {8: "In a meeting"}});
+        const {container, set_narrow} = mount({kind: "dm", user_ids: [8]}, {state});
+        expect(textarea(container).placeholder).toBe("Message King Hamlet (In a meeting)");
+        set_narrow({kind: "dm", user_ids: [8, 12]});
+        flush();
+        expect(textarea(container).placeholder).toBe(
+            "Message King Hamlet and Othello, the Moor of Venice",
+        );
+    });
+
     it("offers a note to self in a DM with yourself", () => {
         const {container} = mount({kind: "dm", user_ids: [11]});
         expect(textarea(container).placeholder).toBe("Write yourself a note");

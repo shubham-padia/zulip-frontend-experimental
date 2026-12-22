@@ -6,8 +6,8 @@ import {Show, createMemo} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {SettingsBanner, SettingsButton} from "../settings/settings_controls.tsx";
-import {is_organization_admin, is_organization_owner} from "../settings/settings_permissions.ts";
 import {use_app} from "../state/app_context.ts";
+import {is_organization_admin, is_organization_owner} from "../state/permissions.ts";
 
 import {
     DEMO_ORGANIZATIONS_HELP_URL,

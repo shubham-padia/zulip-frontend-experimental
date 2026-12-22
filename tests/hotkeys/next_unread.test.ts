@@ -1,6 +1,10 @@
 import {describe, expect, it} from "vitest";
 
-import {next_unread_direct_message, next_unread_topic} from "../../src/hotkeys/next_unread.ts";
+import {
+    has_next_unread_topic,
+    next_unread_direct_message,
+    next_unread_topic,
+} from "../../src/hotkeys/next_unread.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {add_unread} from "../../src/state/unread.ts";
@@ -139,5 +143,20 @@ describe("next_unread_direct_message", () => {
         const state = make_dm_state();
         add_unread(state, 1, {conversation: "8"});
         expect(next_unread_direct_message(state, {kind: "dm", user_ids: [8]})).toBeUndefined();
+    });
+});
+
+describe("has_next_unread_topic", () => {
+    it("is about topics other than the current one, and not muted", () => {
+        const state = make_state();
+        const lunch: Narrow = {kind: "topic", channel_id: 9, topic: "Lunch"};
+        expect(has_next_unread_topic(state, lunch)).toBe(false);
+        unread(state, 9, "lunch");
+        expect(has_next_unread_topic(state, lunch)).toBe(false);
+        expect(has_next_unread_topic(state, {kind: "channel", channel_id: 9})).toBe(true);
+        unread(state, 10, "plays");
+        expect(has_next_unread_topic(state, lunch)).toBe(true);
+        state.channels[10]!.is_muted = true;
+        expect(has_next_unread_topic(state, lunch)).toBe(false);
     });
 });

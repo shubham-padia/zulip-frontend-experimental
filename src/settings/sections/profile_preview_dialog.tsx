@@ -9,8 +9,9 @@ import * as z from "zod/mini";
 
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
+import {current_user_role} from "../../state/permissions.ts";
 import type {AppState} from "../../state/types.ts";
-import {ROLE_MEMBER, role_name} from "../../user_roles.ts";
+import {role_name} from "../../user_roles.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {read_setting, read_user_setting} from "../settings_data.ts";
 
@@ -21,11 +22,10 @@ import {
     PROFILE_FIELD_URL,
     PROFILE_FIELD_USER,
     format_date_joined,
-    parse_user_ids,
     read_custom_profile_fields,
     read_profile_value,
-    select_field_choices,
 } from "./account_data.ts";
+import {parse_choices, parse_user_ids} from "./profile_field_data.ts";
 
 function local_time(time_zone: string): string {
     try {
@@ -45,7 +45,9 @@ type PreviewField = {name: string; type: number; text: string; html?: string};
 function preview_text(field: CustomProfileField, value: string, users: AppState["users"]): string {
     switch (field.type) {
         case PROFILE_FIELD_SELECT:
-            return select_field_choices(field).find((choice) => choice.value === value)?.text ?? "";
+            return (
+                parse_choices(field.field_data).find((choice) => choice.value === value)?.text ?? ""
+            );
         case PROFILE_FIELD_USER:
             return new Intl.ListFormat(undefined, {type: "conjunction"}).format(
                 parse_user_ids(value)
@@ -95,7 +97,7 @@ export function ProfilePreviewDialog(props: {on_close: () => void}): JSX.Element
                     <img class="profile-preview-avatar" src={avatar_url()} alt="" />
                     <div>
                         <p class="profile-preview-name">{me()?.full_name}</p>
-                        <p class="profile-preview-role">{role_name(me()?.role ?? ROLE_MEMBER)}</p>
+                        <p class="profile-preview-role">{role_name(current_user_role(state))}</p>
                     </div>
                 </div>
                 <dl class="profile-preview-fields">

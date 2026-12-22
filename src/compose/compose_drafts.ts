@@ -11,6 +11,7 @@ import {createSignal, untrack} from "solid-js";
 import * as z from "zod/mini";
 
 import type {AppState} from "../state/types.ts";
+import {parse_json} from "../util.ts";
 
 export type DraftRecipient =
     | {kind: "channel"; channel_id: number | undefined; topic: string}
@@ -87,14 +88,6 @@ const stored_draft_schema = z.intersection(
         z.object({kind: z.literal("dm"), user_ids: z.array(z.number())}),
     ]),
 );
-
-function parse_json(text: string): unknown {
-    try {
-        return JSON.parse(text);
-    } catch {
-        return undefined;
-    }
-}
 
 // The stored text of the drafts, or undefined when storage is
 // blocked.

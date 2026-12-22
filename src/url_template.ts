@@ -1,89 +1,155 @@
-// Expands RFC 6570 URI templates with string values, as the
-// uri-template-lite package does for zulip/zulip's web app, such as
-// a code playground's "https://play.example.com/?code={code}".
+// RFC 6570 URL templates, as the uri-template-lite library (MIT)
+// that zulip/zulip's web app uses for linkifiers and code
+// playgrounds: expanding a template with values, and matching a URL
+// against it to find the values that would expand to it.
 
-type Operator = {
-    first: string;
-    separator: string;
-    // Whether each value comes as "name=value".
-    named: boolean;
-    // What follows a named variable whose value is empty.
-    if_empty: string;
-    // Whether reserved characters and percent-encoded triplets stay
-    // as they are.
-    allow_reserved: boolean;
-};
+export type TemplateValue = string | readonly string[];
+export type TemplateValues = Record<string, TemplateValue | undefined>;
 
-const OPERATORS: Record<string, Operator> = {
-    "": {first: "", separator: ",", named: false, if_empty: "", allow_reserved: false},
-    "+": {first: "", separator: ",", named: false, if_empty: "", allow_reserved: true},
-    "#": {first: "#", separator: ",", named: false, if_empty: "", allow_reserved: true},
-    ".": {first: ".", separator: ".", named: false, if_empty: "", allow_reserved: false},
-    "/": {first: "/", separator: "/", named: false, if_empty: "", allow_reserved: false},
-    ";": {first: ";", separator: ";", named: true, if_empty: "", allow_reserved: false},
-    "?": {first: "?", separator: "&", named: true, if_empty: "=", allow_reserved: false},
-    "&": {first: "&", separator: "&", named: true, if_empty: "=", allow_reserved: false},
-};
+const separators: Record<string, string> = {"": ",", "+": ",", "#": ",", "?": "&"};
+const expression_re = /\{([#&+./;?]?)((?:[-\w%.]+(\*|:\d+)?(?:,|(?=\})))+)\}/g;
+const parse_re = new RegExp(String.raw`${expression_re.source}|.[^{]*?`, "g");
 
-const UNRESERVED = /^[\w.~-]$/;
-const RESERVED = /^[:/?#[\]@!$&'()*+,;=]$/;
-const PERCENT_TRIPLET = /^%[\dA-Fa-f]{2}/;
-
-function encode(value: string, allow_reserved: boolean): string {
-    let result = "";
-    let index = 0;
-    for (const character of value) {
-        if (
-            UNRESERVED.test(character) ||
-            (allow_reserved &&
-                (RESERVED.test(character) ||
-                    (character === "%" && PERCENT_TRIPLET.test(value.slice(index)))))
-        ) {
-            result += character;
-        } else {
-            try {
-                result += encodeURIComponent(character).replaceAll(
-                    /[!'()*]/g,
-                    (reserved) => `%${reserved.codePointAt(0)!.toString(16).toUpperCase()}`,
-                );
-            } catch {
-                // A lone surrogate, which has no UTF-8 encoding.
-                result += "%EF%BF%BD";
-            }
-        }
-        index += character.length;
-    }
-    return result;
+function separator_for(operator: string): string {
+    return separators[operator] ?? operator;
 }
 
-function expand_expression(expression: string, values: Record<string, string>): string {
-    const operator_character = /^[+#./;?&]/.test(expression) ? expression[0]! : "";
-    const operator = OPERATORS[operator_character]!;
-    const parts: string[] = [];
-    for (const variable of expression.slice(operator_character.length).split(",")) {
-        const match = /^([^:*]*)(?::(\d+)|\*)?$/.exec(variable);
-        const name = match?.[1] ?? variable;
-        let value = values[name];
-        if (value === undefined) {
-            continue;
-        }
-        if (match?.[2] !== undefined) {
-            value = [...value].slice(0, Number(match[2])).join("");
-        }
-        const encoded = encode(value, operator.allow_reserved);
-        if (!operator.named) {
-            parts.push(encoded);
-        } else if (encoded === "") {
-            parts.push(name + operator.if_empty);
-        } else {
-            parts.push(`${name}=${encoded}`);
-        }
-    }
-    return parts.length === 0 ? "" : operator.first + parts.join(operator.separator);
-}
-
-export function expand_url_template(template: string, values: Record<string, string>): string {
-    return template.replaceAll(/\{([^{}]*)\}/g, (_expression, expression: string) =>
-        expand_expression(expression, values),
+// As encodeURIComponent, with the reserved characters that it skips
+// escaped too.
+function encode_normal(value: string): string {
+    return encodeURIComponent(value.toWellFormed()).replaceAll(
+        /[!'()]/g,
+        (char) => `%${(char.codePointAt(0) ?? 0).toString(16).toUpperCase()}`,
     );
+}
+
+// Leaves reserved characters and percent-encoded triplets as they
+// are.
+function encode_reserved(value: string): string {
+    return encodeURI(value.toWellFormed()).replaceAll(/%25([\da-f]{2})/gi, "%$1");
+}
+
+function decode(value: string): string {
+    try {
+        return decodeURIComponent(value);
+    } catch {
+        return value;
+    }
+}
+
+function escape_regex(text: string): string {
+    return text.replaceAll(/[$-/?[-^{|}]/g, String.raw`\$&`);
+}
+
+export function expand_url_template(template: string, values: TemplateValues): string {
+    return template.replaceAll(expression_re, (_whole, operator: string, names: string) => {
+        const separator = separator_for(operator);
+        const named = separator === ";" || separator === "&";
+        const encode = operator !== "" && separator === "," ? encode_reserved : encode_normal;
+        const parts: string[] = [];
+        for (const variable of names.split(",")) {
+            const [name = "", modifier] = variable.split(/[*:]/, 2);
+            const value = values[name];
+            if (value === undefined) {
+                continue;
+            }
+            let text: string;
+            if (typeof value === "string") {
+                text = encode(
+                    modifier === undefined || modifier === ""
+                        ? value
+                        : [...value].slice(0, Number(modifier)).join(""),
+                );
+            } else {
+                if (value.length === 0) {
+                    continue;
+                }
+                const joiner =
+                    modifier === undefined ? "," : named ? `${separator}${name}=` : separator;
+                text = value.map((item) => encode(item)).join(joiner);
+            }
+            parts.push(
+                named ? `${name}${text !== "" || separator === "&" ? `=${text}` : ""}` : text,
+            );
+        }
+        if (parts.length === 0) {
+            return "";
+        }
+        const expanded = parts.join(separator);
+        return operator === "+" ? expanded : operator + expanded;
+    });
+}
+
+type VariableReader = {name: string; split_on: string; as_list: boolean};
+
+export type UrlTemplate = {
+    expand: (values: TemplateValues) => string;
+    // The values that expand to the URL, or null if none do.
+    match: (url: string) => Record<string, TemplateValue> | null;
+};
+
+export function compile_url_template(template: string): UrlTemplate {
+    let position = 0;
+    // The group that a variable with a prefix length captured, for
+    // a later use of the same variable to match the same text.
+    const captured_groups = new Map<string, string>();
+    const readers: VariableReader[] = [];
+    const source = template.replaceAll(
+        parse_re,
+        (whole, operator: string | undefined, names: string | undefined) => {
+            if (names === undefined || operator === undefined) {
+                return escape_regex(whole);
+            }
+            const separator = separator_for(operator);
+            const named = separator === ";" || separator === "&";
+            return names
+                .split(",")
+                .map((variable, index) => {
+                    const [name = "", modifier] = variable.split(/[*:]/, 2);
+                    let group = `${captured_groups.get(name) ?? "("}.*?)`;
+                    position += 1;
+                    if (modifier !== undefined && modifier !== "") {
+                        group = `((?:%..|.){1,${modifier}})`;
+                        captured_groups.set(name, `(\\${position}`);
+                    }
+                    readers.push({
+                        name,
+                        // As the library, an exploded list splits
+                        // on commas.
+                        split_on:
+                            modifier === undefined || modifier === ""
+                                ? ","
+                                : named
+                                  ? `${separator}${name}=`
+                                  : separator,
+                        as_list: modifier === "",
+                    });
+                    const prefix = escape_regex(
+                        index === 0 ? (operator === "+" ? "" : operator) : separator,
+                    );
+                    const expression =
+                        prefix + (named ? `${escape_regex(name)}(?:=${group})?` : group);
+                    return modifier === "" ? `(?:${expression})?` : expression;
+                })
+                .join("");
+        },
+    );
+    const regex = new RegExp(`^${source}$`);
+    return {
+        expand: (values) => expand_url_template(template, values),
+        match(url) {
+            const match = regex.exec(url);
+            if (match === null) {
+                return null;
+            }
+            const values: Record<string, TemplateValue> = {};
+            for (const [index, reader] of readers.entries()) {
+                const parts = (match[index + 1] ?? "")
+                    .split(reader.split_on)
+                    .map((part) => decode(part));
+                values[reader.name] = reader.as_list || parts.length > 1 ? parts : (parts[0] ?? "");
+            }
+            return values;
+        },
+    };
 }

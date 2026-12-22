@@ -13,11 +13,13 @@ import * as z from "zod/mini";
 
 import {$t} from "../../i18n.ts";
 import {narrow_near_hash} from "../../narrow_url.ts";
+import {find_welcome_bot} from "../../people.ts";
 import {use_app} from "../../state/app_context.ts";
 import {make_narrow_url_context} from "../../state/narrow_url_context.ts";
 import pygments_data from "../../typeahead/pygments_data.json";
 import {send_test_welcome_bot_message} from "../api/realm.ts";
 import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
+import {language_options} from "../language_list.ts";
 import type {JitsiServerInput} from "../realm_settings_data.ts";
 import {
     announcement_channel_options,
@@ -25,7 +27,6 @@ import {
     digest_weekday_options,
     jitsi_server_input,
     jitsi_server_param,
-    language_options,
     media_preview_size_options,
     message_retention_days,
     message_retention_input,
@@ -316,8 +317,7 @@ function OnboardingSettings(): JSX.Element {
     const [test_result, set_test_result] = createSignal<
         {kind: "sent"; message_id: number} | {kind: "error"; text: string}
     >();
-    const welcome_bot_id = (): number | undefined =>
-        Object.values(state.users).find((user) => user.email === "welcome-bot@zulip.com")?.user_id;
+    const welcome_bot_id = (): number | undefined => find_welcome_bot(state)?.user_id;
     const test_error = (): string | undefined => {
         const result = test_result();
         return result?.kind === "error" ? result.text : undefined;

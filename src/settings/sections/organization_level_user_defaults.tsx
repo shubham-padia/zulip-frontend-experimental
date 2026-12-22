@@ -7,9 +7,9 @@ import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 
 import {use_app} from "../../state/app_context.ts";
+import {is_organization_admin} from "../../state/permissions.ts";
 import {SettingsListIntro} from "../controls/settings_list.tsx";
 import {$t_jsx} from "../controls/t_jsx.tsx";
-import {is_organization_admin} from "../settings_permissions.ts";
 
 import {NotificationsForm} from "./notifications_form.tsx";
 import {PreferencesForm} from "./preferences_form.tsx";

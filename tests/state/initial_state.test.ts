@@ -217,6 +217,7 @@ describe("build_initial_state", () => {
                 name: "Phone number",
                 field_data: "",
                 display_in_profile_summary: false,
+                required: false,
             },
             {
                 id: 2,
@@ -225,6 +226,7 @@ describe("build_initial_state", () => {
                 name: "Favorite editor",
                 field_data: JSON.stringify({emacs: {text: "Emacs", order: "1"}}),
                 display_in_profile_summary: true,
+                required: false,
             },
         ]);
     });

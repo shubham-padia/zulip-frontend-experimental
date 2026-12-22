@@ -66,9 +66,10 @@ export function ChannelPersonalTab(props: {channel: Channel}): JSX.Element {
     // each setting set to the user's global one.
     function reset_notifications(): void {
         void notification_status.run(async () =>
-            update_subscription_properties(account, props.channel.stream_id, [
-                {property: "is_muted", value: false},
-                ...notification_settings.map((property): SubscriptionProperty => ({
+            update_subscription_properties(account, [
+                {stream_id: props.channel.stream_id, property: "is_muted", value: false},
+                ...notification_settings.map((property) => ({
+                    stream_id: props.channel.stream_id,
                     property,
                     value: global_notification_value(state, property),
                 })),

@@ -10,6 +10,7 @@ import {Portal} from "@solidjs/web";
 import {For, Show, createSignal, createUniqueId, onCleanup, onSettled} from "solid-js";
 
 import {has_mac_keyboard} from "../compose/compose_textarea.ts";
+import {prefers_reduced_motion} from "../layout/media_query.ts";
 
 import type {TooltipPlacement} from "./tooltip_position.ts";
 import {compute_tooltip_position} from "./tooltip_position.ts";
@@ -44,13 +45,6 @@ export type TooltipController = {
     // it showed, for content such as "Active 5 minutes ago".
     Tooltip: (props: {class?: string; children: (shown_at: Date) => JSX.Element}) => JSX.Element;
 };
-
-function prefers_reduced_motion(): boolean {
-    return (
-        typeof window.matchMedia !== "function" ||
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    );
-}
 
 export function create_tooltip(options: {
     placement?: TooltipPlacement;

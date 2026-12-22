@@ -12,10 +12,10 @@ import {$t, $t_parts} from "../i18n.ts";
 import {use_server_page_url} from "../routing/server_page_url.ts";
 import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
+import {is_organization_admin} from "../state/permissions.ts";
 import type {AppState} from "../state/types.ts";
 import {is_user_in_setting_group} from "../state/user_groups.ts";
 
-import {is_current_user_admin} from "./invite_form.ts";
 import {close_invite_dialog} from "./invite_state.ts";
 
 // A link to another part of the app, which closes the dialog.
@@ -80,7 +80,7 @@ export function InviteFailureAdvice(props: {failure: InvitationFailure}): JSX.El
             <Show when={props.failure.errors.some((error) => error[2])}>
                 <p class="invite-banner-text">
                     <Show
-                        when={is_current_user_admin(state)}
+                        when={is_organization_admin(state)}
                         fallback={$t({
                             defaultMessage:
                                 "Organization administrators can reactivate deactivated users.",
@@ -139,7 +139,7 @@ export function InviteSetupTips(): JSX.Element {
         read_setting(state.settings_data, "realm_icon_source", z.string()) === "G";
     const lacks_profile_fields = (): boolean => state.custom_profile_fields.length === 0;
     const is_shown = (): boolean =>
-        is_current_user_admin(state) &&
+        is_organization_admin(state) &&
         state.realm.demo_organization_scheduled_deletion_date === undefined &&
         (lacks_description() || lacks_icon() || lacks_profile_fields());
     return (

@@ -28,6 +28,7 @@ test("shows more topics, zooms in to them and filters them", async ({page, me, o
             "topic 5",
             "topic 4",
         ]);
+        await expect(topics.last()).toBeInViewport({ratio: 1});
         await sidebar.getByRole("button", {name: "Show all topics"}).click();
 
         // Zoomed in: only the channel, with all its topics, and the

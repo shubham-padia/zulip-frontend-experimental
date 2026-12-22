@@ -23,6 +23,7 @@ import {use_app} from "../state/app_context.ts";
 import {can_resolve_topics} from "../state/message_permissions.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Message, SentMessage} from "../state/types.ts";
+import {topic_display_name} from "../topics.ts";
 import {get_display_group_name} from "../typeahead/people_ranking.ts";
 
 import type {BannerType} from "./compose_banner_row.tsx";
@@ -323,10 +324,6 @@ export function create_compose_banners(options: {
         }
     }
 
-    function topic_display_name(topic: string): string {
-        return topic === "" ? state.realm.realm_empty_topic_display_name : topic;
-    }
-
     function topic_url(channel_id: number, topic: string, message_id: number): string {
         const message = state.messages[message_id];
         const context = make_narrow_url_context(state);
@@ -526,7 +523,7 @@ export function create_compose_banners(options: {
         );
         const values = {
             channel_name: channel_name(sent_notice.channel_id),
-            topic_name: topic_display_name(sent_notice.topic),
+            topic_name: topic_display_name(sent_notice.topic, state.realm),
             "z-link": link,
         };
         return sent_notice.followed
@@ -556,7 +553,7 @@ export function create_compose_banners(options: {
             {
                 "z-link": () => (
                     <a class="compose-banner-link" href={href}>
-                        {`#${channel_name(from.channel_id)} > ${topic_display_name(from.topic)}`}
+                        {`#${channel_name(from.channel_id)} > ${topic_display_name(from.topic, state.realm)}`}
                     </a>
                 ),
             },
@@ -697,7 +694,7 @@ export function create_compose_banners(options: {
                 {defaultMessage: "Message sent to #{channel_name} › {topic_name}"},
                 {
                     channel_name: channel_name(message.stream_id),
-                    topic_name: topic_display_name(message.topic),
+                    topic_name: topic_display_name(message.topic, state.realm),
                 },
             );
         }

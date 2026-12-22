@@ -6,12 +6,12 @@ import {
     query_matches_string_in_any_order,
     query_matches_string_in_order,
     query_matches_string_in_order_assume_canonicalized,
-    remove_diacritics,
     sorter,
     strcmp,
     triage,
     triage_raw,
 } from "../../src/typeahead/typeahead.ts";
+import {remove_diacritics} from "../../src/util.ts";
 
 describe("diacritics", () => {
     it("removes combining marks", () => {

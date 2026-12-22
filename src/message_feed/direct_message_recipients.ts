@@ -2,7 +2,7 @@
 
 import {$t, intl} from "../i18n.ts";
 import {is_user_muted} from "../muted_users.ts";
-import {get_recipient_names, is_conversation_with_self} from "../people.ts";
+import {is_conversation_with_self} from "../people.ts";
 import type {AppState} from "../state/types.ts";
 
 export type DirectMessageRecipient = {
@@ -21,9 +21,12 @@ export function direct_message_recipients(
     return recipient_ids
         .filter((user_id) => user_id !== state.current_user_id)
         .map((user_id) => {
-            const user = is_user_muted(state, user_id) ? undefined : state.users[user_id];
+            const is_muted = is_user_muted(state, user_id);
+            const user = is_muted ? undefined : state.users[user_id];
             return {
-                name: get_recipient_names([user_id], state)[0] ?? "",
+                name: is_muted
+                    ? $t({defaultMessage: "Muted user"})
+                    : (user?.full_name ?? $t({defaultMessage: "Unknown user"})),
                 is_bot: user?.is_bot === true,
                 is_guest: user?.is_guest === true && state.realm.realm_enable_guest_user_indicator,
             };

@@ -166,18 +166,17 @@ export async function delete_topic(
 
 // Changes several of the user's settings for a channel at once, such
 // as resetting its notifications.
+export type SubscriptionPropertyChange = {stream_id: number} & SubscriptionProperty;
+
 export async function update_subscription_properties(
     account: Account,
-    channel_id: number,
-    changes: readonly SubscriptionProperty[],
+    changes: readonly SubscriptionPropertyChange[],
 ): Promise<void> {
     await api_request({
         account,
         method: "POST",
         path: "/users/me/subscriptions/properties",
-        params: {
-            subscription_data: changes.map((change) => ({stream_id: channel_id, ...change})),
-        },
+        params: {subscription_data: changes},
         schema: z.object({}),
     });
 }

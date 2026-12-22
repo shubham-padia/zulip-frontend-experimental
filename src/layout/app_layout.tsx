@@ -331,6 +331,7 @@ export function AppLayout(): JSX.Element {
             <Navbar
                 narrow={narrow()}
                 history_depth={history_depth()}
+                loads_appearance_controls={overlays_wanted()}
                 view_title={
                     <Show
                         when={view()}

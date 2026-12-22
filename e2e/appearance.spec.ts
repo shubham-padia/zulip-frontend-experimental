@@ -29,7 +29,7 @@ async function luminance(
 
 test("the dark theme follows the system color scheme", async ({page}) => {
     await page.emulateMedia({colorScheme: "light"});
-    await page.goto("/");
+    await page.goto("/#feed");
     await expect(page.locator(".message-feed .message-row").first()).toBeVisible();
     expect(await luminance(page, "body", "backgroundColor")).toBeGreaterThan(0.7);
     expect(await luminance(page, ".message-sheet", "backgroundColor")).toBeGreaterThan(0.7);
@@ -46,7 +46,7 @@ test.describe("at 480px wide", () => {
 
     test("nothing overflows, and the sidebar opens and closes", async ({page, me}) => {
         const channel_id = await get_channel_id(me, CHANNEL);
-        await page.goto("/");
+        await page.goto("/#feed");
         await expect(page.locator(".message-feed .message-row").first()).toBeVisible();
         const has_horizontal_overflow = async (): Promise<boolean> =>
             page.evaluate(

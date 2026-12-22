@@ -4,7 +4,7 @@ test.use({user_email: "cordelia@zulip.com"});
 
 test.describe("tooltips", () => {
     test("controls show Frosted's tooltip pill, not the browser's", async ({page}) => {
-        await page.goto("/");
+        await page.goto("/#feed");
         const navbar = page.getByRole("banner");
         const toggle = navbar.getByRole("button", {name: "Channels and topics"});
         await expect(toggle).toBeVisible();

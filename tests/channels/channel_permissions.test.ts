@@ -1,7 +1,6 @@
 import {describe, expect, it} from "vitest";
 
 import {
-    can_administer_channel,
     can_archive_channel,
     can_change_permissions_requiring_content_access,
     can_change_permissions_requiring_metadata_access,
@@ -16,6 +15,7 @@ import {
     has_content_access,
     has_metadata_access,
 } from "../../src/channels/channel_permissions.ts";
+import {can_administer_channel} from "../../src/state/permissions.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {
     make_app_state,

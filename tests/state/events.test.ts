@@ -1948,10 +1948,14 @@ describe("onboarding_steps events", () => {
             type: "onboarding_steps",
             onboarding_steps: [
                 {type: "one_time_notice", name: "visibility_policy_banner"},
+                {type: "one_time_action", name: "narrow_to_dm_with_welcome_bot_new_user"},
                 {type: "hotspot", name: "intro_streams"},
             ],
         });
-        expect(state.one_time_notices).toEqual({visibility_policy_banner: true});
+        expect(state.one_time_notices).toEqual({
+            visibility_policy_banner: true,
+            narrow_to_dm_with_welcome_bot_new_user: true,
+        });
     });
 });
 

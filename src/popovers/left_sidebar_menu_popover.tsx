@@ -25,8 +25,8 @@ import {
     HashtagIcon,
     PlusIcon,
 } from "../icons.tsx";
-import {is_organization_admin} from "../settings/settings_permissions.ts";
 import {use_app} from "../state/app_context.ts";
+import {is_organization_admin} from "../state/permissions.ts";
 import type {
     StreamUnreadsCountDisplayPolicy,
     ViewSettingsChange,

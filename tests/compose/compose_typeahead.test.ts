@@ -18,7 +18,13 @@ import {build_emoji_data} from "../../src/emoji/emoji_data.ts";
 import {make_narrow_url_context} from "../../src/state/narrow_url_context.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {build_recency} from "../../src/typeahead/people_ranking.ts";
-import {make_app_state, make_channel, make_user, make_user_group} from "../fixtures/app_state.ts";
+import {
+    make_app_state,
+    make_channel,
+    make_channel_info,
+    make_user,
+    make_user_group,
+} from "../fixtures/app_state.ts";
 import {server_emoji_data} from "../fixtures/emoji_data.ts";
 
 function make_state(fields: Partial<AppState> = {}): AppState {
@@ -230,6 +236,25 @@ describe("get_candidates", () => {
         expect(streams).toHaveLength(50);
         expect(streams[0]).toBe("room 100");
         expect(labels(get_candidates("#a ro", "", make_context({state})))).toEqual(["a room"]);
+    });
+
+    it("suggests channels the user could join, below their own", () => {
+        const state = make_state({
+            channels: {101: make_channel({stream_id: 101, name: "room b"})},
+            unsubscribed_channels: {
+                102: make_channel_info({stream_id: 102, name: "room a"}),
+                103: make_channel_info({stream_id: 103, name: "room secret", invite_only: true}),
+            },
+        });
+        expect(labels(get_candidates("#room", "", make_context({state})))).toEqual([
+            "room b",
+            "room a",
+        ]);
+        state.topics[102] = [{topic: "chairs", max_message_id: 5}];
+        expect(labels(get_candidates("#**room a>ch", "", make_context({state})))).toEqual([
+            "ch (new)",
+            "chairs",
+        ]);
     });
 
     it("suggests people, groups and wildcards for mentions", () => {

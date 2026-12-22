@@ -30,6 +30,7 @@ import {
 import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
 import {is_subscribed_channel} from "../state/initial_state.ts";
+import {is_organization_admin} from "../state/permissions.ts";
 import type {ChannelInfo, ChannelTopicsPolicy, GroupSettingValue} from "../state/types.ts";
 
 import type {ChannelPrivacy} from "./channel_permissions.ts";
@@ -45,7 +46,6 @@ import {
     channel_privacy,
     channel_privacy_options,
     is_default_channel,
-    is_realm_admin,
     privacy_request_data,
     realm_message_retention_days,
     retention_choice,
@@ -380,7 +380,7 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
                     label={$t({defaultMessage: "Default channel for new users"})}
                     help_url="/help/set-default-channels-for-new-users"
                     checked={is_default()}
-                    disabled={!may_edit() || !is_realm_admin(state) || is_private()}
+                    disabled={!may_edit() || !is_organization_admin(state) || is_private()}
                     on_change={(checked) => {
                         subscription.set("is_default_stream", checked, server_default());
                     }}

@@ -24,6 +24,7 @@ import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {ScheduledMessage} from "../state/types.ts";
+import {topic_display_name} from "../topics.ts";
 import {EmptyState} from "../views/empty_state.tsx";
 import {
     focus_first_row,
@@ -65,7 +66,7 @@ function ChannelRecipient(props: {stream_id: number; topic: string}): JSX.Elemen
                     {"scheduled-message-topic-empty": props.topic === ""},
                 ]}
             >
-                {props.topic === "" ? state.realm.realm_empty_topic_display_name : props.topic}
+                {topic_display_name(props.topic, state.realm)}
             </span>
         </>
     );

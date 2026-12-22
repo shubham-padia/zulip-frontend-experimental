@@ -7,6 +7,7 @@ import * as z from "zod/mini";
 
 import {group_setting_value_schema} from "../../api/register.ts";
 import {$t} from "../../i18n.ts";
+import {is_organization_admin} from "../../state/permissions.ts";
 import type {AppState, User} from "../../state/types.ts";
 import {is_user_in_setting_group} from "../../state/user_groups.ts";
 import {
@@ -16,7 +17,6 @@ import {
     OUTGOING_WEBHOOK_BOT_TYPE,
 } from "../api/bots.ts";
 import {read_setting} from "../settings_data.ts";
-import {is_organization_admin} from "../settings_permissions.ts";
 
 type BotsState = AppState;
 

@@ -8,6 +8,7 @@
 import {MENTION_SELECTOR} from "../compose/compose_paste.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 import type {AppState, Message} from "../state/types.ts";
+import {topic_display_name} from "../topics.ts";
 
 import {direct_message_label} from "./direct_message_recipients.ts";
 import {same_recipient} from "./message_groups.ts";
@@ -36,10 +37,7 @@ export function copy_context(
         recipient_text(message) {
             if (message.type === "stream") {
                 const channel_name = get_channel_info(state, message.stream_id)?.name ?? "";
-                const topic =
-                    message.topic === ""
-                        ? state.realm.realm_empty_topic_display_name
-                        : message.topic;
+                const topic = topic_display_name(message.topic, state.realm);
                 return `${channel_name} > ${topic}`;
             }
             return direct_message_label(message.recipient_ids, state);

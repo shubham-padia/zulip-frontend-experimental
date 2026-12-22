@@ -3,6 +3,7 @@
 // typeahead_helper.ts and message_util.ts (Apache-2.0).
 
 import {$t} from "../i18n.ts";
+import {can_mention_many_users} from "../state/permissions.ts";
 import type {AppState, User, UserGroup} from "../state/types.ts";
 import {
     get_all_realm_user_groups,
@@ -10,6 +11,7 @@ import {
     get_user_ids_in_setting_group,
     is_user_in_setting_group,
 } from "../state/user_groups.ts";
+import {remove_diacritics} from "../util.ts";
 
 import type {BroadcastItem, GroupItem, PersonItem, Recency, UserItem} from "./people_ranking.ts";
 import {MAX_ITEMS, group_matching_names, sort_recipients} from "./people_ranking.ts";
@@ -17,7 +19,6 @@ import {
     clean_query_lowercase,
     query_matches_string_in_order,
     query_matches_string_in_order_assume_canonicalized,
-    remove_diacritics,
 } from "./typeahead.ts";
 
 export type SuggestionState = Pick<
@@ -58,16 +59,6 @@ export function broadcast_mentions(
         names = ["topic"];
     }
     return names.map((name, idx) => ({type: "broadcast", name, idx}));
-}
-
-export function can_mention_many_users(
-    state: Pick<SuggestionState, "realm" | "current_user_id" | "user_groups">,
-): boolean {
-    return is_user_in_setting_group(
-        state.realm.realm_can_mention_many_users_group,
-        state.current_user_id,
-        state,
-    );
 }
 
 // As the web app's peer_data.get_subscriber_count: the count the

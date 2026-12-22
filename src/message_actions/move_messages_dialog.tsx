@@ -17,6 +17,7 @@ import {
     untrack,
 } from "solid-js";
 
+import {error_text} from "../api/error_text.ts";
 import type {MoveTimeLimit} from "../api/messages.ts";
 import {move_time_limit_of} from "../api/messages.ts";
 import {ChannelPicker} from "../compose/channel_picker.tsx";
@@ -38,10 +39,10 @@ import {
     is_channel_editable,
     is_topic_editable,
 } from "../state/message_permissions.ts";
-import type {AppState, ChannelMessage, MessageMove} from "../state/types.ts";
+import type {ChannelMessage, MessageMove} from "../state/types.ts";
+import {topic_display_name} from "../topics.ts";
 
 import type {MessageActions} from "./message_actions.ts";
-import {error_text} from "./message_actions.ts";
 import type {MessagePlacement, PropagateMode, TopicRef} from "./message_move.ts";
 import {
     default_propagate_mode,
@@ -58,10 +59,6 @@ import {
 // user last chose.
 let notify_new_thread_default = true;
 let notify_old_thread_default = false;
-
-function topic_display_name(topic: string, state: AppState): string {
-    return topic === "" ? state.realm.realm_empty_topic_display_name : topic;
-}
 
 export type MoveFormProps = {
     // Where the messages are. The form keeps the first value, since
@@ -318,7 +315,7 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
     const title = (): string => {
         const names = {
             channel: from_channel?.name ?? "",
-            topic: topic_display_name(from.topic, state),
+            topic: topic_display_name(from.topic, state.realm),
         };
         if (message !== undefined) {
             return $t({defaultMessage: "Move messages from #{channel} › {topic}"}, names);
@@ -430,7 +427,7 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
                     {
                         channel:
                             get_channel_info(state, move.stream_id ?? from.stream_id)?.name ?? "",
-                        topic: topic_display_name(move.topic, state),
+                        topic: topic_display_name(move.topic, state.realm),
                     },
                 ),
             );

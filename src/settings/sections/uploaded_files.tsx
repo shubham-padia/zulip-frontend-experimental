@@ -14,6 +14,7 @@ import {$t} from "../../i18n.ts";
 import {DownloadIcon, TrashIcon} from "../../icons.tsx";
 import {download_file, open_in_new_tab} from "../../links.ts";
 import {use_app} from "../../state/app_context.ts";
+import {is_organization_admin} from "../../state/permissions.ts";
 import type {ServerAttachment} from "../api/attachments.ts";
 import {delete_attachment, get_attachments} from "../api/attachments.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
@@ -22,7 +23,6 @@ import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {$t_jsx} from "../controls/t_jsx.tsx";
 import {SettingsBanner, SettingsFilterInput, error_message} from "../settings_controls.tsx";
 import {read_setting} from "../settings_data.ts";
-import {is_organization_admin} from "../settings_permissions.ts";
 import {SettingsTable} from "../settings_table.tsx";
 
 import {format_settings_date} from "./settings_date.ts";

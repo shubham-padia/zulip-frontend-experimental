@@ -14,7 +14,7 @@ import {
     untrack,
 } from "solid-js";
 
-import {ApiError} from "../api/client.ts";
+import {error_text} from "../api/error_text.ts";
 import {ComposeDraftsLink} from "../drafts/compose_drafts_link.tsx";
 import {get_loaded_server_emoji_data} from "../emoji/use_emoji_data.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
@@ -42,6 +42,7 @@ import {use_app} from "../state/app_context.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import type {AppState, Channel, ChannelInfo, Message, MessageRecipient} from "../state/types.ts";
 import {LONG_HOVER_DELAY_MS, create_tooltip} from "../tooltips/tooltip.tsx";
+import {topic_display_name} from "../topics.ts";
 import {view_reply_target} from "../views/reply_target.ts";
 
 import {ChannelPicker} from "./channel_picker.tsx";
@@ -181,8 +182,7 @@ export function reply_button_label(
     if (defaults.topic === undefined) {
         return $t({defaultMessage: "Message #{channel_name}"}, {channel_name});
     }
-    const topic_name =
-        defaults.topic === "" ? state.realm.realm_empty_topic_display_name : defaults.topic;
+    const topic_name = topic_display_name(defaults.topic, state.realm);
     return $t(
         {defaultMessage: "Message #{channel_name} > {topic_name}"},
         {channel_name, topic_name},
@@ -282,14 +282,20 @@ export function ComposeBox(props: {
             if (is_conversation_with_self(current.user_ids, state)) {
                 return $t({defaultMessage: "Write yourself a note"});
             }
-            return $t(
-                {defaultMessage: "Message {recipient_names}"},
-                {
-                    recipient_names: intl.formatList(
-                        get_recipient_names(current.user_ids, state, {show_muted_names: true}),
-                    ),
-                },
+            const names = intl.formatList(
+                get_recipient_names(current.user_ids, state, {show_muted_names: true}),
             );
+            const [user_id] = current.user_ids;
+            const status =
+                current.user_ids.length === 1 && user_id !== undefined
+                    ? state.user_status_texts[user_id]
+                    : undefined;
+            return status === undefined || status === ""
+                ? $t({defaultMessage: "Message {recipient_names}"}, {recipient_names: names})
+                : $t(
+                      {defaultMessage: "Message {recipient_name} ({recipient_status})"},
+                      {recipient_name: names, recipient_status: status},
+                  );
         }
         const channel_name = channel()?.name;
         if (channel_name === undefined) {
@@ -476,9 +482,7 @@ export function ComposeBox(props: {
             if (!controller.signal.aborted) {
                 replace_placeholder(placeholder, "");
                 add_upload_error(
-                    request_error instanceof ApiError
-                        ? request_error.message
-                        : $t({defaultMessage: "An unknown error occurred."}),
+                    error_text(request_error, $t({defaultMessage: "An unknown error occurred."})),
                 );
             }
         } finally {
@@ -1041,10 +1045,10 @@ export function ComposeBox(props: {
             } catch (request_error) {
                 set_schedule_banner({
                     kind: "error",
-                    message:
-                        request_error instanceof ApiError
-                            ? request_error.message
-                            : $t({defaultMessage: "An unknown error occurred."}),
+                    message: error_text(
+                        request_error,
+                        $t({defaultMessage: "An unknown error occurred."}),
+                    ),
                 });
                 return;
             }
@@ -1131,10 +1135,10 @@ export function ComposeBox(props: {
         } catch (request_error) {
             set_schedule_banner({
                 kind: "error",
-                message:
-                    request_error instanceof ApiError
-                        ? request_error.message
-                        : $t({defaultMessage: "An unknown error occurred."}),
+                message: error_text(
+                    request_error,
+                    $t({defaultMessage: "An unknown error occurred."}),
+                ),
             });
         }
         textarea?.focus();
@@ -1149,10 +1153,10 @@ export function ComposeBox(props: {
         } catch (request_error) {
             set_schedule_banner({
                 kind: "error",
-                message:
-                    request_error instanceof ApiError
-                        ? request_error.message
-                        : $t({defaultMessage: "An unknown error occurred."}),
+                message: error_text(
+                    request_error,
+                    $t({defaultMessage: "An unknown error occurred."}),
+                ),
             });
             return;
         }

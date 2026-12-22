@@ -273,6 +273,16 @@ export function Popover(props: {
     );
 }
 
+// The keyboard shortcut at the end of a menu item, such as "Shift R",
+// as Zulip's popover_hotkey_hints.
+export function MenuHotkey(props: {keys: string}): JSX.Element {
+    return (
+        <span class="popover-menu-hotkey" aria-hidden="true">
+            <For each={props.keys.split(" ")}>{(key) => <kbd>{key}</kbd>}</For>
+        </span>
+    );
+}
+
 export function PopoverMenuItem(props: {
     icon: JSX.Element;
     // Text, or text with markup, such as a name in bold.
@@ -284,8 +294,7 @@ export function PopoverMenuItem(props: {
     // Leaves the popover open when chosen.
     keep_open?: boolean;
     class?: string;
-    // The keyboard shortcut to show, such as "Shift R", as Zulip's
-    // popover_hotkey_hints.
+    // The keyboard shortcut to show, for MenuHotkey.
     hotkey?: string | undefined;
 }): JSX.Element {
     const classes = (): (string | Record<string, boolean>)[] => [
@@ -297,13 +306,7 @@ export function PopoverMenuItem(props: {
         <>
             {props.icon}
             <span class="popover-menu-item-label">{props.label}</span>
-            <Show when={props.hotkey}>
-                {(hotkey) => (
-                    <span class="popover-menu-hotkey" aria-hidden="true">
-                        <For each={hotkey().split(" ")}>{(key) => <kbd>{key}</kbd>}</For>
-                    </span>
-                )}
-            </Show>
+            <Show when={props.hotkey}>{(hotkey) => <MenuHotkey keys={hotkey()} />}</Show>
         </>
     );
     return (

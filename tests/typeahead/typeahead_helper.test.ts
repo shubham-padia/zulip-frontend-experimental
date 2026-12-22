@@ -1,10 +1,10 @@
 import {describe, expect, it} from "vitest";
 
+import {topic_display_name} from "../../src/topics.ts";
 import type {SlashCommand} from "../../src/typeahead/typeahead_helper.ts";
 import {
     compare_by_activity,
     compare_language,
-    get_final_topic_display_name,
     get_language_matcher,
     get_language_names,
     get_slash_matcher,
@@ -14,7 +14,7 @@ import {
     sort_slash_commands,
     sort_streams,
 } from "../../src/typeahead/typeahead_helper.ts";
-import {make_channel} from "../fixtures/app_state.ts";
+import {make_channel, make_channel_info} from "../fixtures/app_state.ts";
 
 const realm = {realm_empty_topic_display_name: "general chat"};
 
@@ -115,6 +115,9 @@ describe("channels", () => {
         expect(compare_by_activity(denmark, design, undefined)).toBeGreaterThan(0);
         expect(compare_by_activity(denmark, devel, undefined)).toBeLessThan(0);
         expect(compare_by_activity(denmark, verona, undefined)).toBeLessThan(0);
+        // Channels the user is not subscribed to come last.
+        const aarhus = make_channel_info({stream_id: 5, name: "Aarhus"});
+        expect(compare_by_activity(aarhus, devel, undefined)).toBeGreaterThan(0);
     });
 
     it("puts name matches before description matches", () => {
@@ -129,8 +132,8 @@ describe("channels", () => {
 
 describe("topics", () => {
     it("shows and matches the empty topic by its display name", () => {
-        expect(get_final_topic_display_name("", realm)).toBe("general chat");
-        expect(get_final_topic_display_name("lunch", realm)).toBe("lunch");
+        expect(topic_display_name("", realm)).toBe("general chat");
+        expect(topic_display_name("lunch", realm)).toBe("lunch");
         expect(get_topic_matcher("gen", realm)("")).toBe(true);
         expect(get_topic_matcher("lu", realm)("Lunch")).toBe(true);
         expect(get_topic_matcher("Lünch", realm)("Lunch")).toBe(false);

@@ -28,7 +28,7 @@ export function create_overlay_hash(is_overlay_hash: (hash: string) => boolean):
             // now, not to run again when the URL changes.
             untrack(() => {
                 if (hash() !== undefined) {
-                    window.location.hash = view_hash() === "" ? "#feed" : view_hash();
+                    window.location.hash = view_hash();
                 }
             });
         },

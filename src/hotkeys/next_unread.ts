@@ -8,6 +8,7 @@ import type {Narrow} from "../narrow_url.ts";
 import type {AppState} from "../state/types.ts";
 import {direct_message_key} from "../state/unread.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
+import {topic_key} from "../topics.ts";
 
 export type NextTopic = {channel_id: number; topic: string};
 
@@ -20,10 +21,6 @@ type TopicState = Pick<
     | "user_topics"
     | "unread_channel_messages"
 >;
-
-function topic_key(channel_id: number, topic: string): string {
-    return `${channel_id}:${topic.toLowerCase()}`;
-}
 
 // The unread message ids of each topic, oldest first.
 function unread_ids_by_topic(state: TopicState): Map<string, number[]> {
@@ -103,18 +100,14 @@ function narrow_place(narrow: Narrow | undefined): {
     return {channel_id: undefined, topic: undefined};
 }
 
-// Zulip's get_next_topic, for the n key, and Shift+N, which goes only
-// to followed topics. Topics the user left unread in the current
-// topic narrow are skipped once: kept_unread holds the first unread
-// message of each, and is updated.
-export function next_unread_topic(
+// The channels the n key goes through, in the sidebar's order, and the
+// topics it goes to in each.
+function topics_to_visit(
     state: TopicState,
     narrow: Narrow | undefined,
-    kept_unread: Set<number>,
     options: {only_followed_topics: boolean},
-): NextTopic | undefined {
-    const {channel_id: current_channel_id, topic: current_topic} = narrow_place(narrow);
-    const unread_ids = unread_ids_by_topic(state);
+): {channel_ids: number[]; get_topics: (channel_id: number) => string[]} {
+    const {channel_id: current_channel_id} = narrow_place(narrow);
     const is_muted = (channel_id: number, topic: string): boolean =>
         get_visibility_policy(state, channel_id, topic) === "muted";
     const is_followed = (channel_id: number, topic: string): boolean =>
@@ -169,6 +162,23 @@ export function next_unread_topic(
         return topics.filter((topic) => !is_muted(channel_id, topic));
     }
 
+    return {channel_ids, get_topics};
+}
+
+// Zulip's get_next_topic, for the n key, and Shift+N, which goes only
+// to followed topics. Topics the user left unread in the current
+// topic narrow are skipped once: kept_unread holds the first unread
+// message of each, and is updated.
+export function next_unread_topic(
+    state: TopicState,
+    narrow: Narrow | undefined,
+    kept_unread: Set<number>,
+    options: {only_followed_topics: boolean},
+): NextTopic | undefined {
+    const {channel_id: current_channel_id, topic: current_topic} = narrow_place(narrow);
+    const unread_ids = unread_ids_by_topic(state);
+    const {channel_ids, get_topics} = topics_to_visit(state, narrow, options);
+
     if (narrow?.kind === "topic") {
         const first_unread = unread_ids.get(topic_key(narrow.channel_id, narrow.topic))?.[0];
         if (first_unread !== undefined) {
@@ -199,6 +209,30 @@ export function next_unread_topic(
         current_channel_id,
         current_topic,
     );
+}
+
+// Zulip's has_next_unread_topic: whether the n key has a topic to go
+// to, including those the user left unread, which it skips once.
+export function has_next_unread_topic(
+    state: TopicState & Pick<AppState, "unread_topic_counts">,
+    narrow: Narrow | undefined,
+): boolean {
+    const {channel_id: current_channel_id, topic: current_topic} = narrow_place(narrow);
+    const current_key = current_topic?.toLowerCase();
+    const {channel_ids, get_topics} = topics_to_visit(state, narrow, {
+        only_followed_topics: false,
+    });
+    return channel_ids.some((channel_id) => {
+        const counts = state.unread_topic_counts[channel_id];
+        return (
+            counts !== undefined &&
+            get_topics(channel_id).some((topic) => {
+                const key = topic.toLowerCase();
+                const is_current = channel_id === current_channel_id && key === current_key;
+                return !is_current && counts[key] !== undefined;
+            })
+        );
+    });
 }
 
 type DirectMessageState = Pick<

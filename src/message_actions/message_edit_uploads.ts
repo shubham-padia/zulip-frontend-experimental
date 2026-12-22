@@ -6,7 +6,7 @@
 import type {Accessor} from "solid-js";
 import {createSignal, onCleanup, untrack} from "solid-js";
 
-import {ApiError} from "../api/client.ts";
+import {error_text} from "../api/error_text.ts";
 import {insert_block, insert_inline} from "../compose/compose_format.ts";
 import {apply_selection, textarea_selection} from "../compose/compose_textarea.ts";
 import {
@@ -102,9 +102,7 @@ export function create_edit_uploads(options: {
             if (!controller.signal.aborted) {
                 replace_placeholder(placeholder, "");
                 add_error(
-                    request_error instanceof ApiError
-                        ? request_error.message
-                        : $t({defaultMessage: "An unknown error occurred."}),
+                    error_text(request_error, $t({defaultMessage: "An unknown error occurred."})),
                 );
             }
         } finally {

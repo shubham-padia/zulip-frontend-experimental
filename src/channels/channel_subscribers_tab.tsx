@@ -11,6 +11,7 @@ import {For, Match, Show, Switch, createMemo, createSignal, onSettled} from "sol
 import {subscribe_users, unsubscribe_users} from "../api/channels.ts";
 import {$t, intl} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
+import {visible_email} from "../people.ts";
 import {SettingsGroupPillInput} from "../settings/controls/settings_group_pill_input.tsx";
 import type {GroupPill} from "../settings/group_pills.ts";
 import {
@@ -43,12 +44,6 @@ import {UnsubscribeDialog} from "./unsubscribe_dialog.tsx";
 type AddResult =
     | {kind: "added"; subscribed: number[]; already_subscribed: number[]}
     | {kind: "failed"; message: string};
-
-// The email the user may see: the real one where the organization
-// shows it.
-function visible_email(user: User): string {
-    return user.delivery_email ?? user.email;
-}
 
 export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Element {
     const {state, actions, account} = use_app();

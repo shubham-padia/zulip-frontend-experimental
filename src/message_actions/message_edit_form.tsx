@@ -11,6 +11,7 @@ import "./message_edit_form.css";
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createSignal, flush, onSettled, untrack} from "solid-js";
 
+import {error_text} from "../api/error_text.ts";
 import {is_edit_conflict} from "../api/messages.ts";
 import {should_enter_send} from "../compose/compose_box.tsx";
 import {create_compose_emoji_picker} from "../compose/compose_emoji_picker.tsx";
@@ -40,7 +41,7 @@ import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
 
 import type {MessageActions} from "./message_actions.ts";
-import {edit_error_text, error_text} from "./message_actions.ts";
+import {edit_error_text} from "./message_actions.ts";
 import {edit_limit_tooltip, edit_seconds_left, edit_timer_text} from "./message_edit_timer.ts";
 import {use_message_edit_typing} from "./message_edit_typing.ts";
 import {create_edit_uploads} from "./message_edit_uploads.ts";

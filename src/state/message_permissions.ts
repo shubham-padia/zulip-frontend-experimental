@@ -11,8 +11,13 @@ import {
 import {can_use_empty_topic, is_empty_topic_only_channel} from "../compose/compose_validate.ts";
 
 import {get_channel_info} from "./channel_info.ts";
-import type {AppState, ChannelInfo, GroupSettingValue, Message} from "./types.ts";
-import {is_user_in_setting_group} from "./user_groups.ts";
+import {
+    can_administer_channel,
+    has_group_permission,
+    is_organization_admin,
+    is_organization_moderator,
+} from "./permissions.ts";
+import type {AppState, ChannelInfo, Message} from "./types.ts";
 
 export type PermissionState = Pick<
     AppState,
@@ -30,32 +35,6 @@ export type PermissionState = Pick<
 // they opened it from a control that offered the move. The server
 // allows the same.
 export const MOVE_LIMIT_BUFFER_SECONDS = 5;
-
-// The role value of moderators in the API. Owners (100) and
-// administrators (200) count as moderators too.
-const moderator_role = 300;
-const administrator_role = 200;
-
-// As the web app's current_user.is_moderator, which is true for
-// owners and administrators too: they may move messages after the
-// time limits.
-function is_moderator(state: PermissionState): boolean {
-    const role = state.users[state.current_user_id]?.role;
-    return role !== undefined && role <= moderator_role;
-}
-
-// As settings_data.user_has_permission_for_group_setting. Settings
-// that do not allow the everyone group never include guests.
-function has_permission(
-    state: PermissionState,
-    setting_value: GroupSettingValue,
-    allow_everyone_group: boolean,
-): boolean {
-    if (!allow_everyone_group && state.users[state.current_user_id]?.is_guest === true) {
-        return false;
-    }
-    return is_user_in_setting_group(setting_value, state.current_user_id, state);
-}
 
 // Whether a limit, in seconds after the message was sent, has not
 // passed yet. A null limit never passes.
@@ -76,16 +55,6 @@ function sent_by_me(state: PermissionState, message: Message): boolean {
     return message.sender_id === state.current_user_id;
 }
 
-// As stream_data.can_administer_channel: organization
-// administrators administer every channel.
-function can_administer_channel(state: PermissionState, channel: ChannelInfo): boolean {
-    const role = state.users[state.current_user_id]?.role;
-    if (role !== undefined && role <= administrator_role) {
-        return true;
-    }
-    return has_permission(state, channel.can_administer_channel_group, false);
-}
-
 // As stream_data.user_can_move_messages_within_channel.
 export function can_move_messages_within_channel(
     state: PermissionState,
@@ -93,8 +62,12 @@ export function can_move_messages_within_channel(
 ): boolean {
     return (
         can_administer_channel(state, channel) ||
-        has_permission(state, state.realm.realm_can_move_messages_between_topics_group, true) ||
-        has_permission(state, channel.can_move_messages_within_channel_group, true)
+        has_group_permission(
+            state,
+            state.realm.realm_can_move_messages_between_topics_group,
+            true,
+        ) ||
+        has_group_permission(state, channel.can_move_messages_within_channel_group, true)
     );
 }
 
@@ -102,8 +75,8 @@ export function can_move_messages_within_channel(
 function can_move_messages_out_of_channel(state: PermissionState, channel: ChannelInfo): boolean {
     return (
         can_administer_channel(state, channel) ||
-        has_permission(state, state.realm.realm_can_move_messages_between_channels_group, false) ||
-        has_permission(state, channel.can_move_messages_out_of_channel_group, true)
+        has_group_permission(state, state.realm.realm_can_move_messages_between_channels_group) ||
+        has_group_permission(state, channel.can_move_messages_out_of_channel_group, true)
     );
 }
 
@@ -115,8 +88,8 @@ export function can_resolve_topics(state: PermissionState, channel: ChannelInfo)
         return can_move_messages_within_channel(state, channel);
     }
     return (
-        has_permission(state, realm_group, true) ||
-        has_permission(state, channel.can_resolve_topics_group, true)
+        has_group_permission(state, realm_group, true) ||
+        has_group_permission(state, channel.can_resolve_topics_group, true)
     );
 }
 
@@ -137,8 +110,7 @@ export function can_rename_topic(state: PermissionState, channel: ChannelInfo): 
 // As the topic actions popover's is_realm_admin: only organization
 // administrators may delete a topic.
 export function can_delete_topic(state: PermissionState): boolean {
-    const role = state.users[state.current_user_id]?.role;
-    return role !== undefined && role <= administrator_role;
+    return is_organization_admin(state);
 }
 
 // Messages in archived channels can no longer be edited, deleted or
@@ -187,7 +159,7 @@ export function is_topic_editable(
     }
     // Moderators may move messages within a channel at any time.
     return (
-        is_moderator(state) ||
+        is_organization_moderator(state) ||
         within_limit(
             message,
             state.realm.realm_move_messages_within_stream_limit_seconds,
@@ -200,7 +172,8 @@ export function is_topic_editable(
 // messages are, so that it never offers to rename only some.
 export function can_rename_topics_of_any_age(state: PermissionState): boolean {
     return (
-        is_moderator(state) || state.realm.realm_move_messages_within_stream_limit_seconds === null
+        is_organization_moderator(state) ||
+        state.realm.realm_move_messages_within_stream_limit_seconds === null
     );
 }
 
@@ -219,7 +192,7 @@ export function is_channel_editable(
         return false;
     }
     return (
-        is_moderator(state) ||
+        is_organization_moderator(state) ||
         within_limit(
             message,
             state.realm.realm_move_messages_between_streams_limit_seconds,
@@ -238,7 +211,7 @@ export function can_post_messages_in_channel(
     state: PermissionState,
     channel: ChannelInfo,
 ): boolean {
-    if (!has_permission(state, channel.can_send_message_group, true)) {
+    if (!has_group_permission(state, channel.can_send_message_group, true)) {
         return false;
     }
     if (channel.is_web_public || is_subscribed(state, channel)) {
@@ -263,7 +236,7 @@ export function can_create_new_topics_in_channel(
     state: PermissionState,
     channel: ChannelInfo,
 ): boolean {
-    return has_permission(state, channel.can_create_topic_group, true);
+    return has_group_permission(state, channel.can_create_topic_group, true);
 }
 
 // As stream_data.get_streams_for_move_messages_widget and the move
@@ -324,13 +297,13 @@ export function can_delete_message(state: PermissionState, message: Message): bo
     if (is_in_archived_channel(state, message)) {
         return false;
     }
-    if (has_permission(state, state.realm.realm_can_delete_any_message_group, false)) {
+    if (has_group_permission(state, state.realm.realm_can_delete_any_message_group)) {
         return true;
     }
     const channel = message.type === "stream" ? state.channels[message.stream_id] : undefined;
     if (
         channel !== undefined &&
-        has_permission(state, channel.can_delete_any_message_group, true)
+        has_group_permission(state, channel.can_delete_any_message_group, true)
     ) {
         return true;
     }
@@ -338,9 +311,9 @@ export function can_delete_message(state: PermissionState, message: Message): bo
         return false;
     }
     if (
-        !has_permission(state, state.realm.realm_can_delete_own_message_group, true) &&
+        !has_group_permission(state, state.realm.realm_can_delete_own_message_group, true) &&
         (channel === undefined ||
-            !has_permission(state, channel.can_delete_own_message_group, true))
+            !has_group_permission(state, channel.can_delete_own_message_group, true))
     ) {
         return false;
     }

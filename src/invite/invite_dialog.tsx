@@ -18,11 +18,11 @@ import {
     onSettled,
 } from "solid-js";
 
+import {error_text} from "../api/error_text.ts";
 import {invitation_failure} from "../api/invites.ts";
 import type {Invitation, InvitationFailure} from "../api/invites.ts";
 import {AddEmailBanner} from "../demo_organizations/add_email_banner.tsx";
 import {create_form_value} from "../forms/form_value.ts";
-import {error_text} from "../groups/group_settings.tsx";
 import {MemberPillInput} from "../groups/member_pill_input.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t, intl} from "../i18n.ts";
@@ -31,6 +31,7 @@ import {open_modal_dialog} from "../layout/modal_dialog.ts";
 import {create_overlay_hash} from "../routing/overlay_hash.ts";
 import {email_not_configured} from "../settings/sections/account_data.ts";
 import {use_app} from "../state/app_context.ts";
+import {is_organization_admin} from "../state/permissions.ts";
 import {ROLE_GUEST, ROLE_MEMBER} from "../user_roles.ts";
 
 import {InviteFailureAdvice, InviteSetupTips} from "./invite_advice.tsx";
@@ -47,7 +48,6 @@ import {
     guest_visible_user_count,
     guests_can_access_all_users,
     invite_group_options,
-    is_current_user_admin,
     parse_email,
     role_options,
 } from "./invite_form.ts";
@@ -219,7 +219,7 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
             include_realm_default_subscriptions: includes_default_channels(),
             stream_ids: includes_default_channels() ? [] : channel_ids(),
             group_ids: group_ids(),
-            ...(is_current_user_admin(state) &&
+            ...(is_organization_admin(state) &&
                 shows_welcome_text() &&
                 (text !== "" || realm_welcome() !== "") && {welcome_message_custom_text: text}),
         };
@@ -611,7 +611,7 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                             />
                         </div>
                     </Show>
-                    <Show when={is_current_user_admin(state)}>
+                    <Show when={is_organization_admin(state)}>
                         <div class="create-channel-field">
                             <Show
                                 when={realm_welcome() !== ""}

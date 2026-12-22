@@ -18,7 +18,7 @@ import {
     realm_group_setting_sections,
 } from "../settings/realm_group_setting_labels.ts";
 import {read_setting} from "../settings/settings_data.ts";
-import {is_organization_admin, is_organization_owner} from "../settings/settings_permissions.ts";
+import {is_organization_admin, is_organization_owner} from "../state/permissions.ts";
 import type {AppState, ChannelInfo, GroupSettingValue, UserGroup} from "../state/types.ts";
 
 import {get_recursive_subgroup_ids, get_system_group, get_tab_groups} from "./browse_groups.ts";

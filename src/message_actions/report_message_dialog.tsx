@@ -10,6 +10,7 @@ import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, createUniqueId, onSettled} from "solid-js";
 
+import {error_text} from "../api/error_text.ts";
 import {report_message} from "../api/messages.ts";
 import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
@@ -18,7 +19,6 @@ import {use_app} from "../state/app_context.ts";
 import type {Message} from "../state/types.ts";
 
 import type {MessageActions} from "./message_actions.ts";
-import {error_text} from "./message_actions.ts";
 import {report_needs_description, report_types} from "./message_report.ts";
 import {DialogHeader} from "./move_messages_dialog.tsx";
 

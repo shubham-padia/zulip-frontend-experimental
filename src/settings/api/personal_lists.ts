@@ -36,17 +36,3 @@ export async function unmute_user(account: Account, user_id: number): Promise<vo
         schema: z.object({}),
     });
 }
-
-// visibility_policy: 0 none, 1 muted, 2 unmuted or 3 followed.
-export async function update_user_topic(
-    account: Account,
-    topic: {stream_id: number; topic: string; visibility_policy: number},
-): Promise<void> {
-    await api_request({
-        account,
-        method: "POST",
-        path: "/user_topics",
-        params: topic,
-        schema: z.object({}),
-    });
-}

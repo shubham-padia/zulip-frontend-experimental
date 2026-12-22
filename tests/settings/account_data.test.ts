@@ -7,17 +7,15 @@ import {
     can_change_own_role,
     can_change_password,
     can_edit_profile_field,
-    email_address_visibility_options,
     email_not_configured,
     format_date_joined,
-    is_only_owner,
-    parse_user_ids,
     read_custom_profile_fields,
     read_profile_value,
-    select_field_choices,
     time_zone_options,
     utc_offset_string,
 } from "../../src/settings/sections/account_data.ts";
+import {email_address_visibility_options} from "../../src/settings/user_settings_fields.ts";
+import {is_only_owner} from "../../src/state/permissions.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state, make_user} from "../fixtures/app_state.ts";
 
@@ -52,22 +50,6 @@ describe("custom profile fields", () => {
         expect(read_profile_value(data, 4)).toEqual({value: "1"});
         expect(read_profile_value(data, 5)).toBeUndefined();
         expect(read_profile_value({}, 4)).toBeUndefined();
-    });
-
-    it("parses a select field's choices in their order", () => {
-        expect(select_field_choices(field)).toEqual([
-            {value: "1", text: "Emacs"},
-            {value: "0", text: "Vim"},
-        ]);
-        expect(select_field_choices({...field, field_data: ""})).toEqual([]);
-        expect(select_field_choices({...field, field_data: "[1]"})).toEqual([]);
-    });
-
-    it("parses a user field's value", () => {
-        expect(parse_user_ids("[8, 11]")).toEqual([8, 11]);
-        expect(parse_user_ids(undefined)).toEqual([]);
-        expect(parse_user_ids("{")).toEqual([]);
-        expect(parse_user_ids('["a"]')).toEqual([]);
     });
 
     it("lets administrators edit fields users may not", () => {
@@ -111,16 +93,17 @@ describe("who may change what", () => {
 
     it("keeps the only owner from changing their role", () => {
         const owner = state_with(100);
-        expect(is_only_owner(owner)).toBe(true);
+        expect(is_only_owner(owner, owner.current_user_id)).toBe(true);
         expect(can_change_own_role(owner)).toBe(false);
         // Bots and deactivated owners do not count.
         owner.users[20] = make_user({user_id: 20, role: 100, is_bot: true});
         owner.users[21] = make_user({user_id: 21, role: 100, is_active: false});
-        expect(is_only_owner(owner)).toBe(true);
+        expect(is_only_owner(owner, owner.current_user_id)).toBe(true);
         owner.users[22] = make_user({user_id: 22, role: 100});
-        expect(is_only_owner(owner)).toBe(false);
+        expect(is_only_owner(owner, owner.current_user_id)).toBe(false);
         expect(can_change_own_role(owner)).toBe(true);
-        expect(is_only_owner(state_with(200))).toBe(false);
+        const admin = state_with(200);
+        expect(is_only_owner(admin, admin.current_user_id)).toBe(false);
         expect(can_change_own_role(state_with(200))).toBe(true);
         expect(can_change_own_role(state_with(400))).toBe(false);
     });

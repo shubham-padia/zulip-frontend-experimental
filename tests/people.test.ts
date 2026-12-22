@@ -44,6 +44,17 @@ it("names muted users as Zulip does, except where asked for their names", () => 
     expect(get_recipient_names([8, 11], muted, {show_muted_names: true})).toEqual(["King Hamlet"]);
 });
 
+it("marks guests where the organization asks for it", () => {
+    const with_guest = make_app_state();
+    with_guest.users[8]!.is_guest = true;
+    expect(get_recipient_names([8, 11, 12], with_guest)).toEqual([
+        "King Hamlet (guest)",
+        "Othello, the Moor of Venice",
+    ]);
+    with_guest.realm.realm_enable_guest_user_indicator = false;
+    expect(get_recipient_names([8, 11], with_guest)).toEqual(["King Hamlet"]);
+});
+
 it("matches a conversation when any participant matches", () => {
     const users = [state.users[8]!, state.users[12]!];
     expect(dm_matches_search_string(users, "ham")).toBe(true);

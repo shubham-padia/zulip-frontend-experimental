@@ -13,10 +13,11 @@ import {GroupSettingPicker} from "../settings/controls/group_setting_picker.tsx"
 import {HelpLink} from "../settings/settings_controls.tsx";
 import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
+import {is_organization_admin} from "../state/permissions.ts";
 import type {AppState, GroupSettingValue} from "../state/types.ts";
 
 import type {ChannelGroupSettingName} from "./channel_settings_data.ts";
-import {channel_permission_config, is_realm_admin} from "./channel_settings_data.ts";
+import {channel_permission_config} from "./channel_settings_data.ts";
 
 export type NewChannelGroupSettings = Record<string, GroupSettingValue>;
 
@@ -130,7 +131,7 @@ export function default_channel_group_settings(
     const settings: NewChannelGroupSettings = {};
     for (const section of channel_permission_sections()) {
         for (const {name} of section.fields) {
-            if (realm_limited_settings.has(name) && !is_realm_admin(state)) {
+            if (realm_limited_settings.has(name) && !is_organization_admin(state)) {
                 continue;
             }
             const default_group_name = supported[name]?.default_group_name;

@@ -1,0 +1,60 @@
+/* Segmented controls, as Frosted's tabs, in a menu. */
+.appearance-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px 6px 4px;
+}
+
+.appearance-density {
+    display: flex;
+    gap: 6px;
+}
+
+.appearance-control-group {
+    display: flex;
+    flex: 1;
+    gap: 2px;
+    padding: 3px;
+    background-color: var(--color-background-segmented-control);
+    border-radius: 10px;
+}
+
+.appearance-control {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    height: 26px;
+    padding: 0;
+    color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+    transition:
+        background-color 150ms,
+        color 150ms;
+
+    &:is(:hover, :focus) {
+        color: var(--color-text-default);
+        outline: 0;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: -2px;
+    }
+
+    &[aria-disabled="true"] {
+        cursor: default;
+        opacity: 0.4;
+    }
+}
+
+.appearance-control-selected {
+    color: var(--color-text-default);
+    background-color: var(--color-background-segmented-control-selected);
+    box-shadow: var(--box-shadow-segmented-control-selected);
+}

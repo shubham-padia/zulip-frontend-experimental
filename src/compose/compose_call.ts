@@ -10,6 +10,7 @@ import {get_display_full_name} from "../people.ts";
 import type {SettingsData} from "../settings/settings_data.ts";
 import {read_setting} from "../settings/settings_data.ts";
 import type {AppState} from "../state/types.ts";
+import {topic_display_name} from "../topics.ts";
 
 import type {ComposeRecipient} from "./compose_recipient.ts";
 
@@ -160,8 +161,7 @@ export function recipient_label(
         if (channel === undefined) {
             return "";
         }
-        const topic =
-            recipient.topic === "" ? state.realm.realm_empty_topic_display_name : recipient.topic;
+        const topic = topic_display_name(recipient.topic, state.realm);
         return `#${channel.name} > ${topic}`;
     }
     const names = recipient.user_ids

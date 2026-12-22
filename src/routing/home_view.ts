@@ -10,6 +10,11 @@ const home_view_hashes: Record<WebHomeView, string> = {
     all_messages: "#feed",
 };
 
+// As in the web app, a URL without a hash opens the home view.
+export function hash_or_home_view(hash: string, state: Pick<AppState, "user_settings">): string {
+    return hash === "" ? home_view_hash(state) : hash;
+}
+
 export function home_view_hash(state: Pick<AppState, "user_settings">): string {
     return home_view_hashes[state.user_settings.web_home_view];
 }

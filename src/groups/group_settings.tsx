@@ -10,10 +10,12 @@ import * as z from "zod/mini";
 import {update_channel} from "../api/channels.ts";
 import type {Params} from "../api/client.ts";
 import {ApiError} from "../api/client.ts";
+import {error_text} from "../api/error_text.ts";
 import type {GroupPermissionSetting} from "../api/user_groups.ts";
 import {channel_settings_hash} from "../channels/channels_route.ts";
 import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, CloseIcon, EditIcon, UserGroupIcon} from "../icons.tsx";
+import {visible_email} from "../people.ts";
 import {update_realm} from "../settings/api/realm.ts";
 import {rich_t} from "../settings/controls/rich_message.tsx";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
@@ -61,13 +63,6 @@ import {MemberPillInput} from "./member_pill_input.tsx";
 
 // As the web app's max_user_group_name_length.
 export const max_user_group_name_length = 100;
-
-export function error_text(error: unknown): string {
-    // The server's message is already in the user's language.
-    return error instanceof ApiError
-        ? error.message
-        : $t({defaultMessage: "Could not reach the Zulip server."});
-}
 
 // Runs a request, keeping its error to show, and whether it runs.
 function create_request(): {
@@ -732,7 +727,7 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
             ({user}) =>
                 user === undefined ||
                 user.full_name.toLocaleLowerCase().includes(query()) ||
-                (user.delivery_email ?? user.email).toLocaleLowerCase().includes(query()),
+                visible_email(user).toLocaleLowerCase().includes(query()),
         ),
     );
     const subgroups = createMemo(() =>

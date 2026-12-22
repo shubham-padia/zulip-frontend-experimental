@@ -4,6 +4,7 @@
 // find_date_anchor_message_id (Apache-2.0). Days are calendar days
 // in the browser's time zone, as the feed's dates are.
 
+import {DAY_MS} from "../dates.ts";
 import {intl} from "../i18n.ts";
 
 // At most this many dates are suggested.
@@ -11,8 +12,6 @@ const MAX_SUGGESTED_DATES = 4;
 // When picking a date near each slice boundary, search this many
 // positions in each direction for a better choice.
 const SEARCH_RADIUS = 2;
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 // A message, by what the popover needs of it.
 export type TimedMessage = {id: number; timestamp: number};

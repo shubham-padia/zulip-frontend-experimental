@@ -26,7 +26,7 @@ import {
 } from "solid-js";
 import type * as z from "zod/mini";
 
-import {ApiError} from "../api/client.ts";
+import {error_text} from "../api/error_text.ts";
 import {$t} from "../i18n.ts";
 import {HelpIcon} from "../icons.tsx";
 
@@ -51,12 +51,7 @@ export function error_message(error: unknown): string {
     if (error instanceof SettingsFormError) {
         return error.message;
     }
-    // Over HTTP/2 a response has no status text, so an error page
-    // that is not JSON gives an ApiError with an empty message.
-    if (error instanceof ApiError && error.message !== "") {
-        return error.message;
-    }
-    return $t({defaultMessage: "Could not save the change."});
+    return error_text(error, $t({defaultMessage: "Could not save the change."}));
 }
 
 // Runs a save and reports its status, for SaveStatusIndicator. A

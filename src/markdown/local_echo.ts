@@ -10,6 +10,7 @@ import {is_mentioned} from "../state/messages.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState, Linkifier, Message} from "../state/types.ts";
 import {is_user_group_mention_disallowed, is_user_in_setting_group} from "../state/user_groups.ts";
+import {topic_display_name} from "../topics.ts";
 import {escape_html} from "../util.ts";
 
 import {linkifier_regex} from "./linkifier_regex.ts";
@@ -130,8 +131,7 @@ function make_helpers(
             narrow_to_hash({kind: "channel", channel_id: stream_id}, url_context),
         stream_topic_hash: (stream_id, topic) =>
             narrow_to_hash({kind: "topic", channel_id: stream_id, topic}, url_context),
-        get_topic_display_name: (topic) =>
-            topic === "" ? state.realm.realm_empty_topic_display_name : topic,
+        get_topic_display_name: (topic) => topic_display_name(topic, state.realm),
 
         should_translate_emoticons: () => state.user_settings.translate_emoticons,
 

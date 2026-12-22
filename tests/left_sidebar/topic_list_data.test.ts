@@ -3,10 +3,10 @@ import {expect, it} from "vitest";
 import type {TopicListOptions} from "../../src/left_sidebar/topic_list_data.ts";
 import {
     get_topic_list,
-    is_resolved_topic,
     matching_topic_state_filters,
     topic_matches_search_term,
 } from "../../src/left_sidebar/topic_list_data.ts";
+import {is_resolved} from "../../src/resolved_topic.ts";
 import type {TopicSummary, VisibilityPolicy} from "../../src/state/types.ts";
 
 // Topics named "topic 1" (newest) to "topic n" (oldest).
@@ -221,8 +221,8 @@ it("filters topics by whether they are resolved or followed", () => {
 });
 
 it("knows resolved topics by their prefix", () => {
-    expect(is_resolved_topic("✔ done")).toBe(true);
-    expect(is_resolved_topic("done ✔")).toBe(false);
+    expect(is_resolved("✔ done")).toBe(true);
+    expect(is_resolved("done ✔")).toBe(false);
 });
 
 it("matches the empty topic by its display name", () => {

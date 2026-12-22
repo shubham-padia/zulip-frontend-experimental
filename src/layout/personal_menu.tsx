@@ -8,6 +8,7 @@ import "./personal_menu.css";
 import type {JSX} from "@solidjs/web";
 import {Show, createMemo} from "solid-js";
 
+import {deferred_component} from "../deferred_component.tsx";
 import {$t} from "../i18n.ts";
 import {
     DismissIcon,
@@ -15,6 +16,7 @@ import {
     EyeOffIcon,
     GearIcon,
     LogOutIcon,
+    MessageSquareIcon,
     SmileIcon,
     UserGroupIcon,
     UserIcon,
@@ -22,9 +24,10 @@ import {
 import {narrow_to_hash} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
+import {current_user_role} from "../state/permissions.ts";
 import {presence_status} from "../state/presence.ts";
 import {user_profile_hash} from "../user_profile/user_profile_route.ts";
-import {ROLE_MEMBER, role_name} from "../user_roles.ts";
+import {role_name} from "../user_roles.ts";
 import {cleared_status} from "../user_status/user_status_data.ts";
 import {UserStatusDialog, user_status_overlay} from "../user_status/user_status_dialog.tsx";
 import {UserStatusEmoji} from "../user_status/user_status_emoji.tsx";
@@ -51,7 +54,14 @@ function PersonalAvatar(props: {class: string}): JSX.Element {
     );
 }
 
-export function PersonalMenu(): JSX.Element {
+const AppearanceControls = deferred_component(
+    async () => (await import("./appearance_controls.tsx")).AppearanceControls,
+);
+
+export function PersonalMenu(props: {
+    // Whether to load the controls the menu shares with the settings.
+    loads_appearance_controls: boolean;
+}): JSX.Element {
     const {state, actions} = use_app();
     const url_context = make_narrow_url_context(state);
     const user = createMemo(() => state.users[state.current_user_id]);
@@ -90,7 +100,7 @@ export function PersonalMenu(): JSX.Element {
                         <div class="personal-menu-header-text">
                             <div class="personal-menu-name">{user()?.full_name}</div>
                             <div class="personal-menu-role">
-                                {role_name(user()?.role ?? ROLE_MEMBER)}
+                                {role_name(current_user_role(state))}
                             </div>
                         </div>
                     </div>
@@ -132,6 +142,7 @@ export function PersonalMenu(): JSX.Element {
                             ? $t({defaultMessage: "Edit status"})
                             : $t({defaultMessage: "Set status"})
                     }
+                    hotkey="Shift Y"
                     on_click={() => {
                         status_overlay.set_open(true);
                     }}
@@ -167,12 +178,32 @@ export function PersonalMenu(): JSX.Element {
                     icon={<UserGroupIcon class="navbar-menu-item-icon" />}
                     label={$t({defaultMessage: "View messages with yourself"})}
                 />
+                <NavbarMenuLink
+                    href={narrow_to_hash(
+                        {
+                            kind: "filter",
+                            terms: [
+                                {
+                                    operator: "sender",
+                                    operand: state.current_user_id,
+                                    negated: false,
+                                },
+                            ],
+                        },
+                        url_context,
+                    )}
+                    icon={<MessageSquareIcon class="navbar-menu-item-icon" />}
+                    label={$t({defaultMessage: "View messages sent"})}
+                />
                 <NavbarMenuSeparator />
                 <NavbarMenuLink
                     href="#settings/profile"
                     icon={<GearIcon class="navbar-menu-item-icon" />}
                     label={$t({defaultMessage: "Settings"})}
                 />
+                <Show when={props.loads_appearance_controls}>
+                    <AppearanceControls />
+                </Show>
                 <NavbarMenuSeparator />
                 <NavbarMenuButton
                     icon={<LogOutIcon class="navbar-menu-item-icon" />}

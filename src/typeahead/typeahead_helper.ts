@@ -2,14 +2,16 @@
 // slash commands. Ported from zulip/zulip's web/src/typeahead_helper.ts
 // and composebox_typeahead.ts (Apache-2.0).
 
-import type {Channel, Realm} from "../state/types.ts";
+import {is_subscribed_channel} from "../state/initial_state.ts";
+import type {Channel, ChannelInfo, Realm} from "../state/types.ts";
+import {topic_display_name} from "../topics.ts";
+import {remove_diacritics} from "../util.ts";
 
 import pygments_data from "./pygments_data.json";
 import {
     clean_query_lowercase,
     contains_diacritics,
     query_matches_string_in_order,
-    remove_diacritics,
     strcmp,
     triage,
 } from "./typeahead.ts";
@@ -96,7 +98,7 @@ export function sort_slash_commands(matches: SlashCommand[], query: string): Sla
     return [...results.matches, ...results.rest];
 }
 
-export function get_stream_matcher(query: string): (channel: Channel) => boolean {
+export function get_stream_matcher(query: string): (channel: ChannelInfo) => boolean {
     const cleaned = clean_query_lowercase(query);
     const should_remove_diacritics = !contains_diacritics(cleaned);
     return (channel) =>
@@ -107,47 +109,40 @@ function prefer_true(a: boolean, b: boolean): number {
     return Number(b) - Number(a);
 }
 
-// The channel the user is writing to first, then pinned channels,
-// then unmuted ones, then by name. The web app also ranks channels
+// The channel the user is writing to first, then those they are
+// subscribed to: pinned ones, then unmuted ones. Then by name. The web app also ranks channels
 // with recent activity and more weekly traffic higher; the client
 // does not keep those.
 export function compare_by_activity(
-    channel_a: Channel,
-    channel_b: Channel,
+    channel_a: ChannelInfo | Channel,
+    channel_b: ChannelInfo | Channel,
     selected_stream_id: number | undefined,
 ): number {
+    const a = is_subscribed_channel(channel_a) ? channel_a : undefined;
+    const b = is_subscribed_channel(channel_b) ? channel_b : undefined;
     return (
         prefer_true(
             channel_a.stream_id === selected_stream_id,
             channel_b.stream_id === selected_stream_id,
         ) ||
-        prefer_true(channel_a.pin_to_top, channel_b.pin_to_top) ||
-        prefer_true(!channel_a.is_muted, !channel_b.is_muted) ||
+        prefer_true(a !== undefined, b !== undefined) ||
+        prefer_true(a?.pin_to_top === true, b?.pin_to_top === true) ||
+        prefer_true(a?.is_muted === false, b?.is_muted === false) ||
         strcmp(channel_a.name, channel_b.name)
     );
 }
 
 // Channels whose name matches first, then those whose description
 // matches, then the rest.
-export function sort_streams(
-    matches: Channel[],
+export function sort_streams<T extends ChannelInfo | Channel>(
+    matches: T[],
     query: string,
     selected_stream_id: number | undefined,
-): Channel[] {
-    const compare = (a: Channel, b: Channel): number =>
-        compare_by_activity(a, b, selected_stream_id);
+): T[] {
+    const compare = (a: T, b: T): number => compare_by_activity(a, b, selected_stream_id);
     const name_results = triage(query, matches, (x) => x.name, compare);
     const description_results = triage(query, name_results.rest, (x) => x.description, compare);
     return [...name_results.matches, ...description_results.matches, ...description_results.rest];
-}
-
-// How a topic shows: the empty topic under the organization's name
-// for it, such as "general chat".
-export function get_final_topic_display_name(
-    topic: string,
-    realm: Pick<Realm, "realm_empty_topic_display_name">,
-): string {
-    return topic === "" ? realm.realm_empty_topic_display_name : topic;
 }
 
 export function get_topic_matcher(
@@ -159,7 +154,7 @@ export function get_topic_matcher(
     return (topic) =>
         query_matches_string_in_order(
             cleaned,
-            get_final_topic_display_name(topic, realm),
+            topic_display_name(topic, realm),
             " ",
             should_remove_diacritics,
         );

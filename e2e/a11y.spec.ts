@@ -16,7 +16,7 @@ async function focus_is_within(page: Page, selector: string): Promise<boolean> {
 
 test("the UI switches language live, right to left for Arabic", async ({page, me}) => {
     await set_default_language(me, "en");
-    await page.goto("/");
+    await page.goto("/#feed");
     const html = page.locator("html");
     const inbox_row = page.locator(".left-sidebar a[href$='#inbox']");
     await expect(inbox_row).toContainText("Inbox");
@@ -47,7 +47,7 @@ test("the UI switches language live, right to left for Arabic", async ({page, me
 });
 
 test("the settings overlay keeps focus in, and gives it back", async ({page}) => {
-    await page.goto("/");
+    await page.goto("/#feed");
     const personal_menu = page.getByRole("button", {name: "Personal menu"});
     await personal_menu.click();
     await page.getByRole("menuitem", {name: "Settings"}).click();
@@ -63,7 +63,7 @@ test("the settings overlay keeps focus in, and gives it back", async ({page}) =>
 });
 
 test("the keyboard shortcuts dialog keeps focus in", async ({page}) => {
-    await page.goto("/");
+    await page.goto("/#feed");
     await expect(page.locator(".message-feed .message-row").first()).toBeVisible();
     await page.keyboard.press("?");
     const dialog = page.getByRole("dialog", {name: "Keyboard shortcuts"});

@@ -100,7 +100,15 @@ export async function update_user_group_members(
     });
 }
 
-export type UserChange = {full_name?: string; role?: number};
+// The value of a custom profile field: a string, or a list of user
+// ids for a user field.
+export type ProfileDataChange = {id: number; value: string | number[]};
+
+export type UserChange = {
+    full_name?: string;
+    role?: number;
+    profile_data?: ProfileDataChange[];
+};
 
 // Changes a user's name or role; bots are changed through the bots
 // endpoint, as the web app does. See https://zulip.com/api/update-user
@@ -122,17 +130,29 @@ export async function update_user(
     });
 }
 
+// What else to do when deactivating a user. The actions are keys
+// such as "delete_profile" or "delete_direct_messages".
+export type DeactivationOptions = {
+    actions?: Partial<Record<string, true>>;
+    notification_comment?: string;
+};
+
 // See https://zulip.com/api/deactivate-user.
 export async function deactivate_user(
     account: Account,
     user_id: number,
     is_bot: boolean,
+    options: DeactivationOptions = {},
     signal?: AbortSignal,
 ): Promise<void> {
     await api_request({
         account,
         method: "DELETE",
         path: is_bot ? `/bots/${user_id}` : `/users/${user_id}`,
+        params: {
+            actions: options.actions,
+            deactivation_notification_comment: options.notification_comment,
+        },
         schema: empty_schema,
         ...(signal !== undefined && {signal}),
     });

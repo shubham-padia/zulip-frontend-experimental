@@ -11,6 +11,7 @@ import * as z from "zod/mini";
 import type {Params} from "../../api/client.ts";
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
+import {is_organization_admin, is_organization_owner} from "../../state/permissions.ts";
 import type {GroupSettingValue} from "../../state/types.ts";
 import {update_realm} from "../api/realm.ts";
 import {GroupSettingPicker} from "../controls/group_setting_picker.tsx";
@@ -32,7 +33,6 @@ import {
     create_pending_changes,
 } from "../settings_controls.tsx";
 import {read_setting} from "../settings_data.ts";
-import {is_organization_admin, is_organization_owner} from "../settings_permissions.ts";
 
 // A setting of the organization: the server's value, as register and
 // realm events keep it, and the value the subsection shows, which is

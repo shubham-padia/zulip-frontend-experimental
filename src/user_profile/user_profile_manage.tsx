@@ -9,7 +9,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
 import * as z from "zod/mini";
 
-import {ApiError} from "../api/client.ts";
+import {error_text} from "../api/error_text.ts";
 import type {UserChange} from "../api/user_profile.ts";
 import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
@@ -37,26 +37,16 @@ import {
 import {HelpLink, error_message} from "../settings/settings_controls.tsx";
 import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
+import {is_only_owner, is_organization_admin, is_organization_owner} from "../state/permissions.ts";
 import type {AppState, User} from "../state/types.ts";
 import {ROLE_OWNER, role_name, role_values} from "../user_roles.ts";
 
-import {
-    is_current_user_admin,
-    is_current_user_owner,
-    is_only_owner,
-    reactivation_text,
-} from "./user_profile_data.ts";
+import {reactivation_text} from "./user_profile_data.ts";
 
 // The web app's people.MAX_USER_NAME_LENGTH; the server checks it.
 const MAX_USER_NAME_LENGTH = 100;
 // How long "Saved" shows, as the web app's ui_report.success.
 const SAVED_MS = 1200;
-
-function error_text(error: unknown): string {
-    return error instanceof ApiError
-        ? error.message
-        : $t({defaultMessage: "Could not reach the Zulip server."});
-}
 
 // The changes to send: only what differs from the server's values.
 export function user_changes(user: User, full_name: string, role: number): UserChange {
@@ -278,14 +268,14 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
     const can_save = (): boolean =>
         !saving() && full_name().trim() !== "" && Object.keys(changes()).length > 0;
 
-    const is_owner = (): boolean => is_current_user_owner(state);
-    const only_owner = createMemo(() => is_only_owner(state, user()));
+    const is_owner = (): boolean => is_organization_owner(state);
+    const only_owner = createMemo(() => is_only_owner(state, user().user_id));
     // As disable_user_role_dropdown_if_needed, and for bots,
     // show_edit_bot_info_modal's disable_role_dropdown.
     const role_disabled = (): boolean =>
         only_owner() ||
         (user().role === ROLE_OWNER && !is_owner()) ||
-        (user().is_bot && !is_current_user_admin(state));
+        (user().is_bot && !is_organization_admin(state));
     const role_options = (): number[] =>
         role_values.filter((value) => value !== ROLE_OWNER || is_owner() || role() === ROLE_OWNER);
     // Administrators who are not owners may not deactivate owners.
@@ -294,7 +284,7 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
     const show_active_button = (): boolean =>
         !is_me() &&
         (user().role !== ROLE_OWNER || is_owner()) &&
-        (user().is_active || is_current_user_admin(state));
+        (user().is_active || is_organization_admin(state));
 
     const name_id = createUniqueId();
     const email_id = createUniqueId();
@@ -467,7 +457,7 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
                                 id={owner_id_id}
                                 value={owner_id() ?? undefined}
                                 options={owner_options()}
-                                disabled={!is_current_user_admin(state)}
+                                disabled={!is_organization_admin(state)}
                                 text_if_value_not_in_options={$t({defaultMessage: "No owner"})}
                                 on_change={set_owner_id}
                             />

@@ -18,13 +18,14 @@ import {use_emoji_data} from "../emoji/use_emoji_data.ts";
 import {$t} from "../i18n.ts";
 import {ChannelIcon, CornerDownRightIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
+import {is_subscribed_channel} from "../state/initial_state.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
-import type {Channel} from "../state/types.ts";
+import type {Channel, ChannelInfo} from "../state/types.ts";
+import {topic_display_name} from "../topics.ts";
 import {create_lazy_snapshot} from "../typeahead/lazy_snapshot.ts";
 import {build_recency} from "../typeahead/people_ranking.ts";
 import {PersonTypeaheadItem} from "../typeahead/person_typeahead_item.tsx";
 import {get_caret_coordinates} from "../typeahead/textarea_caret.ts";
-import {get_final_topic_display_name} from "../typeahead/typeahead_helper.ts";
 import {
     TypeaheadItem,
     TypeaheadList,
@@ -59,13 +60,17 @@ export type ComposeTypeahead = {
 // the cursor, as the web app looks up on every keyup.
 const cursor_keys = new Set(["ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"]);
 
-function ChannelTypeaheadItem(props: {channel: Channel}): JSX.Element {
+function ChannelTypeaheadItem(props: {channel: ChannelInfo | Channel}): JSX.Element {
     return (
         <TypeaheadItem
             image={
                 <span
                     class="typeahead-item-channel-icon"
-                    style={{"--typeahead-icon-color": vivid_channel_color(props.channel.color)}}
+                    style={{
+                        "--typeahead-icon-color": vivid_channel_color(
+                            is_subscribed_channel(props.channel) ? props.channel.color : undefined,
+                        ),
+                    }}
                 >
                     <ChannelIcon channel={props.channel} class="typeahead-item-icon" />
                 </span>
@@ -433,7 +438,7 @@ export function create_compose_typeahead(options: ComposeTypeaheadOptions): Comp
                         >
                             <TypeaheadItem
                                 image={<CornerDownRightIcon class="typeahead-item-icon" />}
-                                primary={get_final_topic_display_name(topic().topic, state.realm)}
+                                primary={topic_display_name(topic().topic, state.realm)}
                                 primary_class={topic().topic === "" ? "typeahead-empty-topic" : ""}
                             />
                         </Show>

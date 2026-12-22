@@ -32,6 +32,9 @@ export function typing_notification_text(names: readonly string[]): string {
 // announce its changes.
 export function TypingNotifications(props: {
     narrow: Narrow;
+    // Makes the line as tall as the button that floats over the end of
+    // the feed, so that it does not cover the last message.
+    makes_room_for_button?: boolean;
     // Watches the line's size, until the returned function runs.
     observe_size?: (element: Element) => () => void;
 }): JSX.Element {
@@ -54,7 +57,13 @@ export function TypingNotifications(props: {
             ref={(element) => {
                 line = element;
             }}
-            class={["typing-notifications", {"typing-notifications-shown": text() !== ""}]}
+            class={[
+                "typing-notifications",
+                {
+                    "typing-notifications-shown": text() !== "",
+                    "typing-notifications-button-room": props.makes_room_for_button === true,
+                },
+            ]}
             aria-live="polite"
         >
             <Show when={text() !== ""}>

@@ -25,14 +25,13 @@ test("channel and topic links navigate and show their messages", async ({page, m
     const topic = unique_topic("navigation");
     await send_channel_message(othello, {channel: CHANNEL, topic}, "Navigation test message.");
 
-    await page.goto("/");
+    await page.goto("/#feed");
     const sidebar = page.getByRole("navigation", {name: "Channels and topics"});
     const feed = page.locator(".message-feed");
 
     // The combined feed names the channel in its recipient headers.
     // Other tests post to the channel too, so which messages show at
     // the bottom of the shared feed is not known.
-    await expect(page).toHaveURL(/\/(#feed)?$/);
     await expect(feed.locator(".recipient-header-channel").first()).toBeVisible();
     await expect(
         feed.locator(".recipient-header-channel:not(:has(.recipient-header-channel-name))"),

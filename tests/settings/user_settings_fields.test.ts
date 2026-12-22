@@ -1,6 +1,7 @@
 import {describe, expect, it} from "vitest";
 import * as z from "zod/mini";
 
+import {notification_sound_url} from "../../src/notifications/notification_sound.ts";
 import {
     automatically_follow_or_unmute_topics_policy_options,
     channel_has_custom_notifications,
@@ -15,7 +16,6 @@ import {
     line_height_display_value,
     next_information_density_value,
     notification_rows,
-    notification_sound_url,
     option_for_select_value,
     parse_batching_period_minutes,
     read_source_setting,
@@ -250,10 +250,10 @@ describe("channel notification settings", () => {
 
 describe("notification sounds", () => {
     it("plays the format the browser can", () => {
-        expect(notification_sound_url("ding", true)).toBe(
+        expect(notification_sound_url("ding", "ogg")).toBe(
             "/static/audio/notification_sounds/ding.ogg",
         );
-        expect(notification_sound_url("a b", false)).toBe(
+        expect(notification_sound_url("a b", "mp3")).toBe(
             "/static/audio/notification_sounds/a%20b.mp3",
         );
     });

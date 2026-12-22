@@ -15,6 +15,7 @@ import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
 import {TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
+import {is_organization_admin, is_organization_owner} from "../../state/permissions.ts";
 import type {ExportConsent, ExportType, RealmExport} from "../api/organization.ts";
 import {
     delete_export,
@@ -40,7 +41,6 @@ import {
     error_message,
 } from "../settings_controls.tsx";
 import {read_user_setting} from "../settings_data.ts";
-import {is_organization_admin, is_organization_owner} from "../settings_permissions.ts";
 import {SettingsTable} from "../settings_table.tsx";
 
 import {
@@ -52,8 +52,7 @@ import {
     relative_time,
     unusable_users,
 } from "./export_data.ts";
-import type {SortState} from "./people_data.ts";
-import {compare_strings, next_sort, sorted_by} from "./people_data.ts";
+import {compare_numbers, compare_text, create_table_sort} from "./table_sort.ts";
 
 function StartExportDialog(props: {
     consents: readonly ExportConsent[];
@@ -189,10 +188,7 @@ export function DataExportsSection(): JSX.Element {
     const [tab, set_tab] = createSignal<ExportsTab>("data-exports");
     const [show_start, set_show_start] = createSignal(false);
     const [delete_id, set_delete_id] = createSignal<number | undefined>(undefined);
-    const [sort, set_sort] = createSignal<SortState<string>>({
-        key: "user",
-        direction: "ascending",
-    });
+    const sort = create_table_sort<"user" | "export_time">("user");
     const [consent_filter, set_consent_filter] = createSignal<"granted" | "not-granted">("granted");
     const [consent_text, set_consent_text] = createSignal("");
     const now = new Date();
@@ -215,17 +211,12 @@ export function DataExportsSection(): JSX.Element {
     const exports = createMemo(() => current_exports(state.settings_data, fetched_exports()));
     const consents = createMemo(() => current_consents(state, fetched_consents()));
     const user_name = (user_id: number): string => state.users[user_id]?.full_name ?? "";
-    const export_rows = createMemo(() => {
-        const compare =
-            sort().key === "export_time"
-                ? (a: RealmExport, b: RealmExport) => a.export_time - b.export_time
-                : (a: RealmExport, b: RealmExport) =>
-                      compare_strings(
-                          user_name(a.acting_user_id).toLowerCase(),
-                          user_name(b.acting_user_id).toLowerCase(),
-                      );
-        return sorted_by(exports() ?? [], compare, sort().direction);
-    });
+    const export_rows = createMemo(() =>
+        sort.sort<RealmExport>(exports() ?? [], {
+            user: (a, b) => compare_text(user_name(a.acting_user_id), user_name(b.acting_user_id)),
+            export_time: (a, b) => compare_numbers(a.export_time, b.export_time),
+        }),
+    );
     const consent_rows = createMemo(() => {
         const query = consent_text().trim().toLowerCase();
         return consents()
@@ -234,27 +225,7 @@ export function DataExportsSection(): JSX.Element {
                     consent.consented === (consent_filter() === "granted") &&
                     user_name(consent.user_id).toLowerCase().includes(query),
             )
-            .toSorted((a, b) =>
-                compare_strings(
-                    user_name(a.user_id).toLowerCase(),
-                    user_name(b.user_id).toLowerCase(),
-                ),
-            );
-    });
-    const sortable = (
-        label: string,
-        key: string,
-    ): {
-        label: string;
-        sort: {sorted: "ascending" | "descending" | undefined; on_sort: () => void};
-    } => ({
-        label,
-        sort: {
-            sorted: sort().key === key ? sort().direction : undefined,
-            on_sort() {
-                set_sort((current) => next_sort(current, key));
-            },
-        },
+            .toSorted((a, b) => compare_text(user_name(a.user_id), user_name(b.user_id)));
     });
 
     return (
@@ -392,9 +363,12 @@ export function DataExportsSection(): JSX.Element {
                     <SettingsTable
                         label={$t({defaultMessage: "Data exports"})}
                         columns={[
-                            sortable($t({defaultMessage: "Requesting user"}), "user"),
+                            {
+                                label: $t({defaultMessage: "Requesting user"}),
+                                sort: sort.column("user"),
+                            },
                             {label: $t({defaultMessage: "Type"})},
-                            sortable($t({defaultMessage: "Time"}), "export_time"),
+                            {label: $t({defaultMessage: "Time"}), sort: sort.column("export_time")},
                             {label: $t({defaultMessage: "Status"})},
                             {
                                 label: $t({defaultMessage: "Actions"}),

@@ -7,8 +7,10 @@ import {MessageFeed} from "../../src/message_feed/message_feed.tsx";
 import {format_recipient_date} from "../../src/message_feed/time_format.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {MarkReadOnScrollPolicy, NarrowMessages} from "../../src/state/types.ts";
+import {add_unread} from "../../src/state/unread.ts";
 import {
     make_app_state,
+    make_channel,
     make_channel_message,
     make_direct_message,
     make_user_group,
@@ -683,6 +685,36 @@ it("offers to scroll to the bottom after the user scrolls up", async () => {
     expect(list.scrollTop).toBeGreaterThan(offset);
     app.dispose();
     vi.restoreAllMocks();
+});
+
+it("offers the next unread conversation at the end of one", async () => {
+    window.location.hash = "";
+    const topic: Narrow = {kind: "topic", channel_id: 1, topic: "lunch"};
+    const state = make_feed_state(topic, [make_channel_message({id: 1})]);
+    state.channels[1] = make_channel({stream_id: 1, name: "Denmark"});
+    state.topics = {
+        1: [
+            {topic: "lunch", max_message_id: 1},
+            {topic: "dinner", max_message_id: 50},
+        ],
+    };
+    const app = render_with_app(() => <MessageFeed narrow={topic} />, {state});
+    await settle();
+    const button = app.container.querySelector<HTMLButtonElement>(".scroll-to-bottom-button")!;
+    const is_shown = (): boolean => button.classList.contains("scroll-to-bottom-button-shown");
+    expect(is_shown()).toBe(false);
+
+    app.update((draft) => {
+        add_unread(draft, 50, {stream_id: 1, topic: "dinner"});
+    });
+    expect(is_shown()).toBe(true);
+    button.focus();
+    flush();
+    expect(document.querySelector(".tooltip")!.textContent).toBe("Go to next unread topicN");
+    button.click();
+    expect(window.location.hash).toBe("#narrow/channel/1-Denmark/topic/dinner");
+    app.dispose();
+    window.location.hash = "";
 });
 
 it("marks unread messages on screen as read", async () => {

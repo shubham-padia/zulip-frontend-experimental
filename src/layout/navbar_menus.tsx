@@ -9,6 +9,7 @@ import "./navbar_menus.css";
 import type {JSX} from "@solidjs/web";
 import {Show, createSignal} from "solid-js";
 
+import {channels_tab_hash} from "../channels/channels_route.ts";
 import {
     DEMO_ORGANIZATIONS_HELP_URL,
     open_convert_dialog,
@@ -24,11 +25,13 @@ import {
     FileTextIcon,
     GearIcon,
     GitPullRequestIcon,
+    HashtagIcon,
     HelpIcon,
     HouseIcon,
     InfoIcon,
     KeyboardIcon,
     MonitorIcon,
+    PollIcon,
     SearchIcon,
     UserGroupIcon,
     UserPlusIcon,
@@ -38,8 +41,8 @@ import {open_invite_dialog} from "../invite/invite_state.ts";
 import {create_overlay_hash} from "../routing/overlay_hash.ts";
 import {use_server_page_url} from "../routing/server_page_url.ts";
 import {SettingsIcon} from "../settings/settings_icons.tsx";
-import {is_organization_owner} from "../settings/settings_permissions.ts";
 import {use_app} from "../state/app_context.ts";
+import {is_organization_owner} from "../state/permissions.ts";
 
 import {NavbarMenu, NavbarMenuButton, NavbarMenuLink, NavbarMenuSeparator} from "./navbar_menu.tsx";
 
@@ -181,6 +184,16 @@ export function GearMenu(): JSX.Element {
                 </Show>
                 <NavbarMenuSeparator />
             </Show>
+            <NavbarMenuLink
+                href={channels_tab_hash("subscribed")}
+                icon={<HashtagIcon class="navbar-menu-item-icon" />}
+                label={$t({defaultMessage: "Channel settings"})}
+            />
+            <NavbarMenuLink
+                href="#organization"
+                icon={<SettingsIcon name="building" class="navbar-menu-item-icon" />}
+                label={$t({defaultMessage: "Organization settings"})}
+            />
             <Show when={!is_guest()}>
                 <NavbarMenuLink
                     href={groups_tab_hash("your")}
@@ -189,15 +202,18 @@ export function GearMenu(): JSX.Element {
                 />
             </Show>
             <NavbarMenuLink
-                href="#organization"
-                icon={<SettingsIcon name="building" class="navbar-menu-item-icon" />}
-                label={$t({defaultMessage: "Organization settings"})}
-            />
-            <NavbarMenuLink
                 href="#settings"
                 icon={<GearIcon class="navbar-menu-item-icon" />}
                 label={$t({defaultMessage: "Personal settings"})}
             />
+            <Show when={!is_guest()}>
+                <NavbarMenuLink
+                    href={server_page_url("/stats")}
+                    external
+                    icon={<PollIcon class="navbar-menu-item-icon" />}
+                    label={$t({defaultMessage: "Usage statistics"})}
+                />
+            </Show>
             <NavbarMenuSeparator />
             <NavbarMenuLink
                 href={APPS_PAGE_URL}

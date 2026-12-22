@@ -9,8 +9,9 @@
 import "./navbar_menu.css";
 
 import type {JSX} from "@solidjs/web";
-import {createSignal, createUniqueId, onCleanup} from "solid-js";
+import {Show, createSignal, createUniqueId, onCleanup} from "solid-js";
 
+import {MenuHotkey} from "../popovers/popover.tsx";
 import {end_popover, focus_popover, place_popover} from "../popovers/popover_sheet.ts";
 
 // How far below the button the menu opens.
@@ -92,7 +93,7 @@ export function NavbarMenu(props: {
     });
 
     const items = (menu: HTMLElement): HTMLElement[] => [
-        ...menu.querySelectorAll<HTMLElement>(".navbar-menu-item"),
+        ...menu.querySelectorAll<HTMLElement>(".navbar-menu-item, .navbar-menu-control"),
     ];
 
     // The menu's right edge lines up with the button's.
@@ -207,7 +208,8 @@ export function NavbarMenu(props: {
                         }
                     });
                     // Choosing an item, such as a link, closes the
-                    // menu.
+                    // menu. Controls, such as for the font size,
+                    // leave it open.
                     element.addEventListener("click", (event) => {
                         if (
                             event.target instanceof Element &&
@@ -255,6 +257,8 @@ export function NavbarMenuLink(props: {
 export function NavbarMenuButton(props: {
     icon: JSX.Element;
     label: string;
+    // The keyboard shortcut to show, for MenuHotkey.
+    hotkey?: string;
     on_click: () => void;
 }): JSX.Element {
     return (
@@ -268,6 +272,7 @@ export function NavbarMenuButton(props: {
         >
             {props.icon}
             <span class="navbar-menu-item-label">{props.label}</span>
+            <Show when={props.hotkey}>{(hotkey) => <MenuHotkey keys={hotkey()} />}</Show>
         </button>
     );
 }

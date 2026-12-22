@@ -1,11 +1,6 @@
 import {describe, expect, it} from "vitest";
 
-import {
-    get_channel_view_rows,
-    get_inbox_data,
-    matches_search,
-    topic_display_name,
-} from "../../src/inbox/inbox_util.ts";
+import {get_channel_view_rows, get_inbox_data, matches_search} from "../../src/inbox/inbox_util.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state, make_channel, make_channel_info, make_user} from "../fixtures/app_state.ts";
 
@@ -181,11 +176,6 @@ describe("get_inbox_data", () => {
 
         const empty_topic = get_inbox_data(make_state(), "unmuted_topics", "general");
         expect(empty_topic.folders[0]!.channels[0]!.channel.name).toBe("athens");
-    });
-
-    it("names the empty topic as the realm does", () => {
-        expect(topic_display_name("", make_state())).toBe("general chat");
-        expect(topic_display_name("lunch", make_state())).toBe("lunch");
     });
 
     it("matches every word of a search", () => {

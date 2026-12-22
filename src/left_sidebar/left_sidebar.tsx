@@ -23,6 +23,7 @@ import {BrowseChannelsButton, BrowseChannelsLink} from "../channels/browse_chann
 import {compose_drafts} from "../compose/compose_drafts.ts";
 import {is_empty_topic_only_channel} from "../compose/compose_validate.ts";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
+import {narrow_channel_id} from "../hotkeys/channel_cycle.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {
@@ -41,6 +42,7 @@ import {
     open_sidebar_popover_at_pointer,
 } from "../popovers/sidebar_popover_buttons.tsx";
 import {has_view_menu} from "../popovers/view_popover_data.ts";
+import {is_resolved} from "../resolved_topic.ts";
 import {use_app} from "../state/app_context.ts";
 import {dm_conversation_key} from "../state/dm_conversations.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
@@ -55,9 +57,9 @@ import {
 } from "../state/unread_counts.ts";
 import {topics_with_unread_mentions} from "../state/unread_mention_topics.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
+import {load_saved, save} from "../storage/local_storage.ts";
 import {create_tooltip} from "../tooltips/tooltip.tsx";
 import {UserTooltipContent} from "../tooltips/user_tooltip.tsx";
-import {load_saved, save} from "../views/views_util.ts";
 
 import {channel_click_narrow} from "./channel_click.ts";
 import type {ChannelSection} from "./channel_sort.ts";
@@ -80,7 +82,7 @@ import {UnreadCount} from "./sidebar_row_parts.tsx";
 import type {TopicMenuHook} from "./topic_list.tsx";
 import {TopicList, sidebar_topic_menu} from "./topic_list.tsx";
 import type {TopicList as TopicListData, TopicStateFilter} from "./topic_list_data.ts";
-import {get_topic_list, is_resolved_topic, topic_matches_search_term} from "./topic_list_data.ts";
+import {get_topic_list, topic_matches_search_term} from "./topic_list_data.ts";
 import {ZoomedTopicsHeader} from "./zoomed_topics.tsx";
 
 export const DM_SECTION_COLLAPSED_KEY = "zulip_new_frontend.dm_section_collapsed";
@@ -455,9 +457,7 @@ export function LeftSidebar(props: {
     const has_more_views = (): boolean =>
         search_term() === "" && all_views().some((view) => !view.is_pinned);
     const condensed_views = createMemo((): SidebarView[] => primary_condensed_views(all_views()));
-    // The empty hash opens the home view.
-    const in_home_view = (): boolean =>
-        current_view() === home_view(state) || (props.narrow === undefined && props.hash === "");
+    const in_home_view = (): boolean => current_view() === home_view(state);
 
     function ViewRow(row_props: {view: SidebarView}): JSX.Element {
         const is_current = (): boolean => current_view() === row_props.view.id;
@@ -842,6 +842,13 @@ export function LeftSidebar(props: {
     let scroll_element: HTMLDivElement | undefined;
     let glide_element: HTMLDivElement | undefined;
     let content_element: HTMLDivElement | undefined;
+    function reveal(element: Element, container: Element): void {
+        const rect = element.getBoundingClientRect();
+        const container_rect = container.getBoundingClientRect();
+        if (rect.top < container_rect.top || rect.bottom > container_rect.bottom) {
+            element.scrollIntoView({block: "nearest"});
+        }
+    }
     function place_glide(reveal_row: boolean): void {
         if (scroll_element === undefined || glide_element === undefined) {
             return;
@@ -863,17 +870,36 @@ export function LeftSidebar(props: {
         glide_element.style.transform = `translateY(${top}px)`;
         glide_element.style.height = `${row_rect.height}px`;
         glide_element.classList.add("left-sidebar-glide-visible");
-        if (
-            reveal_row &&
-            (row_rect.top < scroll_rect.top || row_rect.bottom > scroll_rect.bottom)
-        ) {
-            row.scrollIntoView({block: "nearest"});
+        if (reveal_row) {
+            reveal(row, scroll_element);
+        }
+    }
+    // As the web app's scroll_stream_into_view, a channel the user goes
+    // to shows with the topics below it.
+    function reveal_channel(): void {
+        const channel = scroll_element
+            ?.querySelector(".left-sidebar-row[aria-current='page']")
+            ?.closest(".channel-item");
+        if (scroll_element !== undefined && channel !== null && channel !== undefined) {
+            reveal(channel, scroll_element);
         }
     }
     createEffect(
-        () => [props.narrow, props.hash],
         () => {
+            const channel_id = narrow_channel_id(props.narrow);
+            return {
+                view: [props.narrow, props.hash],
+                channel_id,
+                has_topics: channel_id !== undefined && (state.topics[channel_id] ?? []).length > 0,
+            };
+        },
+        ({channel_id, has_topics}, previous) => {
+            const reveals_channel =
+                channel_id !== previous?.channel_id || has_topics !== previous?.has_topics;
             requestAnimationFrame(() => {
+                if (reveals_channel) {
+                    reveal_channel();
+                }
                 place_glide(true);
             });
         },
@@ -941,7 +967,7 @@ export function LeftSidebar(props: {
                     state_filter={topic_state_filter()}
                     on_state_filter={set_topic_state_filter}
                     allow_resolved_filters={(state.topics[zoomed_channel_id() ?? -1] ?? []).some(
-                        (summary) => is_resolved_topic(summary.topic),
+                        (summary) => is_resolved(summary.topic),
                     )}
                     on_back={zoom_out}
                     input_ref={(element) => {

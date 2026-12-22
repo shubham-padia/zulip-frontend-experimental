@@ -5,8 +5,8 @@
 
 import {channel_settings_hash as channel_tab_hash} from "../channels/channels_route.ts";
 import {is_empty_topic_only_channel} from "../compose/compose_validate.ts";
+import {can_administer_channel} from "../state/permissions.ts";
 import type {AppState, Channel} from "../state/types.ts";
-import {is_user_in_setting_group} from "../state/user_groups.ts";
 
 export type ChannelPopoverData = {
     has_unread_messages: boolean;
@@ -21,23 +21,6 @@ type ChannelPopoverState = Pick<
     AppState,
     "realm" | "users" | "user_groups" | "current_user_id" | "unread_topic_counts" | "user_settings"
 >;
-
-const administrator_role = 200;
-
-// As stream_data.can_administer_channel.
-function can_administer_channel(state: ChannelPopoverState, channel: Channel): boolean {
-    const user = state.users[state.current_user_id];
-    if (user === undefined) {
-        return false;
-    }
-    if (user.role <= administrator_role) {
-        return true;
-    }
-    return (
-        !user.is_guest &&
-        is_user_in_setting_group(channel.can_administer_channel_group, user.user_id, state)
-    );
-}
 
 // As hash_util.channels_settings_edit_url. A subscriber has metadata
 // access, so channel administrators get the "general" section, and

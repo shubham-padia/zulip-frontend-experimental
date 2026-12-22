@@ -9,47 +9,6 @@ import {api_request} from "../../api/client.ts";
 
 const empty_schema = z.object({});
 
-export type ProfileDataChange = {id: number; value: string | number[]};
-
-export async function update_user(
-    account: Account,
-    user_id: number,
-    changes: {full_name?: string; role?: number; profile_data?: ProfileDataChange[]},
-): Promise<void> {
-    await api_request({
-        account,
-        method: "PATCH",
-        path: `/users/${user_id}`,
-        params: changes,
-        schema: empty_schema,
-    });
-}
-
-// What else to delete when deactivating a user: keys such as
-// "delete_profile" or "delete_direct_messages".
-export type DeactivationActions = Partial<Record<string, true>>;
-
-export async function deactivate_user(
-    account: Account,
-    user_id: number,
-    options: {actions: DeactivationActions; notification_comment?: string},
-): Promise<void> {
-    await api_request({
-        account,
-        method: "DELETE",
-        path: `/users/${user_id}`,
-        params: {
-            actions: options.actions,
-            deactivation_notification_comment: options.notification_comment,
-        },
-        schema: empty_schema,
-    });
-}
-
-export async function deactivate_own_user(account: Account): Promise<void> {
-    await api_request({account, method: "DELETE", path: "/users/me", schema: empty_schema});
-}
-
 const invite_base_schema = z.object({
     id: z.number(),
     invited_by_user_id: z.number(),

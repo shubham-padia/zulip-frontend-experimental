@@ -21,7 +21,7 @@ import {
     onSettled,
 } from "solid-js";
 
-import {ApiError} from "../api/client.ts";
+import {error_text} from "../api/error_text.ts";
 import {create_form_value} from "../forms/form_value.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
@@ -41,13 +41,6 @@ export function sorted_saved_snippets(snippets: Record<number, SavedSnippet>): S
         }
         return title_a < title_b ? -1 : 1;
     });
-}
-
-function error_text(error: unknown): string {
-    // The server's message is already in the user's language.
-    return error instanceof ApiError && error.message !== ""
-        ? error.message
-        : $t({defaultMessage: "Could not reach the Zulip server."});
 }
 
 // A modal dialog with a form, as the web app's dialog_widget.

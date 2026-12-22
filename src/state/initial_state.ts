@@ -228,13 +228,15 @@ function unread_mentions(
     return {unread_mention_ids, unread_mention_count: Object.keys(unread_mention_ids).length};
 }
 
-// The one-time notices to show, by name. Other kinds of onboarding
-// steps, which older servers sent, are left out.
+// The one-time notices to show and actions to do, by name. Other kinds
+// of onboarding steps, which older servers sent, are left out.
 export function convert_one_time_notices(
     steps: readonly {type: string; name: string}[],
 ): Record<string, true> {
     return Object.fromEntries(
-        steps.filter((step) => step.type === "one_time_notice").map((step) => [step.name, true]),
+        steps
+            .filter((step) => step.type === "one_time_notice" || step.type === "one_time_action")
+            .map((step) => [step.name, true]),
     );
 }
 
@@ -249,6 +251,7 @@ export function convert_custom_profile_fields(
             name: field.name,
             field_data: field.field_data,
             display_in_profile_summary: field.display_in_profile_summary ?? false,
+            required: field.required ?? false,
         }))
         .toSorted((a, b) => a.order - b.order);
 }

@@ -16,6 +16,7 @@ import {$t} from "../../i18n.ts";
 import {CloseIcon, FolderCogIcon, PreviewIcon, TrashIcon} from "../../icons.tsx";
 import {RenderedContent} from "../../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../../state/app_context.ts";
+import {is_organization_admin} from "../../state/permissions.ts";
 import type {ChannelFolderSettings} from "../api/channel_folders.ts";
 import {
     channel_folder_order_feature_level,
@@ -41,7 +42,6 @@ import {
     error_message,
 } from "../settings_controls.tsx";
 import {read_setting} from "../settings_data.ts";
-import {is_organization_admin} from "../settings_permissions.ts";
 import {SettingsTable} from "../settings_table.tsx";
 
 import {ChannelPrivacyIcon} from "./org_list_parts.tsx";
