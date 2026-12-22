@@ -162,6 +162,9 @@
     }
 
     .app-right-column {
+        /* The overlay is as white as a field on glass. */
+        --color-border-field: var(--color-line-strong);
+
         position: fixed;
         z-index: 20;
         top: var(--app-body-top);
@@ -208,6 +211,14 @@
     }
 
     .app-left-column {
+        /* The overlay is as white as a field or a selected row on
+           glass, so both need an edge or a tint of their own. */
+        --color-border-field: var(--color-line-strong);
+        --color-background-selected-glass: light-dark(
+            hsl(222deg 47% 11% / 6%),
+            hsl(222deg 40% 94% / 11%)
+        );
+
         position: fixed;
         z-index: 20;
         top: var(--app-body-top);
