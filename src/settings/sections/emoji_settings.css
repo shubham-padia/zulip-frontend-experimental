@@ -1,27 +1,5 @@
 /* The custom emoji section. */
 
-/* A user, as the web app's display-only user pill. */
-.org-list-user {
-    display: inline-flex;
-    gap: 8px;
-    align-items: center;
-    max-width: 100%;
-    vertical-align: middle;
-}
-
-.org-list-user-avatar {
-    flex-shrink: 0;
-    width: 24px;
-    height: 24px;
-    border-radius: 6px;
-    object-fit: cover;
-}
-
-.org-list-user-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
 .emoji-settings-name {
     display: inline-flex;
     gap: 6px;
