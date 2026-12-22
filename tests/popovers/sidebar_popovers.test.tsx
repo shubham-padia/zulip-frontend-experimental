@@ -211,6 +211,15 @@ describe("ChannelPopover", () => {
         expect(write_text).toHaveBeenCalledWith("http://localhost:9991/#narrow/channel/9-Denmark");
     });
 
+    it("copies a link to the list of topics when channels open to it", () => {
+        const app = render_layer();
+        app.update((draft) => {
+            draft.user_settings.web_channel_default_view = "list_of_topics";
+        });
+        click(item(open_channel(app), "Copy link to channel"));
+        expect(write_text).toHaveBeenCalledWith("http://localhost:9991/#topics/channel/9-Denmark");
+    });
+
     it("unsubscribes from a public channel at once", () => {
         const app = render_layer();
         click(item(open_channel(app), "Unsubscribe"));
