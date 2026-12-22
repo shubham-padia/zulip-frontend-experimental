@@ -9,7 +9,9 @@
     "Delete message": "Borrar a mensaxe",
     "Description": "Descrición",
     "Edit": "Editar",
+    "Edit #{channel_name}": "Editar #{channel_name}",
     "Edit message": "Editar a mensaxe",
+    "Edit message (e)": "Editar a mensaxe (e)",
     "Email": "Correo",
     "Enable notifications": "Activar as notificacións",
     "File": "File",
@@ -23,6 +25,7 @@
     "Members": "Membros",
     "Mentions": "Mencións",
     "Name": "Nome",
+    "Normal users": "Usuarios normais",
     "Notifications": "Notificacións",
     "Organization URL": "Organization URL",
     "Password": "Contrasinal",
@@ -31,9 +34,12 @@
     "Search": "Busca",
     "Settings": "Configuración",
     "Subscribed": "Subscrito",
+    "Subscribed: {names}.": "Subscrito: {names}.",
     "Topic": "Tema",
+    "Topic:": "Tema:",
     "Topics": "Temas",
     "Undo": "Undo",
     "Unmute topic": "Deixar de silenciar este tema",
-    "Unread": "Sen ler"
+    "Unread": "Sen ler",
+    "Username": "Nome de usuario"
 }
