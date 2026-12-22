@@ -7,6 +7,7 @@ import {Match, Show, Switch} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {AlarmClockIcon, CalendarIcon, ClockIcon, FileTextIcon, InboxIcon} from "../icons.tsx";
+import {TitleDescription} from "../layout/title_parts.tsx";
 import type {AppState} from "../state/types.ts";
 import {tab_title_unread_prefix} from "../state/unread_counts.ts";
 
@@ -32,6 +33,16 @@ function view_description(view: ViewKind): string | undefined {
         scheduled: () => undefined,
         reminders: () => undefined,
     }[view]();
+}
+
+function view_help_path(view: ViewKind): string | undefined {
+    return {
+        inbox: "/help/inbox",
+        recent: "/help/recent-conversations",
+        drafts: "/help/view-and-edit-your-message-drafts",
+        scheduled: undefined,
+        reminders: undefined,
+    }[view];
 }
 
 // The browser tab's title, as narrow_document_title's, such as
@@ -69,7 +80,12 @@ export function ViewTitle(props: {view: ViewKind}): JSX.Element {
             </span>
             <h1 class="narrow-title-name">{view_name(props.view)}</h1>
             <Show when={view_description(props.view)}>
-                {(description) => <p class="narrow-title-description">{description()}</p>}
+                {(description) => (
+                    <TitleDescription
+                        description={description()}
+                        help_path={view_help_path(props.view)}
+                    />
+                )}
             </Show>
         </div>
     );

@@ -126,6 +126,33 @@
     }
 }
 
+/* The help link stays when the text is cut off. */
+.narrow-title-view-description {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.narrow-title-description-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.narrow-title-help-link {
+    display: inline-flex;
+    flex: none;
+    opacity: 0.7;
+
+    &:hover {
+        opacity: 1;
+    }
+}
+
+.narrow-title-help-icon {
+    width: 14px;
+    height: 14px;
+}
+
 /* On a tablet beside the left sidebar, the channel and topic need the
    room more than the channel's description does. */
 @container navbar-title (width < 480px) {
