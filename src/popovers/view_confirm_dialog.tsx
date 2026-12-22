@@ -44,7 +44,18 @@ function MarkAllAsReadDialog(): JSX.Element {
     // As the web app, the dialog first offers the topics the user
     // does not follow.
     const [scope, set_scope] = createSignal<MarkAllAsReadScope>("topics_not_followed");
-    const count = (): number => mark_all_as_read_counts(state)[scope()];
+    const count_text = (): string => {
+        const count = mark_all_as_read_counts(state)[scope()];
+        return state.old_unreads_missing
+            ? $t({defaultMessage: "{count}+ messages will be marked as read."}, {count})
+            : $t(
+                  {
+                      defaultMessage:
+                          "{count, plural, one {# message} other {# messages}} will be marked as read.",
+                  },
+                  {count},
+              );
+    };
     return (
         <FormDialog
             class="view-confirm-dialog"
@@ -81,13 +92,7 @@ function MarkAllAsReadDialog(): JSX.Element {
                 <option value="all_messages">{$t({defaultMessage: "All messages"})}</option>
             </select>
             <p class="view-confirm-count" aria-live="polite">
-                {$t(
-                    {
-                        defaultMessage:
-                            "{count, plural, one {# message} other {# messages}} will be marked as read.",
-                    },
-                    {count: count()},
-                )}
+                {count_text()}
             </p>
         </FormDialog>
     );
