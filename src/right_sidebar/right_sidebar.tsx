@@ -184,7 +184,7 @@ function BuddyRow(props: {
         <li class="buddy-list-item">
             <a
                 class={[
-                    "buddy-row",
+                    "buddy-row text-selectable-link",
                     {
                         "buddy-row-offline": status() === "offline" || is_deactivated(),
                         "buddy-row-highlighted": props.is_highlighted,
@@ -192,6 +192,7 @@ function BuddyRow(props: {
                     },
                 ]}
                 href={narrow_to_hash({kind: "dm", user_ids: [props.user_id]}, url_context)}
+                draggable="false"
                 aria-describedby={tooltip.described_by()}
                 data-user-id={props.user_id}
                 {...tooltip.anchor_props}

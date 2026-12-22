@@ -114,7 +114,8 @@ export function TopicList(topic_list_props: {
                         aria-posinset={is_zoomed() ? index() + 1 : undefined}
                     >
                         <a
-                            class="left-sidebar-row topic-row"
+                            class="left-sidebar-row topic-row text-selectable-link"
+                            draggable="false"
                             href={narrow_permalink_hash(
                                 {
                                     kind: "topic",

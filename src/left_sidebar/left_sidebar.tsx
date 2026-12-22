@@ -738,7 +738,8 @@ export function LeftSidebar(props: {
                 style={{"--color-sidebar-channel": vivid_channel_color(channel().color)}}
             >
                 <a
-                    class="left-sidebar-row channel-row"
+                    class="left-sidebar-row channel-row text-selectable-link"
+                    draggable="false"
                     data-channel-id={channel().stream_id}
                     href={narrow_to_hash(
                         {kind: "channel", channel_id: channel().stream_id},
@@ -951,7 +952,8 @@ export function LeftSidebar(props: {
                 data-dm-key={item().key}
             >
                 <a
-                    class="left-sidebar-row dm-row"
+                    class="left-sidebar-row dm-row text-selectable-link"
+                    draggable="false"
                     href={narrow_to_hash({kind: "dm", user_ids: item().user_ids}, url_context)}
                     aria-current={item().is_active ? "page" : undefined}
                     aria-describedby={tooltip.described_by()}

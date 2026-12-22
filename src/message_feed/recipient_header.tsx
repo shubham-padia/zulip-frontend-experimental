@@ -177,8 +177,9 @@ function ChannelHeader(
                 mix channels also name it in words. */}
             <Show when={props.narrow.kind !== "channel" && props.narrow.kind !== "topic"}>
                 <a
-                    class="recipient-header-channel-name"
+                    class="recipient-header-channel-name text-selectable-link"
                     href={channel_url()}
+                    draggable="false"
                     data-tooltip={$t(
                         {defaultMessage: "Go to #{display_recipient}"},
                         {display_recipient: channel_name()},
@@ -215,10 +216,11 @@ function ChannelHeader(
                     <>
                         <a
                             class={[
-                                "recipient-header-topic",
+                                "recipient-header-topic text-selectable-link",
                                 {"recipient-header-topic-empty": props.message.topic === ""},
                             ]}
                             href={topic_url()}
+                            draggable="false"
                             onClick={open_topic_here}
                             data-tooltip={$t(
                                 {
@@ -515,7 +517,12 @@ function DirectMessageHeader(
     return (
         <div class="recipient-header recipient-header-dm">
             <DirectMessageIcon class="recipient-header-dm-icon" />
-            <a class="recipient-header-dm-label" href={url()} data-tooltip={tooltip()}>
+            <a
+                class="recipient-header-dm-label text-selectable-link"
+                href={url()}
+                draggable="false"
+                data-tooltip={tooltip()}
+            >
                 <Show when={!with_self()} fallback={$t({defaultMessage: "Messages with yourself"})}>
                     {$t_parts<JSX.Element>(
                         {defaultMessage: "You and {recipients}"},
