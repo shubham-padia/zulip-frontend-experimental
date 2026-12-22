@@ -6,6 +6,7 @@ import {Show, createEffect} from "solid-js";
 import {$t} from "../i18n.ts";
 import {RESOLVED_TOPIC_PREFIX, is_resolved} from "../resolved_topic.ts";
 import {use_app} from "../state/app_context.ts";
+import type {CountDisplay} from "../state/unread_counts.ts";
 
 // Plain-number counts; "quiet" ones, such as of starred messages and
 // drafts, or of muted unread messages, read in the muted color. A
@@ -55,6 +56,28 @@ export function UnreadCount(props: {
         >
             {props.count > 0 ? props.count : ""}
         </span>
+    );
+}
+
+export function MentionMark(props: {display: CountDisplay}): JSX.Element {
+    return (
+        <Show when={props.display.mention !== "none"}>
+            <UnreadMentionMarker muted={props.display.mention === "muted"} />
+        </Show>
+    );
+}
+
+// The "@" and unread count of a row that stands for channels.
+export function CountMarks(props: {display: CountDisplay}): JSX.Element {
+    return (
+        <>
+            <MentionMark display={props.display} />
+            <UnreadCount
+                count={props.display.count}
+                quiet={props.display.is_muted}
+                masked={props.display.is_masked}
+            />
+        </>
     );
 }
 

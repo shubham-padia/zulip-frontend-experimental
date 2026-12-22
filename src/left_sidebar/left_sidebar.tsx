@@ -48,10 +48,11 @@ import {dm_conversation_key} from "../state/dm_conversations.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
 import type {Channel} from "../state/types.ts";
-import type {ChannelCountDisplay} from "../state/unread_counts.ts";
+import type {CountDisplay} from "../state/unread_counts.ts";
 import {
     channel_count_display,
-    section_unread_count,
+    is_same_count_display,
+    section_count_display,
     shared_unread_counts,
     topic_unread_count,
 } from "../state/unread_counts.ts";
@@ -81,7 +82,7 @@ import {get_sidebar_views, home_view, primary_condensed_views} from "./navigatio
 import {NewTopicButton} from "./new_topic_button.tsx";
 import {create_row_cursor} from "./row_cursor.ts";
 import {sidebar_narrow} from "./sidebar_narrow.ts";
-import {UnreadCount} from "./sidebar_row_parts.tsx";
+import {CountMarks, MentionMark, UnreadCount} from "./sidebar_row_parts.tsx";
 import type {TopicMenuHook} from "./topic_list.tsx";
 import {TopicList, sidebar_topic_menu} from "./topic_list.tsx";
 import type {TopicList as TopicListData, TopicStateFilter} from "./topic_list_data.ts";
@@ -104,14 +105,14 @@ const view_hashes: [BuiltInView, string[]][] = [
     ["reminders", ["#reminders"]],
 ];
 
-// A collapsible section. A collapsed section shows its unread count
-// beside its title, and keeps the rows passed as pinned_rows, such as
+// A collapsible section. It shows its unread count beside its title
+// while it is collapsed, or pointed at, and once collapsed keeps the rows passed as pinned_rows, such as
 // the current channel. An action is a control beside the heading,
 // such as the button to browse channels.
 function SidebarSection(props: {
     title: string;
     class?: string;
-    unread_count?: number;
+    count?: CountDisplay;
     collapsed: boolean;
     on_toggle: () => void;
     children: JSX.Element;
@@ -142,8 +143,26 @@ function SidebarSection(props: {
                         <span dir="auto" class="left-sidebar-title">
                             {props.title}
                         </span>
-                        <Show when={props.collapsed && (props.unread_count ?? 0) > 0}>
-                            <span class="left-sidebar-section-count">{props.unread_count}</span>
+                        <Show when={props.count}>
+                            {(count) => (
+                                <span class="left-sidebar-section-marks">
+                                    <MentionMark display={count()} />
+                                    <Show when={count().count > 0}>
+                                        <span
+                                            class={[
+                                                "left-sidebar-section-count",
+                                                {
+                                                    "left-sidebar-section-count-muted":
+                                                        count().is_muted,
+                                                    "unread-count-masked": count().is_masked,
+                                                },
+                                            ]}
+                                        >
+                                            {count().count}
+                                        </span>
+                                    </Show>
+                                </span>
+                            )}
                         </Show>
                     </button>
                 </h2>
@@ -510,12 +529,12 @@ export function LeftSidebar(props: {
         );
     }
 
-    const section_count = (section: ChannelSection): number =>
-        section_unread_count(
+    const channels_count = (channels: readonly Channel[]): CountDisplay =>
+        section_count_display(
             counts(),
-            [...section.channels, ...section.muted_channels, ...section.inactive_channels].map(
-                (channel) => channel.stream_id,
-            ),
+            mentions(),
+            channels.map((channel) => channel.stream_id),
+            state.user_settings.web_stream_unreads_count_display_policy,
         );
 
     const has_matches = (): boolean =>
@@ -596,14 +615,14 @@ export function LeftSidebar(props: {
         // Each row recomputes on any unread change, but updates its
         // count and classes only when its own display changes.
         const display = createMemo(
-            (): ChannelCountDisplay =>
+            (): CountDisplay =>
                 channel_count_display(
                     counts(),
                     mentions(),
                     channel().stream_id,
                     state.user_settings.web_stream_unreads_count_display_policy,
                 ),
-            {equals: (a, b) => a.count === b.count && a.masked === b.masked},
+            {equals: is_same_count_display},
         );
         const shown_topics = createMemo((): TopicListData | undefined => {
             if (row_props.zoomed === true || channel().stream_id === current_channel_id()) {
@@ -652,7 +671,7 @@ export function LeftSidebar(props: {
                     <span dir="auto" class="row-name">
                         {channel().name}
                     </span>
-                    <UnreadCount count={display().count} masked={display().masked} />
+                    <CountMarks display={display()} />
                 </a>
                 <Show when={row_props.zoomed !== true}>
                     <button
@@ -740,6 +759,12 @@ export function LeftSidebar(props: {
             }
             return $t({defaultMessage: "{count} inactive"}, {count: inactive});
         };
+        // The rows of the hidden channels would show their mentions.
+        const hidden_channels_count = (): CountDisplay => ({
+            ...channels_count(hidden_channels()),
+            is_muted: true,
+            mention: "none",
+        });
         const current_hidden_channel = (): Channel | undefined =>
             showing_hidden()
                 ? undefined
@@ -752,7 +777,7 @@ export function LeftSidebar(props: {
             <SidebarSection
                 title={section().title}
                 class="left-sidebar-channel-section"
-                unread_count={section_count(section())}
+                count={channels_count([...section().channels, ...hidden_channels()])}
                 collapsed={is_collapsed(section().id)}
                 on_toggle={() => {
                     collapsed_sections.toggle(section().id);
@@ -781,6 +806,9 @@ export function LeftSidebar(props: {
                                 }}
                             >
                                 <span class="row-name">{toggle_label()}</span>
+                                <Show when={!showing_hidden()}>
+                                    <CountMarks display={hidden_channels_count()} />
+                                </Show>
                             </button>
                         </li>
                     </Show>
@@ -1226,7 +1254,12 @@ export function LeftSidebar(props: {
                                     <SidebarSection
                                         title={$t({defaultMessage: "Direct messages"})}
                                         action={<DmSectionActions narrow={props.narrow} />}
-                                        unread_count={counts().direct_messages}
+                                        count={{
+                                            count: counts().direct_messages,
+                                            is_masked: false,
+                                            is_muted: false,
+                                            mention: "none",
+                                        }}
                                         collapsed={is_collapsed("dms")}
                                         on_toggle={() => {
                                             collapsed_sections.toggle("dms");

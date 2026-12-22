@@ -8,14 +8,16 @@ import {
     remove_unread,
     set_unread_channel,
 } from "../../src/state/unread.ts";
+import type {CountDisplay} from "../../src/state/unread_counts.ts";
 import {
     channel_count_display,
     channel_unread_count,
     combined_feed_unread_count,
     get_mention_counts,
     get_unread_counts,
+    is_same_count_display,
     notifiable_unread_count,
-    section_unread_count,
+    section_count_display,
     shared_unread_counts,
     tab_title_unread_prefix,
     topic_unread_count,
@@ -152,19 +154,20 @@ describe("channel_count_display", () => {
         const state = display_state();
         const counts = get_unread_counts(state);
         const mentions = get_mention_counts(state);
-        const display = (channel_id: number): {count: number; masked: boolean} =>
+        const display = (channel_id: number): CountDisplay =>
             channel_count_display(counts, mentions, channel_id, "all_channels");
-        expect(display(1)).toEqual({count: 1, masked: false});
+        const none = {count: 0, is_masked: false, is_muted: false, mention: "none"};
+        expect(display(1)).toEqual({...none, count: 1});
         // A muted channel shows its muted unread messages.
-        expect(display(2)).toEqual({count: 2, masked: false});
+        expect(display(2)).toEqual({...none, count: 2, is_muted: true});
         // Unless it has unmuted ones, which it shows instead.
-        expect(display(3)).toEqual({count: 1, masked: false});
+        expect(display(3)).toEqual({...none, count: 1});
         // A channel that is not muted hides the unread messages of
         // its muted topics, unless one mentions the user.
-        expect(display(4)).toEqual({count: 0, masked: false});
-        expect(display(5)).toEqual({count: 1, masked: false});
-        expect(display(6)).toEqual({count: 0, masked: false});
-        expect(display(99)).toEqual({count: 0, masked: false});
+        expect(display(4)).toEqual(none);
+        expect(display(5)).toEqual({...none, count: 1, is_muted: true, mention: "muted"});
+        expect(display(6)).toEqual(none);
+        expect(display(99)).toEqual(none);
     });
 
     it("masks counts as web_stream_unreads_count_display_policy says", () => {
@@ -173,7 +176,8 @@ describe("channel_count_display", () => {
         const mentions = get_mention_counts(state);
         const masked = (policy: "unmuted_channels" | "no_channels"): boolean[] =>
             [1, 2, 3, 4].map(
-                (channel_id) => channel_count_display(counts, mentions, channel_id, policy).masked,
+                (channel_id) =>
+                    channel_count_display(counts, mentions, channel_id, policy).is_masked,
             );
         // Only muted channels without unmuted unread messages; a
         // count of zero is never masked.
@@ -182,12 +186,22 @@ describe("channel_count_display", () => {
     });
 });
 
-describe("section_unread_count", () => {
+describe("section_count_display", () => {
     it("counts unmuted unread messages, or muted ones if there are no others", () => {
-        const counts = get_unread_counts(display_state());
-        expect(section_unread_count(counts, [1, 2, 3])).toBe(2);
-        expect(section_unread_count(counts, [2, 4])).toBe(3);
-        expect(section_unread_count(counts, [6, 99])).toBe(0);
+        const state = display_state();
+        const counts = get_unread_counts(state);
+        const mentions = get_mention_counts(state);
+        const display = (...channel_ids: number[]): CountDisplay =>
+            section_count_display(counts, mentions, channel_ids, "unmuted_channels");
+        const none = {count: 0, is_masked: false, is_muted: false, mention: "none"};
+        expect(display(1, 2, 3)).toEqual({...none, count: 2});
+        expect(display(2, 4)).toEqual({...none, count: 3, is_masked: true, is_muted: true});
+        expect(display(1, 5)).toEqual({...none, count: 1, mention: "muted"});
+        expect(display(6, 99)).toEqual(none);
+        mentions.unmuted_channels.add(1);
+        expect(display(1, 5)).toEqual({...none, count: 1, mention: "unmuted"});
+        expect(is_same_count_display(display(1), display(1))).toBe(true);
+        expect(is_same_count_display(display(1), display(1, 2, 3))).toBe(false);
     });
 });
 

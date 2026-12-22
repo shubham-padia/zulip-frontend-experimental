@@ -797,11 +797,13 @@ it("lists channels in sidebar order, with muted ones on request", () => {
         {name: "Denmark", count: "2"},
     ]);
     const toggle = hidden_channels_toggle(container);
-    expect(toggle?.textContent).toBe("1 muted");
+    expect(toggle && row_text(toggle)).toEqual({name: "1 muted", count: "1"});
     expect(toggle?.getAttribute("aria-expanded")).toBe("false");
     toggle?.click();
     flush();
     expect(toggle?.getAttribute("aria-expanded")).toBe("true");
+    // The channel's own row shows its count now.
+    expect(toggle && row_text(toggle).count).toBe("");
     expect(channel_rows(container).map((row) => row_text(row))).toContainEqual({
         name: "Verona",
         count: "1",
@@ -815,7 +817,9 @@ it("names the channels it keeps behind the toggle", () => {
     state.user_settings.demote_inactive_streams = "always";
     state.channels[12]!.is_recently_active = false;
     const {container, set_state} = render_sidebar(undefined, state);
-    expect(hidden_channels_toggle(container)?.textContent).toBe("2 inactive or muted");
+    expect(hidden_channels_toggle(container)?.querySelector(".row-name")?.textContent).toBe(
+        "2 inactive or muted",
+    );
     set_state((draft) => {
         draft.channels[10]!.is_muted = false;
         draft.channels[10]!.is_recently_active = true;
@@ -1142,6 +1146,30 @@ it("zooms in from a channel's search button", () => {
     window.location.hash = "";
 });
 
+it("marks channels and sections with unread mentions", () => {
+    const state = make_state();
+    const {container, set_state} = render_sidebar(undefined, state);
+    const marker_of = (element: Element | null | undefined): string | null | undefined =>
+        element?.querySelector(".unread-mention-marker")?.getAttribute("class");
+    const denmark = channel_rows(container).find((row) => row_text(row).name === "Denmark");
+    expect(marker_of(denmark)).toBeUndefined();
+    expect(marker_of(section_toggle(container, "Other"))).toBeUndefined();
+    set_state((draft) => {
+        const message_id = Object.entries(draft.unread_channel_messages).find(
+            ([, place]) => place.stream_id === 9,
+        )![0];
+        draft.unread_mention_ids[Number(message_id)] = true;
+    });
+    flush();
+    expect(marker_of(denmark)).toBe("unread-mention-marker");
+    expect(marker_of(section_toggle(container, "Other"))).toBe("unread-mention-marker");
+    set_state((draft) => {
+        draft.user_topics[9] = {lunch: "muted"};
+    });
+    flush();
+    expect(marker_of(denmark)).toContain("unread-mention-marker-muted");
+});
+
 it("marks mentioned, followed and muted topics, live", () => {
     const state = make_state();
     state.unread_mention_ids = unread(1);
@@ -1286,7 +1314,6 @@ it("collapses and expands sections", () => {
     // A collapsed channel section keeps the current channel, and
     // shows its unread count.
     const channels = section_toggle(container, "Other");
-    expect(channels.querySelector(".left-sidebar-section-count")).toBeNull();
     channels.click();
     flush();
     expect(channels.getAttribute("aria-expanded")).toBe("false");
@@ -1376,7 +1403,11 @@ it("has a menu for each channel folder", () => {
         ...container.querySelectorAll<HTMLButtonElement>(".left-sidebar-folder-menu-button"),
     ];
     expect(
-        buttons.map((button) => button.closest(".left-sidebar-section-header")?.textContent),
+        buttons.map(
+            (button) =>
+                button.closest(".left-sidebar-section-header")?.querySelector(".left-sidebar-title")
+                    ?.textContent,
+        ),
     ).toEqual(["Engineering"]);
     buttons[0]!.click();
     flush();
@@ -1471,12 +1502,11 @@ it("shows collapsed sections while filtering", () => {
 it("renders no landmark of its own", () => {
     const {container} = render_sidebar({kind: "combined_feed"});
     expect(container.querySelector("nav, [role]")).toBeNull();
-    expect([...container.querySelectorAll("h2")].map((heading) => heading.textContent)).toEqual([
-        "Views",
-        "Direct messages",
-        "Pinned channels",
-        "Other",
-    ]);
+    expect(
+        [...container.querySelectorAll(":scope h2 .left-sidebar-title")].map(
+            (title) => title.textContent,
+        ),
+    ).toEqual(["Views", "Direct messages", "Pinned channels", "Other"]);
 });
 
 it("updates counts live and pops changed counts", () => {
