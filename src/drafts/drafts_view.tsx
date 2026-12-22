@@ -42,6 +42,7 @@ import {find_channel} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {can_use_empty_topic} from "../state/topics_policy.ts";
 import {topic_display_name} from "../topics.ts";
+import {is_click_in_message, move_card_focus} from "../views/card_list.ts";
 import {EmptyState} from "../views/empty_state.tsx";
 
 import {render_draft_preview} from "./draft_preview.ts";
@@ -280,10 +281,9 @@ function DraftCard(props: {
             <div
                 class="draft-card-restore-area"
                 onClick={(event) => {
-                    if (event.target instanceof Element && event.target.closest("a") !== null) {
-                        return;
+                    if (!is_click_in_message(event)) {
+                        props.on_restore();
                     }
-                    props.on_restore();
                 }}
             >
                 <DraftHeader draft={props.entry.draft} />
@@ -442,15 +442,30 @@ export function DraftsView(props: {
         window.location.hash = exit_hash(narrow);
     }
 
+    function is_in_list(target: EventTarget | null): boolean {
+        return target instanceof Node && list_element?.contains(target) === true;
+    }
+
     function cards(): HTMLElement[] {
         return [...(list_element?.querySelectorAll<HTMLElement>(".draft-card") ?? [])];
     }
 
-    // As Zulip's messages_overlay_ui: on a focused draft, arrows
-    // move between drafts, Enter restores it, and Backspace or Delete
-    // deletes it.
+    // As Zulip's messages_overlay_ui: arrows move between drafts, also
+    // with nothing focused, and on a focused draft, Enter restores
+    // it, and Backspace or Delete deletes it.
     use_hotkeys({
-        keys: ["ArrowDown", "ArrowUp", "Enter", "Backspace", "Delete"],
+        keys: ["ArrowDown", "ArrowUp", "J", "K"],
+        priority: hotkey_priority.overlay,
+        run(key, event) {
+            if (event.target !== document.body && !is_in_list(event.target)) {
+                return false;
+            }
+            move_card_focus(cards(), key === "ArrowUp" || key === "K" ? "up" : "down");
+            return true;
+        },
+    });
+    use_hotkeys({
+        keys: ["Enter", "Backspace", "Delete"],
         priority: hotkey_priority.overlay,
         overlay: () => list_element,
         run(key, event) {
@@ -462,23 +477,16 @@ export function DraftsView(props: {
             if (draft_id === undefined) {
                 return false;
             }
+            if (key === "Enter") {
+                restore(draft_id);
+                return true;
+            }
             const all = cards();
             const index = all.indexOf(card);
-            switch (key) {
-                case "ArrowDown":
-                case "ArrowUp":
-                    all[index + (key === "ArrowDown" ? 1 : -1)]?.focus();
-                    return true;
-                case "Enter":
-                    restore(draft_id);
-                    return true;
-                default: {
-                    const sibling = all[index + 1] ?? all[index - 1];
-                    delete_drafts([draft_id]);
-                    sibling?.focus();
-                    return true;
-                }
-            }
+            const sibling = all[index + 1] ?? all[index - 1];
+            delete_drafts([draft_id]);
+            sibling?.focus();
+            return true;
         },
     });
 

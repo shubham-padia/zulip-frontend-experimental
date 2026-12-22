@@ -18,6 +18,8 @@ import {format_full_time} from "../message_feed/time_format.ts";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {Message} from "../state/types.ts";
+import {move_card_focus} from "../views/card_list.ts";
+import {grid_key_of} from "../views/grid_navigation.ts";
 
 import type {EditHistoryVersion, TopicName} from "./edit_history.ts";
 import {
@@ -133,27 +135,10 @@ function Version(props: {version: EditHistoryVersion}): JSX.Element {
     );
 }
 
-// Up and Down move between the versions, as the web app's
-// messages_overlay_ui.
-function move_version_focus(list: HTMLElement, event: KeyboardEvent): void {
-    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") {
-        return;
-    }
-    const versions = [...list.querySelectorAll<HTMLElement>(".edit-history-version")];
-    const index = versions.findIndex((version) => version === document.activeElement);
-    if (index === -1) {
-        return;
-    }
-    const next = versions[event.key === "ArrowDown" ? index + 1 : index - 1];
-    if (next !== undefined) {
-        event.preventDefault();
-        next.focus();
-    }
-}
-
 function EditHistoryDialog(props: {message: Message}): JSX.Element {
     const {state, actions} = use_app();
     const [load, set_load] = createSignal<HistoryLoad>({status: "loading"});
+    let list: HTMLOListElement | undefined;
 
     // The history again after each edit or move of the message, so
     // that the overlay stays current.
@@ -205,6 +190,18 @@ function EditHistoryDialog(props: {message: Message}): JSX.Element {
             class="edit-history"
             title={edit_history_title(state, props.message)}
             on_close={close_edit_history}
+            // As the web app's messages_overlay_ui, also with nothing
+            // focused.
+            on_key_down={(event) => {
+                const key = grid_key_of(event);
+                if (list !== undefined && (key === "up" || key === "down")) {
+                    event.preventDefault();
+                    move_card_focus(
+                        [...list.querySelectorAll<HTMLElement>(":scope .edit-history-version")],
+                        key,
+                    );
+                }
+            }}
         >
             <DialogBody>
                 <Switch>
@@ -222,10 +219,10 @@ function EditHistoryDialog(props: {message: Message}): JSX.Element {
                     </Match>
                     <Match when={load().status === "loaded"}>
                         <ol
-                            class="edit-history-versions"
-                            onKeyDown={(event) => {
-                                move_version_focus(event.currentTarget, event);
+                            ref={(element) => {
+                                list = element;
                             }}
+                            class="edit-history-versions"
                         >
                             <For each={versions()}>
                                 {(version) => <Version version={version} />}

@@ -13,6 +13,7 @@ import {render_with_app} from "../fixtures/render_with_app.tsx";
 let app: RenderedApp | undefined;
 
 beforeEach(() => {
+    Element.prototype.scrollIntoView = vi.fn();
     vi.useFakeTimers({toFake: ["Date"]});
     vi.setSystemTime(new Date(2025, 10, 30, 15, 0));
 });
@@ -251,10 +252,20 @@ it("works from the keyboard", () => {
         );
         flush();
     };
-    cards()[0]?.focus();
+    // With nothing focused, an arrow key goes to a draft.
+    press("ArrowDown");
+    expect(document.activeElement).toBe(cards()[0]);
     press("ArrowDown");
     expect(document.activeElement).toBe(cards()[1]);
+    press("k");
+    expect(document.activeElement).toBe(cards()[0]);
+    if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+    }
     press("ArrowUp");
+    expect(document.activeElement).toBe(cards()[2]);
+    press("k");
+    press("k");
     expect(document.activeElement).toBe(cards()[0]);
     press("Delete");
     expect(cards()).toHaveLength(2);
