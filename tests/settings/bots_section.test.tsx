@@ -1,7 +1,7 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
-import {BotsSection, zuliprc_content} from "../../src/settings/sections/bots.tsx";
+import {OrganizationBotsSection} from "../../src/settings/sections/bots.tsx";
 import type {AppState} from "../../src/state/types.ts";
 import {UserProfileOverlay} from "../../src/user_profile/user_profile.tsx";
 import {make_app_state, make_user} from "../fixtures/app_state.ts";
@@ -54,6 +54,7 @@ function bots_state(fields: Partial<AppState> = {}): AppState {
                 email: "notification-bot@zulip.com",
                 is_bot: true,
                 bot_type: 1,
+                is_system_bot: true,
             }),
             30: make_user({
                 user_id: 30,
@@ -79,7 +80,6 @@ function bots_state(fields: Partial<AppState> = {}): AppState {
                 bot_owner_id: 8,
             }),
         },
-        settings_data: {cross_realm_bots: [{user_id: 1}]},
         ...fields,
     });
 }
@@ -90,17 +90,9 @@ function row(container: HTMLElement, name: string): HTMLElement {
     )!;
 }
 
-describe("zuliprc_content", () => {
-    it("writes a bot's zuliprc", () => {
-        expect(zuliprc_content("bot@zulip.com", "KEY", "http://localhost:9991")).toBe(
-            "[api]\nemail=bot@zulip.com\nkey=KEY\nsite=http://localhost:9991\n",
-        );
-    });
-});
-
-describe("BotsSection", () => {
+describe("OrganizationBotsSection", () => {
     it("lists all active bots with their owners and types", () => {
-        rendered = render_with_app(() => <BotsSection />, {state: bots_state()});
+        rendered = render_with_app(() => <OrganizationBotsSection />, {state: bots_state()});
         const container = rendered.container;
         const rows = [...container.querySelectorAll(":scope tbody tr")];
         expect(rows.map((element) => element.querySelector("td")!.textContent)).toEqual([
@@ -127,7 +119,7 @@ describe("BotsSection", () => {
     });
 
     it("filters by status and text, and shows your bots", async () => {
-        rendered = render_with_app(() => <BotsSection />, {state: bots_state()});
+        rendered = render_with_app(() => <OrganizationBotsSection />, {state: bots_state()});
         const container = rendered.container;
         const status = container.querySelector<HTMLSelectElement>(
             "select[aria-label='Filter by status']",
@@ -162,7 +154,7 @@ describe("BotsSection", () => {
     });
 
     it("lets members manage only their own bots", () => {
-        rendered = render_with_app(() => <BotsSection />, {
+        rendered = render_with_app(() => <OrganizationBotsSection />, {
             state: bots_state({current_user_id: 8}),
         });
         expect(
@@ -180,7 +172,7 @@ describe("BotsSection", () => {
         rendered = render_with_app(
             () => (
                 <>
-                    <BotsSection />
+                    <OrganizationBotsSection />
                     <UserProfileOverlay />
                 </>
             ),
@@ -215,9 +207,9 @@ describe("BotsSection", () => {
         const fetch_mock = stub_fetch_routes({
             "/api/v1/bots/30": () => success_response({}),
         });
-        rendered = render_with_app(() => <BotsSection />, {state: bots_state()});
+        rendered = render_with_app(() => <OrganizationBotsSection />, {state: bots_state()});
         row(rendered.container, "Commit Bot")
-            .querySelector<HTMLButtonElement>("[aria-label=Deactivate]")!
+            .querySelector<HTMLButtonElement>("[aria-label='Deactivate bot']")!
             .click();
         flush();
         const dialog = rendered.container.querySelector("dialog")!;
@@ -240,7 +232,7 @@ describe("BotsSection", () => {
         ) {
             links.push(this);
         });
-        rendered = render_with_app(() => <BotsSection />, {state: bots_state()});
+        rendered = render_with_app(() => <OrganizationBotsSection />, {state: bots_state()});
         row(rendered.container, "Commit Bot")
             .querySelector<HTMLButtonElement>("[aria-label='Download zuliprc']")!
             .click();
@@ -255,7 +247,7 @@ describe("BotsSection", () => {
         stub_fetch_routes({
             "/api/v1/bots/31/api_key": () => success_response({api_key: "HOOKKEY"}),
         });
-        rendered = render_with_app(() => <BotsSection />, {
+        rendered = render_with_app(() => <OrganizationBotsSection />, {
             state: bots_state({
                 incoming_webhook_integrations: [
                     {
@@ -281,20 +273,19 @@ describe("BotsSection", () => {
     });
 });
 
-describe("BotsSection's add button", () => {
+describe("OrganizationBotsSection's add button", () => {
     it("adds a bot when the user may create bots", () => {
         const button = (container: HTMLElement): HTMLButtonElement | undefined =>
             [...container.querySelectorAll<HTMLButtonElement>("button")].find(
                 (element) => element.textContent === "Add a new bot",
             );
-        rendered = render_with_app(() => <BotsSection />, {state: bots_state()});
+        rendered = render_with_app(() => <OrganizationBotsSection />, {state: bots_state()});
         expect(button(rendered.container)).toBeUndefined();
         rendered.dispose();
 
-        rendered = render_with_app(() => <BotsSection />, {
+        rendered = render_with_app(() => <OrganizationBotsSection />, {
             state: bots_state({
                 settings_data: {
-                    cross_realm_bots: [{user_id: 1}],
                     realm_can_create_write_only_bots_group: {
                         direct_members: [11],
                         direct_subgroups: [],

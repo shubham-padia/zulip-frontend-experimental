@@ -39,24 +39,6 @@ export function role_name(role: number): string {
     }
 }
 
-export const GENERIC_BOT = 1;
-export const INCOMING_WEBHOOK_BOT = 2;
-export const OUTGOING_WEBHOOK_BOT = 3;
-export const EMBEDDED_BOT = 4;
-
-export function bot_type_name(bot_type: number | null): string {
-    switch (bot_type) {
-        case INCOMING_WEBHOOK_BOT:
-            return $t({defaultMessage: "Incoming webhook"});
-        case OUTGOING_WEBHOOK_BOT:
-            return $t({defaultMessage: "Outgoing webhook"});
-        case EMBEDDED_BOT:
-            return $t({defaultMessage: "Embedded bot"});
-        default:
-            return $t({defaultMessage: "Generic bot"});
-    }
-}
-
 // What the settings read of a user that AppState.users does not
 // keep, from register's user lists in the settings data.
 export type UserDetails = {
@@ -101,12 +83,6 @@ export function read_user_details(data: SettingsData): Map<number, UserDetails> 
         }
     }
     return details;
-}
-
-// System bots, such as Notification Bot, which nobody may manage.
-export function read_system_bot_ids(data: SettingsData): Set<number> {
-    const bots = z.array(z.object({user_id: z.number()})).safeParse(data["cross_realm_bots"]);
-    return new Set(bots.success ? bots.data.map((bot) => bot.user_id) : []);
 }
 
 // When the user was last active, in seconds since the epoch: from

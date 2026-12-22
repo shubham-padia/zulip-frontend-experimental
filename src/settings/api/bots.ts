@@ -123,15 +123,6 @@ export async function deactivate_bot(account: Account, bot_id: number): Promise<
     await api_request({account, method: "DELETE", path: `/bots/${bot_id}`, schema: z.object({})});
 }
 
-export async function reactivate_user(account: Account, user_id: number): Promise<void> {
-    await api_request({
-        account,
-        method: "POST",
-        path: `/users/${user_id}/reactivate`,
-        schema: z.object({}),
-    });
-}
-
 const api_key_schema = z.object({api_key: z.string()});
 
 // From feature level 463. Before, realm_bots carried each bot's key.

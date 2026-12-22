@@ -1,4 +1,4 @@
-// The data behind the personal bots section, as zulip/zulip's
+// The data behind the bots sections, as zulip/zulip's
 // web/src/settings_bots.ts, bot_data.ts and bot_helper.ts
 // (Apache-2.0): which bots to list, what the current user may do
 // with each, and the zuliprc file of a bot.
@@ -35,26 +35,19 @@ export function bot_type_label(bot_type: number | null): string {
     }
 }
 
-const cross_realm_bots_schema = z.array(z.object({user_id: z.number()}));
-
-// Bots of the organization, without the cross-realm system bots,
-// such as Notification Bot, which no one administers.
-function realm_bots(state: BotsState): User[] {
-    const cross_realm =
-        read_setting(state.settings_data, "cross_realm_bots", cross_realm_bots_schema) ?? [];
-    const cross_realm_ids = new Set(cross_realm.map((bot) => bot.user_id));
+// The bots of the "Your bots" tab, which the current user owns, or of
+// "All bots", with system bots such as Notification Bot, which no one
+// can manage.
+export function list_bots(
+    state: BotsState,
+    tab: "all-bots" | "your-bots",
+    active: boolean,
+): User[] {
     return Object.values(state.users).filter(
-        (user) => user.is_bot && !cross_realm_ids.has(user.user_id),
-    );
-}
-
-// "your" lists the bots the current user owns; "all" lists every bot
-// of the organization, as the web app's two tabs.
-export function list_bots(state: BotsState, scope: "your" | "all", active: boolean): User[] {
-    return realm_bots(state).filter(
         (bot) =>
+            bot.is_bot &&
             bot.is_active === active &&
-            (scope === "all" || bot.bot_owner_id === state.current_user_id),
+            (tab === "all-bots" || bot.bot_owner_id === state.current_user_id),
     );
 }
 
