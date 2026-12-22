@@ -265,35 +265,13 @@
     }
 }
 
-.group-settings-confirm {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    margin: 0 20px 12px;
-    padding: 10px 12px;
-    border: 1px solid var(--color-line);
-    border-radius: var(--border-radius-row);
-    background: var(--color-background-group-danger);
-}
-
-.group-settings-confirm-text {
-    display: flex;
-    flex: 1 1 200px;
-    flex-direction: column;
-    gap: 2px;
-    font-size: calc(var(--base-font-size-px) - 1.5px);
-
-    & span {
-        color: var(--color-text-muted);
-    }
-}
-
 .group-settings-error {
     margin: 0 0 8px;
 }
 
 .group-settings-in-use {
+    color: var(--color-text-settings-failed);
+
     & p {
         margin: 0;
     }
@@ -402,18 +380,6 @@
 }
 
 .group-permission-fields {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-}
-
-.group-settings-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-}
-
-.group-info-form {
     display: flex;
     flex-direction: column;
     gap: 14px;

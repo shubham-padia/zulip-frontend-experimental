@@ -126,6 +126,20 @@ function row(container: HTMLElement, group_id: number): HTMLElement {
     )!;
 }
 
+function save_button(container: HTMLElement): HTMLButtonElement | undefined {
+    return [...container.querySelectorAll("button")].find(
+        (button) => button.textContent === "Save changes",
+    );
+}
+
+async function submit_dialog(container: HTMLElement): Promise<void> {
+    container
+        .querySelector<HTMLButtonElement>(":scope .settings-dialog button[type='submit']")!
+        .click();
+    await next_task();
+    flush();
+}
+
 function type(input: HTMLInputElement, text: string): void {
     input.value = text;
     input.dispatchEvent(new InputEvent("input", {bubbles: true}));
@@ -276,7 +290,7 @@ describe("GroupsOverlay", () => {
         const {container, actions} = await render_overlay("#groups/24/hamletcharacters/general", {
             state: admin_state(),
         });
-        expect(container.querySelector(".group-settings-save")).toBeNull();
+        expect(save_button(container)).toBeUndefined();
         const mention_field = container.querySelectorAll(".group-permission-field")[1]!;
         expect(mention_field.querySelector(".member-pill-name")?.textContent).toBe(
             "Everyone including guests (3)",
@@ -290,7 +304,7 @@ describe("GroupsOverlay", () => {
         const leave_field = container.querySelectorAll(".group-permission-field")[5]!;
         leave_field.querySelector<HTMLButtonElement>(".member-pill-remove")!.click();
         flush();
-        const save = container.querySelector<HTMLButtonElement>(".group-settings-save")!;
+        const save = save_button(container)!;
         // Text that is not a pill yet keeps the settings from being saved.
         const leave_input = leave_field.querySelector<HTMLInputElement>(".member-pill-input")!;
         type(leave_input, "oth");
@@ -310,6 +324,37 @@ describe("GroupsOverlay", () => {
                 },
             ],
         ]);
+    });
+
+    it("drops unsaved permissions once someone else changes them", async () => {
+        const {container, update} = await render_overlay("#groups/24/hamletcharacters/general", {
+            state: admin_state(),
+        });
+        container
+            .querySelectorAll(".group-permission-field")[5]!
+            .querySelector<HTMLButtonElement>(".member-pill-remove")!
+            .click();
+        flush();
+        expect(save_button(container)).toBeDefined();
+        update((draft) => {
+            draft.user_groups[24]!.can_leave_group = 12;
+        });
+        expect(save_button(container)).toBeUndefined();
+    });
+
+    it("tells why the user may not join or leave", async () => {
+        const state = groups_state();
+        state.user_groups[24]!.can_join_group = 9;
+        state.user_groups[24]!.can_leave_group = 9;
+        state.user_groups[24]!.can_manage_group = 9;
+        state.user_groups[24]!.can_add_members_group = 9;
+        state.user_groups[24]!.can_remove_members_group = 9;
+        const {container} = await render_overlay("#groups/24/hamletcharacters/general", {state});
+        const button = container.querySelector<HTMLButtonElement>(".group-settings-join")!;
+        expect(button.disabled).toBe(true);
+        expect(button.parentElement?.dataset["tooltip"]).toMatch(
+            /^You do not have permission to (join|leave) this group\.$/,
+        );
     });
 
     it("says who has a permission the user may not change", async () => {
@@ -334,23 +379,21 @@ describe("GroupsOverlay", () => {
         );
         container.querySelector<HTMLButtonElement>(".group-settings-edit")!.click();
         flush();
-        type(container.querySelector<HTMLInputElement>(".group-info-name")!, "Hamlet's people");
-        container
-            .querySelector<HTMLFormElement>(".group-info-form")!
-            .dispatchEvent(new SubmitEvent("submit", {bubbles: true, cancelable: true}));
-        await next_task();
-        flush();
+        expect(document.activeElement).toBe(container.querySelector(":scope dialog textarea"));
+        type(
+            container.querySelector<HTMLInputElement>(":scope .settings-dialog input")!,
+            "Hamlet's people",
+        );
+        await submit_dialog(container);
         expect(actions.calls).toEqual([["update_user_group", 24, {name: "Hamlet's people"}]]);
-        expect(container.querySelector(".group-info-form")).toBeNull();
+        expect(container.querySelector(".settings-dialog")).toBeNull();
 
         container.querySelector<HTMLButtonElement>(".group-settings-deactivate")!.click();
         flush();
-        expect(container.querySelector(":scope .group-settings-confirm strong")?.textContent).toBe(
+        expect(container.querySelector(":scope .settings-dialog .dialog-title")?.textContent).toBe(
             "Deactivate hamletcharacters?",
         );
-        container.querySelector<HTMLButtonElement>(".group-settings-confirm-deactivate")!.click();
-        await next_task();
-        flush();
+        await submit_dialog(container);
         expect(actions.calls.at(-1)).toEqual(["deactivate_user_group", 24]);
         update((draft) => {
             draft.user_groups[24]!.deactivated = true;
@@ -379,9 +422,7 @@ describe("GroupsOverlay", () => {
         });
         container.querySelector<HTMLButtonElement>(".group-settings-deactivate")!.click();
         flush();
-        container.querySelector<HTMLButtonElement>(".group-settings-confirm-deactivate")!.click();
-        await next_task();
-        flush();
+        await submit_dialog(container);
         expect(container.querySelector("[role='alert']")?.textContent).toBe(
             "Cannot deactivate user group in use.",
         );
@@ -406,18 +447,13 @@ describe("GroupsOverlay", () => {
         const deactivate = async (): Promise<void> => {
             container.querySelector<HTMLButtonElement>(".group-settings-deactivate")!.click();
             flush();
-            container
-                .querySelector<HTMLButtonElement>(".group-settings-confirm-deactivate")!
-                .click();
-            await next_task();
-            flush();
+            await submit_dialog(container);
         };
         const links = (): (string | null)[] =>
             [...container.querySelectorAll(":scope .group-settings-in-use a")].map((link) =>
                 link.getAttribute("href"),
             );
         await deactivate();
-        expect(container.querySelector(".group-settings-confirm")).toBeNull();
         expect(container.querySelector(".group-settings-in-use")?.textContent).toBe(
             "To deactivate this group, you must first remove it from all other groups. This group is currently a subgroup of: hamletcharacters, Everyone including guests.",
         );
@@ -425,6 +461,9 @@ describe("GroupsOverlay", () => {
             "#groups/24/hamletcharacters/members",
             "#groups/15/role.3Aeveryone/members",
         ]);
+
+        container.querySelector<HTMLButtonElement>(".dialog-cancel")!.click();
+        flush();
 
         // A permission has to go first, even for a subgroup.
         objections = [{type: "realm", settings: ["can_create_groups"]}, ...objections];
@@ -434,8 +473,9 @@ describe("GroupsOverlay", () => {
         );
         expect(links()).toEqual(["#groups/25/leadership/permissions"]);
 
-        await go_to("#groups/24/hamletcharacters/general");
-        expect(container.querySelector(".group-settings-in-use")).toBeNull();
+        container.querySelector<HTMLAnchorElement>(":scope .group-settings-in-use a")!.click();
+        flush();
+        expect(container.querySelector(".settings-dialog")).toBeNull();
     });
 
     it("asks before joining a group the user is in through a subgroup", async () => {
