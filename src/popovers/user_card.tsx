@@ -224,6 +224,8 @@ export function UserCard(props: {
         try {
             await actions.load_user_presence(props.user_id);
         } finally {
+            // The answer may be of activity after the card opened.
+            set_now(new Date());
             set_presence_loading(false);
         }
     }
