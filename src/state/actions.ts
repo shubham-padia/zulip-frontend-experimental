@@ -172,6 +172,7 @@ export type ActionContext = {
     // The highest message id the server reported at register.
     max_message_id: () => number;
     on_log_out: () => void;
+    on_log_in: () => void;
 };
 
 export type DataActions = AppActions & {
@@ -2300,6 +2301,9 @@ export function create_actions(context: ActionContext): DataActions {
 
         log_out() {
             context.on_log_out();
+        },
+        log_in() {
+            context.on_log_in();
         },
     };
     return actions;

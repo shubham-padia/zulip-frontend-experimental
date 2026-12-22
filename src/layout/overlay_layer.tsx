@@ -11,6 +11,7 @@ import {GroupsOverlay} from "../groups/groups_overlay.tsx";
 import {InfoOverlayDialog} from "../help/info_overlay.tsx";
 import {info_overlay} from "../help/info_overlay_state.ts";
 import {InviteDialog} from "../invite/invite_dialog.tsx";
+import {LoginPromptDialog} from "../login/login_prompt_dialog.tsx";
 import {MessageEditHistory} from "../message_edit_history/message_edit_history.tsx";
 import {OnboardingDialogs} from "../onboarding/onboarding_dialogs.tsx";
 import {PopoverLayer} from "../popovers/popover_layer.tsx";
@@ -34,6 +35,7 @@ export function OverlayLayer(props: {
             <InviteDialog />
             <ConvertDemoOrganizationDialog />
             <PopoverLayer />
+            <LoginPromptDialog />
             <OnboardingDialogs view={props.view} />
             <InfoOverlayDialog overlay={info_overlay(state)} />
             <Show when={props.settings.route()}>
