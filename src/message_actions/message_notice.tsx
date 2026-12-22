@@ -4,33 +4,15 @@
 
 import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
-import {Show, createEffect, createSignal} from "solid-js";
+import {Show} from "solid-js";
 
 import type {MessageActions} from "./message_actions.ts";
 
-const NOTICE_DURATION_MS = 3500;
-
 export function MessageNotice(props: {message_actions: MessageActions}): JSX.Element {
-    const [shown, set_shown] = createSignal<{id: number; text: string} | undefined>(undefined);
-    createEffect(
-        () => props.message_actions.notice(),
-        (notice) => {
-            set_shown(notice);
-            if (notice === undefined) {
-                return undefined;
-            }
-            const timer = setTimeout(() => {
-                set_shown(undefined);
-            }, NOTICE_DURATION_MS);
-            return () => {
-                clearTimeout(timer);
-            };
-        },
-    );
     return (
         <Portal>
             <div class="message-notice-region" role="status" aria-live="polite">
-                <Show when={shown()} keyed>
+                <Show when={props.message_actions.notice()} keyed>
                     {(notice) => <div class="message-notice">{notice.text}</div>}
                 </Show>
             </div>
