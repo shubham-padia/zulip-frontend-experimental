@@ -73,10 +73,31 @@
         color: var(--color-text-default);
     }
 
+    /* As in Zulip, the buttons are out of the way while the user
+       selects part of the code under them. */
+    &:active:not(:has(:is(.copy-code-button, .playground-link-button):active))
+        :is(.copy-code-button, .playground-link-button) {
+        visibility: hidden;
+    }
+
     @media (hover: none) {
         .copy-code-button,
         .playground-link-button {
             opacity: 1;
         }
+    }
+}
+
+/* As in Zulip, the code in a preview, in the edit history and in the
+   formatting help has no copy button. */
+:is(.compose-preview, .edit-history-version, .message-formatting-output)
+    .rendered-markdown
+    .codehilite {
+    .copy-code-button {
+        display: none;
+    }
+
+    &.codehilite-with-playground .playground-link-button {
+        inset-inline-end: 5px;
     }
 }
