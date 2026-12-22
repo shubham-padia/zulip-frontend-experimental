@@ -537,6 +537,37 @@ describe("load_narrow with held messages", () => {
             found_newest: false,
         });
         await loading;
+        // Nor in a search in it.
+        stub_fetch_sequence([messages_reply([6])]);
+        const search: Narrow = {
+            kind: "filter",
+            terms: [
+                {operator: "channel", operand: 10, negated: false},
+                {operator: "sender", operand: 8, negated: false},
+            ],
+        };
+        const loading_search = actions.load_narrow(search);
+        expect(state.narrows[narrow_key(search)]?.message_ids).toEqual([]);
+        await loading_search;
+    });
+
+    it("loads the topics of a search's channel, for the sidebar", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            success({topics: [{name: "lunch", max_id: 5}]}),
+            messages_reply([5]),
+        ]);
+        const {state, actions} = setup(held_state({topics: {9: []}}));
+        await actions.load_narrow({
+            kind: "filter",
+            terms: [
+                {operator: "channel", operand: 9, negated: false},
+                {operator: "search", operand: "soup", negated: false},
+            ],
+        });
+        await vi.waitFor(() => {
+            expect(state.topics[9]).toHaveLength(1);
+        });
+        expect(requests_of(fetch_mock)[0]?.path).toBe("/users/me/9/topics");
     });
 
     it("shows no held messages before the preload arrives", async () => {
@@ -671,7 +702,7 @@ describe("load_narrow with a date", () => {
 
     it("fetches the messages around the day's local midnight", async () => {
         const fetch_mock = stub_fetch_sequence([timed_reply({20: seconds - 60, 25: seconds + 60})]);
-        const {state, actions} = setup();
+        const {state, actions} = setup(make_app_state({fetched_topics: {9: true}}));
         await actions.load_narrow(dated);
         expect(requests_of(fetch_mock)[0]!.params).toMatchObject({
             narrow: JSON.stringify([{operator: "channel", operand: 9}]),
@@ -700,6 +731,7 @@ describe("load_narrow with a date", () => {
                     failed: false,
                 },
             },
+            fetched_topics: {9: true},
         });
         const {actions} = setup(state);
         await actions.load_narrow(dated);
@@ -711,7 +743,7 @@ describe("load_narrow with a date", () => {
 
     it("opens at the newest messages on a server without the date anchor", async () => {
         const fetch_mock = stub_fetch_sequence([messages_reply([30])]);
-        const state = make_app_state();
+        const state = make_app_state({fetched_topics: {9: true}});
         state.realm.zulip_feature_level = 444;
         const {actions} = setup(state);
         await actions.load_narrow(dated);
