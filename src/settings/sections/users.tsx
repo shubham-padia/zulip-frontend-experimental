@@ -361,7 +361,8 @@ function InvitationList(): JSX.Element {
     const referrer = (invite: Invite): string =>
         state.users[invite.invited_by_user_id]?.full_name ?? "";
     const compare: Record<InviteSortKey, (a: Invite, b: Invite) => number> = {
-        invitee: (a, b) => compare_text(invitee(a), invitee(b)),
+        // Invitation links, which have no email, come first.
+        invitee: (a, b) => compare_text(a.is_multiuse ? "" : a.email, b.is_multiuse ? "" : b.email),
         referrer: (a, b) => compare_text(referrer(a), referrer(b)),
         invited: (a, b) => compare_numbers(a.invited, b.invited),
         // Invitations that never expire come last.
@@ -375,10 +376,12 @@ function InvitationList(): JSX.Element {
     const all = (): Invite[] => invites() ?? [];
     const rows = createMemo(() => {
         const query = text().trim().toLowerCase();
-        const filtered = all().filter(
-            (invite) =>
-                invitee(invite).toLowerCase().includes(query) ||
-                referrer(invite).toLowerCase().includes(query),
+        const filtered = all().filter((invite) =>
+            [
+                invitee(invite),
+                referrer(invite),
+                state.users[invite.invited_by_user_id]?.email ?? "",
+            ].some((text_of_row) => text_of_row.toLowerCase().includes(query)),
         );
         return sort.sort(filtered, compare);
     });
@@ -440,6 +443,7 @@ function InvitationList(): JSX.Element {
                 <SettingsTable
                     label={$t({defaultMessage: "Invitations"})}
                     columns={columns()}
+                    filter={text()}
                     is_loading={invites() === undefined}
                     has_rows={rows().length > 0}
                     empty_message={
