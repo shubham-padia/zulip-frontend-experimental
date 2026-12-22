@@ -6,7 +6,16 @@
 import "../controls/field.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createEffect, createMemo, createSignal, createUniqueId, untrack} from "solid-js";
+import {
+    For,
+    Show,
+    createEffect,
+    createMemo,
+    createSignal,
+    createUniqueId,
+    onSettled,
+    untrack,
+} from "solid-js";
 import * as z from "zod/mini";
 
 import {ApiError} from "../api/client.ts";
@@ -18,9 +27,11 @@ import {narrow_to_hash} from "../narrow_url.ts";
 import {set_created_channel_id} from "../onboarding/first_channel.ts";
 import {create_picker_texts} from "../settings/controls/picker_texts.ts";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
+import {channel_ids_of_pills, load_subscribers_of_channels} from "../settings/group_pills.ts";
 import {CodeLanguageField} from "../settings/sections/code_language_field.tsx";
 import {SettingsCheckbox} from "../settings/settings_controls.tsx";
 import {read_setting} from "../settings/settings_data.ts";
+import {subscriber_fetch_failure} from "../settings/subscriber_fetch_failure.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {is_organization_admin} from "../state/permissions.ts";
@@ -42,7 +53,8 @@ import {
     CreateChannelPermissions,
     default_channel_permissions,
 } from "./create_channel_permissions.tsx";
-import {CreateChannelSubscribers} from "./create_channel_subscribers.tsx";
+import type {ChosenSubscribers} from "./create_channel_subscribers.tsx";
+import {CreateChannelSubscribers, chosen_subscriber_ids} from "./create_channel_subscribers.tsx";
 import {set_unsubscribed_created_channel_id} from "./created_channel.ts";
 import {DefaultPushNotificationsField} from "./default_push_notifications_field.tsx";
 import {EditChannelDialog} from "./edit_channel_dialog.tsx";
@@ -170,9 +182,11 @@ export function CreateChannelForm(props: {
     const texts = create_picker_texts();
     const [step, set_step] = createSignal<Step>("settings");
     // The creator to start with, as in the web app.
-    const [subscriber_ids, set_subscriber_ids] = create_form_value<number[]>(() => [
-        state.current_user_id,
-    ]);
+    const [subscribers, set_subscribers] = create_form_value<ChosenSubscribers>(() => ({
+        pills: [{type: "user", user_id: state.current_user_id}],
+        removed_ids: [],
+    }));
+    const subscriber_ids = createMemo(() => chosen_subscriber_ids(subscribers(), state));
     const [show_empty_error, set_show_empty_error] = createSignal(false);
     const [confirming_count, set_confirming_count] = createSignal(false);
     const [request_error, set_request_error] = createSignal<string>();
@@ -270,6 +284,25 @@ export function CreateChannelForm(props: {
         return true;
     }
 
+    const [is_loading_subscribers, set_is_loading_subscribers] = createSignal(false);
+    const is_busy = (): boolean => is_loading_subscribers() || creating_name() !== undefined;
+    let is_closed = false;
+    onSettled(() => () => {
+        is_closed = true;
+    });
+
+    // The channel must not be created without those that a channel's
+    // pill still stands for. Whether it may be created now.
+    async function load_subscribers(channel_ids: number[]): Promise<boolean> {
+        set_is_loading_subscribers(true);
+        const failed_channel = await load_subscribers_of_channels(channel_ids, state, actions);
+        set_is_loading_subscribers(false);
+        if (failed_channel !== undefined && !is_closed) {
+            set_request_error(subscriber_fetch_failure(failed_channel));
+        }
+        return failed_channel === undefined && !is_closed;
+    }
+
     async function submit(): Promise<void> {
         set_request_error(undefined);
         if (!check_settings()) {
@@ -282,6 +315,10 @@ export function CreateChannelForm(props: {
         }
         if (step() === "settings") {
             set_step("subscribers");
+            return;
+        }
+        const channel_ids = channel_ids_of_pills(subscribers().pills);
+        if (channel_ids.length > 0 && !(await load_subscribers(channel_ids))) {
             return;
         }
         if (subscriber_ids().length === 0) {
@@ -520,11 +557,11 @@ export function CreateChannelForm(props: {
                 <Show when={step() === "subscribers"}>
                     <div class="create-channel-fields">
                         <CreateChannelSubscribers
-                            subscriber_ids={subscriber_ids()}
+                            chosen={subscribers()}
                             on_text_change={texts.on_text_change("subscribers")}
-                            disabled={creating_name() !== undefined}
-                            on_change={(user_ids) => {
-                                set_subscriber_ids(user_ids);
+                            disabled={is_busy()}
+                            on_change={(chosen) => {
+                                set_subscribers(chosen);
                                 set_request_error(undefined);
                             }}
                         />
@@ -542,7 +579,7 @@ export function CreateChannelForm(props: {
                         <button
                             type="button"
                             class="create-channel-back"
-                            disabled={creating_name() !== undefined}
+                            disabled={is_busy()}
                             onClick={() => {
                                 set_step("settings");
                             }}
@@ -556,8 +593,8 @@ export function CreateChannelForm(props: {
                     <Button
                         type="submit"
                         variant="primary"
-                        disabled={creating_name() !== undefined}
-                        aria-busy={creating_name() === undefined ? undefined : "true"}
+                        disabled={is_busy()}
+                        aria-busy={is_busy() ? "true" : undefined}
                     >
                         {step() === "settings"
                             ? $t({defaultMessage: "Continue to add subscribers"})
