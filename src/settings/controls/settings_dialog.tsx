@@ -6,9 +6,10 @@
 import "./settings_dialog.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show, createSignal, createUniqueId, onSettled} from "solid-js";
+import {Show, createSignal, createUniqueId} from "solid-js";
 
 import {$t} from "../../i18n.ts";
+import {Modal} from "../../layout/modal.tsx";
 import {HelpLink, SettingsButton, error_message} from "../settings_controls.tsx";
 
 export function SettingsDialog(props: {
@@ -43,23 +44,6 @@ export function SettingsDialog(props: {
     const title_id = createUniqueId();
     const [submitting, set_submitting] = createSignal(false);
     const [failure, set_failure] = createSignal<string | undefined>(undefined);
-    let dialog: HTMLDialogElement | undefined;
-
-    onSettled(() => {
-        dialog?.showModal();
-        // The browser focuses the first control, which may be a help
-        // link before the first field.
-        if (document.activeElement instanceof HTMLAnchorElement) {
-            dialog
-                ?.querySelector<HTMLElement>(
-                    ":scope .settings-dialog-content :is(input, select, textarea):not(:disabled)",
-                )
-                ?.focus();
-        }
-        return () => {
-            dialog?.close();
-        };
-    });
 
     const submit = async (): Promise<void> => {
         if (props.on_submit === undefined) {
@@ -81,28 +65,27 @@ export function SettingsDialog(props: {
     };
 
     return (
-        <dialog
-            ref={(element) => {
-                dialog = element;
-            }}
+        <Modal
             class="settings-dialog"
-            aria-labelledby={title_id}
-            onCancel={(event) => {
-                // Esc closes the dialog, not the settings overlay.
-                event.preventDefault();
-                event.stopPropagation();
-                props.on_close();
+            labelled_by={title_id}
+            // The browser focuses the first control, which may be a
+            // help link before the first field.
+            on_open={(dialog) => {
+                if (document.activeElement instanceof HTMLAnchorElement) {
+                    dialog
+                        .querySelector<HTMLElement>(
+                            ":scope .settings-dialog-content :is(input, select, textarea):not(:disabled)",
+                        )
+                        ?.focus();
+                }
             }}
-            onKeyDown={(event) => {
+            on_key_down={(event) => {
+                // Esc closes the dialog, not the settings overlay.
                 if (event.key === "Escape") {
                     event.stopPropagation();
                 }
             }}
-            onClick={(event) => {
-                if (event.target === event.currentTarget) {
-                    props.on_close();
-                }
-            }}
+            on_close={props.on_close}
         >
             <form
                 class="settings-dialog-form"
@@ -155,6 +138,6 @@ export function SettingsDialog(props: {
                     </Show>
                 </div>
             </form>
-        </dialog>
+        </Modal>
     );
 }

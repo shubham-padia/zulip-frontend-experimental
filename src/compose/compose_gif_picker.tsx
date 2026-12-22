@@ -14,6 +14,7 @@ import {For, Match, Show, Switch, createSignal, onCleanup, onSettled} from "soli
 
 import {$t, intl} from "../i18n.ts";
 import {GifIcon, SearchIcon} from "../icons.tsx";
+import {Modal} from "../layout/modal.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {GifProvider} from "../state/types.ts";
 
@@ -57,7 +58,6 @@ function GifPicker(props: {
 }): JSX.Element {
     const [gifs, set_gifs] = createSignal<Gif[]>([]);
     const [load_state, set_load_state] = createSignal<LoadState>("loading");
-    let dialog: HTMLDialogElement | undefined;
     let search_input: HTMLInputElement | undefined;
     let grid: HTMLDivElement | undefined;
     let sentinel: HTMLDivElement | undefined;
@@ -155,8 +155,6 @@ function GifPicker(props: {
     }
 
     onSettled(() => {
-        dialog?.showModal();
-        search_input?.focus();
         void load(false);
         let observer: IntersectionObserver | undefined;
         if (typeof IntersectionObserver !== "undefined" && sentinel !== undefined) {
@@ -175,7 +173,6 @@ function GifPicker(props: {
         }
         return () => {
             observer?.disconnect();
-            dialog?.close();
         };
     });
 
@@ -185,25 +182,17 @@ function GifPicker(props: {
     });
 
     return (
-        <dialog
-            ref={(element) => {
-                dialog = element;
-            }}
+        <Modal
             class="gif-picker"
-            aria-label={$t({defaultMessage: "Add GIF"})}
-            onCancel={(event) => {
-                // Esc closes the picker, not the compose box.
-                event.preventDefault();
-                props.on_close();
+            label={$t({defaultMessage: "Add GIF"})}
+            on_open={() => {
+                search_input?.focus();
             }}
-            onKeyDown={(event) => {
+            on_close={props.on_close}
+            on_key_down={(event) => {
+                // Esc closes the picker, not the compose box.
                 if (event.key === "Escape") {
                     event.stopPropagation();
-                }
-            }}
-            onClick={(event) => {
-                if (event.target === event.currentTarget) {
-                    props.on_close();
                 }
             }}
         >
@@ -282,7 +271,7 @@ function GifPicker(props: {
                 {/* GIPHY requires its attribution in the picker. */}
                 <p class="gif-picker-attribution">{$t({defaultMessage: "Powered by GIPHY"})}</p>
             </Show>
-        </dialog>
+        </Modal>
     );
 }
 
