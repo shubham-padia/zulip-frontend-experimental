@@ -226,7 +226,8 @@ export function CreateChannelForm(props: {
 
     let name_input: HTMLInputElement | undefined;
     // The name has focus at first, and on coming back to the
-    // settings, once they show.
+    // settings, once they show. In an overlay that opens on this form,
+    // which takes no focus before that, its autofocus does it.
     createEffect(
         () => step(),
         (current) => {
@@ -352,6 +353,7 @@ export function CreateChannelForm(props: {
                             class="field-input"
                             type="text"
                             autocomplete="off"
+                            autofocus={true}
                             maxlength={state.realm.max_stream_name_length}
                             aria-invalid={has_name_error() ? "true" : undefined}
                             aria-describedby={has_name_error() ? name_error_id : undefined}

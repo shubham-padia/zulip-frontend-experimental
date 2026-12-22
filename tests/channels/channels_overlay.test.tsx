@@ -474,6 +474,11 @@ describe("ChannelsOverlay", () => {
             ).toEqual(["Iago(you)", "King Hamlet"]);
         });
 
+        it("takes the focus to the name when the overlay opens on it", async () => {
+            const {container} = await render_overlay("#channels/new", {state: creator_state()});
+            expect(inputs(container)[0]!.autofocus).toBe(true);
+        });
+
         it("is offered only to users who may create channels", async () => {
             const {container} = await render_overlay("#channels/new");
             // Others see their channels, as in the web app.
