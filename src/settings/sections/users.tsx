@@ -35,6 +35,7 @@ import type {User} from "../../state/types.ts";
 import {is_user_in_setting_group} from "../../state/user_groups.ts";
 import {open_user_profile} from "../../user_profile/user_profile_request.ts";
 import {ROLE_OWNER, role_name, role_values} from "../../user_roles.ts";
+import {LazyRows} from "../../views/lazy_rows.tsx";
 import type {Invite} from "../api/users.ts";
 import {get_invites, resend_invite, revoke_invite} from "../api/users.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
@@ -192,6 +193,7 @@ function UserList(props: {
             <SettingsTable
                 label={title()}
                 columns={columns()}
+                filter={`${role_filter()}:${text()}`}
                 has_rows={rows().length > 0}
                 empty_message={
                     props.kind === "deactivated"
@@ -201,19 +203,19 @@ function UserList(props: {
                         : $t({defaultMessage: "No users match your filters."})
                 }
             >
-                <For each={rows()}>
+                <LazyRows as="tr" each={rows()} row_key={(user) => user.user_id}>
                     {(user) => (
                         <tr class="settings-table-row">
                             <td class="settings-table-cell people-name-column">
-                                <SettingsUserPill user_id={user.user_id} />
+                                <SettingsUserPill user_id={user().user_id} />
                             </td>
                             <td class="settings-table-cell settings-email-column">
-                                <UserEmail delivery_email={user.delivery_email} />
+                                <UserEmail delivery_email={user().delivery_email} />
                             </td>
-                            <td class="settings-table-cell">{role_name(user.role)}</td>
+                            <td class="settings-table-cell">{role_name(user().role)}</td>
                             <Show when={props.kind === "active"}>
                                 <td class="settings-table-cell people-last-active-column">
-                                    {format_last_active(last_active(user), now)}
+                                    {format_last_active(last_active(user()), now)}
                                 </td>
                             </Show>
                             <Show when={is_admin()}>
@@ -223,15 +225,15 @@ function UserList(props: {
                                             icon={UserCogIcon}
                                             label={$t({defaultMessage: "Manage user"})}
                                             on_click={() => {
-                                                if (user.user_id === state.current_user_id) {
+                                                if (user().user_id === state.current_user_id) {
                                                     window.location.hash = "#settings/profile";
                                                     return;
                                                 }
-                                                open_user_profile(user.user_id, "manage");
+                                                open_user_profile(user().user_id, "manage");
                                             }}
                                         />
                                         <Show
-                                            when={user.is_active}
+                                            when={user().is_active}
                                             fallback={
                                                 <SettingsIconButton
                                                     icon={UserPlusIcon}
@@ -240,7 +242,7 @@ function UserList(props: {
                                                     on_click={() => {
                                                         props.on_dialog({
                                                             kind: "reactivate",
-                                                            user_id: user.user_id,
+                                                            user_id: user().user_id,
                                                         });
                                                     }}
                                                 />
@@ -251,18 +253,18 @@ function UserList(props: {
                                                 intent="danger"
                                                 label={$t({defaultMessage: "Deactivate"})}
                                                 tooltip={
-                                                    cannot_deactivate(user)
+                                                    cannot_deactivate(user())
                                                         ? $t({
                                                               defaultMessage:
                                                                   "This user cannot be deactivated.",
                                                           })
                                                         : undefined
                                                 }
-                                                disabled={cannot_deactivate(user)}
+                                                disabled={cannot_deactivate(user())}
                                                 on_click={() => {
                                                     props.on_dialog({
                                                         kind: "deactivate",
-                                                        user_id: user.user_id,
+                                                        user_id: user().user_id,
                                                     });
                                                 }}
                                             />
@@ -272,7 +274,7 @@ function UserList(props: {
                             </Show>
                         </tr>
                     )}
-                </For>
+                </LazyRows>
             </SettingsTable>
         </div>
     );

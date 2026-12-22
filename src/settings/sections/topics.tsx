@@ -7,7 +7,7 @@
 import "./personal_lists.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, createMemo, createSignal} from "solid-js";
+import {createMemo, createSignal} from "solid-js";
 import * as z from "zod/mini";
 
 import {update_user_topic} from "../../api/user_topics.ts";
@@ -15,6 +15,7 @@ import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
 import {find_channel} from "../../state/channel_info.ts";
 import {topic_display_name} from "../../topics.ts";
+import {LazyRows} from "../../views/lazy_rows.tsx";
 import {SettingsListIntro} from "../controls/settings_list.tsx";
 import {$t_jsx} from "../controls/t_jsx.tsx";
 import {
@@ -145,6 +146,7 @@ export function TopicsSection(): JSX.Element {
                         class: "settings-user-topic-date",
                     },
                 ]}
+                filter={filter()}
                 has_rows={shown_rows().length > 0}
                 empty_message={
                     rows().length === 0
@@ -152,35 +154,39 @@ export function TopicsSection(): JSX.Element {
                         : $t({defaultMessage: "No topics match your current filter."})
                 }
             >
-                <For each={shown_rows()}>
+                <LazyRows
+                    as="tr"
+                    each={shown_rows()}
+                    row_key={(row) => `${row.stream_id}:${row.topic}`}
+                >
                     {(row) => (
                         <tr class="settings-table-row">
                             <td class="settings-table-cell settings-table-cell-wrap settings-user-topic-channel">
-                                {row.channel}
+                                {row().channel}
                             </td>
                             <td
                                 class={[
                                     "settings-table-cell settings-table-cell-wrap settings-user-topic-name",
-                                    {"settings-empty-topic": row.topic === ""},
+                                    {"settings-empty-topic": row().topic === ""},
                                 ]}
                             >
-                                {topic_display_name(row.topic, state.realm)}
+                                {topic_display_name(row().topic, state.realm)}
                             </td>
                             <td class="settings-table-cell">
                                 <SettingsSelect
                                     class="settings-user-topic-select"
-                                    value={String(row.visibility_policy)}
+                                    value={String(row().visibility_policy)}
                                     options={visibility_policy_options()}
                                     label={$t(
                                         {defaultMessage: "Visibility of {topic}"},
-                                        {topic: topic_display_name(row.topic, state.realm)},
+                                        {topic: topic_display_name(row().topic, state.realm)},
                                     )}
                                     on_change={(value) => {
                                         void save_status.run(async () =>
                                             update_user_topic({
                                                 account,
-                                                stream_id: row.stream_id,
-                                                topic: row.topic,
+                                                stream_id: row().stream_id,
+                                                topic: row().topic,
                                                 visibility_policy: Number(value),
                                             }),
                                         );
@@ -188,11 +194,11 @@ export function TopicsSection(): JSX.Element {
                                 />
                             </td>
                             <td class="settings-table-cell settings-user-topic-date">
-                                {format_settings_date(row.date_updated, now)}
+                                {format_settings_date(row().date_updated, now)}
                             </td>
                         </tr>
                     )}
-                </For>
+                </LazyRows>
             </SettingsTable>
         </div>
     );
