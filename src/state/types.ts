@@ -720,6 +720,9 @@ export type AppState = {
     // conversation, by dm_conversation_key(), from register and new
     // messages.
     recent_dm_conversations: Record<string, number>;
+    // The messages the user sent that the server has not confirmed,
+    // oldest first.
+    local_echo_ids: number[];
     // The users typing in each conversation, sorted, by typing_key(),
     // and the users editing each message, by "edit:" and its id.
     // Conversations without typists may be missing or empty.

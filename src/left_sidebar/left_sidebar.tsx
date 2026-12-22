@@ -49,6 +49,7 @@ import {
 } from "../routing/history_entry.ts";
 import {use_app} from "../state/app_context.ts";
 import {dm_conversation_key} from "../state/dm_conversations.ts";
+import {topics_with_local_echoes} from "../state/local_echoes.ts";
 import {can_post_messages_in_channel} from "../state/message_permissions.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
@@ -336,7 +337,7 @@ export function LeftSidebar(props: {
         // Copied, since most topics have none: looking each topic up
         // in the store would track every topic of the channel.
         const unread_counts = {...state.unread_topic_counts[channel.stream_id]};
-        const list = get_topic_list(state.topics[channel.stream_id] ?? [], {
+        const list = get_topic_list(topics_with_local_echoes(state, channel.stream_id), {
             active_topic: channel.stream_id === current_channel_id() ? current_topic() : undefined,
             // Read from the store, rather than from counts(), so that
             // the list follows its own channel's unread messages, not
@@ -449,7 +450,7 @@ export function LeftSidebar(props: {
         } else if (!is_topic_search()) {
             return false;
         }
-        return (state.topics[channel.stream_id] ?? []).some(
+        return topics_with_local_echoes(state, channel.stream_id).some(
             (summary) =>
                 !is_topic_muted(channel.stream_id, summary.topic) && matches(summary.topic),
         );
