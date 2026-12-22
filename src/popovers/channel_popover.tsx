@@ -6,14 +6,12 @@
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
 
-import {vivid_channel_color} from "../channel_color.ts";
 import {organization_would_lose_access} from "../channels/channel_permissions.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
 import {
     AllMessagesIcon,
     BulletedListIcon,
-    ChannelIcon,
     DismissIcon,
     GearIcon,
     LinkIcon,
@@ -27,9 +25,10 @@ import {
 } from "../icons.tsx";
 import {channel_topic_list_hash, narrow_to_hash} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
-import {find_channel, subscription_color} from "../state/channel_info.ts";
+import {find_channel} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 
+import {ChannelInfoHeader} from "./channel_info_header.tsx";
 import type {ChannelPopoverContext} from "./channel_popover_data.ts";
 import {channel_popover_data, channel_settings_hash} from "./channel_popover_data.ts";
 import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
@@ -51,24 +50,6 @@ type ChannelPopoverView = "menu" | "color" | "confirm_unsubscribe";
 // A link to a narrow on the organization's server, for sharing.
 export function narrow_link(realm_url: string, hash: string): string {
     return `${realm_url.replace(/\/$/, "")}/${hash}`;
-}
-
-// How many subscribers the channel has, as Zulip's
-// stream_info_header.hbs tells in the navbar's menu.
-function SubscriberCount(props: {count: number | undefined}): JSX.Element {
-    return (
-        <Show when={props.count !== undefined}>
-            <p class="channel-popover-subscriber-count">
-                {$t(
-                    {
-                        defaultMessage:
-                            "{subscribers_count, plural, =0 {No subscribers} =1 {1 subscriber} other {# subscribers}}",
-                    },
-                    {subscribers_count: props.count},
-                )}
-            </p>
-        </Show>
-    );
 }
 
 export function ChannelPopover(props: {
@@ -125,25 +106,13 @@ export function ChannelPopover(props: {
                     class="channel-popover"
                     on_close={props.on_close}
                 >
-                    <div
+                    <ChannelInfoHeader
                         ref={(element) => {
                             popover_root = element;
                         }}
-                        class="popover-menu-header channel-popover-header"
-                        style={{
-                            "--color-popover-channel": vivid_channel_color(
-                                subscription_color(state, props.channel_id),
-                            ),
-                        }}
-                    >
-                        <ChannelIcon class="channel-popover-icon" channel={shown_channel()} />
-                        <span dir="auto" class="channel-popover-name">
-                            {shown_channel().name}
-                        </span>
-                    </div>
-                    <Show when={from_navbar() && !state.is_spectator}>
-                        <SubscriberCount count={shown_channel().subscriber_count} />
-                    </Show>
+                        channel={shown_channel()}
+                        show_subscriber_count={from_navbar()}
+                    />
                     <PopoverMenuSeparator />
                     <Switch>
                         <Match when={view() === "menu"}>
