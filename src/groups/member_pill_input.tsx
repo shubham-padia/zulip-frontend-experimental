@@ -79,6 +79,8 @@ export function MemberPillInput(props: {
     placeholder: string;
     label: string;
     disabled?: boolean;
+    // What Enter does once something is chosen.
+    on_submit?: () => void;
     id?: string;
     placement?: "above" | "below";
 }): JSX.Element {
@@ -239,6 +241,7 @@ export function MemberPillInput(props: {
             placeholder={props.placeholder}
             label={props.label}
             disabled={props.disabled}
+            on_submit={props.on_submit}
             id={props.id}
             placement={props.placement}
         />

@@ -1,9 +1,12 @@
 // A pill for each chosen item, and an input that suggests more, as
 // the web app's input_pill.ts with a pill_typeahead.ts typeahead.
-// Enter or Tab picks the highlighted suggestion; pill_list.tsx has the
-// keys of the pills. Suggestions show while the input has the focus; for an empty input, only where get_suggestions gives
-// some, as the web app's channel pills do, and then Tab moves on
-// rather than picks.
+// pill_list.tsx has the keys of the pills.
+//
+// Suggestions open on a click in the field, on typing and with the
+// down arrow, but not when the field takes the focus, so that Tab
+// passes through quietly. They close once one is chosen and once the
+// input is emptied. Enter or Tab picks the highlighted one. An Enter
+// after that, with nothing typed, submits what is chosen.
 //
 // With create_pills_from_text, as the web app's email pills, Enter, a
 // comma and pasting make pills of the text itself. What cannot become a
@@ -12,7 +15,7 @@
 import "./pill_input.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
+import {For, Show, createEffect, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {ExpandDiagonalIcon} from "../icons.tsx";
@@ -61,8 +64,12 @@ export function PillInput<T>(props: {
     // The pills' list's name, and the input's, if not its placeholder.
     label: string;
     input_label?: string;
+    // While it is set after an Enter, as for the time of a request, the
+    // input gets its focus back afterwards.
     disabled?: boolean | undefined;
     id?: string | undefined;
+    // What Enter does once there are pills and nothing is typed.
+    on_submit?: (() => void) | undefined;
     // Makes pills of text, and gives back the text that could not
     // become one.
     create_pills_from_text?: (text: string) => string;
@@ -83,22 +90,44 @@ export function PillInput<T>(props: {
     const [invalid, set_invalid] = createSignal(false);
     const [shaking, set_shaking] = createSignal(false);
     const [open, set_open] = createSignal(false);
+    let submitted_by_key = false;
     let input: HTMLInputElement | undefined;
     let pill_list: HTMLElement | undefined;
 
     const suggestions = createMemo(() => (open() ? props.get_suggestions(query()) : []));
     const navigation = create_typeahead_navigation(suggestions);
     const shown = (): boolean => suggestions().length > 0;
+    // Text that still has suggestions may become a pill.
+    const marked_invalid = (): boolean => invalid() && !shown();
+
+    createEffect(
+        () => props.disabled === true,
+        (disabled) => {
+            if (disabled || !submitted_by_key) {
+                return;
+            }
+            submitted_by_key = false;
+            // Unless the user went on to something else.
+            if (document.activeElement === document.body) {
+                input?.focus();
+            }
+        },
+    );
 
     function choose(item: T): void {
         props.on_choose(item);
         set_query("");
         input!.value = "";
+        set_open(false);
         input!.focus();
     }
 
     function create_from_text(text: string, flag_invalid: boolean): void {
-        if (props.create_pills_from_text === undefined || text.trim() === "") {
+        if (text.trim() === "") {
+            return;
+        }
+        if (props.create_pills_from_text === undefined) {
+            set_invalid(true);
             return;
         }
         const rest = props.create_pills_from_text(text).trim();
@@ -134,7 +163,7 @@ export function PillInput<T>(props: {
         }
         event.preventDefault();
         create_from_text(text, props.flag_invalid_paste === true);
-        set_open(true);
+        set_open(input!.value !== "");
     }
 
     function on_keydown(event: KeyboardEvent): void {
@@ -151,18 +180,27 @@ export function PillInput<T>(props: {
                 } else if (action === "close") {
                     // Esc closes the suggestions, not the dialog.
                     event.stopPropagation();
-                    set_query("");
                     set_open(false);
-                    input!.value = "";
                 }
                 return;
             }
         }
+        if (event.key === "ArrowDown") {
+            event.preventDefault();
+            set_open(true);
+            return;
+        }
         if (event.key === "Enter") {
             // Enter does not submit the form around the input.
             event.preventDefault();
-            if (!event.isComposing) {
+            if (event.isComposing) {
+                return;
+            }
+            if (input!.value.trim() !== "") {
                 create_from_text(input!.value, true);
+            } else if (props.on_submit !== undefined && props.pills.length > 0) {
+                submitted_by_key = true;
+                props.on_submit();
             }
             return;
         }
@@ -179,16 +217,17 @@ export function PillInput<T>(props: {
                 "member-pill-field",
                 {
                     "member-pill-field-disabled": props.disabled === true,
-                    "member-pill-field-invalid": invalid(),
-                    "member-pill-field-shake": shaking(),
+                    "member-pill-field-invalid": marked_invalid(),
+                    "member-pill-field-shake": shaking() && marked_invalid(),
                 },
             ]}
             onAnimationEnd={() => {
                 set_shaking(false);
             }}
             onClick={(event) => {
-                if (event.target === event.currentTarget) {
+                if (event.target === event.currentTarget && props.disabled !== true) {
                     input?.focus();
+                    set_open(true);
                 }
             }}
         >
@@ -257,7 +296,7 @@ export function PillInput<T>(props: {
                     spellcheck="false"
                     placeholder={props.pills.length === 0 ? props.placeholder : ""}
                     aria-label={props.input_label ?? props.placeholder}
-                    aria-invalid={invalid() ? "true" : undefined}
+                    aria-invalid={marked_invalid() ? "true" : undefined}
                     disabled={props.disabled === true}
                     value={query()}
                     role="combobox"
@@ -272,10 +311,10 @@ export function PillInput<T>(props: {
                     onInput={(event) => {
                         set_invalid(false);
                         set_query(event.currentTarget.value);
-                        set_open(true);
+                        set_open(event.currentTarget.value !== "");
                     }}
                     onPaste={on_paste}
-                    onFocus={() => {
+                    onClick={() => {
                         set_open(true);
                     }}
                     onKeyDown={on_keydown}
