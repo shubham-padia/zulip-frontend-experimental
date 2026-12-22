@@ -45,7 +45,7 @@ import {get_status_emoji} from "../user_status/status_emoji.ts";
 import {user_status_overlay} from "../user_status/user_status_dialog.tsx";
 
 import type {BuddyListData} from "./buddy_data.ts";
-import {can_invite_to_organization, get_buddy_list_data} from "./buddy_data.ts";
+import {buddy_list_place, can_invite_to_organization, get_buddy_list_data} from "./buddy_data.ts";
 import "./right_sidebar.css";
 
 type SectionKey = keyof BuddyListData["counts"];
@@ -454,11 +454,8 @@ export function RightSidebar(props: {
     let scroll_container: HTMLDivElement | undefined;
     let filter_input: HTMLInputElement | undefined;
 
-    const channel_id = createMemo(() =>
-        props.narrow?.kind === "channel" || props.narrow?.kind === "topic"
-            ? props.narrow.channel_id
-            : undefined,
-    );
+    const place = createMemo(() => buddy_list_place(state, props.narrow));
+    const channel_id = createMemo(() => place().channel_id);
     // The list waits for the channel's subscribers, so that users
     // do not jump between sections as they load. If they fail to
     // load, the list shows everyone as others.
@@ -510,9 +507,7 @@ export function RightSidebar(props: {
     });
     const data = (): BuddyListData => drawn().data;
     const is_searching = (): boolean => filter_text().trim() !== "";
-    const dm_user_ids = createMemo(() =>
-        props.narrow?.kind === "dm" ? props.narrow.user_ids : [],
-    );
+    const dm_user_ids = createMemo(() => place().user_ids ?? []);
 
     // By value, as the route parses a new narrow when users or
     // channels change.
