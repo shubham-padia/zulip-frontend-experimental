@@ -187,3 +187,42 @@ test("hiding a sidebar keeps the message being read in its place", async ({page,
     await expect.poll(async () => Math.abs((await top()) - before)).toBeLessThan(2);
     await expect(selected).toHaveAttribute("data-message-id", message_id!);
 });
+
+test("the selected message stays above the compose box when it opens", async ({
+    page,
+    me,
+    othello,
+}) => {
+    test.setTimeout(90_000);
+    const topic = unique_topic("reply below");
+    const ids = await Array.fromAsync(
+        Array.from({length: 25}, (_, index) => `Message ${index + 1}.\n\nIts second line.`),
+        async (content) => send_channel_message(othello, {channel: CHANNEL, topic}, content),
+    );
+    await mark_all_as_read(me);
+    await open_topic(page, me, topic);
+    const feed = page.locator(".message-feed");
+    await expect(feed.locator(`[data-message-id="${ids.at(-1)}"]`)).toBeVisible();
+    // Away from the end, where the feed would stay anyway.
+    await feed.hover();
+    await page.mouse.wheel(0, -300);
+    await page.waitForTimeout(400);
+    // The lowest message that is wholly on screen.
+    const lowest_id = await feed.evaluate((element) => {
+        const {bottom} = element.getBoundingClientRect();
+        return [...element.querySelectorAll<HTMLElement>("[data-message-id]")]
+            .filter((row) => row.getBoundingClientRect().bottom <= bottom)
+            .at(-1)?.dataset["messageId"];
+    });
+    const row = feed.locator(`[data-message-id="${lowest_id}"]`);
+    await row.locator(".message-content").click();
+    const compose = page.locator(".compose-textarea");
+    await expect(compose).toBeFocused();
+    await expect
+        .poll(async () => {
+            const row_box = await row.boundingBox();
+            const compose_box = await page.locator(".compose").boundingBox();
+            return row_box!.y + row_box!.height <= compose_box!.y;
+        })
+        .toBe(true);
+});

@@ -220,3 +220,12 @@ export function feed_selection(state: AppState): FeedSelection {
     }
     return selection;
 }
+
+// How far to scroll so that a compose box that opened does not cover
+// the row, as Zulip's compose_actions.maybe_scroll_up_selected_message.
+// A row nearly as tall as the area stays where it is, as its end is
+// not where the user reads.
+export function uncovering_scroll_delta(row: RowBox, area: VisibleArea): number {
+    const cover = row.top + row.height - area.bottom;
+    return cover <= 0 || row.height > area.bottom - area.top - 100 ? 0 : cover + 20;
+}

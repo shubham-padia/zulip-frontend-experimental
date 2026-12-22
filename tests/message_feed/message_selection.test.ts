@@ -10,6 +10,7 @@ import {
     passed_message_ids,
     recenter_scroll_delta,
     selection_in_view,
+    uncovering_scroll_delta,
     updated_selection,
 } from "../../src/message_feed/message_selection.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
@@ -72,6 +73,15 @@ describe("is_long_message", () => {
     it("is true for messages at least half the visible height", () => {
         expect(is_long_message({top: 0, height: 350}, area)).toBe(true);
         expect(is_long_message({top: 0, height: 349}, area)).toBe(false);
+    });
+});
+
+describe("uncovering_scroll_delta", () => {
+    it("shows a row that the compose box covers, unless it fills the screen", () => {
+        expect(uncovering_scroll_delta({top: 100, height: 50}, area)).toBe(0);
+        const {bottom} = area;
+        expect(uncovering_scroll_delta({top: bottom - 30, height: 50}, area)).toBe(40);
+        expect(uncovering_scroll_delta({top: bottom - 30, height: 690}, area)).toBe(0);
     });
 });
 

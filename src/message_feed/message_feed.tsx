@@ -16,6 +16,7 @@ import type {VListHandle} from "virtua/solid";
 import {create_selection_announcer} from "../a11y/selection_announcer.ts";
 import {error_text} from "../api/error_text.ts";
 import {create_compose_fade} from "../compose/compose_fade.ts";
+import {compose_controller} from "../compose/compose_state.ts";
 import {deferred_component} from "../deferred_component.tsx";
 import {has_next_unread_topic, next_unread_direct_message} from "../hotkeys/next_unread.ts";
 import {
@@ -1036,6 +1037,24 @@ function NarrowFeed(props: {
         void load_older_near_top(can_load_older());
         void load_newer_near_bottom(can_load_newer());
     }
+
+    // The box takes its place from the feed, once it is laid out.
+    createEffect(
+        () => compose_controller(state).snapshot().open,
+        (is_open, was_open) => {
+            if (!is_open || was_open !== false) {
+                return undefined;
+            }
+            const frame = requestAnimationFrame(() => {
+                if (!positioning) {
+                    navigation.uncover_selected();
+                }
+            });
+            return () => {
+                cancelAnimationFrame(frame);
+            };
+        },
+    );
 
     // The user's own moves, such as with the keyboard, end the move
     // to the message, which would undo them.

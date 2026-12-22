@@ -19,6 +19,7 @@ import {
     passed_message_ids,
     recenter_scroll_delta,
     selection_in_view,
+    uncovering_scroll_delta,
 } from "./message_selection.ts";
 
 // The list counts as scrolled to an end within this distance, to
@@ -62,6 +63,8 @@ export type FeedNavigation = {
     // screen, keeping the selected message on it. moved: how much of
     // it the list has scrolled already.
     distance_to_follow: (options: {below: number; moved: number}) => number;
+    // Call when the compose box has opened below the feed.
+    uncover_selected: () => void;
 };
 
 // Elements that Space and Enter activate.
@@ -395,6 +398,19 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
                       selected_top: row_top === undefined ? undefined : row_top + moved,
                       area: visible_area(element),
                   });
+        },
+        uncover_selected() {
+            const element = scroller();
+            const selected_id = selection.current_id();
+            const row = selected_id === undefined ? undefined : row_element(selected_id);
+            if (element === undefined || row === undefined) {
+                return;
+            }
+            const {top, height} = row.getBoundingClientRect();
+            const delta = uncovering_scroll_delta({top, height}, visible_area(element));
+            if (delta > 0) {
+                options.list()?.scrollBy(delta);
+            }
         },
     };
 }
