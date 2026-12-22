@@ -28,7 +28,7 @@ import {
     navigable_rows,
 } from "../views/grid_navigation.ts";
 
-import {sorted_reminders} from "./reminders_data.ts";
+import {reminder_to_show, sorted_reminders} from "./reminders_data.ts";
 
 function ReminderCard(props: {reminder: Reminder; on_delete: () => void}): JSX.Element {
     const {state} = use_app();
@@ -148,6 +148,21 @@ export function RemindersView(): JSX.Element {
     // As in Inbox, an arrow key with nothing focused goes to the
     // first reminder.
     onSettled(() => {
+        const reminder_id = reminder_to_show.get(state);
+        reminder_to_show.set(state, undefined);
+        const row =
+            reminder_id === undefined
+                ? null
+                : view?.querySelector<HTMLElement>(
+                      `[data-reminder-id="${CSS.escape(String(reminder_id))}"]`,
+                  );
+        // As Zulip, the first reminder has focus otherwise, for the
+        // keyboard.
+        if (row instanceof HTMLElement) {
+            focus_row(row);
+        } else if (view !== undefined) {
+            focus_first_row(view);
+        }
         const on_document_keydown = (event: KeyboardEvent): void => {
             const key = grid_key_of(event);
             if (

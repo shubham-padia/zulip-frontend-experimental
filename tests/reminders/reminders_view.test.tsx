@@ -1,6 +1,8 @@
 import {afterEach, beforeAll, describe, expect, it, vi} from "vitest";
 
+import {reminder_to_show} from "../../src/reminders/reminders_data.ts";
 import {RemindersView} from "../../src/reminders/reminders_view.tsx";
+import {use_app} from "../../src/state/app_context.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state, make_reminder} from "../fixtures/app_state.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
@@ -68,6 +70,24 @@ describe("RemindersView", () => {
         expect(container.querySelector(":scope [data-reminder-id='17'] strong")?.textContent).toBe(
             "reply",
         );
+    });
+
+    it("focuses the first reminder, or the one whose link was clicked", () => {
+        const focused_id = (): string | null | undefined =>
+            document.activeElement?.closest("[data-reminder-id]")?.getAttribute("data-reminder-id");
+        render_view();
+        expect(focused_id()).toBe("18");
+        rendered!.dispose();
+        rendered = render_with_app(
+            () => {
+                reminder_to_show.set(use_app().state, 17);
+                return <RemindersView />;
+            },
+            {state: make_state()},
+        );
+        expect(focused_id()).toBe("17");
+        // Only that time.
+        expect(reminder_to_show.get(rendered.state)).toBeUndefined();
     });
 
     it("marks a reminder that failed to send", () => {

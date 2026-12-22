@@ -13,7 +13,7 @@ import {AlarmClockIcon} from "../icons.tsx";
 import {format_send_at_time} from "../scheduled_messages/scheduled_messages_data.ts";
 import {use_app} from "../state/app_context.ts";
 
-import {reminders_for_message} from "./reminders_data.ts";
+import {reminder_to_show, reminders_for_message} from "./reminders_data.ts";
 
 export function MessageReminders(props: {message_id: number}): JSX.Element {
     const {state} = use_app();
@@ -34,7 +34,16 @@ export function MessageReminders(props: {message_id: number}): JSX.Element {
                                         },
                                         {
                                             "z-link": (parts) => (
-                                                <a class="message-reminder-link" href="#reminders">
+                                                <a
+                                                    class="message-reminder-link"
+                                                    href="#reminders"
+                                                    onClick={() => {
+                                                        reminder_to_show.set(
+                                                            state,
+                                                            reminder.reminder_id,
+                                                        );
+                                                    }}
+                                                >
                                                     {parts}
                                                 </a>
                                             ),

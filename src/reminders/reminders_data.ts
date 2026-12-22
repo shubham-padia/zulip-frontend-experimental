@@ -4,6 +4,7 @@
 
 import {REMINDERS_FEATURE_LEVEL, REMINDER_NOTE_FEATURE_LEVEL} from "../api/reminders.ts";
 import type {AppState, Reminder} from "../state/types.ts";
+import {create_kept_value} from "../views/view_position.ts";
 
 // Whether the server keeps reminders the client can list and
 // delete. An older server could create them, but not show them
@@ -37,3 +38,7 @@ export function reminders_for_message(
         (reminder) => reminder.reminder_target_message_id === message_id,
     );
 }
+
+// The reminder whose link on a message opens the reminders view, which
+// focuses it.
+export const reminder_to_show = create_kept_value<number | undefined>(undefined);
