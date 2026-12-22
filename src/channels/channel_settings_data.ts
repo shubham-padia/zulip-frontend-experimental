@@ -154,6 +154,20 @@ export function channel_announcement_roles(
         .map(([role]) => role);
 }
 
+// The group settings of a channel, as the API names them.
+export type ChannelGroupSettingName =
+    | "can_subscribe_group"
+    | "can_add_subscribers_group"
+    | "can_remove_subscribers_group"
+    | "can_send_message_group"
+    | "can_create_topic_group"
+    | "can_move_messages_within_channel_group"
+    | "can_move_messages_out_of_channel_group"
+    | "can_resolve_topics_group"
+    | "can_delete_any_message_group"
+    | "can_delete_own_message_group"
+    | "can_administer_channel_group";
+
 const channel_permission_settings_schema = z.object({
     stream: z.record(z.string(), permission_setting_config_schema),
 });

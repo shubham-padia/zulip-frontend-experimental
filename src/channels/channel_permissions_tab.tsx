@@ -38,7 +38,7 @@ import {
     can_change_permissions_requiring_metadata_access,
     can_set_realm_limited_setting,
 } from "./channel_permissions.ts";
-import type {RetentionChoice} from "./channel_settings_data.ts";
+import type {ChannelGroupSettingName, RetentionChoice} from "./channel_settings_data.ts";
 import {
     can_set_message_retention,
     channel_permission_config,
@@ -52,20 +52,7 @@ import {
     retention_request_value,
 } from "./channel_settings_data.ts";
 
-type GroupSettingName =
-    | "can_subscribe_group"
-    | "can_add_subscribers_group"
-    | "can_remove_subscribers_group"
-    | "can_send_message_group"
-    | "can_create_topic_group"
-    | "can_move_messages_within_channel_group"
-    | "can_move_messages_out_of_channel_group"
-    | "can_resolve_topics_group"
-    | "can_delete_any_message_group"
-    | "can_delete_own_message_group"
-    | "can_administer_channel_group";
-
-const group_setting_names: readonly GroupSettingName[] = [
+const group_setting_names: readonly ChannelGroupSettingName[] = [
     "can_subscribe_group",
     "can_add_subscribers_group",
     "can_remove_subscribers_group",
@@ -107,7 +94,7 @@ function group_setting_params(
 function GroupSettingField(props: {
     channel: ChannelInfo;
     pending: PendingChanges;
-    name: GroupSettingName;
+    name: ChannelGroupSettingName;
     label: JSX.Element;
     // For screen readers, when the label is more than text.
     text_label: string;
@@ -318,7 +305,7 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
 
     const group_field = (
         pending: PendingChanges,
-        name: GroupSettingName,
+        name: ChannelGroupSettingName,
         label: string,
         options: {disabled?: boolean; help_url?: string} = {},
     ): JSX.Element => (

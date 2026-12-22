@@ -15,15 +15,22 @@ import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
 import type {AppState, GroupSettingValue} from "../state/types.ts";
 
+import type {ChannelGroupSettingName} from "./channel_settings_data.ts";
 import {channel_permission_config, is_realm_admin} from "./channel_settings_data.ts";
 
 export type NewChannelGroupSettings = Record<string, GroupSettingValue>;
 
-type GroupSettingField = {name: string; label: () => string; help_url?: string};
+type GroupSettingField = {
+    name: ChannelGroupSettingName;
+    label: () => string;
+    help_url?: string;
+};
 
 type GroupSettingSection = {title: () => string; fields: GroupSettingField[]};
 
-function sections(): GroupSettingSection[] {
+// The channel group settings, by section, in the order the web app
+// lists them.
+export function channel_permission_sections(): GroupSettingSection[] {
     return [
         {
             title: () => $t({defaultMessage: "Subscription management"}),
@@ -100,7 +107,7 @@ function sections(): GroupSettingSection[] {
 // The message deletion settings also need the organization's
 // permission, which administrators always have. Others create the
 // channel with the server's defaults for them.
-const realm_limited_settings = new Set([
+const realm_limited_settings: ReadonlySet<ChannelGroupSettingName> = new Set([
     "can_delete_any_message_group",
     "can_delete_own_message_group",
 ]);
@@ -121,7 +128,7 @@ export function default_channel_group_settings(
             ?.stream ?? {};
     const groups = Object.values(state.user_groups);
     const settings: NewChannelGroupSettings = {};
-    for (const section of sections()) {
+    for (const section of channel_permission_sections()) {
         for (const {name} of section.fields) {
             if (realm_limited_settings.has(name) && !is_realm_admin(state)) {
                 continue;
@@ -168,7 +175,7 @@ export function CreateChannelPermissions(props: {
                     {$t({defaultMessage: "Advanced configuration"})}
                 </button>
                 <Show when={expanded()}>
-                    <For each={sections()}>
+                    <For each={channel_permission_sections()}>
                         {(section) => (
                             <Show when={section.fields.some((field) => shown(field.name))}>
                                 <section class="create-channel-permission-section">
