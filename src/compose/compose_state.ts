@@ -121,6 +121,11 @@ export type ComposeController = {
     // Saves the message as a draft while it is sent, and empties the
     // box. Returns the draft's id, undefined if the box is closed.
     start_sending: () => string | undefined;
+    // Keeps the message as a draft and empties the box, which then
+    // restores no draft until the narrow changes, as Zulip's
+    // prevent_draft_restoring, so that the user can send several
+    // messages to a conversation that has a draft.
+    start_new_message: () => void;
     // The message from start_sending was sent.
     sent: (draft_id: string) => void;
     // The message from start_sending failed, so its draft is
@@ -140,7 +145,12 @@ export type ComposeController = {
 };
 
 // Zulip saves only messages longer than this, unless forced.
-export const minimum_message_length_to_save_draft = 2;
+const minimum_message_length_to_save_draft = 2;
+
+// Whether closing the box would keep its message as a draft.
+export function has_savable_content(content: string): boolean {
+    return content.length > minimum_message_length_to_save_draft;
+}
 
 function draft_recipient(recipient: ComposeRecipient): ComposeRecipient {
     return recipient.kind === "channel"
@@ -160,6 +170,9 @@ function create_compose_controller(state: AppState): ComposeController {
     let is_content_unedited_restored_draft = false;
     let force_close_on_narrow = false;
     let keep_open_on_narrow = false;
+    // Whether opening the box may restore a draft, as Zulip's
+    // can_restore_drafts.
+    let can_restore_drafts = true;
     let request_handler: ((request: ComposeRequest) => void) | undefined;
     // Whether the draft has changes saved as the user typed, which
     // Zulip saves without notice, as its autosave does.
@@ -186,7 +199,7 @@ function create_compose_controller(state: AppState): ComposeController {
         }
         // A saved draft stays saved when it gets short, unless empty.
         const force_save = options.force_save ?? (draft_id !== undefined && content.length > 0);
-        if (!open || !(force_save || content.length > minimum_message_length_to_save_draft)) {
+        if (!open || !(force_save || has_savable_content(content))) {
             if (draft_id !== undefined) {
                 drafts.delete([draft_id]);
                 draft_id = undefined;
@@ -336,7 +349,12 @@ function create_compose_controller(state: AppState): ComposeController {
 
         let new_content = opts.content;
         let restoring_draft = false;
-        if (new_content === undefined && opts.keep_composebox_empty !== true && content === "") {
+        if (
+            new_content === undefined &&
+            can_restore_drafts &&
+            opts.keep_composebox_empty !== true &&
+            content === ""
+        ) {
             const last_draft = last_restorable_draft();
             if (last_draft !== undefined) {
                 restoring_draft = true;
@@ -368,6 +386,7 @@ function create_compose_controller(state: AppState): ComposeController {
     }
 
     function on_narrow(narrow: Narrow | undefined): ComposeFocus | undefined {
+        can_restore_drafts = true;
         if (force_close_on_narrow) {
             force_close_on_narrow = false;
             cancel();
@@ -467,6 +486,12 @@ function create_compose_controller(state: AppState): ComposeController {
             has_unannounced_changes = false;
             publish();
             return sending_draft_id;
+        },
+        start_new_message() {
+            update_draft();
+            clear_box();
+            can_restore_drafts = false;
+            publish();
         },
         sent(sent_draft_id) {
             drafts.delete([sent_draft_id]);

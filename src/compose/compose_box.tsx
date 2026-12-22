@@ -61,7 +61,7 @@ import {EnterSendsMenu} from "./compose_send_menu.tsx";
 import {create_compose_sizing} from "./compose_size.ts";
 import {ComposeSizeButton} from "./compose_size_button.tsx";
 import type {ComposeFocus, ComposeStartOptions} from "./compose_state.ts";
-import {compose_controller, minimum_message_length_to_save_draft} from "./compose_state.ts";
+import {compose_controller, has_savable_content} from "./compose_state.ts";
 import {use_compose_target_hotkey} from "./compose_target.ts";
 import {apply_selection, has_mac_keyboard, textarea_selection} from "./compose_textarea.ts";
 import {ComposeToolbar} from "./compose_toolbar.tsx";
@@ -1235,6 +1235,18 @@ export function ComposeBox(props: {
         }
     }
 
+    // As Zulip's "Save draft and start a new message".
+    function start_new_message(): void {
+        compose.start_new_message();
+        // The draft is no longer the scheduled message.
+        set_editing(undefined);
+        set_schedule_banner(undefined);
+        hide_preview();
+        update_typing(undefined);
+        set_error(undefined);
+        textarea?.focus();
+    }
+
     function format(type: FormatType): void {
         if (textarea !== undefined) {
             apply_selection(textarea, format_text(textarea_selection(textarea), type));
@@ -1635,7 +1647,7 @@ export function ComposeBox(props: {
                             <close_tooltip.Tooltip>
                                 {() => (
                                     <>
-                                        {content().length > minimum_message_length_to_save_draft
+                                        {has_savable_content(content())
                                             ? $t({
                                                   defaultMessage: "Cancel compose and save draft",
                                               })
@@ -1995,6 +2007,9 @@ export function ComposeBox(props: {
                                     void schedule(choice);
                                 },
                             }}
+                            on_new_message={
+                                has_savable_content(content()) ? start_new_message : undefined
+                            }
                         />
                         <Show when={widget_dialog()}>
                             {(kind) => (

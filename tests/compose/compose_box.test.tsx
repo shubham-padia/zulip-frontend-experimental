@@ -1601,6 +1601,23 @@ describe("enter_sends menu", () => {
         await settle();
         expect(is_open(container)).toBe(true);
     });
+
+    it("saves a draft and starts a new message, once there is one to save", () => {
+        const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"});
+        const new_message_item = (): HTMLElement | undefined =>
+            [...container.querySelectorAll<HTMLElement>(".compose-send-menu-link")].find(
+                (item) => item.textContent === "Save draft and start a new message",
+            );
+        click(container, ".compose-send-hint");
+        expect(new_message_item()).toBeUndefined();
+        type(textarea(container), "Later");
+        new_message_item()!.click();
+        flush();
+        expect(textarea(container).value).toBe("");
+        expect(document.activeElement).toBe(textarea(container));
+        expect(new_message_item()).toBeUndefined();
+        expect(container.querySelector(".compose-drafts-link")?.textContent).toContain("1");
+    });
 });
 
 describe("uploads", () => {

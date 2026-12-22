@@ -517,3 +517,31 @@ describe("requests", () => {
         expect(handled).toEqual([]);
     });
 });
+
+describe("start_new_message", () => {
+    it("keeps the message as a draft, and restores none until the narrow changes", () => {
+        const {compose, drafts, snapshot} = setup();
+        compose.start({message_type: "channel", trigger: "reply_button"}, lunch);
+        compose.set_content("Later");
+        compose.start_new_message();
+        expect(snapshot()).toMatchObject({
+            open: true,
+            recipient: {kind: "channel", channel_id: 9, topic: "lunch"},
+            content: "",
+        });
+        expect(Object.values(drafts.get_all())).toMatchObject([{content: "Later"}]);
+
+        compose.set_content("Now");
+        const sending = compose.start_sending()!;
+        compose.sent(sending);
+        compose.cancel();
+        compose.start({message_type: "channel", trigger: "reply_button"}, lunch);
+        expect(snapshot().content).toBe("");
+
+        compose.cancel();
+        compose.on_narrow(denmark);
+        compose.on_narrow(lunch);
+        compose.start({message_type: "channel", trigger: "reply_button"}, lunch);
+        expect(snapshot().content).toBe("Later ");
+    });
+});
