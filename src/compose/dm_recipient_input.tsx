@@ -10,12 +10,12 @@ import type {JSX} from "@solidjs/web";
 import {For, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {CloseIcon, SquarePlusIcon} from "../icons.tsx";
-import {PillItem, PillList, focus_last_pill} from "../pills/pill_list.tsx";
+import {SquarePlusIcon} from "../icons.tsx";
+import {PillItem, PillList, UserPillImage, focus_last_pill} from "../pills/pill_list.tsx";
 import {use_app} from "../state/app_context.ts";
 import {create_lazy_snapshot} from "../typeahead/lazy_snapshot.ts";
 import {build_recency} from "../typeahead/people_ranking.ts";
-import {PersonTypeaheadItem, user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
+import {PersonTypeaheadItem} from "../typeahead/person_typeahead_item.tsx";
 import {
     TypeaheadList,
     create_typeahead_navigation,
@@ -161,39 +161,13 @@ export function DmRecipientInput(props: {
                 <For each={props.user_ids}>
                     {(user_id) => (
                         <PillItem
-                            text={user_name(user_id)}
-                            class={[
-                                "dm-pill",
-                                {"dm-pill-deactivated": state.users[user_id]?.is_active === false},
-                            ]}
-                        >
-                            <img
-                                class="dm-pill-image"
-                                src={
-                                    state.users[user_id] === undefined
-                                        ? `/avatar/${user_id}`
-                                        : user_avatar_url(state.users[user_id])
-                                }
-                                alt=""
-                            />
-                            <span dir="auto" class="dm-pill-name">
-                                {user_name(user_id)}
-                            </span>
-                            <button
-                                type="button"
-                                class="dm-pill-remove"
-                                tabindex="-1"
-                                aria-label={$t(
-                                    {defaultMessage: "Remove {name}"},
-                                    {name: user_name(user_id)},
-                                )}
-                                onClick={() => {
-                                    remove(user_id);
-                                }}
-                            >
-                                <CloseIcon class="dm-pill-remove-icon" />
-                            </button>
-                        </PillItem>
+                            name={user_name(user_id)}
+                            image={<UserPillImage user_id={user_id} />}
+                            deactivated={state.users[user_id]?.is_active === false}
+                            on_remove={() => {
+                                remove(user_id);
+                            }}
+                        />
                     )}
                 </For>
             </PillList>

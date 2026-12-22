@@ -12,7 +12,6 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {$t} from "../../i18n.ts";
-import {CloseIcon} from "../../icons.tsx";
 import {PillItem, PillList, focus_last_pill} from "../../pills/pill_list.tsx";
 import {use_app} from "../../state/app_context.ts";
 import type {GroupSettingValue} from "../../state/types.ts";
@@ -192,38 +191,22 @@ export function GroupSettingPicker(props: {
                 <For each={pills()}>
                     {(pill, index) => (
                         <PillItem
+                            name={pill_view(pill).label}
+                            image={
+                                <Show when={pill_view(pill).avatar}>
+                                    {(avatar) => <img class="pill-image" src={avatar()} alt="" />}
+                                </Show>
+                            }
                             class="group-setting-pill"
-                            text={pill_view(pill).label}
                             disabled={props.disabled}
+                            on_remove={() => {
+                                remove(index());
+                            }}
                         >
-                            <Show when={pill_view(pill).avatar}>
-                                {(avatar) => (
-                                    <img class="group-setting-pill-avatar" src={avatar()} alt="" />
-                                )}
-                            </Show>
-                            <span dir="auto" class="group-setting-pill-label">
-                                {pill_view(pill).label}
-                            </span>
                             <Show when={pill_view(pill).count !== undefined}>
                                 <span class="group-setting-pill-count">
                                     ({pill_view(pill).count})
                                 </span>
-                            </Show>
-                            <Show when={props.disabled !== true}>
-                                <button
-                                    type="button"
-                                    class="group-setting-pill-remove"
-                                    tabindex="-1"
-                                    aria-label={$t(
-                                        {defaultMessage: "Remove {name}"},
-                                        {name: pill_view(pill).label},
-                                    )}
-                                    onClick={() => {
-                                        remove(index());
-                                    }}
-                                >
-                                    <CloseIcon class="group-setting-pill-remove-icon" />
-                                </button>
                             </Show>
                         </PillItem>
                     )}

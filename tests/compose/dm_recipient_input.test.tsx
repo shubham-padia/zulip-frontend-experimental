@@ -90,7 +90,7 @@ function options(app: RenderedApp): string[] {
 }
 
 function pills(app: RenderedApp): string[] {
-    return [...app.container.querySelectorAll(".dm-pill")].map((pill) => pill.textContent);
+    return [...app.container.querySelectorAll(".pill")].map((pill) => pill.textContent);
 }
 
 describe("DmRecipientInput", () => {
@@ -110,9 +110,7 @@ describe("DmRecipientInput", () => {
         expect(options(app)).toEqual([]);
         expect(pills(app)).toEqual(["Cordelia"]);
         expect(input.getAttribute("placeholder")).toBe("");
-        expect(app.container.querySelector(".dm-pill-image")!.getAttribute("src")).toBe(
-            "/avatar/14",
-        );
+        expect(app.container.querySelector(".pill-image")!.getAttribute("src")).toBe("/avatar/14");
         app.dispose();
     });
 
@@ -151,9 +149,9 @@ describe("DmRecipientInput", () => {
     it("moves between and removes pills with the keyboard", () => {
         const {app, input, user_ids} = setup([8, 14, 15]);
         expect(pills(app)).toEqual(["King Hamlet", "Cordelia", "Polonius"]);
-        expect(app.container.querySelector(".dm-pill-deactivated")!.textContent).toBe("Polonius");
+        expect(app.container.querySelector(".pill-deactivated")!.textContent).toBe("Polonius");
         const pill_elements = (): HTMLElement[] => [
-            ...app.container.querySelectorAll<HTMLElement>(".dm-pill"),
+            ...app.container.querySelectorAll<HTMLElement>(".pill"),
         ];
         input.focus();
         expect(press(input, "Backspace")).toBe(true);
@@ -184,7 +182,7 @@ describe("DmRecipientInput", () => {
 
     it("copies the name of the focused pill", () => {
         const {app} = setup([8, 14]);
-        const pill = app.container.querySelectorAll<HTMLElement>(".dm-pill")[1]!;
+        const pill = app.container.querySelectorAll<HTMLElement>(".pill")[1]!;
         const copy = (): [string, string] | undefined => {
             let copied: [string, string] | undefined;
             const event = new Event("copy", {bubbles: true, cancelable: true});
@@ -206,7 +204,7 @@ describe("DmRecipientInput", () => {
 
     it("removes a pill with its button", () => {
         const {app, user_ids} = setup([8, 14]);
-        const remove = app.container.querySelector<HTMLElement>(".dm-pill-remove")!;
+        const remove = app.container.querySelector<HTMLElement>(".pill-remove")!;
         expect(remove.getAttribute("aria-label")).toBe("Remove King Hamlet");
         remove.click();
         expect(user_ids()).toEqual([14]);
@@ -292,10 +290,8 @@ describe("DmRecipientInput", () => {
     it("focuses the input from the field, and names unknown users", () => {
         const {app, input} = setup([99]);
         expect(pills(app)).toEqual(["Unknown user"]);
-        expect(app.container.querySelector(".dm-pill-image")!.getAttribute("src")).toBe(
-            "/avatar/99",
-        );
-        app.container.querySelector<HTMLElement>(".dm-pill")!.click();
+        expect(app.container.querySelector(".pill-image")!.getAttribute("src")).toBe("/avatar/99");
+        app.container.querySelector<HTMLElement>(".pill")!.click();
         expect(document.activeElement).not.toBe(input);
         app.container.querySelector<HTMLElement>(".dm-recipient-field")!.click();
         expect(document.activeElement).toBe(input);

@@ -42,7 +42,7 @@ test("the user card's actions work from a message and from a mention", async ({
     // "Send direct message" opens the box to the user, in this view.
     await message.locator(".message-avatar").click();
     await card.getByRole("menuitem", {name: /Send direct message/}).click();
-    await expect(page.locator(".dm-pill", {hasText: othello.full_name})).toBeVisible();
+    await expect(page.locator(".pill", {hasText: othello.full_name})).toBeVisible();
     await expect(page).toHaveURL(/topic/);
     await page.keyboard.press("Escape");
 

@@ -621,7 +621,7 @@ describe("Manage tab", () => {
         phone.dispatchEvent(new Event("input", {bubbles: true}));
         flush();
         expect(field("Mentor").textContent).toContain(state.users[12]!.full_name);
-        field("Mentor").querySelector<HTMLButtonElement>(".settings-input-pill-remove")!.click();
+        field("Mentor").querySelector<HTMLButtonElement>(".pill-remove")!.click();
         flush();
         dialog()!.querySelector<HTMLButtonElement>("button[type='submit']")!.click();
         await next_task();

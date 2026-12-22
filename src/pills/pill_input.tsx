@@ -15,14 +15,14 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {CloseIcon, ExpandDiagonalIcon} from "../icons.tsx";
+import {ExpandDiagonalIcon} from "../icons.tsx";
 import {
     TypeaheadList,
     create_typeahead_navigation,
     typeahead_option_id,
 } from "../typeahead/typeahead_list.tsx";
 
-import {PillItem, PillList, focus_last_pill} from "./pill_list.tsx";
+import {PillButton, PillItem, PillList, focus_last_pill} from "./pill_list.tsx";
 
 export type Pill = {
     // Unique among the pills, such as "user:8".
@@ -200,46 +200,29 @@ export function PillInput<T>(props: {
                 <For each={props.pills} keyed={(pill) => pill.key}>
                     {(pill, index) => (
                         <PillItem
-                            text={pill().text ?? pill().name}
-                            class={["member-pill", pill().class]}
+                            name={pill().name}
+                            text={pill().text}
+                            image={pill().image?.()}
+                            class={pill().class}
                             data={pill().data}
                             disabled={props.disabled}
+                            on_remove={() => {
+                                props.on_remove(index());
+                            }}
                         >
-                            {pill().image?.()}
-                            <span dir="auto" class="member-pill-name">
-                                {pill().name}
-                            </span>
                             <Show when={props.disabled !== true && pill().expandable === true}>
-                                <button
-                                    type="button"
-                                    class="member-pill-button member-pill-expand"
-                                    aria-label={$t(
+                                <PillButton
+                                    label={$t(
                                         {defaultMessage: "Replace {name} with its members"},
                                         {name: pill().name},
                                     )}
-                                    onClick={() => {
+                                    icon={ExpandDiagonalIcon}
+                                    class="pill-expand"
+                                    on_click={() => {
                                         props.on_expand?.(index());
                                         input!.focus();
                                     }}
-                                >
-                                    <ExpandDiagonalIcon class="member-pill-button-icon" />
-                                </button>
-                            </Show>
-                            <Show when={props.disabled !== true}>
-                                <button
-                                    type="button"
-                                    class="member-pill-button member-pill-remove"
-                                    tabindex="-1"
-                                    aria-label={$t(
-                                        {defaultMessage: "Remove {name}"},
-                                        {name: pill().name},
-                                    )}
-                                    onClick={() => {
-                                        props.on_remove(index());
-                                    }}
-                                >
-                                    <CloseIcon class="member-pill-button-icon" />
-                                </button>
+                                />
                             </Show>
                         </PillItem>
                     )}

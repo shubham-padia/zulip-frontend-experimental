@@ -145,7 +145,7 @@ function dm_input(container: HTMLElement): HTMLInputElement {
 }
 
 function pills(container: HTMLElement): string[] {
-    return [...container.querySelectorAll(".dm-pill-name")].map((pill) => pill.textContent);
+    return [...container.querySelectorAll(".pill-name")].map((pill) => pill.textContent);
 }
 
 // The options shown, leaving out those of closed popovers.

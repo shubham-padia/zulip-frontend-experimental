@@ -3,10 +3,6 @@
    input_pill.css): the field look of a text input, with soft chips. */
 
 :root {
-    --color-background-settings-pill-remove-hover: light-dark(
-        hsl(240deg 50% 50% / 15%),
-        hsl(0deg 0% 100% / 15%)
-    );
     --color-border-settings-field-invalid: light-dark(
         hsl(4deg 58% 50%),
         hsl(4deg 80% 70%)
@@ -54,72 +50,32 @@
 }
 
 .group-setting-pill {
-    display: inline-flex;
     gap: 4px;
-    align-items: center;
-    box-sizing: border-box;
-    max-width: 100%;
-    min-width: 0;
     height: 25px;
     padding-inline-start: 6px;
     border-radius: var(--settings-pill-radius);
     background-color: var(--color-background-settings-pill);
     box-shadow: inset 0 0 0 1px var(--color-border-settings-pill);
+    color: inherit;
+    font-weight: inherit;
 }
 
 .group-setting-pill:hover {
     background-color: var(--color-background-settings-pill-hover);
 }
 
-.group-setting-pill:has(.group-setting-pill-avatar) {
+.group-setting-pill:has(.pill-image) {
     padding-inline-start: 0;
 }
 
-.group-setting-pill-avatar {
+.group-setting-pill .pill-image {
     width: 25px;
     height: 25px;
     border-radius: var(--settings-pill-radius);
-    object-fit: cover;
-}
-
-.group-setting-pill-label {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 .group-setting-pill-count {
     color: var(--color-text-settings-muted);
-}
-
-.group-setting-pill-remove {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    width: 18px;
-    height: 18px;
-    margin-inline-end: 2px;
-    padding: 0;
-    border: 0;
-    border-radius: 2px;
-    background: none;
-    color: var(--color-text-settings-muted);
-    cursor: pointer;
-}
-
-.group-setting-pill-remove:hover {
-    background-color: var(--color-background-settings-pill-remove-hover);
-    color: var(--color-text-settings);
-}
-
-.group-setting-pill-remove:focus-visible {
-    outline: 2px solid var(--color-border-settings-field-focus);
-}
-
-.group-setting-pill-remove-icon {
-    width: 12px;
-    height: 12px;
 }
 
 .group-setting-picker-input-wrapper {
@@ -167,7 +123,7 @@
         box-shadow: none;
     }
 
-    .group-setting-pill-avatar {
+    .group-setting-pill .pill-image {
         border-radius: 4px;
         opacity: 0.7;
     }

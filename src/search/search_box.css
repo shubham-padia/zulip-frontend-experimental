@@ -233,30 +233,6 @@
     border-radius: 50%;
 }
 
-.search-pill-remove {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 18px;
-    height: 18px;
-    padding: 0;
-    color: var(--color-text-muted);
-    background: none;
-    border: 0;
-    border-radius: 50%;
-    cursor: pointer;
-
-    &:hover {
-        color: var(--color-text-default);
-        background-color: var(--color-background-hover-popover-menu);
-    }
-}
-
-.search-pill-remove-icon {
-    width: 12px;
-    height: 12px;
-}
-
 /* Under the field, as wide as it, outside the navbar's glass; the
    menu inside is placed against it. */
 .search-box-suggestions-layer {

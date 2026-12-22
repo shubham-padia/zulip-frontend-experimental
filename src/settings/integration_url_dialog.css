@@ -79,33 +79,6 @@
     border-radius: 6px;
 }
 
-.integration-url-pill-remove {
-    display: grid;
-    place-items: center;
-    width: 20px;
-    height: 20px;
-    margin: 0;
-    padding: 0;
-    color: var(--color-text-muted);
-    background: none;
-    border: 0;
-    border-radius: 4px;
-    cursor: pointer;
-
-    &:hover {
-        color: var(--color-text-default);
-    }
-
-    &:focus-visible {
-        outline: var(--focus-ring-outline);
-    }
-}
-
-.integration-url-pill-remove-icon {
-    width: 12px;
-    height: 12px;
-}
-
 .integration-url-pill-input {
     flex: 1 1 80px;
     min-width: 80px;

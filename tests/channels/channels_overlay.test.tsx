@@ -815,7 +815,7 @@ describe("ChannelsOverlay", () => {
             ]);
             const posting = container.querySelector("#id_new_can_send_message_group")!;
             const picker = posting.closest(".group-setting-picker")!;
-            picker.querySelector<HTMLButtonElement>(".group-setting-pill-remove")!.click();
+            picker.querySelector<HTMLButtonElement>(".pill-remove")!.click();
             flush();
 
             type(inputs(container)[0]!, "Elsinore");

@@ -115,7 +115,7 @@ function emails_input(container: HTMLElement): HTMLInputElement {
 }
 
 function pill_names(field: HTMLElement): string[] {
-    return [...field.querySelectorAll(".member-pill-name")].map((name) => name.textContent);
+    return [...field.querySelectorAll(".pill-name")].map((name) => name.textContent);
 }
 
 function suggestion_names(field: HTMLElement): string[] {
