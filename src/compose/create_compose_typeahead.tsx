@@ -67,7 +67,11 @@ export type ComposeTypeahead = {
 // the cursor, as the web app looks up on every keyup.
 const cursor_keys = new Set(["ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"]);
 
-function ChannelTypeaheadItem(props: {channel: ChannelInfo | Channel}): JSX.Element {
+function ChannelTypeaheadItem(props: {
+    channel: ChannelInfo | Channel;
+    // Among topics, its name is enough.
+    hide_description?: boolean;
+}): JSX.Element {
     return (
         <TypeaheadItem
             image={
@@ -83,7 +87,9 @@ function ChannelTypeaheadItem(props: {channel: ChannelInfo | Channel}): JSX.Elem
                 </span>
             }
             primary={props.channel.name}
-            secondary_html={props.channel.rendered_description}
+            secondary_html={
+                props.hide_description === true ? undefined : props.channel.rendered_description
+            }
         />
     );
 }
@@ -469,7 +475,9 @@ export function create_compose_typeahead(options: ComposeTypeaheadOptions): Comp
                     {(topic) => (
                         <Show
                             when={!topic().is_channel_link}
-                            fallback={<ChannelTypeaheadItem channel={topic().channel} />}
+                            fallback={
+                                <ChannelTypeaheadItem channel={topic().channel} hide_description />
+                            }
                         >
                             <TypeaheadItem
                                 image={<CornerDownRightIcon class="typeahead-item-icon" />}
