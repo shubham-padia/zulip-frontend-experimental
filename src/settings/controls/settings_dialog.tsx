@@ -11,6 +11,15 @@ import {$t} from "../../i18n.ts";
 import {FormDialog} from "../../layout/dialog.tsx";
 import {HelpLink} from "../settings_controls.tsx";
 
+// For on_open: starts at the end of a text that the user chose to edit.
+export function focus_text_end(dialog: HTMLDialogElement, input_id: string): void {
+    const input = dialog.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+        `:scope #${CSS.escape(input_id)}`,
+    );
+    input?.focus();
+    input?.setSelectionRange(input.value.length, input.value.length);
+}
+
 export function SettingsDialog(props: {
     title: string;
     // The help center article, as a (?) beside the title.

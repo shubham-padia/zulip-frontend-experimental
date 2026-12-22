@@ -6,15 +6,7 @@
 import "../controls/field.css";
 
 import type {JSX} from "@solidjs/web";
-import {
-    Show,
-    createEffect,
-    createMemo,
-    createSignal,
-    createUniqueId,
-    onSettled,
-    untrack,
-} from "solid-js";
+import {Show, createEffect, createMemo, createSignal, createUniqueId, onSettled} from "solid-js";
 
 import {error_text} from "../api/error_text.ts";
 import type {GroupPermissionSetting} from "../api/user_groups.ts";
@@ -22,53 +14,19 @@ import {Button, ButtonLink} from "../controls/button.tsx";
 import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
 import {create_picker_texts} from "../settings/controls/picker_texts.ts";
-import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
-import {SettingsField} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {GroupSettingValue, UserGroup} from "../state/types.ts";
 
 import type {MemberSelection} from "./browse_groups.ts";
 import {default_setting_value, get_group_by_name} from "./browse_groups.ts";
 import {CreateGroupMembers} from "./create_group_members.tsx";
+import {EditGroupDialog, max_user_group_name_length} from "./edit_group_dialog.tsx";
 import type {GroupPermissionValues} from "./group_permission_fields.tsx";
 import {GroupPermissionFields} from "./group_permission_fields.tsx";
 import {can_manage_user_group, group_setting_configs} from "./group_permissions.ts";
-import {max_user_group_name_length} from "./group_settings.tsx";
 import {group_edit_hash, groups_tab_hash} from "./groups_route.ts";
 
 type Step = "settings" | "members";
-
-function RenameGroupDialog(props: {group: UserGroup; on_close: () => void}): JSX.Element {
-    const {actions} = use_app();
-    const input_id = createUniqueId();
-    const [name, set_name] = createSignal(untrack(() => props.group.name));
-    return (
-        <SettingsDialog
-            title={$t(
-                {defaultMessage: "Rename {group_name} (deactivated)"},
-                {group_name: props.group.name},
-            )}
-            submit_label={$t({defaultMessage: "Save changes"})}
-            submit_disabled={name().trim() === "" || name().trim() === props.group.name}
-            on_submit={async () => actions.update_user_group(props.group.id, {name: name().trim()})}
-            on_close={props.on_close}
-        >
-            <SettingsField label={$t({defaultMessage: "User group name"})} for_id={input_id}>
-                <input
-                    id={input_id}
-                    class="settings-text-input"
-                    type="text"
-                    autocomplete="off"
-                    maxlength={max_user_group_name_length}
-                    value={name()}
-                    onInput={(event) => {
-                        set_name(event.currentTarget.value);
-                    }}
-                />
-            </SettingsField>
-        </SettingsDialog>
-    );
-}
 
 export function CreateGroupForm(): JSX.Element {
     const {state, actions} = use_app();
@@ -356,8 +314,10 @@ export function CreateGroupForm(): JSX.Element {
             {/* Outside the form, for its own form not to submit this one. */}
             <Show when={renaming()}>
                 {(group) => (
-                    <RenameGroupDialog
+                    <EditGroupDialog
                         group={group()}
+                        focus="name"
+                        only_name
                         on_close={() => {
                             set_renaming(undefined);
                         }}
