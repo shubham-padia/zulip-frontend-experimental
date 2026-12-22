@@ -144,3 +144,38 @@ test("the selected message keeps its place when going to its channel, back, and 
     await expect(selected).toHaveAttribute("data-message-id", message_id);
     await expect.poll(async () => Math.abs((await top()) - topic_top)).toBeLessThan(3);
 });
+
+test("hiding a sidebar keeps the message being read in its place", async ({page, me, othello}) => {
+    test.setTimeout(90_000);
+    const topic = unique_topic("sidebar place");
+    // Long enough to wrap differently at another width.
+    const text = "Some words that wrap when the feed gets wider. ".repeat(12);
+    await Array.fromAsync(Array.from({length: 16}).keys(), async (index) =>
+        send_channel_message(
+            index % 2 === 0 ? othello : me,
+            {channel: CHANNEL, topic},
+            `Message ${index}. ${text}`,
+        ),
+    );
+    await mark_all_as_read(me);
+    await open_topic(page, me, topic);
+    const selected = page.locator(".message-feed .message-row-selected");
+    const newest_id = await selected.getAttribute("data-message-id");
+    await page.locator(".message-feed-list").hover();
+    await page.mouse.wheel(0, -900);
+    // The selection comes along.
+    await expect(selected).not.toHaveAttribute("data-message-id", newest_id!);
+    await expect(selected).toBeInViewport();
+    const message_id = await selected.getAttribute("data-message-id");
+    const top = async (): Promise<number> =>
+        selected.evaluate((element) => element.getBoundingClientRect().top);
+    const before = await top();
+    const toggle = page.locator(".app-navbar button[aria-expanded]").first();
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect.poll(async () => Math.abs((await top()) - before)).toBeLessThan(2);
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect.poll(async () => Math.abs((await top()) - before)).toBeLessThan(2);
+    await expect(selected).toHaveAttribute("data-message-id", message_id!);
+});
