@@ -442,7 +442,7 @@ describe("ChannelSettingsPane", () => {
         const {container, actions} = await render_pane("#channels/9/Denmark/subscribers", state);
         expect(actions.calls).toContainEqual(["load_channel_subscribers", 9]);
         const names = (): string[] =>
-            [...pane(container).querySelectorAll(".channel-settings-subscriber")].map(
+            [...pane(container).querySelectorAll(".member-table-name")].map(
                 (row) => row.textContent,
             );
         // The current user first.

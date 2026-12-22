@@ -1,0 +1,36 @@
+.member-table-group {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    color: inherit;
+    font-weight: 600;
+    text-decoration: none;
+
+    &[href]:hover {
+        text-decoration: underline;
+    }
+}
+
+.member-table-group-icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin: 0 4px;
+    color: var(--color-text-settings-muted);
+}
+
+.member-table-email {
+    width: 45%;
+}
+
+.member-table-actions-header {
+    width: 44px;
+}
+
+/* As the user table of the organization settings, a narrow screen
+   leaves out the emails, so that names and actions fit. */
+@media (width < 576px) {
+    .member-table-email {
+        display: none;
+    }
+}
