@@ -593,11 +593,17 @@ export function UserCard(props: {
                                     open the full profile. */}
                                 <For each={profile_long_text_fields(state, shown_user())}>
                                     {(field) => (
-                                        <PopoverMenuItem
-                                            icon={<IdCardIcon class="popover-menu-item-icon" />}
-                                            label={field.name}
-                                            href={user_profile_hash(props.user_id)}
-                                        />
+                                        <div class="user-card-long-text-field" role="none">
+                                            <PopoverMenuItem
+                                                icon={<IdCardIcon class="popover-menu-item-icon" />}
+                                                label={field.name}
+                                                href={user_profile_hash(props.user_id)}
+                                            />
+                                            <UserCardCopyButton
+                                                text={field.text}
+                                                label={$t({defaultMessage: "Copy"})}
+                                            />
+                                        </div>
                                     )}
                                 </For>
                                 <Show when={!state.is_spectator}>
