@@ -57,7 +57,7 @@ export function SettingsOverlay(props: {
     const {state} = use_app();
     // Below Zulip's md breakpoint, the overlay shows either the
     // navigation or a section, as the web app's mobile settings do.
-    const is_wide = create_media_query("(width >= 768px)");
+    const is_wide = create_media_query(() => "(width >= 768px)");
     const is_narrow = (): boolean => !is_wide();
     const current_section = createMemo(() =>
         can_see_section(state, props.route.section)

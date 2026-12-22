@@ -1,25 +1,28 @@
 import type {Accessor} from "solid-js";
-import {createSignal, onSettled} from "solid-js";
+import {createEffect, createMemo, createSignal} from "solid-js";
 
 // Whether the window matches a media query, such as
-// "(width >= 768px)", following changes.
-export function create_media_query(query: string): Accessor<boolean> {
+// "(width >= 768px)", following changes of the window and the query.
+export function create_media_query(query: Accessor<string>): Accessor<boolean> {
     // The unit tests' jsdom has no matchMedia.
     if (typeof window.matchMedia !== "function") {
         return () => false;
     }
-    const media_query_list = window.matchMedia(query);
-    const [matches, set_matches] = createSignal(media_query_list.matches);
-    onSettled(() => {
-        const on_change = (event: MediaQueryListEvent): void => {
-            set_matches(event.matches);
+    const media_query_list = createMemo(() => window.matchMedia(query()));
+    const [change_count, set_change_count] = createSignal(0);
+    createEffect(media_query_list, (list) => {
+        const on_change = (): void => {
+            set_change_count((count) => count + 1);
         };
-        media_query_list.addEventListener("change", on_change);
+        list.addEventListener("change", on_change);
         return () => {
-            media_query_list.removeEventListener("change", on_change);
+            list.removeEventListener("change", on_change);
         };
     });
-    return matches;
+    return createMemo(() => {
+        change_count();
+        return media_query_list().matches;
+    });
 }
 
 // Whether the screen is a touch screen, as a phone's or a tablet's,

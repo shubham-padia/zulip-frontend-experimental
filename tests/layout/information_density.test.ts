@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest";
 
-import {information_density_css} from "../../src/layout/information_density.ts";
+import {information_density_css, min_width_query} from "../../src/layout/information_density.ts";
 
 describe("information_density_css", () => {
     it("sizes text as designed at Zulip's defaults", () => {
@@ -23,5 +23,14 @@ describe("information_density_css", () => {
             "--base-font-size-px": "11px",
             "--base-line-height-unitless": "1.22",
         });
+    });
+});
+
+describe("min_width_query", () => {
+    it("asks for a wider window when the text is larger", () => {
+        expect(min_width_query(768, undefined)).toBe("(width >= 768px)");
+        expect(min_width_query(1200, 16)).toBe("(width >= 1200px)");
+        expect(min_width_query(768, 20)).toBe("(width >= 972.8px)");
+        expect(min_width_query(768, 12)).toBe("(width >= 563.2px)");
     });
 });

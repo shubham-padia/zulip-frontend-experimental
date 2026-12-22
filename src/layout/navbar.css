@@ -123,7 +123,7 @@
 }
 
 /* Below Zulip's md breakpoint, the left sidebar is an overlay. */
-@media (width < 768px) {
+@container app (width < 51.2em) {
     .app-navbar-inner {
         gap: 4px;
         padding: 0 6px;
