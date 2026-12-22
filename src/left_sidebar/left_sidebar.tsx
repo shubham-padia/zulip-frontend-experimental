@@ -34,7 +34,7 @@ import {
     SearchIcon,
     UsersIcon,
 } from "../icons.tsx";
-import {narrow_place} from "../narrow_place.ts";
+import {is_dm_feed, narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {channel_topic_list_hash, narrow_to_hash} from "../narrow_url.ts";
 import {
@@ -85,7 +85,7 @@ import {
 import {create_collapsed_sections} from "./collapsed_sections.ts";
 import type {DmListItem} from "./dm_list_data.ts";
 import {get_dm_list} from "./dm_list_data.ts";
-import {DmSectionActions, dm_feed_hash, is_dm_feed} from "./dm_section_actions.tsx";
+import {DmSectionActions, dm_feed_hash} from "./dm_section_actions.tsx";
 import {FilterClearButton} from "./filter_clear_button.tsx";
 import "./left_sidebar.css";
 import {
