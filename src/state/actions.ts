@@ -165,11 +165,19 @@ const max_unread_by_ids = 200;
 const narrow_read_batch_size = 1000;
 // As Zulip's MAX_UPDATE_READ_FLAGS_RETRIES.
 const max_read_flag_retries = 5;
-// Messages that Recent conversations fetches first, and then for
-// each "Load more", as the web app's recent_view_ui.ts and
+// Messages that Recent conversations fetches in its first request, and
+// in each one after it, as the web app's recent_view_ui.ts and
 // message_fetch.ts.
 const recent_view_initial_batch_size = 1000;
 const recent_view_more_batch_size = 2000;
+// The web app fetches at least 9,000 messages for Recent conversations,
+// and up to 25,000 for the last 180 days. This client stops at the first
+// limit: reading more messages would slow down the rest of the app, and
+// "Load more" gets them.
+const recent_view_initial_history_size = 9000;
+const recent_view_load_more_size = 10_000;
+// As the web app's catch_up_backfill_delay, not to reach rate limits.
+const recent_view_batch_delay_ms = 150;
 
 // A response, with the events that came while it was on its way.
 type FetchedMessages = GetMessagesResponse & {events: readonly ServerEvent[]};
@@ -1557,32 +1565,49 @@ export function create_actions(context: ActionContext): DataActions {
     // Fetches a batch of Recent conversations' history over all
     // conversations, before the anchor. The messages go to the store
     // only, as no feed shows this narrow.
-    async function fetch_recent_view_history(
-        anchor: "newest" | number,
-        num_before: number,
-    ): Promise<void> {
+    // Fetches at least this many messages, older than those fetched
+    // before, in batches that show as they arrive.
+    async function fetch_recent_view_history(history_size: number): Promise<void> {
         update((draft) => {
             draft.recent_view_history.status = "loading";
         });
+        let oldest_message_id = untrack(() => state.recent_view_history.oldest_message_id);
+        let num_fetched = 0;
         try {
-            const response = await fetch_messages({
-                narrow: [],
-                anchor,
-                num_before,
-                num_after: 0,
-            });
-            update((draft) => {
-                store_messages(draft, response);
-                const history = draft.recent_view_history;
-                const oldest = response.messages[0]?.id;
-                if (oldest !== undefined) {
-                    history.oldest_message_id = Math.min(
-                        oldest,
-                        history.oldest_message_id ?? oldest,
-                    );
+            while (num_fetched < history_size) {
+                if (num_fetched > 0) {
+                    await new Promise((resolve) => {
+                        setTimeout(resolve, recent_view_batch_delay_ms);
+                    });
                 }
-                history.found_oldest = response.found_oldest;
-                history.status = "loaded";
+                const response = await fetch_messages({
+                    narrow: [],
+                    anchor: oldest_message_id ?? "newest",
+                    num_before:
+                        oldest_message_id === undefined
+                            ? recent_view_initial_batch_size
+                            : recent_view_more_batch_size,
+                    num_after: 0,
+                });
+                num_fetched += response.messages.length;
+                const oldest = Math.min(
+                    response.messages[0]?.id ?? Infinity,
+                    oldest_message_id ?? Infinity,
+                );
+                oldest_message_id = Number.isFinite(oldest) ? oldest : undefined;
+                update((draft) => {
+                    store_messages(draft, response);
+                    if (Number.isFinite(oldest)) {
+                        draft.recent_view_history.oldest_message_id = oldest;
+                    }
+                    draft.recent_view_history.found_oldest = response.found_oldest;
+                });
+                if (response.found_oldest || response.messages.length === 0) {
+                    break;
+                }
+            }
+            update((draft) => {
+                draft.recent_view_history.status = "loaded";
             });
         } catch (error) {
             update((draft) => {
@@ -1697,19 +1722,20 @@ export function create_actions(context: ActionContext): DataActions {
             if (status === "loading" || oldest_message_id !== undefined || status === "loaded") {
                 return;
             }
-            await fetch_recent_view_history("newest", recent_view_initial_batch_size);
+            // As in the web app, a visitor who is not logged in gets only
+            // the first messages.
+            await fetch_recent_view_history(
+                untrack(() => state.is_spectator)
+                    ? recent_view_initial_batch_size
+                    : recent_view_initial_history_size,
+            );
         },
         async load_more_recent_view_history() {
-            const {status, oldest_message_id, found_oldest} = state.recent_view_history;
+            const {status, found_oldest} = state.recent_view_history;
             if (status === "loading" || found_oldest) {
                 return;
             }
-            await fetch_recent_view_history(
-                oldest_message_id ?? "newest",
-                oldest_message_id === undefined
-                    ? recent_view_initial_batch_size
-                    : recent_view_more_batch_size,
-            );
+            await fetch_recent_view_history(recent_view_load_more_size);
         },
         load_newer,
         load_narrow_edge,

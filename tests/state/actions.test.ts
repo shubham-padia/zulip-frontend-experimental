@@ -2241,7 +2241,7 @@ describe("mark_as_read", () => {
 
 describe("load_recent_view_history", () => {
     it("fetches the newest messages over all conversations", async () => {
-        const fetch_mock = stub_fetch_sequence([messages_reply([10, 20])]);
+        const fetch_mock = stub_fetch_sequence([messages_reply([10, 20], {found_oldest: true})]);
         const {state, actions} = setup();
         await actions.load_recent_view_history();
         expect(requests_of(fetch_mock)[0]!.params).toMatchObject({
@@ -2253,14 +2253,61 @@ describe("load_recent_view_history", () => {
         expect(state.recent_view_history).toEqual({
             status: "loaded",
             oldest_message_id: 10,
-            found_oldest: false,
+            found_oldest: true,
         });
         expect(state.messages[20]?.id).toBe(20);
         expect(state.narrows).toEqual({});
     });
 
+    it("goes on until it has a good part of the history", async () => {
+        vi.useFakeTimers();
+        const batch = (newest: number, size: number): [number, unknown] =>
+            messages_reply(
+                Array.from({length: size}, (_value, index) => newest - size + 1 + index),
+            );
+        const fetch_mock = stub_fetch_sequence([
+            batch(20_000, 1000),
+            batch(19_000, 2000),
+            batch(17_000, 2000),
+            batch(15_000, 2000),
+            batch(13_000, 2000),
+        ]);
+        const {state, actions} = setup();
+        const loaded = actions.load_recent_view_history();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(state.recent_view_history).toEqual({
+            status: "loading",
+            oldest_message_id: 19_001,
+            found_oldest: false,
+        });
+        await vi.advanceTimersByTimeAsync(1000);
+        await loaded;
+        expect(
+            requests_of(fetch_mock).map(({params}) => [params["anchor"], params["num_before"]]),
+        ).toEqual([
+            ["newest", "1000"],
+            ["19001", "2000"],
+            ["17001", "2000"],
+            ["15001", "2000"],
+            ["13001", "2000"],
+        ]);
+        expect(state.recent_view_history).toEqual({
+            status: "loaded",
+            oldest_message_id: 11_001,
+            found_oldest: false,
+        });
+    });
+
+    it("fetches one batch for a visitor who is not logged in", async () => {
+        const ids = Array.from({length: 1000}, (_value, index) => index + 1);
+        const fetch_mock = stub_fetch_sequence([messages_reply(ids)]);
+        const {actions} = setup(make_app_state({is_spectator: true}));
+        await actions.load_recent_view_history();
+        expect(fetch_mock).toHaveBeenCalledTimes(1);
+    });
+
     it("fetches only once", async () => {
-        const fetch_mock = stub_fetch_sequence([messages_reply([10])]);
+        const fetch_mock = stub_fetch_sequence([messages_reply([10], {found_oldest: true})]);
         const {actions} = setup();
         await Promise.all([actions.load_recent_view_history(), actions.load_recent_view_history()]);
         await actions.load_recent_view_history();
@@ -2270,7 +2317,7 @@ describe("load_recent_view_history", () => {
     it("records a failure, and tries again on the next call", async () => {
         const fetch_mock = stub_fetch_sequence([
             error_reply("BAD_REQUEST", 500),
-            messages_reply([10]),
+            messages_reply([10], {found_oldest: true}),
         ]);
         const {state, actions} = setup();
         await expect(actions.load_recent_view_history()).rejects.toThrow();
