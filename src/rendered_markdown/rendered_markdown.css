@@ -423,7 +423,7 @@
     .media-audio-element {
         flex: 0 1 auto;
         /* Native players shrink in narrow viewports. */
-        max-width: calc(100% - 32px);
+        max-width: calc(100% - var(--scaled-px) * 32);
     }
 
     .media-audio-download {

@@ -32,7 +32,7 @@
 
 .message-report-content {
     width: 100%;
-    max-height: 240px;
+    max-height: calc(var(--scaled-px) * 240);
     overflow: auto;
 }
 

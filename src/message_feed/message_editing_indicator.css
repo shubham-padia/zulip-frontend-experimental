@@ -12,8 +12,8 @@
 }
 
 .message-editing-indicator-dot {
-    width: 4px;
-    height: 4px;
+    width: calc(var(--scaled-px) * 4);
+    height: calc(var(--scaled-px) * 4);
     background-color: var(--color-text-muted);
     border-radius: 50%;
     animation: message-editing-indicator-blink 1.2s infinite;

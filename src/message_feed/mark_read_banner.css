@@ -24,8 +24,8 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: 28px;
-    height: 28px;
+    width: calc(var(--scaled-px) * 28);
+    height: calc(var(--scaled-px) * 28);
     margin: 0;
     padding: 0;
     color: inherit;
@@ -44,6 +44,6 @@
 }
 
 .mark-read-banner-dismiss-icon {
-    width: 14px;
-    height: 14px;
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
 }

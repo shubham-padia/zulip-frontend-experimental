@@ -17,8 +17,9 @@
     --line-height-px: calc(
         var(--base-font-size-px) * var(--base-line-height-unitless)
     );
-    /* 1px at the default font size, for what grows and shrinks with
-       the text in it, as Zulip's em. */
+    /* 1px at the default font size. The sizes of icons, controls,
+       pictures and rows are multiples of it, so that they grow and
+       shrink with the text, as with Zulip's em. */
     --scaled-px: calc(var(--base-font-size-px) / 15);
     --font-family-mono:
         "Source Code Pro", ui-monospace, sfmono-regular, menlo, consolas,
@@ -28,12 +29,12 @@
     --letter-spacing-sidebar-heading: 0.01em;
 
     /* Layout. */
-    --header-height: 52px;
+    --header-height: calc(var(--scaled-px) * 52);
 
     /* As in Zulip, a low window, such as a phone's on its side, leaves
        more of its height to the messages. */
     @media (height < 600px) {
-        --header-height: 40px;
+        --header-height: calc(var(--scaled-px) * 40);
     }
 
     /* The sidebars grow with the text, up to a share of a screen that
@@ -51,9 +52,9 @@
     --main-column-padding-inline: 14px;
     --main-column-gap: 10px;
     --main-column-max-width: calc(var(--base-font-size-px) * 61.4667);
-    --avatar-size: 34px;
+    --avatar-size: calc(var(--scaled-px) * 34);
     /* As tall as a header with a row of 26px icon buttons. */
-    --recipient-header-min-height: calc(26px + 2 * 7px + 2px);
+    --recipient-header-min-height: calc(var(--scaled-px) * 26 + 2 * 7px + 2px);
 
     /* Corner radii. */
     --border-radius-sheet: 14px;
@@ -350,7 +351,7 @@
     --opacity-left-sidebar-muted-hover: 0.75;
 
     /* User list. Presence circles keep Zulip's colors. */
-    --avatar-size-user-list: 26px;
+    --avatar-size-user-list: calc(var(--scaled-px) * 26);
     --color-user-circle-active: light-dark(
         hsl(137deg 42% 45%),
         hsl(137deg 67% 58%)

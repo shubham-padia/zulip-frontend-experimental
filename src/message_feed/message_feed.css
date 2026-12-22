@@ -94,8 +94,8 @@
 }
 
 .message-feed-spinner {
-    width: 20px;
-    height: 20px;
+    width: calc(var(--scaled-px) * 20);
+    height: calc(var(--scaled-px) * 20);
     border: 2px solid var(--color-line-strong);
     border-top-color: var(--color-accent);
     border-radius: 50%;
@@ -107,7 +107,7 @@
 }
 
 .message-feed-retry {
-    height: 34px;
+    height: calc(var(--scaled-px) * 34);
     padding: 0 13px;
     font: inherit;
     font-weight: 600;

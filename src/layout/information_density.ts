@@ -21,6 +21,12 @@ export function design_font_size_px(font_size_px: number | undefined): number {
     return DESIGN_FONT_SIZE_PX + (font_size_px ?? default_px) - default_px;
 }
 
+// The CSS's --scaled-px, in pixels: what a pixel of the default size
+// comes to at the user's font size.
+export function scaled_px(font_size_px: number | undefined): number {
+    return design_font_size_px(font_size_px) / DESIGN_FONT_SIZE_PX;
+}
+
 export function information_density_css(
     font_size_px: number | undefined,
     line_height_percent: number | undefined,
@@ -43,7 +49,7 @@ export function user_font_size_px(settings_data: SettingsData): number | undefin
 // the same as an "app" container query in the style sheets for
 // min_width_px / DESIGN_FONT_SIZE_PX em.
 export function min_width_query(min_width_px: number, font_size_px: number | undefined): string {
-    const scaled_px = (min_width_px / DESIGN_FONT_SIZE_PX) * design_font_size_px(font_size_px);
+    const width_px = min_width_px * scaled_px(font_size_px);
     // Without the noise of the multiplication, such as 972.8000000000001.
-    return `(width >= ${Number(scaled_px.toFixed(2))}px)`;
+    return `(width >= ${Number(width_px.toFixed(2))}px)`;
 }

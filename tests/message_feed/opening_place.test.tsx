@@ -6,6 +6,7 @@ import {
     message_offset,
     open_next_feed_at,
     open_next_feed_at_shown_message,
+    recipient_header_height_px,
     take_opening_place,
 } from "../../src/message_feed/opening_place.ts";
 import type {MessagePlace} from "../../src/message_feed/opening_place.ts";
@@ -166,6 +167,13 @@ describe("open_next_feed_at_shown_message", () => {
         expect(offset_after_opening(535)).toBe(42);
         document.body.replaceChildren();
         expect(message_offset(5)).toBeUndefined();
+    });
+
+    it("knows the header's height at the user's font size", () => {
+        const state = make_app_state();
+        expect(recipient_header_height_px(state)).toBe(42);
+        state.settings_data = {user_settings: {web_font_size_px: 20}};
+        expect(recipient_header_height_px(state)).toBeCloseTo(26 * (19 / 15) + 16);
     });
 
     it("reads the message, where the setting allows it", () => {

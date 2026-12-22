@@ -71,10 +71,10 @@ import {create_older_unreads} from "./older_unreads.ts";
 import {OlderUnreadsBanner} from "./older_unreads_banner.tsx";
 import type {MessagePlace} from "./opening_place.ts";
 import {
-    RECIPIENT_HEADER_HEIGHT_PX,
     create_place_keeper,
     message_offset,
     open_next_feed_at,
+    recipient_header_height_px,
     take_opening_place,
 } from "./opening_place.ts";
 import type {NotMarkingReason} from "./read_policy.ts";
@@ -358,7 +358,7 @@ function NarrowFeed(props: {
     const estimated_block_height = (): number =>
         untrack(
             () =>
-                RECIPIENT_HEADER_HEIGHT_PX +
+                recipient_header_height_px(state) +
                 (ESTIMATED_MESSAGE_HEIGHT_PX * message_ids().length) / Math.max(1, blocks().length),
         );
 
@@ -826,7 +826,8 @@ function NarrowFeed(props: {
     function update_stuck_header(): void {
         const top = list.scrollOffset;
         const items = blocks();
-        const next = items[list.findItemIndex(top + RECIPIENT_HEADER_HEIGHT_PX)];
+        const header_height = untrack(() => recipient_header_height_px(state));
+        const next = items[list.findItemIndex(top + header_height)];
         const block = next?.continued === true ? next : items[list.findItemIndex(top)];
         set_stuck_key(block?.continued === true ? block.key : undefined);
     }
