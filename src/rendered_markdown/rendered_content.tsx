@@ -161,7 +161,9 @@ export function RenderedContent(props: {
         ) {
             return;
         }
-        if (toggle_spoiler(event.target)) {
+        // A click that ends a selection of the header's text selects it.
+        const is_selecting = document.getSelection()?.type === "Range";
+        if (!is_selecting && toggle_spoiler(event.target)) {
             event.preventDefault();
             return;
         }
