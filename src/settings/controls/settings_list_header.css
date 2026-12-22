@@ -31,7 +31,7 @@
     min-width: 0;
 }
 
-.settings-list-header-controls:has(.settings-button) {
+.settings-list-header-controls:has(.action-button) {
     flex-basis: 244px;
 }
 

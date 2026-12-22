@@ -67,7 +67,7 @@ describe("SettingsDialog", () => {
         expect(dialog.querySelector("h2")!.textContent).toBe("Delete linkifier?");
         const submit = dialog.querySelector<HTMLButtonElement>("button[type=submit]")!;
         expect(submit.textContent).toBe("Delete");
-        expect(submit.classList).toContain("settings-button-danger");
+        expect(submit.classList).toContain("action-button-danger-outline");
         submit.click();
         await settle();
         expect(on_submit).toHaveBeenCalledOnce();

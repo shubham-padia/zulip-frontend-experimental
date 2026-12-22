@@ -10,6 +10,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
 import * as z from "zod/mini";
 
+import {ButtonLink} from "../../controls/button.tsx";
 import {$t} from "../../i18n.ts";
 import {DownloadIcon, TrashIcon} from "../../icons.tsx";
 import {download_file, open_in_new_tab} from "../../links.ts";
@@ -72,9 +73,9 @@ function UploadQuotaBanner(props: {upload_space_used: number}): JSX.Element {
                             },
                         )}
                         <Show when={show_upgrade()}>
-                            <a class="settings-button settings-button-quiet" href="/upgrade/">
+                            <ButtonLink variant="tinted" href="/upgrade/">
                                 {$t({defaultMessage: "Upgrade"})}
-                            </a>
+                            </ButtonLink>
                         </Show>
                     </span>
                 </SettingsBanner>

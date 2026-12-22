@@ -10,6 +10,7 @@ import "./organization_settings.css";
 import type {JSX} from "@solidjs/web";
 import * as z from "zod/mini";
 
+import {ButtonLink} from "../../controls/button.tsx";
 import {$t} from "../../i18n.ts";
 import {ExternalLinkIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
@@ -154,15 +155,16 @@ function ProfileSettings(): JSX.Element {
                     }}
                 />
             </div>
-            <a
-                class="settings-button settings-button-quiet realm-preview-link"
+            <ButtonLink
+                variant="tinted"
+                class="realm-preview-link"
                 href={`${state.realm.realm_url}/login/?preview=true`}
                 target="_blank"
                 rel="noopener noreferrer"
             >
                 <ExternalLinkIcon class="realm-preview-icon" />
                 {$t({defaultMessage: "Preview organization profile"})}
-            </a>
+            </ButtonLink>
         </RealmSubsection>
     );
 }

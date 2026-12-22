@@ -15,6 +15,7 @@ import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
 
 import {archive_channel, update_channel} from "../api/channels.ts";
 import {error_text} from "../api/error_text.ts";
+import {ButtonLink} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {ArchiveIcon, ChannelIcon, EditIcon, EyeIcon, UnarchiveIcon} from "../icons.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
@@ -161,14 +162,15 @@ export function ChannelSettingsPane(props: {
                             : $t({defaultMessage: "Subscribe"})}
                     </SettingsButton>
                     <Show when={can_preview_channel(state, props.channel)}>
-                        <a
-                            class="settings-button settings-button-neutral channel-settings-view-button"
+                        <ButtonLink
+                            variant="secondary"
+                            class="channel-settings-view-button"
                             href={narrow_url()}
                             aria-label={$t({defaultMessage: "View channel"})}
                             data-tooltip={$t({defaultMessage: "View channel"})}
                         >
                             <EyeIcon class="channel-settings-button-icon" />
-                        </a>
+                        </ButtonLink>
                     </Show>
                     <Show when={can_archive_channel(state, props.channel)}>
                         <button

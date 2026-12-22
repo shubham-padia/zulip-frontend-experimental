@@ -26,18 +26,6 @@
         hsl(240deg 100% 50% / 7%),
         hsl(240deg 100% 75% / 20%)
     );
-    --color-background-settings-dropdown-selected: light-dark(
-        hsl(254deg 99% 68% / 10%),
-        hsl(246deg 96% 79% / 14%)
-    );
-    --color-outline-settings-dropdown-keyboard: light-dark(
-        hsl(254deg 99% 68% / 45%),
-        hsl(246deg 96% 79% / 45%)
-    );
-    --color-text-settings-dropdown-selected: light-dark(
-        hsl(264deg 95% 34%),
-        hsl(244deg 96% 82%)
-    );
 }
 
 .settings-dropdown {

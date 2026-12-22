@@ -58,11 +58,8 @@
     margin-left: auto;
 }
 
-.settings-button.channel-settings-view-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
+.channel-settings-view-button {
+    width: 34px;
     padding: 0;
 }
 
