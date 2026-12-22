@@ -870,6 +870,7 @@
     "Integrations": "Integraciones",
     "Integrations will need to be updated to use the new email address.": "Será necesario actualizar las integraciones para que utilicen la nueva dirección de correo electrónico.",
     "Invalid URL": "URL inválida",
+    "Invalid time format: {timestamp}": "Formato de tiempo inválido: {timestamp}",
     "Invitation expires after": "La invitación expira después de",
     "Invitation link": "Enlace de invitación",
     "Invitations": "Invitaciones",

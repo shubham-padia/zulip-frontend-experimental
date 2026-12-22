@@ -348,6 +348,7 @@
     "Insert new line": "Inserează o linie nouă",
     "Integrations": "Integrări",
     "Invalid URL": "URL nevalid",
+    "Invalid time format: {timestamp}": "Format de oră nevalid: {timestamp}",
     "Invitation expires after": "Invitația expiră după",
     "Invitations": "Invitații",
     "Invitations are required for joining this organization": "Pentru a vă alătura acestei organizații sunt necesare invitații",

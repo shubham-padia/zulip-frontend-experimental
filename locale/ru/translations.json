@@ -870,6 +870,7 @@
     "Integrations": "Интеграции",
     "Integrations will need to be updated to use the new email address.": "Для использования нового адреса почты придется обновить интеграции.",
     "Invalid URL": "Неверный URL",
+    "Invalid time format: {timestamp}": "Неверный формат времениt: {timestamp}",
     "Invitation expires after": "Приглашение истекает через",
     "Invitation link": "Пригласительная ссылка",
     "Invitations": "Приглашения",

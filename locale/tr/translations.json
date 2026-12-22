@@ -532,6 +532,7 @@
     "Integration URL will appear here.": "Entegrasyon URL'si burada görünecektir.",
     "Integrations": "Entegrasyonlar",
     "Invalid URL": "Geçersiz URL",
+    "Invalid time format: {timestamp}": "Geçersiz saat biçimi: {timestamp}",
     "Invitation expires after": "Davet süre sonu",
     "Invitations": "Davetler",
     "Invitations are required for joining this organization": "Bu organizasyona katılmak için davetiye gereklidir",

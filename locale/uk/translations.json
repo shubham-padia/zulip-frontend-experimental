@@ -802,6 +802,7 @@
     "Integrations": "Інтеграції",
     "Integrations will need to be updated to use the new email address.": "Інтеграції потрібно буде оновити, щоб використовувати нову адресу електронної пошти.",
     "Invalid URL": "Недійсний URL",
+    "Invalid time format: {timestamp}": "Недійсний формат часу: {timestamp}",
     "Invitation expires after": "Термін дії запрошення закінчується через",
     "Invitation link": "Посилання з запрошенням",
     "Invitations": "Запрошення",

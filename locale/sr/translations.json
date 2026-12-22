@@ -467,6 +467,7 @@
     "Integration URL will appear here.": "УРЛ интеграције ће се појавити овде.",
     "Integrations": "Интеграције",
     "Invalid URL": "Неисправна адреса",
+    "Invalid time format: {timestamp}": "Неисправан формат времена: {timestamp}",
     "Invitation expires after": "Позивница истиче након",
     "Invitations": "Позивнице",
     "Invitations are required for joining this organization": "Позивнице су неопходне за приступ овој организацији",

@@ -657,6 +657,7 @@
     "Integration URL will appear here.": "Integration URL will appear here.",
     "Integrations": "Integrations",
     "Invalid URL": "Invalid URL",
+    "Invalid time format: {timestamp}": "Invalid time format: {timestamp}",
     "Invitation expires after": "Invitation expires after",
     "Invitation link": "Invitation link",
     "Invitations": "Invitations",

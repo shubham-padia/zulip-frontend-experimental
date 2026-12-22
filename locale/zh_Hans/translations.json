@@ -802,6 +802,7 @@
     "Integrations": "应用整合",
     "Integrations will need to be updated to use the new email address.": "集成功能需要更新以使用新的电子邮件地址。",
     "Invalid URL": "无效网址",
+    "Invalid time format: {timestamp}": "时间格式无效：{timestamp}",
     "Invitation expires after": "邀请过期后",
     "Invitation link": "邀请链接",
     "Invitations": "邀请",

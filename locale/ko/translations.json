@@ -288,6 +288,7 @@
     "Insert new line": "새 라인 삽입",
     "Integrations": "통합",
     "Invalid URL": "유효하지 않은 URL",
+    "Invalid time format: {timestamp}": "유효하지않은 시각 형태: {timestamp}",
     "Invitations": "초대장",
     "Invitations are required for joining this organization": "초대들은 이 조직에 참여하기 위해 필요합니다.",
     "Invite": "초대",

@@ -188,6 +188,7 @@
     "Insert new line": "Thêm dòng mới",
     "Integrations": "Hợp nhất",
     "Invalid URL": "URL không hợp lệ",
+    "Invalid time format: {timestamp}": "Định dạng thời gian không hợp lệ: {timestamp}",
     "Invitation expires after": "Lời mời hết hạn sau",
     "Invitations": "Lời mời",
     "Invitations are required for joining this organization": "Cần có lời mời để tham gia tổ chức này",

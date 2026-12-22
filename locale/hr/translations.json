@@ -870,6 +870,7 @@
     "Integrations": "Integracije",
     "Integrations will need to be updated to use the new email address.": "Integracije će trebati ažurirati na novu e-adresu.",
     "Invalid URL": "Neispravan URL",
+    "Invalid time format: {timestamp}": "Neispravan format vremena: {timestamp}",
     "Invitation expires after": "Pozivnica istječe nakon",
     "Invitation link": "Poveznica pozivnice",
     "Invitations": "Pozivnice",

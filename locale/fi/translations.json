@@ -867,6 +867,7 @@
     "Integrations": "Integraatiot",
     "Integrations will need to be updated to use the new email address.": "Integraatiot pitää päivittää käyttämään uutta sähköpostiosoitetta.",
     "Invalid URL": "Virheellinen URL",
+    "Invalid time format: {timestamp}": "Virheellinen ajan muoto: {timestamp}",
     "Invitation expires after": "Kutsun vanhentumisaika",
     "Invitation link": "Kutsulinkki",
     "Invitations": "Kutsut",

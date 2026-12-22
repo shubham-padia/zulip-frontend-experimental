@@ -302,6 +302,7 @@
     "Insert new line": "Mewnosod llinell newydd",
     "Integrations": "Integreiddiadau",
     "Invalid URL": "URL annilys",
+    "Invalid time format: {timestamp}": "Fformat amser annilys: {timestamp}",
     "Invitation expires after": "Gwahoddiad yn dod i ben ar ôl",
     "Invitations": "Gwahoddiadau",
     "Invitations are required for joining this organization": "Mae angen gwahoddiadau i ymuno â'r sefydliad hwn",

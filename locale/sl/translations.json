@@ -743,6 +743,7 @@
     "Integration URL will appear here.": "URL integracije se bo pojavil tukaj.",
     "Integrations": "Integracije",
     "Invalid URL": "Neveljaven URL",
+    "Invalid time format: {timestamp}": "Neveljavna oblika časa: {timestamp}",
     "Invitation expires after": "Povabilo poteče po",
     "Invitation link": "Povezava za povabilo",
     "Invitations": "Povabila",

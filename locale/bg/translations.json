@@ -451,6 +451,7 @@
     "Integration URL will appear here.": "URL адресът на интеграцията ще се появи тук.",
     "Integrations": "Интеграция",
     "Invalid URL": "Невалиден адрес",
+    "Invalid time format: {timestamp}": "Невалиден времеви формат: {timestamp}",
     "Invitation expires after": "Поканата изтича след",
     "Invitations": "Покани",
     "Invitations are required for joining this organization": "Задължителна е покана за влизане в тази организация",

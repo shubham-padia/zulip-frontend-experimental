@@ -410,6 +410,7 @@
     "Insert new line": "Шинэ мөр оруулах",
     "Integrations": "интеграц",
     "Invalid URL": "Буруу URL",
+    "Invalid time format: {timestamp}": "Буруу формат байна: {timestamp}",
     "Invitation expires after": "Invitation expires after",
     "Invitations": "Урилгууд",
     "Invitations are required for joining this organization": "Энэ байгууллагад орохын тулд урилга шаардлагатай",

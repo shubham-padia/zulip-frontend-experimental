@@ -873,6 +873,7 @@
     "Integrations": "یکپارچه‌سازی‌ها",
     "Integrations will need to be updated to use the new email address.": "برای استفاده از آدرس ایمیل جدید، ادغام ها باید به روز شوند.",
     "Invalid URL": "آدرس نامعتبر",
+    "Invalid time format: {timestamp}": "قالب زمان نامعتبر: {timestamp}",
     "Invitation expires after": "دعوتنامه پس از این زمان منقضی خواهد شد",
     "Invitation link": "لینک دعوت",
     "Invitations": "دعوت‌ها",

@@ -476,6 +476,7 @@
     "Integration URL will appear here.": "એક્સથાન URL અહીં આવશે.",
     "Integrations": "એક્સથાન",
     "Invalid URL": "અમાન્ય URL",
+    "Invalid time format: {timestamp}": "અમાન્ય સમય ફોર્મેટ: {timestamp}",
     "Invitation expires after": "આમંત્રણ પછી સમાપ્ત થાય છે",
     "Invitations": "આમંત્રણો",
     "Invitations are required for joining this organization": "આ સંસ્થાને જોડાવા માટે આમંત્રણો જરૂરી છે",

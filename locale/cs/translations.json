@@ -794,6 +794,7 @@
     "Integrations": "Doplněk",
     "Integrations will need to be updated to use the new email address.": "Integrace bude nutné aktualizovat, aby mohly používat novou e-mailovou adresu.",
     "Invalid URL": "Neplatná adresa (URL)",
+    "Invalid time format: {timestamp}": "Neplatný formát času: {timestamp}",
     "Invitation expires after": "Pozvánka vyprší za",
     "Invitation link": "Odkaz s pozváním",
     "Invitations": "Pozvánky",

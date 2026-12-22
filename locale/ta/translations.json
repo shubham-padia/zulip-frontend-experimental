@@ -721,6 +721,7 @@
     "Integration URL will appear here.": "ஒருங்கிணைப்பு முகவரி இங்கே தோன்றும்.",
     "Integrations": "ஒருங்கிணைப்புகள்",
     "Invalid URL": "ஒத்துவராதது இணையத்தள முகவரி",
+    "Invalid time format: {timestamp}": "தவறான நேர வடிவம்: {timestamp}",
     "Invitation expires after": "அழைப்பிதழ் காலாவதியாகிறது",
     "Invitation link": "அழைப்பிதழ் இணைப்பு",
     "Invitations": "அழைப்பிதழ்கள்",

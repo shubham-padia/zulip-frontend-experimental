@@ -873,6 +873,7 @@
     "Integrations": "整合",
     "Integrations will need to be updated to use the new email address.": "整合功能將需要更新，以使用新的電子郵件地址。",
     "Invalid URL": "無效的 URL",
+    "Invalid time format: {timestamp}": "無效的時間格式：{timestamp}",
     "Invitation expires after": "邀請將於以下時間後失效",
     "Invitation link": "邀請連結",
     "Invitations": "邀請",

@@ -748,6 +748,7 @@
     "Integration URL will appear here.": "URL integracji pokaże się tutaj.",
     "Integrations": "Integracje",
     "Invalid URL": "Nieprawidłowy URL",
+    "Invalid time format: {timestamp}": "Wadliwy format czasu: {timestamp}",
     "Invitation expires after": "Zaproszenie wygasa po",
     "Invitation link": "Odnośnik zaproszenia",
     "Invitations": "Zaproszenia",

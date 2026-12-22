@@ -809,6 +809,7 @@
     "Integrations": "統合",
     "Integrations will need to be updated to use the new email address.": "新しいメールアドレスを使用するために、統合設定を更新する必要があります。",
     "Invalid URL": "不正なURL",
+    "Invalid time format: {timestamp}": "無効な時刻フォーマットです: {timestamp}",
     "Invitation expires after": "招待の有効期限",
     "Invitation link": "招待リンク",
     "Invitations": "招待",

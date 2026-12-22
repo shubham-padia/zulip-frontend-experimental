@@ -812,6 +812,7 @@
     "Integrations": "Integraties",
     "Integrations will need to be updated to use the new email address.": "Integraties moeten bijgewerkt worden om het nieuwe e-mailadres te gebruiken.",
     "Invalid URL": "Ongeldige URL",
+    "Invalid time format: {timestamp}": "Ongeldig tijdformaat: {timestamp}",
     "Invitation expires after": "Uitnodiging verloopt na",
     "Invitation link": "Uitnodigingslink",
     "Invitations": "Uitnodigingen",

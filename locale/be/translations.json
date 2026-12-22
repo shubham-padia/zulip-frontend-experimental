@@ -843,6 +843,7 @@
     "Integrations": "Інтэграцыі",
     "Integrations will need to be updated to use the new email address.": "Інтэграцыі трэба будзе абнавіць, каб яны выкарыстоўвалі новы адрас электроннай пошты.",
     "Invalid URL": "Няправільны URL",
+    "Invalid time format: {timestamp}": "Няправільны фармат часу: {timestamp}",
     "Invitation expires after": "Запрашэнне заканчваецца праз",
     "Invitation link": "Спасылка-запрашэнне",
     "Invitations": "Запрашэнні",
