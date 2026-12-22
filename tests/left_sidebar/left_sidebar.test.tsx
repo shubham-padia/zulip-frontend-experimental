@@ -697,7 +697,7 @@ it("shows the direct messages heading without conversations, unless filtering", 
     expect(container.querySelector(".dm-row")).toBeNull();
     expect(titles()).toEqual(["Views", "Direct messages", "Pinned channels", "Other"]);
     filter(container, "den");
-    expect(titles()).toEqual(["Other"]);
+    expect(titles()).toEqual(["Channels"]);
 });
 
 it("marks the conversation with oneself and unread mentions", () => {
@@ -1787,7 +1787,7 @@ it("shows collapsed sections while filtering", () => {
     section_toggle(container, "Other").click();
     flush();
     filter(container, "den");
-    expect(section_toggle(container, "Other").getAttribute("aria-expanded")).toBe("true");
+    expect(section_toggle(container, "Channels").getAttribute("aria-expanded")).toBe("true");
     filter(container, "");
     expect(section_toggle(container, "Other").getAttribute("aria-expanded")).toBe("false");
 });
@@ -2281,7 +2281,7 @@ describe("the filter's arrow keys", () => {
         expect(document.activeElement).toBe(input);
         expect(cursor_name(container)).toBe("plays");
         press(input, "ArrowUp");
-        expect(cursor_name(container)).toBe("Other");
+        expect(cursor_name(container)).toBe("Channels");
     });
 
     it("show the cursor on the first press, and Tab goes to its row", () => {
