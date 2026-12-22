@@ -42,6 +42,7 @@ export function InviteChannelPillInput(props: {
                       name: found.name,
                       class: "invite-channel-pill",
                       data: {"data-stream-id": String(channel_id)},
+                      card: {kind: "channel_card", channel_id},
                       image: () => (
                           <span
                               class="invite-channel-pill-icon"

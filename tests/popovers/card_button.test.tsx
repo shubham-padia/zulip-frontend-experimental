@@ -1,13 +1,19 @@
 import {createSignal, flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it} from "vitest";
 
+import {MemberPillInput} from "../../src/groups/member_pill_input.tsx";
 import {Dialog} from "../../src/layout/dialog.tsx";
 import {CardButton} from "../../src/popovers/card_button.tsx";
 import {PopoverLayer} from "../../src/popovers/popover_layer.tsx";
 import type {CardTarget} from "../../src/popovers/popover_state.ts";
 import {close_popover, open_popover} from "../../src/popovers/popover_state.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {make_app_state, make_channel, make_channel_info} from "../fixtures/app_state.ts";
+import {
+    make_app_state,
+    make_channel,
+    make_channel_info,
+    make_user_group,
+} from "../fixtures/app_state.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -38,6 +44,7 @@ function make_state(): AppState {
         unsubscribed_channels: {
             11: make_channel_info({stream_id: 11, name: "Rome", subscriber_count: 1}),
         },
+        user_groups: {5: make_user_group({id: 5, name: "support", members: [11]})},
     });
 }
 
@@ -127,5 +134,49 @@ describe("CardButton", () => {
         await settle();
         expect(open_popover()).toBeUndefined();
         expect(document.querySelector(".user-card")).toBeNull();
+    });
+});
+
+describe("pills", () => {
+    it("open the card of what they name, but not from their remove button", async () => {
+        const [selection, set_selection] = createSignal({
+            user_ids: [11],
+            group_ids: [5],
+            channel_ids: [9],
+        });
+        const {container} = (rendered = render_with_app(
+            () => (
+                <>
+                    <MemberPillInput
+                        selection={selection()}
+                        on_change={(next) => {
+                            set_selection({channel_ids: [], ...next});
+                        }}
+                        groups={[]}
+                        placeholder="Add members"
+                        label="Members"
+                    />
+                    <PopoverLayer />
+                </>
+            ),
+            {state: make_state()},
+        ));
+        const pills = [...container.querySelectorAll<HTMLElement>(".member-pill")];
+        const kinds: (string | undefined)[] = [];
+        for (const pill of pills) {
+            pill.click();
+            await settle();
+            kinds.push(open_popover()?.kind);
+        }
+        expect(kinds).toEqual(["user_card", "user_group", "channel_card"]);
+        close_popover();
+        pills[0]!.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
+        flush();
+        expect(open_popover()?.kind).toBe("user_card");
+        close_popover();
+        pills[0]!.querySelector("button")!.click();
+        await settle();
+        expect(open_popover()).toBeUndefined();
+        expect(container.querySelectorAll(".member-pill")).toHaveLength(2);
     });
 });
