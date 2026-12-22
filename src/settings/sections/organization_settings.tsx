@@ -13,6 +13,7 @@ import * as z from "zod/mini";
 
 import {$t} from "../../i18n.ts";
 import {narrow_near_hash} from "../../narrow_url.ts";
+import {find_welcome_bot} from "../../people.ts";
 import {use_app} from "../../state/app_context.ts";
 import {make_narrow_url_context} from "../../state/narrow_url_context.ts";
 import pygments_data from "../../typeahead/pygments_data.json";
@@ -316,8 +317,7 @@ function OnboardingSettings(): JSX.Element {
     const [test_result, set_test_result] = createSignal<
         {kind: "sent"; message_id: number} | {kind: "error"; text: string}
     >();
-    const welcome_bot_id = (): number | undefined =>
-        Object.values(state.users).find((user) => user.email === "welcome-bot@zulip.com")?.user_id;
+    const welcome_bot_id = (): number | undefined => find_welcome_bot(state)?.user_id;
     const test_error = (): string | undefined => {
         const result = test_result();
         return result?.kind === "error" ? result.text : undefined;

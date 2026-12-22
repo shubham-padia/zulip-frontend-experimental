@@ -17,6 +17,10 @@ export function is_conversation_with_self(
     return user_ids.length > 0 && user_ids.every((user_id) => user_id === state.current_user_id);
 }
 
+export function find_welcome_bot(state: Pick<AppState, "users">): User | undefined {
+    return Object.values(state.users).find((user) => user.email === "welcome-bot@zulip.com");
+}
+
 // As people.get_display_full_name: a user's name as messages and
 // reactions show it, hiding muted users and marking guests when the
 // organization asks for it.
