@@ -139,6 +139,59 @@ describe("postprocess_content", () => {
         expect(upload_paths).toEqual(["/user_uploads/thumbnail/2/ab/xyz/photo.png/840x560.webp"]);
     });
 
+    // As the server renders ![name](/user_uploads/2/ab/name).
+    function inline_image(name: string): string {
+        return `<img alt="${name}" class="inline-image" data-original-dimensions="1280x800" data-original-src="/user_uploads/2/ab/${name}" src="/user_uploads/thumbnail/2/ab/${name}/840x560.webp">`;
+    }
+
+    it("links an image in the text to its original", () => {
+        const {root, upload_paths} = process(`<p>See ${inline_image("cat.png")} here</p>`);
+        const wrapper = root.querySelector(":scope > p > span.message-media-inline-image")!;
+        expect(wrapper.className).toBe("message-media-inline-image");
+        const link = wrapper.querySelector("a")!;
+        expect(link.getAttribute("href")).toBe("/user_uploads/2/ab/cat.png");
+        expect(link.target).toBe("_blank");
+        expect(link.getAttribute("aria-label")).toBe("cat.png");
+        expect(link.classList.contains("media-anchor-element")).toBe(true);
+        expect(link.querySelector("img")!.style.width).toBe("16em");
+        expect(upload_paths).toEqual(["/user_uploads/thumbnail/2/ab/cat.png/840x560.webp"]);
+
+        const opening = process(`<p>${inline_image("cat.png")} here</p>`).root;
+        expect(opening.querySelector(".message-media-opens-line")).not.toBeNull();
+        expect(opening.querySelector(".message-thumbnail-gallery")).toBeNull();
+        // One without its original stays as it is.
+        const bare = '<p><img class="inline-image" alt="x"></p>';
+        expect(process(bare).root.querySelector("a")).toBeNull();
+    });
+
+    it("puts images on their own lines in a gallery", () => {
+        const {root} = process(
+            `<p>Look:<br>\n${inline_image("a.png")}<br>\n${inline_image("b.png")}<br>\nNice?</p>`,
+        );
+        const galleries = root.querySelectorAll(":scope > p > span.message-thumbnail-gallery");
+        expect(galleries).toHaveLength(1);
+        expect(
+            [...galleries[0]!.querySelectorAll(":scope > .message-media-gallery-image a")].map(
+                (link) => link.getAttribute("aria-label"),
+            ),
+        ).toEqual(["a.png", "b.png"]);
+        expect(root.querySelector("br")).toBeNull();
+        expect(
+            process(`<p>${inline_image("a.png")}</p>`).root.querySelector(
+                ":scope .message-thumbnail-gallery .message-media-gallery-image",
+            ),
+        ).not.toBeNull();
+    });
+
+    it("puts previews of links that follow each other in a gallery", () => {
+        const preview = (name: string): string =>
+            `<div class="message_inline_image"><a href="/user_uploads/2/ab/${name}"><img src="/user_uploads/thumbnail/2/ab/${name}/840x560.webp"></a></div>`;
+        const {root} = process(`<p>a</p>${preview("a.png")}${preview("b.png")}<p>b</p>`);
+        const gallery = root.querySelector("div.message-thumbnail-gallery")!;
+        expect(gallery.children).toHaveLength(2);
+        expect(gallery.nextElementSibling?.textContent).toBe("b");
+    });
+
     it("leaves external images and emoji alone", () => {
         const {root, upload_paths} = process(
             '<div class="message_inline_image"><a href="https://example.com/a.png"><img src="https://example.com/a.png" data-original-dimensions="0x0"></a></div><p><img class="emoji" src="/user_avatars/2/emoji/images/1.png"><img alt="no source"></p>',

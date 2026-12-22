@@ -154,6 +154,20 @@ describe("clicked_lightbox_media", () => {
 });
 
 describe("collect_lightbox_media", () => {
+    it("lists images in the text with previews of links", () => {
+        const root = content(
+            '<p><span class="message-media-inline-image"><a href="/user_uploads/2/a/1.png"><img src="blob:1"></a></span></p><div class="message-media-preview-image"><a href="/user_uploads/2/a/2.png"><img src="blob:2"></a></div>',
+        );
+        const img = root.querySelector("img")!;
+        expect(clicked_lightbox_media(img)).toBe(img);
+        const {media, index} = collect_lightbox_media(img);
+        expect(media.map((item) => item.upload_path)).toEqual([
+            "/user_uploads/2/a/1.png",
+            "/user_uploads/2/a/2.png",
+        ]);
+        expect(index).toBe(0);
+    });
+
     it("lists the media of the whole message feed", () => {
         const feed = document.createElement("div");
         feed.className = "message-feed";
