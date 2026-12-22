@@ -197,7 +197,7 @@ export function PillInput<T>(props: {
                 placement={props.placement ?? "below"}
                 render_item={props.render_suggestion}
             />
-            <Show when={props.disabled !== true}>
+            <Show when={props.disabled !== true || props.pills.length === 0}>
                 <input
                     ref={(element) => {
                         input = element;
@@ -210,6 +210,7 @@ export function PillInput<T>(props: {
                     placeholder={props.pills.length === 0 ? props.placeholder : ""}
                     aria-label={props.input_label ?? props.placeholder}
                     aria-invalid={invalid() ? "true" : undefined}
+                    disabled={props.disabled === true}
                     value={query()}
                     role="combobox"
                     aria-autocomplete="list"

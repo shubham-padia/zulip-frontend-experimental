@@ -71,7 +71,17 @@ export function GroupPermissionFields(props: {
                 {(setting) => {
                     const id = (): string => `group-setting-${setting}-${props.group_id ?? "new"}`;
                     return (
-                        <div class="create-channel-field group-permission-field">
+                        <div
+                            class="create-channel-field group-permission-field"
+                            data-tooltip={
+                                props.disabled === true
+                                    ? $t({
+                                          defaultMessage:
+                                              "You do not have permission to edit this setting.",
+                                      })
+                                    : undefined
+                            }
+                        >
                             <label class="create-channel-label" for={id()}>
                                 {group_setting_label(setting)}
                             </label>
@@ -88,7 +98,11 @@ export function GroupPermissionFields(props: {
                                     );
                                 }}
                                 groups={setting_groups(roles(), groups(), setting, props.group_id)}
-                                placeholder={$t({defaultMessage: "Add roles, groups or users"})}
+                                placeholder={
+                                    props.disabled === true
+                                        ? $t({defaultMessage: "Nobody"})
+                                        : $t({defaultMessage: "Add roles, groups or users"})
+                                }
                                 label={group_setting_label(setting)}
                                 disabled={props.disabled === true}
                             />

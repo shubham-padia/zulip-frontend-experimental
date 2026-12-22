@@ -306,6 +306,21 @@ describe("GroupsOverlay", () => {
         ]);
     });
 
+    it("says who has a permission the user may not change", async () => {
+        const state = groups_state();
+        state.user_groups[24]!.can_join_group = {direct_members: [], direct_subgroups: []};
+        const {container} = await render_overlay("#groups/24/hamletcharacters/general", {state});
+        const fields = [...container.querySelectorAll<HTMLElement>(".group-permission-field")];
+        expect(fields[1]!.querySelector(".member-pill-name")?.textContent).toBe(
+            "Everyone including guests",
+        );
+        expect(fields[1]!.querySelector(".member-pill-remove")).toBeNull();
+        const nobody = fields[4]!.querySelector<HTMLInputElement>(".member-pill-input")!;
+        expect(nobody.disabled).toBe(true);
+        expect(nobody.placeholder).toBe("Nobody");
+        expect(fields.every((field) => field.dataset["tooltip"] !== undefined)).toBe(true);
+    });
+
     it("renames, deactivates and reactivates a group", async () => {
         const {container, actions, update} = await render_overlay(
             "#groups/24/hamletcharacters/general",
