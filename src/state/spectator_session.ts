@@ -18,6 +18,7 @@ import {
 import {create_actions} from "./actions.ts";
 import type {AppContextValue} from "./app_context.ts";
 import {build_initial_state} from "./initial_state.ts";
+import {renew_session} from "./session_renewal.ts";
 import {apply_spectator_setting} from "./spectator_settings.ts";
 import type {AppState} from "./types.ts";
 
@@ -54,6 +55,24 @@ export function start_spectator_session(options: {
         on_log_out: options.on_log_in,
         on_log_in: options.on_log_in,
     });
+
+    void (async () => {
+        try {
+            await renew_session({
+                user_id: state.current_user_id,
+                signal,
+                // Terms of service are for accounts.
+                open_page: () => undefined,
+                on_page_params(page_params) {
+                    set_state((draft) => {
+                        draft.page_params = page_params;
+                    });
+                },
+            });
+        } catch {
+            // The defaults do until the next time.
+        }
+    })();
 
     // As the web app's channel.ts, whatever the server refuses to do
     // without an account asks the user to log in.
