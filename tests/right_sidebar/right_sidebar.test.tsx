@@ -444,6 +444,23 @@ describe("RightSidebar", () => {
         window.location.hash = "";
     });
 
+    it("ends the search when another message view opens", () => {
+        const {filter, set_narrow} = render_sidebar({kind: "channel", channel_id: 9});
+        const text = (): string => filter.value;
+        type_filter(filter, "oth");
+        // The route may give the same view again, as a new object.
+        set_narrow({kind: "channel", channel_id: 9});
+        flush();
+        expect(text()).toBe("oth");
+        // Inbox, Recent and the like leave it.
+        set_narrow(undefined);
+        flush();
+        expect(text()).toBe("oth");
+        set_narrow({kind: "combined_feed"});
+        flush();
+        expect(text()).toBe("");
+    });
+
     it("moves the focus between rows with the arrow keys", () => {
         const {container} = render_sidebar({kind: "channel", channel_id: 9});
         const press = (key: string): void => {
