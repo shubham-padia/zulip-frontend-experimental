@@ -46,6 +46,9 @@ it("shows YouTube previews as image previews that link to the video", () => {
     const preview = root.querySelector(".youtube-video")!;
     expect(preview.classList.contains("message-media-preview-image")).toBe(true);
     expect(preview.querySelector("a")!.classList.contains("media-anchor-element")).toBe(true);
+    expect(preview.querySelector("a")!.getAttribute("aria-label")).toBe(
+        "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    );
     expect(preview.querySelector("img")!.getAttribute("src")).toBe(
         "https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg",
     );
