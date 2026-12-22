@@ -865,13 +865,13 @@ function NarrowFeed(props: {
                 const delta =
                     row_top - (offset ?? Math.max(0, (list.viewportSize - row.offsetHeight) / 2));
                 // Near an end of the feed, the row stops short of its
-                // place.
+                // place. Trying again would let the list undo the
+                // user's scrolling: it repeats a scroll when it
+                // measures more blocks soon after.
                 if (Math.abs(delta) < 2 || row_top === previous_row_top) {
                     still_frames += 1;
                 } else {
                     still_frames = 0;
-                }
-                if (Math.abs(delta) >= 2) {
                     list.scrollBy(delta);
                 }
                 previous_row_top = row_top;
