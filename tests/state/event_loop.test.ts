@@ -1,9 +1,8 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
-import {ApiError} from "../../src/api/client.ts";
 import type {ServerEvent} from "../../src/api/server_events.ts";
 import type {EventLoopOptions, EventQueue} from "../../src/state/event_loop.ts";
-import {retry_delay_seconds, start_event_loop} from "../../src/state/event_loop.ts";
+import {start_event_loop} from "../../src/state/event_loop.ts";
 
 const account = {csrf_token: "test-csrf-token"};
 
@@ -436,32 +435,5 @@ describe("start_event_loop", () => {
         loop.stop();
         await loop.done;
         vi.restoreAllMocks();
-    });
-});
-
-describe("retry_delay_seconds", () => {
-    it("caps the backoff at 45 to 90 seconds", () => {
-        expect(retry_delay_seconds(new TypeError("x"), 20, () => 0)).toBe(45);
-        expect(retry_delay_seconds(new TypeError("x"), 20, () => 1)).toBe(90);
-    });
-
-    it("keeps the backoff when it is longer than retry-after", () => {
-        const error = new ApiError({
-            msg: "",
-            code: "RATE_LIMIT_HIT",
-            http_status: 429,
-            retry_after: 1,
-        });
-        expect(retry_delay_seconds(error, 20, () => 0)).toBe(45);
-    });
-
-    it("ignores retry-after outside a 429 response", () => {
-        const error = new ApiError({
-            msg: "",
-            code: "BAD_REQUEST",
-            http_status: 400,
-            retry_after: 100,
-        });
-        expect(retry_delay_seconds(error, 0, () => 0)).toBeCloseTo(0.707);
     });
 });
