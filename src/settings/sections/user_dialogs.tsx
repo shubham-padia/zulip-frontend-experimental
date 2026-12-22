@@ -148,15 +148,17 @@ export function DeactivateUserDialog(props: {user_id: number; on_close: () => vo
                             {name: name(), b: bold},
                         )}
                     >
-                        {(email) =>
-                            rich_t(
-                                {
-                                    defaultMessage:
-                                        "When you deactivate <b>{name}</b> {email}, they will be immediately logged out.",
-                                },
-                                {name: name(), email: `<${email()}>`, b: bold},
-                            )
-                        }
+                        {(email) => (
+                            <>
+                                {rich_t(
+                                    {
+                                        defaultMessage:
+                                            "When you deactivate <b>{name}</b> {email}, they will be immediately logged out.",
+                                    },
+                                    {name: name(), email: `<${email()}>`, b: bold},
+                                )}
+                            </>
+                        )}
                     </Show>
                 </p>
                 <p>
