@@ -481,7 +481,7 @@
         )
     )
     > .row-name {
-    margin-inline-end: 48px;
+    margin-inline-end: var(--covered-row-name-margin, 48px);
 }
 
 /* The "@" of unread mentions, beside the count. */
@@ -819,7 +819,7 @@
 
 /* Zoomed in to a channel's topics, the top holds the way back and
    the topic filter. */
-.left-sidebar-topics-zoomed-top {
+.left-sidebar-top.left-sidebar-topics-zoomed-top {
     flex-direction: column;
     align-items: stretch;
 }
@@ -935,6 +935,7 @@
 }
 
 .left-sidebar-topic-filter {
+    flex: none;
     position: relative;
     gap: 5px;
 }
