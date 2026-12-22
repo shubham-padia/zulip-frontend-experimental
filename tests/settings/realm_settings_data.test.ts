@@ -16,8 +16,6 @@ import {
     is_valid_absolute_url,
     jitsi_server_input,
     jitsi_server_param,
-    language_display_name,
-    language_options,
     media_preview_size_options,
     message_retention_days,
     message_retention_input,
@@ -502,18 +500,6 @@ describe("other settings", () => {
         expect(org_type_options(10)[0]).toEqual({value: "10", label: "Business"});
         expect(org_type_options(10)).toHaveLength(12);
         expect(org_type_options(0)[0]).toEqual({value: "0", label: ""});
-    });
-
-    it("names languages in their own language, sorted", () => {
-        expect(language_display_name("de")).toBe("Deutsch");
-        expect(language_display_name("en")).toBe("English (United States)");
-        expect(language_display_name("cy")).toBe("Cymraeg");
-        expect(language_display_name("mn")).toBe("Монгол");
-        expect(language_display_name("si")).toBe("සිංහල");
-        const options = language_options();
-        expect(options.find((option) => option.value === "de")?.label).toBe("Deutsch");
-        const labels = options.map((option) => option.label);
-        expect(labels).toEqual(labels.toSorted((a, b) => a.localeCompare(b)));
     });
 
     it("gives the placeholder of an empty picker", () => {

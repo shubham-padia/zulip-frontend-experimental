@@ -19,6 +19,7 @@ import {make_narrow_url_context} from "../../state/narrow_url_context.ts";
 import pygments_data from "../../typeahead/pygments_data.json";
 import {send_test_welcome_bot_message} from "../api/realm.ts";
 import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
+import {language_options} from "../language_list.ts";
 import type {JitsiServerInput} from "../realm_settings_data.ts";
 import {
     announcement_channel_options,
@@ -26,7 +27,6 @@ import {
     digest_weekday_options,
     jitsi_server_input,
     jitsi_server_param,
-    language_options,
     media_preview_size_options,
     message_retention_days,
     message_retention_input,

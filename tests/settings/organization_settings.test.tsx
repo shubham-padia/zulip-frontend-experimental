@@ -175,7 +175,10 @@ describe("OrganizationSettings", () => {
         expect(section.querySelector("#id_realm_digest_weekday")).toBeNull();
         toggle(checkbox(section, "Send weekly digest emails"));
         change_select(select(section, "id_realm_digest_weekday"), "4");
-        choose_dropdown_option(dropdown_button(section, "id_realm_default_language"), "Deutsch");
+        choose_dropdown_option(
+            dropdown_button(section, "id_realm_default_language"),
+            "Deutsch (99%)",
+        );
         choose_dropdown_option(
             dropdown_button(section, "id_realm_signup_announcements_stream_id"),
             "announce",
@@ -369,7 +372,7 @@ describe("OrganizationSettings", () => {
             draft.settings_data["realm_default_language"] = "de";
         });
         expect(dropdown_button(app.container, "id_realm_default_language").textContent).toBe(
-            "Deutsch",
+            "Deutsch (99%)",
         );
     });
 
@@ -377,7 +380,10 @@ describe("OrganizationSettings", () => {
         const app = render(IAGO);
         const automated = subsection(app.container, "Automated messages and emails");
         const compose = subsection(app.container, "Compose settings");
-        choose_dropdown_option(dropdown_button(automated, "id_realm_default_language"), "Deutsch");
+        choose_dropdown_option(
+            dropdown_button(automated, "id_realm_default_language"),
+            "Deutsch (99%)",
+        );
         change_select(select(compose, "id_realm_topics_policy"), "disable_empty_topic");
         app.update((draft) => {
             draft.settings_data["realm_send_channel_events_messages"] = true;
