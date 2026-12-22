@@ -350,6 +350,7 @@ export function ComposeBox(props: {
 
     // Uploads, as in Zulip's upload.ts.
     const [uploads, set_uploads] = createSignal<ComposeUpload[]>([]);
+    const is_uploading = (): boolean => uploads().some((upload) => !upload.done);
     const [upload_errors, set_upload_errors] = createSignal<{id: number; message: string}[]>([]);
     const [dragging_files, set_dragging_files] = createSignal(false);
     let upload_count = 0;
@@ -962,7 +963,7 @@ export function ComposeBox(props: {
                 current.kind === "dm" ? dm_permission_error(current.user_ids, state) : undefined,
             content: content(),
             state,
-            upload_in_progress: uploads().some((upload) => !upload.done),
+            upload_in_progress: is_uploading(),
             mention_state: state,
             wildcard_acknowledged,
         });
@@ -1236,6 +1237,9 @@ export function ComposeBox(props: {
                 },
                 {max_length: state.realm.max_message_length},
             );
+        }
+        if (is_uploading()) {
+            return $t({defaultMessage: "Cannot send message while files are being uploaded."});
         }
         return undefined;
     };

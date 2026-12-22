@@ -2026,6 +2026,7 @@ describe("uploads", () => {
         const uploads = pending_uploads();
         const {container, calls} = mount(topic_narrow, {actions: uploads.actions});
         choose_files(container, [text_file()]);
+        expect(container.querySelector(".compose-send-button-disabled")).not.toBeNull();
         click(container, ".compose-send-button");
         expect(hints(container)).toEqual(["Cannot send message while files are being uploaded."]);
         expect(calls.some((call) => call[0] === "send_message")).toBe(false);
