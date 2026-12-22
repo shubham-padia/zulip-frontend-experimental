@@ -9,9 +9,12 @@ serves one more directory.
 These steps are for a server set up with Zulip's
 [standard installer](https://zulip.readthedocs.io/en/stable/production/install.html).
 They were tried with Zulip 13.5 on Ubuntu 24.04, including an upgrade
-with `upgrade-zulip` and going back to Zulip's web app. The Docker
-image, and servers behind a proxy or with several hosts, have not been
-tried.
+with `upgrade-zulip`, going back to Zulip's web app, outgoing email,
+and an nginx
+[reverse proxy](https://zulip.readthedocs.io/en/stable/production/reverse-proxies.html)
+set up as Zulip's guide says, which needs nothing more for this
+client. The Docker image, and servers with several hosts, have not
+been tried.
 
 ## Install
 
@@ -58,10 +61,11 @@ emails, and sign-in pages of the server such as `/login/`, lead to
 `/` and so to this client.
 
 This client also loads `/zulip-web-app` in the background, once a day
-for each user. The server ends a session two weeks after the last
-time its own home page was loaded, and asks people to accept new
-terms of service there. Without that address, everyone has to log in
-again every two weeks, and nobody is asked to accept the terms.
+for each user, and after a restart of the server. The server ends a
+session two weeks after the last time its own home page was loaded,
+and asks people to accept new terms of service there. Without that
+address, everyone has to log in again every two weeks, and nobody is
+asked to accept the terms.
 
 ## Update the client
 
