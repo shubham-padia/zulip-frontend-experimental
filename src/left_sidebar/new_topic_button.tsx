@@ -12,7 +12,10 @@ import {$t} from "../i18n.ts";
 import {PlusIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
-import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
+import {
+    can_create_new_topics_in_channel,
+    is_empty_topic_only_channel,
+} from "../state/topics_policy.ts";
 import type {Channel} from "../state/types.ts";
 
 export function NewTopicButton(props: {
@@ -23,10 +26,11 @@ export function NewTopicButton(props: {
     channel_hash: string;
 }): JSX.Element {
     const {state} = use_app();
-    // As in the web app, a channel whose messages can only go to the
-    // empty topic offers a new message instead.
+    // As in the web app, a channel where the user cannot start a
+    // topic offers a new message instead.
     const label = (): string =>
-        is_empty_topic_only_channel(props.channel, state.realm)
+        is_empty_topic_only_channel(props.channel, state.realm) ||
+        !can_create_new_topics_in_channel(state, props.channel)
             ? $t({defaultMessage: "New message"})
             : $t({defaultMessage: "Start a new topic"});
     return (

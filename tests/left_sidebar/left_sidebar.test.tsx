@@ -652,7 +652,7 @@ it("starts a new direct message from a view without a compose box in the feed", 
 it("starts a new topic in a channel from its row", () => {
     const initial = make_state();
     initial.channels[11]!.topics_policy = "empty_topic_only";
-    const {container, state} = render_sidebar({kind: "channel", channel_id: 9}, initial);
+    const {container, state, set_state} = render_sidebar({kind: "channel", channel_id: 9}, initial);
     const button = (channel_id: number): HTMLButtonElement => {
         const row = container.querySelector(
             `:scope .channel-row[href^="#narrow/channel/${CSS.escape(String(channel_id))}-"]`,
@@ -662,6 +662,11 @@ it("starts a new topic in a channel from its row", () => {
     expect(button(9).getAttribute("aria-label")).toBe("Start a new topic");
     expect(button(9).dataset["tooltip"]).toBe("Start a new topic");
     expect(button(11).getAttribute("aria-label")).toBe("New message");
+    // Nor can the user start a topic without permission.
+    set_state((draft) => {
+        draft.channels[9]!.can_create_topic_group = {direct_members: [], direct_subgroups: []};
+    });
+    expect(button(9).getAttribute("aria-label")).toBe("New message");
 
     const requests: unknown[] = [];
     compose_controller(state).handle_requests((request) => {
