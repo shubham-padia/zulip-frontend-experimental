@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest";
 
-import type {FormatType, TextSelection} from "../../src/compose/compose_format.ts";
+import type {FormatType} from "../../src/compose/compose_format.ts";
 import {
     format_shortcut,
     format_text,
@@ -8,29 +8,10 @@ import {
     insert_inline,
 } from "../../src/compose/compose_format.ts";
 import {is_url} from "../../src/compose/is_url.ts";
-
-// Writes a selection as text with the selection in «», or a single
-// | for a cursor.
-function show(selection: TextSelection): string {
-    const {text, start, end} = selection;
-    if (start === end) {
-        return `${text.slice(0, start)}|${text.slice(start)}`;
-    }
-    return `${text.slice(0, start)}«${text.slice(start, end)}»${text.slice(end)}`;
-}
-
-function parse(marked: string): TextSelection {
-    const cursor = marked.indexOf("|");
-    if (cursor !== -1) {
-        return {text: marked.replace("|", ""), start: cursor, end: cursor};
-    }
-    const start = marked.indexOf("«");
-    const end = marked.indexOf("»") - 1;
-    return {text: marked.replace("«", "").replace("»", ""), start, end};
-}
+import {parse_selection, show_selection} from "../fixtures/text_selection.ts";
 
 function format(marked: string, type: FormatType): string {
-    return show(format_text(parse(marked), type));
+    return show_selection(format_text(parse_selection(marked), type));
 }
 
 describe("format_text", () => {
@@ -140,17 +121,21 @@ describe("format_shortcut", () => {
 
 describe("insert_block", () => {
     it("pads the block with new lines", () => {
-        expect(show(insert_block(parse("|"), "[x]()"))).toBe("[x]()\n\n|");
-        expect(show(insert_block(parse("text|"), "[x]()", 1))).toBe("text\n[x]()\n|");
-        expect(show(insert_block(parse("a\n\n|\n\nb"), "X"))).toBe("a\n\nX|\n\nb");
+        expect(show_selection(insert_block(parse_selection("|"), "[x]()"))).toBe("[x]()\n\n|");
+        expect(show_selection(insert_block(parse_selection("text|"), "[x]()", 1))).toBe(
+            "text\n[x]()\n|",
+        );
+        expect(show_selection(insert_block(parse_selection("a\n\n|\n\nb"), "X"))).toBe(
+            "a\n\nX|\n\nb",
+        );
     });
 });
 
 describe("insert_inline", () => {
     it("adds spaces where needed", () => {
-        expect(show(insert_inline(parse("a|"), ":"))).toBe("a : |");
-        expect(show(insert_inline(parse("a |b"), "x"))).toBe("a x |b");
-        expect(show(insert_inline(parse("|"), ":"))).toBe(": |");
+        expect(show_selection(insert_inline(parse_selection("a|"), ":"))).toBe("a : |");
+        expect(show_selection(insert_inline(parse_selection("a |b"), "x"))).toBe("a x |b");
+        expect(show_selection(insert_inline(parse_selection("|"), ":"))).toBe(": |");
     });
 });
 
