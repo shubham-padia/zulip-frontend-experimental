@@ -40,6 +40,7 @@ import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {SettingsTabSwitcher} from "../controls/settings_tab_switcher.tsx";
 import {SettingsUserPill} from "../controls/settings_user_pill.tsx";
+import {UserEmail} from "../controls/user_email.tsx";
 import {
     SettingsBanner,
     SettingsButton,
@@ -205,16 +206,7 @@ function UserList(props: {
                                 <SettingsUserPill user_id={user.user_id} />
                             </td>
                             <td class="settings-table-cell settings-email-column">
-                                <Show
-                                    when={user.delivery_email}
-                                    fallback={
-                                        <span class="people-hidden-email">
-                                            {$t({defaultMessage: "(hidden)"})}
-                                        </span>
-                                    }
-                                >
-                                    {(email) => <>{email()}</>}
-                                </Show>
+                                <UserEmail delivery_email={user.delivery_email} />
                             </td>
                             <td class="settings-table-cell">{role_name(user.role)}</td>
                             <Show when={props.kind === "active"}>
