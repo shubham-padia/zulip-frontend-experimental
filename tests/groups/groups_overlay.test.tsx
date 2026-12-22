@@ -14,6 +14,7 @@ import {
 import {stub_dialog_api} from "../fixtures/dialog.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
+import {requests_of, stub_fetch_sequence, success} from "../fixtures/server_payloads.ts";
 
 let rendered: RenderedApp | undefined;
 
@@ -537,9 +538,9 @@ describe("GroupsOverlay", () => {
                 (section) => section.textContent,
             );
         expect(sections()).toEqual([
-            "Organization permissionsChannel permissionsWho can configure the per-channel general chat topic configuration (also requires being a channel administrator)Group permissionsWho can create user groups",
-            "Channel permissionscoreWho can administer this channelDenmarkWho can post to this channel",
-            "User group permissionshamletcharactersWho can add members to this group",
+            "Organization permissionsChannel permissionsWho can configure the per-channel general chat topic configuration (also requires being a channel administrator)You are not allowed to remove this permission.Group permissionsWho can create user groupsYou are not allowed to remove this permission.",
+            "Channel permissionscoreWho can administer this channelDenmarkWho can post to this channelYou are not allowed to remove this permission.",
+            "User group permissionshamletcharactersWho can add members to this groupYou are not allowed to remove this permission.",
         ]);
         expect(
             container
@@ -557,6 +558,159 @@ describe("GroupsOverlay", () => {
         expect(container.querySelector(".group-settings-empty")?.textContent).toBe(
             "This group has no assigned permissions.",
         );
+    });
+
+    describe("removing permissions from a group", () => {
+        const input_of = (container: HTMLElement, label: string): HTMLInputElement => {
+            const row = [...container.querySelectorAll(".group-assigned-permission")].find((item) =>
+                item.textContent.startsWith(label),
+            );
+            return row!.querySelector("input")!;
+        };
+        const uncheck = (container: HTMLElement, label: string): void => {
+            input_of(container, label).click();
+            flush();
+        };
+        const buttons = (container: HTMLElement): (string | null)[] =>
+            [...container.querySelectorAll(":scope .settings-save-discard button")].map(
+                (button) => button.textContent,
+            );
+        const save = async (container: HTMLElement): Promise<void> => {
+            container
+                .querySelector<HTMLButtonElement>(":scope .settings-save-discard button")!
+                .click();
+            await next_task();
+            flush();
+        };
+
+        it("removes organization permissions", async () => {
+            const state = groups_state();
+            state.users[11]!.role = 200;
+            state.settings_data["realm_can_create_bots_group"] = 25;
+            state.settings_data["realm_can_add_custom_emoji_group"] = {
+                direct_members: [8],
+                direct_subgroups: [24, 25],
+            };
+            state.settings_data["realm_can_summarize_topics_group"] = {
+                direct_members: [],
+                direct_subgroups: [25],
+            };
+            // Only owners may change it, and Iago is an administrator.
+            state.settings_data["realm_can_create_groups"] = 25;
+            state.settings_data["realm_can_create_public_channel_group"] = 25;
+            state.settings_data["server_supported_permission_settings"] = {
+                realm: {can_create_public_channel_group: {allow_nobody_group: false}},
+            };
+            const fetch_mock = stub_fetch_sequence([success()]);
+            const {container, update} = await render_overlay("#groups/25/leadership/permissions", {
+                state,
+            });
+            expect(input_of(container, "Who can create user groups").disabled).toBe(true);
+            expect(container.textContent).toContain(
+                "You are not allowed to remove this permission.",
+            );
+            expect(input_of(container, "Who can create public channels").disabled).toBe(true);
+            expect(container.textContent).toContain(
+                "This permission cannot be removed, as it would mean that nobody is allowed to take this action.",
+            );
+
+            uncheck(container, "Who can create any bot");
+            expect(buttons(container)).toEqual(["Save changes", "Discard"]);
+            container
+                .querySelectorAll<HTMLButtonElement>(":scope .settings-save-discard button")[1]!
+                .click();
+            flush();
+            expect(input_of(container, "Who can create any bot").checked).toBe(true);
+            expect(buttons(container)).toEqual([]);
+
+            uncheck(container, "Who can create any bot");
+            uncheck(container, "Who can add custom emoji");
+            uncheck(container, "Who can use AI summaries");
+            await save(container);
+            expect(requests_of(fetch_mock)).toEqual([
+                {
+                    method: "PATCH",
+                    path: "/realm",
+                    params: {
+                        can_create_bots_group: '{"new":9,"old":25}',
+                        can_add_custom_emoji_group:
+                            '{"new":{"direct_members":[8],"direct_subgroups":[24]},"old":{"direct_members":[8],"direct_subgroups":[24,25]}}',
+                        can_summarize_topics_group:
+                            '{"new":9,"old":{"direct_members":[],"direct_subgroups":[25]}}',
+                    },
+                },
+            ]);
+
+            // The event takes the permission off the list.
+            uncheck(container, "Who can create any bot");
+            update((draft) => {
+                draft.settings_data["realm_can_create_bots_group"] = 9;
+            });
+            expect(container.textContent).not.toContain("Who can create any bot");
+            expect(buttons(container)).toEqual([]);
+        });
+
+        it("removes channel permissions", async () => {
+            const state = groups_state();
+            state.users[11]!.role = 200;
+            state.channels = {
+                9: make_channel({stream_id: 9, name: "Denmark", can_send_message_group: 25}),
+            };
+            const fetch_mock = stub_fetch_sequence([
+                [400, {result: "error", code: "BAD_REQUEST", msg: "Old value does not match"}],
+            ]);
+            const {container} = await render_overlay("#groups/25/leadership/permissions", {state});
+            uncheck(container, "Who can post to this channel");
+            await save(container);
+            expect(requests_of(fetch_mock)).toEqual([
+                {
+                    method: "PATCH",
+                    path: "/streams/9",
+                    params: {can_send_message_group: '{"new":9,"old":25}'},
+                },
+            ]);
+            expect(container.querySelector("[role='alert']")?.textContent).toBe(
+                "Old value does not match",
+            );
+            expect(input_of(container, "Who can post to this channel").checked).toBe(false);
+        });
+
+        it("removes permissions on other groups", async () => {
+            const state = admin_state();
+            state.user_groups[24]!.can_add_members_group = 25;
+            state.user_groups[24]!.can_join_group = 25;
+            const {container, actions} = await render_overlay("#groups/25/leadership/permissions", {
+                state,
+            });
+            uncheck(container, "Who can add members to this group");
+            uncheck(container, "Who can join this group");
+            await save(container);
+            expect(actions.calls).toEqual([
+                [
+                    "update_user_group",
+                    24,
+                    {
+                        permissions: [
+                            {setting: "can_add_members_group", new_value: 9, old_value: 25},
+                            {setting: "can_join_group", new_value: 9, old_value: 25},
+                        ],
+                    },
+                ],
+            ]);
+        });
+
+        it("says once that none can be removed", async () => {
+            const state = groups_state();
+            state.users[state.current_user_id]!.role = 400;
+            state.settings_data["realm_can_create_bots_group"] = 25;
+            state.settings_data["realm_can_create_groups"] = 25;
+            const {container} = await render_overlay("#groups/25/leadership/permissions", {state});
+            expect(container.querySelector(".group-settings-details")?.textContent).toBe(
+                "You are not allowed to remove these permissions.",
+            );
+            expect(container.textContent).not.toContain("remove this permission");
+            expect(input_of(container, "Who can create any bot").disabled).toBe(true);
+        });
     });
 
     it("leaves out the channel settings an older server does not have", async () => {
