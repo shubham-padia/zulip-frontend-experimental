@@ -35,7 +35,8 @@ function has_empty_tag(message: string): boolean {
     return /<([\w-]+)><\/\1>/.test(message);
 }
 
-function is_caseless(text: string): boolean {
+function is_caseless(message: string): boolean {
+    const text = without_tags(message).replaceAll(placeholder_regex, "");
     return text.toLowerCase() === text.toUpperCase();
 }
 
@@ -67,7 +68,7 @@ export function translation_adapter(
     if (adapted === client_message) {
         return adapt;
     }
-    if (adapted === client_message.toUpperCase()) {
+    if (adapted === upper_case_text(client_message)) {
         // Lower case can't be made from upper case, such as for
         // German nouns. Many scripts have no cases.
         return (translation) => (is_caseless(translation) ? adapt(translation) : undefined);
@@ -76,6 +77,13 @@ export function translation_adapter(
         return (translation) => upper_case_first(adapt(translation));
     }
     return undefined;
+}
+
+// Upper case, except in the names of placeholders and tags.
+function upper_case_text(message: string): string {
+    return message.replaceAll(/\{\w+\}|<\/?[\w-]+>|[^{<]+/g, (part) =>
+        /^[{<]/.test(part) ? part : part.toUpperCase(),
+    );
 }
 
 function upper_case_first(message: string): string {
@@ -100,6 +108,16 @@ function is_wordless(text: string): boolean {
     return text !== rest && !/\p{L}/u.test(rest);
 }
 
+function without_other_tags(message: string): string {
+    return message.replaceAll(/<([\w-]+)>\s*<\/\1>|<\/?[\w-]+>/g, (_, empty?: string) =>
+        empty === undefined ? "" : `<${empty}></${empty}>`,
+    );
+}
+
+function has_other_tag(message: string): boolean {
+    return without_other_tags(message) !== message;
+}
+
 // As translation_adapter, for a Zulip message whose code fills in an
 // empty tag, such as <z-user></z-user>, where the client has a
 // placeholder.
@@ -107,6 +125,17 @@ export function filled_tag_adapter(
     client_message: string,
     zulip_message: string,
 ): Adapter | undefined {
+    // Zulip shows something at the end of the sentence, such as people,
+    // which the client shows after it.
+    const last_tag = / (<([\w-]+)><\/\2>)$/.exec(zulip_message)?.[0];
+    if (last_tag !== undefined && zulip_message === client_message + last_tag) {
+        return (translation) =>
+            translation.endsWith(last_tag) ? translation.slice(0, -last_tag.length) : undefined;
+    }
+    if (!/<[\w-]+>/.test(client_message) && has_other_tag(zulip_message)) {
+        const adapt = filled_tag_adapter(client_message, without_other_tags(zulip_message));
+        return adapt && ((translation) => adapt(without_other_tags(translation)));
+    }
     const tags = [...new Set(zulip_message.matchAll(empty_tag_regex).map((match) => match[0]))];
     if (tags.length === 0) {
         return undefined;
@@ -206,11 +235,11 @@ export function create_translator_finder(
 
     // Sentences that Zulip translates one by one.
     function sentences(message: string): Translator[] {
-        const parts = message.split(/(?<=[.?:]) (?=[\p{Lu}{])/u);
-        if (parts.length === 1) {
+        const [head, ...rest] = message.split(/(?<=[.?]) (?=[\p{Lu}{])|(?<=:) (?=\{\w+, )/u);
+        if (head === undefined || rest.length === 0) {
             return [];
         }
-        const translators = parts.map((part) => [...whole_message(part), ...label(part)]);
+        const translators = [head, ...rest].map((part) => [...whole_message(part), ...label(part)]);
         if (translators.some((found) => found.length === 0)) {
             return [];
         }
