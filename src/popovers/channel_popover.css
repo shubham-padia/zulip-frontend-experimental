@@ -34,6 +34,24 @@
     padding: 4px 6px 6px;
 }
 
+.channel-custom-color {
+    position: relative;
+}
+
+/* The browser's color picker opens beside its input, which the menu
+   item stands for. */
+.channel-custom-color-input {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-start: 0;
+    width: 100%;
+    height: 1px;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
 .channel-color-swatch.popover-menu-item {
     width: 30px;
     height: 30px;
