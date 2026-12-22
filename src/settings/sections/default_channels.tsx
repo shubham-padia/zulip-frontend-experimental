@@ -186,7 +186,7 @@ export function DefaultChannelsSettings(): JSX.Element {
                 <SettingsFilterInput
                     value={filter()}
                     on_input={set_filter}
-                    placeholder={$t({defaultMessage: "Filter"})}
+                    label={$t({defaultMessage: "Filter default channels"})}
                 />
             </SettingsListHeader>
             <SettingsTable

@@ -337,6 +337,7 @@ export function DataExportsSection(): JSX.Element {
                                     <SettingsFilterInput
                                         value={consent_text()}
                                         on_input={set_consent_text}
+                                        label={$t({defaultMessage: "Filter users"})}
                                     />
                                 </SettingsListHeader>
                                 <SettingsTable

@@ -430,7 +430,7 @@ export function LinkifierSettings(): JSX.Element {
                 <SettingsFilterInput
                     value={filter()}
                     on_input={set_filter}
-                    placeholder={$t({defaultMessage: "Filter"})}
+                    label={$t({defaultMessage: "Filter linkifiers"})}
                 />
             </SettingsListHeader>
             <SettingsTable
