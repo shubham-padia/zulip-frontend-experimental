@@ -401,7 +401,8 @@ function OnboardingSettings(): JSX.Element {
                         class="realm-welcome-message-input"
                         value={custom_text.value()}
                         maxlength={8000}
-                        rows={4}
+                        rows={2}
+                        max_rows={5}
                         disabled={!can_edit()}
                         on_input={(text) => {
                             custom_text.set(text);
