@@ -10,7 +10,7 @@
     padding-block: env(safe-area-inset-top) 0;
     padding-inline: var(--safe-area-inline-start) var(--safe-area-inline-end);
     background-color: var(--color-background-navbar);
-    backdrop-filter: var(--backdrop-filter-glass);
+    backdrop-filter: var(--backdrop-filter-glass-on-wash);
     border-bottom: 1px solid var(--color-border-navbar);
 }
 
