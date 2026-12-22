@@ -1522,8 +1522,10 @@ describe("poll and to-do list buttons", () => {
         expect(dialog()!.querySelector("h2")!.textContent).toBe("Create a poll");
         const submit = dialog()!.querySelector<HTMLButtonElement>(".dialog-submit")!;
         expect(submit.disabled).toBe(true);
+        expect(submit.dataset["tooltip"]).toBe("Please enter a question.");
         fill(dialog()!.querySelector(".compose-widget-heading-input")!, "Lunch?");
         expect(submit.disabled).toBe(false);
+        expect(submit.dataset["tooltip"]).toBeUndefined();
         expect(row_inputs()).toHaveLength(3);
         fill(row_inputs()[0]!, "Pizza");
         // Typing in the last row adds another; the typed row keeps
@@ -1547,8 +1549,10 @@ describe("poll and to-do list buttons", () => {
         expect(title.value).toBe("Task list");
         const description = row_inputs(".compose-widget-row-description")[0]!;
         expect(description.disabled).toBe(true);
+        expect(description.dataset["tooltip"]).toBe("Enter a task before adding a description.");
         fill(row_inputs()[0]!, "Write docs");
         expect(description.disabled).toBe(false);
+        expect(description.dataset["tooltip"]).toBeUndefined();
         fill(description, "for users");
         fill(row_inputs()[1]!, "Ship");
         // A task's delete button removes it.
