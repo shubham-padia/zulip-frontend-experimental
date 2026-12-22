@@ -1,5 +1,5 @@
 import type {JSX} from "@solidjs/web";
-import {Show, createMemo} from "solid-js";
+import {Show, createEffect, createMemo, createSignal} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {BotIcon, DeactivatedIcon, DismissIcon, RetryIcon} from "../icons.tsx";
@@ -169,6 +169,14 @@ export function MessageRow(props: {
         message_actions?.menu()?.message_id === props.message.id ||
         message_actions?.reaction_picker()?.message_id === props.message.id;
     const editing = createMemo(() => message_actions?.edit_mode(props.message.id));
+    const [just_edited, set_just_edited] = createSignal(false);
+    createEffect(
+        () => props.message.last_edit_timestamp,
+        () => {
+            set_just_edited(true);
+        },
+        {defer: true},
+    );
 
     return (
         <div
@@ -182,6 +190,7 @@ export function MessageRow(props: {
                     "message-row-local-echo": props.message.is_local_echo,
                     "message-row-unread": state.unread_message_ids[props.message.id] !== undefined,
                     "message-row-failed": props.message.failed_request === true,
+                    "message-row-just-edited": just_edited(),
                     "message-row-status": status_message() !== undefined,
                     "message-row-direct-mention": mention() === "direct",
                     "message-row-group-mention": mention() === "group",
@@ -192,6 +201,11 @@ export function MessageRow(props: {
             ]}
             role="listitem"
             data-message-id={props.message.id}
+            onAnimationEnd={(event) => {
+                if (event.animationName === "message-just-edited") {
+                    set_just_edited(false);
+                }
+            }}
             // A focus inside a message selects it, for the keyboard
             // shortcuts; the feed selects a clicked message.
             onFocusIn={() => {
