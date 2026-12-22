@@ -54,8 +54,11 @@ test("follows a topic from its menu, and mutes it out of the channel view", asyn
     const header = page.locator(".message-feed .recipient-header").first();
     const menu = page.getByRole("menu", {name: topic});
     await header.getByRole("button", {name: "Topic actions"}).click();
+    // The menu closes before the server has saved the policy.
+    const saved = page.waitForResponse((response) => response.url().endsWith("/user_topics"));
     await menu.getByRole("menuitemradio", {name: "Follow"}).click();
     await expect(menu).toBeHidden();
+    await saved;
     // The server keeps the policy. Loading again from the shared
     // server can take a while.
     await page.reload();
