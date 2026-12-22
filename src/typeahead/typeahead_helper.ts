@@ -75,7 +75,7 @@ export type SlashCommand = {
     name: string;
     aliases: string;
     // Text inserted after the command and selected, so the user
-    // types over it.
+    // types over it. Empty for a command that takes none.
     placeholder: string;
     info: string;
 };

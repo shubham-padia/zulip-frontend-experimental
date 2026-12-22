@@ -312,7 +312,7 @@ describe("get_candidates", () => {
     it("suggests slash commands at the start", () => {
         expect(labels(get_candidates("/", "", make_context()))).toEqual(["me", "poll", "todo"]);
         expect(labels(get_candidates("/po", "", make_context()))).toEqual(["poll"]);
-        expect(get_slash_commands().map((command) => command.placeholder)).toEqual([
+        expect(get_slash_commands(false).map((command) => command.placeholder)).toEqual([
             "is …",
             "Question",
             "Task list",
@@ -434,6 +434,21 @@ describe("apply_suggestion", () => {
         expect(pick("@Iag", "Iago", {context: dm})).toBe("@**Iago** |");
         const bot_dm = make_context({dm_user_ids: [24]});
         expect(pick("@Welc", "Welcome Bot", {context: bot_dm})).toBe("@**Welcome Bot** |");
+    });
+
+    it("suggests the commands for the theme in development", () => {
+        const state = make_state();
+        state.page_params = {...state.page_params, development_environment: true};
+        const context = make_context({state});
+        expect(labels(get_candidates("/", "", context))).toEqual([
+            "dark",
+            "light",
+            "me",
+            "poll",
+            "todo",
+        ]);
+        expect(labels(get_candidates("/night", "", context))).toEqual(["dark"]);
+        expect(pick("/da", "dark", {context})).toBe("/dark |");
     });
 
     it("inserts slash commands with their placeholder selected", () => {
