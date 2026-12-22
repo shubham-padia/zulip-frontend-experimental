@@ -11,6 +11,7 @@ import {$t} from "../i18n.ts";
 import {ChannelIcon} from "../icons.tsx";
 import type {Pill} from "../pills/pill_input.tsx";
 import {PillInput} from "../pills/pill_input.tsx";
+import {items_from_text} from "../pills/pill_text.ts";
 import {use_app} from "../state/app_context.ts";
 import type {ChannelInfo} from "../state/types.ts";
 import {TypeaheadItem} from "../typeahead/typeahead_list.tsx";
@@ -63,6 +64,19 @@ export function InviteChannelPillInput(props: {
                 props.on_change(props.channel_ids.filter((id) => String(id) !== removed));
             }}
             get_suggestions={(query) => invite_channel_suggestions(state, query, props.channel_ids)}
+            create_pills_from_text={(text) => {
+                const {items, rest} = items_from_text(text, (query) =>
+                    invite_channel_suggestions(state, query, props.channel_ids).map((channel) => ({
+                        type: "channel" as const,
+                        channel,
+                    })),
+                );
+                props.on_change([
+                    ...props.channel_ids,
+                    ...items.map((item) => item.channel.stream_id),
+                ]);
+                return rest;
+            }}
             on_choose={(item) => {
                 props.on_change([...props.channel_ids, item.stream_id]);
             }}

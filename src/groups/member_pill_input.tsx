@@ -11,6 +11,7 @@ import {ChannelIcon, UserGroupIcon} from "../icons.tsx";
 import type {Pill} from "../pills/pill_input.tsx";
 import {PillInput} from "../pills/pill_input.tsx";
 import {UserPillImage, UserPillMarks} from "../pills/pill_list.tsx";
+import {items_from_text} from "../pills/pill_text.ts";
 import type {ChannelItem} from "../settings/group_pills.ts";
 import {channel_suggestions} from "../settings/group_pills.ts";
 import {group_member_count} from "../settings/realm_settings_data.ts";
@@ -112,25 +113,25 @@ export function MemberPillInput(props: {
         });
     }
 
-    function choose(item: Suggestion): void {
+    function add(items: readonly Suggestion[]): void {
         const {user_ids, group_ids} = props.selection;
-        switch (item.type) {
-            case "user":
-                props.on_change({
-                    ...props.selection,
-                    user_ids: [...user_ids, item.user.user_id],
-                });
-                break;
-            case "user_group":
-                props.on_change({...props.selection, group_ids: [...group_ids, item.group.id]});
-                break;
-            case "channel":
-                props.on_change({
-                    ...props.selection,
-                    channel_ids: [...channel_ids(), item.channel.stream_id],
-                });
-                break;
-        }
+        const added_channel_ids = items.flatMap((item) =>
+            item.type === "channel" ? item.channel.stream_id : [],
+        );
+        props.on_change({
+            ...props.selection,
+            user_ids: [
+                ...user_ids,
+                ...items.flatMap((item) => (item.type === "user" ? item.user.user_id : [])),
+            ],
+            group_ids: [
+                ...group_ids,
+                ...items.flatMap((item) => (item.type === "user_group" ? item.group.id : [])),
+            ],
+            ...(added_channel_ids.length > 0 && {
+                channel_ids: [...channel_ids(), ...added_channel_ids],
+            }),
+        });
     }
 
     function user_name(user_id: number): string {
@@ -211,7 +212,16 @@ export function MemberPillInput(props: {
             on_remove={remove}
             on_expand={expand}
             get_suggestions={get_suggestions}
-            on_choose={choose}
+            on_choose={(item) => {
+                add([item]);
+            }}
+            create_pills_from_text={(text) => {
+                const {items, rest} = items_from_text(text, get_suggestions);
+                if (items.length > 0) {
+                    add(items);
+                }
+                return rest;
+            }}
             on_text_change={(text) => {
                 props.on_text_change?.(text.trim() !== "");
             }}

@@ -24,6 +24,7 @@ import {
 } from "../typeahead/typeahead_list.tsx";
 
 import {PillButton, PillItem, PillList, focus_last_pill} from "./pill_list.tsx";
+import {text_after_paste} from "./pill_text.ts";
 
 export type Pill = {
     // Unique among the pills, such as "user:8".
@@ -65,6 +66,9 @@ export function PillInput<T>(props: {
     // Makes pills of text, and gives back the text that could not
     // become one.
     create_pills_from_text?: (text: string) => string;
+    // Whether to mark pasted text that is no pill. Without it, the
+    // user can go on with the suggestions for it.
+    flag_invalid_paste?: boolean;
     // The input's text, for a form that reads or clears it.
     text?: string;
     on_text_change?: (text: string) => void;
@@ -93,15 +97,16 @@ export function PillInput<T>(props: {
         input!.focus();
     }
 
-    function create_from_text(text: string): void {
+    function create_from_text(text: string, flag_invalid: boolean): void {
         if (props.create_pills_from_text === undefined || text.trim() === "") {
             return;
         }
         const rest = props.create_pills_from_text(text).trim();
         set_query(rest);
         input!.value = rest;
-        set_invalid(rest !== "");
-        set_shaking(rest !== "");
+        const is_flagged = flag_invalid && rest !== "";
+        set_invalid(is_flagged);
+        set_shaking(is_flagged);
     }
 
     // Whether a comma typed after the text made a pill of all of it. A
@@ -123,18 +128,13 @@ export function PillInput<T>(props: {
     }
 
     function on_paste(event: ClipboardEvent): void {
-        const pasted = event.clipboardData?.getData("text/plain");
-        if (props.create_pills_from_text === undefined || pasted === undefined) {
+        const text = text_after_paste(event);
+        if (props.create_pills_from_text === undefined || text === undefined) {
             return;
         }
         event.preventDefault();
-        const field = event.currentTarget;
-        if (!(field instanceof HTMLInputElement)) {
-            return;
-        }
-        const start = field.selectionStart ?? field.value.length;
-        const end = field.selectionEnd ?? start;
-        create_from_text(field.value.slice(0, start) + pasted + field.value.slice(end));
+        create_from_text(text, props.flag_invalid_paste === true);
+        set_open(true);
     }
 
     function on_keydown(event: KeyboardEvent): void {
@@ -162,7 +162,7 @@ export function PillInput<T>(props: {
             // Enter does not submit the form around the input.
             event.preventDefault();
             if (!event.isComposing) {
-                create_from_text(input!.value);
+                create_from_text(input!.value, true);
             }
             return;
         }
@@ -214,6 +214,7 @@ export function PillInput<T>(props: {
                             disabled={props.disabled}
                             on_remove={() => {
                                 props.on_remove(index());
+                                input?.focus();
                             }}
                         >
                             {pill().marks?.()}
@@ -280,9 +281,9 @@ export function PillInput<T>(props: {
                     onKeyDown={on_keydown}
                     onBlur={() => {
                         set_open(false);
-                        // Text that is left would name no one. A form
-                        // whose input makes pills of text reads it.
-                        if (props.create_pills_from_text === undefined) {
+                        // Text that is left names no one. A form that
+                        // has the text reads it.
+                        if (props.text === undefined) {
                             set_invalid(query().trim() !== "");
                         }
                     }}

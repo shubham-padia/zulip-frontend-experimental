@@ -1,0 +1,45 @@
+import {expect, it} from "vitest";
+
+import {items_from_text} from "../../src/pills/pill_text.ts";
+import type {NamedItem} from "../../src/pills/pill_text.ts";
+import {make_app_state, make_user, make_user_group} from "../fixtures/app_state.ts";
+
+const items: NamedItem[] = [
+    {
+        type: "user",
+        user: make_user({
+            user_id: 1,
+            full_name: "Othello, the Moor of Venice",
+            email: "user1@zulip.test",
+            delivery_email: "othello@example.com",
+        }),
+    },
+    {type: "user", user: make_user({user_id: 2, full_name: "Iago"})},
+    {
+        type: "user_group",
+        group: make_user_group({id: 1, name: "role:members", is_system_group: true}),
+    },
+    {type: "channel", channel: make_app_state().channels[9]!},
+];
+
+function parse(text: string): {found: (string | number)[]; rest: string} {
+    const result = items_from_text(text, () => items);
+    return {
+        found: result.items.map((item) => (item.type === "user" ? item.user.user_id : item.type)),
+        rest: result.rest,
+    };
+}
+
+it("finds what text names, and keeps the rest", () => {
+    expect(parse("iago")).toEqual({found: [2], rest: ""});
+    expect(parse(" Iago ,\nothello@EXAMPLE.com\n@members, #denmark, Nobody,, x y")).toEqual({
+        found: [2, 1, "user_group", "channel"],
+        rest: "Nobody, x y",
+    });
+    // A name may have a comma.
+    expect(parse("Othello, the Moor of Venice")).toEqual({found: [1], rest: ""});
+    expect(parse("Iago, Iago")).toEqual({found: [2], rest: ""});
+    // Part of a name isn't enough.
+    expect(parse("Iag")).toEqual({found: [], rest: "Iag"});
+    expect(parse(" ")).toEqual({found: [], rest: ""});
+});
