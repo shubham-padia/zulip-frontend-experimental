@@ -221,7 +221,7 @@ function ProfileBody(props: {
                         <UserProfileFields user={user()} now={now()} />
                     </Match>
                     <Match when={tab() === "channels"}>
-                        <UserChannelsTab user={user()} />
+                        <UserChannelsTab user={user()} on_close={props.on_close} />
                     </Match>
                     <Match when={tab() === "groups"}>
                         <UserGroupsTab user={user()} />

@@ -9,6 +9,7 @@ import {For, Match, Show, Switch, createEffect, createMemo, createSignal} from "
 
 import {error_text} from "../api/error_text.ts";
 import {vivid_channel_color} from "../channel_color.ts";
+import {channel_settings_hash} from "../channels/channels_route.ts";
 import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {ChannelIcon, CloseIcon, SearchIcon} from "../icons.tsx";
@@ -195,7 +196,7 @@ function RemoveButton(props: {
     );
 }
 
-export function UserChannelsTab(props: {user: User}): JSX.Element {
+export function UserChannelsTab(props: {user: User; on_close: () => void}): JSX.Element {
     const {state, actions} = use_app();
     const user = (): User => props.user;
     const [filter, set_filter] = createSignal("");
@@ -233,7 +234,32 @@ export function UserChannelsTab(props: {user: User}): JSX.Element {
     const to_subscribe = createMemo(() => channels_to_subscribe(state, user()));
     const url_context = make_narrow_url_context(state);
 
+    // As the web app, a removal that may leave the user, or everyone,
+    // without a private channel is for the channel's settings, which
+    // ask first.
+    function settings_only_reason(channel: ChannelInfo): string | undefined {
+        if (!channel.invite_only) {
+            return undefined;
+        }
+        if (is_me()) {
+            return $t({
+                defaultMessage: "Use channel settings to unsubscribe from private channels.",
+            });
+        }
+        return channel.subscriber_count === 1
+            ? $t({
+                  defaultMessage:
+                      "Use channel settings to unsubscribe the last user from a private channel.",
+              })
+            : undefined;
+    }
+
     async function unsubscribe(channel: ChannelInfo): Promise<void> {
+        if (settings_only_reason(channel) !== undefined) {
+            props.on_close();
+            window.location.hash = channel_settings_hash(channel, "general");
+            return;
+        }
         show(undefined);
         set_pending((current) => new Set([...current, channel.stream_id]));
         try {
@@ -326,6 +352,7 @@ export function UserChannelsTab(props: {user: User}): JSX.Element {
                                         <Show when={can_unsubscribe_user(state, user(), channel)}>
                                             <RemoveButton
                                                 label={$t({defaultMessage: "Unsubscribe"})}
+                                                title={settings_only_reason(channel)}
                                                 pending={pending().has(channel.stream_id)}
                                                 on_click={() => {
                                                     void unsubscribe(channel);
