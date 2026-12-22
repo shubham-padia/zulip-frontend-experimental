@@ -210,9 +210,9 @@ test("the selected message stays above the compose box when it opens", async ({
     // The lowest message that is wholly on screen.
     const lowest_id = await feed.evaluate((element) => {
         const {bottom} = element.getBoundingClientRect();
-        return [...element.querySelectorAll<HTMLElement>("[data-message-id]")]
-            .filter((row) => row.getBoundingClientRect().bottom <= bottom)
-            .at(-1)?.dataset["messageId"];
+        return [...element.querySelectorAll<HTMLElement>("[data-message-id]")].findLast(
+            (row) => row.getBoundingClientRect().bottom <= bottom,
+        )?.dataset["messageId"];
     });
     const row = feed.locator(`[data-message-id="${lowest_id}"]`);
     await row.locator(".message-content").click();
