@@ -213,6 +213,16 @@ describe("UserProfileOverlay", () => {
         expect(dialog()).toBeNull();
     });
 
+    it("leads the current user from their own profile to their settings", async () => {
+        await render_profile("#user/11");
+        expect(tab_labels()).toEqual(["Profile", "Channels", "User groups"]);
+        click('[aria-label="Edit profile"]');
+        await next_task();
+        flush();
+        expect(window.location.hash).toBe("#settings/profile");
+        expect(dialog()).toBeNull();
+    });
+
     it("shows the details and every kind of profile field", async () => {
         await render_profile("#user/8");
         expect(text_of(".user-profile-email dd")).toBe("hamlet@zulip.com");
