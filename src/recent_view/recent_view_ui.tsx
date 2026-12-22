@@ -29,7 +29,7 @@ import {MutedSenderAvatar} from "../message_feed/muted_messages.tsx";
 import {format_full_time} from "../message_feed/time_format.ts";
 import {is_user_muted} from "../muted_users.ts";
 import type {Narrow} from "../narrow_url.ts";
-import {narrow_near_hash, narrow_to_hash} from "../narrow_url.ts";
+import {narrow_near_hash, narrow_permalink_hash, narrow_to_hash} from "../narrow_url.ts";
 import {get_recipient_names} from "../people.ts";
 import {toggle_popover} from "../popovers/popover_state.ts";
 import {use_app} from "../state/app_context.ts";
@@ -538,7 +538,11 @@ export function RecentView(): JSX.Element {
                         class="recent-conversation-link"
                         data-nav-col="conversation"
                         data-nav-default=""
-                        href={narrow_to_hash(narrow(), url_context)}
+                        href={narrow_permalink_hash(
+                            narrow(),
+                            cell_props.conversation.last_message_id,
+                            url_context,
+                        )}
                     >
                         <span
                             dir="auto"

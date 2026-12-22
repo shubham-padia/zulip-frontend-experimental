@@ -24,6 +24,8 @@ export type TopicStateFilter = (typeof topic_state_filters)[number];
 
 export type TopicListItem = {
     topic: string;
+    // Undefined for a topic without messages, which is open.
+    latest_message_id: number | undefined;
     unread_count: number;
     is_active: boolean;
     // The user's own policy for the topic. In a muted channel, a
@@ -183,6 +185,9 @@ export function get_topic_list(topics: TopicSummary[], options: TopicListOptions
         ];
     }
 
+    const latest_message_ids = new Map(
+        topics.map(({topic, max_message_id}) => [topic, max_message_id]),
+    );
     const items: TopicListItem[] = [];
     let more_unmuted_unreads = 0;
     let more_muted_unreads = 0;
@@ -208,6 +213,7 @@ export function get_topic_list(topics: TopicSummary[], options: TopicListOptions
         if (options.zoomed || is_active || (fits && !is_muted)) {
             items.push({
                 topic,
+                latest_message_id: latest_message_ids.get(topic),
                 unread_count,
                 is_active,
                 is_muted,

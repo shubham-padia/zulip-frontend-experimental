@@ -899,9 +899,9 @@ it("highlights the current channel and shows its topics", () => {
 
     const topic_rows = [...container.querySelectorAll(".topic-row")];
     expect(topic_rows.map((row) => [row_text(row), row.getAttribute("href")])).toEqual([
-        [{name: "lunch", count: "2"}, "#narrow/channel/9-Denmark/topic/lunch"],
-        [{name: "✔ plans", count: ""}, "#narrow/channel/9-Denmark/topic/.E2.9C.94.20plans"],
-        [{name: "general chat", count: ""}, "#narrow/channel/9-Denmark/topic/"],
+        [{name: "lunch", count: "2"}, "#narrow/channel/9-Denmark/topic/lunch/with/30"],
+        [{name: "✔ plans", count: ""}, "#narrow/channel/9-Denmark/topic/.E2.9C.94.20plans/with/20"],
+        [{name: "general chat", count: ""}, "#narrow/channel/9-Denmark/topic//with/10"],
     ]);
     expect(topic_rows[1]?.querySelector(".topic-resolved-check")).not.toBeNull();
     expect(topic_rows[2]?.querySelector(".topic-name-empty")).not.toBeNull();
@@ -1573,7 +1573,7 @@ it("follows narrow and channel changes", () => {
         "core team",
     ]);
     expect(container.querySelector(".topic-row")?.getAttribute("href")).toBe(
-        "#narrow/channel/9-Agincourt/topic/lunch",
+        "#narrow/channel/9-Agincourt/topic/lunch/with/30",
     );
 });
 

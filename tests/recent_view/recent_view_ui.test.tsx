@@ -137,7 +137,7 @@ describe("RecentView", () => {
         click(lunch!.querySelector(".view-unread-count"));
         expect(window.location.hash).toBe("");
         click(lunch!.querySelector(".recent-cell-conversation"));
-        expect(window.location.hash).toBe("#narrow/channel/9-Denmark/topic/lunch");
+        expect(window.location.hash).toBe("#narrow/channel/9-Denmark/topic/lunch/with/2");
         click(dm!.querySelector(".recent-dm-label"));
         expect(window.location.hash).toBe("#narrow/dm/12-Othello");
         window.location.hash = "";
@@ -184,7 +184,7 @@ describe("RecentView", () => {
         // As in the web app, the channel is no tab stop.
         expect(lunch!.querySelector(".recent-channel-link")!.getAttribute("tabindex")).toBe("-1");
         expect(lunch!.querySelector(".recent-conversation-link")!.getAttribute("href")).toBe(
-            "#narrow/channel/9-Denmark/topic/lunch",
+            "#narrow/channel/9-Denmark/topic/lunch/with/2",
         );
         expect(lunch!.querySelector(".view-unread-count")!.textContent).toBe("1");
         expect(lunch!.querySelector(".view-unread-mention")).not.toBeNull();

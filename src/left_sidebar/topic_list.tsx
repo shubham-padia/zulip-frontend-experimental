@@ -7,7 +7,7 @@ import {Show} from "solid-js";
 import {vivid_channel_color} from "../channel_color.ts";
 import {$t} from "../i18n.ts";
 import {FollowIcon} from "../icons.tsx";
-import {narrow_to_hash} from "../narrow_url.ts";
+import {narrow_permalink_hash} from "../narrow_url.ts";
 import {
     SidebarPopoverButton,
     open_sidebar_popover_at_pointer,
@@ -112,12 +112,13 @@ export function TopicList(topic_list_props: {
                     >
                         <a
                             class="left-sidebar-row topic-row"
-                            href={narrow_to_hash(
+                            href={narrow_permalink_hash(
                                 {
                                     kind: "topic",
                                     channel_id: topic_list_props.channel.stream_id,
                                     topic: item().topic,
                                 },
+                                item().latest_message_id,
                                 url_context,
                             )}
                             aria-current={item().is_active ? "page" : undefined}
