@@ -132,6 +132,13 @@ describe("the home view's menu", () => {
         expect(dialog()!.querySelector(".view-confirm-count")!.textContent).toBe(
             "1 message will be marked as read.",
         );
+        // The server left out older unreads, which the count can't include.
+        app.update((draft) => {
+            draft.old_unreads_missing = true;
+        });
+        expect(dialog()!.querySelector(".view-confirm-count")!.textContent).toBe(
+            "1+ messages will be marked as read.",
+        );
         submit_dialog();
         expect(app.actions.calls).toEqual([["mark_all_as_read", "all_messages"]]);
         await vi.waitFor(() => {
