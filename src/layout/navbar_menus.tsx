@@ -72,6 +72,7 @@ export function HelpMenu(): JSX.Element {
             <NavbarMenu
                 label={$t({defaultMessage: "Help menu"})}
                 button_class="navbar-icon-button help-menu-button"
+                tooltip_hotkey="G ←"
                 menu_class="help-menu"
                 button={<HelpIcon class="app-icon" />}
             >

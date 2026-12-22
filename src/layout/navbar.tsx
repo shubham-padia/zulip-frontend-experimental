@@ -52,7 +52,12 @@ export function Navbar(props: {
                         type="button"
                         class="navbar-icon-button left-sidebar-toggle-button"
                         aria-label={$t({defaultMessage: "Channels and topics"})}
-                        data-tooltip={$t({defaultMessage: "Channels and topics"})}
+                        data-tooltip={
+                            props.left_sidebar_open
+                                ? $t({defaultMessage: "Hide left sidebar"})
+                                : $t({defaultMessage: "Show left sidebar"})
+                        }
+                        data-tooltip-hotkey={props.left_sidebar_open ? undefined : "Q"}
                         aria-expanded={props.left_sidebar_open ? "true" : "false"}
                         aria-controls={props.left_sidebar_id}
                         onClick={() => {
@@ -123,7 +128,12 @@ export function Navbar(props: {
                                 type="button"
                                 class="navbar-icon-button right-sidebar-toggle-button"
                                 aria-label={$t({defaultMessage: "Users"})}
-                                data-tooltip={$t({defaultMessage: "Users"})}
+                                data-tooltip={
+                                    right_sidebar().open
+                                        ? $t({defaultMessage: "Hide user list"})
+                                        : $t({defaultMessage: "Show user list"})
+                                }
+                                data-tooltip-hotkey={right_sidebar().open ? undefined : "W"}
                                 aria-expanded={right_sidebar().open ? "true" : "false"}
                                 aria-controls={right_sidebar().id}
                                 onClick={() => {

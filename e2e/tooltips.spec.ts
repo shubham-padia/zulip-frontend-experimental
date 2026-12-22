@@ -14,7 +14,7 @@ test.describe("tooltips", () => {
 
         await toggle.hover();
         const tooltip = page.getByRole("tooltip");
-        await expect(tooltip).toHaveText("Channels and topics");
+        await expect(tooltip).toHaveText("Hide left sidebar");
 
         // Frosted's #tip: a dark pill below the control, with no arrow.
         const style = await tooltip.evaluate((element) => {
@@ -60,7 +60,7 @@ test.describe("tooltips", () => {
         // Shortcuts work while a tooltip shows.
         await page.mouse.move(0, 400);
         await toggle.hover();
-        await expect(tooltip).toHaveText("Channels and topics");
+        await expect(tooltip).toHaveText("Hide left sidebar");
         await page.keyboard.press("t");
         await expect(page).toHaveURL(/#recent$/);
 
@@ -70,6 +70,6 @@ test.describe("tooltips", () => {
         await page.keyboard.press("Tab");
         await page.keyboard.press("Shift+Tab");
         await expect(toggle).toBeFocused();
-        await expect(tooltip).toHaveText("Channels and topics");
+        await expect(tooltip).toHaveText("Hide left sidebar");
     });
 });
