@@ -1,6 +1,7 @@
 // Builders for test state. Values look like the dev server's test
 // data, so screenshots and tests read the same.
 
+import {default_page_params} from "../../src/api/server_page.ts";
 import type {
     AppActions,
     AppState,
@@ -320,6 +321,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
         typing_user_ids: {},
         old_unreads_missing: false,
         is_spectator: false,
+        page_params: default_page_params,
         ...fields,
     };
     const unread_direct_messages = state.unread_direct_messages ?? {};

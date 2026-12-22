@@ -1,12 +1,15 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
-import {renew_session} from "../../src/state/session_renewal.ts";
+import type {PageParams} from "../../src/api/server_page.ts";
+import {default_page_params} from "../../src/api/server_page.ts";
+import {load_page_params, renew_session} from "../../src/state/session_renewal.ts";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const app_page = "<!doctype html><html><body><div id='app'></div></body></html>";
 const terms_page =
     "<!doctype html><html><body><form method='post' action='/accounts/accept_terms/'></form></body></html>";
 
+const on_page_params = vi.fn<(page_params: PageParams) => void>();
 const open_page = vi.fn<(path: string) => void>();
 
 function stub_home_page(answer: () => Response): ReturnType<typeof vi.fn> {
@@ -19,7 +22,7 @@ function stub_home_page(answer: () => Response): ReturnType<typeof vi.fn> {
 }
 
 async function renew(user_id = 11): Promise<void> {
-    await renew_session({user_id, signal: new AbortController().signal, open_page});
+    await renew_session({user_id, signal: new AbortController().signal, open_page, on_page_params});
 }
 
 beforeEach(() => {
@@ -31,6 +34,7 @@ afterEach(() => {
     vi.unstubAllGlobals();
     localStorage.clear();
     open_page.mockReset();
+    on_page_params.mockReset();
 });
 
 describe("renew_session", () => {
@@ -74,11 +78,31 @@ describe("renew_session", () => {
         const fetch_mock = stub_home_page(() => new Response("", {status: 404}));
         await renew();
         const login_page = new Response(app_page);
-        Object.defineProperty(login_page, "redirected", {value: true});
+        Object.defineProperty(login_page, "type", {value: "opaqueredirect"});
         fetch_mock.mockResolvedValueOnce(login_page);
         await renew();
         await renew();
         expect(fetch_mock).toHaveBeenCalledTimes(3);
         expect(open_page).not.toHaveBeenCalled();
+    });
+
+    it("keeps what the page tells about the server", async () => {
+        const params = JSON.stringify({warn_no_email: true, page_type: "home", state_data: null});
+        const page = document.createElement("div");
+        page.id = "page-params";
+        page.dataset["params"] = params;
+        stub_home_page(() => new Response(page.outerHTML));
+        expect(load_page_params(11)).toBeUndefined();
+        await renew();
+        const page_params = {...default_page_params, warn_no_email: true};
+        expect(on_page_params.mock.calls).toEqual([[page_params]]);
+        expect(load_page_params(11)).toEqual(page_params);
+        expect(load_page_params(12)).toBeUndefined();
+    });
+
+    it("goes by the defaults when the page does not tell", async () => {
+        stub_home_page(() => new Response('<div id="page-params" data-params="?"></div>'));
+        await renew();
+        expect(on_page_params.mock.calls).toEqual([[default_page_params]]);
     });
 });
