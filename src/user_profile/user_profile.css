@@ -2,10 +2,6 @@
    the Channels overlay, with the user card's (.ucard) header. */
 
 :root {
-    --color-background-user-profile-button: light-dark(
-        hsl(0deg 0% 100%),
-        hsl(230deg 28% 16%)
-    );
     --color-background-user-profile-row-hover: light-dark(
         hsl(223deg 100% 59% / 6%),
         hsl(223deg 100% 72% / 8%)
@@ -630,7 +626,7 @@
     padding: 0 12px;
     border: 1px solid var(--color-line-strong);
     border-radius: var(--border-radius-button);
-    background: var(--color-background-user-profile-button);
+    background: var(--color-background-control);
     color: var(--color-text-default);
     font: inherit;
     font-size: calc(var(--base-font-size-px) - 1.5px);

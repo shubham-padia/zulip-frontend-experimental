@@ -101,7 +101,7 @@
     font: inherit;
     font-weight: 600;
     color: var(--color-text-message-default);
-    background: var(--color-background-input);
+    background: var(--color-background-control);
     border: 1px solid var(--color-line-strong);
     border-radius: var(--border-radius-button);
     cursor: pointer;
