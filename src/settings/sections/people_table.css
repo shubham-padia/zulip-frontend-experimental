@@ -1,7 +1,7 @@
 /* Columns shared by the user, bot and invitation tables. */
 
 .people-name-column {
-    max-width: 190px;
+    max-width: min(190px, 40vw);
 }
 
 .settings-email-column {
@@ -43,6 +43,16 @@
 
 .settings-table-cell-wrap.invites-date-cell {
     min-width: calc(6.5em + 12px);
+}
+
+@media (width < 576px) {
+    .invites-list .settings-table-cell-wrap:first-child {
+        min-width: calc(5em + 14px);
+    }
+
+    .settings-table-cell-wrap.invites-date-cell {
+        min-width: calc(6em + 12px);
+    }
 }
 
 .settings-actions-column {

@@ -210,6 +210,11 @@
     display: flex;
     gap: 6px;
     align-items: center;
+
+    & > :first-child {
+        flex: 0 1 auto;
+        min-width: 0;
+    }
 }
 
 .organization-level-user-defaults-intro a,
