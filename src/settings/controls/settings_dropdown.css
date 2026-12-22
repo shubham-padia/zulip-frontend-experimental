@@ -216,6 +216,29 @@
     min-width: 0;
 }
 
+/* As in the web app, the buttons show for the option under the mouse
+   or the keyboard, or always without a mouse to point with. */
+.settings-dropdown-option-actions {
+    display: flex;
+    flex: none;
+    gap: 2px;
+    /* The buttons do not make the option taller than the others. */
+    margin: -4px 0 -4px auto;
+    padding-left: 8px;
+    opacity: 0;
+}
+
+.settings-dropdown-option-active .settings-dropdown-option-actions,
+.settings-dropdown-option:hover .settings-dropdown-option-actions {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .settings-dropdown-option-actions {
+        opacity: 1;
+    }
+}
+
 .settings-dropdown-option[aria-selected="true"]
     .settings-dropdown-disable-option
     .settings-dropdown-name {

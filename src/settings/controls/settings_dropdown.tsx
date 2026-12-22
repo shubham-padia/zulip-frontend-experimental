@@ -26,6 +26,8 @@ import {ChannelIcon} from "../../icons.tsx";
 import type {ChannelInfo} from "../../state/types.ts";
 import {SelectChevronIcon} from "../settings_controls.tsx";
 
+import {SettingsIconButton} from "./settings_icon_button.tsx";
+
 export type SettingsDropdownOption<T extends number | string> = {
     value: T;
     name: string;
@@ -42,6 +44,17 @@ export type SettingsDropdownOption<T extends number | string> = {
     is_setting_disabled?: boolean;
     // Shown in italics, such as a default value.
     italic?: boolean;
+    // Buttons for what else to do with the option, such as to delete
+    // it, which close the list. As in the web app, they are for the
+    // mouse; what they do needs another way for the keyboard.
+    actions?: readonly SettingsDropdownOptionAction[];
+};
+
+export type SettingsDropdownOptionAction = {
+    label: string;
+    icon: (props: {class: string}) => JSX.Element;
+    intent?: "neutral" | "danger";
+    on_click: () => void;
 };
 
 // As the web app: the list shows a filter for more options than this,
@@ -162,6 +175,37 @@ function OptionLabel<T extends number | string>(props: {
                     ? $t({defaultMessage: "Disable"})
                     : props.option.name}
             </span>
+        </span>
+    );
+}
+
+function OptionActions(props: {
+    actions: readonly SettingsDropdownOptionAction[];
+    // Closes the list.
+    on_close: () => void;
+}): JSX.Element {
+    return (
+        <span
+            class="settings-dropdown-option-actions"
+            // Not a click on the option.
+            onClick={(event) => {
+                event.stopPropagation();
+            }}
+        >
+            <For each={props.actions}>
+                {(action) => (
+                    <SettingsIconButton
+                        label={action.label}
+                        icon={action.icon}
+                        intent={action.intent ?? "neutral"}
+                        tabindex={-1}
+                        on_click={() => {
+                            props.on_close();
+                            action.on_click();
+                        }}
+                    />
+                )}
+            </For>
         </span>
     );
 }
@@ -512,6 +556,16 @@ export function SettingsDropdown<T extends number | string>(props: {
                                                 )}
                                             </Show>
                                         </span>
+                                        <Show when={option.actions}>
+                                            {(option_actions) => (
+                                                <OptionActions
+                                                    actions={option_actions()}
+                                                    on_close={() => {
+                                                        close(true);
+                                                    }}
+                                                />
+                                            )}
+                                        </Show>
                                         <Show when={option.value === props.value}>
                                             <SelectedCheckIcon class="settings-dropdown-check" />
                                         </Show>
