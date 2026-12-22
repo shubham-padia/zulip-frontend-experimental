@@ -68,6 +68,7 @@ import {folder_id_of, name_matches_search_term, sort_channel_sections} from "./c
 import type {DmListItem} from "./dm_list_data.ts";
 import {get_dm_list} from "./dm_list_data.ts";
 import {DmSectionActions} from "./dm_section_actions.tsx";
+import {FilterClearButton} from "./filter_clear_button.tsx";
 import "./left_sidebar.css";
 import {
     AddChannelsButton,
@@ -1044,6 +1045,14 @@ export function LeftSidebar(props: {
                             }
                         }}
                     />
+                    <Show when={search_text() !== ""}>
+                        <FilterClearButton
+                            on_clear={() => {
+                                set_search_text("");
+                                filter_input?.focus();
+                            }}
+                        />
+                    </Show>
                 </label>
                 <AddChannelsButton />
                 <LeftSidebarMenuButton set_all_collapsed={set_all_collapsed} />
@@ -1323,6 +1332,15 @@ export function LeftSidebar(props: {
                                     }
                                 }}
                             />
+                            <Show when={dm_filter_text() !== ""}>
+                                <FilterClearButton
+                                    on_clear={() => {
+                                        set_dm_filter_text("");
+                                        dm_filter_input?.focus();
+                                        reset_dm_cursor("");
+                                    }}
+                                />
+                            </Show>
                         </label>
                     </div>
                     <div class="left-sidebar-scroll left-sidebar-zoomed-scroll">

@@ -16,6 +16,7 @@ import {
     typeahead_option_id,
 } from "../typeahead/typeahead_list.tsx";
 
+import {FilterClearButton} from "./filter_clear_button.tsx";
 import type {RowCursor} from "./row_cursor.ts";
 import type {TopicStateFilter} from "./topic_list_data.ts";
 import {matching_topic_state_filters} from "./topic_list_data.ts";
@@ -174,18 +175,13 @@ export function ZoomedTopicsHeader(props: {
                     }}
                 />
                 <Show when={props.search_text !== "" || props.state_filter !== undefined}>
-                    <button
-                        type="button"
-                        class="left-sidebar-filter-clear"
-                        aria-label={$t({defaultMessage: "Clear filter"})}
-                        onClick={() => {
+                    <FilterClearButton
+                        on_clear={() => {
                             props.on_search_input("");
                             props.on_state_filter(undefined);
                             input?.focus();
                         }}
-                    >
-                        <CloseIcon class="left-sidebar-filter-clear-icon" />
-                    </button>
+                    />
                 </Show>
                 <TypeaheadList
                     id={list_id}

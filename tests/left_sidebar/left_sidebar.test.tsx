@@ -1682,6 +1682,36 @@ describe("a click on a channel", () => {
     });
 });
 
+it("clears the filter with its button", () => {
+    const {container} = render_sidebar(undefined);
+    const clear_button = (): HTMLButtonElement | null =>
+        container.querySelector(".left-sidebar-filter-clear");
+    expect(clear_button()).toBeNull();
+    const input = filter(container, "design");
+    clear_button()!.click();
+    flush();
+    expect(input.value).toBe("");
+    expect(document.activeElement).toBe(input);
+    expect(clear_button()).toBeNull();
+});
+
+it("clears the direct messages' filter with its button", () => {
+    const {container} = render_sidebar(undefined, state_with_many_dms());
+    container.querySelector<HTMLButtonElement>(".left-sidebar-more-dms")!.click();
+    flush();
+    const all_names = dm_names(container);
+    const input = container.querySelector<HTMLInputElement>(".left-sidebar-dm-filter-input")!;
+    input.value = "nobody";
+    input.dispatchEvent(new InputEvent("input", {bubbles: true}));
+    flush();
+    expect(dm_names(container)).toEqual([]);
+    container.querySelector<HTMLButtonElement>(".left-sidebar-filter-clear")!.click();
+    flush();
+    expect(input.value).toBe("");
+    expect(document.activeElement).toBe(input);
+    expect(dm_names(container)).toEqual(all_names);
+});
+
 describe("the filter's arrow keys", () => {
     beforeEach(() => {
         window.location.hash = "";
