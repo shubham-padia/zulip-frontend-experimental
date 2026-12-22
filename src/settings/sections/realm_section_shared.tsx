@@ -27,6 +27,7 @@ import {
     HelpLink,
     SaveDiscardButtons,
     SettingsBanner,
+    SettingsField,
     SettingsSelect,
     SettingsSubsection,
     SettingsTextInput,
@@ -201,6 +202,34 @@ export function UpgradeBanner(): JSX.Element {
                 </span>
             </SettingsBanner>
         </Show>
+    );
+}
+
+// A select of a numeric setting.
+export function NumberSelect(props: {
+    id: string;
+    label: string;
+    help_url?: string;
+    field: RealmField<number>;
+    options: readonly {value: string; label: string}[];
+    disabled: boolean;
+}): JSX.Element {
+    return (
+        <SettingsField
+            label={props.label}
+            for_id={props.id}
+            {...(props.help_url !== undefined && {help_url: props.help_url})}
+        >
+            <SettingsSelect
+                id={props.id}
+                value={String(props.field.value())}
+                options={props.options}
+                disabled={props.disabled}
+                on_change={(value) => {
+                    props.field.set(Number.parseInt(value, 10));
+                }}
+            />
+        </SettingsField>
     );
 }
 

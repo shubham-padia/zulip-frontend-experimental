@@ -1,10 +1,10 @@
 // Organization settings / Organization permissions, as zulip/zulip's
 // organization_permissions_admin.hbs and settings_org.ts
 // (Apache-2.0): who may join, invite, create channels and groups,
-// send direct messages, and edit, move and delete messages. Owners
-// may change everything; administrators all but joining the
-// organization and who may manage groups and billing; others see the
-// settings read-only.
+// send direct messages, and edit, move and delete messages, and how
+// calls are made. Owners may change everything; administrators all
+// but joining the organization and who may manage groups and billing;
+// others see the settings read-only.
 
 import "./organization_settings.css";
 
@@ -36,6 +36,7 @@ import type {PendingChanges} from "../settings_controls.tsx";
 import {SettingsCheckbox, SettingsField, SettingsSelect} from "../settings_controls.tsx";
 import {read_setting, realm_domains_schema} from "../settings_data.ts";
 
+import {CallSettings} from "./call_settings.tsx";
 import {RealmDomainsDialog} from "./realm_domains_dialog.tsx";
 import type {RealmField} from "./realm_section_shared.tsx";
 import {
@@ -136,6 +137,7 @@ export function OrganizationPermissions(): JSX.Element {
             <MessageDeletion />
             <UserIdentity />
             <GuestSettings />
+            <CallSettings />
             <OtherPermissions />
         </div>
     );
