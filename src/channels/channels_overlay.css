@@ -458,8 +458,14 @@
         background-color 150ms,
         opacity 150ms;
 
-    &:hover {
+    &:hover:not(:disabled) {
         background: var(--color-accent-hover);
+    }
+
+    &:disabled {
+        box-shadow: none;
+        opacity: 0.5;
+        cursor: not-allowed;
     }
 }
 
