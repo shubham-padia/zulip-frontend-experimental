@@ -31,7 +31,8 @@ import {SettingsFilterInput, SettingsSelect} from "../settings/settings_controls
 import {use_app} from "../state/app_context.ts";
 import {find_channel, is_subscribed_to, subscription_color} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
-import type {ChannelInfo} from "../state/types.ts";
+import {is_current_user_guest} from "../state/permissions.ts";
+import type {AppState, ChannelInfo} from "../state/types.ts";
 
 import type {ArchivedFilter, ChannelSort, ShownList} from "./browse_channels.ts";
 import {browse_channels, in_archived_filter, next_shown_list} from "./browse_channels.ts";
@@ -248,7 +249,7 @@ function ChannelRow(props: {
 function ChannelsTabs(props: {tab: ChannelsTab}): JSX.Element {
     const {state} = use_app();
     // As in the web app, guests see only their own channels.
-    const is_guest = (): boolean => state.users[state.current_user_id]?.is_guest === true;
+    const is_guest = (): boolean => is_current_user_guest(state);
     const tabs = (): {tab: ChannelsTab; label: string}[] => [
         {tab: "subscribed", label: $t({defaultMessage: "Subscribed"})},
         {tab: "available", label: $t({defaultMessage: "Available"})},
@@ -519,8 +520,7 @@ function ChannelList(props: {
                 }
                 case "ArrowLeft":
                 case "ArrowRight": {
-                    const is_guest = state.users[state.current_user_id]?.is_guest === true;
-                    if (is_guest) {
+                    if (is_current_user_guest(state)) {
                         return false;
                     }
                     const index = list_tabs.indexOf(tab());
@@ -657,7 +657,13 @@ function ChannelList(props: {
                 fallback={
                     <div class="channels-overlay-empty">
                         <p class="channels-overlay-empty-message">{empty_message()}</p>
-                        <Show when={filter().trim() === "" && tab() !== "all"}>
+                        <Show
+                            when={
+                                filter().trim() === "" &&
+                                tab() !== "all" &&
+                                !is_current_user_guest(state)
+                            }
+                        >
                             <a class="channels-overlay-empty-link" href={channels_tab_hash("all")}>
                                 {$t({defaultMessage: "View all channels"})}
                             </a>
@@ -779,13 +785,41 @@ function ChannelsDialog(props: {route: ChannelsRoute; on_close: () => void}): JS
     );
 }
 
+// As the web app's validate_channels_settings_hash: guests see only
+// the channels they are subscribed to.
+function allowed_route(state: AppState, route: ChannelsRoute): ChannelsRoute {
+    const is_allowed =
+        !is_current_user_guest(state) ||
+        (route.kind === "list" && route.tab === "subscribed") ||
+        (route.kind === "channel" && is_subscribed_to(state, route.channel_id));
+    return is_allowed ? route : {kind: "list", tab: "subscribed"};
+}
+
 // Shows the overlay while the location is one of its URLs. It is
 // always mounted, to remember the view behind the overlay.
 export function ChannelsOverlay(): JSX.Element {
+    const {state} = use_app();
     const overlay_hash = create_overlay_hash((hash) => parse_channels_hash(hash) !== undefined);
-    const route = createMemo(() => parse_channels_hash(overlay_hash.hash() ?? ""), {
-        equals: (a, b) => JSON.stringify(a) === JSON.stringify(b),
-    });
+    const url_route = createMemo(() => parse_channels_hash(overlay_hash.hash() ?? ""));
+    const route = createMemo(
+        () => {
+            const current = url_route();
+            return current === undefined ? undefined : allowed_route(state, current);
+        },
+        {equals: (a, b) => JSON.stringify(a) === JSON.stringify(b)},
+    );
+    // Without a history entry for the URL the user may not see.
+    createEffect(
+        () => {
+            const current = url_route();
+            return current !== undefined && allowed_route(state, current) !== current;
+        },
+        (is_redirected) => {
+            if (is_redirected) {
+                window.location.replace(channels_tab_hash("subscribed"));
+            }
+        },
+    );
     return (
         <Show when={route()}>
             {(current) => <ChannelsDialog route={current()} on_close={overlay_hash.leave} />}
