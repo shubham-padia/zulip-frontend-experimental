@@ -147,8 +147,12 @@ function ChannelHeader(
         const had_focus = header?.contains(document.activeElement) === true;
         topic_edits.stop(edit);
         if (had_focus) {
-            flush();
-            header?.querySelector<HTMLElement>(".recipient-header-edit-topic")?.focus();
+            // The store may be in the middle of a write that shows the
+            // new name, where flush() is not allowed.
+            queueMicrotask(() => {
+                flush();
+                header?.querySelector<HTMLElement>(".recipient-header-edit-topic")?.focus();
+            });
         }
     }
     return (

@@ -327,6 +327,9 @@ export type NarrowMessages = {
     // Whether fetching the newest messages failed. Every feed of the
     // narrow shows the failure; load_narrow tries again.
     failed: boolean;
+    // The newest message before the client lost its event queue, once
+    // the messages missed since are here.
+    caught_up_from_id?: number | undefined;
     // For a search, each message's content and topic as HTML with
     // the server's highlights of the matches, by message id.
     search_matches?: Record<number, SearchMatch>;
@@ -882,13 +885,14 @@ export type AppActions = {
     // request fails; a later call tries again.
     fetch_channel_topics: (channel_id: number) => Promise<void>;
     // Sends a message with a local echo. When the send fails, the
-    // echo stays, marked failed_request; on_resent runs if a resend
-    // of it succeeds. on_sent runs with the server's answer once the
+    // echo stays, marked failed_request; on_delivered_late runs if
+    // a resend of it succeeds, or its event shows that the server
+    // has it after all. on_sent runs with the server's answer once the
     // message, or a resend of it, is sent.
     send_message: (
         to: {kind: "channel"; channel_id: number; topic: string} | {kind: "dm"; user_ids: number[]},
         content: string,
-        options?: {on_resent?: () => void; on_sent?: (sent: SentMessage) => void},
+        options?: {on_delivered_late?: () => void; on_sent?: (sent: SentMessage) => void},
     ) => Promise<void>;
     // Schedules a message, and returns its id. The server's event
     // adds it to the state.

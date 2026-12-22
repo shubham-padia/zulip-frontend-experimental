@@ -439,6 +439,102 @@ describe("start_session", () => {
         void session.stop();
     });
 
+    it("keeps a message being sent when it re-registers", async () => {
+        const {promise: first_poll, resolve: expire_queue} =
+            Promise.withResolvers<[number, unknown]>();
+        const {promise: second_poll, resolve: deliver} = Promise.withResolvers<[number, unknown]>();
+        const {promise: send_answer, resolve: refuse} = Promise.withResolvers<[number, unknown]>();
+        const fetched = (id: number): Reply =>
+            ok({
+                messages: [{...server_stream_message({id}), flags: ["read"]}],
+                found_oldest: true,
+                found_newest: true,
+            });
+        stub_server({
+            "POST /register": [
+                [200, register_payload()],
+                [200, register_payload({queue_id: "q2"})],
+            ],
+            "GET /users/me/9/topics": [ok({topics: []}), ok({topics: []})],
+            "GET /messages": [fetched(30), fetched(31)],
+            "POST /messages": [send_answer],
+            "GET /events": [first_poll, second_poll],
+        });
+        const session = await start_session(account, {on_end: vi.fn()});
+        const {state, actions} = session.context;
+        await actions.load_narrow({kind: "channel", channel_id: 9});
+        const on_delivered_late = vi.fn();
+        const sending = actions.send_message(
+            {kind: "channel", channel_id: 9, topic: "test"},
+            "hi",
+            {on_delivered_late},
+        );
+        flush();
+        const local_id = state.narrows["channel:9"]!.message_ids.at(-1)!;
+
+        expire_queue([400, {result: "error", msg: "", code: "BAD_EVENT_QUEUE_ID"}]);
+        await vi.waitFor(() => {
+            expect(state.narrows["channel:9"]?.message_ids).toEqual([31, local_id]);
+        });
+        refuse([500, {result: "error", msg: "", code: "BAD_REQUEST"}]);
+        await expect(sending).rejects.toThrow();
+        expect(state.messages[local_id]?.failed_request).toBe(true);
+
+        // The server has it after all.
+        deliver([
+            200,
+            {
+                result: "success",
+                msg: "",
+                events: [
+                    {
+                        id: 1,
+                        type: "message",
+                        flags: ["read"],
+                        local_message_id: String(local_id),
+                        message: server_stream_message({id: 32}),
+                    },
+                ],
+            },
+        ]);
+        await vi.waitFor(() => {
+            expect(on_delivered_late).toHaveBeenCalledTimes(1);
+        });
+        expect(state.narrows["channel:9"]?.message_ids).toEqual([31, 32]);
+        void session.stop();
+    });
+
+    it("frees the queue when the user leaves the page, and registers on their return", async () => {
+        const server = stub_server({
+            "POST /register": [
+                [200, register_payload()],
+                [200, register_payload({queue_id: "q2"})],
+            ],
+            "DELETE /events": [ok(), ok()],
+        });
+        const session = await start_session(account, {on_end: vi.fn()});
+        const show = (persisted: boolean): void => {
+            window.dispatchEvent(Object.assign(new Event("pageshow"), {persisted}));
+        };
+        show(false);
+        window.dispatchEvent(new Event("pagehide"));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        const polls = (): number =>
+            server.calls().filter((route) => route === "GET /events").length;
+        expect(polls()).toBe(1);
+        expect(server.params("DELETE /events")).toEqual([
+            {queue_id: register_payload()["queue_id"]},
+        ]);
+
+        show(true);
+        await vi.waitFor(() => {
+            expect(polls()).toBe(2);
+        });
+        expect(server.params("GET /events")[1]).toMatchObject({queue_id: "q2"});
+        await session.stop();
+        expect(server.params("DELETE /events")[1]).toEqual({queue_id: "q2"});
+    });
+
     it("keeps failed sends when it re-registers", async () => {
         const {promise: first_poll, resolve: expire_queue} =
             Promise.withResolvers<[number, unknown]>();
@@ -493,7 +589,7 @@ describe("start_session", () => {
                     found_oldest: true,
                     found_newest: true,
                 }),
-                [500, {result: "error", msg: "", code: "BAD_REQUEST"}],
+                [400, {result: "error", msg: "", code: "BAD_REQUEST"}],
                 ok({messages: [], found_oldest: true, found_newest: true}),
             ],
             "GET /events": [first_poll],

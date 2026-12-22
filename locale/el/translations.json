@@ -116,6 +116,7 @@
     "Channel color": "Χρώμα καναλιού",
     "Close": "Κλείσιμο",
     "Confirm": "Επιβεβαίωση",
+    "Continue": "Συνέχεια",
     "Delete": "Delete",
     "Direct messages": "Προσωπικά μηνύματα",
     "Edit": "Επεξεργασία",
@@ -146,5 +147,6 @@
     "Subject": "Θέμα",
     "Undo": "Αναίρεση",
     "Unknown user": "Άγνωστος χρήστης",
-    "Users": "Χρήστες"
+    "Users": "Χρήστες",
+    "Welcome to Zulip!": "Καλώς ήρθατε στο Zulip!"
 }
