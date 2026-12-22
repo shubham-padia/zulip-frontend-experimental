@@ -23,7 +23,7 @@ export function UserStatusEmoji(props: {user_id: number; class?: string}): JSX.E
                     data-tooltip={`:${current().name}:`}
                     data-tooltip-emoji=""
                 >
-                    <EmojiGlyph emoji={current()} />
+                    <EmojiGlyph emoji={current()} still />
                 </span>
             )}
         </Show>

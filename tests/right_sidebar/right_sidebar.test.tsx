@@ -212,6 +212,19 @@ describe("RightSidebar", () => {
         expect(hamlet.querySelector("img.buddy-status-emoji")?.getAttribute("src")).toBe(
             "/user_avatars/2/emoji/parrot.gif",
         );
+        // An animated emoji plays only while the mouse is on the row.
+        update((draft) => {
+            draft.realm_emoji["7"]!.still_url = "/user_avatars/2/emoji/parrot-still.png";
+        });
+        const src = (): string | null | undefined =>
+            hamlet.querySelector("img.buddy-status-emoji")?.getAttribute("src");
+        expect(src()).toBe("/user_avatars/2/emoji/parrot-still.png");
+        hamlet.dispatchEvent(new MouseEvent("mouseenter"));
+        flush();
+        expect(src()).toBe("/user_avatars/2/emoji/parrot.gif");
+        hamlet.dispatchEvent(new MouseEvent("mouseleave"));
+        flush();
+        expect(src()).toBe("/user_avatars/2/emoji/parrot-still.png");
         expect(rows(container)).toContain("PoloniusOffline");
         expect(tooltip_lines(container.querySelector('.buddy-row[data-user-id="13"]')!)).toEqual([
             "Polonius",
