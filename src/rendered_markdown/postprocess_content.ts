@@ -96,6 +96,15 @@ export function upload_path(href: string): string | undefined {
 // the message's own.
 export const IMAGE_WRAPPER_SELECTOR = ".message-media-preview-image, .message-media-inline-image";
 
+// As Zulip, a numbered list leaves room for its longest number, so
+// that the numbers line up with the text around the list.
+function process_numbered_lists(content: DocumentFragment): void {
+    for (const list of content.querySelectorAll("ol")) {
+        const last_number = list.start + list.children.length - 1;
+        list.style.setProperty("--list-number-length", String(String(last_number).length));
+    }
+}
+
 function remove_scripts(content: DocumentFragment): void {
     for (const script of content.querySelectorAll("script")) {
         script.remove();
@@ -560,6 +569,7 @@ export function postprocess_content(html: string, context: PostprocessContext): 
     const content = template.content;
 
     remove_scripts(content);
+    process_numbered_lists(content);
     process_audio(content);
     wrap_inline_images(content);
     process_links(content);
