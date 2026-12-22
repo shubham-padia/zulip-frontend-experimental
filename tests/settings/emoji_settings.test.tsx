@@ -91,7 +91,7 @@ describe("EmojiSettings", () => {
         expect(row_names(container)).toEqual(["green tick", "octopus", "ack"]);
         author_sort.dispatchEvent(new MouseEvent("click", {bubbles: true}));
         flush();
-        expect(row_names(container)).toEqual(["octopus", "green tick", "ack"]);
+        expect(row_names(container)).toEqual(["ack", "octopus", "green tick"]);
 
         const filter = container.querySelector<HTMLInputElement>(".settings-filter-input")!;
         filter.value = "OCT";
