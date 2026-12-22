@@ -196,7 +196,7 @@ function SnippetForm(props: {
                 class="saved-snippet-dialog-input saved-snippet-title"
                 value={title()}
                 autocomplete="off"
-                spellcheck={false}
+                spellcheck="false"
                 autofocus
                 onInput={(event) => {
                     set_title(event.currentTarget.value);

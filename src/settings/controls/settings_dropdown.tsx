@@ -440,7 +440,7 @@ export function SettingsDropdown<T extends number | string>(props: {
                         placeholder={props.search_placeholder ?? $t({defaultMessage: "Filter"})}
                         aria-label={props.search_placeholder ?? $t({defaultMessage: "Filter"})}
                         autocomplete="off"
-                        spellcheck={false}
+                        spellcheck="false"
                         role="combobox"
                         aria-autocomplete="list"
                         aria-expanded="true"

@@ -96,7 +96,7 @@ function ChangeEmailDialog(props: {
                 class="settings-text-input"
                 value={email()}
                 autocomplete="off"
-                spellcheck={false}
+                spellcheck="false"
                 onInput={(event) => {
                     set_email(event.currentTarget.value);
                 }}

@@ -33,7 +33,7 @@ export function SettingsPasswordInput(props: {
                 class="settings-text-input settings-password-input-field"
                 value={props.value}
                 autocomplete={props.autocomplete}
-                spellcheck={false}
+                spellcheck="false"
                 onInput={(event) => {
                     props.on_input(event.currentTarget.value);
                 }}
