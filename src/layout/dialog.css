@@ -103,6 +103,17 @@
         min-height: 0;
     }
 
+    .dialog-error {
+        flex: none;
+        margin: 6px 20px 0;
+        font-size: calc(var(--base-font-size-px) - 2px);
+        color: var(--color-danger);
+
+        & a {
+            color: inherit;
+        }
+    }
+
     .dialog-body {
         min-height: 0;
         padding: 2px 20px 18px;
@@ -120,13 +131,6 @@
         & > p a {
             color: var(--color-markdown-link);
         }
-    }
-
-    .dialog-error {
-        flex: none;
-        margin: 6px 20px 0;
-        font-size: calc(var(--base-font-size-px) - 2px);
-        color: var(--color-danger);
     }
 
     .dialog-footer {

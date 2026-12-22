@@ -370,6 +370,9 @@ describe("AccountAndPrivacySection", () => {
         expect(container.querySelector(".dialog-error")?.textContent).toMatch(
             /^Error: Cannot deactivate the only user\./,
         );
+        expect(container.querySelector(":scope .dialog-error a")?.getAttribute("href")).toBe(
+            "#organization/organization-profile",
+        );
         expect(actions.calls).toEqual([]);
     });
 });
