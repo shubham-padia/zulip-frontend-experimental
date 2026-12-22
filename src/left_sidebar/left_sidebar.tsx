@@ -37,6 +37,7 @@ import {
 import {is_dm_feed, narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {channel_topic_list_hash, narrow_to_hash} from "../narrow_url.ts";
+import {listed_visibility_policy} from "../popovers/kept_topic_visibility.ts";
 import {
     SidebarPopoverButton,
     open_sidebar_popover_at_pointer,
@@ -343,7 +344,7 @@ export function LeftSidebar(props: {
             // the list follows its own channel's unread messages, not
             // every channel's.
             unread_count: (topic) => unread_counts[topic.toLowerCase()] ?? 0,
-            visibility_policy: (topic) => get_visibility_policy(state, channel.stream_id, topic),
+            visibility_policy: (topic) => listed_visibility_policy(state, channel.stream_id, topic),
             channel_is_muted: channel.is_muted,
             topics_with_unread_mentions: topics_with_unread_mentions(state, channel.stream_id),
             zoomed: zoomed !== undefined,

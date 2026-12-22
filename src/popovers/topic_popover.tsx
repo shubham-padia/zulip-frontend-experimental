@@ -36,6 +36,7 @@ import type {VisibilityPolicy} from "../state/types.ts";
 import {topic_display_name} from "../topics.ts";
 
 import {narrow_link} from "./channel_popover.tsx";
+import {keep_topic_visibility_on_mute} from "./kept_topic_visibility.ts";
 import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
 import {Popover, PopoverMenuItem, PopoverMenuSeparator, focus_first_item} from "./popover.tsx";
 import {PopoverConfirm} from "./popover_confirm.tsx";
@@ -141,6 +142,10 @@ export function TopicPopover(props: {
     const {state, actions} = use_app();
     const url_context = make_narrow_url_context(state);
     const [view, set_view] = createSignal<TopicPopoverView>("menu");
+    keep_topic_visibility_on_mute(state, () => ({
+        channel_id: props.channel_id,
+        topic: props.topic,
+    }));
     // The popover closes before the view changes.
     const narrow_on_screen = untrack(() => current_narrow(state));
     const data = createMemo(() =>

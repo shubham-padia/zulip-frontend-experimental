@@ -36,7 +36,19 @@ export function is_topic_visible_in_home(
     channel_id: number,
     topic: string,
 ): boolean {
-    const policy = get_visibility_policy(state, channel_id, topic);
+    return is_policy_visible_in_home(
+        state,
+        channel_id,
+        get_visibility_policy(state, channel_id, topic),
+    );
+}
+
+// The same for a topic with this policy.
+export function is_policy_visible_in_home(
+    state: Pick<AppState, "channels">,
+    channel_id: number,
+    policy: VisibilityPolicy | undefined,
+): boolean {
     if (policy === "muted") {
         return false;
     }

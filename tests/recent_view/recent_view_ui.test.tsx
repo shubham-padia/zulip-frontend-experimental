@@ -2,7 +2,8 @@ import {Show, createSignal, flush} from "solid-js";
 import {afterEach, beforeAll, describe, expect, it, vi} from "vitest";
 
 import {format_full_time} from "../../src/message_feed/time_format.ts";
-import {close_popover, open_popover} from "../../src/popovers/popover_state.ts";
+import {PopoverLayer} from "../../src/popovers/popover_layer.tsx";
+import {close_popover, open_popover, toggle_popover} from "../../src/popovers/popover_state.ts";
 import {RECENT_VIEW_FILTERS_KEY, RecentView} from "../../src/recent_view/recent_view_ui.tsx";
 import type {AppState} from "../../src/state/types.ts";
 import {add_unread} from "../../src/state/unread.ts";
@@ -616,4 +617,49 @@ describe("RecentView", () => {
             "An hour ago",
         );
     });
+});
+
+it("keeps a topic that its open menu mutes for half a second", () => {
+    vi.useFakeTimers({now: now * 1000});
+    rendered = render_with_app(
+        () => (
+            <>
+                <RecentView />
+                <PopoverLayer />
+            </>
+        ),
+        {state: make_state()},
+    );
+    const {container, update} = rendered;
+    toggle_popover({
+        kind: "topic",
+        channel_id: 9,
+        topic: "lunch",
+        anchor: container.querySelector<HTMLElement>(".recent-conversation-name")!,
+        placement: "bottom-start",
+    });
+    flush();
+    expect(names(container)).toContain("lunch");
+    update((draft) => {
+        draft.user_topics[9] = {lunch: "muted"};
+    });
+    vi.advanceTimersByTime(499);
+    flush();
+    expect(names(container)).toContain("lunch");
+    vi.advanceTimersByTime(1);
+    flush();
+    expect(names(container)).not.toContain("lunch");
+
+    // Muted in another way, such as by the row's button, it leaves at
+    // once.
+    update((draft) => {
+        draft.user_topics[9] = {};
+    });
+    close_popover();
+    flush();
+    expect(names(container)).toContain("lunch");
+    update((draft) => {
+        draft.user_topics[9] = {lunch: "muted"};
+    });
+    expect(names(container)).not.toContain("lunch");
 });
