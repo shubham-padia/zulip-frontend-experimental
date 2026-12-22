@@ -28,6 +28,7 @@ import {is_popover_open_from, open_popover, toggle_popover} from "../popovers/po
 import {UserCardButton} from "../popovers/user_card_button.tsx";
 import {use_app} from "../state/app_context.ts";
 import {get_channel_info} from "../state/channel_info.ts";
+import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {PresenceStatus} from "../state/presence.ts";
 import {presence_status} from "../state/presence.ts";
@@ -441,9 +442,28 @@ export function RightSidebar(props: {
         props.narrow?.kind === "dm" ? props.narrow.user_ids : [],
     );
 
+    // By value, as the route parses a new narrow when users or
+    // channels change.
+    const view_key = createMemo(() =>
+        props.narrow === undefined ? undefined : narrow_key(props.narrow),
+    );
+
+    // As the web app's handle_post_view_change, opening a message
+    // view ends the search for a user.
+    createEffect(
+        view_key,
+        (key) => {
+            if (key !== undefined) {
+                set_filter_text("");
+                set_is_highlight_visible(false);
+            }
+        },
+        {defer: true},
+    );
+
     // A new view or search starts again with the first chunk.
     createEffect(
-        () => [props.narrow, filter_text()],
+        () => [view_key(), filter_text()],
         () => {
             set_render_limit(buddy_list_chunk_size);
             if (scroll_container !== undefined) {
