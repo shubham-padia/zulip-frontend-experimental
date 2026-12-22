@@ -1,4 +1,5 @@
 import {render} from "@solidjs/web";
+import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {LoginPage} from "../../src/login/login_page.tsx";
@@ -48,13 +49,14 @@ async function render_page(
         page?: FetchRoute;
         submit?: FetchRoute;
         user_reply?: FetchRoute;
+        reset?: FetchRoute;
     } = {},
 ): Promise<{container: HTMLElement; fetch_mock: ReturnType<typeof stub_fetch_routes>}> {
     const fetch_mock = stub_fetch_routes({
         "/api/v1/server_settings": () =>
             success_response({...production_settings, ...options.settings}),
         "/accounts/login/": login_route(options),
-        "/accounts/password/reset/": csrf_page_response,
+        "/accounts/password/reset/": options.reset ?? csrf_page_response,
         "/json/users/me": options.user_reply ?? (() => success_response({user_id: 11})),
     });
     const container = document.createElement("div");
@@ -319,6 +321,74 @@ describe("LoginPage", () => {
             );
             await expect_alert(container, "Your session has timed out. Please login again.");
             expect(container.querySelector("h1")?.textContent).toBe("Log in to Zulip Dev");
+        });
+    });
+
+    describe("password reset", () => {
+        async function render_reset_form(reply: FetchRoute): Promise<HTMLElement> {
+            const {container} = await render_page({
+                reset: async (init) =>
+                    init.method === "POST" ? reply(init) : csrf_page_response(),
+            });
+            type(container.querySelector("input")!, "iago@zulip.com");
+            flush();
+            container.querySelector<HTMLButtonElement>(".login-form-forgot")!.click();
+            await vi.waitFor(() => {
+                expect(container.querySelector("h1")?.textContent).toBe("Reset your password");
+            });
+            expect(container.querySelector("input")!.value).toBe("iago@zulip.com");
+            container.querySelector("form")!.requestSubmit();
+            return container;
+        }
+
+        it("has the server send an email", async () => {
+            let sent: Record<string, string> | undefined;
+            const container = await render_reset_form((init) => {
+                sent = request_params(init);
+                return redirect_response();
+            });
+            await vi.waitFor(() => {
+                expect(container.querySelector("[role=status]")?.textContent).toBe(
+                    "Check your email in a few minutes to finish the process.",
+                );
+            });
+            expect(sent).toEqual({
+                csrfmiddlewaretoken: "test-csrf-token",
+                email: "iago@zulip.com",
+            });
+            container.querySelector<HTMLButtonElement>(".login-card-link")!.click();
+            await vi.waitFor(() => {
+                expect(container.querySelector("h1")?.textContent).toBe("Log in to Zulip Dev");
+            });
+        });
+
+        it.each<[string, FetchRoute, string]>([
+            [
+                "a refused address",
+                () =>
+                    new Response(
+                        '<div class="alert alert-error">Enter a valid email address.</div>',
+                    ),
+                "Enter a valid email address.",
+            ],
+            [
+                "too many requests",
+                () => new Response("", {status: 429}),
+                "You have exceeded the limit for how often a user can perform this action.",
+            ],
+            [
+                "a failure",
+                () => new Response("", {status: 403}),
+                "Something went wrong. Please try again.",
+            ],
+        ])("shows %s", async (_name, reply, message) => {
+            const container = await render_reset_form(reply);
+            await expect_alert(container, message);
+        });
+
+        it("is not offered for passwords that Zulip does not keep", async () => {
+            const {container} = await render_page({settings: {email_auth_enabled: false}});
+            expect(container.querySelector(".login-form-forgot")).toBeNull();
         });
     });
 });

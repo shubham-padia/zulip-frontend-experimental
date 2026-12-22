@@ -4,7 +4,7 @@
 
 import * as z from "zod/mini";
 
-import {is_redirect, post_form} from "../api/browser_session.ts";
+import {failed_response, is_redirect, post_form} from "../api/browser_session.ts";
 import {ApiError, api_request} from "../api/client.ts";
 
 const dev_user_schema = z.object({
@@ -47,11 +47,7 @@ export async function fetch_dev_users(realm_url: string): Promise<DevUsers> {
 export async function dev_log_in(email: string): Promise<void> {
     const response = await post_form("/accounts/login/local/", {direct_email: email});
     if (!is_redirect(response)) {
-        throw new ApiError({
-            msg: response.statusText,
-            code: "BAD_RESPONSE",
-            http_status: response.status,
-        });
+        throw failed_response(response);
     }
 }
 

@@ -14,7 +14,7 @@ export function is_redirect(response: Response): boolean {
     return response.type === "opaqueredirect";
 }
 
-function failed_response(response: Response): ApiError {
+export function failed_response(response: Response): ApiError {
     return new ApiError({
         msg: response.statusText,
         code: "BAD_RESPONSE",

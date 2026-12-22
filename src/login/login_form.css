@@ -12,6 +12,15 @@
     }
 }
 
+.login-form-text {
+    margin: 0;
+    color: var(--color-text-muted);
+}
+
+.login-form-forgot {
+    align-self: start;
+}
+
 .login-form-field {
     display: flex;
     flex-direction: column;

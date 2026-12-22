@@ -31,6 +31,7 @@ function PasswordLogin(props: {
     initial_errors: string[];
     on_login: () => void;
     on_code_needed: (step: CodeStep) => void;
+    on_forgot_password: (username: string) => void;
 }): JSX.Element {
     const username_id = createUniqueId();
     const password_id = createUniqueId();
@@ -80,6 +81,17 @@ function PasswordLogin(props: {
                     required={true}
                 />
             </div>
+            <Show when={props.options.can_reset_password}>
+                <button
+                    type="button"
+                    class="login-card-link login-form-forgot"
+                    onClick={() => {
+                        props.on_forgot_password(username());
+                    }}
+                >
+                    {$t({defaultMessage: "Forgot your password?"})}
+                </button>
+            </Show>
             <button
                 type="submit"
                 class="login-card-button login-card-button-primary"
@@ -114,6 +126,7 @@ export function LoginForm(props: {
     initial_errors: string[];
     on_login: () => void;
     on_code_needed: (step: CodeStep) => void;
+    on_forgot_password: (username: string) => void;
 }): JSX.Element {
     const has_methods = (): boolean =>
         props.options.password_login || props.options.external_methods.length > 0;
@@ -154,6 +167,7 @@ export function LoginForm(props: {
                         initial_errors={props.initial_errors}
                         on_login={props.on_login}
                         on_code_needed={props.on_code_needed}
+                        on_forgot_password={props.on_forgot_password}
                     />
                 </Show>
                 <Show when={props.options.external_methods.length > 0}>
