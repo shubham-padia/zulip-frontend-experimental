@@ -11,6 +11,7 @@ import {asked_to_log_in} from "../login/login_prompt.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {unresolve_name} from "../resolved_topic.ts";
 import type {MessagesMoved} from "../state/message_moves.ts";
+import {can_use_empty_topic, is_empty_topic_only_channel} from "../state/topics_policy.ts";
 import type {AppState} from "../state/types.ts";
 import {save_open_draft_id, take_open_draft_id} from "../storage/open_draft_storage.ts";
 
@@ -22,7 +23,6 @@ import {
     same_recipient,
     same_recipient_exactly,
 } from "./compose_recipient.ts";
-import {can_use_empty_topic, is_empty_topic_only_channel} from "./compose_validate.ts";
 
 export type ComposeSnapshot = {
     open: boolean;

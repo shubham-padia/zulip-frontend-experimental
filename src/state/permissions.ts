@@ -8,7 +8,7 @@ import type {AppState, ChannelInfo, GroupSettingValue} from "./types.ts";
 import {is_user_in_setting_group} from "./user_groups.ts";
 
 type UsersState = Pick<AppState, "users" | "current_user_id">;
-type GroupsState = UsersState & Pick<AppState, "user_groups">;
+export type GroupsState = UsersState & Pick<AppState, "user_groups">;
 
 export function current_user_role(state: UsersState): number {
     return state.users[state.current_user_id]?.role ?? ROLE_MEMBER;

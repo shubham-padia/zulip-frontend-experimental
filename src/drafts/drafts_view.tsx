@@ -15,7 +15,6 @@ import {vivid_channel_color} from "../channel_color.ts";
 import type {Draft} from "../compose/compose_drafts.ts";
 import {compose_drafts} from "../compose/compose_drafts.ts";
 import {compose_controller, draft_compose_options} from "../compose/compose_state.ts";
-import {can_use_empty_topic} from "../compose/compose_validate.ts";
 import {Button} from "../controls/button.tsx";
 import {calendar_days_between} from "../dates.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
@@ -41,6 +40,7 @@ import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
 import {find_channel} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
+import {can_use_empty_topic} from "../state/topics_policy.ts";
 import {topic_display_name} from "../topics.ts";
 import {EmptyState} from "../views/empty_state.tsx";
 

@@ -23,7 +23,6 @@ import {vivid_channel_color} from "../channel_color.ts";
 import {BrowseChannelsButton, BrowseChannelsLink} from "../channels/browse_channels_link.tsx";
 import {can_create_channels} from "../channels/channel_permissions.ts";
 import {compose_drafts} from "../compose/compose_drafts.ts";
-import {is_empty_topic_only_channel} from "../compose/compose_validate.ts";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {narrow_channel_id} from "../hotkeys/channel_cycle.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
@@ -48,6 +47,7 @@ import {is_resolved} from "../resolved_topic.ts";
 import {use_app} from "../state/app_context.ts";
 import {dm_conversation_key} from "../state/dm_conversations.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
+import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
 import type {Channel} from "../state/types.ts";
 import type {ChannelCountDisplay} from "../state/unread_counts.ts";
 import {

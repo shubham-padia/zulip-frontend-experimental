@@ -7,13 +7,14 @@ import type {Accessor} from "solid-js";
 import {createMemo} from "solid-js";
 
 import {sorted_other_user_ids} from "../narrow_url.ts";
+import {can_use_empty_topic} from "../state/topics_policy.ts";
 import type {AppState, Message} from "../state/types.ts";
 
 import type {ComposeRecipient} from "./compose_recipient.ts";
 import {same_recipient, same_recipient_exactly} from "./compose_recipient.ts";
 import type {ComposeSnapshot} from "./compose_state.ts";
 import {compose_controller} from "./compose_state.ts";
-import {can_use_empty_topic, topic_to_send} from "./compose_validate.ts";
+import {topic_to_send} from "./compose_validate.ts";
 
 type FadeState = Pick<
     AppState,

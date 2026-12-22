@@ -4,6 +4,7 @@
 
 import {$t} from "../i18n.ts";
 import {can_mention_many_users} from "../state/permissions.ts";
+import {can_use_empty_topic} from "../state/topics_policy.ts";
 import type {AppState, Channel, ChannelInfo, Realm, User} from "../state/types.ts";
 import {
     get_user_group_from_name,
@@ -63,35 +64,6 @@ export function is_topic_considered_empty(topic: string, realm: Realm): boolean 
         trimmed === "(no topic)" ||
         trimmed === realm.realm_empty_topic_display_name
     );
-}
-
-function channel_topics_policy(
-    channel: ChannelInfo,
-    realm: Realm,
-): Exclude<Channel["topics_policy"], "inherit"> {
-    return channel.topics_policy === "inherit" ? realm.realm_topics_policy : channel.topics_policy;
-}
-
-// As Zulip's stream_data.can_use_empty_topic. Zulip also checks the
-// channel's can_create_topic_group permission, which the app state
-// does not carry; everyone may create topics by default.
-export function can_use_empty_topic(channel: ChannelInfo | undefined, realm: Realm): boolean {
-    if (channel === undefined) {
-        return false;
-    }
-    return channel_topics_policy(channel, realm) !== "disable_empty_topic";
-}
-
-// As Zulip's stream_data.is_empty_topic_only_channel: messages in
-// the channel can only go to the empty topic.
-export function is_empty_topic_only_channel(
-    channel: ChannelInfo | undefined,
-    realm: Realm,
-): boolean {
-    if (channel === undefined) {
-        return false;
-    }
-    return channel_topics_policy(channel, realm) === "empty_topic_only";
 }
 
 // Why the user may not send a direct message to user_ids, if they may

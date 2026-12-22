@@ -4,8 +4,8 @@
 // items this client supports.
 
 import {channel_settings_hash as channel_tab_hash} from "../channels/channels_route.ts";
-import {is_empty_topic_only_channel} from "../compose/compose_validate.ts";
 import {can_administer_channel} from "../state/permissions.ts";
+import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
 import type {AppState, Channel} from "../state/types.ts";
 
 export type ChannelPopoverData = {

@@ -8,7 +8,6 @@ import {
     has_content_access,
     has_content_access_via_group_permissions,
 } from "../channels/channel_permissions.ts";
-import {can_use_empty_topic, is_empty_topic_only_channel} from "../compose/compose_validate.ts";
 
 import {get_channel_info} from "./channel_info.ts";
 import {
@@ -17,6 +16,7 @@ import {
     is_organization_admin,
     is_organization_moderator,
 } from "./permissions.ts";
+import {can_use_empty_topic, is_empty_topic_only_channel} from "./topics_policy.ts";
 import type {AppState, ChannelInfo, Message} from "./types.ts";
 
 export type PermissionState = Pick<
@@ -229,14 +229,6 @@ export function can_post_messages_in_channel(
         channel.history_public_to_subscribers &&
         has_content_access_via_group_permissions(state, channel)
     );
-}
-
-// As stream_data.can_create_new_topics_in_stream.
-export function can_create_new_topics_in_channel(
-    state: PermissionState,
-    channel: ChannelInfo,
-): boolean {
-    return has_group_permission(state, channel.can_create_topic_group, true);
 }
 
 // As stream_data.get_streams_for_move_messages_widget and the move

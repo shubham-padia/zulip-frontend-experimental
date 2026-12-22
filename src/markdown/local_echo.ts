@@ -2,12 +2,13 @@
 // web/src/echo.ts and web/src/markdown_config.ts (Apache-2.0) do.
 // The server's rendering replaces it when the message arrives.
 
-import {get_user_group_mentions, is_empty_topic_only_channel} from "../compose/compose_validate.ts";
+import {get_user_group_mentions} from "../compose/compose_validate.ts";
 import type {ServerEmojiData} from "../emoji/emoji_data.ts";
 import {zulip_emoji} from "../emoji/emoji_data.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {is_mentioned} from "../state/messages.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
+import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
 import type {AppState, Linkifier, Message} from "../state/types.ts";
 import {is_user_group_mention_disallowed, is_user_in_setting_group} from "../state/user_groups.ts";
 import {topic_display_name} from "../topics.ts";

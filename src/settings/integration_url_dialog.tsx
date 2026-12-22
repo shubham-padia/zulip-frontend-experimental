@@ -9,12 +9,12 @@ import "./integration_url_dialog.css";
 import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
 
-import {can_use_empty_topic} from "../compose/compose_validate.ts";
 import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
 import {FormDialog} from "../layout/dialog.tsx";
 import {use_app} from "../state/app_context.ts";
+import {can_use_empty_topic} from "../state/topics_policy.ts";
 import type {Channel, IncomingWebhookIntegration} from "../state/types.ts";
 
 import type {IntegrationTarget, SlackTopics} from "./integration_url.ts";

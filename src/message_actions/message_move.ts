@@ -3,11 +3,14 @@
 // message_util.ts (Apache-2.0): which messages move by default, how
 // many move, whether the move merges topics, and what stops it.
 
-import {can_use_empty_topic, is_empty_topic_only_channel} from "../compose/compose_validate.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {get_channel_info} from "../state/channel_info.ts";
-import {can_create_new_topics_in_channel} from "../state/message_permissions.ts";
 import {narrow_key} from "../state/narrow_key.ts";
+import {
+    can_create_new_topics_in_channel,
+    can_use_empty_topic,
+    is_empty_topic_only_channel,
+} from "../state/topics_policy.ts";
 import type {AppState, ChannelMessage, MessageMove} from "../state/types.ts";
 
 export type PropagateMode = MessageMove["propagate_mode"];

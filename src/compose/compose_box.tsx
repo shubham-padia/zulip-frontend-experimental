@@ -34,6 +34,7 @@ import {use_app} from "../state/app_context.ts";
 import {contains_no_partial_conversations} from "../state/narrow_filter.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
+import {can_use_empty_topic, is_empty_topic_only_channel} from "../state/topics_policy.ts";
 import type {AppState, Channel, ChannelInfo, Message, MessageRecipient} from "../state/types.ts";
 import {LONG_HOVER_DELAY_MS, create_tooltip} from "../tooltips/tooltip.tsx";
 import {topic_display_name} from "../topics.ts";
@@ -74,11 +75,9 @@ import {
 } from "./compose_upload.ts";
 import type {ComposeError, ComposeField} from "./compose_validate.ts";
 import {
-    can_use_empty_topic,
     content_to_send,
     dm_permission_error,
     dm_recipient_error,
-    is_empty_topic_only_channel,
     topic_to_send,
     validate_compose,
 } from "./compose_validate.ts";
