@@ -9,6 +9,7 @@ import * as z from "zod/mini";
 import type {InvitationFailure} from "../api/invites.ts";
 import {group_setting_value_schema} from "../api/register.ts";
 import {$t, $t_parts} from "../i18n.ts";
+import {use_server_page_url} from "../routing/server_page_url.ts";
 import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
 import type {AppState} from "../state/types.ts";
@@ -51,10 +52,10 @@ function has_billing_access(state: AppState): boolean {
 
 export function InviteFailureAdvice(props: {failure: InvitationFailure}): JSX.Element {
     const {state} = use_app();
-    const server_page = (path: string): string => new URL(path, state.realm.realm_url).href;
+    const server_page_url = use_server_page_url();
     const license_links = (): Record<string, (parts: JSX.Element) => JSX.Element> => ({
-        "z-link-billing": external_link(server_page("/billing/")),
-        "z-link-help-page": external_link(server_page("/help/deactivate-or-reactivate-a-user")),
+        "z-link-billing": external_link(server_page_url("/billing/")),
+        "z-link-help-page": external_link(server_page_url("/help/deactivate-or-reactivate-a-user")),
     });
     return (
         <>

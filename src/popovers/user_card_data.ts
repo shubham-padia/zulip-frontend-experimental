@@ -6,10 +6,10 @@ import * as z from "zod/mini";
 
 import {get_mention_syntax} from "../compose/compose_typeahead.ts";
 import {$t, intl} from "../i18n.ts";
-import {user_role_label} from "../layout/personal_menu.tsx";
 import {presence_status} from "../state/presence.ts";
 import type {AppState, CustomProfileField, User} from "../state/types.ts";
 import {is_user_in_setting_group} from "../state/user_groups.ts";
+import {role_name} from "../user_roles.ts";
 
 const MINUTE_SECONDS = 60;
 // The API's role value for members.
@@ -93,7 +93,7 @@ export function needs_presence_fetch(
 // shows only when it is not a member's.
 export function user_card_role_text(user: Pick<User, "is_bot" | "is_system_bot" | "role">): string {
     if (!user.is_bot) {
-        return user_role_label(user.role);
+        return role_name(user.role);
     }
     if (user.is_system_bot) {
         return $t({defaultMessage: "System bot"});
@@ -101,10 +101,7 @@ export function user_card_role_text(user: Pick<User, "is_bot" | "is_system_bot" 
     if (user.role === role_member) {
         return $t({defaultMessage: "Bot"});
     }
-    return $t(
-        {defaultMessage: "Bot ({role})"},
-        {role: user_role_label(user.role).toLocaleLowerCase()},
-    );
+    return $t({defaultMessage: "Bot ({role})"}, {role: role_name(user.role).toLocaleLowerCase()});
 }
 
 // As people.get_user_time: the time in the user's time zone, or

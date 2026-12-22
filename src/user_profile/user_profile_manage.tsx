@@ -6,17 +6,18 @@
 // show_edit_bot_info_modal (Apache-2.0).
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createEffect, createMemo, createSignal, createUniqueId} from "solid-js";
+import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
 import * as z from "zod/mini";
 
 import {ApiError} from "../api/client.ts";
 import type {UserChange} from "../api/user_profile.ts";
+import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
-import {user_role_label} from "../layout/personal_menu.tsx";
+import {DownloadIcon} from "../icons.tsx";
 import type {BotChanges} from "../settings/api/bots.ts";
 import {EMBEDDED_BOT_TYPE, OUTGOING_WEBHOOK_BOT_TYPE, update_bot} from "../settings/api/bots.ts";
 import {SettingsDropdown} from "../settings/controls/settings_dropdown.tsx";
-import {SettingsIconButton} from "../settings/controls/settings_list.tsx";
+import {SettingsIconButton} from "../settings/controls/settings_icon_button.tsx";
 import {
     ApiKeyDialog,
     AvatarPicker,
@@ -33,19 +34,17 @@ import {
     is_valid_bot_short_name,
     outgoing_webhook_service,
 } from "../settings/sections/bots_data.ts";
-import {DownloadIcon} from "../settings/sections/personal_list_icons.tsx";
 import {HelpLink, error_message} from "../settings/settings_controls.tsx";
 import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
 import type {AppState, User} from "../state/types.ts";
+import {ROLE_OWNER, role_name, role_values} from "../user_roles.ts";
 
 import {
     is_current_user_admin,
     is_current_user_owner,
     is_only_owner,
     reactivation_text,
-    role_owner,
-    user_roles,
 } from "./user_profile_data.ts";
 
 // The web app's people.MAX_USER_NAME_LENGTH; the server checks it.
@@ -225,32 +224,16 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
     const {state, actions, account} = use_app();
     const user = (): User => props.user;
     const is_me = (): boolean => user().user_id === state.current_user_id;
-    const [full_name, set_full_name] = createSignal(user().full_name);
-    const [role, set_role] = createSignal(user().role);
-    // A change from the server, such as another administrator's,
-    // shows in the form, unless the field was edited here.
-    createEffect(
-        () => user().full_name,
-        (name, previous) => {
-            if (previous === undefined || full_name() === previous) {
-                set_full_name(name);
-            }
-        },
+    const [full_name, set_full_name] = create_form_value(() => user().full_name);
+    const [role, set_role] = create_form_value(() => user().role);
+    const server_bot = createMemo(() => bot_fields(state, user()));
+    const [short_name, set_short_name] = create_form_value(() => server_bot().short_name);
+    const [owner_id, set_owner_id] = create_form_value(() => server_bot().owner_id);
+    const [payload_url, set_payload_url] = create_form_value(() => server_bot().payload_url);
+    const [interface_type, set_interface_type] = create_form_value(
+        () => server_bot().interface_type,
     );
-    createEffect(
-        () => user().role,
-        (value, previous) => {
-            if (previous === undefined || role() === previous) {
-                set_role(value);
-            }
-        },
-    );
-    const initial_bot = bot_fields(state, user());
-    const [short_name, set_short_name] = createSignal(initial_bot.short_name);
-    const [owner_id, set_owner_id] = createSignal(initial_bot.owner_id);
-    const [payload_url, set_payload_url] = createSignal(initial_bot.payload_url);
-    const [interface_type, set_interface_type] = createSignal(initial_bot.interface_type);
-    const [config_data, set_config_data] = createSignal(initial_bot.config_data);
+    const [config_data, set_config_data] = create_form_value(() => server_bot().config_data);
     const [avatar, set_avatar] = createSignal<File | undefined>(undefined);
     const [show_api_key, set_show_api_key] = createSignal(false);
     const feature_level = (): number =>
@@ -301,16 +284,16 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
     // show_edit_bot_info_modal's disable_role_dropdown.
     const role_disabled = (): boolean =>
         only_owner() ||
-        (user().role === role_owner && !is_owner()) ||
+        (user().role === ROLE_OWNER && !is_owner()) ||
         (user().is_bot && !is_current_user_admin(state));
     const role_options = (): number[] =>
-        user_roles.filter((value) => value !== role_owner || is_owner() || role() === role_owner);
+        role_values.filter((value) => value !== ROLE_OWNER || is_owner() || role() === ROLE_OWNER);
     // Administrators who are not owners may not deactivate owners.
     // Bot owners may deactivate their bots; only administrators
     // reactivate users.
     const show_active_button = (): boolean =>
         !is_me() &&
-        (user().role !== role_owner || is_owner()) &&
+        (user().role !== ROLE_OWNER || is_owner()) &&
         (user().is_active || is_current_user_admin(state));
 
     const name_id = createUniqueId();
@@ -450,7 +433,7 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
                         >
                             <For each={role_options()}>
                                 {(value) => (
-                                    <option value={String(value)}>{user_role_label(value)}</option>
+                                    <option value={String(value)}>{role_name(value)}</option>
                                 )}
                             </For>
                         </select>
@@ -525,7 +508,7 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
                             </div>
                         </Show>
                         <Show when={user().bot_type === EMBEDDED_BOT_TYPE}>
-                            <For each={Object.keys(initial_bot.config_data)}>
+                            <For each={Object.keys(server_bot().config_data)}>
                                 {(key) => {
                                     const id = createUniqueId();
                                     return (
@@ -571,7 +554,6 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
                                     <SettingsIconButton
                                         label={$t({defaultMessage: "Download zuliprc"})}
                                         icon={DownloadIcon}
-                                        class="settings-icon-button-brand"
                                         on_click={() => {
                                             void (async () => {
                                                 set_error(undefined);

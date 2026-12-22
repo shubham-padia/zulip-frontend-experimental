@@ -308,7 +308,7 @@ export function EmojiPicker(props: {
                     class="emoji-picker-filter-input"
                     type="text"
                     autocomplete="off"
-                    spellcheck={false}
+                    spellcheck="false"
                     placeholder={$t({defaultMessage: "Filter"})}
                     aria-label={$t({defaultMessage: "Filter emoji"})}
                     onInput={(event) => {

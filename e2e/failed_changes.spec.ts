@@ -11,7 +11,7 @@ test.use({user_email: "desdemona@zulip.com", viewport: {width: 1440, height: 900
 // the server refuse them.
 async function refuse_changes(page: Page, message_id: number): Promise<() => void> {
     const answer = Promise.withResolvers<undefined>();
-    await page.route(`**/api/v1/messages/${message_id}`, async (route) => {
+    await page.route(`**/json/messages/${message_id}`, async (route) => {
         if (route.request().method() === "GET") {
             await route.fallback();
             return;

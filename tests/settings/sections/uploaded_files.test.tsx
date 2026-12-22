@@ -48,7 +48,7 @@ const attachments = [
 
 function stub_attachments(extra = {}): ReturnType<typeof stub_fetch_routes> {
     return stub_fetch_routes({
-        "/api/v1/attachments": () => success_response({attachments, upload_space_used: 1_048_576}),
+        "/json/attachments": () => success_response({attachments, upload_space_used: 1_048_576}),
         ...extra,
     });
 }
@@ -116,7 +116,7 @@ describe("UploadedFilesSection", () => {
 
     it("says when loading fails or there are no files", async () => {
         stub_fetch_routes({
-            "/api/v1/attachments": () =>
+            "/json/attachments": () =>
                 json_response(400, {result: "error", msg: "Nope", code: "BAD_REQUEST"}),
         });
         const failed = render_section();
@@ -125,7 +125,7 @@ describe("UploadedFilesSection", () => {
         failed.dispose();
 
         stub_fetch_routes({
-            "/api/v1/attachments": () => success_response({attachments: [], upload_space_used: 0}),
+            "/json/attachments": () => success_response({attachments: [], upload_space_used: 0}),
         });
         const empty = render_section();
         await settle();
@@ -190,7 +190,7 @@ describe("UploadedFilesSection", () => {
 
     it("deletes a file after confirmation", async () => {
         const fetch_mock = stub_attachments({
-            "/api/v1/attachments/1": () => success_response({}),
+            "/json/attachments/1": () => success_response({}),
         });
         const {container} = render_section();
         await settle();

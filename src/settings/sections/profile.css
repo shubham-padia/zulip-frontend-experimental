@@ -80,6 +80,12 @@
     height: 14px;
 }
 
+.profile-avatar {
+    --image-upload-width: 160px;
+    --image-upload-height: 160px;
+    --image-upload-fit: cover;
+}
+
 .profile-avatar-source {
     margin-top: -10px;
     font-size: 14px;

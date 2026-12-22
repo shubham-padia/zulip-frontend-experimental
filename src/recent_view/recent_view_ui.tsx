@@ -20,7 +20,7 @@ import * as z from "zod/mini";
 import {vivid_channel_color} from "../channel_color.ts";
 import type {FolderFilter} from "../channels/channels_route.ts";
 import {$t, intl} from "../i18n.ts";
-import {ChannelIcon, CheckIcon, DirectMessageIcon} from "../icons.tsx";
+import {ChannelIcon, CheckIcon, ClockIcon, DirectMessageIcon, SearchIcon} from "../icons.tsx";
 import {MutedSenderAvatar} from "../message_feed/muted_messages.tsx";
 import {format_full_time} from "../message_feed/time_format.ts";
 import {is_user_muted} from "../muted_users.ts";
@@ -33,6 +33,7 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {VisibilityPolicy} from "../state/types.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
 import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
+import {EmptyState} from "../views/empty_state.tsx";
 import {focus_first_row, grid_key_of, handle_view_keydown} from "../views/grid_navigation.ts";
 import {track_reply_target, view_reply_target} from "../views/reply_target.ts";
 import {
@@ -575,6 +576,8 @@ export function RecentView(): JSX.Element {
                     </span>
                 </div>
                 <div class="recent-cell recent-cell-conversation" role="cell">
+                    {/* On narrow screens, which hide the column above. */}
+                    <DirectMessageIcon class="recent-channel-icon recent-narrow-dm-icon" />
                     <a
                         class="recent-conversation-link"
                         data-nav-col="conversation"
@@ -730,11 +733,20 @@ export function RecentView(): JSX.Element {
                     </For>
                 </div>
                 <Show when={rows().length === 0 && state.recent_view_history.status !== "loading"}>
-                    <p class="view-empty">
-                        {all_conversations().length === 0
-                            ? $t({defaultMessage: "No conversations."})
-                            : $t({defaultMessage: "No conversations match your filters."})}
-                    </p>
+                    <Show
+                        when={all_conversations().length === 0}
+                        fallback={
+                            <EmptyState
+                                icon={<SearchIcon class="app-icon" />}
+                                title={$t({defaultMessage: "No conversations match your filters."})}
+                            />
+                        }
+                    >
+                        <EmptyState
+                            icon={<ClockIcon class="app-icon" />}
+                            title={$t({defaultMessage: "No conversations."})}
+                        />
+                    </Show>
                 </Show>
                 <div class="recent-load-more" aria-live="polite">
                     <Switch>

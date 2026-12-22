@@ -1,7 +1,7 @@
 /// <reference types="node" />
 
 import solid from "@solidjs/vite-plugin";
-import type {Plugin} from "vite";
+import type {HttpProxy, Plugin} from "vite";
 import {defineConfig} from "vitest/config";
 
 // The Zulip server that the dev server forwards API and media
@@ -13,11 +13,14 @@ const zulip_server_url = process.env["ZULIP_SERVER_URL"] ?? "http://localhost:99
 // Forwarding them keeps the client and the server on one origin, as
 // they will be in production, so no CORS is needed.
 const zulip_server_paths = [
+    // Signing in and out.
+    "/accounts/",
     "/api/",
     "/avatar/",
     // The OAuth flows of call providers, which open in a popup.
     "/calls/",
     "/external_content/",
+    "/json/",
     "/static/",
     "/thumbnail",
     "/user_avatars/",
@@ -65,6 +68,24 @@ function preload_app(): Plugin {
     };
 }
 
+// The server refuses forms and API requests from other origins, going
+// by the Origin and Referer headers, and to it this dev server is
+// one. Requests from this dev server's own pages get the server's
+// origin; any other origin is left for the server to refuse.
+function forward_own_origin(proxy: HttpProxy.ProxyServer): void {
+    proxy.on("proxyReq", (proxy_request, request) => {
+        const port = request.socket.localPort;
+        const own_origins = new Set([`http://localhost:${port}`, `http://127.0.0.1:${port}`]);
+        const {origin, referer} = request.headers;
+        if (origin !== undefined && own_origins.has(origin)) {
+            proxy_request.setHeader("Origin", new URL(zulip_server_url).origin);
+        }
+        if (referer !== undefined && own_origins.has(new URL(referer).origin)) {
+            proxy_request.setHeader("Referer", `${new URL(zulip_server_url).origin}/`);
+        }
+    });
+}
+
 export default defineConfig({
     plugins: [solid(), preload_app()],
     build: {
@@ -83,12 +104,16 @@ export default defineConfig({
                     // The server picks the organization from the Host
                     // header, so send the server's own host name.
                     changeOrigin: true,
+                    configure: forward_own_origin,
+                    // Redirects within the server stay on this origin.
+                    autoRewrite: true,
                 },
             ]),
         ),
     },
     test: {
         include: ["tests/**/*.test.{ts,tsx}"],
+        setupFiles: ["tests/support/solid_diagnostics.ts"],
         environment: "jsdom",
         coverage: {
             include: ["src/**"],

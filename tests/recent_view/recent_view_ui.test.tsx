@@ -313,7 +313,7 @@ describe("RecentView", () => {
         search.value = "zzz";
         search.dispatchEvent(new Event("input", {bubbles: true}));
         flush();
-        expect(container.querySelector(".view-empty")!.textContent).toBe(
+        expect(container.querySelector(".empty-state")!.textContent).toBe(
             "No conversations match your filters.",
         );
     });

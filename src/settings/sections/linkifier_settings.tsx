@@ -9,7 +9,9 @@ import "./linkifier_settings.css";
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal, createUniqueId} from "solid-js";
 
+import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
+import {EditIcon, LinkIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import type {Linkifier, LinkifierFields} from "../api/linkifiers.ts";
 import {
@@ -23,14 +25,9 @@ import {
     update_linkifier,
 } from "../api/linkifiers.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
-import {
-    SettingsIconButton,
-    SettingsListHeader,
-    SettingsListIntro,
-    create_row_reorder,
-    tag_marker,
-} from "../controls/settings_list.tsx";
-import {EditIcon, LinkIcon, TrashIcon} from "../controls/settings_list_icons.tsx";
+import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
+import {SettingsListIntro, create_row_reorder, tag_marker} from "../controls/settings_list.tsx";
+import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {
     SaveStatusIndicator,
     SettingsButton,
@@ -172,7 +169,7 @@ function LinkifierFormFields(props: {
                                 <SettingsIconButton
                                     label={$t({defaultMessage: "Delete"})}
                                     icon={TrashIcon}
-                                    variant="danger"
+                                    intent="danger"
                                     disabled={
                                         index >= props.fields.alternative_url_templates.length
                                     }
@@ -208,14 +205,14 @@ function trimmed_fields(fields: LinkifierFields): LinkifierFields {
 
 function LinkifierDialog(props: {linkifier?: Linkifier; on_close: () => void}): JSX.Element {
     const {state, account} = use_app();
-    const [fields, set_fields] = createSignal<LinkifierFields>({
+    const [fields, set_fields] = create_form_value<LinkifierFields>(() => ({
         pattern: props.linkifier?.pattern ?? "",
         url_template: props.linkifier?.url_template ?? "",
         example_input: props.linkifier?.example_input ?? "",
         reverse_template: props.linkifier?.reverse_template ?? "",
         alternative_url_templates: props.linkifier?.alternative_url_templates ?? [],
-    });
-    const is_edit = props.linkifier !== undefined;
+    }));
+    const is_edit = (): boolean => props.linkifier !== undefined;
     const has_examples = (): boolean =>
         state.realm.zulip_feature_level >= linkifier_examples_feature_level;
 
@@ -230,17 +227,17 @@ function LinkifierDialog(props: {linkifier?: Linkifier; on_close: () => void}): 
     return (
         <SettingsDialog
             title={
-                is_edit
+                is_edit()
                     ? $t({defaultMessage: "Edit linkifier"})
                     : $t({defaultMessage: "Add a new linkifier"})
             }
             submit_label={
-                is_edit ? $t({defaultMessage: "Save changes"}) : $t({defaultMessage: "Add"})
+                is_edit() ? $t({defaultMessage: "Save changes"}) : $t({defaultMessage: "Add"})
             }
             on_submit={submit}
             on_close={props.on_close}
         >
-            <Show when={!is_edit}>
+            <Show when={!is_edit()}>
                 <ExampleCard
                     heading={$t({
                         defaultMessage:
@@ -289,7 +286,7 @@ function LinkifierDialog(props: {linkifier?: Linkifier; on_close: () => void}): 
             <LinkifierFormFields
                 fields={fields()}
                 on_change={set_fields}
-                show_placeholders={!is_edit}
+                show_placeholders={!is_edit()}
             />
         </SettingsDialog>
     );
@@ -481,7 +478,7 @@ export function LinkifierSettings(): JSX.Element {
                                         <SettingsIconButton
                                             label={$t({defaultMessage: "Delete"})}
                                             icon={TrashIcon}
-                                            variant="danger"
+                                            intent="danger"
                                             on_click={() => {
                                                 set_dialog({kind: "delete", linkifier});
                                             }}

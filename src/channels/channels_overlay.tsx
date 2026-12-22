@@ -14,6 +14,7 @@ import {
     createSignal,
     createUniqueId,
     onSettled,
+    untrack,
 } from "solid-js";
 
 import {ApiError} from "../api/client.ts";
@@ -23,7 +24,8 @@ import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, CloseIcon, PlusIcon, UsersIcon} from "../icons.tsx";
 import {open_modal_dialog} from "../layout/modal_dialog.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
-import {create_location_hash} from "../routing/narrow_route.ts";
+import {create_overlay_hash} from "../routing/overlay_hash.ts";
+import {SettingsFilterInput, SettingsSelect} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import {find_channel, is_subscribed_to, subscription_color} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
@@ -79,7 +81,7 @@ function WeeklyTraffic(props: {traffic: number | null}): JSX.Element {
             >
                 <TrafficIcon class="channels-overlay-count-icon" />
                 <span aria-hidden="true">{intl.formatNumber(props.traffic ?? 0)}</span>
-                <span class="channels-overlay-visually-hidden">
+                <span class="visually-hidden">
                     {$t(
                         {
                             defaultMessage:
@@ -206,7 +208,7 @@ function ChannelRow(props: {
                         >
                             <UsersIcon class="channels-overlay-count-icon" />
                             <span aria-hidden="true">{intl.formatNumber(subscriber_count())}</span>
-                            <span class="channels-overlay-visually-hidden">
+                            <span class="visually-hidden">
                                 {$t(
                                     {
                                         defaultMessage:
@@ -397,14 +399,18 @@ function ChannelList(props: {
         }
     });
     // A link to a channel's settings shows it, as the web app's
-    // show_right_section switches the filter to include it.
+    // show_right_section switches the filter to include it. Untracked:
+    // only following a link switches it, not a change to the channel.
     createEffect(
         () => (props.route.kind === "channel" ? props.route.channel_id : undefined),
         (channel_id) => {
-            const channel = channel_id === undefined ? undefined : find_channel(state, channel_id);
-            if (channel !== undefined && !in_archived_filter(channel, archived())) {
-                set_archived(channel.is_archived ? "archived" : "non_archived");
-            }
+            untrack(() => {
+                const channel =
+                    channel_id === undefined ? undefined : find_channel(state, channel_id);
+                if (channel !== undefined && !in_archived_filter(channel, archived())) {
+                    set_archived(channel.is_archived ? "archived" : "non_archived");
+                }
+            });
         },
     );
     const folders = createMemo(() =>
@@ -601,68 +607,71 @@ function ChannelList(props: {
             <div class="channels-overlay-toolbar">
                 <ChannelsTabs tab={tab()} />
                 <SortToggle sort={sort()} on_change={set_sort} />
-                <input
-                    type="search"
+                <SettingsFilterInput
                     class="channels-overlay-filter"
+                    value={filter()}
                     placeholder={$t({defaultMessage: "Filter channels"})}
-                    aria-label={$t({defaultMessage: "Filter channels"})}
-                    autocomplete="off"
-                    ref={(element) => {
+                    input_ref={(element) => {
                         filter_input = element;
                     }}
-                    onInput={(event) => {
-                        set_filter(event.currentTarget.value);
-                    }}
+                    on_input={set_filter}
                 />
-                <Show when={has_archived_channels()}>
-                    <select
-                        class="channels-overlay-archived-filter"
-                        aria-label={$t({defaultMessage: "Filter by archived status"})}
-                        onChange={(event) => {
-                            const value = event.currentTarget.value;
-                            set_archived(
-                                value === "archived" || value === "all" ? value : "non_archived",
-                            );
-                        }}
-                    >
-                        <option value="non_archived" selected={archived() === "non_archived"}>
-                            {$t({defaultMessage: "Non-archived channels"})}
-                        </option>
-                        <option value="archived" selected={archived() === "archived"}>
-                            {$t({defaultMessage: "Archived channels"})}
-                        </option>
-                        <option value="all" selected={archived() === "all"}>
-                            {$t({defaultMessage: "Archived and non-archived"})}
-                        </option>
-                    </select>
-                </Show>
-                <Show when={folders().length > 0}>
-                    <select
-                        class="channels-overlay-folder-filter"
-                        aria-label={$t({defaultMessage: "Filter by folder"})}
-                        onChange={(event) => {
-                            const value = event.currentTarget.value;
-                            set_folder(
-                                value === "any" || value === "uncategorized"
-                                    ? value
-                                    : Number(value),
-                            );
-                        }}
-                    >
-                        <option value="any" selected={folder() === "any"}>
-                            {$t({defaultMessage: "Any folder"})}
-                        </option>
-                        <option value="uncategorized" selected={folder() === "uncategorized"}>
-                            {$t({defaultMessage: "Uncategorized"})}
-                        </option>
-                        <For each={folders()}>
-                            {(each) => (
-                                <option value={String(each.id)} selected={folder() === each.id}>
-                                    {each.name}
-                                </option>
-                            )}
-                        </For>
-                    </select>
+                <Show when={has_archived_channels() || folders().length > 0}>
+                    <div class="channels-overlay-selects">
+                        <Show when={has_archived_channels()}>
+                            <SettingsSelect
+                                class="channels-overlay-archived-filter"
+                                label={$t({defaultMessage: "Filter by archived status"})}
+                                value={archived()}
+                                options={[
+                                    {
+                                        value: "non_archived",
+                                        label: $t({defaultMessage: "Non-archived channels"}),
+                                    },
+                                    {
+                                        value: "archived",
+                                        label: $t({defaultMessage: "Archived channels"}),
+                                    },
+                                    {
+                                        value: "all",
+                                        label: $t({defaultMessage: "Archived and non-archived"}),
+                                    },
+                                ]}
+                                on_change={(value) => {
+                                    set_archived(
+                                        value === "archived" || value === "all"
+                                            ? value
+                                            : "non_archived",
+                                    );
+                                }}
+                            />
+                        </Show>
+                        <Show when={folders().length > 0}>
+                            <SettingsSelect
+                                class="channels-overlay-folder-filter"
+                                label={$t({defaultMessage: "Filter by folder"})}
+                                value={String(folder())}
+                                options={[
+                                    {value: "any", label: $t({defaultMessage: "Any folder"})},
+                                    {
+                                        value: "uncategorized",
+                                        label: $t({defaultMessage: "Uncategorized"}),
+                                    },
+                                    ...folders().map((each) => ({
+                                        value: String(each.id),
+                                        label: each.name,
+                                    })),
+                                ]}
+                                on_change={(value) => {
+                                    set_folder(
+                                        value === "any" || value === "uncategorized"
+                                            ? value
+                                            : Number(value),
+                                    );
+                                }}
+                            />
+                        </Show>
+                    </div>
                 </Show>
             </div>
             <Show when={error()}>
@@ -811,25 +820,13 @@ function ChannelsDialog(props: {route: ChannelsRoute; on_close: () => void}): JS
 // Shows the overlay while the location is one of its URLs. It is
 // always mounted, to remember the view behind the overlay.
 export function ChannelsOverlay(): JSX.Element {
-    const hash = create_location_hash();
-    const route = createMemo(() => parse_channels_hash(hash()), {
+    const overlay_hash = create_overlay_hash((hash) => parse_channels_hash(hash) !== undefined);
+    const route = createMemo(() => parse_channels_hash(overlay_hash.hash() ?? ""), {
         equals: (a, b) => JSON.stringify(a) === JSON.stringify(b),
     });
-    const view_hash = createMemo<string>((previous = "") =>
-        route() === undefined ? hash() : previous,
-    );
     return (
         <Show when={route()}>
-            {(current) => (
-                <ChannelsDialog
-                    route={current()}
-                    on_close={() => {
-                        // As the web app's exit_overlay, back to the
-                        // view the overlay opened over.
-                        window.location.hash = view_hash() === "" ? "#feed" : view_hash();
-                    }}
-                />
-            )}
+            {(current) => <ChannelsDialog route={current()} on_close={overlay_hash.leave} />}
         </Show>
     );
 }

@@ -1,6 +1,6 @@
 import type {JSX} from "@solidjs/web";
 import "katex/dist/katex.css";
-import {createEffect, createMemo} from "solid-js";
+import {createEffect, createMemo, untrack} from "solid-js";
 import * as z from "zod/mini";
 
 import {vivid_channel_color} from "../channel_color.ts";
@@ -225,7 +225,10 @@ export function RenderedContent(props: {
 
     createEffect(element, (content, previous) => {
         if (previous !== undefined) {
-            move_mention_popover(previous, content);
+            // Untracked: only new content moves the popover.
+            untrack(() => {
+                move_mention_popover(previous, content);
+            });
         }
     });
 

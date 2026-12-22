@@ -118,7 +118,7 @@ describe("DefaultChannelsSettings", () => {
     it("removes a default channel, and shows the server's error", async () => {
         let fail = true;
         const routes = stub_fetch_routes({
-            "/api/v1/default_streams": () =>
+            "/json/default_streams": () =>
                 fail
                     ? json_response(400, {result: "error", msg: "Nope", code: "BAD_REQUEST"})
                     : success_response({}),
@@ -137,13 +137,13 @@ describe("DefaultChannelsSettings", () => {
         await settle();
         expect(rendered.container.querySelector("[role=alert]")).toBeNull();
         const [url, init] = routes.mock.calls[1]!;
-        expect(request_url(url)).toBe("/api/v1/default_streams?stream_id=1");
+        expect(request_url(url)).toBe("/json/default_streams?stream_id=1");
         expect(init?.method).toBe("DELETE");
     });
 
     it("adds public, active channels that are not default yet", async () => {
         const routes = stub_fetch_routes({
-            "/api/v1/default_streams": () => success_response({}),
+            "/json/default_streams": () => success_response({}),
         });
         rendered = render_with_app(() => <DefaultChannelsSettings />, {
             state: default_channel_state(),
@@ -189,7 +189,7 @@ describe("DefaultChannelsSettings", () => {
 
     it("keeps the dialog open if a channel could not be added", async () => {
         stub_fetch_routes({
-            "/api/v1/default_streams": () =>
+            "/json/default_streams": () =>
                 json_response(400, {result: "error", msg: "Nope", code: "BAD_REQUEST"}),
         });
         rendered = render_with_app(() => <DefaultChannelsSettings />, {

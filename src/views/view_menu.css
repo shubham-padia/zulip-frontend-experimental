@@ -12,7 +12,7 @@
     font-size: calc(var(--base-font-size-px) - 1.5px);
     font-weight: 500;
     color: var(--color-text-default);
-    background-color: var(--color-background-input);
+    background-color: var(--color-background-control);
     border: 1px solid var(--color-line-strong);
     border-radius: var(--border-radius-field);
     cursor: pointer;
@@ -42,7 +42,7 @@
     height: 34px;
     padding: 0;
     color: var(--color-text-muted);
-    background-color: var(--color-background-input);
+    background-color: var(--color-background-control);
     border: 1px solid var(--color-line-strong);
     border-radius: var(--border-radius-field);
     cursor: pointer;

@@ -101,7 +101,7 @@ describe("TopicsSection", () => {
 
     it("saves a new policy, and updates from events", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/user_topics": () => success_response({}),
+            "/json/user_topics": () => success_response({}),
         });
         const {container, update} = render_section();
         select_value(container.querySelectorAll("select")[2]!, "0");

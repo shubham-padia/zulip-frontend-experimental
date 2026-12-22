@@ -10,7 +10,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal} from "solid-js";
 
 import {$t} from "../../i18n.ts";
-import {CloseIcon} from "../../icons.tsx";
+import {CloseIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {
     add_default_channel,
@@ -19,13 +19,9 @@ import {
     remove_default_channel,
 } from "../api/channels.ts";
 import {SettingsDialog, SettingsFormError} from "../controls/settings_dialog.tsx";
-import {
-    SettingsIconButton,
-    SettingsListHeader,
-    SettingsListIntro,
-    create_table_sort,
-} from "../controls/settings_list.tsx";
-import {TrashIcon} from "../controls/settings_list_icons.tsx";
+import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
+import {SettingsListIntro, create_table_sort} from "../controls/settings_list.tsx";
+import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {
     SettingsButton,
     SettingsFilterInput,
@@ -114,7 +110,7 @@ function AddDefaultChannelsDialog(props: {on_close: () => void}): JSX.Element {
                             <SettingsIconButton
                                 label={$t({defaultMessage: "Delete"})}
                                 icon={TrashIcon}
-                                variant="danger"
+                                intent="danger"
                                 disabled={stream_id() === undefined}
                                 on_click={() => {
                                     set_chosen(
@@ -238,7 +234,7 @@ export function DefaultChannelsSettings(): JSX.Element {
                                         <SettingsIconButton
                                             label={$t({defaultMessage: "Remove from default"})}
                                             icon={CloseIcon}
-                                            variant="danger"
+                                            intent="danger"
                                             class="default-channel-remove-button"
                                             disabled={removing() === channel.stream_id}
                                             on_click={() => {

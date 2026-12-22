@@ -11,8 +11,9 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal, createUniqueId} from "solid-js";
 import * as z from "zod/mini";
 
+import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
-import {CloseIcon, PreviewIcon} from "../../icons.tsx";
+import {CloseIcon, FolderCogIcon, PreviewIcon, TrashIcon} from "../../icons.tsx";
 import {RenderedContent} from "../../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../../state/app_context.ts";
 import type {ChannelFolderSettings} from "../api/channel_folders.ts";
@@ -25,12 +26,9 @@ import {
 } from "../api/channel_folders.ts";
 import {read_channels, set_channel_folder} from "../api/channels.ts";
 import {SettingsDialog, SettingsFormError} from "../controls/settings_dialog.tsx";
-import {
-    SettingsIconButton,
-    SettingsListHeader,
-    create_row_reorder,
-} from "../controls/settings_list.tsx";
-import {FolderCogIcon, TrashIcon} from "../controls/settings_list_icons.tsx";
+import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
+import {create_row_reorder} from "../controls/settings_list.tsx";
+import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {
     SaveStatusIndicator,
     SettingsButton,
@@ -135,8 +133,8 @@ export function ManageFolderDialog(props: {
     const id = createUniqueId();
     const limits = use_folder_limits();
     const can_manage = (): boolean => is_organization_admin(state);
-    const [name, set_name] = createSignal(props.folder.name);
-    const [description, set_description] = createSignal(props.folder.description);
+    const [name, set_name] = create_form_value(() => props.folder.name);
+    const [description, set_description] = create_form_value(() => props.folder.description);
     const [filter, set_filter] = createSignal("");
     const [channel_to_add, set_channel_to_add] = createSignal("");
     const [busy_channel, set_busy_channel] = createSignal<number | undefined>(undefined);
@@ -269,7 +267,7 @@ export function ManageFolderDialog(props: {
                                 <SettingsIconButton
                                     label={$t({defaultMessage: "Remove"})}
                                     icon={CloseIcon}
-                                    variant="danger"
+                                    intent="danger"
                                     disabled={busy_channel() === channel.stream_id}
                                     on_click={() => {
                                         void move_channel(
@@ -500,7 +498,7 @@ export function ChannelFoldersSection(): JSX.Element {
                                             <SettingsIconButton
                                                 label={$t({defaultMessage: "Delete"})}
                                                 icon={TrashIcon}
-                                                variant="danger"
+                                                intent="danger"
                                                 on_click={() => {
                                                     set_dialog({
                                                         kind: "delete",

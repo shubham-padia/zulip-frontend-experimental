@@ -7,11 +7,16 @@
 import "./personal_lists.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show, createMemo, createSignal, createUniqueId, onCleanup} from "solid-js";
+import {Show, createMemo, createSignal, createUniqueId, onCleanup, onSettled} from "solid-js";
 import * as z from "zod/mini";
 
 import type {Account} from "../../api/client.ts";
+import {reactivate_user} from "../../api/user_profile.ts";
+import {AddEmailBanner} from "../../demo_organizations/add_email_banner.tsx";
+import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
+import {CheckIcon, CopyIcon, RetryIcon, UploadIcon} from "../../icons.tsx";
+import {download_file, text_file_url} from "../../links.ts";
 import {use_app} from "../../state/app_context.ts";
 import type {AppState, User} from "../../state/types.ts";
 import {
@@ -19,11 +24,10 @@ import {
     create_bot,
     deactivate_bot,
     get_bot_api_key,
-    reactivate_user,
     regenerate_bot_api_key,
 } from "../api/bots.ts";
 import {DialogError, SettingsDialog} from "../controls/settings_dialog.tsx";
-import {SettingsIconButton} from "../controls/settings_list.tsx";
+import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {$t_jsx} from "../controls/t_jsx.tsx";
 import {
     SettingsBanner,
@@ -35,14 +39,17 @@ import {
 } from "../settings_controls.tsx";
 import {read_setting} from "../settings_data.ts";
 
+import {email_not_configured} from "./account_data.ts";
+import type {BotConfig} from "./bots_data.ts";
 import {
     bot_type_label,
+    botserver_bots,
+    botserverrc_content,
     is_valid_bot_short_name,
     outgoing_webhook_service,
     realm_bot,
     zuliprc_content,
 } from "./bots_data.ts";
-import {CheckIcon, CopyIcon, RefreshIcon, UploadIcon} from "./personal_list_icons.tsx";
 
 // From feature level 447, PATCH /bots/{bot_id} takes a short_name.
 export const bot_short_name_feature_level = 447;
@@ -146,7 +153,7 @@ export function AddBotDialog(props: {
     bot_types: readonly number[];
     on_close: () => void;
 }): JSX.Element {
-    const {account} = use_app();
+    const {state, account} = use_app();
     const ids = {
         type: createUniqueId(),
         name: createUniqueId(),
@@ -156,7 +163,7 @@ export function AddBotDialog(props: {
     };
     // As the web app, an incoming webhook is chosen at first, when
     // the user may create one.
-    const [bot_type, set_bot_type] = createSignal(
+    const [bot_type, set_bot_type] = create_form_value(() =>
         props.bot_types.includes(2) ? 2 : (props.bot_types[0] ?? 2),
     );
     const [full_name, set_full_name] = createSignal("");
@@ -172,6 +179,7 @@ export function AddBotDialog(props: {
             help_url="/help/add-a-bot-or-integration"
             submit_label={$t({defaultMessage: "Add"})}
             submit_disabled={
+                email_not_configured(state) ||
                 full_name().trim() === "" ||
                 short_name().trim() === "" ||
                 (is_outgoing() && payload_url().trim() === "")
@@ -194,7 +202,8 @@ export function AddBotDialog(props: {
                 });
             }}
         >
-            <div class="settings-bot-form">
+            <AddEmailBanner on_leave={props.on_close} />
+            <fieldset class="settings-bot-form" disabled={email_not_configured(state)}>
                 <SettingsField
                     label={$t({defaultMessage: "Bot type"})}
                     for_id={ids.type}
@@ -272,7 +281,7 @@ export function AddBotDialog(props: {
                         </span>
                     </div>
                 </SettingsField>
-            </div>
+            </fieldset>
         </SettingsDialog>
     );
 }
@@ -292,16 +301,9 @@ export async function fetch_api_key(
     return get_bot_api_key(account, bot_id);
 }
 
-function download_text(file_name: string, content: string): void {
-    const link = document.createElement("a");
-    link.href = `data:application/octet-stream;charset=utf-8,${encodeURIComponent(content)}`;
-    link.download = file_name;
-    link.click();
-}
-
-export async function bot_zuliprc(state: AppState, account: Account, bot: User): Promise<string> {
+async function bot_config(state: AppState, account: Account, bot: User): Promise<BotConfig> {
     const api_key = await fetch_api_key(state, account, bot.user_id);
-    return zuliprc_content({
+    return {
         email: bot.email,
         api_key,
         site: read_setting(state.settings_data, "realm_url", z.string()) ?? window.location.origin,
@@ -309,7 +311,18 @@ export async function bot_zuliprc(state: AppState, account: Account, bot: User):
             bot.bot_type === OUTGOING_WEBHOOK_BOT_TYPE
                 ? outgoing_webhook_service(state, bot.user_id)?.token
                 : undefined,
-    });
+    };
+}
+
+export async function bot_zuliprc(state: AppState, account: Account, bot: User): Promise<string> {
+    return zuliprc_content(await bot_config(state, account, bot));
+}
+
+export async function download_botserverrc(state: AppState, account: Account): Promise<void> {
+    const configs = await Promise.all(
+        botserver_bots(state).map(async (bot) => bot_config(state, account, bot)),
+    );
+    download_file(text_file_url(botserverrc_content(configs)), "botserverrc");
 }
 
 export async function download_zuliprc(
@@ -317,7 +330,7 @@ export async function download_zuliprc(
     account: Account,
     bot: User,
 ): Promise<void> {
-    download_text("zuliprc", await bot_zuliprc(state, account, bot));
+    download_file(text_file_url(await bot_zuliprc(state, account, bot)), "zuliprc");
 }
 
 // A button that copies text, and shows a check for a moment after.
@@ -335,7 +348,7 @@ export function CopyButton(props: {
         <SettingsIconButton
             label={copied() ? $t({defaultMessage: "Copied!"}) : props.label}
             icon={copied() ? CheckIcon : CopyIcon}
-            class="settings-icon-button-success"
+            intent="success"
             on_click={() => {
                 void (async () => {
                     try {
@@ -363,13 +376,16 @@ export function ApiKeyDialog(props: {bot: User; on_close: () => void}): JSX.Elem
     const [confirming, set_confirming] = createSignal(false);
     const [regenerating, set_regenerating] = createSignal(false);
     const [failure, set_failure] = createSignal<string | undefined>(undefined);
-    void (async () => {
+    async function load_api_key(): Promise<void> {
         try {
             set_api_key(await fetch_api_key(state, account, props.bot.user_id));
         } catch (error) {
             set_failure(error_message(error));
         }
-    })();
+    }
+    onSettled(() => {
+        void load_api_key();
+    });
     // The dialog only shows the key; its button closes it.
     const close_api_key_dialog = async (): Promise<void> => {
         await Promise.resolve();
@@ -414,8 +430,7 @@ export function ApiKeyDialog(props: {bot: User; on_close: () => void}): JSX.Elem
                     />
                     <SettingsIconButton
                         label={$t({defaultMessage: "Generate new API key"})}
-                        icon={RefreshIcon}
-                        class="settings-icon-button-brand"
+                        icon={RetryIcon}
                         disabled={api_key() === undefined || confirming() || regenerating()}
                         on_click={() => {
                             set_confirming(true);
@@ -429,15 +444,10 @@ export function ApiKeyDialog(props: {bot: User; on_close: () => void}): JSX.Elem
                 </div>
             </SettingsField>
             <Show when={confirming()}>
-                <SettingsBanner variant="warning">
-                    <div class="settings-banner-with-buttons">
-                        <span>
-                            {$t({
-                                defaultMessage:
-                                    "This invalidates the current API key. Integrations using the old key will stop working.",
-                            })}
-                        </span>
-                        <span class="settings-banner-buttons">
+                <SettingsBanner
+                    variant="warning"
+                    buttons={
+                        <>
                             <SettingsButton
                                 variant="neutral"
                                 size="compact"
@@ -458,8 +468,13 @@ export function ApiKeyDialog(props: {bot: User; on_close: () => void}): JSX.Elem
                             >
                                 {$t({defaultMessage: "Generate new key"})}
                             </SettingsButton>
-                        </span>
-                    </div>
+                        </>
+                    }
+                >
+                    {$t({
+                        defaultMessage:
+                            "This invalidates the current API key. Integrations using the old key will stop working.",
+                    })}
                 </SettingsBanner>
             </Show>
             <Show when={failure()}>

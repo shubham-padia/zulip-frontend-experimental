@@ -4,58 +4,10 @@
 
 import * as z from "zod/mini";
 
-import {$t} from "../../i18n.ts";
 import {format_recipient_date} from "../../message_feed/time_format.ts";
 import type {AppState, User} from "../../state/types.ts";
+import {ROLE_OWNER} from "../../user_roles.ts";
 import type {SettingsData} from "../settings_data.ts";
-
-export const ROLE_OWNER = 100;
-export const ROLE_ADMINISTRATOR = 200;
-export const ROLE_MODERATOR = 300;
-export const ROLE_MEMBER = 400;
-export const ROLE_GUEST = 600;
-
-// Highest role first, as the web app's role menus.
-export const role_values = [
-    ROLE_OWNER,
-    ROLE_ADMINISTRATOR,
-    ROLE_MODERATOR,
-    ROLE_MEMBER,
-    ROLE_GUEST,
-] as const;
-
-export function role_name(role: number): string {
-    switch (role) {
-        case ROLE_OWNER:
-            return $t({defaultMessage: "Owner"});
-        case ROLE_ADMINISTRATOR:
-            return $t({defaultMessage: "Administrator"});
-        case ROLE_MODERATOR:
-            return $t({defaultMessage: "Moderator"});
-        case ROLE_GUEST:
-            return $t({defaultMessage: "Guest"});
-        default:
-            return $t({defaultMessage: "Member"});
-    }
-}
-
-export const GENERIC_BOT = 1;
-export const INCOMING_WEBHOOK_BOT = 2;
-export const OUTGOING_WEBHOOK_BOT = 3;
-export const EMBEDDED_BOT = 4;
-
-export function bot_type_name(bot_type: number | null): string {
-    switch (bot_type) {
-        case INCOMING_WEBHOOK_BOT:
-            return $t({defaultMessage: "Incoming webhook"});
-        case OUTGOING_WEBHOOK_BOT:
-            return $t({defaultMessage: "Outgoing webhook"});
-        case EMBEDDED_BOT:
-            return $t({defaultMessage: "Embedded bot"});
-        default:
-            return $t({defaultMessage: "Generic bot"});
-    }
-}
 
 // What the settings read of a user that AppState.users does not
 // keep, from register's user lists in the settings data.
@@ -101,12 +53,6 @@ export function read_user_details(data: SettingsData): Map<number, UserDetails> 
         }
     }
     return details;
-}
-
-// System bots, such as Notification Bot, which nobody may manage.
-export function read_system_bot_ids(data: SettingsData): Set<number> {
-    const bots = z.array(z.object({user_id: z.number()})).safeParse(data["cross_realm_bots"]);
-    return new Set(bots.success ? bots.data.map((bot) => bot.user_id) : []);
 }
 
 // When the user was last active, in seconds since the epoch: from

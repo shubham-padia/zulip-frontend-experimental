@@ -9,7 +9,7 @@ import {For} from "solid-js";
 
 import {has_mac_keyboard} from "../compose/compose_textarea.ts";
 import {$t} from "../i18n.ts";
-import {use_app} from "../state/app_context.ts";
+import {use_server_page_url} from "../routing/server_page_url.ts";
 
 // A key's label, or labels that differ on a Mac, where Zulip's
 // data-mac-key overrides the usual one, such as for Ctrl+[, which is
@@ -344,9 +344,8 @@ export function ShortcutKeys(props: {keys: ShortcutKey[][]; is_mac: boolean}): J
 }
 
 export function KeyboardShortcutsList(): JSX.Element {
-    const {state} = use_app();
     const is_mac = has_mac_keyboard();
-    const docs_url = new URL("/help/keyboard-shortcuts", state.realm.realm_url).href;
+    const server_page_url = use_server_page_url();
     return (
         <div class="keyboard-shortcuts-sections">
             <For each={sections}>
@@ -374,7 +373,7 @@ export function KeyboardShortcutsList(): JSX.Element {
             </For>
             <a
                 class="info-overlay-docs-link"
-                href={docs_url}
+                href={server_page_url("/help/keyboard-shortcuts")}
                 target="_blank"
                 rel="noopener noreferrer"
             >

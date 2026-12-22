@@ -24,6 +24,7 @@ import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
 import {open_modal_dialog} from "../layout/modal_dialog.ts";
 import {UserCard} from "../popovers/user_card.tsx";
+import {use_server_page_url} from "../routing/server_page_url.ts";
 import {use_app} from "../state/app_context.ts";
 import type {Message} from "../state/types.ts";
 
@@ -77,7 +78,7 @@ function ReadReceiptsContent(props: {
     const is_bot_message = (): boolean => is_notification_bot_message(props.message);
     const enabled = (): boolean => state.realm.realm_enable_read_receipts;
     const users = createMemo(() => read_receipt_users(receipts().user_ids ?? [], state));
-    const help_url = (): string => new URL("/help/read-receipts", state.realm.realm_url).href;
+    const server_page_url = use_server_page_url();
     let dialog: HTMLDialogElement | undefined;
 
     const close = (): void => {
@@ -211,7 +212,7 @@ function ReadReceiptsContent(props: {
                                 <Show when={receipts().error === undefined}>
                                     <div class="read-receipts-loading" role="status">
                                         <span class="read-receipts-spinner" aria-hidden="true" />
-                                        <span class="read-receipts-visually-hidden">
+                                        <span class="visually-hidden">
                                             {$t({defaultMessage: "Loading…"})}
                                         </span>
                                     </div>
@@ -229,7 +230,7 @@ function ReadReceiptsContent(props: {
                                 <p class="read-receipts-info">
                                     <ReadReceiptsInfo
                                         count={users().length}
-                                        help_url={help_url()}
+                                        help_url={server_page_url("/help/read-receipts")}
                                     />
                                 </p>
                                 <ul class="read-receipts-list">

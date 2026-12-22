@@ -10,14 +10,13 @@ import {For, Show, createMemo, createSignal} from "solid-js";
 import * as z from "zod/mini";
 
 import {$t} from "../../i18n.ts";
+import {TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {add_alert_words, remove_alert_words} from "../api/personal_lists.ts";
 import {DialogError, SettingsDialog} from "../controls/settings_dialog.tsx";
-import {
-    SettingsIconButton,
-    SettingsListHeader,
-    SettingsListIntro,
-} from "../controls/settings_list.tsx";
+import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
+import {SettingsListIntro} from "../controls/settings_list.tsx";
+import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {
     SettingsBanner,
     SettingsButton,
@@ -27,7 +26,6 @@ import {
 import {read_setting} from "../settings_data.ts";
 import {SettingsTable} from "../settings_table.tsx";
 
-import {TrashIcon} from "./personal_list_icons.tsx";
 import {compare_text, create_table_sort} from "./table_sort.ts";
 
 function AddAlertWordDialog(props: {words: readonly string[]; on_close: () => void}): JSX.Element {
@@ -139,7 +137,7 @@ export function AlertWordsSection(): JSX.Element {
                                     <SettingsIconButton
                                         label={$t({defaultMessage: "Delete"})}
                                         icon={TrashIcon}
-                                        variant="danger"
+                                        intent="danger"
                                         on_click={() => {
                                             void remove(word);
                                         }}

@@ -435,9 +435,20 @@ export function SettingsTextInput(props: {
     disabled?: boolean;
     label?: string;
     class?: string;
+    autocomplete?: string;
+    inputmode?: "numeric";
+    autofocus?: boolean;
+    required?: boolean;
 }): JSX.Element {
     return (
         <input
+            ref={(element) => {
+                if (props.autofocus === true) {
+                    queueMicrotask(() => {
+                        element.focus();
+                    });
+                }
+            }}
             id={props.id}
             type={props.type ?? "text"}
             class={["settings-text-input", props.class]}
@@ -445,6 +456,9 @@ export function SettingsTextInput(props: {
             placeholder={props.placeholder}
             maxlength={props.maxlength}
             disabled={props.disabled}
+            autocomplete={props.autocomplete}
+            inputmode={props.inputmode}
+            required={props.required}
             aria-label={props.label}
             onInput={(event) => {
                 props.on_input(event.currentTarget.value);
@@ -672,11 +686,27 @@ export function SettingsButton(props: {
 // A message above a section's content, such as a permission note.
 export function SettingsBanner(props: {
     variant: "info" | "warning" | "danger" | "success";
+    // At the right, or below on a narrow screen.
+    buttons?: JSX.Element;
     children: JSX.Element;
 }): JSX.Element {
     return (
-        <div class={["settings-banner", `settings-banner-${props.variant}`]} role="note">
-            {props.children}
+        <div
+            class={[
+                "settings-banner",
+                `settings-banner-${props.variant}`,
+                {"settings-banner-with-buttons": props.buttons !== undefined},
+            ]}
+            role="note"
+        >
+            <Show when={props.buttons} fallback={props.children}>
+                {(buttons) => (
+                    <>
+                        <span class="settings-banner-label">{props.children}</span>
+                        <span class="settings-banner-buttons">{buttons()}</span>
+                    </>
+                )}
+            </Show>
         </div>
     );
 }
@@ -686,15 +716,23 @@ export function SettingsFilterInput(props: {
     value: string;
     on_input: (value: string) => void;
     placeholder?: string;
+    // For screen readers, if the placeholder does not say enough.
+    label?: string;
+    class?: string;
+    input_ref?: (element: HTMLInputElement) => void;
 }): JSX.Element {
     const placeholder = createMemo(() => props.placeholder ?? $t({defaultMessage: "Filter"}));
     return (
         <input
+            ref={(element) => {
+                props.input_ref?.(element);
+            }}
             type="search"
-            class="settings-filter-input"
+            class={["settings-filter-input", props.class]}
             value={props.value}
             placeholder={placeholder()}
-            aria-label={placeholder()}
+            aria-label={props.label ?? placeholder()}
+            autocomplete="off"
             onInput={(event) => {
                 props.on_input(event.currentTarget.value);
             }}

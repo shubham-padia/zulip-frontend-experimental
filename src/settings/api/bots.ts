@@ -9,7 +9,7 @@
 import * as z from "zod/mini";
 
 import type {Account} from "../../api/client.ts";
-import {api_request, authorization_header, parse_api_response} from "../../api/client.ts";
+import {api_request} from "../../api/client.ts";
 
 // The API's bot types.
 export const GENERIC_BOT_TYPE = 1;
@@ -33,18 +33,13 @@ async function form_request(
     if (avatar !== undefined) {
         body.append("file-0", avatar);
     }
-    const response = await fetch(`/api/v1${path}`, {
+    await api_request({
+        account,
         method,
-        headers: {Authorization: authorization_header(account)},
-        body,
+        path,
+        form_data: body,
+        schema: z.object({}),
     });
-    let data: unknown;
-    try {
-        data = await response.json();
-    } catch {
-        data = undefined;
-    }
-    parse_api_response(response, data, z.object({}));
 }
 
 export type NewBot = {
@@ -121,15 +116,6 @@ export async function update_bot(
 
 export async function deactivate_bot(account: Account, bot_id: number): Promise<void> {
     await api_request({account, method: "DELETE", path: `/bots/${bot_id}`, schema: z.object({})});
-}
-
-export async function reactivate_user(account: Account, user_id: number): Promise<void> {
-    await api_request({
-        account,
-        method: "POST",
-        path: `/users/${user_id}/reactivate`,
-        schema: z.object({}),
-    });
 }
 
 const api_key_schema = z.object({api_key: z.string()});

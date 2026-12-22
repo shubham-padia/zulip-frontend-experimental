@@ -9,6 +9,7 @@ import type {JSX} from "@solidjs/web";
 import {For} from "solid-js";
 
 import {$t} from "../i18n.ts";
+import {use_server_page_url} from "../routing/server_page_url.ts";
 import {$t_jsx} from "../settings/controls/t_jsx.tsx";
 import {use_app} from "../state/app_context.ts";
 
@@ -205,8 +206,7 @@ function search_filters(is_guest: () => boolean): SearchFilter[] {
 export function SearchFiltersHelp(): JSX.Element {
     const {state} = use_app();
     const is_guest = (): boolean => state.users[state.current_user_id]?.is_guest ?? false;
-    const docs_url = new URL("/help/search-for-messages#search-filters", state.realm.realm_url)
-        .href;
+    const server_page_url = use_server_page_url();
     return (
         <div class="search-filters">
             <table class="info-overlay-table">
@@ -237,7 +237,7 @@ export function SearchFiltersHelp(): JSX.Element {
             </p>
             <a
                 class="info-overlay-docs-link"
-                href={docs_url}
+                href={server_page_url("/help/search-for-messages#search-filters")}
                 target="_blank"
                 rel="noopener noreferrer"
             >

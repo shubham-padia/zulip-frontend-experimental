@@ -7,7 +7,7 @@
 import "./remind_menu.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createSignal, createUniqueId, onCleanup} from "solid-js";
+import {For, Show, createSignal, createUniqueId, onSettled} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import type {MessageActions} from "../message_actions/message_actions.ts";
@@ -30,11 +30,13 @@ export function RemindMenu(props: {
 }): JSX.Element {
     const {state} = use_app();
     const [now, set_now] = createSignal(new Date());
-    const timer = setInterval(() => {
-        set_now(new Date());
-    }, UPDATE_INTERVAL_MS);
-    onCleanup(() => {
-        clearInterval(timer);
+    onSettled(() => {
+        const timer = setInterval(() => {
+            set_now(new Date());
+        }, UPDATE_INTERVAL_MS);
+        return () => {
+            clearInterval(timer);
+        };
     });
     const [note, set_note] = createSignal("");
     const [custom, set_custom] = createSignal(false);
@@ -56,7 +58,7 @@ export function RemindMenu(props: {
         >
             <div class="remind-menu-header">{$t({defaultMessage: "Schedule reminder"})}</div>
             <Show when={reminder_notes_supported(state)}>
-                <label class="remind-menu-sr-only" for={note_id}>
+                <label class="visually-hidden" for={note_id}>
                     {$t({defaultMessage: "Note"})}
                 </label>
                 <textarea

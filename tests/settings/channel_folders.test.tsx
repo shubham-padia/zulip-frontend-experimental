@@ -151,7 +151,7 @@ describe("ChannelFoldersSection", () => {
 
     it("creates a folder", async () => {
         const routes = stub_fetch_routes({
-            "/api/v1/channel_folders/create": () => success_response({channel_folder_id: 5}),
+            "/json/channel_folders/create": () => success_response({channel_folder_id: 5}),
         });
         rendered = render_with_app(() => <ChannelFoldersSection />, {state: folder_state()});
         button_with_text(rendered.container, "Add a new channel folder").click();
@@ -173,9 +173,9 @@ describe("ChannelFoldersSection", () => {
     it("edits a folder and moves channels in and out of it", async () => {
         let fail_add = true;
         const routes = stub_fetch_routes({
-            "/api/v1/channel_folders/1": () => success_response({}),
-            "/api/v1/streams/10": () => success_response({}),
-            "/api/v1/streams/13": () =>
+            "/json/channel_folders/1": () => success_response({}),
+            "/json/streams/10": () => success_response({}),
+            "/json/streams/13": () =>
                 fail_add
                     ? json_response(400, {result: "error", msg: "Nope", code: "BAD_REQUEST"})
                     : success_response({}),
@@ -253,9 +253,9 @@ describe("ChannelFoldersSection", () => {
 
     it("moves a folder's channels out, then archives it", async () => {
         const routes = stub_fetch_routes({
-            "/api/v1/streams/10": () => success_response({}),
-            "/api/v1/streams/11": () => success_response({}),
-            "/api/v1/channel_folders/1": () => success_response({}),
+            "/json/streams/10": () => success_response({}),
+            "/json/streams/11": () => success_response({}),
+            "/json/channel_folders/1": () => success_response({}),
         });
         rendered = render_with_app(() => <ChannelFoldersSection />, {state: folder_state()});
         rendered.container
@@ -269,19 +269,15 @@ describe("ChannelFoldersSection", () => {
         dialog.querySelector<HTMLButtonElement>("button[type=submit]")!.click();
         await settle();
         const urls = routes.mock.calls.map(([url]) => request_url(url));
-        expect(urls).toEqual([
-            "/api/v1/streams/10",
-            "/api/v1/streams/11",
-            "/api/v1/channel_folders/1",
-        ]);
+        expect(urls).toEqual(["/json/streams/10", "/json/streams/11", "/json/channel_folders/1"]);
         expect(params_of(routes.mock.calls[2]?.[1]).get("is_archived")).toBe("true");
     });
 
     it("stops archiving if a channel cannot leave the folder", async () => {
         const routes = stub_fetch_routes({
-            "/api/v1/streams/10": () =>
+            "/json/streams/10": () =>
                 json_response(400, {result: "error", msg: "Nope", code: "BAD_REQUEST"}),
-            "/api/v1/streams/11": () => success_response({}),
+            "/json/streams/11": () => success_response({}),
         });
         rendered = render_with_app(() => <ChannelFoldersSection />, {state: folder_state()});
         rendered.container
@@ -303,7 +299,7 @@ describe("ChannelFoldersSection", () => {
 
     it("reorders folders, archived ones last by name", async () => {
         const routes = stub_fetch_routes({
-            "/api/v1/channel_folders": () => success_response({}),
+            "/json/channel_folders": () => success_response({}),
         });
         rendered = render_with_app(() => <ChannelFoldersSection />, {state: folder_state()});
         rendered.container

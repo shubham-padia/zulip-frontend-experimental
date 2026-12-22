@@ -1,49 +1,19 @@
 import {describe, expect, it} from "vitest";
 
 import {
-    EMBEDDED_BOT,
-    GENERIC_BOT,
-    INCOMING_WEBHOOK_BOT,
-    OUTGOING_WEBHOOK_BOT,
-    ROLE_ADMINISTRATOR,
-    ROLE_GUEST,
-    ROLE_MEMBER,
-    ROLE_MODERATOR,
-    ROLE_OWNER,
-    bot_type_name,
     compare_emails,
     format_last_active,
     is_only_owner,
     last_active_timestamp,
     next_sort,
-    read_system_bot_ids,
     read_user_details,
-    role_name,
     sorted_by,
     user_matches_text,
 } from "../../src/settings/sections/people_data.ts";
+import {ROLE_MEMBER, ROLE_OWNER} from "../../src/user_roles.ts";
 import {make_app_state, make_user} from "../fixtures/app_state.ts";
 
 describe("people_data", () => {
-    it("names roles and bot types", () => {
-        expect(
-            [ROLE_OWNER, ROLE_ADMINISTRATOR, ROLE_MODERATOR, ROLE_MEMBER, ROLE_GUEST].map((role) =>
-                role_name(role),
-            ),
-        ).toEqual(["Owner", "Administrator", "Moderator", "Member", "Guest"]);
-        expect(
-            [GENERIC_BOT, INCOMING_WEBHOOK_BOT, OUTGOING_WEBHOOK_BOT, EMBEDDED_BOT, null].map(
-                (type) => bot_type_name(type),
-            ),
-        ).toEqual([
-            "Generic bot",
-            "Incoming webhook",
-            "Outgoing webhook",
-            "Embedded bot",
-            "Generic bot",
-        ]);
-    });
-
     it("reads the details of active and deactivated users", () => {
         const details = read_user_details({
             realm_users: [
@@ -68,13 +38,6 @@ describe("people_data", () => {
         });
         expect(details.size).toBe(2);
         expect(read_user_details({realm_users: {}}).size).toBe(0);
-    });
-
-    it("reads the system bots", () => {
-        expect(read_system_bot_ids({cross_realm_bots: [{user_id: 1}, {user_id: 2}]})).toEqual(
-            new Set([1, 2]),
-        );
-        expect(read_system_bot_ids({})).toEqual(new Set());
     });
 
     it("finds when a user was last active", () => {

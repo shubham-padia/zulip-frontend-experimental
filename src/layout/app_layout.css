@@ -74,10 +74,10 @@
     box-sizing: border-box;
     min-width: 0;
     min-height: 0;
-    padding: var(--main-column-padding);
+    padding: var(--main-column-padding-block) var(--main-column-padding-inline);
     /* The compose box stays above a phone's home indicator. */
     padding-bottom: max(
-        var(--main-column-padding),
+        var(--main-column-padding-block),
         env(safe-area-inset-bottom)
     );
 }
@@ -162,6 +162,9 @@
     }
 
     .app-right-column {
+        /* The overlay is as white as a field on glass. */
+        --color-border-field: var(--color-line-strong);
+
         position: fixed;
         z-index: 20;
         top: var(--app-body-top);
@@ -202,11 +205,20 @@
     }
 
     .app-main-column {
-        --main-column-padding: 8px;
+        --main-column-padding-block: 8px;
+        --main-column-padding-inline: 8px;
         --main-column-gap: 8px;
     }
 
     .app-left-column {
+        /* The overlay is as white as a field or a selected row on
+           glass, so both need an edge or a tint of their own. */
+        --color-border-field: var(--color-line-strong);
+        --color-background-selected-glass: light-dark(
+            hsl(222deg 47% 11% / 6%),
+            hsl(222deg 40% 94% / 11%)
+        );
+
         position: fixed;
         z-index: 20;
         top: var(--app-body-top);

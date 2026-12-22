@@ -51,18 +51,23 @@ function TopicText(props: {topic: TopicName}): JSX.Element {
 
 // A change of a channel or topic, as "Topic: new old", with the new
 // value inserted and the old one struck through.
-function ChangeLine(props: {
+function ChangeLine<T>(props: {
     label: string;
-    inserted: JSX.Element;
-    deleted?: JSX.Element | undefined;
+    name: T;
+    prev_name: T | undefined;
+    render: (name: T) => JSX.Element;
 }): JSX.Element {
     return (
         <p class="edit-history-change">
             <span class="edit-history-change-label">{props.label}</span>{" "}
-            <ins class="highlight_text_inserted">{props.inserted}</ins>
-            <Show when={props.deleted}>
-                {" "}
-                <del class="highlight_text_deleted">{props.deleted}</del>
+            <ins class="highlight_text_inserted">{props.render(props.name)}</ins>
+            <Show when={props.prev_name !== undefined ? {name: props.prev_name} : undefined}>
+                {(prev) => (
+                    <>
+                        {" "}
+                        <del class="highlight_text_deleted">{props.render(prev().name)}</del>
+                    </>
+                )}
             </Show>
         </p>
     );
@@ -105,8 +110,9 @@ function Version(props: {version: EditHistoryVersion}): JSX.Element {
                     {(channel) => (
                         <ChangeLine
                             label={$t({defaultMessage: "Channel:"})}
-                            inserted={channel().name}
-                            deleted={channel().prev_name}
+                            name={channel().name}
+                            prev_name={channel().prev_name}
+                            render={(name) => name}
                         />
                     )}
                 </Show>
@@ -114,11 +120,9 @@ function Version(props: {version: EditHistoryVersion}): JSX.Element {
                     {(topic) => (
                         <ChangeLine
                             label={$t({defaultMessage: "Topic:"})}
-                            inserted={<TopicText topic={topic().name} />}
-                            deleted={(() => {
-                                const prev_name = topic().prev_name;
-                                return prev_name && <TopicText topic={prev_name} />;
-                            })()}
+                            name={topic().name}
+                            prev_name={topic().prev_name}
+                            render={(name) => <TopicText topic={name} />}
                         />
                     )}
                 </Show>
@@ -167,13 +171,16 @@ function EditHistoryDialog(props: {message: Message}): JSX.Element {
     // The history again after each edit or move of the message, so
     // that the overlay stays current.
     createEffect(
-        () =>
-            `${props.message.id}:${props.message.last_edit_timestamp}:${props.message.last_moved_timestamp}`,
-        () => {
+        () => ({
+            message_id: props.message.id,
+            last_edit_timestamp: props.message.last_edit_timestamp,
+            last_moved_timestamp: props.message.last_moved_timestamp,
+        }),
+        ({message_id}) => {
             let current = true;
             void (async () => {
                 try {
-                    const history = await actions.get_message_history(props.message.id);
+                    const history = await actions.get_message_history(message_id);
                     if (current) {
                         set_load({status: "loaded", history});
                     }

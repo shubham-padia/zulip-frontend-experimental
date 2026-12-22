@@ -59,7 +59,7 @@ test("the user card marks a guest, and fetches presence the client lacks", async
     // Register leaves out the guest's presence, as for a user last
     // active over a year ago, and the card's request waits until the
     // test lets it answer.
-    await page.route("**/api/v1/register", async (route) => {
+    await page.route("**/json/register", async (route) => {
         const response = await route.fetch();
         const body = z
             .looseObject({presences: z.optional(z.record(z.string(), z.unknown()))})
@@ -70,7 +70,7 @@ test("the user card marks a guest, and fetches presence the client lacks", async
         await route.fulfill({response, json: body});
     });
     const {promise: answered, resolve: answer} = Promise.withResolvers<undefined>();
-    await page.route(`**/api/v1/users/${polonius.user_id}/presence`, async (route) => {
+    await page.route(`**/json/users/${polonius.user_id}/presence`, async (route) => {
         await answered;
         const now = Math.floor(Date.now() / 1000);
         await route.fulfill({

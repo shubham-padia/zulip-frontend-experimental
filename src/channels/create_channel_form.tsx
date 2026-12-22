@@ -8,6 +8,7 @@ import {For, Show, createEffect, createMemo, createSignal, createUniqueId} from 
 import * as z from "zod/mini";
 
 import {ApiError} from "../api/client.ts";
+import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {rich_t} from "../settings/controls/rich_message.tsx";
@@ -160,12 +161,14 @@ export function CreateChannelForm(): JSX.Element {
         // is announced in anyway.
         return channel === "unknown" || announce_chosen();
     };
-    const [group_settings, set_group_settings] = createSignal(
+    const [group_settings, set_group_settings] = create_form_value(() =>
         default_channel_group_settings(state),
     );
     const [step, set_step] = createSignal<Step>("settings");
     // The creator to start with, as in the web app.
-    const [subscriber_ids, set_subscriber_ids] = createSignal<number[]>([state.current_user_id]);
+    const [subscriber_ids, set_subscriber_ids] = create_form_value<number[]>(() => [
+        state.current_user_id,
+    ]);
     const [show_empty_error, set_show_empty_error] = createSignal(false);
     const [confirming_count, set_confirming_count] = createSignal(false);
     const [request_error, set_request_error] = createSignal<string>();
@@ -201,16 +204,17 @@ export function CreateChannelForm(): JSX.Element {
     createEffect(
         () => {
             const created = creating_name();
-            return created === undefined
+            const channel_id =
+                created === undefined
+                    ? undefined
+                    : find_by_name(Object.values(state.channels), created)?.stream_id;
+            return channel_id === undefined
                 ? undefined
-                : find_by_name(Object.values(state.channels), created)?.stream_id;
+                : narrow_to_hash({kind: "channel", channel_id}, make_narrow_url_context(state));
         },
-        (channel_id) => {
-            if (channel_id !== undefined) {
-                window.location.hash = narrow_to_hash(
-                    {kind: "channel", channel_id},
-                    make_narrow_url_context(state),
-                );
+        (hash) => {
+            if (hash !== undefined) {
+                window.location.hash = hash;
             }
         },
     );

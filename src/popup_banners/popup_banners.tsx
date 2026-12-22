@@ -37,15 +37,15 @@ export function connection_error_label(
 // again, even with the same delay.
 function ConnectionErrorBanner(props: {failure: {retry_delay_seconds: number}}): JSX.Element {
     const {connection} = use_app();
-    const [remaining, set_remaining] = createSignal(props.failure.retry_delay_seconds);
-    // After "Try now", the label no longer counts down.
-    const [retrying, set_retrying] = createSignal(false);
+    const [remaining, set_remaining] = createSignal(() => props.failure.retry_delay_seconds);
+    // After "Try now", the label no longer counts down, until the
+    // next failure.
+    const [retried_failure, set_retried_failure] = createSignal<object>();
+    const retrying = (): boolean => retried_failure() === props.failure;
     createEffect(
         () => props.failure,
         ({retry_delay_seconds}) => {
             let seconds = retry_delay_seconds;
-            set_remaining(seconds);
-            set_retrying(false);
             const interval = setInterval(() => {
                 if (seconds <= 1) {
                     clearInterval(interval);
@@ -71,13 +71,15 @@ function ConnectionErrorBanner(props: {failure: {retry_delay_seconds: number}}):
             </span>
             {/* Screen readers hear the message once, not each second
                 of the countdown. */}
-            <span class="popup-banner-screen-reader-label">{connection_error_label(0, 0)}</span>
+            <span class="visually-hidden popup-banner-screen-reader-label">
+                {connection_error_label(0, 0)}
+            </span>
             <button
                 type="button"
                 class={["popup-banner-button", {"popup-banner-button-trying": trying()}]}
                 aria-busy={trying() ? "true" : "false"}
                 onClick={() => {
-                    set_retrying(true);
+                    set_retried_failure(props.failure);
                     connection.retry_now();
                 }}
             >
@@ -97,17 +99,12 @@ export function PopupBanners(): JSX.Element {
     });
     // As in the web app, closing the banner hides it until the next
     // failure.
-    const [closed, set_closed] = createSignal(false);
-    createEffect(
-        () => connection.status(),
-        () => {
-            set_closed(false);
-        },
-    );
+    const [closed_status, set_closed_status] = createSignal<object>();
+    const is_closed = (): boolean => closed_status() === connection.status();
     return (
         <div class="popup-banners">
             <Switch>
-                <Match when={!closed() ? failing() : undefined}>
+                <Match when={!is_closed() ? failing() : undefined}>
                     {(status) => (
                         <div
                             class="popup-banner popup-banner-danger connection-error-banner"
@@ -119,7 +116,7 @@ export function PopupBanners(): JSX.Element {
                                 class="popup-banner-close"
                                 aria-label={$t({defaultMessage: "Close"})}
                                 onClick={() => {
-                                    set_closed(true);
+                                    set_closed_status(connection.status());
                                 }}
                             >
                                 <CloseIcon class="popup-banner-close-icon" />

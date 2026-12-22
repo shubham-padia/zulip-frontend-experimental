@@ -11,7 +11,7 @@ test("the user list shows presence, filters, and opens a conversation", async ({
     // An idle ping cannot make Hamlet idle while another client, such
     // as a test running as Hamlet, was active in the last few minutes.
     // So the register response gets an idle Hamlet instead.
-    await page.route("**/api/v1/register", async (route) => {
+    await page.route("**/json/register", async (route) => {
         const response = await route.fetch();
         const body = z
             .looseObject({

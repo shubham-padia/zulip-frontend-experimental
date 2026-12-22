@@ -7,6 +7,7 @@ import * as z from "zod/mini";
 
 import {$t} from "../../i18n.ts";
 import type {AppState} from "../../state/types.ts";
+import {ROLE_OWNER} from "../../user_roles.ts";
 import type {SettingsData} from "../settings_data.ts";
 import {read_setting} from "../settings_data.ts";
 import {is_organization_admin, is_organization_owner} from "../settings_permissions.ts";
@@ -14,7 +15,6 @@ import {is_organization_admin, is_organization_owner} from "../settings_permissi
 import timezone_data from "./timezones.json";
 
 // The types of custom profile fields, as the API numbers them.
-const ROLE_OWNER = 100;
 
 export const PROFILE_FIELD_SHORT_TEXT = 1;
 export const PROFILE_FIELD_PARAGRAPH = 2;
@@ -169,20 +169,6 @@ export function can_change_own_role(state: AppState): boolean {
     return is_organization_admin(state) && !is_only_owner(state);
 }
 
-export function role_options(): {value: number; label: string}[] {
-    return [
-        {value: 600, label: $t({defaultMessage: "Guest"})},
-        {value: 400, label: $t({defaultMessage: "Member"})},
-        {value: 300, label: $t({defaultMessage: "Moderator"})},
-        {value: 200, label: $t({defaultMessage: "Administrator"})},
-        {value: ROLE_OWNER, label: $t({defaultMessage: "Owner"})},
-    ];
-}
-
-export function role_name(role: number | undefined): string {
-    return role_options().find((option) => option.value === role)?.label ?? "";
-}
-
 export function email_address_visibility_options(): {value: number; label: string}[] {
     return [
         {value: 1, label: $t({defaultMessage: "Admins, moderators, members and guests"})},
@@ -240,10 +226,4 @@ export function format_date_joined(date_joined: string | undefined): string {
         day: "numeric",
         year: "numeric",
     }).format(date);
-}
-
-// The contents of a zuliprc file for the API, as the web app's
-// bot_helper.generate_zuliprc_content.
-export function zuliprc_content(email: string, api_key: string, realm_url: string): string {
-    return `[api]\nemail=${email}\nkey=${api_key}\nsite=${realm_url}\n`;
 }

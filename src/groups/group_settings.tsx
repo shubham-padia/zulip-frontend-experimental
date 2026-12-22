@@ -21,6 +21,7 @@ import {
     SaveDiscardButtons,
     SettingsBanner,
     SettingsCheckbox,
+    SettingsFilterInput,
     create_pending_changes,
 } from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -903,16 +904,11 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
             </Show>
             <div class="group-members-header">
                 <h4 class="group-settings-subtitle">{$t({defaultMessage: "Members"})}</h4>
-                <input
-                    type="search"
-                    class="channels-overlay-filter group-members-filter"
-                    placeholder={$t({defaultMessage: "Filter"})}
-                    aria-label={$t({defaultMessage: "Filter members"})}
-                    autocomplete="off"
+                <SettingsFilterInput
+                    class="group-members-filter"
                     value={filter()}
-                    onInput={(event) => {
-                        set_filter(event.currentTarget.value);
-                    }}
+                    label={$t({defaultMessage: "Filter members"})}
+                    on_input={set_filter}
                 />
             </div>
             <RequestError error={remove_request.error()} />

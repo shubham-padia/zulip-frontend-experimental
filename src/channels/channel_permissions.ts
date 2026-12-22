@@ -8,6 +8,7 @@ import {group_setting_value_schema} from "../api/register.ts";
 import {read_setting} from "../settings/settings_data.ts";
 import type {AppState, ChannelInfo, GroupSettingValue} from "../state/types.ts";
 import {is_user_in_setting_group} from "../state/user_groups.ts";
+import {ROLE_ADMINISTRATOR} from "../user_roles.ts";
 
 type PermissionState = Pick<
     AppState,
@@ -135,8 +136,6 @@ export function can_create_channels(state: PermissionState): boolean {
 // web app's stream_data.ts and stream_settings_data.ts decide.
 
 type SettingsPermissionState = PermissionState & Pick<AppState, "settings_data">;
-
-const ROLE_ADMINISTRATOR = 200;
 
 function is_admin(state: PermissionState): boolean {
     const role = state.users[state.current_user_id]?.role;

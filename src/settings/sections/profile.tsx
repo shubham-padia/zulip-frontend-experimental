@@ -10,8 +10,9 @@ import {For, Match, Show, Switch, createMemo, createSignal, createUniqueId} from
 import * as z from "zod/mini";
 
 import {$t} from "../../i18n.ts";
-import {CloseIcon} from "../../icons.tsx";
+import {CloseIcon, ExternalLinkIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
+import {ROLE_MEMBER, role_name} from "../../user_roles.ts";
 import {
     clear_profile_field,
     delete_avatar,
@@ -19,9 +20,9 @@ import {
     update_user_settings,
     upload_avatar,
 } from "../api/account.ts";
+import {ImageUploadWidget} from "../controls/image_upload_widget.tsx";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
-import {SettingsImageUploadWidget} from "../controls/settings_image_upload_widget.tsx";
 import {SettingsUserPillInput} from "../controls/settings_user_pill_input.tsx";
 import {
     SaveStatusIndicator,
@@ -51,11 +52,9 @@ import {
     parse_user_ids,
     read_custom_profile_fields,
     read_profile_value,
-    role_name,
     select_field_choices,
     time_zone_options,
 } from "./account_data.ts";
-import {ExternalLinkIcon} from "./account_icons.tsx";
 import {ProfilePreviewDialog} from "./profile_preview_dialog.tsx";
 
 // As the web app's people.MAX_USER_NAME_LENGTH.
@@ -297,7 +296,7 @@ export function ProfileSection(): JSX.Element {
                 </SettingsSubsection>
             </div>
             <aside class="profile-side-panel">
-                <SettingsImageUploadWidget
+                <ImageUploadWidget
                     class="profile-avatar"
                     image_url={avatar_url()}
                     editable={can_change_avatar(state)}
@@ -328,7 +327,7 @@ export function ProfileSection(): JSX.Element {
                 <dl class="profile-details">
                     <div class="profile-detail">
                         <dt class="profile-detail-title">{$t({defaultMessage: "Role:"})}</dt>
-                        <dd class="profile-detail-value">{role_name(me()?.role)}</dd>
+                        <dd class="profile-detail-value">{role_name(me()?.role ?? ROLE_MEMBER)}</dd>
                     </div>
                     <div class="profile-detail">
                         <dt class="profile-detail-title">{$t({defaultMessage: "Joined:"})}</dt>

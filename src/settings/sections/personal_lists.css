@@ -2,10 +2,6 @@
    topics and muted users, as the redesign's settings.css. */
 
 :root {
-    --color-text-settings-icon-success: light-dark(
-        hsl(142deg 64% 30%),
-        hsl(142deg 50% 62%)
-    );
     --color-background-settings-input-suffix: light-dark(
         hsl(240deg 10% 96%),
         hsl(0deg 0% 100% / 6%)
@@ -38,14 +34,6 @@
 
 .settings-table-actions-cell {
     width: 1%;
-}
-
-.settings-icon-button-brand {
-    color: var(--color-text-settings-icon-button);
-}
-
-.settings-icon-button-success {
-    color: var(--color-text-settings-icon-success);
 }
 
 .settings-empty-topic {
@@ -100,7 +88,10 @@
     display: flex;
     flex-direction: column;
     gap: 20px;
-    padding-top: 8px;
+    min-width: 0;
+    margin: 0;
+    padding: 8px 0 0;
+    border: 0;
 }
 
 .settings-bot-form .settings-field {
@@ -187,18 +178,6 @@
 
 .settings-text-input:read-only {
     color: var(--color-text-settings-muted);
-}
-
-.settings-banner-with-buttons {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.settings-banner-buttons {
-    display: flex;
-    gap: 8px;
-    justify-content: flex-end;
 }
 
 .settings-dialog-text {

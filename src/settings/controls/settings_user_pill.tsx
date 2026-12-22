@@ -8,9 +8,8 @@ import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 
 import {$t} from "../../i18n.ts";
+import {DeactivatedIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
-
-import {SettingsActionIcon} from "./settings_action_icons.tsx";
 
 export function SettingsUserPill(props: {
     user_id: number;
@@ -41,7 +40,7 @@ export function SettingsUserPill(props: {
                     class="settings-user-pill-deactivated"
                     data-tooltip={$t({defaultMessage: "This user has been deactivated."})}
                 >
-                    <SettingsActionIcon name="ban" class="settings-user-pill-deactivated-icon" />
+                    <DeactivatedIcon class="settings-user-pill-deactivated-icon" />
                 </span>
             </Show>
         </span>

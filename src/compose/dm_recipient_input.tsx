@@ -245,7 +245,7 @@ export function DmRecipientInput(props: {
                 class="dm-recipient-input"
                 type="text"
                 autocomplete="off"
-                spellcheck={false}
+                spellcheck="false"
                 placeholder={props.user_ids.length === 0 ? $t({defaultMessage: "Add users"}) : ""}
                 aria-label={$t({defaultMessage: "Add recipients"})}
                 aria-invalid={invalid() || props.error_id !== undefined ? "true" : undefined}

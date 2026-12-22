@@ -12,7 +12,7 @@
     font-size: calc(var(--base-font-size-px) - 2px);
     font-weight: 500;
     color: var(--color-text-message-default);
-    background-color: var(--color-background-input);
+    background-color: var(--color-background-control);
     border: 1px solid var(--color-line-strong);
     border-radius: 99px;
     cursor: pointer;
@@ -62,6 +62,10 @@
     [aria-pressed="true"] > * > & {
         visibility: visible;
     }
+}
+
+.recent-view {
+    container: recent-view / inline-size;
 }
 
 /* The table runs edge to edge across the sheet, as Frosted's. */
@@ -129,9 +133,10 @@
 }
 
 /* The unread sort, an arrow alone, shows its arrow in either state,
-   in the accent color while it sorts. */
+   faint until used, and in the accent color while it sorts. */
 .recent-unread-sort-button {
     padding-inline: 5px;
+    color: var(--color-text-faint);
 
     .recent-sort-arrow {
         visibility: visible;
@@ -258,7 +263,8 @@
     flex: 0 1 auto;
 }
 
-.recent-narrow-channel-link {
+.recent-narrow-channel-link,
+.recent-narrow-dm-icon {
     display: none;
 }
 
@@ -266,6 +272,21 @@
    visibility policy sits at the end of the cell. */
 .recent-cell-conversation .visibility-policy-button {
     margin-inline-start: auto;
+}
+
+/* A touch screen has no pointer to show the button of a topic with the
+   default policy, and the topic's menu has the same choices. So its
+   room goes to the topic's name. */
+@media (hover: none) {
+    .recent-row:not(:focus-within) .visibility-policy-button-inherit {
+        display: none;
+    }
+
+    .recent-cell-conversation
+        .visibility-policy-button-inherit
+        + .view-topic-menu-button {
+        margin-inline-start: auto;
+    }
 }
 
 .recent-row-unread .recent-conversation-name {
@@ -349,7 +370,7 @@
     font: inherit;
     font-weight: 600;
     color: var(--color-accent-text);
-    background-color: var(--color-background-input);
+    background-color: var(--color-background-control);
     border: 1px solid var(--color-line-strong);
     border-radius: 99px;
     cursor: pointer;
@@ -364,9 +385,10 @@
     }
 }
 
-/* On narrow screens, as in the prototype, only the conversation and
-   time columns stay. */
-@media (width <= 640px) {
+/* Where the view is narrow, as in the prototype, only the
+   conversation and time columns stay. On a tablet the sidebar takes
+   much of the screen, so this goes by the view's own width. */
+@container recent-view (width <= 640px) {
     .recent-grid {
         grid-template-columns: minmax(0, 1fr) 88px;
     }
@@ -381,11 +403,16 @@
         flex: none;
         max-width: 40%;
     }
+
+    .recent-narrow-dm-icon {
+        display: block;
+        color: var(--color-text-muted);
+    }
 }
 
 /* On a phone the channel takes a line of its own above the topic,
    which would otherwise get only a few letters. */
-@media (width < 480px) {
+@container recent-view (width < 464px) {
     .recent-cell-conversation:has(> .recent-narrow-channel-link) {
         flex-wrap: wrap;
         row-gap: 4px;

@@ -104,10 +104,10 @@ describe("InboxChannelView", () => {
             draft.topics[9] = [];
         });
         // No empty text while loading.
-        expect(container.querySelector(".view-empty")).toBeNull();
+        expect(container.querySelector(".empty-state")).toBeNull();
         request.resolve(undefined);
         await settle();
-        expect(container.querySelector(".view-empty")?.textContent).toBe(
+        expect(container.querySelector(".empty-state")?.textContent).toBe(
             "There are no topics in this view.",
         );
     });
@@ -117,7 +117,7 @@ describe("InboxChannelView", () => {
         await settle();
         const search = container.querySelector<HTMLInputElement>(".view-search-input")!;
         input(search, "zzz");
-        expect(container.querySelector(".view-empty")?.textContent).toBe(
+        expect(container.querySelector(".empty-state")?.textContent).toBe(
             "No topics match your filters.",
         );
         input(search, "cas");
@@ -167,7 +167,7 @@ describe("InboxChannelView", () => {
 
     it("fetches the topics of a channel the user is not subscribed to", async () => {
         stub_fetch_routes({
-            "/api/v1/users/me/20/topics": () =>
+            "/json/users/me/20/topics": () =>
                 success_response({topics: [{name: "forum", max_id: 30}]}),
         });
         const {container} = render_view(20);
@@ -189,7 +189,7 @@ describe("InboxChannelView", () => {
     it("says when the channel cannot be found", () => {
         for (const channel_id of [undefined, 404]) {
             const {container, dispose} = render_view(channel_id);
-            expect(container.querySelector(".view-empty")?.textContent).toBe(
+            expect(container.querySelector(".empty-state")?.textContent).toBe(
                 "This channel doesn't exist, or you are not allowed to view it.",
             );
             dispose();

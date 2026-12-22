@@ -98,12 +98,14 @@ export function ChannelGeneralTab(props: {channel: ChannelInfo; on_edit: () => v
                             {date: date_created()},
                         )}
                     >
-                        {(name) =>
-                            $t(
-                                {defaultMessage: "Created by {name} on {date}."},
-                                {name: name(), date: date_created()},
-                            )
-                        }
+                        {(name) => (
+                            <>
+                                {$t(
+                                    {defaultMessage: "Created by {name} on {date}."},
+                                    {name: name(), date: date_created()},
+                                )}
+                            </>
+                        )}
                     </Show>{" "}
                     {$t(
                         {defaultMessage: "Channel ID: {channel_id}."},

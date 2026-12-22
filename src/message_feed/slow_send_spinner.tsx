@@ -4,7 +4,7 @@
 import "./slow_send_spinner.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show, createSignal, onCleanup} from "solid-js";
+import {Show, createSignal, onSettled} from "solid-js";
 
 import {$t} from "../i18n.ts";
 
@@ -12,11 +12,13 @@ const SLOW_SEND_DELAY_MS = 5000;
 
 export function SlowSendSpinner(): JSX.Element {
     const [slow, set_slow] = createSignal(false);
-    const timer = setTimeout(() => {
-        set_slow(true);
-    }, SLOW_SEND_DELAY_MS);
-    onCleanup(() => {
-        clearTimeout(timer);
+    onSettled(() => {
+        const timer = setTimeout(() => {
+            set_slow(true);
+        }, SLOW_SEND_DELAY_MS);
+        return () => {
+            clearTimeout(timer);
+        };
     });
     return (
         <Show when={slow()}>

@@ -128,7 +128,7 @@ export function SettingsUserPillInput(props: {
                     class="settings-user-pill-input-text"
                     type="text"
                     autocomplete="off"
-                    spellcheck={false}
+                    spellcheck="false"
                     aria-label={props.label}
                     role="combobox"
                     aria-autocomplete="list"

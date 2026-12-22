@@ -11,9 +11,8 @@ import {Show, createSignal, createUniqueId, onCleanup, onSettled} from "solid-js
 import * as z from "zod/mini";
 
 import {$t} from "../i18n.ts";
-import {CloseIcon} from "../icons.tsx";
+import {CheckIcon, CloseIcon, CopyIcon} from "../icons.tsx";
 import {$t_jsx} from "../settings/controls/t_jsx.tsx";
-import {CheckIcon, CopyIcon} from "../settings/sections/personal_list_icons.tsx";
 import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
 

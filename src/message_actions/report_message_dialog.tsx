@@ -8,9 +8,10 @@ import "./report_message_dialog.css";
 
 import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
-import {For, Show, createSignal, createUniqueId, onSettled} from "solid-js";
+import {For, Show, createMemo, createSignal, createUniqueId, onSettled} from "solid-js";
 
 import {report_message} from "../api/messages.ts";
+import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -36,12 +37,12 @@ function recipient_text(message: Message, channel_name: string | undefined, empt
 
 function ReportForm(props: {message: Message; on_close: () => void}): JSX.Element {
     const {state, account} = use_app();
-    const types = report_types(state);
+    const types = createMemo(() => report_types(state));
     const title_id = createUniqueId();
     const type_id = createUniqueId();
     const description_id = createUniqueId();
-    const [report_type, set_report_type] = createSignal(
-        types.some((type) => type.key === "spam") ? "spam" : (types[0]?.key ?? ""),
+    const [report_type, set_report_type] = create_form_value(() =>
+        types().some((type) => type.key === "spam") ? "spam" : (types()[0]?.key ?? ""),
     );
     const [description, set_description] = createSignal("");
     const [shown, set_shown] = createSignal(false);
@@ -197,7 +198,7 @@ function ReportForm(props: {message: Message; on_close: () => void}): JSX.Elemen
                             set_error(undefined);
                         }}
                     >
-                        <For each={types}>
+                        <For each={types()}>
                             {(type) => (
                                 <option value={type.key} selected={type.key === report_type()}>
                                     {type.name}

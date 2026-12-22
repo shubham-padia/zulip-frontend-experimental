@@ -1,63 +1,20 @@
 // The parts of a settings list, such as the linkifiers or custom
-// emoji, in the look of the "Tidy" settings redesign: the intro text,
-// the header row with the list's title, buttons and filter, the icon
-// buttons of a row, and rows that can be dragged into a new order,
-// as the web app's SortableJS lists.
+// emoji, in the look of the "Tidy" settings redesign: the intro text
+// and rows that can be dragged into a new order, as the web app's
+// SortableJS lists.
 
 import "./settings_list.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createSignal} from "solid-js";
+import {For, createSignal} from "solid-js";
 
 import {$t} from "../../i18n.ts";
+import {GripIcon} from "../../icons.tsx";
 import type {SettingsTableColumn} from "../settings_table.tsx";
-
-import {GripIcon} from "./settings_list_icons.tsx";
 
 // A paragraph of a section's intro. Adjacent ones draw one box.
 export function SettingsListIntro(props: {children: JSX.Element; class?: string}): JSX.Element {
     return <p class={["settings-list-intro", props.class]}>{props.children}</p>;
-}
-
-// The title of a list, with its buttons and filter at the right.
-export function SettingsListHeader(props: {title: string; children?: JSX.Element}): JSX.Element {
-    return (
-        <div class="settings-list-header">
-            <h3 class="settings-list-title">{props.title}</h3>
-            <Show when={props.children}>
-                <div class="settings-list-header-controls">{props.children}</div>
-            </Show>
-        </div>
-    );
-}
-
-// A square button with an icon, such as a row's delete button.
-export function SettingsIconButton(props: {
-    label: string;
-    icon: (props: {class: string}) => JSX.Element;
-    variant?: "neutral" | "danger";
-    disabled?: boolean;
-    class?: string;
-    on_click: () => void;
-}): JSX.Element {
-    return (
-        <button
-            type="button"
-            class={[
-                "settings-icon-button",
-                {"settings-icon-button-danger": props.variant === "danger"},
-                props.class,
-            ]}
-            aria-label={props.label}
-            data-tooltip={props.label}
-            disabled={props.disabled}
-            onClick={() => {
-                props.on_click();
-            }}
-        >
-            {props.icon({class: "settings-icon-button-icon"})}
-        </button>
-    );
 }
 
 // The ids in their new order after moving one before or after
@@ -185,7 +142,7 @@ export function TaggedText(props: {
 }): JSX.Element {
     return (
         <For each={props.text.split(tag_mark)} keyed={false}>
-            {(part, index) => (index % 2 === 1 ? props.render(part()) : part())}
+            {(part, index) => <>{index % 2 === 1 ? props.render(part()) : part()}</>}
         </For>
     );
 }

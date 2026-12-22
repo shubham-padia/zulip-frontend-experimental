@@ -18,31 +18,46 @@
     line-height: 24px;
 }
 
-.settings-list-filters {
+/* The controls stay beside the title on a narrow screen, the filter
+   giving up some of its width first. They wrap below the title only
+   when there is less room than the narrowest filter needs, or an add
+   button beside it: 116px + 8px + 120px. */
+.settings-list-header-controls {
     display: flex;
-    flex-wrap: wrap;
+    flex: 1 1 120px;
     gap: 8px;
     align-items: center;
+    justify-content: flex-end;
+    min-width: 0;
 }
 
-.settings-list-filters .settings-select {
+.settings-list-header-controls:has(.settings-button) {
+    flex-basis: 244px;
+}
+
+.settings-list-header-controls .settings-select {
     width: 176px;
 }
 
-.settings-list-filters .settings-filter-input {
+.settings-list-header-controls .settings-filter-input {
+    flex: 0 1 auto;
     width: 183px;
+    min-width: 120px;
 }
 
-/* On a narrow screen, filters take a row of their own below the
-   title, but a lone button stays beside it. */
+/* A dropdown and a filter take a row of their own on a narrow
+   screen. */
 @media (width < 600px) {
-    .settings-list-filters:has(.settings-select, .settings-filter-input) {
-        flex: 1 1 100%;
+    .settings-list-header-controls:has(.settings-select) {
+        flex-basis: 100%;
     }
 
-    .settings-list-filters .settings-select,
-    .settings-list-filters .settings-filter-input {
+    .settings-list-header-controls:has(.settings-select)
+        > :is(.settings-select-wrapper, .settings-filter-input) {
         flex: 1 1 140px;
-        width: auto;
+    }
+
+    .settings-list-header-controls .settings-select {
+        width: 100%;
     }
 }

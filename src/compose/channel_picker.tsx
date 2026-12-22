@@ -281,7 +281,7 @@ export function ChannelPicker(props: {
                         class="channel-picker-search"
                         type="text"
                         autocomplete="off"
-                        spellcheck={false}
+                        spellcheck="false"
                         placeholder={$t({defaultMessage: "Filter channels"})}
                         aria-label={$t({defaultMessage: "Filter channels"})}
                         role="combobox"

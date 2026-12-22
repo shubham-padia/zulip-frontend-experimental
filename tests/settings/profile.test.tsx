@@ -125,14 +125,14 @@ describe("ProfileSection", () => {
         expect(container.querySelector(".profile-details")?.textContent).toMatch(
             /Role:Administrator.*Joined:.*2026/,
         );
-        expect(
-            container.querySelector<HTMLImageElement>(".settings-image-upload-image")?.src,
-        ).toMatch(/iago-medium\.png$/);
-        expect(container.querySelector(".settings-image-upload-delete")).not.toBeNull();
+        expect(container.querySelector<HTMLImageElement>(".image-upload-image")?.src).toMatch(
+            /iago-medium\.png$/,
+        );
+        expect(container.querySelector(".image-upload-delete")).not.toBeNull();
     });
 
     it("saves the name and other settings at once", async () => {
-        const fetch_mock = stub_fetch_routes({"/api/v1/settings": () => success_response({})});
+        const fetch_mock = stub_fetch_routes({"/json/settings": () => success_response({})});
         const {container} = render_profile();
         change(field_control(container, "Name"), "Iago the Great");
         await settle();
@@ -148,7 +148,7 @@ describe("ProfileSection", () => {
 
     it("shows the server's error", async () => {
         stub_fetch_routes({
-            "/api/v1/settings": () =>
+            "/json/settings": () =>
                 Response.json(
                     {result: "error", msg: "Name too long!", code: "BAD_REQUEST"},
                     {status: 400},
@@ -163,7 +163,7 @@ describe("ProfileSection", () => {
     });
 
     it("picks a time zone from the searchable list", async () => {
-        const fetch_mock = stub_fetch_routes({"/api/v1/settings": () => success_response({})});
+        const fetch_mock = stub_fetch_routes({"/json/settings": () => success_response({})});
         const {container} = render_profile();
         const time_zone = field_control(container, "Time zone");
         const search = (): HTMLInputElement =>
@@ -207,7 +207,7 @@ describe("ProfileSection", () => {
 
     it("sets and clears custom profile fields", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/users/me/profile_data": () => success_response({}),
+            "/json/users/me/profile_data": () => success_response({}),
         });
         const {container} = render_profile();
         change(field_control(container, "Phone number"), "+1 555 0199");
@@ -237,7 +237,7 @@ describe("ProfileSection", () => {
 
     it("adds users to a user field from the typeahead", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/users/me/profile_data": () => success_response({}),
+            "/json/users/me/profile_data": () => success_response({}),
         });
         const {container} = render_profile();
         const input = container.querySelector<HTMLInputElement>(".settings-user-pill-input-text")!;
@@ -259,7 +259,7 @@ describe("ProfileSection", () => {
         });
         expect(field_control(container, "Name")).toHaveProperty("value", "Iago 2");
         expect(field_control(container, "Phone number")).toHaveProperty("value", "+44");
-        expect(container.querySelector(".settings-image-upload-delete")).toBeNull();
+        expect(container.querySelector(".image-upload-delete")).toBeNull();
         expect(container.querySelector(".profile-avatar-source")?.textContent).toBe(
             "Avatar from Gravatar",
         );
@@ -280,10 +280,10 @@ describe("ProfileSection", () => {
         expect(field_control(container, "Name")).toHaveProperty("disabled", true);
         expect(field_control(container, "Phone number")).toHaveProperty("disabled", true);
         expect(container.querySelector(".settings-user-pill-input-text")).toBeNull();
-        expect(container.querySelector(".settings-image-upload-disabled")?.textContent).toBe(
+        expect(container.querySelector(".image-upload-disabled")?.textContent).toBe(
             "Avatar changes are disabled in this organization.",
         );
-        expect(container.querySelector(".settings-image-upload-button")).toBeNull();
+        expect(container.querySelector(".image-upload-button")).toBeNull();
     });
 
     it("marks a required field without a value", () => {
@@ -298,60 +298,56 @@ describe("ProfileSection", () => {
 
     it("uploads an avatar, and checks its size and type first", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/users/me/avatar": () => success_response({avatar_url: "/new.png"}),
+            "/json/users/me/avatar": () => success_response({avatar_url: "/new.png"}),
         });
         const {container} = render_profile();
-        const file_input = container.querySelector<HTMLInputElement>(
-            ".settings-image-upload-file",
-        )!;
+        const file_input = container.querySelector<HTMLInputElement>(".image-upload-input")!;
         const choose = async (file: File): Promise<void> => {
             Object.defineProperty(file_input, "files", {value: [file], configurable: true});
             file_input.dispatchEvent(new Event("change", {bubbles: true}));
             await settle();
         };
         await choose(new File(["x"], "notes.txt", {type: "text/plain"}));
-        expect(container.querySelector(".settings-image-upload-error")?.textContent).toBe(
+        expect(container.querySelector(".image-upload-error")?.textContent).toBe(
             "File type is not supported.",
         );
         await choose(new File([new Uint8Array(6 * 1024 * 1024)], "big.png", {type: "image/png"}));
-        expect(container.querySelector(".settings-image-upload-error")?.textContent).toBe(
+        expect(container.querySelector(".image-upload-error")?.textContent).toBe(
             "File size must be at most 5 MiB.",
         );
         expect(fetch_mock).not.toHaveBeenCalled();
         await choose(new File(["png"], "me.png", {type: "image/png"}));
         expect(fetch_mock).toHaveBeenCalledOnce();
         expect(fetch_mock.mock.calls[0]![1]?.body).toBeInstanceOf(FormData);
-        expect(container.querySelector(".settings-image-upload-error")).toBeNull();
+        expect(container.querySelector(".image-upload-error")).toBeNull();
     });
 
     it("shows a failed avatar upload's error", async () => {
         stub_fetch_routes({
-            "/api/v1/users/me/avatar": () =>
+            "/json/users/me/avatar": () =>
                 Response.json(
                     {result: "error", msg: "Avatar changes are disabled", code: "BAD_REQUEST"},
                     {status: 400},
                 ),
         });
         const {container} = render_profile();
-        const file_input = container.querySelector<HTMLInputElement>(
-            ".settings-image-upload-file",
-        )!;
+        const file_input = container.querySelector<HTMLInputElement>(".image-upload-input")!;
         Object.defineProperty(file_input, "files", {
             value: [new File(["png"], "me.png", {type: "image/png"})],
         });
         file_input.dispatchEvent(new Event("change", {bubbles: true}));
         await settle();
-        expect(container.querySelector(".settings-image-upload-error")?.textContent).toBe(
+        expect(container.querySelector(".image-upload-error")?.textContent).toBe(
             "Avatar changes are disabled",
         );
     });
 
     it("deletes the avatar after confirmation", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/users/me/avatar": () => success_response({}),
+            "/json/users/me/avatar": () => success_response({}),
         });
         const {container} = render_profile();
-        container.querySelector<HTMLButtonElement>(".settings-image-upload-delete")!.click();
+        container.querySelector<HTMLButtonElement>(".image-upload-delete")!.click();
         flush();
         const dialog = container.querySelector("dialog")!;
         expect(dialog.textContent).toContain(

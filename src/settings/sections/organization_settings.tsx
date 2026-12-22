@@ -8,7 +8,7 @@
 import "./organization_settings.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show, createMemo, createSignal} from "solid-js";
+import {For, Show, createMemo, createSignal} from "solid-js";
 import * as z from "zod/mini";
 
 import {$t} from "../../i18n.ts";
@@ -318,18 +318,35 @@ function OnboardingSettings(): JSX.Element {
     >();
     const welcome_bot_id = (): number | undefined =>
         Object.values(state.users).find((user) => user.email === "welcome-bot@zulip.com")?.user_id;
+    const test_error = (): string | undefined => {
+        const result = test_result();
+        return result?.kind === "error" ? result.text : undefined;
+    };
+    const test_message_hash = (): string | undefined => {
+        const result = test_result();
+        const bot_id = welcome_bot_id();
+        return result?.kind === "sent" && bot_id !== undefined
+            ? narrow_near_hash(
+                  {kind: "dm", user_ids: [bot_id]},
+                  result.message_id,
+                  make_narrow_url_context(state),
+              )
+            : undefined;
+    };
 
     const avatars = (source: string): JSX.Element => {
         const name = source === "J" ? "jdenticon" : "gravatar";
         return (
             <span class="realm-default-avatars">
-                {[1, 2, 3, 4].map((number) => (
-                    <img
-                        class="realm-default-avatar"
-                        src={`/static/images/${name}-${number}.png`}
-                        alt=""
-                    />
-                ))}
+                <For each={[1, 2, 3, 4]}>
+                    {(number) => (
+                        <img
+                            class="realm-default-avatar"
+                            src={`/static/images/${name}-${number}.png`}
+                            alt=""
+                        />
+                    )}
+                </For>
             </span>
         );
     };
@@ -420,37 +437,22 @@ function OnboardingSettings(): JSX.Element {
                         >
                             {$t({defaultMessage: "Send me a test message"})}
                         </SettingsButton>
-                        <Show when={test_result()}>
-                            {(result) => {
-                                const current = result();
-                                if (current.kind === "error") {
-                                    return (
-                                        <span
-                                            class="realm-welcome-message-error"
-                                            data-tooltip={current.text}
-                                        >
-                                            {$t({defaultMessage: "Error sending message"})}
-                                        </span>
-                                    );
-                                }
-                                const bot_id = welcome_bot_id();
-                                return (
-                                    <a
-                                        class="realm-link-button realm-welcome-message-view"
-                                        href={
-                                            bot_id === undefined
-                                                ? undefined
-                                                : narrow_near_hash(
-                                                      {kind: "dm", user_ids: [bot_id]},
-                                                      current.message_id,
-                                                      make_narrow_url_context(state),
-                                                  )
-                                        }
-                                    >
-                                        {$t({defaultMessage: "View message"})}
-                                    </a>
-                                );
-                            }}
+                        <Show when={test_error()}>
+                            {(text) => (
+                                <span class="realm-welcome-message-error" data-tooltip={text()}>
+                                    {$t({defaultMessage: "Error sending message"})}
+                                </span>
+                            )}
+                        </Show>
+                        <Show when={test_message_hash()}>
+                            {(href) => (
+                                <a
+                                    class="realm-link-button realm-welcome-message-view"
+                                    href={href()}
+                                >
+                                    {$t({defaultMessage: "View message"})}
+                                </a>
+                            )}
                         </Show>
                     </div>
                 </div>

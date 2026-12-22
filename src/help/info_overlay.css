@@ -83,10 +83,6 @@
     height: 18px;
 }
 
-.info-overlay-header .settings-tab-switcher {
-    margin: 0;
-}
-
 .info-overlay-body {
     padding: 0 20px 18px;
     overflow-y: auto;
@@ -106,7 +102,6 @@
         font-weight: var(--font-weight-sidebar-heading);
         letter-spacing: var(--letter-spacing-sidebar-heading);
         text-align: start;
-        text-transform: uppercase;
         color: var(--color-text-muted);
     }
 }
@@ -130,13 +125,4 @@
     display: inline-block;
     margin-top: 14px;
     color: var(--color-markdown-link);
-}
-
-/* On a phone the names of the tabs wrap, rather than being cut off. */
-@media (width < 450px) {
-    .info-overlay .settings-tab-switcher-tab {
-        padding: 4px 2px;
-        line-height: 16px;
-        white-space: normal;
-    }
 }

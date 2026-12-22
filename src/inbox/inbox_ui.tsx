@@ -14,6 +14,8 @@ import {
     ChannelIcon,
     ChevronDownIcon,
     DirectMessageIcon,
+    InboxIcon,
+    SearchIcon,
     UsersIcon,
 } from "../icons.tsx";
 import {MutedSenderAvatar} from "../message_feed/muted_messages.tsx";
@@ -26,6 +28,7 @@ import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {User} from "../state/types.ts";
 import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
+import {EmptyState} from "../views/empty_state.tsx";
 import {focus_first_row, grid_key_of, handle_view_keydown} from "../views/grid_navigation.ts";
 import {track_reply_target, view_reply_target} from "../views/reply_target.ts";
 import {TopicsFilterDropdown, VisibilityPolicyButton} from "../views/view_menu.tsx";
@@ -340,7 +343,7 @@ export function InboxView(): JSX.Element {
 
     function recent_link(parts: (string | JSX.Element)[]): JSX.Element {
         return (
-            <a class="view-empty-link" href="#recent">
+            <a class="empty-state-link" href="#recent">
                 {parts}
             </a>
         );
@@ -590,18 +593,18 @@ export function InboxView(): JSX.Element {
                 <Show
                     when={search() === ""}
                     fallback={
-                        <p class="view-empty">
-                            {$t({defaultMessage: "No conversations match your filters."})}
-                        </p>
+                        <EmptyState
+                            icon={<SearchIcon class="app-icon" />}
+                            title={$t({defaultMessage: "No conversations match your filters."})}
+                        />
                     }
                 >
-                    <div class="view-empty">
-                        <p class="view-empty-title">
-                            {$t({
-                                defaultMessage: "There are no unread messages in your inbox.",
-                            })}
-                        </p>
-                        <p class="view-empty-action">
+                    <EmptyState
+                        icon={<InboxIcon class="app-icon" />}
+                        title={$t({
+                            defaultMessage: "There are no unread messages in your inbox.",
+                        })}
+                        description={
                             <Show
                                 when={filter() === "followed_topics"}
                                 fallback={$t_parts(
@@ -621,7 +624,7 @@ export function InboxView(): JSX.Element {
                                         "z-link-unfollowed": (parts) => (
                                             <button
                                                 type="button"
-                                                class="view-empty-link"
+                                                class="empty-state-link"
                                                 onClick={() => {
                                                     change_filter("unmuted_topics");
                                                 }}
@@ -633,8 +636,8 @@ export function InboxView(): JSX.Element {
                                     },
                                 )}
                             </Show>
-                        </p>
-                    </div>
+                        }
+                    />
                 </Show>
             </Show>
             <Show when={data().direct_messages.rows.length > 0}>

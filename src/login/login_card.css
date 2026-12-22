@@ -1,0 +1,149 @@
+.login-page {
+    box-sizing: border-box;
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2em 16px;
+}
+
+/* The settings' form controls, in Frosted's colors, as in the
+   Channels overlay. */
+.login-card {
+    --settings-field-width: 100%;
+    --color-background-settings-input: var(--color-background-input);
+    --color-border-settings-field-focus: var(--color-accent);
+    --color-outline-settings-field-focus: color-mix(
+        in oklch,
+        var(--color-accent) 25%,
+        transparent
+    );
+
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 28em;
+    padding: 1.5em;
+    background-color: var(--color-background-sheet);
+    border: 1px solid var(--color-border-sheet);
+    border-radius: var(--border-radius-sheet);
+    box-shadow: var(--box-shadow-sheet);
+}
+
+.login-card-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75em;
+    margin-bottom: 1em;
+}
+
+.login-card-realm-icon {
+    width: 2.5em;
+    height: 2.5em;
+    flex: none;
+    border-radius: var(--border-radius-button);
+}
+
+.login-card-realm-icon.realm-icon-tile {
+    font-size: 1.45em;
+}
+
+.login-card-titles {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.login-card-title {
+    margin: 0;
+    font-size: 1.125em;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--color-text-default);
+}
+
+.login-card-subtitle {
+    margin: 0.125em 0 0;
+    font-size: 0.875em;
+    color: var(--color-text-muted);
+}
+
+.login-card-status {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1em;
+    text-align: center;
+}
+
+.login-card-status-message {
+    margin: 0;
+    color: var(--color-text-muted);
+}
+
+.login-card-error {
+    margin: 0 0 0.75em;
+    color: var(--color-danger);
+
+    .login-card-status > & {
+        margin: 0;
+    }
+}
+
+.login-card-button {
+    box-sizing: border-box;
+    padding: 0.5em 1em;
+    font: inherit;
+    color: inherit;
+    text-align: center;
+    text-decoration: none;
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--border-radius-button);
+    background-color: var(--color-background-input);
+    cursor: pointer;
+    transition: background-color 120ms ease-out;
+
+    &:disabled {
+        cursor: default;
+    }
+
+    &:hover:not(:disabled) {
+        background-color: var(--color-background-hover-popover-menu);
+    }
+}
+
+.login-card-button-primary {
+    font-weight: 600;
+    color: var(--color-on-accent);
+    background-color: var(--color-accent);
+    border-color: transparent;
+    box-shadow: var(--box-shadow-send-button);
+
+    &:disabled {
+        opacity: 0.6;
+    }
+
+    &:hover:not(:disabled) {
+        background-color: var(--color-accent-hover);
+    }
+}
+
+.login-card-link {
+    padding: 0;
+    font: inherit;
+    font-size: 0.875em;
+    color: var(--color-accent-text);
+    text-decoration: none;
+    background: none;
+    border: 0;
+    border-radius: 3px;
+    cursor: pointer;
+
+    &:hover {
+        text-decoration: underline;
+    }
+}
+
+.login-card-footer {
+    margin: 1.25em 0 0;
+    text-align: center;
+    color: var(--color-text-muted);
+}

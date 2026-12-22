@@ -57,7 +57,7 @@ describe("MutedUsersSection", () => {
     it("unmutes, shows errors, and updates from events", async () => {
         let fail = true;
         const routes = {
-            "/api/v1/users/me/muted_users/8": () =>
+            "/json/users/me/muted_users/8": () =>
                 fail
                     ? json_response(400, {result: "error", msg: "Not muted", code: "BAD_REQUEST"})
                     : success_response({}),

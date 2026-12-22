@@ -105,7 +105,7 @@ async function submit(container: HTMLElement): Promise<void> {
 
 describe("AccountAndPrivacySection", () => {
     it("saves privacy settings", async () => {
-        const fetch_mock = stub_fetch_routes({"/api/v1/settings": () => success_response({})});
+        const fetch_mock = stub_fetch_routes({"/json/settings": () => success_response({})});
         const {container} = render_account();
         const typing = checkbox(container, /typing direct messages/);
         expect(typing.checked).toBe(true);
@@ -153,7 +153,7 @@ describe("AccountAndPrivacySection", () => {
     });
 
     it("lets an admin who is not the only owner change their role", async () => {
-        const fetch_mock = stub_fetch_routes({"/api/v1/users/11": () => success_response({})});
+        const fetch_mock = stub_fetch_routes({"/json/users/11": () => success_response({})});
         const {container} = render_account();
         const select = container.querySelector<HTMLSelectElement>(
             ":scope .account-role-container select",
@@ -211,7 +211,7 @@ describe("AccountAndPrivacySection", () => {
     });
 
     it("sends a confirmation email for a new address", async () => {
-        const fetch_mock = stub_fetch_routes({"/api/v1/settings": () => success_response({})});
+        const fetch_mock = stub_fetch_routes({"/json/settings": () => success_response({})});
         const {container} = render_account();
         container.querySelector<HTMLButtonElement>(".account-email-edit")!.click();
         flush();
@@ -231,7 +231,7 @@ describe("AccountAndPrivacySection", () => {
 
     it("checks a new password before it sends it", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/settings": () =>
+            "/json/settings": () =>
                 json_response(400, {result: "error", msg: "Wrong password!", code: "BAD_REQUEST"}),
         });
         const {container} = render_account();
@@ -272,7 +272,7 @@ describe("AccountAndPrivacySection", () => {
 
     it("shows the API key after the password", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/fetch_api_key": () => success_response({api_key: "abc123", email: "iago"}),
+            "/json/fetch_api_key": () => success_response({api_key: "abc123", email: "iago"}),
         });
         const {container} = render_account();
         button(container, "Manage your API key").click();
@@ -280,24 +280,36 @@ describe("AccountAndPrivacySection", () => {
         type(dialog_input(container), "secret");
         await submit(container);
         expect(form_body(fetch_mock.mock.calls[0]![1])).toEqual({
-            username: "iago@zulip.com",
             password: "secret",
         });
         expect(container.querySelector(".account-api-key-value")?.textContent).toBe("abc123");
         const download = container.querySelector<HTMLAnchorElement>(".account-download-zuliprc")!;
         expect(decodeURIComponent(download.href)).toContain("key=abc123");
-        expect(button(container, "Generate new API key")).toBeDefined();
+
+        const regenerate_mock = stub_fetch_routes({
+            "/api/v1/users/me/api_key/regenerate": () => success_response({api_key: "def456"}),
+        });
+        button(container, "Generate new API key").click();
+        await settle();
+        // The server takes only the old key for this.
+        expect(new Headers(regenerate_mock.mock.calls[0]![1]!.headers).get("Authorization")).toBe(
+            `Basic ${btoa("iago@zulip.com:abc123")}`,
+        );
+        expect(container.querySelector(".account-api-key-value")?.textContent).toBe("def456");
     });
 
-    it("shows the API key at once without password authentication", () => {
+    it("shows the API key at once without password authentication", async () => {
+        stub_fetch_routes({
+            "/json/fetch_api_key": () => success_response({api_key: "abc123", email: "iago"}),
+        });
         const {container} = render_account({settings: {realm_password_auth_enabled: false}});
         button(container, "Manage your API key").click();
-        flush();
-        expect(container.querySelector(".account-api-key-value")?.textContent).toBe("test-api-key");
+        await settle();
+        expect(container.querySelector(".account-api-key-value")?.textContent).toBe("abc123");
     });
 
     it("logs out after deactivation", async () => {
-        const fetch_mock = stub_fetch_routes({"/api/v1/users/me": () => success_response({})});
+        const fetch_mock = stub_fetch_routes({"/json/users/me": () => success_response({})});
         const {container, actions} = render_account();
         button(container, "Deactivate account").click();
         flush();
@@ -308,7 +320,7 @@ describe("AccountAndPrivacySection", () => {
 
     it("explains why the last user cannot deactivate", async () => {
         stub_fetch_routes({
-            "/api/v1/users/me": () =>
+            "/json/users/me": () =>
                 json_response(400, {
                     result: "error",
                     msg: "Cannot deactivate the only user.",

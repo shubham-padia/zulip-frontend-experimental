@@ -1,16 +1,6 @@
 /* The parts of an empty narrow's notice that message_feed.css does
    not style. */
 
-.message-feed-empty-compose-link {
-    padding: 0;
-    font-family: inherit;
-    font-size: inherit;
-    line-height: inherit;
-    background: none;
-    border: 0;
-    cursor: pointer;
-}
-
 /* As the feed's "Try again" button. */
 .message-feed-empty-action {
     display: inline-flex;
@@ -21,7 +11,7 @@
     font-weight: 600;
     color: var(--color-text-message-default);
     text-decoration: none;
-    background: var(--color-background-input);
+    background: var(--color-background-control);
     border: 1px solid var(--color-line-strong);
     border-radius: var(--border-radius-button);
     transition: border-color 150ms;

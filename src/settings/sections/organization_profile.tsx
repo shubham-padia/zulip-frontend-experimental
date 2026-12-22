@@ -142,9 +142,9 @@ function ProfileSettings(): JSX.Element {
                     image_url={icon_url()}
                     upload_text={$t({defaultMessage: "Upload icon"})}
                     delete_text={$t({defaultMessage: "Delete icon"})}
-                    can_edit={can_edit()}
+                    editable={can_edit()}
                     can_delete={icon_source() === "U"}
-                    max_file_size_mib={max_icon_size()}
+                    max_size_mib={max_icon_size()}
                     crop_target="realm_icon"
                     on_upload={async (file) => {
                         await upload_realm_icon(account, file);
@@ -185,13 +185,15 @@ function LogoSettings(): JSX.Element {
 
     const logo = (night: boolean): JSX.Element => (
         <ImageUploadWidget
-            class={["realm-logo-upload", night ? "realm-logo-night" : "realm-logo-day"].join(" ")}
+            class={
+                night ? "realm-logo-upload realm-logo-night" : "realm-logo-upload realm-logo-day"
+            }
             image_url={night ? shown_night_logo_url() : logo_url()}
             upload_text={$t({defaultMessage: "Upload logo"})}
             delete_text={$t({defaultMessage: "Delete logo"})}
-            can_edit={can_edit()}
+            editable={can_edit()}
             can_delete={(night ? night_logo_source() : logo_source()) !== "D"}
-            max_file_size_mib={max_logo_size()}
+            max_size_mib={max_logo_size()}
             crop_target="realm_logo"
             on_upload={async (file) => {
                 await upload_realm_logo(account, file, night);

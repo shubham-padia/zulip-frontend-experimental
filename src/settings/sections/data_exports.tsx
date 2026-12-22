@@ -11,7 +11,9 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, createUniqueId, onSettled} from "solid-js";
 import * as z from "zod/mini";
 
+import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
+import {TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import type {ExportConsent, ExportType, RealmExport} from "../api/organization.ts";
 import {
@@ -21,8 +23,8 @@ import {
     start_export,
 } from "../api/organization.ts";
 import {rich_t} from "../controls/rich_message.tsx";
-import {SettingsIconButton} from "../controls/settings_action_icons.tsx";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
+import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListIntro} from "../controls/settings_list.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {SettingsTabSwitcher} from "../controls/settings_tab_switcher.tsx";
@@ -62,7 +64,7 @@ function StartExportDialog(props: {
     const options = createMemo(() =>
         export_type_options(state.settings_data, is_organization_owner(state)),
     );
-    const [type, set_type] = createSignal<ExportType>(options()[1] ?? "public");
+    const [type, set_type] = create_form_value<ExportType>(() => options()[1] ?? "public");
     const allows_own_export = (): boolean =>
         read_user_setting(state.settings_data, "allow_private_data_export", z.boolean()) ?? false;
     const consented_count = (): number =>
@@ -422,7 +424,7 @@ export function DataExportsSection(): JSX.Element {
                                     <td class="settings-table-cell settings-actions-column">
                                         <Show when={realm_export.export_url !== null}>
                                             <SettingsIconButton
-                                                icon="trash"
+                                                icon={TrashIcon}
                                                 intent="danger"
                                                 label={$t({defaultMessage: "Delete"})}
                                                 on_click={() => {

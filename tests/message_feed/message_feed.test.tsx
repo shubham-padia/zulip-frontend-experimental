@@ -266,7 +266,7 @@ it("shows who is typing after the last block, and in an empty narrow", async () 
     empty.update((draft) => {
         draft.typing_user_ids["dm:8"] = [8];
     });
-    expect(empty.container.querySelector(".message-feed-empty")).not.toBeNull();
+    expect(empty.container.querySelector(".empty-state")).not.toBeNull();
     expect(empty.container.querySelector(".typing-notifications")!.textContent).toBe(
         "King Hamlet is typing…",
     );
@@ -310,7 +310,7 @@ it("shows Zulip's message for an empty narrow", async () => {
         state: make_feed_state({kind: "dm", user_ids: [11]}, []),
     });
     await settle();
-    expect(app.container.querySelector(".message-feed-empty")!.textContent).toBe(
+    expect(app.container.querySelector(".empty-state")!.textContent).toBe(
         "You haven't sent yourself any notes yet!Use this space for personal notes, or to test out Zulip features.",
     );
     app.dispose();
@@ -322,14 +322,12 @@ it("explains how to star messages in an empty Starred messages view", async () =
         state: make_feed_state(starred, []),
     });
     await settle();
-    const empty = app.container.querySelector(".message-feed-empty")!;
-    expect(
-        empty.querySelector(":scope .message-feed-empty-icon-tile .zulip-icon-star"),
-    ).not.toBeNull();
-    expect(empty.querySelector(".message-feed-empty-title")!.textContent).toBe(
+    const empty = app.container.querySelector(".empty-state")!;
+    expect(empty.querySelector(":scope .empty-state-icon-tile .zulip-icon-star")).not.toBeNull();
+    expect(empty.querySelector(".empty-state-title")!.textContent).toBe(
         "You have no starred messages.",
     );
-    const help = empty.querySelector(".message-feed-empty-description")!;
+    const help = empty.querySelector(".empty-state-description")!;
     expect(help.textContent).toBe(
         "Starring messages is a good way to keep track of important messages, such as tasks you need to go back to, or useful references. To star a message, hover over a message and click the . Learn more",
     );
@@ -347,14 +345,12 @@ it("explains mentions in an empty Mentions view", async () => {
         state: make_feed_state(mentions, []),
     });
     await settle();
-    const empty = app.container.querySelector(".message-feed-empty")!;
-    expect(
-        empty.querySelector(":scope .message-feed-empty-icon-tile .zulip-icon-at-sign"),
-    ).not.toBeNull();
-    expect(empty.querySelector(".message-feed-empty-title")!.textContent).toBe(
+    const empty = app.container.querySelector(".empty-state")!;
+    expect(empty.querySelector(":scope .empty-state-icon-tile .zulip-icon-at-sign")).not.toBeNull();
+    expect(empty.querySelector(".empty-state-title")!.textContent).toBe(
         "This view will show messages where you are mentioned.",
     );
-    expect(empty.querySelector(".message-feed-empty-description")!.textContent).toContain(
+    expect(empty.querySelector(".empty-state-description")!.textContent).toContain(
         "Type @ in the compose box",
     );
     expect(empty.querySelector("a")!.href).toBe(
@@ -1171,8 +1167,8 @@ it("opens the compose box from an empty narrow's start the conversation link", a
     const stop = compose_controller(app.state).handle_requests((request) => {
         requests.push(request);
     });
-    const empty = app.container.querySelector(".message-feed-empty")!;
-    expect(empty.querySelector(".message-feed-empty-description")!.textContent).toBe(
+    const empty = app.container.querySelector(".empty-state")!;
+    expect(empty.querySelector(".empty-state-description")!.textContent).toBe(
         "Why not start the conversation?",
     );
     empty.querySelector<HTMLButtonElement>(".message-feed-empty-compose-link")!.click();
@@ -1192,11 +1188,11 @@ it("links an empty search to the same search in all public channels", async () =
         state: make_feed_state(search, []),
     });
     await settle();
-    const empty = app.container.querySelector(".message-feed-empty")!;
-    expect(empty.querySelector(".message-feed-empty-title")!.textContent).toBe(
+    const empty = app.container.querySelector(".empty-state")!;
+    expect(empty.querySelector(".empty-state-title")!.textContent).toBe(
         "No search results from your message history.",
     );
-    expect(empty.querySelector<HTMLAnchorElement>(":scope .message-feed-empty-title a")!.href).toBe(
+    expect(empty.querySelector<HTMLAnchorElement>(":scope .empty-state-title a")!.href).toBe(
         "http://localhost:9991/help/search-for-messages#search-shared-history",
     );
     const action = empty.querySelector<HTMLAnchorElement>(".message-feed-empty-action")!;
@@ -1214,7 +1210,7 @@ it("strikes out the stop words of an empty search", async () => {
         state: make_feed_state(search, []),
     });
     await settle();
-    const description = app.container.querySelector(".message-feed-empty-description")!;
+    const description = app.container.querySelector(".empty-state-description")!;
     expect(description.textContent).toBe("Common words were excluded from your search:the lunch");
     expect(description.querySelector("del")!.textContent).toBe("the");
     app.dispose();

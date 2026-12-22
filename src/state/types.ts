@@ -828,11 +828,6 @@ export type ViewSettingsChange = Partial<
 // app's mark_as_read_option.
 export type MarkAllAsReadScope = "muted_topics" | "topics_not_followed" | "all_messages";
 
-export type Account = {
-    email: string;
-    api_key: string;
-};
-
 // What the UI can ask the data layer to do. Each returns when the
 // request is done; failures surface as rejected promises, with an
 // ApiError where the server answered.

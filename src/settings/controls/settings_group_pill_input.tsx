@@ -147,7 +147,7 @@ export function SettingsGroupPillInput(props: {
                 class="settings-user-pill-input-text"
                 type="text"
                 autocomplete="off"
-                spellcheck={false}
+                spellcheck="false"
                 placeholder={props.pills.length === 0 ? props.placeholder : undefined}
                 aria-label={props.label}
                 role="combobox"

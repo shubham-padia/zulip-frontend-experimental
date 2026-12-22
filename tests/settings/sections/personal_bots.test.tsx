@@ -1,7 +1,7 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
-import {YourBotsSection} from "../../../src/settings/sections/your_bots.tsx";
+import {PersonalBotsSection} from "../../../src/settings/sections/bots.tsx";
 import {UserProfileOverlay} from "../../../src/user_profile/user_profile.tsx";
 import {make_app_state, make_user} from "../../fixtures/app_state.ts";
 import {json_response, stub_fetch_routes, success_response} from "../../fixtures/fetch.ts";
@@ -45,7 +45,7 @@ function render_section(
     rendered = render_with_app(
         () => (
             <>
-                <YourBotsSection />
+                <PersonalBotsSection />
                 <UserProfileOverlay />
             </>
         ),
@@ -124,10 +124,10 @@ function button(root: ParentNode, text: string): HTMLButtonElement {
 }
 
 // The tab is in the hash, which changes after a task.
-async function choose_scope(root: HTMLElement, value: "all" | "your"): Promise<void> {
+async function choose_tab(root: HTMLElement, name: string): Promise<void> {
     click(
-        root.querySelector<HTMLInputElement>(
-            `.settings-button-group-input[value=${CSS.escape(value)}]`,
+        [...root.querySelectorAll<HTMLButtonElement>("[role=tab]")].find(
+            (tab) => tab.textContent === name,
         )!,
     );
     await new Promise((resolve) => {
@@ -158,7 +158,7 @@ function form_body(fetch_mock: ReturnType<typeof stub_fetch_routes>, call: numbe
     return body instanceof FormData ? Object.fromEntries(body) : body;
 }
 
-describe("YourBotsSection", () => {
+describe("PersonalBotsSection", () => {
     it("lists the user's bots, or all, active or deactivated", async () => {
         const {container} = render_section();
         expect(cell_texts(container, 1)).toEqual(["Alpha hook", "Zed bot"]);
@@ -166,7 +166,7 @@ describe("YourBotsSection", () => {
         expect(cell_texts(container, 5)).toEqual(["Outgoing webhook", "Generic bot"]);
         expect(container.querySelector(".settings-list-title")!.textContent).toBe("Your bots");
 
-        await choose_scope(container, "all");
+        await choose_tab(container, "All bots");
         expect(window.location.hash).toBe("#settings/bots/all-bots");
         expect(container.querySelector(".settings-list-title")!.textContent).toBe("All bots");
         expect(cell_texts(container, 1)).toEqual(["Alpha hook", "Hamlet's bot", "Zed bot"]);
@@ -195,7 +195,7 @@ describe("YourBotsSection", () => {
         expect(container.querySelector(".settings-empty-state")!.textContent).toBe(
             "No bots match your current filter.",
         );
-        await choose_scope(container, "your");
+        await choose_tab(container, "Your bots");
         expect(window.location.hash).toBe("#settings/bots/your-bots");
         expect(container.querySelector(".settings-empty-state")!.textContent).toBe(
             "None of your bots match your current filter.",
@@ -235,7 +235,7 @@ describe("YourBotsSection", () => {
     });
 
     it("adds a bot", async () => {
-        const fetch_mock = stub_fetch_routes({"/api/v1/bots": () => success_response({})});
+        const fetch_mock = stub_fetch_routes({"/json/bots": () => success_response({})});
         const {container} = render_section();
         expect(container.querySelector(".settings-banner")).toBeNull();
         click(button(container, "Add a new bot"));
@@ -267,6 +267,15 @@ describe("YourBotsSection", () => {
         expect(container.querySelector("dialog")).toBeNull();
     });
 
+    it("asks the owner of a demo organization for an email before adding a bot", () => {
+        const {container} = render_section({role: 100, settings: {delivery_email: ""}});
+        click(button(container, "Add a new bot"));
+        expect(dialog().querySelector("fieldset")!.disabled).toBe(true);
+        expect(dialog().querySelector(".settings-banner")!.textContent).toContain(
+            "Add your email to access this feature.",
+        );
+    });
+
     it("opens the Manage bot tab of the bot's profile", () => {
         const {container} = render_section();
         manage(container, "Alpha hook");
@@ -274,15 +283,15 @@ describe("YourBotsSection", () => {
         expect(profile().querySelector(".user-profile-name")?.textContent ?? "").toContain(
             "Alpha hook",
         );
-        expect(
-            profile().querySelector(".user-profile-tab[aria-selected='true']")!.textContent,
-        ).toBe("Manage bot");
+        expect(profile().querySelector(".segmented-tab[aria-selected='true']")!.textContent).toBe(
+            "Manage bot",
+        );
     });
 
     it("deactivates and reactivates a bot", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/bots/31": () => success_response({}),
-            "/api/v1/users/33/reactivate": () => success_response({}),
+            "/json/bots/31": () => success_response({}),
+            "/json/users/33/reactivate": () => success_response({}),
         });
         const {container} = render_section();
         click(container.querySelector<HTMLButtonElement>("button[aria-label='Deactivate bot']")!);
@@ -309,8 +318,8 @@ describe("YourBotsSection", () => {
         });
         vi.stubGlobal("navigator", {clipboard: {writeText: write_text}});
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/bots/31/api_key": () => success_response({api_key: "secret"}),
-            "/api/v1/bots/31/api_key/regenerate": () => success_response({api_key: "new"}),
+            "/json/bots/31/api_key": () => success_response({api_key: "secret"}),
+            "/json/bots/31/api_key/regenerate": () => success_response({api_key: "new"}),
         });
         const {container} = render_section();
         manage(container, "Alpha hook");
@@ -342,7 +351,7 @@ describe("YourBotsSection", () => {
 
     it("says when the API key cannot be fetched or regenerated", async () => {
         stub_fetch_routes({
-            "/api/v1/bots/31/api_key": () =>
+            "/json/bots/31/api_key": () =>
                 json_response(400, {result: "error", msg: "No key", code: "BAD_REQUEST"}),
         });
         const {container} = render_section();
@@ -350,6 +359,31 @@ describe("YourBotsSection", () => {
         click(button(profile(), "API key"));
         await settle();
         expect(dialog().querySelector("[role=alert]")!.textContent).toBe("No key");
+    });
+
+    it("downloads the Botserver config of the user's outgoing webhooks", async () => {
+        stub_fetch_routes({
+            "/json/bots/31/api_key": () => success_response({api_key: "hook-key"}),
+        });
+        const links = capture_link_clicks();
+        const {container, update} = render_section();
+        const download = (): HTMLButtonElement | null =>
+            container.querySelector("button[aria-label='Download botserverrc']");
+        click(download()!);
+        await settle();
+        expect(links[0]!.download).toBe("botserverrc");
+        expect(decodeURIComponent(links[0]!.href.split(",", 2)[1]!)).toBe(
+            "[]\nemail=alpha-bot@zulip.com\nkey=hook-key\nsite=http://localhost:9991\ntoken=tok\n",
+        );
+
+        await choose_tab(container, "All bots");
+        expect(download()).toBeNull();
+        await choose_tab(container, "Your bots");
+        expect(download()!.disabled).toBe(false);
+        update((draft) => {
+            draft.users[31]!.is_active = false;
+        });
+        expect(download()).toBeNull();
     });
 
     it("downloads a zuliprc, from realm_bots on old servers", async () => {
@@ -375,7 +409,7 @@ describe("YourBotsSection", () => {
         });
         vi.stubGlobal("navigator", {clipboard: {writeText: write_text}});
         stub_fetch_routes({
-            "/api/v1/bots/31/api_key": () => success_response({api_key: "secret"}),
+            "/json/bots/31/api_key": () => success_response({api_key: "secret"}),
         });
         const {container} = render_section();
         manage(container, "Alpha hook");
@@ -388,7 +422,7 @@ describe("YourBotsSection", () => {
 
     it("shows an error if the zuliprc cannot be made", async () => {
         stub_fetch_routes({
-            "/api/v1/bots/30/api_key": () =>
+            "/json/bots/30/api_key": () =>
                 json_response(400, {result: "error", msg: "No key", code: "BAD_REQUEST"}),
         });
         const {container} = render_section();
@@ -398,7 +432,7 @@ describe("YourBotsSection", () => {
     });
     it("generates an integration URL with an incoming webhook's API key", async () => {
         stub_fetch_routes({
-            "/api/v1/bots/33/api_key": () => success_response({api_key: "hook-key"}),
+            "/json/bots/33/api_key": () => success_response({api_key: "hook-key"}),
         });
         const {container} = render_section();
         const generate = "button[aria-label='Generate URL for integration']";
@@ -417,12 +451,12 @@ describe("YourBotsSection", () => {
 
     it("offers the integration URL only to who may manage the bot", async () => {
         const {container} = render_section();
-        await choose_scope(container, "all");
+        await choose_tab(container, "All bots");
         const generate = "button[aria-label='Generate URL for integration']";
         expect(container.querySelector(generate)).toBeNull();
         rendered!.dispose();
         const admin = render_section({role: 200});
-        await choose_scope(admin.container, "all");
+        await choose_tab(admin.container, "All bots");
         expect(admin.container.querySelectorAll(generate)).toHaveLength(1);
     });
 });

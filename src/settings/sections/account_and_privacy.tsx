@@ -7,13 +7,16 @@
 import "./account_and_privacy.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show, createMemo, createSignal, createUniqueId} from "solid-js";
+import {Show, createMemo, createSignal, createUniqueId, onSettled} from "solid-js";
 import * as z from "zod/mini";
 
 import {ApiError} from "../../api/client.ts";
+import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
+import {CopyIcon, EditIcon} from "../../icons.tsx";
+import {text_file_url} from "../../links.ts";
 import {use_app} from "../../state/app_context.ts";
-import {save_account} from "../../storage/account_storage.ts";
+import {ROLE_OWNER, role_name, role_values} from "../../user_roles.ts";
 import {
     deactivate_own_user,
     fetch_api_key,
@@ -45,10 +48,8 @@ import {
     email_address_visibility_options,
     email_not_configured,
     is_only_owner,
-    role_options,
-    zuliprc_content,
 } from "./account_data.ts";
-import {CopyIcon, EditIcon} from "./account_icons.tsx";
+import {zuliprc_content} from "./bots_data.ts";
 
 // An error to show in a dialog, for a check made before the request.
 function input_error(message: string): ApiError {
@@ -61,7 +62,7 @@ function ChangeEmailDialog(props: {
 }): JSX.Element {
     const {state, account} = use_app();
     const id = createUniqueId();
-    const [email, set_email] = createSignal(delivery_email(state));
+    const [email, set_email] = create_form_value(() => delivery_email(state));
     return (
         <SettingsDialog
             title={$t({defaultMessage: "Change email"})}
@@ -94,7 +95,7 @@ function ChangeEmailDialog(props: {
                 class="settings-text-input"
                 value={email()}
                 autocomplete="off"
-                spellcheck={false}
+                spellcheck="false"
                 onInput={(event) => {
                     set_email(event.currentTarget.value);
                 }}
@@ -306,15 +307,29 @@ function ApiKeyDialog(props: {on_close: () => void}): JSX.Element {
         read_setting(state.settings_data, "realm_password_auth_enabled", z.boolean()) ?? false;
     // Without password authentication, the user has no password to
     // confirm, and the web app shows the key at once.
-    const [api_key, set_api_key] = createSignal<string | undefined>(
-        password_auth() ? undefined : account.api_key,
-    );
+    const [api_key, set_api_key] = createSignal<string | undefined>(undefined);
+    onSettled(() => {
+        if (!password_auth()) {
+            void (async () => {
+                try {
+                    set_api_key(await fetch_api_key(account, ""));
+                } catch {
+                    // Submitting the dialog asks again, and shows the
+                    // error.
+                }
+            })();
+        }
+    });
     const [password, set_password] = createSignal("");
     const [copied, set_copied] = createSignal(false);
     const zuliprc_url = (key: string): string =>
-        `data:application/octet-stream;charset=utf-8,${encodeURIComponent(
-            zuliprc_content(delivery_email(state), key, state.realm.realm_url),
-        )}`;
+        text_file_url(
+            zuliprc_content({
+                email: delivery_email(state),
+                api_key: key,
+                site: state.realm.realm_url,
+            }),
+        );
 
     return (
         <SettingsDialog
@@ -340,17 +355,15 @@ function ApiKeyDialog(props: {on_close: () => void}): JSX.Element {
                 </Show>
             }
             on_submit={async () => {
-                if (api_key() === undefined) {
-                    const key = await fetch_api_key(delivery_email(state), password());
+                const old_key = api_key();
+                if (old_key === undefined) {
+                    const key = await fetch_api_key(account, password());
                     set_password("");
                     set_api_key(key);
                     return;
                 }
-                const new_key = await regenerate_api_key(account);
-                // This client signs its requests with the key, which
-                // stopped working: it starts again with the new one.
-                save_account({email: account.email, api_key: new_key});
-                window.location.reload();
+                set_api_key(await regenerate_api_key(delivery_email(state), old_key));
+                set_copied(false);
             }}
             on_close={() => {
                 set_password("");
@@ -360,7 +373,7 @@ function ApiKeyDialog(props: {on_close: () => void}): JSX.Element {
             <Show
                 when={api_key()}
                 fallback={
-                    <>
+                    <Show when={password_auth()}>
                         <p class="settings-dialog-text">
                             {$t({
                                 defaultMessage:
@@ -390,7 +403,7 @@ function ApiKeyDialog(props: {on_close: () => void}): JSX.Element {
                             </a>
                             {reset_message[2]}
                         </p>
-                    </>
+                    </Show>
                 }
             >
                 {(key) => (
@@ -626,14 +639,13 @@ export function AccountAndPrivacySection(): JSX.Element {
                         <SettingsSelect
                             id={role_id}
                             value={String(role())}
-                            options={role_options()
+                            options={role_values
                                 .filter(
-                                    (option) =>
-                                        option.value !== 100 || is_organization_owner(state),
+                                    (value) => value !== ROLE_OWNER || is_organization_owner(state),
                                 )
-                                .map((option) => ({
-                                    value: String(option.value),
-                                    label: option.label,
+                                .map((value) => ({
+                                    value: String(value),
+                                    label: role_name(value),
                                 }))}
                             disabled={!can_change_own_role(state)}
                             on_change={(value) => {

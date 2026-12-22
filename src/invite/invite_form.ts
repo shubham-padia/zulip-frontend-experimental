@@ -7,11 +7,15 @@ import type {GroupPermissionState} from "../groups/group_permissions.ts";
 import {$t} from "../i18n.ts";
 import type {AppState, ChannelInfo, UserGroup} from "../state/types.ts";
 import {sorter} from "../typeahead/typeahead.ts";
+import {
+    ROLE_ADMINISTRATOR,
+    ROLE_GUEST,
+    ROLE_MEMBER,
+    ROLE_MODERATOR,
+    ROLE_OWNER,
+} from "../user_roles.ts";
 
 type InviteState = GroupPermissionState & Pick<AppState, "channels" | "unsubscribed_channels">;
-
-// The roles, by the codes the API takes.
-export const role_codes = {owner: 100, admin: 200, moderator: 300, member: 400, guest: 600};
 
 export function can_invite_users_by_email(state: GroupPermissionState): boolean {
     return has_group_permission(state, state.realm.realm_can_invite_users_group, false);
@@ -27,11 +31,11 @@ export function can_invite_users(state: GroupPermissionState): boolean {
 }
 
 function current_role(state: GroupPermissionState): number {
-    return state.users[state.current_user_id]?.role ?? role_codes.member;
+    return state.users[state.current_user_id]?.role ?? ROLE_MEMBER;
 }
 
 export function is_current_user_admin(state: GroupPermissionState): boolean {
-    return current_role(state) <= role_codes.admin;
+    return current_role(state) <= ROLE_ADMINISTRATOR;
 }
 
 // The roles the user may invite as, in the web app's order: guests
@@ -40,17 +44,17 @@ export function is_current_user_admin(state: GroupPermissionState): boolean {
 export function role_options(state: GroupPermissionState): {code: number; label: string}[] {
     const role = current_role(state);
     const options = [
-        {code: role_codes.guest, label: $t({defaultMessage: "Guests"})},
-        {code: role_codes.member, label: $t({defaultMessage: "Members"})},
+        {code: ROLE_GUEST, label: $t({defaultMessage: "Guests"})},
+        {code: ROLE_MEMBER, label: $t({defaultMessage: "Members"})},
     ];
-    if (role <= role_codes.admin) {
+    if (role <= ROLE_ADMINISTRATOR) {
         options.push(
-            {code: role_codes.moderator, label: $t({defaultMessage: "Moderators"})},
-            {code: role_codes.admin, label: $t({defaultMessage: "Administrators"})},
+            {code: ROLE_MODERATOR, label: $t({defaultMessage: "Moderators"})},
+            {code: ROLE_ADMINISTRATOR, label: $t({defaultMessage: "Administrators"})},
         );
     }
-    if (role <= role_codes.owner) {
-        options.push({code: role_codes.owner, label: $t({defaultMessage: "Owners"})});
+    if (role <= ROLE_OWNER) {
+        options.push({code: ROLE_OWNER, label: $t({defaultMessage: "Owners"})});
     }
     return options;
 }

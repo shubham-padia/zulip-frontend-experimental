@@ -29,7 +29,7 @@ export function LiveAnnouncer(): JSX.Element {
         set_announcements([]);
     });
     return (
-        <div class="live-announcer" aria-live="polite">
+        <div class="visually-hidden live-announcer" aria-live="polite">
             {/* Each text is a new node, even when it repeats one, so
                 that screen readers read it. */}
             <For each={announcements()} keyed={(announcement) => announcement.id}>

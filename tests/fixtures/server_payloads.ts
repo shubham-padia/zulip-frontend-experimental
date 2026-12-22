@@ -427,7 +427,7 @@ export function requests_of(fetch_mock: FetchMock): RecordedRequest[] {
         const params = body instanceof URLSearchParams ? body : url.searchParams;
         return {
             method: init?.method ?? "GET",
-            path: url.pathname.replace(/^\/api\/v1/, ""),
+            path: url.pathname.replace(/^\/json/, ""),
             params: Object.fromEntries(params),
         };
     });

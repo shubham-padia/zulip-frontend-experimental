@@ -24,27 +24,12 @@ import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {presence_status} from "../state/presence.ts";
 import {user_profile_hash} from "../user_profile/user_profile_route.ts";
+import {ROLE_MEMBER, role_name} from "../user_roles.ts";
 import {cleared_status} from "../user_status/user_status_data.ts";
 import {UserStatusDialog, user_status_overlay} from "../user_status/user_status_dialog.tsx";
 import {UserStatusEmoji} from "../user_status/user_status_emoji.tsx";
 
 import {NavbarMenu, NavbarMenuButton, NavbarMenuLink, NavbarMenuSeparator} from "./navbar_menu.tsx";
-
-// As Zulip's settings_config.user_role_values.
-export function user_role_label(role: number): string {
-    switch (role) {
-        case 100:
-            return $t({defaultMessage: "Owner"});
-        case 200:
-            return $t({defaultMessage: "Administrator"});
-        case 300:
-            return $t({defaultMessage: "Moderator"});
-        case 600:
-            return $t({defaultMessage: "Guest"});
-        default:
-            return $t({defaultMessage: "Member"});
-    }
-}
 
 // The user's avatar, with Zulip's presence circle.
 function PersonalAvatar(props: {class: string}): JSX.Element {
@@ -105,7 +90,7 @@ export function PersonalMenu(): JSX.Element {
                         <div class="personal-menu-header-text">
                             <div class="personal-menu-name">{user()?.full_name}</div>
                             <div class="personal-menu-role">
-                                {user_role_label(user()?.role ?? 400)}
+                                {role_name(user()?.role ?? ROLE_MEMBER)}
                             </div>
                         </div>
                     </div>

@@ -9,13 +9,15 @@ import "./profile_field_form.css";
 import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
 
+import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
+import {EditIcon, GripIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import type {ProfileFieldParams} from "../api/organization.ts";
 import {create_profile_field, update_profile_field} from "../api/organization.ts";
 import {bold, rich_t} from "../controls/rich_message.tsx";
-import {SettingsActionIcon, SettingsIconButton} from "../controls/settings_action_icons.tsx";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
+import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {
     SettingsButton,
     SettingsCheckbox,
@@ -134,7 +136,7 @@ function ChoicesEditor(props: {
                                     }
                                 }}
                             >
-                                <SettingsActionIcon name="grip" />
+                                <GripIcon class="settings-icon-button-icon" />
                             </button>
                             <SettingsTextInput
                                 value={choice.text}
@@ -147,9 +149,9 @@ function ChoicesEditor(props: {
                             />
                             <Show when={choice.existing && !choice.unlocked}>
                                 <SettingsIconButton
-                                    icon="edit"
+                                    icon={EditIcon}
                                     label={$t({defaultMessage: "Edit choice"})}
-                                    title={$t({
+                                    tooltip={$t({
                                         defaultMessage:
                                             "Making changes to this choice will modify the profiles of the users who've selected it.",
                                     })}
@@ -160,7 +162,7 @@ function ChoicesEditor(props: {
                             </Show>
                             <Show when={!is_empty_row()}>
                                 <SettingsIconButton
-                                    icon="trash"
+                                    icon={TrashIcon}
                                     intent="danger"
                                     label={$t({defaultMessage: "Delete"})}
                                     on_click={() => {
@@ -446,24 +448,34 @@ export function EditProfileFieldDialog(props: {
     const fields = createMemo(() => read_profile_fields(state.settings_data));
     const field = (): ProfileField | undefined =>
         fields().find((candidate) => candidate.id === props.field_id);
-    const initial = field();
-    const initial_choices = initial === undefined ? [] : parse_choices(initial.field_data);
-    const initial_external =
-        initial === undefined ? undefined : parse_external_account(initial.field_data);
-    const type = (): number => initial?.type ?? SHORT_TEXT;
+    const server_choices = createMemo(() => {
+        const current = field();
+        return current === undefined ? [] : parse_choices(current.field_data);
+    });
+    const server_external = createMemo(() => {
+        const current = field();
+        return current === undefined ? undefined : parse_external_account(current.field_data);
+    });
+    const type = (): number => field()?.type ?? SHORT_TEXT;
 
-    const [name, set_name] = createSignal(initial?.name ?? "");
-    const [hint, set_hint] = createSignal(initial?.hint ?? "");
-    const [url_pattern, set_url_pattern] = createSignal(initial_external?.url_pattern ?? "");
-    const [choices, set_choices] = createSignal<EditorChoice[]>(
+    const [name, set_name] = create_form_value(() => field()?.name ?? "");
+    const [hint, set_hint] = create_form_value(() => field()?.hint ?? "");
+    const [url_pattern, set_url_pattern] = create_form_value(
+        () => server_external()?.url_pattern ?? "",
+    );
+    const [choices, set_choices] = create_form_value<EditorChoice[]>(() =>
         with_empty_row(
-            initial_choices.map((choice) => ({...choice, existing: true, unlocked: false})),
+            server_choices().map((choice) => ({...choice, existing: true, unlocked: false})),
         ),
     );
-    const [display, set_display] = createSignal(initial?.display_in_profile_summary ?? false);
-    const [required, set_required] = createSignal(initial?.required ?? false);
-    const [editable, set_editable] = createSignal(initial?.editable_by_user ?? true);
-    const [matching, set_matching] = createSignal(initial?.use_for_user_matching ?? false);
+    const [display, set_display] = create_form_value(
+        () => field()?.display_in_profile_summary ?? false,
+    );
+    const [required, set_required] = create_form_value(() => field()?.required ?? false);
+    const [editable, set_editable] = create_form_value(() => field()?.editable_by_user ?? true);
+    const [matching, set_matching] = create_form_value(
+        () => field()?.use_for_user_matching ?? false,
+    );
     // The deletion of options waits for a confirmation.
     const [confirm, set_confirm] = createSignal<
         {deleted: string[]; count: number; resolve: () => void; reject: () => void} | undefined
@@ -475,34 +487,34 @@ export function EditProfileFieldDialog(props: {
 
     const changes = (): ProfileFieldParams => {
         const result: ProfileFieldParams = {};
-        if (name() !== initial?.name) {
+        if (name() !== field()?.name) {
             result.name = name();
         }
-        if (hint() !== initial?.hint) {
+        if (hint() !== field()?.hint) {
             result.hint = hint();
         }
         if (type() === SELECT) {
             const data = choices_field_data(choices());
-            if (JSON.stringify(data) !== JSON.stringify(choices_field_data(initial_choices))) {
+            if (JSON.stringify(data) !== JSON.stringify(choices_field_data(server_choices()))) {
                 result.field_data = data;
             }
         } else if (
             type() === EXTERNAL_ACCOUNT &&
-            initial_external?.subtype === CUSTOM_SUBTYPE &&
-            url_pattern() !== initial_external.url_pattern
+            server_external()?.subtype === CUSTOM_SUBTYPE &&
+            url_pattern() !== server_external()?.url_pattern
         ) {
             result.field_data = {subtype: CUSTOM_SUBTYPE, url_pattern: url_pattern()};
         }
-        if (display() !== initial?.display_in_profile_summary) {
+        if (display() !== field()?.display_in_profile_summary) {
             result.display_in_profile_summary = display();
         }
-        if (required() !== initial?.required) {
+        if (required() !== field()?.required) {
             result.required = required();
         }
-        if (editable() !== initial?.editable_by_user) {
+        if (editable() !== field()?.editable_by_user) {
             result.editable_by_user = editable();
         }
-        if (can_use_for_user_matching(type()) && matching() !== initial?.use_for_user_matching) {
+        if (can_use_for_user_matching(type()) && matching() !== field()?.use_for_user_matching) {
             result.use_for_user_matching = matching();
         }
         return result;
@@ -524,7 +536,7 @@ export function EditProfileFieldDialog(props: {
                         return;
                     }
                     const kept = new Set(choices().map((choice) => choice.value));
-                    const deleted = initial_choices.filter((choice) => !kept.has(choice.value));
+                    const deleted = server_choices().filter((choice) => !kept.has(choice.value));
                     if (deleted.length > 0) {
                         await new Promise<void>((resolve, reject) => {
                             set_confirm({
@@ -578,7 +590,7 @@ export function EditProfileFieldDialog(props: {
                         >
                             <SettingsSelect
                                 id={subtype_id}
-                                value={initial_external?.subtype ?? CUSTOM_SUBTYPE}
+                                value={server_external()?.subtype ?? CUSTOM_SUBTYPE}
                                 disabled
                                 options={[
                                     ...external_types().map((external) => ({
@@ -593,7 +605,7 @@ export function EditProfileFieldDialog(props: {
                                 on_change={() => undefined}
                             />
                         </SettingsField>
-                        <Show when={initial_external?.subtype === CUSTOM_SUBTYPE}>
+                        <Show when={server_external()?.subtype === CUSTOM_SUBTYPE}>
                             <SettingsField
                                 label={$t({defaultMessage: "URL pattern"})}
                                 for_id={url_id}
@@ -652,7 +664,7 @@ export function EditProfileFieldDialog(props: {
                                     defaultMessage:
                                         "This will clear the <b>{field_name}</b> profile field for {count, plural, one {# user} other {# users}}.",
                                 },
-                                {field_name: initial?.name ?? "", count: current().count, b: bold},
+                                {field_name: field()?.name ?? "", count: current().count, b: bold},
                             )}
                         </p>
                         <p class="settings-dialog-list-intro">

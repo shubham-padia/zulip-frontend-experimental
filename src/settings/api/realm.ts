@@ -7,11 +7,27 @@
 import * as z from "zod/mini";
 
 import type {Account, Params} from "../../api/client.ts";
-import {api_request, authorization_header, parse_api_response} from "../../api/client.ts";
+import {api_request} from "../../api/client.ts";
 
 // See https://zulip.com/api/update-realm.
 export async function update_realm(account: Account, params: Params): Promise<void> {
     await api_request({account, method: "PATCH", path: "/realm", params, schema: z.object({})});
+}
+
+// Makes a demo organization permanent, at its new subdomain. Returns
+// the organization's new URL.
+export async function convert_demo_organization(
+    account: Account,
+    string_id: string,
+): Promise<string> {
+    const response = await api_request({
+        account,
+        method: "PATCH",
+        path: "/realm",
+        params: {string_id},
+        schema: z.object({realm_url: z.string()}),
+    });
+    return response.realm_url;
 }
 
 async function post_file(
@@ -25,18 +41,13 @@ async function post_file(
     for (const [name, value] of Object.entries(fields)) {
         body.append(name, value);
     }
-    const response = await fetch(`/api/v1${path}`, {
+    await api_request({
+        account,
         method: "POST",
-        headers: {Authorization: authorization_header(account)},
-        body,
+        path,
+        form_data: body,
+        schema: z.object({}),
     });
-    let data: unknown;
-    try {
-        data = await response.json();
-    } catch {
-        data = undefined;
-    }
-    parse_api_response(response, data, z.object({}));
 }
 
 // The organization's profile picture.

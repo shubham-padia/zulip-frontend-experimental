@@ -15,7 +15,7 @@ import type {CropTarget, CroppableImage} from "./image_crop_target.ts";
 import {load_croppable_image} from "./image_crop_target.ts";
 import type {ImageCropper} from "./image_cropper.ts";
 import {SettingsDialog} from "./settings_dialog.tsx";
-import {SettingsIconButton} from "./settings_list.tsx";
+import {SettingsIconButton} from "./settings_icon_button.tsx";
 
 const ZOOM_STEP = 0.1;
 

@@ -122,6 +122,12 @@
     gap: 16px 20px;
 }
 
+.realm-icon-upload {
+    --image-upload-width: 102px;
+    --image-upload-height: 102px;
+    --image-upload-padding: 8px;
+}
+
 .realm-logo-upload {
     --image-upload-width: 232px;
     --image-upload-height: 67px;

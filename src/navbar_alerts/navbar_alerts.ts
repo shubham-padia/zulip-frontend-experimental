@@ -4,6 +4,7 @@
 // is NotificationsBanner, in the main column. Alerts this client
 // cannot offer yet, such as for the user's profile, are left out.
 
+import {demo_days_remaining} from "../demo_organizations/demo_organization.ts";
 import type {AppState} from "../state/types.ts";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -21,12 +22,9 @@ export function navbar_alert(
     // week, in milliseconds since the epoch.
     upgrade_nag_dismissed_at: number | undefined,
 ): NavbarAlert | undefined {
-    const deletion_date = state.realm.demo_organization_scheduled_deletion_date;
-    if (deletion_date !== undefined) {
-        return {
-            kind: "demo_organization_deadline",
-            days_remaining: Math.round(Math.abs(deletion_date * 1000 - now_ms) / DAY_MS),
-        };
+    const days_remaining = demo_days_remaining(state, now_ms);
+    if (days_remaining !== undefined) {
+        return {kind: "demo_organization_deadline", days_remaining};
     }
     if (
         state.realm.server_needs_upgrade &&

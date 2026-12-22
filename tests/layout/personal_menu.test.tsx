@@ -1,7 +1,7 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it} from "vitest";
 
-import {PersonalMenu, user_role_label} from "../../src/layout/personal_menu.tsx";
+import {PersonalMenu} from "../../src/layout/personal_menu.tsx";
 import {user_status_overlay} from "../../src/user_status/user_status_dialog.tsx";
 import {stub_dialog_api} from "../fixtures/dialog.ts";
 import {text_with_emoji} from "../fixtures/emoji_text.ts";
@@ -61,13 +61,6 @@ describe("PersonalMenu", () => {
             draft.users[11]!.role = 200;
         });
         expect(menu.querySelector(".personal-menu-role")!.textContent).toBe("Administrator");
-        expect([100, 200, 300, 400, 600].map((role) => user_role_label(role))).toEqual([
-            "Owner",
-            "Administrator",
-            "Moderator",
-            "Member",
-            "Guest",
-        ]);
     });
 
     it("has the items this client supports, and focuses the first", () => {

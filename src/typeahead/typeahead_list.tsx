@@ -177,7 +177,12 @@ export function TypeaheadItem(props: {
                     )}
                 </Show>
                 <Show when={props.secondary_html}>
-                    {(html) => <span class="typeahead-item-secondary" innerHTML={html()} />}
+                    {(html) => (
+                        // The server renders it, such as a channel's
+                        // description.
+                        // eslint-disable-next-line solid/no-innerhtml
+                        <span class="typeahead-item-secondary" innerHTML={html()} />
+                    )}
                 </Show>
                 <Show when={props.secondary}>
                     {(secondary) => <span class="typeahead-item-secondary">{secondary()}</span>}

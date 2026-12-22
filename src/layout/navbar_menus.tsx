@@ -9,6 +9,10 @@ import "./navbar_menus.css";
 import type {JSX} from "@solidjs/web";
 import {Show, createSignal} from "solid-js";
 
+import {
+    DEMO_ORGANIZATIONS_HELP_URL,
+    open_convert_dialog,
+} from "../demo_organizations/demo_organization.ts";
 import {groups_tab_hash} from "../groups/groups_route.ts";
 import {AboutZulipDialog} from "../help/about_zulip.tsx";
 import {about_zulip_hash} from "../help/help_hash.ts";
@@ -21,6 +25,7 @@ import {
     GearIcon,
     GitPullRequestIcon,
     HelpIcon,
+    HouseIcon,
     InfoIcon,
     KeyboardIcon,
     MonitorIcon,
@@ -31,7 +36,9 @@ import {
 import {can_invite_users} from "../invite/invite_form.ts";
 import {open_invite_dialog} from "../invite/invite_state.ts";
 import {create_overlay_hash} from "../routing/overlay_hash.ts";
+import {use_server_page_url} from "../routing/server_page_url.ts";
 import {SettingsIcon} from "../settings/settings_icons.tsx";
+import {is_organization_owner} from "../settings/settings_permissions.ts";
 import {use_app} from "../state/app_context.ts";
 
 import {NavbarMenu, NavbarMenuButton, NavbarMenuLink, NavbarMenuSeparator} from "./navbar_menu.tsx";
@@ -39,12 +46,6 @@ import {NavbarMenu, NavbarMenuButton, NavbarMenuLink, NavbarMenuSeparator} from 
 // As the web app's apps_page_url for a server without Zulip Cloud's
 // corporate pages.
 const APPS_PAGE_URL = "https://zulip.com/apps/";
-
-// The URL of a page the Zulip server serves, such as "/help/".
-function use_server_page_url(): (path: string) => string {
-    const {state} = use_app();
-    return (path) => new URL(path, state.realm.realm_url).href;
-}
 
 export function HelpMenu(): JSX.Element {
     const {state} = use_app();
@@ -164,6 +165,22 @@ export function GearMenu(): JSX.Element {
                 </div>
             }
         >
+            <Show when={state.realm.demo_organization_scheduled_deletion_date !== undefined}>
+                <NavbarMenuLink
+                    href={DEMO_ORGANIZATIONS_HELP_URL}
+                    external
+                    icon={<InfoIcon class="navbar-menu-item-icon" />}
+                    label={$t({defaultMessage: "Demo organization"})}
+                />
+                <Show when={is_organization_owner(state)}>
+                    <NavbarMenuButton
+                        icon={<HouseIcon class="navbar-menu-item-icon" />}
+                        label={$t({defaultMessage: "Convert into permanent organization"})}
+                        on_click={open_convert_dialog}
+                    />
+                </Show>
+                <NavbarMenuSeparator />
+            </Show>
             <Show when={!is_guest()}>
                 <NavbarMenuLink
                     href={groups_tab_hash("your")}

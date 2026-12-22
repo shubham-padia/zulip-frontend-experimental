@@ -2,14 +2,22 @@ import {render} from "@solidjs/web";
 import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {DevLogin} from "../../src/login/dev_login.tsx";
-import type {Account} from "../../src/state/types.ts";
+import type {LoginRealm} from "../../src/login/login_api.ts";
 import {
     dev_list_users_payload,
     json_response,
-    server_settings_payload,
+    redirect_response,
     stub_fetch_routes,
     success_response,
 } from "../fixtures/fetch.ts";
+
+const on_normal_login = vi.fn<() => void>();
+const realm: LoginRealm = {
+    url: "http://localhost:9991",
+    name: "Zulip Dev",
+    icon_url: "/static/images/logo/zulip-icon-square.svg",
+    description_html: "",
+};
 
 let dispose: (() => void) | undefined;
 
@@ -19,20 +27,14 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-function render_login(): {container: HTMLElement; logins: Account[]} {
+function render_login(): {container: HTMLElement; on_login: ReturnType<typeof vi.fn>} {
     const container = document.createElement("div");
-    const logins: Account[] = [];
+    const on_login = vi.fn<() => void>();
     dispose = render(
-        () => (
-            <DevLogin
-                on_login={(account) => {
-                    logins.push(account);
-                }}
-            />
-        ),
+        () => <DevLogin realm={realm} on_login={on_login} on_normal_login={on_normal_login} />,
         container,
     );
-    return {container, logins};
+    return {container, on_login};
 }
 
 function user_buttons(container: HTMLElement): HTMLButtonElement[] {
@@ -40,7 +42,6 @@ function user_buttons(container: HTMLElement): HTMLButtonElement[] {
 }
 
 const users_routes = {
-    "/api/v1/server_settings": () => success_response(server_settings_payload),
     "/api/v1/dev_list_users": () => success_response(dev_list_users_payload),
 };
 
@@ -69,12 +70,12 @@ describe("DevLogin", () => {
     });
 
     it("logs in as the chosen user", async () => {
-        const api_key_response = Promise.withResolvers<Response>();
+        const login_response = Promise.withResolvers<Response>();
         stub_fetch_routes({
             ...users_routes,
-            "/api/v1/dev_fetch_api_key": async () => await api_key_response.promise,
+            "/accounts/login/local/": async () => await login_response.promise,
         });
-        const {container, logins} = render_login();
+        const {container, on_login} = render_login();
         await vi.waitFor(() => {
             expect(user_buttons(container)).toHaveLength(4);
         });
@@ -86,22 +87,21 @@ describe("DevLogin", () => {
         });
         expect(user_buttons(container).every((button) => button.disabled)).toBe(true);
 
-        api_key_response.resolve(success_response({api_key: "abcd1234", email: "iago@zulip.com"}));
+        login_response.resolve(redirect_response());
         await vi.waitFor(() => {
-            expect(logins).toEqual([{email: "iago@zulip.com", api_key: "abcd1234"}]);
+            expect(on_login).toHaveBeenCalledTimes(1);
         });
     });
 
     it("shows when the server is unreachable, and tries again", async () => {
         let reachable = false;
         stub_fetch_routes({
-            "/api/v1/server_settings"() {
+            "/api/v1/dev_list_users"() {
                 if (!reachable) {
                     throw new TypeError("Failed to fetch");
                 }
-                return success_response(server_settings_payload);
+                return success_response(dev_list_users_payload);
             },
-            "/api/v1/dev_list_users": () => success_response(dev_list_users_payload),
         });
         const {container} = render_login();
         await vi.waitFor(() => {
@@ -111,7 +111,7 @@ describe("DevLogin", () => {
         });
 
         reachable = true;
-        container.querySelector<HTMLButtonElement>(".dev-login-retry-button")!.click();
+        container.querySelector("button")!.click();
         await vi.waitFor(() => {
             expect(user_buttons(container)).toHaveLength(4);
         });
@@ -151,17 +151,16 @@ describe("DevLogin", () => {
 
     it("shows an organization without users", async () => {
         stub_fetch_routes({
-            "/api/v1/server_settings": () => success_response({}),
             "/api/v1/dev_list_users": () => success_response({direct_admins: [], direct_users: []}),
         });
         const {container} = render_login();
         await vi.waitFor(() => {
-            expect(container.querySelector(".dev-login-status")?.textContent).toBe(
+            expect(container.querySelector(".login-card-status-message")?.textContent).toBe(
                 "This organization has no users to log in as.",
             );
         });
-        expect(container.querySelector("h1")?.textContent).toBe("Click on a user to log in.");
-        expect(container.querySelector("img")).toBeNull();
+        container.querySelector<HTMLButtonElement>(".login-card-link")!.click();
+        expect(on_normal_login).toHaveBeenCalledTimes(1);
     });
 
     it.each([
@@ -183,8 +182,8 @@ describe("DevLogin", () => {
             "Could not reach the Zulip server. Is it running?",
         ],
     ])("shows a failed login when %s", async (_name, route, message) => {
-        stub_fetch_routes({...users_routes, "/api/v1/dev_fetch_api_key": route});
-        const {container, logins} = render_login();
+        stub_fetch_routes({...users_routes, "/accounts/login/local/": route});
+        const {container, on_login} = render_login();
         await vi.waitFor(() => {
             expect(user_buttons(container)).toHaveLength(4);
         });
@@ -193,7 +192,7 @@ describe("DevLogin", () => {
         await vi.waitFor(() => {
             expect(container.querySelector("[role=alert]")?.textContent).toBe(message);
         });
-        expect(logins).toEqual([]);
+        expect(on_login).not.toHaveBeenCalled();
         expect(user_buttons(container).some((button) => button.disabled)).toBe(false);
     });
 });

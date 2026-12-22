@@ -3,10 +3,9 @@
 // (Apache-2.0). The server checks every change again.
 
 import type {AppState} from "../state/types.ts";
+import {ROLE_ADMINISTRATOR, ROLE_OWNER} from "../user_roles.ts";
 
 // Roles, as the API's role values.
-const ROLE_OWNER = 100;
-const ROLE_ADMINISTRATOR = 200;
 
 function current_role(state: AppState): number | undefined {
     return state.users[state.current_user_id]?.role;

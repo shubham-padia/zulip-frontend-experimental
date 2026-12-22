@@ -6,15 +6,15 @@
 import "./info_overlay.css";
 
 import type {JSX} from "@solidjs/web";
-import {Match, Switch, createEffect} from "solid-js";
+import {Match, Switch, createEffect, createUniqueId} from "solid-js";
 
 import {has_mac_keyboard} from "../compose/compose_textarea.ts";
 import {hotkey_name} from "../hotkeys/hotkey_name.ts";
 import {KeyboardShortcutsList} from "../hotkeys/keyboard_shortcuts.tsx";
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
+import {SegmentedTabs} from "../layout/segmented_tabs.tsx";
 import {create_overlay_hash} from "../routing/overlay_hash.ts";
-import {SettingsTabSwitcher} from "../settings/controls/settings_tab_switcher.tsx";
 
 import type {InfoTab} from "./help_hash.ts";
 import {parse_info_hash} from "./help_hash.ts";
@@ -56,6 +56,7 @@ function info_tabs(): {key: InfoTab; label: string}[] {
 export function InfoOverlayDialog(props: {overlay: InfoOverlay}): JSX.Element {
     let dialog: HTMLDialogElement | undefined;
     let body: HTMLDivElement | undefined;
+    const panel_id = createUniqueId();
     const tabs = info_tabs();
     const current_tab = (): InfoTab => props.overlay.tab() ?? "keyboard-shortcuts";
 
@@ -159,10 +160,11 @@ export function InfoOverlayDialog(props: {overlay: InfoOverlay}): JSX.Element {
         >
             <div class="info-overlay-box">
                 <div class="info-overlay-header">
-                    <SettingsTabSwitcher
+                    <SegmentedTabs
                         label={$t({defaultMessage: "Help"})}
                         value={current_tab()}
                         tabs={tabs}
+                        panel_id={panel_id}
                         on_change={(tab) => {
                             props.overlay.open(tab);
                         }}
@@ -183,6 +185,7 @@ export function InfoOverlayDialog(props: {overlay: InfoOverlay}): JSX.Element {
                     ref={(element) => {
                         body = element;
                     }}
+                    id={panel_id}
                     class="info-overlay-body"
                     role="tabpanel"
                     // Focusable, so that the keyboard scrolls the tab.

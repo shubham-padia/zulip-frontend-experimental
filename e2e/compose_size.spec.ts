@@ -52,7 +52,9 @@ test("expands, maximizes and collapses the compose box", async ({page, me}) => {
 
 test("goes to the conversation of the compose box with Ctrl+.", async ({page, me}) => {
     const topic = unique_topic("compose target");
-    await send_channel_message(me, {channel: CHANNEL, topic}, "Start of the topic.");
+    // Other tests' messages are in the combined feed too.
+    const text = `Start of ${topic}.`;
+    await send_channel_message(me, {channel: CHANNEL, topic}, text);
     await open_topic(page, me, topic);
     await page.getByRole("button", {name: `Message #${CHANNEL} > ${topic}`}).click();
     const textarea = page.getByRole("textbox", {name: "Message"});
@@ -65,7 +67,7 @@ test("goes to the conversation of the compose box with Ctrl+.", async ({page, me
     await textarea.press("ControlOrMeta+.");
 
     await expect(page).toHaveURL(/\/topic\//);
-    await expect(page.locator(".message-feed").getByText("Start of the topic.")).toBeVisible();
+    await expect(page.locator(".message-feed").getByText(text)).toBeVisible();
     await expect(textarea).toHaveValue("Still writing");
     await expect(textarea).toBeFocused();
 });

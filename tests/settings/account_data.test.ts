@@ -14,11 +14,9 @@ import {
     parse_user_ids,
     read_custom_profile_fields,
     read_profile_value,
-    role_name,
     select_field_choices,
     time_zone_options,
     utc_offset_string,
-    zuliprc_content,
 } from "../../src/settings/sections/account_data.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state, make_user} from "../fixtures/app_state.ts";
@@ -135,12 +133,6 @@ describe("display helpers", () => {
         ]);
     });
 
-    it("names roles", () => {
-        expect(role_name(100)).toBe("Owner");
-        expect(role_name(600)).toBe("Guest");
-        expect(role_name(undefined)).toBe("");
-    });
-
     it("writes UTC offsets as the web app", () => {
         const winter = new Date("2026-01-15T12:00:00Z");
         expect(utc_offset_string("America/St_Johns", winter)).toBe("UTC-03:30");
@@ -167,11 +159,5 @@ describe("display helpers", () => {
         expect(format_date_joined("2026-11-30T15:52+00:00")).toMatch(/2026/);
         expect(format_date_joined(undefined)).toBe("");
         expect(format_date_joined("not a date")).toBe("");
-    });
-
-    it("writes a zuliprc file", () => {
-        expect(zuliprc_content("a@b.c", "KEY", "http://localhost:9991")).toBe(
-            "[api]\nemail=a@b.c\nkey=KEY\nsite=http://localhost:9991\n",
-        );
     });
 });

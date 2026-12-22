@@ -10,7 +10,7 @@ test("shows that the server is unreachable, and tries again on Try now", async (
     // which with the backoff takes 18 to 35 seconds.
     test.setTimeout(90_000);
     let offline = true;
-    await page.route("**/api/v1/events?**", async (route) => {
+    await page.route("**/json/events?**", async (route) => {
         await (offline && route.request().method() === "GET" ? route.abort() : route.continue());
     });
     await page.goto("/#feed");

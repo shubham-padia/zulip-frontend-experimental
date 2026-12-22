@@ -17,15 +17,6 @@
     color: var(--color-text-muted);
 }
 
-.remind-menu-sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-}
-
 .remind-menu-note,
 .remind-menu-time-input {
     box-sizing: border-box;

@@ -18,13 +18,15 @@ import {
     createSignal,
     createUniqueId,
     onSettled,
+    untrack,
 } from "solid-js";
 
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {CheckIcon, ChevronRightIcon, CloseIcon, PlusIcon} from "../icons.tsx";
 import {open_modal_dialog} from "../layout/modal_dialog.ts";
-import {create_location_hash} from "../routing/narrow_route.ts";
+import {create_overlay_hash} from "../routing/overlay_hash.ts";
+import {SettingsFilterInput, SettingsSelect} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {UserGroup} from "../state/types.ts";
 import {is_user_in_group} from "../state/user_groups.ts";
@@ -207,14 +209,17 @@ function GroupList(props: {tab: GroupsTab; active_group: UserGroup | undefined})
     const [visibility, set_visibility] = createSignal<GroupVisibility>("active");
     const [error, set_error] = createSignal<string>();
     // A link to a deactivated group shows the deactivated groups, as
-    // in the web app.
+    // in the web app. Whether the group is deactivated is read as the
+    // link opens, so deactivating the open group leaves the list.
     createEffect(
         () => props.active_group?.id,
         () => {
-            const group = props.active_group;
-            if (group !== undefined) {
-                set_visibility(group.deactivated ? "deactivated" : "active");
-            }
+            untrack(() => {
+                const group = props.active_group;
+                if (group !== undefined) {
+                    set_visibility(group.deactivated ? "deactivated" : "active");
+                }
+            });
         },
     );
     const tab_groups = createMemo(() => get_tab_groups(state, props.tab));
@@ -251,43 +256,37 @@ function GroupList(props: {tab: GroupsTab; active_group: UserGroup | undefined})
             <div class="channels-overlay-toolbar groups-overlay-toolbar">
                 <GroupsTabs tab={props.tab} />
                 <div class="groups-overlay-filters">
-                    <input
-                        type="search"
+                    <SettingsFilterInput
                         class="channels-overlay-filter"
-                        placeholder={$t({defaultMessage: "Filter"})}
-                        aria-label={$t({defaultMessage: "Filter groups"})}
-                        autocomplete="off"
-                        ref={(element) => {
+                        value={filter()}
+                        label={$t({defaultMessage: "Filter groups"})}
+                        input_ref={(element) => {
                             filter_input = element;
                         }}
-                        onInput={(event) => {
-                            set_filter(event.currentTarget.value);
-                        }}
+                        on_input={set_filter}
                     />
                     <Show when={props.tab !== "roles" && has_both_visibilities(tab_groups())}>
-                        <select
-                            class="channels-overlay-filter groups-overlay-visibility"
-                            aria-label={$t({defaultMessage: "Which groups to show"})}
+                        <SettingsSelect
+                            class="groups-overlay-visibility"
+                            label={$t({defaultMessage: "Which groups to show"})}
                             value={visibility()}
-                            onChange={(event) => {
-                                const value = event.currentTarget.value;
-                                if (
-                                    value === "active" ||
-                                    value === "deactivated" ||
-                                    value === "all"
-                                ) {
-                                    set_visibility(value);
-                                }
+                            options={[
+                                {value: "active", label: $t({defaultMessage: "Active groups"})},
+                                {
+                                    value: "deactivated",
+                                    label: $t({defaultMessage: "Deactivated groups"}),
+                                },
+                                {
+                                    value: "all",
+                                    label: $t({defaultMessage: "Active and deactivated"}),
+                                },
+                            ]}
+                            on_change={(value) => {
+                                set_visibility(
+                                    value === "deactivated" || value === "all" ? value : "active",
+                                );
                             }}
-                        >
-                            <option value="active">{$t({defaultMessage: "Active groups"})}</option>
-                            <option value="deactivated">
-                                {$t({defaultMessage: "Deactivated groups"})}
-                            </option>
-                            <option value="all">
-                                {$t({defaultMessage: "Active and deactivated"})}
-                            </option>
-                        </select>
+                        />
                     </Show>
                 </div>
             </div>
@@ -497,28 +496,22 @@ function GroupsDialog(props: {route: GroupsRoute; on_close: () => void}): JSX.El
 // web app, guests have no user groups overlay.
 export function GroupsOverlay(): JSX.Element {
     const {state} = use_app();
-    const hash = create_location_hash();
-    const route = createMemo(() => parse_groups_hash(hash()), {
+    const overlay_hash = create_overlay_hash((hash) => parse_groups_hash(hash) !== undefined);
+    const route = createMemo(() => parse_groups_hash(overlay_hash.hash() ?? ""), {
         equals: (a, b) => JSON.stringify(a) === JSON.stringify(b),
     });
-    const view_hash = createMemo<string>((previous = "") =>
-        route() === undefined ? hash() : previous,
-    );
     const is_guest = (): boolean => state.users[state.current_user_id]?.is_guest === true;
-    const close = (): void => {
-        window.location.hash = view_hash() === "" ? "#feed" : view_hash();
-    };
     createEffect(
         () => route() !== undefined && is_guest(),
         (guest_route) => {
             if (guest_route) {
-                close();
+                overlay_hash.leave();
             }
         },
     );
     return (
         <Show when={is_guest() ? undefined : route()}>
-            {(current) => <GroupsDialog route={current()} on_close={close} />}
+            {(current) => <GroupsDialog route={current()} on_close={overlay_hash.leave} />}
         </Show>
     );
 }

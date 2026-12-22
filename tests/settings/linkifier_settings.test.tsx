@@ -146,7 +146,7 @@ describe("LinkifierSettings", () => {
 
     it("adds a linkifier, sending only what the server supports", async () => {
         const routes = stub_fetch_routes({
-            "/api/v1/realm/filters": () => success_response({id: 3}),
+            "/json/realm/filters": () => success_response({id: 3}),
         });
         rendered = render_with_app(() => <LinkifierSettings />, {
             state: linkifier_state(200, 471),
@@ -175,7 +175,7 @@ describe("LinkifierSettings", () => {
     it("edits a linkifier, with its alternative URL templates, and shows errors", async () => {
         let fail = true;
         const routes = stub_fetch_routes({
-            "/api/v1/realm/filters/1": () =>
+            "/json/realm/filters/1": () =>
                 fail
                     ? json_response(400, {
                           result: "error",
@@ -226,7 +226,7 @@ describe("LinkifierSettings", () => {
 
     it("deletes a linkifier after confirming", async () => {
         const routes = stub_fetch_routes({
-            "/api/v1/realm/filters/2": () => success_response({}),
+            "/json/realm/filters/2": () => success_response({}),
         });
         rendered = render_with_app(() => <LinkifierSettings />, {state: linkifier_state()});
         rendered.container
@@ -244,7 +244,7 @@ describe("LinkifierSettings", () => {
 
     it("reorders linkifiers by keyboard and by dragging", async () => {
         const routes = stub_fetch_routes({
-            "/api/v1/realm/linkifiers": () => success_response({}),
+            "/json/realm/linkifiers": () => success_response({}),
         });
         rendered = render_with_app(() => <LinkifierSettings />, {state: linkifier_state()});
         const {container} = rendered;
