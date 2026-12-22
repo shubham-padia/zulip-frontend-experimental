@@ -146,6 +146,18 @@ test("the filter of Recent conversations has room to type", async ({page}) => {
     expect(box?.width).toBeGreaterThan(200);
 });
 
+test("the edit form's buttons fit on one line", async ({page, me}) => {
+    const topic = unique_topic("edit phone");
+    await send_channel_message(me, {channel: CHANNEL, topic}, "Typo hree.");
+    await open_topic(page, me, topic);
+    await page.locator(".message-row .message-content").tap();
+    await page.getByRole("button", {name: "Edit message"}).tap();
+    const buttons = page.locator(".message-edit-buttons");
+    await expect(buttons.getByRole("button", {name: "Save"})).toBeVisible();
+    const box = await buttons.boundingBox();
+    expect(box?.height).toBeLessThan(50);
+});
+
 test("a long press on a reaction shows who reacted, without taking it back", async ({
     page,
     me,

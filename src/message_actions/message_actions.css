@@ -357,6 +357,7 @@
 
 .message-edit-buttons {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 6px;
     margin-top: 6px;
@@ -365,7 +366,13 @@
 .message-edit-hint {
     margin-inline-start: auto;
     font-size: 12px;
+    white-space: nowrap;
     color: var(--color-text-muted);
+
+    /* The keys of a keyboard, which a phone doesn't have. */
+    @media (hover: none) {
+        display: none;
+    }
 }
 
 .message-edit-error {
