@@ -87,6 +87,7 @@ import {create_compose_typeahead} from "./create_compose_typeahead.tsx";
 import {DmRecipientInput} from "./dm_recipient_input.tsx";
 import {should_enter_send} from "./enter_sends.ts";
 import {create_message_preview} from "./message_preview.tsx";
+import {handle_tab_to_submit} from "./tab_to_submit.ts";
 import {TopicInput} from "./topic_input.tsx";
 
 // A file uploading into the message.
@@ -185,6 +186,7 @@ export function ComposeBox(props: {
     const content_hint_id = createUniqueId();
 
     let textarea: HTMLTextAreaElement | undefined;
+    let send_button: HTMLButtonElement | undefined;
     let topic_input: HTMLInputElement | undefined;
     let channel_button: HTMLButtonElement | undefined;
     let dm_input: HTMLInputElement | undefined;
@@ -1513,6 +1515,29 @@ export function ComposeBox(props: {
                 >
                     {banners.view()}
                     <div class="compose-recipient-row">
+                        {/* First, and shown last, so that Tab goes from
+                            the recipient to the message, as in Zulip. */}
+                        <button
+                            {...close_tooltip.anchor_props}
+                            type="button"
+                            class="compose-close-button"
+                            aria-label={$t({defaultMessage: "Cancel compose"})}
+                            onClick={close}
+                        >
+                            <CloseIcon class="compose-close-icon" />
+                            <close_tooltip.Tooltip>
+                                {() => (
+                                    <>
+                                        {has_savable_content(content())
+                                            ? $t({
+                                                  defaultMessage: "Cancel compose and save draft",
+                                              })
+                                            : $t({defaultMessage: "Cancel compose"})}
+                                        <kbd class="tooltip-hotkey">Esc</kbd>
+                                    </>
+                                )}
+                            </close_tooltip.Tooltip>
+                        </button>
                         <ChannelPicker
                             channel_id={channel()?.stream_id}
                             is_dm={recipient().kind === "dm"}
@@ -1602,27 +1627,6 @@ export function ComposeBox(props: {
                                 />
                             </Match>
                         </Switch>
-                        <button
-                            {...close_tooltip.anchor_props}
-                            type="button"
-                            class="compose-close-button"
-                            aria-label={$t({defaultMessage: "Cancel compose"})}
-                            onClick={close}
-                        >
-                            <CloseIcon class="compose-close-icon" />
-                            <close_tooltip.Tooltip>
-                                {() => (
-                                    <>
-                                        {has_savable_content(content())
-                                            ? $t({
-                                                  defaultMessage: "Cancel compose and save draft",
-                                              })
-                                            : $t({defaultMessage: "Cancel compose"})}
-                                        <kbd class="tooltip-hotkey">Esc</kbd>
-                                    </>
-                                )}
-                            </close_tooltip.Tooltip>
-                        </button>
                     </div>
                     <Show when={recipient_error()}>
                         {(message) => (
@@ -1784,6 +1788,7 @@ export function ComposeBox(props: {
                                         return;
                                     }
                                     if (
+                                        handle_tab_to_submit(event, send_button) ||
                                         handle_list_indent_key(event, is_mac) ||
                                         event.key !== "Enter"
                                     ) {
@@ -1812,6 +1817,55 @@ export function ComposeBox(props: {
                         )}
                     </Show>
                     <div class="compose-toolbar">
+                        {/* Send comes first, and shows last, so that Tab
+                            and Enter send, as in Zulip. */}
+                        <button
+                            ref={(element) => {
+                                send_button = element;
+                            }}
+                            type="submit"
+                            class={[
+                                "compose-send-button",
+                                {
+                                    "compose-send-button-disabled":
+                                        send_disabled_reason() !== undefined,
+                                },
+                            ]}
+                            data-tooltip={send_tooltip()}
+                            data-tooltip-hotkey={
+                                send_disabled_reason() !== undefined
+                                    ? undefined
+                                    : state.user_settings.enter_sends
+                                      ? "Enter"
+                                      : "Ctrl Enter"
+                            }
+                        >
+                            <SendIcon class="compose-send-icon" />
+                            <span class="compose-send-label">{$t({defaultMessage: "Send"})}</span>
+                        </button>
+                        <EnterSendsMenu
+                            enter_sends={state.user_settings.enter_sends}
+                            is_mac={is_mac}
+                            on_change={(enter_sends) => {
+                                void change_enter_sends(enter_sends);
+                            }}
+                            schedule={{
+                                twenty_four_hour_time: state.user_settings.twenty_four_hour_time,
+                                schedule_for: (() => {
+                                    const banner = schedule_banner();
+                                    return banner?.kind === "unscheduled" ||
+                                        banner?.kind === "editing"
+                                        ? banner.timestamp
+                                        : undefined;
+                                })(),
+                                on_schedule(choice) {
+                                    void schedule(choice);
+                                },
+                            }}
+                            on_new_message={
+                                has_savable_content(content()) ? start_new_message : undefined
+                            }
+                        />
                         <ComposeToolbar
                             // As in Zulip, invalid recipients also
                             // turn off the buttons that edit the text.
@@ -1890,29 +1944,6 @@ export function ComposeBox(props: {
                                 on_error={add_upload_error}
                             />
                         </ComposeToolbar>
-                        <EnterSendsMenu
-                            enter_sends={state.user_settings.enter_sends}
-                            is_mac={is_mac}
-                            on_change={(enter_sends) => {
-                                void change_enter_sends(enter_sends);
-                            }}
-                            schedule={{
-                                twenty_four_hour_time: state.user_settings.twenty_four_hour_time,
-                                schedule_for: (() => {
-                                    const banner = schedule_banner();
-                                    return banner?.kind === "unscheduled" ||
-                                        banner?.kind === "editing"
-                                        ? banner.timestamp
-                                        : undefined;
-                                })(),
-                                on_schedule(choice) {
-                                    void schedule(choice);
-                                },
-                            }}
-                            on_new_message={
-                                has_savable_content(content()) ? start_new_message : undefined
-                            }
-                        />
                         <Show when={widget_dialog()}>
                             {(kind) => (
                                 // Out of the compose form, which would
@@ -1930,27 +1961,6 @@ export function ComposeBox(props: {
                             content={content()}
                             max_message_length={state.realm.max_message_length}
                         />
-                        <button
-                            type="submit"
-                            class={[
-                                "compose-send-button",
-                                {
-                                    "compose-send-button-disabled":
-                                        send_disabled_reason() !== undefined,
-                                },
-                            ]}
-                            data-tooltip={send_tooltip()}
-                            data-tooltip-hotkey={
-                                send_disabled_reason() !== undefined
-                                    ? undefined
-                                    : state.user_settings.enter_sends
-                                      ? "Enter"
-                                      : "Ctrl Enter"
-                            }
-                        >
-                            <SendIcon class="compose-send-icon" />
-                            <span class="compose-send-label">{$t({defaultMessage: "Send"})}</span>
-                        </button>
                     </div>
                 </form>
             </Show>
