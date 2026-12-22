@@ -4,7 +4,7 @@
     inset: 0 auto auto 0;
     z-index: 400;
     box-sizing: border-box;
-    max-width: 260px;
+    max-width: calc(var(--scaled-px) * 260);
     margin: 0;
     /* Frosted's 5px 8px, less the border. */
     padding: 4px 7px;
@@ -40,8 +40,8 @@
 
 .tooltip-emoji {
     display: block;
-    width: 34px;
-    height: 34px;
+    width: calc(var(--scaled-px) * 34);
+    height: calc(var(--scaled-px) * 34);
     margin: 0 auto 2px;
     object-fit: contain;
 }

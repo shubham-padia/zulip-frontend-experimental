@@ -7,5 +7,5 @@
 
 /* Wide enough for "Make recent conversations my home view" whole. */
 .popover-menu.view-popover {
-    max-width: min(400px, calc(100vw - 16px));
+    max-width: min(var(--scaled-px) * 400, calc(100vw - 16px));
 }

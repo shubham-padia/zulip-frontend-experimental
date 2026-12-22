@@ -2,7 +2,7 @@
    the suggestions. */
 
 .user-status-dialog {
-    max-height: min(620px, calc(100dvh - 100px));
+    max-height: min(var(--scaled-px) * 620, calc(100dvh - 100px));
 
     /* The emoji picker can reach out of the dialog. */
     overflow: visible;
@@ -12,8 +12,8 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: 28px;
-    height: 28px;
+    width: calc(var(--scaled-px) * 28);
+    height: calc(var(--scaled-px) * 28);
     padding: 0;
     color: var(--color-text-muted);
     background: none;
@@ -36,8 +36,8 @@
 }
 
 .user-status-clear-icon {
-    width: 16px;
-    height: 16px;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
 }
 
 /* The emoji button, the text and the clear button share one field. */
@@ -46,7 +46,7 @@
     align-items: center;
     gap: 4px;
     box-sizing: border-box;
-    height: 40px;
+    height: calc(var(--scaled-px) * 40);
     padding: 0 4px;
     background: var(--color-background-input);
     border: 1px solid var(--color-line-strong);
@@ -65,10 +65,10 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: 32px;
-    height: 32px;
+    width: calc(var(--scaled-px) * 32);
+    height: calc(var(--scaled-px) * 32);
     padding: 0;
-    font-size: 18px;
+    font-size: calc(var(--scaled-px) * 18);
     color: var(--color-text-muted);
     background: none;
     border: 0;
@@ -91,8 +91,8 @@
 }
 
 .user-status-emoji-placeholder {
-    width: 18px;
-    height: 18px;
+    width: calc(var(--scaled-px) * 18);
+    height: calc(var(--scaled-px) * 18);
 }
 
 .user-status-input {
@@ -159,8 +159,8 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: 20px;
-    font-size: 16px;
+    width: calc(var(--scaled-px) * 20);
+    font-size: calc(var(--scaled-px) * 16);
 }
 
 .user-status-option-text {

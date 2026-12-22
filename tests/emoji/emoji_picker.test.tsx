@@ -323,7 +323,7 @@ describe("EmojiPicker", () => {
         const objects = app.container
             .querySelector('[data-section-index="6"]')!
             .querySelector<HTMLElement>(".emoji-picker-grid")!;
-        expect(objects.style.minHeight).toBe("44px");
+        expect(objects.style.minHeight).toBe("calc(var(--scaled-px) * 38 + 6px)");
 
         const [observer] = observers;
         expect(observer!.observed.size).toBe(9);

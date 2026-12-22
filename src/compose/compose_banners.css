@@ -34,7 +34,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 6px 10px;
-    min-height: 40px;
+    min-height: calc(var(--scaled-px) * 40);
     box-sizing: border-box;
     padding-block: 5px;
     padding-inline: 12px 5px;
@@ -109,8 +109,8 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: 28px;
-    height: 28px;
+    width: calc(var(--scaled-px) * 28);
+    height: calc(var(--scaled-px) * 28);
     margin: 0;
     padding: 0;
     color: var(--color-text-muted);
@@ -138,14 +138,14 @@
 }
 
 .compose-banner-close-icon {
-    width: 16px;
-    height: 16px;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
 }
 
 /* Frosted's toast. */
 .compose-sent-toast-region {
     position: fixed;
-    bottom: 22px;
+    bottom: calc(var(--scaled-px) * 22);
     left: 50%;
     z-index: 60;
     max-width: calc(100vw - 32px);

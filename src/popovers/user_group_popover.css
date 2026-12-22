@@ -20,16 +20,16 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: 44px;
-    height: 44px;
+    width: calc(var(--scaled-px) * 44);
+    height: calc(var(--scaled-px) * 44);
     color: var(--color-accent-text);
     background-color: color-mix(in srgb, var(--color-accent) 12%, transparent);
     border-radius: 13px;
 }
 
 .user-group-popover-icon {
-    width: 22px;
-    height: 22px;
+    width: calc(var(--scaled-px) * 22);
+    height: calc(var(--scaled-px) * 22);
 }
 
 .user-group-popover-header-text {
@@ -53,7 +53,7 @@
 }
 
 .user-group-popover-members {
-    max-height: 240px;
+    max-height: calc(var(--scaled-px) * 240);
     margin: 0;
     padding: 6px;
     overflow-y: auto;
@@ -75,8 +75,8 @@
 
 .user-group-popover-member-icon {
     flex: none;
-    width: 14px;
-    height: 14px;
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
     color: var(--color-text-muted);
 }
 

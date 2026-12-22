@@ -3,8 +3,8 @@
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    width: 20px;
-    height: 28px;
+    width: calc(var(--scaled-px) * 20);
+    height: calc(var(--scaled-px) * 28);
     margin-inline-start: -4px;
     padding: 0;
     border: 0;
@@ -25,6 +25,6 @@
 }
 
 .row-move-icon {
-    width: 14px;
-    height: 14px;
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
 }

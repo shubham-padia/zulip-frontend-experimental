@@ -23,7 +23,7 @@
 .topic-visibility-option.popover-menu-item {
     flex: 1;
     justify-content: center;
-    height: 30px;
+    height: calc(var(--scaled-px) * 30);
     padding: 0;
     border-radius: var(--border-radius-popover-menu-item);
 

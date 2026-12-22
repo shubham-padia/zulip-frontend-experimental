@@ -6,8 +6,8 @@
 
 .channel-popover-icon {
     flex: none;
-    width: 15px;
-    height: 15px;
+    width: calc(var(--scaled-px) * 15);
+    height: calc(var(--scaled-px) * 15);
     color: var(--color-popover-channel);
 }
 
@@ -19,17 +19,17 @@
 .channel-popover-subscriber-count {
     margin: 0;
     padding-block-end: 4px;
-    padding-inline: 30px 10px;
+    padding-inline: calc(var(--scaled-px) * 30) 10px;
     font-size: calc(var(--base-font-size-px) - 2px);
     font-style: italic;
     color: var(--color-text-muted);
 }
 
 .channel-popover-description {
-    max-height: 200px;
+    max-height: calc(var(--scaled-px) * 200);
     overflow-y: auto;
     padding-block-end: 4px;
-    padding-inline: 30px 10px;
+    padding-inline: calc(var(--scaled-px) * 30) 10px;
     font-size: calc(var(--base-font-size-px) - 1px);
     overflow-wrap: anywhere;
 }

@@ -6,8 +6,8 @@
 }
 
 .topic-links-title-icon {
-    width: 14px;
-    height: 14px;
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
 }
 
 .topic-links-separator {
@@ -20,13 +20,13 @@
 
 .topic-links-message-icon {
     flex: none;
-    width: 14px;
-    height: 14px;
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
     margin-inline-start: auto;
     color: var(--color-text-muted);
 }
 
 /* Wide enough for most channel and topic names, as the web app's. */
 .popover-menu.topic-links-popover {
-    max-width: min(480px, calc(100vw - 16px));
+    max-width: min(var(--scaled-px) * 480, calc(100vw - 16px));
 }

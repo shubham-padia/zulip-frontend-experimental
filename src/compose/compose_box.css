@@ -22,7 +22,7 @@
     align-items: center;
     box-sizing: border-box;
     min-width: 0;
-    height: 36px;
+    height: calc(var(--scaled-px) * 36);
     margin: 0;
     padding: 0 12px;
     font: inherit;
@@ -61,7 +61,7 @@
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
-    height: 34px;
+    height: calc(var(--scaled-px) * 34);
     margin: 0;
     padding: 0 13px;
     font: inherit;
@@ -108,8 +108,8 @@
     display: none;
     flex: none;
     place-items: center;
-    width: 36px;
-    height: 36px;
+    width: calc(var(--scaled-px) * 36);
+    height: calc(var(--scaled-px) * 36);
     margin: 0;
     padding: 0;
     color: var(--color-text-default);
@@ -124,8 +124,8 @@
 }
 
 .compose-bar-icon {
-    width: 18px;
-    height: 18px;
+    width: calc(var(--scaled-px) * 18);
+    height: calc(var(--scaled-px) * 18);
 }
 
 /* On narrow screens, a plus button stands for the two new
@@ -200,8 +200,8 @@
     order: 1;
     flex: none;
     place-items: center;
-    width: 26px;
-    height: 26px;
+    width: calc(var(--scaled-px) * 26);
+    height: calc(var(--scaled-px) * 26);
     /* Centered on the 32px fields. */
     margin-block: 3px 0;
     margin-inline: 4px 0;
@@ -219,14 +219,14 @@
 }
 
 .compose-close-icon {
-    width: 16px;
-    height: 16px;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
 }
 
 .compose-recipient-chevron {
     flex: none;
-    width: 14px;
-    height: 14px;
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
     /* Centered on the topic field, not on the field and its hint. */
     margin-top: 9px;
     color: var(--color-text-muted);
@@ -333,8 +333,8 @@
 
 .compose-send-icon {
     flex: none;
-    width: 16px;
-    height: 16px;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
     transition: transform 250ms var(--easing-frosted);
 }
 
@@ -346,7 +346,7 @@
     justify-content: center;
     gap: 6px;
     box-sizing: border-box;
-    height: 34px;
+    height: calc(var(--scaled-px) * 34);
     margin-block: 0;
     margin-inline: 8px 0;
     padding: 0 13px;
@@ -379,7 +379,7 @@
     /* On narrow screens, only the icon shows; the label stays for
        screen readers. */
     @media (width < 600px) {
-        width: 40px;
+        width: calc(var(--scaled-px) * 40);
         padding: 0;
     }
 }
@@ -420,7 +420,7 @@
     inset-block: 0;
     display: grid;
     place-items: center;
-    width: 22px;
+    width: calc(var(--scaled-px) * 22);
     padding: 0;
     color: var(--color-text-muted);
     background: none;
@@ -462,7 +462,7 @@
     overflow-x: auto;
     scrollbar-width: none;
     /* The keyboard moves to a button clear of the arrows. */
-    scroll-padding-inline: 44px;
+    scroll-padding-inline: calc(var(--scaled-px) * 44);
     mask-image: linear-gradient(
         var(--toolbar-fade-direction),
         transparent var(--toolbar-fade-start),
@@ -493,8 +493,8 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: 26px;
-    height: 26px;
+    width: calc(var(--scaled-px) * 26);
+    height: calc(var(--scaled-px) * 26);
     margin: 0;
     padding: 0;
     color: var(--color-text-muted);
@@ -528,14 +528,14 @@
 }
 
 .compose-toolbar-icon {
-    width: 16px;
-    height: 16px;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
 }
 
 .compose-toolbar-divider {
     flex: none;
     width: 1px;
-    height: 18px;
+    height: calc(var(--scaled-px) * 18);
     margin: 0 4px;
     background-color: var(--color-line-strong);
 }
@@ -596,7 +596,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    min-height: 30px;
+    min-height: calc(var(--scaled-px) * 30);
     padding-block: 2px;
     padding-inline: 10px 4px;
     overflow: hidden;
@@ -622,8 +622,8 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: 24px;
-    height: 24px;
+    width: calc(var(--scaled-px) * 24);
+    height: calc(var(--scaled-px) * 24);
     margin: 0;
     padding: 0;
     color: inherit;
@@ -642,8 +642,8 @@
 }
 
 .compose-upload-dismiss-icon {
-    width: 14px;
-    height: 14px;
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
 }
 
 .compose-upload-progress {

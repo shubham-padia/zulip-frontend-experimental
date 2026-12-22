@@ -17,7 +17,7 @@
 }
 
 .invite-dialog {
-    width: min(560px, calc(100vw - 32px));
+    width: min(var(--scaled-px) * 560, calc(100vw - 32px));
     height: fit-content;
     max-height: calc(100vh - 64px);
 }
@@ -51,12 +51,12 @@
 }
 
 .invite-welcome-text {
-    min-height: 72px;
+    min-height: calc(var(--scaled-px) * 72);
 }
 
 .invite-email-field .member-pill-field {
     align-content: flex-start;
-    min-height: 64px;
+    min-height: calc(var(--scaled-px) * 64);
 }
 
 .invite-email-pill {
@@ -71,7 +71,7 @@
 }
 
 .invite-custom-value {
-    width: 72px;
+    width: calc(var(--scaled-px) * 72);
 }
 
 .invite-hint {
