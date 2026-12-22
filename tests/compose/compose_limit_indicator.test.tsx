@@ -65,6 +65,11 @@ describe("message length indicator", () => {
         type(textarea(app), "a".repeat(1001));
         expect(indicator()).toBe("-1");
         expect(
+            app.container.querySelector<HTMLElement>(".compose-limit-indicator")?.dataset[
+                "tooltip"
+            ],
+        ).toMatch(/^Maximum message length: [\d,]+ characters$/);
+        expect(
             app.container
                 .querySelector(".compose-limit-indicator")
                 ?.classList.contains("compose-limit-indicator-over"),
