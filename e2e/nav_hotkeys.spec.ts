@@ -59,7 +59,7 @@ test("global shortcuts go to views, filters and menus", async ({page, me, othell
     await page.keyboard.press("Escape");
     await page.keyboard.press("Shift+P");
     await expect(page).toHaveURL(/#narrow\/is\/dm$/);
-    await page.keyboard.press("ControlOrMeta+Shift+2");
+    await page.keyboard.press("ControlOrMeta+Shift+Digit2");
     await expect(page).toHaveURL(/#narrow\/is\/mentioned$/);
     await page.keyboard.press("*");
     await expect(page).toHaveURL(/#narrow\/is\/starred$/);
