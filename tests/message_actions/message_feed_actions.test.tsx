@@ -1,7 +1,7 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
-import {LONG_PRESS_MS} from "../../src/message_actions/long_press.ts";
+import {LONG_PRESS_MS} from "../../src/long_press.ts";
 import {control_tooltip_keys} from "../../src/message_actions/message_controls.tsx";
 import {
     close_edit_history,
