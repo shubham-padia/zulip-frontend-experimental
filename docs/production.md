@@ -71,6 +71,7 @@ last, so that it never names files that are not there yet:
 
 ```console
 # cp -r dist/assets /srv/zulip-frontend/
+# chmod -R a+rX /srv/zulip-frontend
 # cp dist/server-pages.css dist/index.html /srv/zulip-frontend/
 ```
 
