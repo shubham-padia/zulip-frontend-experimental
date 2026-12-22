@@ -202,6 +202,10 @@ it("keeps every channel of a section whose title matches", () => {
         ["pinned: Pinned channels", "pinned"],
         ["normal: Other", "general", "lost"],
     ]);
+    // Without other sections in the matches, these are "Channels".
+    expect(summarize(sort_channel_sections(state, "general"))).toEqual([
+        ["normal: Channels", "general"],
+    ]);
     // "Channels" matches every channel, with other sections or not.
     expect(summarize(sort_channel_sections(state, "chan"))).toEqual(
         summarize(sort_channel_sections(state)),
