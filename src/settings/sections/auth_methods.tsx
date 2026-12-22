@@ -35,21 +35,18 @@ const enabled_schema = z.record(z.string(), z.boolean());
 
 export function AuthMethodsSection(): JSX.Element {
     const {state, account} = use_app();
-    const pending = create_pending_changes();
+    const pending = create_pending_changes("auth_methods");
     const is_owner = createMemo(() => is_organization_owner(state));
-    const methods = createMemo(
-        () =>
-            read_setting(
-                state.settings_data,
-                "realm_authentication_methods",
-                auth_methods_schema,
-            ) ?? {},
-    );
-    const server_enabled = createMemo(() =>
+    const read_methods = (): z.infer<typeof auth_methods_schema> =>
+        read_setting(state.settings_data, "realm_authentication_methods", auth_methods_schema) ??
+        {};
+    const methods = createMemo(read_methods);
+    // Not a memo: unsaved changes compare with it while another
+    // section shows.
+    const server_enabled = (): Record<string, boolean> =>
         Object.fromEntries(
-            Object.entries(methods()).map(([name, method]) => [name, method.enabled]),
-        ),
-    );
+            Object.entries(read_methods()).map(([name, method]) => [name, method.enabled]),
+        );
     const enabled = (): Record<string, boolean> =>
         pending.value("authentication_methods", server_enabled, enabled_schema);
     const names = createMemo(() => Object.keys(methods()).toSorted((a, b) => a.localeCompare(b)));

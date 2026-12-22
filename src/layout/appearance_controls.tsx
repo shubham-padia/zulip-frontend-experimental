@@ -17,7 +17,7 @@ import type {InformationDensitySetting} from "../settings/user_settings_fields.t
 import {color_scheme_codes} from "../settings/user_settings_fields.ts";
 
 export function AppearanceControls(): JSX.Element {
-    const binding = create_settings_binding("user");
+    const binding = create_settings_binding("user", "appearance");
     const color_scheme = (): number =>
         binding.value("color_scheme", z.number(), color_scheme_codes.automatic);
 

@@ -22,6 +22,7 @@ import {is_organization_admin} from "../state/permissions.ts";
 
 import {can_see_section, section_lock_reason} from "./section_locks.ts";
 import {settings_section_views} from "./section_views.tsx";
+import {KeptChangesContext, create_kept_changes} from "./settings_controls.tsx";
 import {SettingsIcon} from "./settings_icons.tsx";
 import type {SettingsRoute, SettingsSection, SettingsTab} from "./settings_sections.ts";
 import {first_section, settings_hash, settings_sections} from "./settings_sections.ts";
@@ -82,6 +83,8 @@ export function SettingsOverlay(props: {
     // On narrow screens, the bare "#settings" hash shows the
     // navigation, and a section hash shows the section.
     const show_nav_only = (): boolean => is_narrow() && !props.route.section_given;
+
+    const kept_changes = create_kept_changes();
 
     // Focus moves into the overlay, onto its scrolling content, so
     // that the keyboard scrolls it and Tab reaches its controls. It
@@ -247,9 +250,11 @@ export function SettingsOverlay(props: {
                         <Show when={props.route.tab === "organization"}>
                             <DemoOrganizationWarning />
                         </Show>
-                        <Show when={section_view()} keyed fallback={<SectionPlaceholder />}>
-                            {(view) => view()}
-                        </Show>
+                        <KeptChangesContext value={kept_changes}>
+                            <Show when={section_view()} keyed fallback={<SectionPlaceholder />}>
+                                {(view) => view()}
+                            </Show>
+                        </KeptChangesContext>
                     </div>
                 </div>
             </div>

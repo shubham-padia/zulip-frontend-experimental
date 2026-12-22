@@ -17,7 +17,12 @@ import {
     named_id_options,
     named_options_schema,
 } from "../realm_settings_data.ts";
-import {SettingsField, SettingsSelect, SettingsTextInput} from "../settings_controls.tsx";
+import {
+    SettingsField,
+    SettingsSelect,
+    SettingsTextInput,
+    create_pending_changes,
+} from "../settings_controls.tsx";
 
 import {
     GroupSettingField,
@@ -27,7 +32,6 @@ import {
     create_input_field,
     create_realm_field,
     group_setting_param,
-    new_pending_changes,
     request_from_changes,
     use_help_url,
     use_realm_permissions,
@@ -42,7 +46,7 @@ const jitsi_input_schema = z.object({
 export function CallSettings(): JSX.Element {
     const permissions = use_realm_permissions();
     const help_url = use_help_url();
-    const pending = new_pending_changes();
+    const pending = create_pending_changes("calls");
     const texts = create_picker_texts();
     const can_edit = (): boolean => permissions.is_admin();
     const video_provider = create_realm_field(pending, "video_chat_provider", z.number(), 0);

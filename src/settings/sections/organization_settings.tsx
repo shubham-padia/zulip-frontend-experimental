@@ -32,7 +32,6 @@ import {
     named_options_schema,
     topics_policy_options,
 } from "../realm_settings_data.ts";
-import type {PendingChanges} from "../settings_controls.tsx";
 import {
     HelpLink,
     SettingsButton,
@@ -41,6 +40,7 @@ import {
     SettingsRadioList,
     SettingsSelect,
     SettingsTextarea,
+    create_pending_changes,
     error_message,
 } from "../settings_controls.tsx";
 import {UpgradeBanner} from "../upgrade_banner.tsx";
@@ -59,7 +59,6 @@ import {
     create_realm_field,
     group_setting_param,
     italic_tag,
-    new_pending_changes,
     request_from_changes,
     time_limit_input_schema,
     use_help_url,
@@ -85,7 +84,7 @@ export function OrganizationSettings(): JSX.Element {
 function BillingSettings(): JSX.Element {
     const permissions = use_realm_permissions();
     const help_url = use_help_url();
-    const pending = new_pending_changes();
+    const pending = create_pending_changes("billing");
     const texts = create_picker_texts();
     const can_edit = (): boolean => permissions.is_owner();
     const billing_group = create_group_field(pending, "can_manage_billing_group");
@@ -126,7 +125,7 @@ function AutomatedMessages(): JSX.Element {
     const {state} = use_app();
     const permissions = use_realm_permissions();
     const help_url = use_help_url();
-    const pending = new_pending_changes();
+    const pending = create_pending_changes("automated_messages");
     const can_edit = (): boolean => permissions.is_admin();
     const default_language = create_realm_field(pending, "default_language", z.string(), "en");
     const moderation_channel = create_realm_field(
@@ -266,7 +265,7 @@ function OnboardingSettings(): JSX.Element {
     const {state, account} = use_app();
     const permissions = use_realm_permissions();
     const help_url = use_help_url();
-    const pending = new_pending_changes();
+    const pending = create_pending_changes("onboarding");
     const can_edit = (): boolean => permissions.is_admin();
     const avatar_source = create_realm_field(pending, "default_avatar_source", z.string(), "J");
     const custom_text = create_realm_field(pending, "welcome_message_custom_text", z.string(), "");
@@ -436,7 +435,7 @@ function OnboardingSettings(): JSX.Element {
 function NotificationsSecurity(): JSX.Element {
     const permissions = use_realm_permissions();
     const help_url = use_help_url();
-    const pending = new_pending_changes();
+    const pending = create_pending_changes("notifications_security");
     const can_edit = (): boolean => permissions.is_admin();
     const e2ee = create_realm_field(pending, "require_e2ee_push_notifications", z.boolean(), false);
     const email_content = create_realm_field(
@@ -472,7 +471,7 @@ function NotificationsSecurity(): JSX.Element {
 function ComposeSettings(): JSX.Element {
     const permissions = use_realm_permissions();
     const help_url = use_help_url();
-    const pending = new_pending_changes();
+    const pending = create_pending_changes("compose");
     const can_edit = (): boolean => permissions.is_admin();
     const gif_policy = create_realm_field(pending, "gif_rating_policy", z.number(), 0);
     const gif_options = use_realm_setting("gif_rating_policy_options", named_options_schema, {});
@@ -535,7 +534,7 @@ function ComposeSettings(): JSX.Element {
 
 function MessageFeedSettings(): JSX.Element {
     const permissions = use_realm_permissions();
-    const pending = new_pending_changes();
+    const pending = create_pending_changes("message_feed");
     const help_url = use_help_url();
     const can_edit = (): boolean => permissions.is_admin();
     const code_language = create_realm_field(
@@ -621,7 +620,7 @@ function MessageFeedSettings(): JSX.Element {
 function MessageRetention(): JSX.Element {
     const permissions = use_realm_permissions();
     const help_url = use_help_url();
-    const pending: PendingChanges = new_pending_changes();
+    const pending = create_pending_changes("message_retention");
     const plan_is_not_limited = use_realm_setting("zulip_plan_is_not_limited", z.boolean(), true);
     const can_edit = (): boolean => permissions.is_owner() && plan_is_not_limited();
     const server_days = use_realm_setting("realm_message_retention_days", z.number(), -1);
