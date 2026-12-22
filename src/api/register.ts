@@ -617,6 +617,8 @@ export const register_response_schema = z.object({
     muted_users: muted_users_schema,
     // From "onboarding_steps".
     onboarding_steps: z.optional(onboarding_steps_schema),
+    // null where the server has no video.
+    navigation_tour_video_url: z.optional(z.nullable(z.string())),
     // From "user_topic": only topics with a visibility policy.
     user_topics: z.array(server_user_topic_schema),
     // From "realm_emoji", by id.

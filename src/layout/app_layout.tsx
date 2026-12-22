@@ -503,7 +503,7 @@ export function AppLayout(): JSX.Element {
             </div>
             <DraftSavedNotice />
             <Show when={overlays_wanted()}>
-                <OverlayLayer settings={settings} />
+                <OverlayLayer settings={settings} view={view()} />
             </Show>
             <LiveAnnouncer />
         </div>
