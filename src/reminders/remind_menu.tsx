@@ -13,6 +13,7 @@ import {For, Show, createSignal, createUniqueId, onSettled} from "solid-js";
 import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import type {MessageActions} from "../message_actions/message_actions.ts";
+import {PopoverMenuSeparator} from "../popovers/popover.tsx";
 import {custom_time_choice, datetime_local_value} from "../scheduled_messages/schedule_options.tsx";
 import {
     MINIMUM_SCHEDULED_MESSAGE_DELAY_SECONDS,
@@ -87,20 +88,20 @@ export function RemindMenu(props: {
                         >
                             {(group) => (
                                 <>
-                                    <div role="separator" class="message-menu-separator" />
+                                    <PopoverMenuSeparator />
                                     <For each={group}>
                                         {(option) => (
                                             <button
                                                 type="button"
                                                 role="menuitem"
                                                 tabindex="-1"
-                                                class="message-menu-item remind-menu-option"
+                                                class="popover-menu-item"
                                                 data-remind-option={option.key}
                                                 onClick={() => {
                                                     schedule(option.timestamp);
                                                 }}
                                             >
-                                                <span class="message-menu-label">
+                                                <span class="popover-menu-item-label">
                                                     {option.text}
                                                 </span>
                                             </button>
@@ -109,12 +110,12 @@ export function RemindMenu(props: {
                                 </>
                             )}
                         </For>
-                        <div role="separator" class="message-menu-separator" />
+                        <PopoverMenuSeparator />
                         <button
                             type="button"
                             role="menuitem"
                             tabindex="-1"
-                            class="message-menu-item remind-menu-option"
+                            class="popover-menu-item"
                             data-remind-option="custom"
                             onClick={() => {
                                 set_custom_value(
@@ -123,14 +124,14 @@ export function RemindMenu(props: {
                                 set_custom(true);
                             }}
                         >
-                            <span class="message-menu-label">
+                            <span class="popover-menu-item-label">
                                 {$t({defaultMessage: "Custom time"})}
                             </span>
                         </button>
                     </>
                 }
             >
-                <div role="separator" class="message-menu-separator" />
+                <PopoverMenuSeparator />
                 <form
                     class="remind-menu-custom-time"
                     onSubmit={(event) => {

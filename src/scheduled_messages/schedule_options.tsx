@@ -10,6 +10,7 @@ import {For, Show, createSignal, createUniqueId, untrack} from "solid-js";
 
 import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
+import {PopoverMenuSeparator} from "../popovers/popover.tsx";
 
 import {
     MINIMUM_SCHEDULED_MESSAGE_DELAY_SECONDS,
@@ -68,7 +69,7 @@ export function ScheduleOptions(props: {
             <For each={props.options}>
                 {(group) => (
                     <>
-                        <div class="compose-send-menu-separator" role="separator" />
+                        <PopoverMenuSeparator />
                         <For each={group}>
                             {(option) => {
                                 const choose = (): void => {
@@ -79,7 +80,7 @@ export function ScheduleOptions(props: {
                                 };
                                 return (
                                     <div
-                                        class="compose-send-menu-item compose-send-menu-link"
+                                        class="popover-menu-item"
                                         role="menuitem"
                                         tabindex={-1}
                                         data-send-later-option={option.key}
@@ -94,9 +95,9 @@ export function ScheduleOptions(props: {
                     </>
                 )}
             </For>
-            <div class="compose-send-menu-separator" role="separator" />
+            <PopoverMenuSeparator />
             <div
-                class="compose-send-menu-item compose-send-menu-link"
+                class="popover-menu-item"
                 role="menuitem"
                 tabindex={-1}
                 data-send-later-option="custom"

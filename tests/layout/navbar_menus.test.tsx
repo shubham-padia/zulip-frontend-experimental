@@ -213,7 +213,7 @@ describe("GearMenu", () => {
         rendered = render_with_app(() => <GearMenu loads_appearance_controls={false} />);
         open_menu(rendered, "gear-menu");
         const focused_label = (): string | null | undefined =>
-            document.activeElement?.querySelector(".navbar-menu-item-label")?.textContent;
+            document.activeElement?.querySelector(".popover-menu-item-label")?.textContent;
         // As the web app's gear menu, whose settings links come
         // first.
         expect(focused_label()).toBe("Channel settings");

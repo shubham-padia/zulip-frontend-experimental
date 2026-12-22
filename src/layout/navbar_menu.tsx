@@ -232,7 +232,7 @@ export function NavbarMenu(props: {
                     });
                 }}
                 id={menu_id}
-                class={["navbar-menu", props.menu_class]}
+                class={["popover-menu", "navbar-menu", props.menu_class]}
                 popover="auto"
                 onKeyDown={on_menu_key}
             >
@@ -255,13 +255,13 @@ export function NavbarMenuLink(props: {
 }): JSX.Element {
     return (
         <a
-            class="navbar-menu-item"
+            class="popover-menu-item navbar-menu-item"
             role="menuitem"
             href={props.href}
             {...(props.external === true && {target: "_blank", rel: "noopener noreferrer"})}
         >
             {props.icon}
-            <span class="navbar-menu-item-label">{props.label}</span>
+            <span class="popover-menu-item-label">{props.label}</span>
         </a>
     );
 }
@@ -276,19 +276,15 @@ export function NavbarMenuButton(props: {
     return (
         <button
             type="button"
-            class="navbar-menu-item"
+            class="popover-menu-item navbar-menu-item"
             role="menuitem"
             onClick={() => {
                 props.on_click();
             }}
         >
             {props.icon}
-            <span class="navbar-menu-item-label">{props.label}</span>
+            <span class="popover-menu-item-label">{props.label}</span>
             <Show when={props.hotkey}>{(hotkey) => <MenuHotkey keys={hotkey()} />}</Show>
         </button>
     );
-}
-
-export function NavbarMenuSeparator(): JSX.Element {
-    return <div class="navbar-menu-separator" role="separator" />;
 }

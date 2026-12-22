@@ -42,6 +42,7 @@ import {edit_history_access, view_history_label} from "../message_edit_history/e
 import {open_edit_history} from "../message_edit_history/edit_history_overlay.ts";
 import {message_condense} from "../message_feed/condense.ts";
 import type {MessageCondense} from "../message_feed/condense.ts";
+import {MenuHotkey, PopoverMenuSeparator} from "../popovers/popover.tsx";
 import {PopoverConfirm} from "../popovers/popover_confirm.tsx";
 import {end_popover, focus_popover, place_popover} from "../popovers/popover_sheet.ts";
 import {RemindMenu} from "../reminders/remind_menu.tsx";
@@ -417,14 +418,6 @@ export function menu_items(
     return groups.filter((group) => group.length > 0);
 }
 
-function Hotkey(props: {keys: string}): JSX.Element {
-    return (
-        <span class="message-menu-hotkey" aria-hidden="true">
-            <For each={props.keys.split(" ")}>{(key) => <kbd>{key}</kbd>}</For>
-        </span>
-    );
-}
-
 function menu_buttons(menu: HTMLElement): HTMLElement[] {
     return [
         ...menu.querySelectorAll<HTMLElement>(
@@ -455,7 +448,7 @@ function MenuContent(props: {
                         {(group, index) => (
                             <>
                                 <Show when={index() > 0}>
-                                    <div role="separator" class="message-menu-separator" />
+                                    <PopoverMenuSeparator />
                                 </Show>
                                 <For each={group} keyed={(item) => item.key}>
                                     {(item) => (
@@ -463,10 +456,10 @@ function MenuContent(props: {
                                             type="button"
                                             role="menuitem"
                                             class={[
-                                                "message-menu-item",
+                                                "popover-menu-item",
                                                 `message-menu-${item().key}`,
                                                 {
-                                                    "message-menu-item-danger":
+                                                    "popover-menu-item-danger":
                                                         item().danger === true,
                                                 },
                                             ]}
@@ -474,10 +467,12 @@ function MenuContent(props: {
                                                 item().run();
                                             }}
                                         >
-                                            {item().icon({class: "message-menu-icon"})}
-                                            <span class="message-menu-label">{item().label}</span>
+                                            {item().icon({class: "popover-menu-item-icon"})}
+                                            <span class="popover-menu-item-label">
+                                                {item().label}
+                                            </span>
                                             <Show when={item().hotkey}>
-                                                {(keys) => <Hotkey keys={keys()} />}
+                                                {(keys) => <MenuHotkey keys={keys()} />}
                                             </Show>
                                         </button>
                                     )}
@@ -659,7 +654,7 @@ function MessageMenu(props: {
                 ref={(element) => {
                     popover = element;
                 }}
-                class="message-menu"
+                class="popover-menu message-menu"
                 data-message-id={props.message.id}
                 onKeyDown={on_keydown}
                 onClick={return_focus}

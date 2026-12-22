@@ -35,7 +35,7 @@ function open_menu(app: RenderedApp): HTMLElement {
 
 function labels(menu: HTMLElement): string[] {
     return [...menu.querySelectorAll(".navbar-menu-item")].map(
-        (item) => (item.querySelector(".navbar-menu-item-label") ?? item).textContent,
+        (item) => (item.querySelector(".popover-menu-item-label") ?? item).textContent,
     );
 }
 

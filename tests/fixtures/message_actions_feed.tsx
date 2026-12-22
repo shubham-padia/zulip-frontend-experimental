@@ -85,7 +85,9 @@ export function menu(): HTMLElement | null {
 }
 
 export function menu_labels(): string[] {
-    return [...document.querySelectorAll(".message-menu-label")].map((label) => label.textContent);
+    return [...document.querySelectorAll(".popover-menu-item-label")].map(
+        (label) => label.textContent,
+    );
 }
 
 export function press(

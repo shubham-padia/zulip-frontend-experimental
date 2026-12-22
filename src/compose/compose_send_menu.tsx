@@ -13,6 +13,7 @@ import {
     ChevronDownIcon,
     FileCheckIcon,
 } from "../icons.tsx";
+import {PopoverMenuSeparator} from "../popovers/popover.tsx";
 import type {ScheduleChoice} from "../scheduled_messages/schedule_options.tsx";
 import {CustomTimeForm, ScheduleOptions} from "../scheduled_messages/schedule_options.tsx";
 import {
@@ -236,7 +237,7 @@ export function EnterSendsMenu(props: {
                             <For each={choices()}>
                                 {(choice) => (
                                     <div
-                                        class="compose-send-menu-item"
+                                        class="popover-menu-item compose-send-menu-choice"
                                         role="menuitemradio"
                                         tabindex={-1}
                                         aria-checked={
@@ -270,9 +271,9 @@ export function EnterSendsMenu(props: {
                             <Show when={props.schedule}>
                                 {(schedule) => (
                                     <>
-                                        <div class="compose-send-menu-separator" role="separator" />
+                                        <PopoverMenuSeparator />
                                         <div
-                                            class="compose-send-menu-item compose-send-menu-link"
+                                            class="popover-menu-item"
                                             role="menuitem"
                                             tabindex={-1}
                                             onClick={() => {
@@ -282,7 +283,7 @@ export function EnterSendsMenu(props: {
                                                 show_page("schedule");
                                             })}
                                         >
-                                            <CalendarIcon class="compose-send-menu-icon" />
+                                            <CalendarIcon class="popover-menu-item-icon" />
                                             {$t({defaultMessage: "Schedule message"})}
                                         </div>
                                         <Show when={schedule().schedule_for}>
@@ -292,13 +293,13 @@ export function EnterSendsMenu(props: {
                                                 };
                                                 return (
                                                     <div
-                                                        class="compose-send-menu-item compose-send-menu-link"
+                                                        class="popover-menu-item"
                                                         role="menuitem"
                                                         tabindex={-1}
                                                         onClick={choose_time}
                                                         onKeyDown={activate(choose_time)}
                                                     >
-                                                        <CalendarClockIcon class="compose-send-menu-icon" />
+                                                        <CalendarClockIcon class="popover-menu-item-icon" />
                                                         {$t(
                                                             {
                                                                 defaultMessage:
@@ -318,7 +319,7 @@ export function EnterSendsMenu(props: {
                                             }}
                                         </Show>
                                         <a
-                                            class="compose-send-menu-item compose-send-menu-link"
+                                            class="popover-menu-item"
                                             role="menuitem"
                                             tabindex={-1}
                                             href="#scheduled"
@@ -326,22 +327,22 @@ export function EnterSendsMenu(props: {
                                                 set_open(false);
                                             }}
                                         >
-                                            <CalendarDaysIcon class="compose-send-menu-icon" />
+                                            <CalendarDaysIcon class="popover-menu-item-icon" />
                                             {$t({defaultMessage: "View scheduled messages"})}
                                         </a>
                                     </>
                                 )}
                             </Show>
                             <Show when={props.on_new_message !== undefined}>
-                                <div class="compose-send-menu-separator" role="separator" />
+                                <PopoverMenuSeparator />
                                 <div
-                                    class="compose-send-menu-item compose-send-menu-link"
+                                    class="popover-menu-item"
                                     role="menuitem"
                                     tabindex={-1}
                                     onClick={start_new_message}
                                     onKeyDown={activate(start_new_message)}
                                 >
-                                    <FileCheckIcon class="compose-send-menu-icon" />
+                                    <FileCheckIcon class="popover-menu-item-icon" />
                                     {$t({defaultMessage: "Save draft and start a new message"})}
                                 </div>
                             </Show>

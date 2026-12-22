@@ -1715,7 +1715,7 @@ describe("enter_sends menu", () => {
     it("saves a draft and starts a new message, once there is one to save", () => {
         const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"});
         const new_message_item = (): HTMLElement | undefined =>
-            [...container.querySelectorAll<HTMLElement>(".compose-send-menu-link")].find(
+            [...container.querySelectorAll<HTMLElement>(".popover-menu-item")].find(
                 (item) => item.textContent === "Save draft and start a new message",
             );
         click(container, ".compose-send-hint");

@@ -44,14 +44,7 @@
 }
 
 /* Items as tall as a finger needs. */
-:root
-    .popover-sheet
-    :is(
-        .popover-menu-item,
-        .navbar-menu-item,
-        .message-menu-item,
-        .view-menu-item
-    ) {
+:root .popover-sheet .popover-menu-item {
     min-height: 44px;
 }
 
