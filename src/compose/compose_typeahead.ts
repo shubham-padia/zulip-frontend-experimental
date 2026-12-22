@@ -86,9 +86,25 @@ export function tokenize_compose_str(s: string): string {
     return "";
 }
 
-// The slash commands of the web app outside development.
-export function get_slash_commands(): SlashCommand[] {
+// As the web app, the commands for the theme are suggested only in
+// development, though they work everywhere.
+export function get_slash_commands(is_development: boolean): SlashCommand[] {
+    const development_commands: SlashCommand[] = [
+        {
+            name: "dark",
+            aliases: "night",
+            placeholder: "",
+            info: $t({defaultMessage: "Switch to the dark theme"}),
+        },
+        {
+            name: "light",
+            aliases: "day",
+            placeholder: "",
+            info: $t({defaultMessage: "Switch to light theme"}),
+        },
+    ];
     return [
+        ...(is_development ? development_commands : []),
         {
             name: "me",
             aliases: "",
@@ -197,7 +213,7 @@ export function get_mention_syntax(
 }
 
 export type ComposeTypeaheadState = SuggestionState &
-    Pick<AppState, "unsubscribed_channels" | "archived_channels" | "topics">;
+    Pick<AppState, "unsubscribed_channels" | "archived_channels" | "topics" | "page_params">;
 
 export type ComposeTypeaheadContext = {
     state: ComposeTypeaheadState;
@@ -506,7 +522,9 @@ function get_all_candidates(
             completing: "slash",
             token,
             items: sort_slash_commands(
-                get_slash_commands().filter((command) => matcher(command)),
+                get_slash_commands(context.state.page_params.development_environment).filter(
+                    (command) => matcher(command),
+                ),
                 token,
             ).map((command) => ({type: "slash", command})),
         };
