@@ -336,6 +336,11 @@ export const settings_event_handlers: Record<
             }
         }
     },
+    // The server restarted, perhaps with another version.
+    restart(data, event) {
+        data["zulip_version"] = event["zulip_version"];
+        data["zulip_merge_base"] = event["zulip_merge_base"];
+    },
     alert_words(data, event) {
         data["alert_words"] = event["alert_words"];
     },

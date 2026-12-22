@@ -388,6 +388,21 @@ describe("apply_settings_events", () => {
         expect(empty).toEqual({realm_domains: [{domain: "acme.com", allow_subdomains: false}]});
     });
 
+    it("takes the version of a restarted server", () => {
+        const data = build_settings_data({zulip_version: "11.4", zulip_merge_base: "11.4"});
+        apply_settings_events(data, [
+            {
+                id: 1,
+                type: "restart",
+                zulip_version: "11.5",
+                zulip_merge_base: "11.5",
+                zulip_feature_level: 430,
+                server_generation: 2,
+            },
+        ]);
+        expect(data).toEqual({zulip_version: "11.5", zulip_merge_base: "11.5"});
+    });
+
     it("skips events it has no handler for", () => {
         const data = build_settings_data({realm_name: "Zulip"});
         apply_settings_events(data, [{id: 1, type: "heartbeat"}, {id: 2}]);
