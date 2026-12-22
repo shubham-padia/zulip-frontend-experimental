@@ -4,7 +4,12 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 import {DataExportsSection} from "../../src/settings/sections/data_exports.tsx";
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state, make_user} from "../fixtures/app_state.ts";
-import {request_params, stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
+import {
+    json_response,
+    request_params,
+    stub_fetch_routes,
+    success_response,
+} from "../fixtures/fetch.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -94,6 +99,22 @@ describe("DataExportsSection", () => {
         });
         expect(rendered.container.querySelectorAll(":scope tbody tr")).toHaveLength(1);
         expect(rendered.container.querySelector("[role=status]")).not.toBeNull();
+    });
+
+    it("says that exports are loading, or why they did not load", async () => {
+        const answer = Promise.withResolvers<Response>();
+        stub_fetch_routes({
+            "/json/export/realm": async () => await answer.promise,
+            "/json/export/realm/consents": () => success_response({export_consents: consents}),
+        });
+        rendered = render_with_app(() => <DataExportsSection />, {state: exports_state()});
+        await settle();
+        const {container} = rendered;
+        expect(container.querySelector(".settings-empty-state")!.textContent).toBe("Loading…");
+        answer.resolve(json_response(500, {}));
+        await settle();
+        expect(container.textContent).toContain("An unknown error occurred.");
+        expect(container.querySelector("table")).toBeNull();
     });
 
     it("starts an export with the chosen type", async () => {
