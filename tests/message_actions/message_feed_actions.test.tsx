@@ -307,7 +307,7 @@ describe("quoting a selection", () => {
         expect(menu_labels().slice(0, 2)).toEqual(["Quote selection", "Forward selection"]);
         document.querySelector<HTMLButtonElement>(".message-menu-quote")!.click();
         await settle();
-        expect(app.actions.calls).not.toContainEqual(["get_raw_content", 1]);
+        expect(app.actions.calls).not.toContainEqual(["get_raw_contents", [1]]);
         window.getSelection()!.removeAllRanges();
         // A selection in another message leaves this one whole.
         const other = row(app, 2).querySelector(":scope .message-content p")!;
@@ -315,6 +315,23 @@ describe("quoting a selection", () => {
         control(app, 1, "menu").click();
         await settle();
         expect(menu_labels().slice(0, 2)).toEqual(["Quote message", "Forward message"]);
+        control(app, 1, "menu").click();
+        await settle();
+        // A selection over both messages quotes both.
+        const over_both = document.createRange();
+        over_both.setStart(paragraph.firstChild!, 6);
+        over_both.setEnd(other.firstChild!, 1);
+        window.getSelection()!.removeAllRanges();
+        window.getSelection()!.addRange(over_both);
+        control(app, 1, "menu").click();
+        await settle();
+        expect(menu_labels().slice(0, 2)).toEqual([
+            "Quote selected messages",
+            "Forward selected messages",
+        ]);
+        document.querySelector<HTMLButtonElement>(".message-menu-quote")!.click();
+        await settle();
+        expect(app.actions.calls).toContainEqual(["get_raw_contents", [1, 2]]);
         window.getSelection()!.removeAllRanges();
         app.dispose();
     });

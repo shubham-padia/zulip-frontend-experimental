@@ -148,12 +148,14 @@ export function get_stream_link_syntax(
     return `#**${channel.name}**`;
 }
 
-// A link to a topic: "#**channel>topic**", or a Markdown link.
+// A link to a topic: "#**channel>topic**", or a Markdown link, which
+// follows the message, if given, when its topic moves.
 export function get_stream_topic_link_syntax(
     channel: ChannelInfo,
     topic: string,
     empty_topic_display_name: string,
     url_context: NarrowUrlContext,
+    message_id?: number,
 ): string {
     if (
         will_produce_broken_stream_topic_link(topic) ||
@@ -165,7 +167,7 @@ export function get_stream_topic_link_syntax(
         );
         const topic_display_name = topic === "" ? empty_topic_display_name : topic;
         const label = `#${escape_markdown_syntax_characters(channel.name)} > ${escape_markdown_syntax_characters(topic_display_name)}`;
-        return `[${label}](${url})`;
+        return `[${label}](${url}${message_id === undefined ? "" : `/with/${message_id}`})`;
     }
     return `#**${channel.name}>${topic}**`;
 }

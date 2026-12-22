@@ -3,16 +3,17 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ComposeBox} from "../../src/compose/compose_box.tsx";
 import {
-    forward_message,
+    forward_messages,
     get_unused_fence,
     quote_content,
-    quote_message,
+    quote_messages,
     reply_mentioning,
     reply_options,
     sender_mention,
 } from "../../src/compose/compose_reply.ts";
 import {compose_controller} from "../../src/compose/compose_state.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
+import type {Message} from "../../src/state/types.ts";
 import {make_app_state, make_channel_message, make_direct_message} from "../fixtures/app_state.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -48,19 +49,61 @@ describe("get_unused_fence", () => {
 describe("quote_content", () => {
     it("names the sender, links the message and fences the quote", () => {
         const state = make_app_state();
-        expect(quote_content(channel_message, "Hello **there**", state)).toBe(
+        expect(
+            quote_content([{message: channel_message, raw_content: "Hello **there**"}], state),
+        ).toBe(
             "@_**King Hamlet|8** [said](http://localhost:9991/#narrow/channel/9-Denmark/topic/lunch/near/30):\n" +
                 "```quote\nHello **there**\n```",
         );
         expect(
             quote_content(
-                make_direct_message({id: 31, recipient_ids: [8, 11]}),
-                "```\ncode\n```",
+                [
+                    {
+                        message: make_direct_message({id: 31, recipient_ids: [8, 11]}),
+                        raw_content: "```\ncode\n```",
+                    },
+                ],
                 state,
             ),
         ).toBe(
             "@_**King Hamlet|8** [said](http://localhost:9991/#narrow/dm/8,11-dm/near/31):\n" +
                 "````quote\n```\ncode\n```\n````",
+        );
+    });
+
+    it("says of several messages where they are from, and then only what differs", () => {
+        const state = make_app_state();
+        const text = quote_content(
+            [
+                {message: channel_message, raw_content: "One"},
+                {message: {...channel_message, id: 31}, raw_content: "Two"},
+                {
+                    message: {
+                        ...channel_message,
+                        id: 32,
+                        sender_id: 12,
+                        sender_full_name: "Othello",
+                    },
+                    raw_content: "Three",
+                },
+                {
+                    message: make_direct_message({
+                        id: 33,
+                        sender_id: 8,
+                        recipient_ids: [8, 11, 12],
+                    }),
+                    raw_content: "Four",
+                },
+            ],
+            state,
+        );
+        expect(text.replaceAll(/\(http[^)]*\)/g, "(link)")).toBe(
+            [
+                "@_**King Hamlet|8** [said](link) in #**Denmark>lunch**:\n```quote\nOne\n```",
+                "```quote\nTwo\n```",
+                "@_**Othello, the Moor of Venice|12** [said](link):\n```quote\nThree\n```",
+                "@_**King Hamlet|8** [said](link) to @_**Iago** and @_**Othello, the Moor of Venice**:\n```quote\nFour\n```",
+            ].join("\n\n"),
         );
     });
 });
@@ -107,7 +150,7 @@ describe("reply_options", () => {
     });
 });
 
-describe("quote_message", () => {
+describe("quote_messages", () => {
     function mount(narrow: Narrow): ReturnType<typeof render_with_app> {
         return render_with_app(() => <ComposeBox narrow={narrow} />, {
             state: make_app_state({messages: {30: channel_message}}),
@@ -121,12 +164,12 @@ describe("quote_message", () => {
     it("opens the box as a reply and replaces the placeholder with the quote", async () => {
         const app = mount({kind: "channel", channel_id: 10});
         const compose = compose_controller(app.state);
-        const raw_content = Promise.withResolvers<string>();
-        const quoting = quote_message({
-            message: channel_message,
+        const raw_contents = Promise.withResolvers<Map<number, string>>();
+        const quoting = quote_messages({
+            messages: [channel_message],
             state: app.state,
             compose,
-            get_raw_content: async () => raw_content.promise,
+            get_raw_contents: async () => raw_contents.promise,
         });
         flush();
         expect(compose.snapshot().recipient).toEqual({
@@ -136,7 +179,7 @@ describe("quote_message", () => {
         });
         expect(textarea(app.container).value).toBe("[Quoting…]\n\n");
         expect(document.activeElement).toBe(textarea(app.container));
-        raw_content.resolve("Hello");
+        raw_contents.resolve(new Map([[30, "Hello"]]));
         await quoting;
         flush();
         expect(textarea(app.container).value).toBe(
@@ -157,13 +200,13 @@ describe("quote_message", () => {
         field.dispatchEvent(new InputEvent("input", {bubbles: true}));
         flush();
         field.setSelectionRange(6, 6);
-        await quote_message({
-            message: channel_message,
+        await quote_messages({
+            messages: [channel_message],
             state: app.state,
             compose,
-            async get_raw_content() {
+            async get_raw_contents() {
                 await Promise.resolve();
-                return "Hi";
+                return new Map([[30, "Hi"]]);
             },
         });
         flush();
@@ -177,50 +220,90 @@ describe("quote_message", () => {
     it("quotes the given part of the message without fetching it", async () => {
         const app = mount({kind: "channel", channel_id: 10});
         const compose = compose_controller(app.state);
-        const get_raw_content = vi.fn(async (): Promise<string> => {
+        const get_raw_contents = vi.fn(async (): Promise<Map<number, string>> => {
             await Promise.resolve();
-            return "Whole message";
+            return new Map([[30, "Whole message"]]);
         });
-        await quote_message({
-            message: channel_message,
+        await quote_messages({
+            messages: [channel_message],
             state: app.state,
             compose,
-            get_raw_content,
+            get_raw_contents,
             quote_markdown: "**part**",
         });
         flush();
-        expect(get_raw_content).not.toHaveBeenCalled();
+        expect(get_raw_contents).not.toHaveBeenCalled();
         expect(textarea(app.container).value).toMatch(/\n```quote\n\*\*part\*\*\n```\n\n$/);
         app.dispose();
     });
 
-    it("removes the placeholder when the message cannot be fetched", async () => {
+    it("quotes the rendered message when its Markdown cannot be fetched", async () => {
         const app = mount({kind: "channel", channel_id: 10});
         const compose = compose_controller(app.state);
-        await quote_message({
-            message: channel_message,
+        await quote_messages({
+            messages: [{...channel_message, content: "<p>Hello <strong>there</strong></p>"}],
             state: app.state,
             compose,
-            async get_raw_content() {
+            async get_raw_contents() {
                 await Promise.resolve();
                 throw new Error("offline");
             },
         });
         flush();
-        expect(textarea(app.container).value).toBe("\n\n");
+        expect(textarea(app.container).value).toMatch(/\n```quote\nHello \*\*there\*\*\n```\n\n$/);
+        app.dispose();
+    });
+
+    it("leaves the recipient that several messages do not share to the user", async () => {
+        const app = mount({kind: "combined_feed"});
+        const compose = compose_controller(app.state);
+        const other_topic = make_channel_message({id: 31, stream_id: 9, topic: "dinner"});
+        const direct = make_direct_message({id: 32, recipient_ids: [8, 11]});
+        const other_direct = make_direct_message({id: 33, recipient_ids: [8, 11, 12]});
+        const quote = async (first: Message, second: Message): Promise<void> => {
+            await quote_messages({
+                messages: [first, second],
+                state: app.state,
+                compose,
+                async get_raw_contents(message_ids) {
+                    await Promise.resolve();
+                    return new Map(message_ids.map((id) => [id, `Message ${id}`]));
+                },
+            });
+            flush();
+        };
+        await quote(channel_message, {...channel_message, id: 34});
+        expect(compose.snapshot().recipient).toMatchObject({channel_id: 9, topic: "lunch"});
+        expect(document.activeElement).toBe(textarea(app.container));
+        expect(textarea(app.container).value).toContain("Message 34");
+
+        await quote(channel_message, other_topic);
+        expect(compose.snapshot().recipient).toMatchObject({channel_id: 9, topic: "lunch"});
+        expect(document.activeElement).toBe(app.container.querySelector(".topic-input"));
+
+        await quote(direct, other_direct);
+        expect(compose.snapshot().recipient).toEqual({kind: "dm", user_ids: []});
+        expect(document.activeElement).toBe(app.container.querySelector(".dm-recipient-input"));
+
+        await quote(channel_message, direct);
+        expect(compose.snapshot().recipient).toEqual({
+            kind: "channel",
+            channel_id: undefined,
+            topic: "",
+        });
         app.dispose();
     });
 
     it("does nothing without a compose box", async () => {
         const state = make_app_state();
         const compose = compose_controller(state);
-        await quote_message({
-            message: channel_message,
+        await quote_messages({
+            messages: [channel_message],
             state,
             compose,
-            async get_raw_content() {
+            async get_raw_contents() {
                 await Promise.resolve();
-                return "Hi";
+                return new Map([[30, "Hi"]]);
             },
         });
         expect(compose.snapshot().open).toBe(false);
@@ -281,7 +364,7 @@ describe("reply_mentioning", () => {
     });
 });
 
-describe("forward_message", () => {
+describe("forward_messages", () => {
     function mount(narrow: Narrow): ReturnType<typeof render_with_app> {
         return render_with_app(() => <ComposeBox narrow={narrow} />, {
             state: make_app_state({messages: {30: channel_message}}),
@@ -301,12 +384,12 @@ describe("forward_message", () => {
         field.value = "Unsent text";
         field.dispatchEvent(new InputEvent("input", {bubbles: true}));
         flush();
-        const raw_content = Promise.withResolvers<string>();
-        const forwarding = forward_message({
-            message: channel_message,
+        const raw_contents = Promise.withResolvers<Map<number, string>>();
+        const forwarding = forward_messages({
+            messages: [channel_message],
             state: app.state,
             compose,
-            get_raw_content: async () => raw_content.promise,
+            get_raw_contents: async () => raw_contents.promise,
         });
         flush();
         expect(compose.snapshot().recipient).toEqual({
@@ -322,11 +405,11 @@ describe("forward_message", () => {
         expect(
             document.querySelector(".channel-picker-popover")!.contains(document.activeElement),
         ).toBe(true);
-        raw_content.resolve("Hello");
+        raw_contents.resolve(new Map([[30, "Hello"]]));
         await forwarding;
         flush();
         expect(textarea(app.container).value).toBe(
-            "@_**King Hamlet|8** [said](http://localhost:9991/#narrow/channel/9-Denmark/topic/lunch/near/30):\n" +
+            "@_**King Hamlet|8** [said](http://localhost:9991/#narrow/channel/9-Denmark/topic/lunch/near/30) in #**Denmark>lunch**:\n" +
                 "```quote\nHello\n```",
         );
         app.dispose();
@@ -335,19 +418,21 @@ describe("forward_message", () => {
     it("forwards a direct message to no one yet", async () => {
         const app = mount({kind: "channel", channel_id: 10});
         const compose = compose_controller(app.state);
-        await forward_message({
-            message: make_direct_message({id: 31, recipient_ids: [8, 11]}),
+        await forward_messages({
+            messages: [make_direct_message({id: 31, recipient_ids: [8, 11]})],
             state: app.state,
             compose,
-            async get_raw_content() {
+            async get_raw_contents() {
                 await Promise.resolve();
-                return "Secret";
+                return new Map([[31, "Secret"]]);
             },
         });
         flush();
         expect(compose.snapshot().recipient).toEqual({kind: "dm", user_ids: []});
         expect(document.activeElement).toBe(app.container.querySelector(".dm-recipient-input"));
-        expect(textarea(app.container).value).toMatch(/```quote\nSecret\n```$/);
+        expect(textarea(app.container).value).toMatch(
+            /near\/31\) to @_\*\*Iago\*\*:\n```quote\nSecret\n```$/,
+        );
         app.dispose();
     });
 });

@@ -1049,6 +1049,9 @@ export type AppActions = {
     set_collapsed: (message_id: number, collapsed: boolean) => Promise<void>;
     // The message's Markdown, as its sender wrote it.
     get_raw_content: (message_id: number) => Promise<string>;
+    // The Markdown of several messages, by message id, without those
+    // that the server does not send.
+    get_raw_contents: (message_ids: readonly number[]) => Promise<ReadonlyMap<number, string>>;
     // Who has read the message, by user ID, as far as they share
     // it.
     get_read_receipts: (message_id: number) => Promise<number[]>;

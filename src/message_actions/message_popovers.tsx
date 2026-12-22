@@ -58,7 +58,8 @@ import {can_toggle_link_previews} from "./link_previews.ts";
 import type {MenuView, MessageActions} from "./message_actions.ts";
 import {first_control} from "./message_controls.tsx";
 import {can_report_messages} from "./message_report.ts";
-import {message_selection_markdown} from "./quote_selection.ts";
+import type {QuoteMenuTarget} from "./quote_selection.ts";
+import {quote_menu_target, selected_quote_target} from "./quote_selection.ts";
 
 const GAP = 4;
 const EDGE = 8;
@@ -136,6 +137,29 @@ type MenuItem = {
     run: () => void;
 };
 
+// As the web app's get_quote_menu_labels: the items say what they act
+// on.
+function quote_labels(kind: QuoteMenuTarget["kind"]): {quote: string; forward: string} {
+    switch (kind) {
+        case "message":
+            return {
+                quote: $t({defaultMessage: "Quote message"}),
+                forward: $t({defaultMessage: "Forward message"}),
+            };
+        case "selection":
+            return {
+                quote: $t({defaultMessage: "Quote selection"}),
+                forward: $t({defaultMessage: "Forward selection"}),
+            };
+        // "selected_messages"
+        default:
+            return {
+                quote: $t({defaultMessage: "Quote selected messages"}),
+                forward: $t({defaultMessage: "Forward selected messages"}),
+            };
+    }
+}
+
 // The menu's items, in groups, as Zulip's message actions popover
 // offers them to the user.
 export function menu_items(
@@ -146,34 +170,27 @@ export function menu_items(
 ): MenuItem[][] {
     const id = message.id;
     const editable = is_content_editable(state, message);
-    // As the web app's get_quote_menu_labels: the items say when they
-    // act on the part of the message that the user selected, as it
-    // was when the menu opened.
-    const selection = message_selection_markdown(id, paste_context(state));
+    // The items act on the selection as it was when the menu opened.
+    const quote = quote_menu_target(id, selected_quote_target(paste_context(state)));
+    const labels = quote_labels(quote.kind);
     const groups: MenuItem[][] = [
         [
             {
                 key: "quote",
-                label:
-                    selection === undefined
-                        ? $t({defaultMessage: "Quote message"})
-                        : $t({defaultMessage: "Quote selection"}),
-                hotkey: ">",
+                label: labels.quote,
+                hotkey: quote.hotkeys_agree ? ">" : undefined,
                 icon: QuoteIcon,
                 run() {
-                    message_actions.quote(id, selection);
+                    message_actions.quote(quote.target);
                 },
             },
             {
                 key: "forward",
-                label:
-                    selection === undefined
-                        ? $t({defaultMessage: "Forward message"})
-                        : $t({defaultMessage: "Forward selection"}),
-                hotkey: "<",
+                label: labels.forward,
+                hotkey: quote.hotkeys_agree ? "<" : undefined,
                 icon: ForwardIcon,
                 run() {
-                    message_actions.forward(id, selection);
+                    message_actions.forward(quote.target);
                 },
             },
         ],
