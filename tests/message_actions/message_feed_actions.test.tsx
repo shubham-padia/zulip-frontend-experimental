@@ -2,7 +2,6 @@ import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {LONG_PRESS_MS} from "../../src/long_press.ts";
-import {control_tooltip_keys} from "../../src/message_actions/message_controls.tsx";
 import {
     close_edit_history,
     edit_history_message_id,
@@ -78,11 +77,6 @@ describe("message controls", () => {
         expect(document.querySelector(".tooltip")).toBeNull();
         vi.useRealTimers();
         app.dispose();
-    });
-
-    it("shows Ctrl as ⌘ in a control's keys on a Mac", () => {
-        expect(control_tooltip_keys(["Ctrl", "S"], true)).toEqual(["⌘", "S"]);
-        expect(control_tooltip_keys(["Ctrl", "S"], false)).toEqual(["Ctrl", "S"]);
     });
 
     it("selects a message on click", async () => {

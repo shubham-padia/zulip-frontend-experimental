@@ -43,7 +43,7 @@ import {
     is_empty_topic_only_channel,
 } from "../state/topics_policy.ts";
 import type {AppState, ChannelInfo, Message, MessageRecipient} from "../state/types.ts";
-import {LONG_HOVER_DELAY_MS, create_tooltip} from "../tooltips/tooltip.tsx";
+import {LONG_HOVER_DELAY_MS, TooltipHotkeys, create_tooltip} from "../tooltips/tooltip.tsx";
 import {topic_display_name} from "../topics.ts";
 import {view_reply_target} from "../views/reply_target.ts";
 
@@ -1605,7 +1605,7 @@ export function ComposeBox(props: {
                                                   defaultMessage: "Cancel compose and save draft",
                                               })
                                             : $t({defaultMessage: "Cancel compose"})}
-                                        <kbd class="tooltip-hotkey">Esc</kbd>
+                                        <TooltipHotkeys keys={["Esc"]} />
                                     </>
                                 )}
                             </close_tooltip.Tooltip>

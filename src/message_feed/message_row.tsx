@@ -19,7 +19,7 @@ import {is_in_archived_channel} from "../state/message_permissions.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Message, User} from "../state/types.ts";
 import {is_message_being_edited} from "../state/typing.ts";
-import {LONG_HOVER_DELAY_MS, create_tooltip} from "../tooltips/tooltip.tsx";
+import {LONG_HOVER_DELAY_MS, TooltipHotkeys, create_tooltip} from "../tooltips/tooltip.tsx";
 import {UserStatusEmoji} from "../user_status/user_status_emoji.tsx";
 import {MessageContent} from "../widgets/message_content.tsx";
 
@@ -289,7 +289,7 @@ export function MessageRow(props: {
                                 {sender()?.is_bot === true
                                     ? $t({defaultMessage: "View bot card"})
                                     : $t({defaultMessage: "View user card"})}
-                                <kbd class="tooltip-hotkey">U</kbd>
+                                <TooltipHotkeys keys={["U"]} />
                             </>
                         )}
                     </card_tooltip.Tooltip>
