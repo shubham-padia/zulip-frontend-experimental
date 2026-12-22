@@ -20,6 +20,10 @@
     color: var(--color-text-muted);
 }
 
+.app-status-message a {
+    color: var(--color-markdown-link);
+}
+
 .app-status-error {
     color: var(--color-danger);
 }

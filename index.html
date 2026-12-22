@@ -15,16 +15,51 @@
         />
         <meta name="color-scheme" content="light dark" />
         <title>Zulip</title>
+        <style>
+            /* Apart from the app's styles, which may not have loaded.
+               Shown only once loading takes long. */
+            .app-loading-hint {
+                visibility: hidden;
+                animation: app-loading-hint 7s forwards;
+            }
+
+            @keyframes app-loading-hint {
+                99% {
+                    visibility: hidden;
+                }
+
+                100% {
+                    visibility: visible;
+                }
+            }
+
+            .app-loading-error,
+            .app-loading-failed > :not(.app-loading-error) {
+                display: none;
+            }
+
+            .app-loading-failed > .app-loading-error {
+                display: block;
+            }
+        </style>
         <!-- Until the live icon with the unread count; see favicon.ts. -->
         <link rel="icon" type="image/svg+xml" href="/src/favicon.svg" />
     </head>
     <body>
         <div id="app">
-            <!-- As app.tsx's loading screen, whose text waits for the
-                 user's language. -->
+            <!-- As loading_screen.tsx, whose text waits for the user's
+                 language. The other texts show only if the app's code
+                 does not load, so in English. -->
             <div class="app-status">
                 <img class="app-loading-icon" src="/src/favicon.svg" alt="" />
                 <p class="app-status-message">&nbsp;</p>
+                <p class="app-status-message app-loading-hint">
+                    If this message does not go away, try
+                    <a href="">reloading</a> the page.
+                </p>
+                <p class="app-status-message app-loading-error" role="alert">
+                    Error loading Zulip. Try <a href="">reloading</a> the page.
+                </p>
             </div>
         </div>
         <!-- Scripts that aren't async wait for the stylesheet. -->
