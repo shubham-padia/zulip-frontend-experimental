@@ -70,6 +70,8 @@ test.describe("tooltips", () => {
         await page.keyboard.press("Tab");
         await page.keyboard.press("Shift+Tab");
         await expect(toggle).toBeFocused();
+        // The home link's tooltip fades out first.
+        await expect(tooltip).toHaveCount(1);
         await expect(tooltip).toHaveText("Hide left sidebar");
     });
 });

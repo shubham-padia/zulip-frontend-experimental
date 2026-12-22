@@ -665,9 +665,9 @@ describe("AppLayout", () => {
 
     it("leads from the organization to the home view", async () => {
         const {container} = await render_at("#narrow/channel/9-Denmark");
-        const brand = container.querySelector<HTMLAnchorElement>(".navbar-brand")!;
+        const brand = container.querySelector<HTMLAnchorElement>(".realm-brand")!;
         expect(brand.getAttribute("href")).toBe("#");
-        expect(brand.querySelector(".navbar-brand-name")!.textContent).toBe("Zulip Dev");
+        expect(brand.querySelector(".realm-brand-name")!.textContent).toBe("Zulip Dev");
         // The organization has no uploaded icon.
         expect(brand.querySelector(".realm-icon-tile")!.textContent).toBe("Z");
     });

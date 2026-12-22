@@ -14,3 +14,9 @@ export function color_scheme_css(code: number | undefined): string {
             return "";
     }
 }
+
+// Whether the setting gives the dark theme.
+export function is_dark_theme(code: number | undefined, system_is_dark: boolean): boolean {
+    const color_scheme = color_scheme_css(code);
+    return color_scheme === "" ? system_is_dark : color_scheme === "dark";
+}
