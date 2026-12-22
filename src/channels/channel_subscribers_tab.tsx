@@ -12,7 +12,7 @@ import * as z from "zod/mini";
 import {subscribe_users, unsubscribe_users} from "../api/channels.ts";
 import {$t, intl} from "../i18n.ts";
 import {MemberTable} from "../member_table/member_table.tsx";
-import {SettingsGroupPillInput} from "../settings/controls/settings_group_pill_input.tsx";
+import {MemberPillInput} from "../pills/member_pill_input.tsx";
 import type {GroupPill} from "../settings/group_pills.ts";
 import {
     channel_ids_of_pills,
@@ -276,7 +276,8 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
                         class="channel-settings-add-subscribers"
                         data-tooltip={cannot_add_reason()}
                     >
-                        <SettingsGroupPillInput
+                        <MemberPillInput
+                            class="settings-pill-field"
                             label={$t({defaultMessage: "Add subscribers"})}
                             placeholder={$t({defaultMessage: "Add subscribers"})}
                             pills={pills()}
@@ -293,6 +294,9 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
                                 if (typing) {
                                     set_result(undefined);
                                 }
+                            }}
+                            on_submit={() => {
+                                void add();
                             }}
                             disabled={!may_add() || adding()}
                         />

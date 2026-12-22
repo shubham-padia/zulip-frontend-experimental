@@ -248,7 +248,7 @@ describe("InviteDialog", () => {
         const group_input = groups.querySelector<HTMLInputElement>(".member-pill-input")!;
         type(group_input, "ham");
         key(group_input, "Tab");
-        expect(pill_names(groups)).toEqual(["hamletcharacters (0)"]);
+        expect(pill_names(groups)).toEqual(["hamletcharacters"]);
         container.querySelector<HTMLInputElement>(".invite-custom-welcome")!.click();
         flush();
         type(

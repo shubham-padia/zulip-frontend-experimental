@@ -14,7 +14,7 @@ import type {AppState, ChannelInfo, GroupSettingValue, UserGroup} from "../state
 import {get_recursive_group_members} from "../state/user_groups.ts";
 import type {MemberItem} from "../typeahead/member_ranking.ts";
 import {compare_permission_holders, rank_members} from "../typeahead/member_ranking.ts";
-import {get_display_group_name, group_matching_names} from "../typeahead/people_ranking.ts";
+import {group_matching_names} from "../typeahead/people_ranking.ts";
 import {
     clean_query_lowercase,
     contains_diacritics,
@@ -279,10 +279,6 @@ export function get_group_setting_suggestions(
         users: matching_users.map((user) => ({type: "user", user})),
         compare: compare_permission_holders,
     });
-}
-
-export function pill_group_name(group: UserGroup): string {
-    return get_display_group_name(group.name);
 }
 
 // The largest custom time limit the server takes, in seconds.

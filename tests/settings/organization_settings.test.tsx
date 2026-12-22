@@ -76,7 +76,7 @@ describe("OrganizationSettings", () => {
         expect(billing.querySelector(".settings-help-link")!.getAttribute("href")).toBe(
             "https://zulip.com/help/self-hosted-billing",
         );
-        const input = billing.querySelector<HTMLInputElement>(".group-setting-picker-input")!;
+        const input = billing.querySelector<HTMLInputElement>(".member-pill-input")!;
         input.focus();
         type_into(input, "owners");
         input.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
@@ -92,8 +92,8 @@ describe("OrganizationSettings", () => {
     it("opens a group picker's suggestions on a click or typing, not on focus", async () => {
         const {container} = render(DESDEMONA);
         const billing = subsection(container, "Billing");
-        const input = billing.querySelector<HTMLInputElement>(".group-setting-picker-input")!;
-        const pill_count = billing.querySelectorAll(".group-setting-pill").length;
+        const input = billing.querySelector<HTMLInputElement>(".member-pill-input")!;
+        const pill_count = billing.querySelectorAll(".pill").length;
         const key = (name: string): KeyboardEvent => {
             const event = new KeyboardEvent("keydown", {
                 key: name,
@@ -113,7 +113,7 @@ describe("OrganizationSettings", () => {
         await settle();
         expect(input.getAttribute("aria-expanded")).toBe("true");
         expect(key("Tab").defaultPrevented).toBe(false);
-        expect(billing.querySelectorAll(".group-setting-pill")).toHaveLength(pill_count);
+        expect(billing.querySelectorAll(".pill")).toHaveLength(pill_count);
 
         // The first Esc closes the list and keeps the focus; the hotkey
         // dispatcher skips a handled key, so the second one is left to

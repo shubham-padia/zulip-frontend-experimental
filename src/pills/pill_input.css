@@ -76,3 +76,39 @@
         color: var(--color-text-muted);
     }
 }
+
+/* In the settings, as wide and with the colors of their other fields. */
+.settings-pill-field {
+    gap: 2px 6px;
+    width: var(--settings-field-width);
+    max-width: 100%;
+    padding: 3px;
+    border-color: var(--color-border-settings-input);
+    border-radius: var(--settings-field-radius);
+    background-color: var(--color-background-settings-input);
+    color: var(--color-text-settings);
+    font-size: 15px;
+
+    &:focus-within {
+        border-color: var(--color-border-settings-field-focus);
+        box-shadow: 0 0 0 3px var(--color-outline-settings-field-focus);
+    }
+
+    &:hover:not(.member-pill-field-disabled, :focus-within) {
+        border-color: var(--color-border-settings-input-hover);
+    }
+
+    &.member-pill-field-invalid {
+        border-color: var(--color-border-settings-field-invalid);
+    }
+
+    .member-pill-input {
+        flex-basis: 60px;
+        min-width: 60px;
+        color: inherit;
+    }
+
+    .typeahead-menu {
+        min-width: 300px;
+    }
+}

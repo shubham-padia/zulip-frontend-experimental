@@ -33,6 +33,10 @@ export type Pill = {
     // Unique among the pills, such as "user:8".
     key: string;
     name: string;
+    // How many users a group has, after its name.
+    count?: number;
+    // Strikes the name through, as of a deactivated user.
+    deactivated?: boolean;
     // What copying the pill copies, if not its name.
     text?: string;
     // The pill's image or icon, before its name.
@@ -60,6 +64,7 @@ export function PillInput<T>(props: {
     suggestions_label: string;
     // Where the suggestions open: under the input unless asked.
     placement?: "above" | "below" | undefined;
+    class?: string | undefined;
     placeholder: string;
     // The pills' list's name, and the input's, if not its placeholder.
     label: string;
@@ -215,6 +220,7 @@ export function PillInput<T>(props: {
         <div
             class={[
                 "member-pill-field",
+                props.class,
                 {
                     "member-pill-field-disabled": props.disabled === true,
                     "member-pill-field-invalid": marked_invalid(),
@@ -250,12 +256,16 @@ export function PillInput<T>(props: {
                             class={pill().class}
                             data={pill().data}
                             card={pill().card}
+                            deactivated={pill().deactivated === true}
                             disabled={props.disabled}
                             on_remove={() => {
                                 props.on_remove(index());
                                 input?.focus();
                             }}
                         >
+                            <Show when={pill().count !== undefined}>
+                                <span class="pill-count">({pill().count})</span>
+                            </Show>
                             {pill().marks?.()}
                             <Show when={props.disabled !== true && pill().expandable === true}>
                                 <PillButton
@@ -284,50 +294,48 @@ export function PillInput<T>(props: {
                 placement={props.placement ?? "below"}
                 render_item={props.render_suggestion}
             />
-            <Show when={props.disabled !== true || props.pills.length === 0}>
-                <input
-                    ref={(element) => {
-                        input = element;
-                    }}
-                    id={props.id}
-                    class="member-pill-input"
-                    type="text"
-                    autocomplete="off"
-                    spellcheck="false"
-                    placeholder={props.pills.length === 0 ? props.placeholder : ""}
-                    aria-label={props.input_label ?? props.placeholder}
-                    aria-invalid={marked_invalid() ? "true" : undefined}
-                    disabled={props.disabled === true}
-                    value={query()}
-                    role="combobox"
-                    aria-autocomplete="list"
-                    aria-expanded={shown() ? "true" : "false"}
-                    aria-controls={list_id}
-                    aria-activedescendant={
-                        shown()
-                            ? typeahead_option_id(list_id, navigation.active_index())
-                            : undefined
+            <input
+                // The field then reads as a value.
+                hidden={props.disabled === true && props.pills.length > 0}
+                ref={(element) => {
+                    input = element;
+                }}
+                id={props.id}
+                class="member-pill-input"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder={props.pills.length === 0 ? props.placeholder : ""}
+                aria-label={props.input_label ?? props.placeholder}
+                aria-invalid={marked_invalid() ? "true" : undefined}
+                disabled={props.disabled === true}
+                value={query()}
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded={shown() ? "true" : "false"}
+                aria-controls={list_id}
+                aria-activedescendant={
+                    shown() ? typeahead_option_id(list_id, navigation.active_index()) : undefined
+                }
+                onInput={(event) => {
+                    set_invalid(false);
+                    set_query(event.currentTarget.value);
+                    set_open(event.currentTarget.value !== "");
+                }}
+                onPaste={on_paste}
+                onClick={() => {
+                    set_open(true);
+                }}
+                onKeyDown={on_keydown}
+                onBlur={() => {
+                    set_open(false);
+                    // Text that is left names no one. A form that has
+                    // the text reads it.
+                    if (props.text === undefined) {
+                        set_invalid(query().trim() !== "");
                     }
-                    onInput={(event) => {
-                        set_invalid(false);
-                        set_query(event.currentTarget.value);
-                        set_open(event.currentTarget.value !== "");
-                    }}
-                    onPaste={on_paste}
-                    onClick={() => {
-                        set_open(true);
-                    }}
-                    onKeyDown={on_keydown}
-                    onBlur={() => {
-                        set_open(false);
-                        // Text that is left names no one. A form that
-                        // has the text reads it.
-                        if (props.text === undefined) {
-                            set_invalid(query().trim() !== "");
-                        }
-                    }}
-                />
-            </Show>
+                }}
+            />
         </div>
     );
 }

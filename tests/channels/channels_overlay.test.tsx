@@ -477,9 +477,7 @@ describe("ChannelsOverlay", () => {
         }
 
         function add_subscriber(container: HTMLElement, name: string): void {
-            const input = container.querySelector<HTMLInputElement>(
-                ".settings-user-pill-input-text",
-            )!;
+            const input = container.querySelector<HTMLInputElement>(".member-pill-input")!;
             type(input, name);
             input.dispatchEvent(
                 new KeyboardEvent("keydown", {key: "Enter", bubbles: true, cancelable: true}),
@@ -493,9 +491,7 @@ describe("ChannelsOverlay", () => {
             const {container, actions} = await render_overlay("#channels/new", {state});
             type(inputs(container)[0]!, "Elsinore");
             submit(container);
-            const input = container.querySelector<HTMLInputElement>(
-                ".settings-user-pill-input-text",
-            )!;
+            const input = container.querySelector<HTMLInputElement>(".member-pill-input")!;
             input.focus();
             type(input, "#den");
             input.dispatchEvent(
@@ -563,9 +559,7 @@ describe("ChannelsOverlay", () => {
             const subscribers = (): string[] =>
                 [...container.querySelectorAll(".member-table-name")].map((row) => row.textContent);
             expect(subscribers()).toEqual(["Iago(you)"]);
-            expect(document.activeElement).toBe(
-                container.querySelector(".settings-user-pill-input-text"),
-            );
+            expect(document.activeElement).toBe(container.querySelector(".member-pill-input"));
             add_subscriber(container, "Othello");
             add_subscriber(container, "King Hamlet");
             expect(subscribers()).toEqual([
@@ -685,9 +679,7 @@ describe("ChannelsOverlay", () => {
             });
             type(inputs(container)[0]!, "Elsinore");
             submit(container);
-            const subscribers = container.querySelector<HTMLInputElement>(
-                ".settings-user-pill-input-text",
-            )!;
+            const subscribers = container.querySelector<HTMLInputElement>(".member-pill-input")!;
             subscribers.focus();
             type(subscribers, "Oth");
             subscribers.blur();
@@ -1072,9 +1064,7 @@ describe("ChannelsOverlay", () => {
                 container.querySelector("[role='alert']")?.textContent;
             expect(alert()).toBe("You cannot create a channel with no subscribers.");
 
-            const input = container.querySelector<HTMLInputElement>(
-                ".settings-user-pill-input-text",
-            )!;
+            const input = container.querySelector<HTMLInputElement>(".member-pill-input")!;
             input.focus();
             type(input, "everyone except");
             input.dispatchEvent(

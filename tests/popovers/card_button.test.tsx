@@ -1,7 +1,7 @@
 import {createSignal, flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it} from "vitest";
 
-import {MemberPillInput} from "../../src/groups/member_pill_input.tsx";
+import {GroupMemberInput} from "../../src/groups/group_member_input.tsx";
 import {Dialog} from "../../src/layout/dialog.tsx";
 import {CardButton} from "../../src/popovers/card_button.tsx";
 import {PopoverLayer} from "../../src/popovers/popover_layer.tsx";
@@ -147,12 +147,13 @@ describe("pills", () => {
         const {container} = (rendered = render_with_app(
             () => (
                 <>
-                    <MemberPillInput
+                    <GroupMemberInput
                         selection={selection()}
                         on_change={(next) => {
                             set_selection({channel_ids: [], ...next});
                         }}
                         groups={[]}
+                        allow_channels
                         placeholder="Add members"
                         label="Members"
                     />
