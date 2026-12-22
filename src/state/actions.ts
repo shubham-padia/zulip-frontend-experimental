@@ -814,11 +814,11 @@ export function create_actions(context: ActionContext): DataActions {
         }
     }
 
-    // As the web app, a narrow the server finds invalid, such as of a
-    // user or channel that does not exist, or that this user cannot
-    // see, is an empty one, whose view says so.
+    // As the web app, a narrow the server refuses, such as of a user or
+    // channel that does not exist, or that this user cannot see, is an
+    // empty one, whose view says so.
     function show_invalid_narrow(narrow: Narrow, error: unknown): boolean {
-        if (!(error instanceof ApiError) || error.code !== "BAD_NARROW") {
+        if (!(error instanceof ApiError) || error.http_status !== 400) {
             return false;
         }
         update((draft) => {
