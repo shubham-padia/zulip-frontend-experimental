@@ -52,7 +52,7 @@ export function TodoWidget(props: {
 
     function on_input_key(event: KeyboardEvent): void {
         event.stopPropagation();
-        if (event.key === "Enter") {
+        if (event.key === "Enter" && !event.isComposing) {
             event.preventDefault();
             add_task();
         }

@@ -124,6 +124,11 @@ it("adds poll options, but not duplicates", () => {
 
     type_into(input, "Salad");
     expect(add.disabled).toBe(false);
+    // Enter that picks a word of an input method is not for the poll.
+    input.dispatchEvent(
+        new KeyboardEvent("keydown", {key: "Enter", bubbles: true, isComposing: true}),
+    );
+    expect(sent_events(app)).toEqual([]);
     press(input, "Enter");
     expect(sent_events(app)).toEqual([{type: "new_option", idx: 4, option: "Salad"}]);
     expect(input.value).toBe("");

@@ -95,7 +95,7 @@ function BranchPills(props: {
                     }
                 }}
                 onKeyDown={(event) => {
-                    if (event.key === "Enter") {
+                    if (event.key === "Enter" && !event.isComposing) {
                         event.preventDefault();
                         add();
                     } else if (event.key === "Backspace" && text() === "") {
