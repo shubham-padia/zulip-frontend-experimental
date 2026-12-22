@@ -162,7 +162,7 @@ function GroupRow(props: {
                 aria-current={props.is_active ? "true" : undefined}
             >
                 <span class="channels-overlay-row-text">
-                    <span class="channels-overlay-row-name">
+                    <span dir="auto" class="channels-overlay-row-name">
                         {get_display_group_name(props.group.name)}
                         <Show when={props.group.deactivated}>
                             <span class="group-settings-deactivated-tag">

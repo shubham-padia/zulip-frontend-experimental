@@ -64,7 +64,7 @@ export function TopicName(props: {topic: string}): JSX.Element {
     const bare_name = (): string =>
         resolved() ? props.topic.slice(RESOLVED_TOPIC_PREFIX.length) : props.topic;
     return (
-        <span class="row-name topic-name">
+        <span dir="auto" class="row-name topic-name">
             <Show when={resolved()}>
                 <span class="topic-resolved-check" aria-hidden="true">
                     ✔{" "}

@@ -82,7 +82,7 @@ function UserPillContent(props: {
                         }
                         alt=""
                     />
-                    <span class="search-pill-value">
+                    <span dir="auto" class="search-pill-value">
                         {state.users[user_id]?.full_name ?? $t({defaultMessage: "Unknown user"})}
                     </span>
                     <Show when={props.on_remove_user}>

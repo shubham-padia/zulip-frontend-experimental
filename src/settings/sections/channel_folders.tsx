@@ -263,7 +263,9 @@ export function ManageFolderDialog(props: {
                     {(channel) => (
                         <li class="channel-folder-channel" data-stream-id={channel.stream_id}>
                             <ChannelPrivacyIcon channel={channel} class="org-list-channel-icon" />
-                            <span class="channel-folder-channel-name">{channel.name}</span>
+                            <span dir="auto" class="channel-folder-channel-name">
+                                {channel.name}
+                            </span>
                             <Show when={can_manage()}>
                                 <SettingsIconButton
                                     label={$t({defaultMessage: "Remove"})}
@@ -481,7 +483,7 @@ export function ChannelFoldersSection(): JSX.Element {
                                 {...(can_reorder() ? reorder.row_props(folder.id) : {})}
                             >
                                 <td class="settings-table-cell">
-                                    <span class="channel-folder-name">
+                                    <span dir="auto" class="channel-folder-name">
                                         <Show when={can_reorder()}>
                                             <reorder.Handle
                                                 id={folder.id}

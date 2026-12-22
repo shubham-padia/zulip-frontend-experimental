@@ -160,7 +160,7 @@ export function MessageReactions(props: {message: Message}): JSX.Element {
                             }}
                         >
                             <ReactionEmoji group={group()} />
-                            <span class="message-reaction-count">
+                            <span dir="auto" class="message-reaction-count">
                                 <For each={vote_list()}>
                                     {(vote, index) => (
                                         <span class="message-reaction-vote">

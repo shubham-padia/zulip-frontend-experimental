@@ -242,7 +242,9 @@ export function ChannelPicker(props: {
                     {(current) => (
                         <>
                             <ChannelIcon channel={current()} class="channel-picker-icon" />
-                            <span class="channel-picker-name">{current().name}</span>
+                            <span dir="auto" class="channel-picker-name">
+                                {current().name}
+                            </span>
                         </>
                     )}
                 </Show>

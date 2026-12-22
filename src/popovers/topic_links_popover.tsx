@@ -60,7 +60,7 @@ export function TopicLinksPopover(props: {
                                 href={link_hash(link)}
                             >
                                 <ChannelIcon class="popover-menu-item-icon" channel={channel()} />
-                                <span class="popover-menu-item-label">
+                                <span dir="auto" class="popover-menu-item-label">
                                     {channel().name}
                                     <span class="topic-links-separator" aria-hidden="true">
                                         {" › "}

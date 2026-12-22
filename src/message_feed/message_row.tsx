@@ -244,6 +244,7 @@ export function MessageRow(props: {
                     {/* As Zulip's sender_name, a button that the
                         keyboard reaches too. */}
                     <span
+                        dir="auto"
                         {...card_tooltip.anchor_props}
                         class={[
                             "message-sender-name user-card-trigger",
