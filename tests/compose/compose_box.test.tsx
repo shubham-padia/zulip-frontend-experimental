@@ -1531,6 +1531,18 @@ describe("preview", () => {
         expect(preview(container)?.textContent).toBe("Example Domain");
     });
 
+    it("starts a /me message with the user's name", async () => {
+        const state = dm_state();
+        state.users[state.current_user_id]!.full_name = "Iago <3";
+        const {container} = mount(topic_narrow, {state});
+        type(textarea(container), "/me waves");
+        click(container, ".compose-preview-button");
+        await settle();
+        expect(preview(container)?.querySelector(".rendered-markdown")?.innerHTML).toBe(
+            "<p><strong>Iago &lt;3</strong> waves</p>",
+        );
+    });
+
     it("shows a new image once its thumbnail is ready", async () => {
         const actions = make_fake_actions();
         const link = '<a href="/user_uploads/2/ab/cat.png">';
