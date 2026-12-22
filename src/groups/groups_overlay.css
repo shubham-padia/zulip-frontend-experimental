@@ -54,6 +54,13 @@
     padding: 0 8px 12px;
 }
 
+/* A long name makes room for the tag after it. */
+.groups-overlay-row-title {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
 .groups-overlay-row-deactivated .channels-overlay-row-name {
     color: var(--color-text-muted);
 }

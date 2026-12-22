@@ -116,7 +116,7 @@ async function render_overlay(
 
 function rows(container: HTMLElement): string[] {
     return [
-        ...container.querySelectorAll(":scope .groups-overlay-row .channels-overlay-row-name"),
+        ...container.querySelectorAll(":scope .groups-overlay-row .groups-overlay-row-title"),
     ].map((name) => name.textContent);
 }
 
