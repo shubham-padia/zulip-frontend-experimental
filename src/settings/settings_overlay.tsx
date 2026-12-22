@@ -8,7 +8,7 @@
 import "./settings_overlay.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createMemo, createSignal, onSettled} from "solid-js";
+import {For, Show, createEffect, createMemo, createSignal, onSettled} from "solid-js";
 
 import {DemoOrganizationWarning} from "../demo_organizations/demo_organization_warning.tsx";
 import {trap_tab} from "../focus_trap.ts";
@@ -112,6 +112,16 @@ export function SettingsOverlay(props: {
             return true;
         },
     });
+
+    // A section shows from its top, also when the one before it was
+    // scrolled down.
+    createEffect(
+        section_view,
+        () => {
+            content?.scrollTo?.({top: 0});
+        },
+        {defer: true},
+    );
 
     const nav_row = (section: SettingsSection): JSX.Element => (
         <li>
