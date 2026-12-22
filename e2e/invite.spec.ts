@@ -13,7 +13,9 @@ test("invites a user by email and creates an invitation link", async ({page, me}
     const email = `${unique("e2e-invite-")}@zulip.com`;
     await page.goto("/#invite");
     const dialog = page.getByRole("dialog", {name: "Invite users to organization"});
-    await expect(dialog).toBeVisible();
+    // The development server compiles the dialogs' code when a page
+    // first asks for it, which can take several seconds.
+    await expect(dialog).toBeVisible({timeout: 30_000});
     const created: {id: number; is_multiuse: boolean}[] = [];
     try {
         const emails = dialog.getByRole("combobox", {
