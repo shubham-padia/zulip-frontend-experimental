@@ -60,7 +60,7 @@
 
 /* As the web app, narrow screens leave out the bots' emails and bot
    types, so that the names, owners and actions fit. */
-@media (width < 576px) {
+@container app (width < 38.4em) {
     .settings-bots-table
         :is(.settings-bots-email-column, .settings-bots-type-column) {
         display: none;

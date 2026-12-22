@@ -63,7 +63,7 @@
     padding-block: 16px 8px;
     padding-inline: 20px 14px;
 
-    @media (width < 400px) {
+    @container app (width < 26.666em) {
         gap: 4px;
         padding-inline: 20px 8px;
 
@@ -164,7 +164,7 @@
 
 /* The tabs fill a row on a phone, so the filter goes beside the sort
    buttons. */
-@media (width < 480px) {
+@container app (width < 32em) {
     .channels-overlay-filter {
         flex-basis: 150px;
     }
@@ -613,7 +613,7 @@
 
 /* Too narrow for two panes: the list, or what is open from it with a
    way back. What the list offers waits there. */
-@media (width < 800px) {
+@container app (width < 53.333em) {
     .channels-overlay-list-pane {
         flex: 1;
         border-inline-end: 0;
