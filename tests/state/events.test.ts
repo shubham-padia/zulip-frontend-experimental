@@ -680,6 +680,28 @@ describe("delete_message events", () => {
         expect(effects.stale_topic_channel_ids).toEqual(new Set([9]));
     });
 
+    it("forgets a conversation whose known messages are deleted", () => {
+        const state = make_app_state({
+            messages: {
+                4: make_direct_message({id: 4}),
+                5: make_direct_message({id: 5}),
+            },
+            recent_dm_conversations: {"8": 5, "12": 3},
+        });
+        const remove = (message_id: number): Set<string> =>
+            apply(state, {
+                type: "delete_message",
+                message_type: "private",
+                message_ids: [message_id],
+            }).emptied_dm_conversations;
+        expect(remove(5)).toEqual(new Set());
+        expect(state.recent_dm_conversations).toEqual({"8": 5, "12": 3});
+        expect(remove(4)).toEqual(new Set(["8"]));
+        expect(state.recent_dm_conversations).toEqual({"12": 3});
+        // A message that is not loaded says nothing about its conversation.
+        expect(remove(3)).toEqual(new Set());
+    });
+
     it("deletes direct messages", () => {
         const state = make_app_state({
             messages: {4: make_direct_message({id: 4})},

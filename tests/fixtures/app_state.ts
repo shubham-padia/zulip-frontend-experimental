@@ -384,6 +384,7 @@ export function make_fake_actions(): AppActions & {
         load_more_recent_view_history: record("load_more_recent_view_history"),
         load_newer: record("load_newer"),
         load_narrow_edge: record("load_narrow_edge"),
+        find_dm_conversation: record("find_dm_conversation"),
         async check_narrow_matches(key, message_ids) {
             await Promise.resolve();
             calls.push(["check_narrow_matches", key, message_ids]);
