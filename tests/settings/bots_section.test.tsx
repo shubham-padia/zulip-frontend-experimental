@@ -1,6 +1,8 @@
-import {flush} from "solid-js";
+import type {JSX} from "@solidjs/web";
+import {createSignal, flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
+import {AvatarPicker} from "../../src/settings/sections/bot_dialogs.tsx";
 import {OrganizationBotsSection} from "../../src/settings/sections/bots.tsx";
 import type {AppState} from "../../src/state/types.ts";
 import {UserProfileOverlay} from "../../src/user_profile/user_profile.tsx";
@@ -82,6 +84,11 @@ function bots_state(fields: Partial<AppState> = {}): AppState {
         },
         ...fields,
     });
+}
+
+function AvatarPickerForm(): JSX.Element {
+    const [file, set_file] = createSignal<File | undefined>(undefined);
+    return <AvatarPicker file={file()} on_change={set_file} upload_label="Upload avatar" />;
 }
 
 function row(container: HTMLElement, name: string): HTMLElement {
@@ -364,5 +371,44 @@ describe("OrganizationBotsSection's add button", () => {
             service_name: "giphy",
             config_data: '{"key":"abc"}',
         });
+    });
+    it("checks the avatar, and gives way to it until it is cleared", () => {
+        rendered = render_with_app(() => <AvatarPickerForm />);
+        const {container} = rendered;
+        vi.stubGlobal("URL", {
+            ...URL,
+            createObjectURL: () => "blob:avatar",
+            revokeObjectURL: vi.fn(),
+        });
+        const input = container.querySelector<HTMLInputElement>("input[type=file]")!;
+        const buttons = (): (string | null)[] =>
+            [...container.querySelectorAll("button")].map((button) => button.textContent);
+        const error = (): string | null | undefined =>
+            container.querySelector("[role=alert]")?.textContent;
+        function choose(file: File): void {
+            Object.defineProperty(input, "files", {value: [file], configurable: true});
+            input.dispatchEvent(new Event("change", {bubbles: true}));
+            flush();
+        }
+        expect(buttons()).toEqual(["Upload avatar"]);
+
+        choose(new File(["x"], "notes.txt", {type: "text/plain"}));
+        expect(error()).toBe("File type is not supported.");
+        const large_file = new File(["x"], "large.png", {type: "image/png"});
+        Object.defineProperty(large_file, "size", {value: 5 * 1024 * 1024 + 1});
+        choose(large_file);
+        expect(error()).toBe("File size must be at most 5 MiB.");
+        expect(buttons()).toEqual(["Upload avatar"]);
+
+        choose(new File(["x"], "avatar.png", {type: "image/png"}));
+        expect(error()).toBeUndefined();
+        expect(container.textContent).toContain("avatar.png");
+        expect(container.querySelector("img")!.getAttribute("src")).toBe("blob:avatar");
+        expect(buttons()).toEqual(["Clear avatar"]);
+
+        container.querySelector("button")!.click();
+        flush();
+        expect(container.querySelector("img")).toBeNull();
+        expect(buttons()).toEqual(["Upload avatar"]);
     });
 });

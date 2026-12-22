@@ -157,6 +157,22 @@
     object-fit: cover;
 }
 
+.settings-avatar-picker-file-name {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--color-text-settings-muted);
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.settings-avatar-picker-error {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--color-text-settings-failed);
+    font-size: 13px;
+}
+
 .settings-avatar-picker-input {
     display: none;
 }
