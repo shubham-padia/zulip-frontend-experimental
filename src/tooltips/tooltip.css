@@ -38,6 +38,14 @@
     vertical-align: 1px;
 }
 
+.tooltip-emoji {
+    display: block;
+    width: 34px;
+    height: 34px;
+    margin: 0 auto 2px;
+    object-fit: contain;
+}
+
 .tooltip-note {
     display: block;
     font-style: italic;

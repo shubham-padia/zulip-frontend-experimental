@@ -5,6 +5,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {LONG_PRESS_MS} from "../../src/long_press.ts";
 import {
+    LONG_HOVER_DELAY_MS,
     TOOLTIP_DELAY_MS,
     create_tooltip,
     tooltip_hotkey_label,
@@ -86,6 +87,29 @@ describe("TooltipLayer", () => {
         flush();
         expect(tooltip()?.querySelector(".tooltip-note")?.textContent).toBe("Click to view.");
         expect(tooltip()?.textContent).toBe("cat.pngClick to view.");
+    });
+
+    it("shows an emoji enlarged above its name, after a longer delay", () => {
+        const status = add_button({"data-tooltip": ":smile:", "data-tooltip-emoji": ""});
+        const image = document.createElement("img");
+        image.src = "/smile.png";
+        status.append(image);
+        const without_emoji = add_button({"data-tooltip": "Edit message"});
+
+        pointer("pointerover", image);
+        vi.advanceTimersByTime(LONG_HOVER_DELAY_MS - 1);
+        flush();
+        expect(tooltip()).toBeNull();
+        vi.advanceTimersByTime(1);
+        flush();
+        expect(tooltip()?.textContent).toBe(":smile:");
+        expect(tooltip()?.querySelector("img")?.src).toBe(image.src);
+
+        pointer("pointerover", without_emoji);
+        vi.advanceTimersByTime(TOOLTIP_DELAY_MS);
+        flush();
+        expect(tooltip()?.textContent).toBe("Edit message");
+        expect(tooltip()?.querySelector("img")).toBeNull();
     });
 
     it("shows the hotkey hint in key chips", () => {
