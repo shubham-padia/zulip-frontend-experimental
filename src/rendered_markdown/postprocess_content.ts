@@ -482,13 +482,13 @@ function process_times(content: DocumentFragment, twenty_four_hour_time: boolean
         wrapper.className = "timestamp-content-wrapper";
         wrapper.append(clock_icon(), format_markdown_time(date, twenty_four_hour_time));
         time.replaceChildren(wrapper);
-        time.title = [
-            $t({defaultMessage: "Everyone sees this in their own time zone."}),
-            $t(
-                {defaultMessage: "Your time zone: {time_zone}"},
-                {time_zone: time_zone_with_utc_offset(date)},
-            ),
-        ].join("\n");
+        time.dataset["tooltip"] = $t({
+            defaultMessage: "Everyone sees this in their own time zone.",
+        });
+        time.dataset["tooltipNote"] = $t(
+            {defaultMessage: "Your time zone: {time_zone}"},
+            {time_zone: time_zone_with_utc_offset(date)},
+        );
     }
 }
 
