@@ -82,11 +82,11 @@ export function organization_would_lose_access(
     );
 }
 
-// Whether the user may subscribe other users to the channel, as when
-// inviting them: a subscriber or anyone who may read it, with the
-// organization's permission, the channel's own, or as one of its
-// administrators.
-export function can_invite_subscribers(state: PermissionState, channel: ChannelInfo): boolean {
+// Whether the user may subscribe other users to the channel, as
+// stream_data.can_subscribe_others: a subscriber or anyone who may
+// read it, with the organization's permission, the channel's own, or
+// as one of its administrators.
+export function can_subscribe_others(state: PermissionState, channel: ChannelInfo): boolean {
     if (state.channels[channel.stream_id] === undefined && !has_content_access(state, channel)) {
         return false;
     }
@@ -207,31 +207,6 @@ export function can_archive_channel(state: SettingsPermissionState, channel: Cha
 // Whether "View channel" can show the channel's messages.
 export function can_preview_channel(state: SettingsPermissionState, channel: ChannelInfo): boolean {
     return channel.history_public_to_subscribers && has_settings_content_access(state, channel);
-}
-
-export function can_subscribe_others(
-    state: SettingsPermissionState,
-    channel: ChannelInfo,
-): boolean {
-    if (!has_settings_content_access(state, channel)) {
-        return false;
-    }
-    const realm_group = read_setting(
-        state.settings_data,
-        "realm_can_add_subscribers_group",
-        group_setting_value_schema,
-    );
-    return (
-        (realm_group !== undefined &&
-            in_group_setting(state, realm_group, "can_add_subscribers_group", "realm")) ||
-        can_administer_channel(state, channel) ||
-        in_group_setting(
-            state,
-            channel.can_add_subscribers_group,
-            "can_add_subscribers_group",
-            "stream",
-        )
-    );
 }
 
 export function can_unsubscribe_others(
