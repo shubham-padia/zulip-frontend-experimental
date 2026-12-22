@@ -105,6 +105,7 @@ const messages = new Map<number, Message>(
 const context: CopyContext = {
     message: (message_id) => messages.get(message_id),
     recipient_text: (message) => (message.type === "stream" ? `Verona > ${message.topic}` : ""),
+    recipient_date: () => "Today",
 };
 
 function make_feed(): HTMLElement {

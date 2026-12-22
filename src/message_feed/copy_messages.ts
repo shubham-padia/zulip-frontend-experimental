@@ -9,6 +9,9 @@ import {MENTION_SELECTOR} from "../compose/compose_paste.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 import type {AppState, Message} from "../state/types.ts";
 
+import {direct_message_label} from "./direct_message_recipients.ts";
+import {same_recipient} from "./message_groups.ts";
+
 type RangeContainer = "start" | "end";
 
 // What the copy handler writes to of a copy event.
@@ -16,15 +19,21 @@ export type CopyEvent = {readonly clipboardData: Pick<DataTransfer, "setData"> |
 
 export type CopyContext = {
     message: (message_id: number) => Message | undefined;
-    // The recipient line of a block of messages, such as
+    // The recipient line of a conversation's messages, such as
     // "Verona > lunch", without its date.
-    recipient_text: (message: Message, block: Element) => string;
+    recipient_text: (message: Message) => string;
+    // The date of the recipient header over a message, such as
+    // "Today".
+    recipient_date: (message_id: number) => string;
 };
 
-export function copy_context(state: AppState): CopyContext {
+export function copy_context(
+    state: AppState,
+    recipient_date: CopyContext["recipient_date"],
+): CopyContext {
     return {
         message: (message_id) => state.messages[message_id],
-        recipient_text(message, block) {
+        recipient_text(message) {
             if (message.type === "stream") {
                 const channel_name = get_channel_info(state, message.stream_id)?.name ?? "";
                 const topic =
@@ -33,9 +42,9 @@ export function copy_context(state: AppState): CopyContext {
                         : message.topic;
                 return `${channel_name} > ${topic}`;
             }
-            // As the header shows it, such as "You and Iago".
-            return block.querySelector(".recipient-header-dm-label")?.textContent.trim() ?? "";
+            return direct_message_label(message.recipient_ids, state);
         },
+        recipient_date,
     };
 }
 
@@ -169,17 +178,12 @@ function html_to_nodes(html: string): Node[] {
     return [...template.content.childNodes];
 }
 
-function construct_recipient_header(
-    row: Element,
-    message: Message,
-    context: CopyContext,
-): HTMLElement {
-    const block = row.closest(".recipient-block") ?? row;
-    const date_text = block.querySelector(".recipient-header-date")?.textContent.trim() ?? "";
+function construct_recipient_header(message: Message, context: CopyContext): HTMLElement {
+    const date_text = context.recipient_date(message.id);
     const paragraph = document.createElement("p");
     paragraph.setAttribute("data-message-header-paragraph", "true");
     const strong = document.createElement("strong");
-    strong.textContent = context.recipient_text(message, block);
+    strong.textContent = context.recipient_text(message);
     paragraph.append(strong);
     if (date_text !== "") {
         const date = document.createElement("span");
@@ -238,24 +242,23 @@ function construct_copy_div(
         }
     }
 
-    const start_block = first_row.closest(".recipient-block");
-    let last_block = start_block;
+    const start_message = context.message(row_id(first_row));
+    let previous_message = start_message;
     let should_include_start_recipient_header = false;
     for (const [i, row] of copy_rows.entries()) {
         const message = context.message(row_id(row));
         if (message === undefined) {
             continue;
         }
-        const block = row.closest(".recipient-block");
         let added_recipient_header = false;
         // Messages to several conversations get a recipient line for
         // each, the first one included.
-        if (block !== last_block) {
-            div.append(construct_recipient_header(row, message, context));
-            last_block = block;
+        if (previous_message !== undefined && !same_recipient(previous_message, message)) {
+            div.append(construct_recipient_header(message, context));
             should_include_start_recipient_header = true;
             added_recipient_header = true;
         }
+        previous_message = message;
 
         let html = message.content;
         if (i === 0 && first_message_html !== undefined) {
@@ -287,11 +290,8 @@ function construct_copy_div(
         div.append(...content);
     }
 
-    if (should_include_start_recipient_header) {
-        const message = context.message(row_id(first_row));
-        if (message !== undefined) {
-            div.prepend(construct_recipient_header(first_row, message, context));
-        }
+    if (should_include_start_recipient_header && start_message !== undefined) {
+        div.prepend(construct_recipient_header(start_message, context));
     }
     return true;
 }

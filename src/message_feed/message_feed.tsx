@@ -66,6 +66,7 @@ import type {ReadTracker} from "./read_tracker.ts";
 import {RecipientHeader} from "./recipient_header.tsx";
 import {create_scroll_to_bottom_button} from "./scroll_to_bottom_button.ts";
 import {ScrollToBottomButtonView} from "./scroll_to_bottom_button.tsx";
+import {format_recipient_date} from "./time_format.ts";
 import {TrailingBookend} from "./trailing_bookend.tsx";
 import {TypingNotifications} from "./typing_notifications.tsx";
 import "./message_feed.css";
@@ -827,8 +828,20 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
             block_observer.unobserve(element);
         };
     }
+    // As the message's recipient header shows it.
+    function recipient_date(message_id: number): string {
+        const block = blocks().find((candidate) =>
+            candidate.sender_runs.some((run) => run.message_ids.includes(message_id)),
+        );
+        const message = block && state.messages[block.key];
+        return block === undefined || message === undefined
+            ? ""
+            : format_recipient_date(message.timestamp, now(), block.year_changed).text;
+    }
     onSettled(() =>
-        root === undefined ? undefined : install_copy_handler(root, copy_context(state)),
+        root === undefined
+            ? undefined
+            : install_copy_handler(root, copy_context(state, recipient_date)),
     );
     onSettled(() => () => {
         block_observer.disconnect();

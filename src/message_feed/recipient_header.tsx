@@ -16,7 +16,6 @@ import {
     MoreVerticalIcon,
 } from "../icons.tsx";
 import {use_message_actions} from "../message_actions/message_actions.ts";
-import {is_user_muted} from "../muted_users.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash, sorted_other_user_ids} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
@@ -34,6 +33,7 @@ import type {ChannelMessage, DirectMessage, Message} from "../state/types.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
 import {VisibilityPolicyButton} from "../views/view_menu.tsx";
 
+import {direct_message_recipients} from "./direct_message_recipients.ts";
 import {select_when_opened} from "./follow_moved_messages.ts";
 import {InlineTopicEdit} from "./inline_topic_edit.tsx";
 import {format_recipient_date} from "./time_format.ts";
@@ -421,21 +421,7 @@ function TopicControls(props: {
 // where the organization asks for it.
 function DirectMessageRecipients(props: {recipient_ids: readonly number[]}): JSX.Element {
     const {state} = use_app();
-    const recipients = createMemo(() => {
-        const collator = new Intl.Collator(intl.locale);
-        return props.recipient_ids
-            .filter((user_id) => user_id !== state.current_user_id)
-            .map((user_id) => {
-                const user = is_user_muted(state, user_id) ? undefined : state.users[user_id];
-                return {
-                    name: get_recipient_names([user_id], state)[0] ?? "",
-                    is_bot: user?.is_bot === true,
-                    is_guest:
-                        user?.is_guest === true && state.realm.realm_enable_guest_user_indicator,
-                };
-            })
-            .toSorted((a, b) => collator.compare(a.name, b.name));
-    });
+    const recipients = createMemo(() => direct_message_recipients(props.recipient_ids, state));
     return (
         <For each={recipients()}>
             {(recipient, index) => (
