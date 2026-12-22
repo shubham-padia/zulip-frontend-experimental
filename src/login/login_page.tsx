@@ -13,12 +13,14 @@ import type {CodeStep, LoginOptions} from "./login_api.ts";
 import {DeactivatedRealmError, fetch_login_options} from "./login_api.ts";
 import {LoginCard, LoginStatus} from "./login_card.tsx";
 import {LoginForm} from "./login_form.tsx";
+import {PasswordResetForm} from "./password_reset_form.tsx";
 
 type View =
     | {kind: "dev_login"}
     // errors is why the last attempt ended, if another view ended it.
     | {kind: "login"; errors: string[]}
-    | {kind: "code"; step: CodeStep};
+    | {kind: "code"; step: CodeStep}
+    | {kind: "password_reset"; email: string};
 type OptionsState = {kind: "loading"} | {kind: "loaded"; options: LoginOptions} | {kind: "failed"};
 
 export function LoginPage(props: {on_login: () => void}): JSX.Element {
@@ -36,6 +38,10 @@ export function LoginPage(props: {on_login: () => void}): JSX.Element {
     const code_view = createMemo(() => {
         const current = view();
         return current.kind === "code" ? current : undefined;
+    });
+    const password_reset_view = createMemo(() => {
+        const current = view();
+        return current.kind === "password_reset" ? current : undefined;
     });
     const show_login = (errors: string[]): void => {
         set_view({kind: "login", errors});
@@ -99,6 +105,9 @@ export function LoginPage(props: {on_login: () => void}): JSX.Element {
                                     on_code_needed={(step) => {
                                         set_view({kind: "code", step});
                                     }}
+                                    on_forgot_password={(username) => {
+                                        set_view({kind: "password_reset", email: username});
+                                    }}
                                 />
                             )}
                         </Match>
@@ -109,6 +118,17 @@ export function LoginPage(props: {on_login: () => void}): JSX.Element {
                                     step={code().step}
                                     on_login={props.on_login}
                                     on_refused={show_login}
+                                    on_back={() => {
+                                        show_login([]);
+                                    }}
+                                />
+                            )}
+                        </Match>
+                        <Match when={password_reset_view()}>
+                            {(password_reset) => (
+                                <PasswordResetForm
+                                    realm={loaded().realm}
+                                    initial_email={password_reset().email}
                                     on_back={() => {
                                         show_login([]);
                                     }}

@@ -6,13 +6,14 @@
 import * as z from "zod/mini";
 
 import {
+    failed_response,
     fetch_csrf_token,
     fetch_signed_in_user_id,
     is_redirect,
     post_form,
     read_page,
 } from "../api/browser_session.ts";
-import {ApiError, api_request} from "../api/client.ts";
+import {api_request} from "../api/client.ts";
 
 const server_settings_schema = z.object({
     // By name in lower case, such as "password" and "dev".
@@ -186,11 +187,7 @@ async function read_login_response(response: Response, csrf_token: string): Prom
         return user_id === undefined ? {kind: "refused", errors: []} : {kind: "logged_in"};
     }
     if (!response.ok) {
-        throw new ApiError({
-            msg: response.statusText,
-            code: "BAD_RESPONSE",
-            http_status: response.status,
-        });
+        throw failed_response(response);
     }
     const page = await read_page(response);
     const errors = page_errors(page);
@@ -219,4 +216,28 @@ export async function log_in(username: string, password: string): Promise<LoginR
 // password.
 export async function send_login_code(step: CodeStep, code: string): Promise<LoginResult> {
     return submit_login({[step_field]: step.name, [step.code_field]: code});
+}
+
+export type PasswordResetResult =
+    // Whether or not the email address has an account, so that nobody
+    // learns that here.
+    {kind: "sent"} | {kind: "rate_limited"} | {kind: "refused"; errors: string[]};
+
+// Has the server send an email with a link to its page for choosing a
+// new password.
+export async function request_password_reset(email: string): Promise<PasswordResetResult> {
+    const response = await post_form("/accounts/password/reset/", {
+        csrfmiddlewaretoken: await fetch_csrf_token(),
+        email,
+    });
+    if (is_redirect(response)) {
+        return {kind: "sent"};
+    }
+    if (response.status === 429) {
+        return {kind: "rate_limited"};
+    }
+    if (!response.ok) {
+        throw failed_response(response);
+    }
+    return {kind: "refused", errors: page_errors(await read_page(response))};
 }
