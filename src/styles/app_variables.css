@@ -26,13 +26,21 @@
 
     /* Layout. */
     --header-height: 52px;
-    --left-sidebar-width: 268px;
-    --right-sidebar-width: 250px;
+    /* The sidebars grow with the text, up to a share of a screen that
+       leaves room for the messages. */
+    --left-sidebar-width: min(
+        var(--base-font-size-px) * 17.8667,
+        max(268px, 100vw / 3)
+    );
+    --right-sidebar-width: min(
+        var(--base-font-size-px) * 16.6667,
+        max(250px, 20vw)
+    );
     /* The gutter around the message sheet and the compose box. */
     --main-column-padding-block: 12px;
     --main-column-padding-inline: 14px;
     --main-column-gap: 10px;
-    --main-column-max-width: 922px;
+    --main-column-max-width: calc(var(--base-font-size-px) * 61.4667);
     --avatar-size: 34px;
     /* As tall as a header with a row of 26px icon buttons. */
     --recipient-header-min-height: calc(26px + 2 * 7px + 2px);
