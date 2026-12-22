@@ -49,7 +49,7 @@ import {format_shortcut, format_text, insert_block, insert_inline} from "./compo
 import {ComposeInsertTools} from "./compose_insert_tools.tsx";
 import {message_length_status} from "./compose_limit.ts";
 import {ComposeLimitIndicator} from "./compose_limit_indicator.tsx";
-import {handle_newline_key} from "./compose_lists.ts";
+import {handle_list_indent_key, handle_newline_key} from "./compose_lists.ts";
 import {paste_context, paste_handler, track_shift_key} from "./compose_paste.ts";
 import type {ComposeRecipient} from "./compose_recipient.ts";
 import {narrow_compose_defaults} from "./compose_recipient.ts";
@@ -1784,7 +1784,10 @@ export function ComposeBox(props: {
                                         format(format_type);
                                         return;
                                     }
-                                    if (event.key !== "Enter") {
+                                    if (
+                                        handle_list_indent_key(event, is_mac) ||
+                                        event.key !== "Enter"
+                                    ) {
                                         return;
                                     }
                                     if (should_enter_send(event, state.user_settings.enter_sends)) {

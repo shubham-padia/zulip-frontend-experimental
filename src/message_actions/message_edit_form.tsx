@@ -24,7 +24,7 @@ import {
 import {ComposeInsertTools} from "../compose/compose_insert_tools.tsx";
 import {message_length_status} from "../compose/compose_limit.ts";
 import {ComposeLimitIndicator} from "../compose/compose_limit_indicator.tsx";
-import {handle_newline_key} from "../compose/compose_lists.ts";
+import {handle_list_indent_key, handle_newline_key} from "../compose/compose_lists.ts";
 import {paste_context, paste_handler} from "../compose/compose_paste.ts";
 import {
     apply_selection,
@@ -331,7 +331,7 @@ export function MessageEditForm(props: {
             format(format_type);
             return;
         }
-        if (event.key !== "Enter") {
+        if (handle_list_indent_key(event, is_mac) || event.key !== "Enter") {
             return;
         }
         if (should_enter_send(event, state.user_settings.enter_sends)) {
