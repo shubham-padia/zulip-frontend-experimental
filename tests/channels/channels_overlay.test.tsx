@@ -1118,14 +1118,14 @@ describe("ChannelsOverlay", () => {
                 error()?.querySelector("a")?.getAttribute("href");
             type(name!, "scotland");
             expect(link()).toBe("#channels/11/Scotland/general");
-            expect(container.querySelector(".create-channel-rename")).toBeNull();
+            expect(container.querySelector(".channel-name-conflict-rename")).toBeNull();
 
             type(name!, "old plans");
             expect(error()?.textContent).toBe(
                 "An archived channel with this name already exists. Rename it",
             );
             expect(link()).toBe("#channels/12/Old.20plans/general");
-            container.querySelector<HTMLButtonElement>(".create-channel-rename")!.click();
+            container.querySelector<HTMLButtonElement>(".channel-name-conflict-rename")!.click();
             flush();
             const dialog = container.querySelector(".settings-dialog")!;
             expect(dialog.querySelector(".dialog-title")?.textContent).toBe(

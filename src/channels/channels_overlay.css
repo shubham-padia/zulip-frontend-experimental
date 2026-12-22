@@ -376,16 +376,6 @@
     color: inherit;
 }
 
-.create-channel-rename {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-decoration: underline;
-    cursor: pointer;
-}
-
 .create-channel-request-error {
     padding: 0 20px 10px;
 }
