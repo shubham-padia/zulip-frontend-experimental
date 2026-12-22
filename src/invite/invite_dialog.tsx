@@ -170,6 +170,13 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
         (tab() === "link" || emails().length > 0);
 
     let first_field: HTMLElement | undefined;
+    let banner: HTMLElement | undefined;
+    // The form may be scrolled down to its end.
+    createEffect(result, (current) => {
+        if (current !== undefined) {
+            banner?.scrollIntoView?.({block: "nearest"});
+        }
+    });
     onSettled(() => {
         first_field?.focus();
     });
@@ -245,6 +252,14 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                     notify_referrer_on_join: notify(),
                 });
                 set_result({kind: "invited", count: email_list.length});
+                // As in the web app, a custom time that the list has
+                // becomes that choice.
+                const standard = expiry_options().find(
+                    (option) => option.value === String(minutes()),
+                );
+                if (standard !== undefined) {
+                    set_expiry(standard.value);
+                }
                 set_email_pills([]);
                 set_email_text("");
             } else {
@@ -352,6 +367,9 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                     <Show when={result()}>
                         {(current) => (
                             <div
+                                ref={(element) => {
+                                    banner = element;
+                                }}
                                 class={[
                                     "invite-banner",
                                     current().kind === "error"

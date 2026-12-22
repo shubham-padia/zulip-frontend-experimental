@@ -349,6 +349,17 @@ describe("InviteDialog", () => {
         expect(note()).toBeUndefined();
     });
 
+    it("shows a custom time that the list has as that choice once sent", async () => {
+        const {container} = await render_dialog();
+        const expiry = container.querySelector<HTMLSelectElement>(".invite-expiry")!;
+        choose(expiry, "custom");
+        type(container.querySelector<HTMLInputElement>(".invite-custom-value")!, "3");
+        type(emails_input(container), "a@b.com");
+        await submit(container);
+        expect(expiry.value).toBe("4320");
+        expect(container.querySelector(".invite-custom-value")).toBeNull();
+    });
+
     it("creates a reusable invitation link", async () => {
         const {container, actions} = await render_dialog();
         tab(container, "Invitation link").click();
