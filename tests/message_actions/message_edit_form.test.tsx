@@ -269,6 +269,9 @@ describe("the edit form's compose tools", () => {
         expect(row(app, 2).querySelector(".compose-limit-indicator")!.textContent).toBe("-1");
         const save = row(app, 2).querySelector<HTMLButtonElement>(".message-edit-save")!;
         expect(save.disabled).toBe(true);
+        expect(save.dataset["tooltip"]).toBe(
+            "Message length shouldn't be greater than 1000 characters.",
+        );
         press("Enter", {ctrlKey: true}, field);
         await settle();
         expect(app.actions.calls.filter(([name]) => name === "edit_message")).toEqual([]);
@@ -330,6 +333,9 @@ describe("the edit time limit", () => {
         expect(row(app, 2).querySelector<HTMLButtonElement>(".message-edit-save")!.disabled).toBe(
             true,
         );
+        expect(
+            row(app, 2).querySelector<HTMLElement>(".message-edit-save")!.dataset["tooltip"],
+        ).toBe("You can no longer save changes to this message.");
         // The text stays, for the user to copy.
         expect(field.value).toBe("Edited");
         app.dispose();
