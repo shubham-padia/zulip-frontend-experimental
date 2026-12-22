@@ -44,6 +44,15 @@
     & ul {
         list-style-type: "•";
 
+        /* As in Zulip, each level has its own bullet. */
+        & ul {
+            list-style-type: "◦";
+
+            & ul {
+                list-style-type: "▪";
+            }
+        }
+
         & > li {
             padding-inline-start: 0.7em;
         }
@@ -266,6 +275,11 @@
         padding: 3px 0;
         margin: -3px 0;
         overflow: auto hidden;
+    }
+
+    /* TeX that the server could not render shows as its source. */
+    .tex-error {
+        color: var(--color-text-muted);
     }
 
     /* Annotations hold the TeX source; showing them to selection
