@@ -7,6 +7,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
 
 import {organization_would_lose_access} from "../channels/channel_permissions.ts";
+import {channel_url_by_user_setting} from "../channels/channel_url.ts";
 import {copy_conversation_link} from "../copy_conversation_link.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
@@ -180,10 +181,7 @@ export function ChannelPopover(props: {
                                         state,
                                         narrow_link(
                                             state.realm.realm_url,
-                                            narrow_to_hash(
-                                                {kind: "channel", channel_id: props.channel_id},
-                                                url_context,
-                                            ),
+                                            channel_url_by_user_setting(state, props.channel_id),
                                         ),
                                         {channel_id: props.channel_id},
                                     );
