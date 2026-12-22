@@ -95,6 +95,7 @@ import {
 import {narrow_key} from "./narrow_key.ts";
 import {create_people_actions} from "./people_actions.ts";
 import {send_reaction_request} from "./reaction_request.ts";
+import {is_transient_error, wait_to_retry} from "./retry.ts";
 import type {
     AppActions,
     AppState,
@@ -176,6 +177,10 @@ export type DataActions = AppActions & {
     // The event of a message sent from here has come, with the
     // local id that the message was sent with.
     note_delivered: (local_id: number, message_id: number) => void;
+    // Puts into a new state, which is about to replace the current
+    // one, what the server does not have yet: messages being sent or
+    // whose send failed, and messages read here.
+    carry_over: (new_state: AppState) => void;
     // Fetches again the newest messages of a loaded narrow that may
     // miss some, keeping what it shows until the response arrives.
     refresh_narrow: (key: string) => Promise<void>;
@@ -802,17 +807,58 @@ export function create_actions(context: ActionContext): DataActions {
     // the first narrow before it draws the feed, which then waits for
     // that load rather than start another.
     const narrow_loads = new Set<string>();
+    // Counts the loads asked for, as only the last one, which is of
+    // the view on screen, is worth trying again.
+    let load_count = 0;
 
     async function load_narrow(narrow: Narrow, anchor_message_id?: number): Promise<void> {
         const load_key = `${narrow_key(narrow)} ${anchor_message_id ?? ""}`;
         if (narrow_loads.has(load_key)) {
             return;
         }
+        load_count += 1;
+        const this_load = load_count;
         narrow_loads.add(load_key);
         try {
             await start_narrow_load(narrow, anchor_message_id);
+        } catch (error) {
+            void retry_narrow_load(
+                error,
+                narrow,
+                anchor_message_id,
+                () => this_load === load_count,
+            );
+            throw error;
         } finally {
             narrow_loads.delete(load_key);
+        }
+    }
+
+    // As the web app's message_fetch.ts, a view that could not load
+    // tries again by itself. It shows that it failed meanwhile, with
+    // a button to try again now.
+    async function retry_narrow_load(
+        first_error: unknown,
+        narrow: Narrow,
+        anchor_message_id: number | undefined,
+        is_wanted: () => boolean,
+    ): Promise<void> {
+        let error = first_error;
+        for (let failures = 0; is_transient_error(error); failures += 1) {
+            await wait_to_retry(error, failures, signal);
+            if (
+                signal.aborted ||
+                !is_wanted() ||
+                state.narrows[narrow_key(narrow)]?.failed !== true
+            ) {
+                return;
+            }
+            try {
+                await start_narrow_load(narrow, anchor_message_id);
+                return;
+            } catch (new_error) {
+                error = new_error;
+            }
         }
     }
 
@@ -1228,6 +1274,17 @@ export function create_actions(context: ActionContext): DataActions {
 
         note_delivered,
 
+        carry_over(new_state) {
+            for (const message of Object.values(state.messages)) {
+                if (message.is_local_echo) {
+                    new_state.messages[message.id] = message;
+                }
+            }
+            for (const id of read_queue.keys()) {
+                remove_unread(new_state, id);
+            }
+        },
+
         async send_message(to, content, options) {
             const local_id = next_local_id();
             const sender = state.users[state.current_user_id];
@@ -1407,9 +1464,22 @@ export function create_actions(context: ActionContext): DataActions {
                 try {
                     // Let calls made in the same task join this batch.
                     await Promise.resolve();
+                    let failures = 0;
                     while (read_queue.size > 0) {
                         const batch = read_queue.keys().take(read_batch_size).toArray();
-                        await add_read_flag(account, batch, signal);
+                        try {
+                            await add_read_flag(account, batch, signal);
+                        } catch (error) {
+                            if (!is_transient_error(error)) {
+                                throw error;
+                            }
+                            // As the web app's message_flags.ts, keep
+                            // what the user already sees as read.
+                            await wait_to_retry(error, failures, signal);
+                            failures += 1;
+                            continue;
+                        }
+                        failures = 0;
                         for (const id of batch) {
                             read_queue.delete(id);
                         }
