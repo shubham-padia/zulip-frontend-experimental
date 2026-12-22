@@ -269,6 +269,45 @@ describe("ProfileFieldsSection", () => {
         expect(label().disabled).toBe(false);
     });
 
+    it("saves an edited field only once something changed", () => {
+        const state = fields_state();
+        state.settings_data["custom_profile_fields"] = [
+            {id: 1, type: 1, order: 1, name: "Phone", hint: "", field_data: ""},
+            {
+                id: 4,
+                type: 7,
+                order: 4,
+                name: "GitHub username",
+                hint: "",
+                field_data: JSON.stringify({subtype: "github"}),
+            },
+        ];
+        rendered = render_with_app(() => <ProfileFieldsSection />, {state});
+        const edit = (name: string): HTMLDialogElement => {
+            row(rendered!.container, name)
+                .querySelector<HTMLButtonElement>("[aria-label=Edit]")!
+                .click();
+            flush();
+            return rendered!.container.querySelector("dialog")!;
+        };
+        let dialog = edit("Phone");
+        const submit = (): HTMLButtonElement =>
+            dialog.querySelector<HTMLButtonElement>("button[type=submit]")!;
+        const label = (): HTMLInputElement =>
+            dialog.querySelector<HTMLInputElement>("input[type=text]")!;
+        expect(submit().disabled).toBe(true);
+        label().value = "Telephone";
+        label().dispatchEvent(new Event("input", {bubbles: true}));
+        flush();
+        expect(submit().disabled).toBe(false);
+        dialog.querySelector<HTMLButtonElement>(".dialog-close")!.click();
+        flush();
+
+        // The organization cannot name a default account.
+        dialog = edit("GitHub username");
+        expect(label().disabled).toBe(true);
+    });
+
     it("asks before deleting options of an edited field", async () => {
         const fetch_mock = stub_fetch_routes({
             "/json/realm/profile_fields/2": () => success_response({}),
