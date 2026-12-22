@@ -50,6 +50,7 @@ import {
     email_not_configured,
 } from "./account_data.ts";
 import {zuliprc_content} from "./bots_data.ts";
+import {DeactivateOrganizationButton} from "./deactivate_organization.tsx";
 
 // An error to show in a dialog, for a check made before the request.
 function input_error(message: string): ApiError {
@@ -508,6 +509,14 @@ export function AccountAndPrivacySection(): JSX.Element {
     const role_id = createUniqueId();
     const visibility_id = createUniqueId();
 
+    // Who cannot deactivate their account may deactivate the
+    // organization instead.
+    const is_only_human = createMemo(
+        () =>
+            Object.values(state.users).filter((user) => user.is_active && !user.is_bot).length ===
+            1,
+    );
+
     const data = (): Record<string, unknown> => state.settings_data;
     const user_setting = (name: string): boolean =>
         read_user_setting(data(), name, z.boolean()) ?? false;
@@ -662,27 +671,6 @@ export function AccountAndPrivacySection(): JSX.Element {
                         />
                     </span>
                 </SettingsField>
-                <div
-                    class="account-deactivate"
-                    data-tooltip={
-                        is_only_owner(state, state.current_user_id)
-                            ? $t({
-                                  defaultMessage:
-                                      "Because you are the only organization owner, you cannot deactivate your account.",
-                              })
-                            : undefined
-                    }
-                >
-                    <SettingsButton
-                        variant="danger"
-                        disabled={is_only_owner(state, state.current_user_id)}
-                        on_click={() => {
-                            set_dialog("deactivate");
-                        }}
-                    >
-                        {$t({defaultMessage: "Deactivate account"})}
-                    </SettingsButton>
-                </div>
             </SettingsSubsection>
 
             <SettingsSubsection
@@ -819,6 +807,35 @@ export function AccountAndPrivacySection(): JSX.Element {
                         {$t({defaultMessage: "Manage your API key"})}
                     </SettingsButton>
                 </span>
+            </SettingsSubsection>
+
+            <SettingsSubsection title={$t({defaultMessage: "Danger zone"})}>
+                <div class="account-danger-buttons">
+                    <span
+                        class="account-deactivate-container"
+                        data-tooltip={
+                            is_only_owner(state, state.current_user_id)
+                                ? $t({
+                                      defaultMessage:
+                                          "Because you are the only organization owner, you cannot deactivate your account.",
+                                  })
+                                : undefined
+                        }
+                    >
+                        <SettingsButton
+                            variant="danger"
+                            disabled={is_only_owner(state, state.current_user_id)}
+                            on_click={() => {
+                                set_dialog("deactivate");
+                            }}
+                        >
+                            {$t({defaultMessage: "Deactivate account"})}
+                        </SettingsButton>
+                    </span>
+                    <Show when={is_only_human()}>
+                        <DeactivateOrganizationButton />
+                    </Show>
+                </div>
             </SettingsSubsection>
 
             <Show when={dialog() === "email"}>

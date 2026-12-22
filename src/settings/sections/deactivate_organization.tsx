@@ -26,27 +26,18 @@ import {
 } from "./deactivate_organization_data.ts";
 import {use_help_url, use_realm_permissions, use_realm_setting} from "./realm_section_shared.tsx";
 
-export function DeactivateOrganization(): JSX.Element {
-    const permissions = use_realm_permissions();
-    const help_url = use_help_url();
+export function DeactivateOrganizationButton(): JSX.Element {
     const [open, set_open] = createSignal(false);
     return (
-        <Show when={permissions.is_owner()}>
-            <SettingsSubsection
-                title={$t({defaultMessage: "Deactivate organization"})}
-                help_url={help_url("deactivate-your-organization")}
+        <>
+            <SettingsButton
+                variant="danger"
+                on_click={() => {
+                    set_open(true);
+                }}
             >
-                <div class="realm-deactivate">
-                    <SettingsButton
-                        variant="danger"
-                        on_click={() => {
-                            set_open(true);
-                        }}
-                    >
-                        {$t({defaultMessage: "Deactivate organization"})}
-                    </SettingsButton>
-                </div>
-            </SettingsSubsection>
+                {$t({defaultMessage: "Deactivate organization"})}
+            </SettingsButton>
             <Show when={open()}>
                 <DeactivateOrganizationDialog
                     on_close={() => {
@@ -54,6 +45,17 @@ export function DeactivateOrganization(): JSX.Element {
                     }}
                 />
             </Show>
+        </>
+    );
+}
+
+export function DeactivateOrganization(): JSX.Element {
+    const permissions = use_realm_permissions();
+    return (
+        <Show when={permissions.is_owner()}>
+            <SettingsSubsection title={$t({defaultMessage: "Danger zone"})}>
+                <DeactivateOrganizationButton />
+            </SettingsSubsection>
         </Show>
     );
 }
