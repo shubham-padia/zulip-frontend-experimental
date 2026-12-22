@@ -74,10 +74,10 @@
     box-sizing: border-box;
     min-width: 0;
     min-height: 0;
-    padding: var(--main-column-padding);
+    padding: var(--main-column-padding-block) var(--main-column-padding-inline);
     /* The compose box stays above a phone's home indicator. */
     padding-bottom: max(
-        var(--main-column-padding),
+        var(--main-column-padding-block),
         env(safe-area-inset-bottom)
     );
 }
@@ -202,7 +202,8 @@
     }
 
     .app-main-column {
-        --main-column-padding: 8px;
+        --main-column-padding-block: 8px;
+        --main-column-padding-inline: 8px;
         --main-column-gap: 8px;
     }
 

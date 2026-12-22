@@ -51,7 +51,7 @@
    position under it. */
 .compose-area:has(> .compose-fullscreen) {
     position: absolute;
-    inset: var(--main-column-padding);
+    inset: var(--main-column-padding-block) var(--main-column-padding-inline);
     z-index: 2;
     display: flex;
     flex-direction: column;

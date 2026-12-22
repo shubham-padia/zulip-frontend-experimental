@@ -29,7 +29,8 @@
     --left-sidebar-width: 268px;
     --right-sidebar-width: 250px;
     /* The gutter around the message sheet and the compose box. */
-    --main-column-padding: 12px 14px;
+    --main-column-padding-block: 12px;
+    --main-column-padding-inline: 14px;
     --main-column-gap: 10px;
     --main-column-max-width: 922px;
     --avatar-size: 34px;
