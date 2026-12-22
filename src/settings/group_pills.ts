@@ -3,7 +3,8 @@
 // stream_pill.ts and pill_typeahead.ts (Apache-2.0).
 
 import type {CardTarget} from "../popovers/popover_state.ts";
-import type {AppActions, AppState, Channel} from "../state/types.ts";
+import {get_channel_info} from "../state/channel_info.ts";
+import type {AppActions, AppState, ChannelInfo} from "../state/types.ts";
 import {get_all_realm_user_groups, get_recursive_group_members} from "../state/user_groups.ts";
 import {compare_added_members, suggest_members} from "../typeahead/member_ranking.ts";
 import type {GroupItem, UserItem} from "../typeahead/people_ranking.ts";
@@ -27,25 +28,30 @@ export function group_pill_card(pill: GroupPill): CardTarget {
         : {kind: "channel_card", channel_id: pill.channel_id};
 }
 
-export type ChannelItem = {type: "channel"; channel: Channel};
+export type ChannelItem = {type: "channel"; channel: ChannelInfo};
 
 export type GroupPillSuggestion = UserItem | GroupItem | ChannelItem;
 
 type PillState = Pick<AppState, "users" | "user_groups" | "channels" | "channel_subscribers">;
 type SuggestionState = PillState & {
+    unsubscribed_channels: AppState["unsubscribed_channels"];
     realm: Pick<AppState["realm"], "realm_waiting_period_threshold">;
 };
 
 // As pill_typeahead.set_up_combined with stream: a query that starts
-// with "#" offers the channels the user is subscribed to, by name.
+// with "#" offers every channel the user knows of, by name.
 export function channel_suggestions(
     query: string,
-    state: Pick<AppState, "channels">,
+    state: Pick<AppState, "channels" | "unsubscribed_channels">,
     chosen_channel_ids: ReadonlySet<number>,
 ): ChannelItem[] {
     const name_query = clean_query_lowercase(query.trim().slice(1).trim());
-    const channels = Object.values(state.channels).filter(
+    const channels = [
+        ...Object.values(state.channels),
+        ...Object.values(state.unsubscribed_channels),
+    ].filter(
         (channel) =>
+            !channel.is_archived &&
             !chosen_channel_ids.has(channel.stream_id) &&
             channel.name.toLowerCase().includes(name_query),
     );
@@ -100,7 +106,7 @@ export function channel_ids_of_pills(pills: readonly GroupPill[]): number[] {
 // subscribers could not be loaded, if any.
 export async function load_subscribers_of_channels(
     channel_ids: readonly number[],
-    state: Pick<AppState, "channels" | "channel_subscribers">,
+    state: Pick<AppState, "channels" | "unsubscribed_channels" | "channel_subscribers">,
     actions: Pick<AppActions, "load_channel_subscribers">,
 ): Promise<string | undefined> {
     // A failure shows in the store.
@@ -112,7 +118,7 @@ export async function load_subscribers_of_channels(
     const failed_id = channel_ids.find(
         (channel_id) => state.channel_subscribers[channel_id]?.status !== "loaded",
     );
-    return failed_id === undefined ? undefined : (state.channels[failed_id]?.name ?? "");
+    return failed_id === undefined ? undefined : (get_channel_info(state, failed_id)?.name ?? "");
 }
 
 // The users known to be subscribed to a channel.
