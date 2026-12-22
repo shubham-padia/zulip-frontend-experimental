@@ -14,12 +14,14 @@ import {Button, ButtonLink} from "../controls/button.tsx";
 import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
 import {create_picker_texts} from "../settings/controls/picker_texts.ts";
+import {load_subscribers_of_channels} from "../settings/group_pills.ts";
+import {subscriber_fetch_failure} from "../settings/subscriber_fetch_failure.ts";
 import {use_app} from "../state/app_context.ts";
 import type {GroupSettingValue, UserGroup} from "../state/types.ts";
 
-import type {MemberSelection} from "./browse_groups.ts";
+import type {ChosenMembers} from "./browse_groups.ts";
 import {default_setting_value, get_group_by_name} from "./browse_groups.ts";
-import {CreateGroupMembers} from "./create_group_members.tsx";
+import {CreateGroupMembers, chosen_member_ids} from "./create_group_members.tsx";
 import {EditGroupDialog, max_user_group_name_length} from "./edit_group_dialog.tsx";
 import type {GroupPermissionValues} from "./group_permission_fields.tsx";
 import {GroupPermissionFields} from "./group_permission_fields.tsx";
@@ -49,9 +51,10 @@ export function CreateGroupForm(): JSX.Element {
     }));
     // The user is a member of the new group by default, as in the web
     // app.
-    const [members, set_members] = create_form_value<MemberSelection>(() => ({
-        user_ids: [state.current_user_id],
-        group_ids: [],
+    const [members, set_members] = create_form_value<ChosenMembers>(() => ({
+        selection: {user_ids: [state.current_user_id], group_ids: [], channel_ids: []},
+        removed_user_ids: [],
+        removed_group_ids: [],
     }));
     const texts = create_picker_texts();
     const [show_empty_error, set_show_empty_error] = createSignal(false);
@@ -118,11 +121,34 @@ export function CreateGroupForm(): JSX.Element {
         return false;
     }
 
+    const [is_loading_members, set_is_loading_members] = createSignal(false);
+    const is_busy = (): boolean => is_loading_members() || creating_name() !== undefined;
+    let is_closed = false;
+    onSettled(() => () => {
+        is_closed = true;
+    });
+
+    // The group must not be created without those that a channel's
+    // pill still stands for. Whether it may be created now.
+    async function load_members(channel_ids: number[]): Promise<boolean> {
+        set_is_loading_members(true);
+        const failed_channel = await load_subscribers_of_channels(channel_ids, state, actions);
+        set_is_loading_members(false);
+        if (failed_channel !== undefined && !is_closed) {
+            set_members_error(subscriber_fetch_failure(failed_channel));
+        }
+        return failed_channel === undefined && !is_closed;
+    }
+
     async function submit(): Promise<void> {
         if (!check_name()) {
             return;
         }
-        const {user_ids, group_ids} = members();
+        const {channel_ids = []} = members().selection;
+        if (channel_ids.length > 0 && !(await load_members(channel_ids))) {
+            return;
+        }
+        const {user_ids, group_ids} = chosen_member_ids(members(), state);
         if (user_ids.length + group_ids.length === 0) {
             set_members_error(
                 $t({
@@ -260,10 +286,11 @@ export function CreateGroupForm(): JSX.Element {
                     >
                         <CreateGroupMembers
                             input_id={members_id}
-                            members={members()}
+                            chosen={members()}
+                            disabled={is_busy()}
                             on_text_change={texts.on_text_change("members")}
-                            on_change={(selection) => {
-                                set_members(selection);
+                            on_change={(chosen) => {
+                                set_members(chosen);
                                 set_members_error(undefined);
                             }}
                         />
@@ -284,6 +311,7 @@ export function CreateGroupForm(): JSX.Element {
                         <Button
                             variant="secondary"
                             class="create-group-back"
+                            disabled={is_busy()}
                             onClick={() => {
                                 set_step("settings");
                             }}
@@ -297,8 +325,8 @@ export function CreateGroupForm(): JSX.Element {
                     <Button
                         type="submit"
                         variant="primary"
-                        disabled={creating_name() !== undefined}
-                        aria-busy={creating_name() === undefined ? undefined : "true"}
+                        disabled={is_busy()}
+                        aria-busy={is_busy() ? "true" : undefined}
                     >
                         <Show
                             when={step() === "members"}
