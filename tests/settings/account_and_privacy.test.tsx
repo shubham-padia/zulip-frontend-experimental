@@ -243,7 +243,7 @@ describe("AccountAndPrivacySection", () => {
 
     it("sends a confirmation email for a new address", async () => {
         const fetch_mock = stub_fetch_routes({"/json/settings": () => success_response({})});
-        const {container} = render_account();
+        const {container, update} = render_account();
         container.querySelector<HTMLButtonElement>(".account-email-edit")!.click();
         flush();
         const submit_button = container.querySelector<HTMLButtonElement>(
@@ -258,6 +258,11 @@ describe("AccountAndPrivacySection", () => {
         expect(container.querySelector(".account-email-status")?.textContent).toContain(
             "iago2@zulip.com",
         );
+        // It goes once they have confirmed it.
+        update((state) => {
+            state.settings_data["delivery_email"] = "new@zulip.com";
+        });
+        expect(container.querySelector(".account-email-status")).toBeNull();
     });
 
     it("checks a new password before it sends it", async () => {
