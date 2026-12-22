@@ -57,11 +57,26 @@
 .channel-item:has(> .channel-new-topic-button:is(:hover, :focus-visible))
     > .channel-row
     > .unread-count {
-    visibility: hidden;
+    visibility: var(--covered-unread-count-visibility, hidden);
 }
 
 /* The channel's ellipsis stays while the button is used. */
 .channel-item:has(> .channel-new-topic-button:is(:hover, :focus-visible))
     > .sidebar-popover-trigger {
     opacity: 1;
+}
+
+/* As in Zulip, the channel whose topics fill the sidebar always shows
+   both buttons, beside its unread count. */
+.left-sidebar-topics-zoomed .channel-item {
+    > .channel-row {
+        --covered-unread-count-visibility: visible;
+        --covered-row-name-margin: 0px;
+
+        padding-inline-end: 52px;
+    }
+
+    > :is(.channel-new-topic-button, .sidebar-popover-trigger) {
+        opacity: 1;
+    }
 }

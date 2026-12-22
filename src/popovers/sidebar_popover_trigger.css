@@ -61,7 +61,7 @@
             )
         ):has(~ .sidebar-popover-trigger)
         > :is(.unread-count, .buddy-unread-count) {
-        visibility: hidden;
+        visibility: var(--covered-unread-count-visibility, hidden);
     }
 }
 
